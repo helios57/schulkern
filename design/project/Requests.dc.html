@@ -45,6 +45,7 @@ a{color:inherit}
           <span class="sk-xs sk-muted" style="display: inline-flex; align-items: center; gap: 6px"><span class="sk-live"></span>Live</span>
         </div>
       </div>
+      <sc-if value="{{halves}}" hint-placeholder-val="{{ false }}"><nav class="sk-seg" aria-label="Anfragen"><a href="#anfragen" aria-current="page">Anfragen</a><a href="ScheduleDecision.dc.html">Halbtage</a></nav></sc-if>
     </div>
 
     <sc-if value="{{hasPending}}" hint-placeholder-val="{{ true }}">
@@ -148,7 +149,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1340}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"halbtage":{"editor":"enum","default":"aus","options":["aus","Stundenplan an"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1340}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -215,6 +216,7 @@ class Component extends DCLogic {
       openLabel: n === 1 ? '1 offene Anfrage' : n + ' offene Anfragen',
       note: st.note, hasNote: !!st.note,
       listDisp: phone && st.open ? 'none' : 'flex', detailDisp: phone && !st.open ? 'none' : 'flex', showBack: phone, back: () => this.setState({ open: false }),
+      halves: this.props.halbtage === 'Stundenplan an',
       hasPending: n > 0, noPending: n === 0,
       pending: st.pending.map((r) => ({
         ini: r.ini, title: r.forWho ? r.who + ' für ' + r.forWho.split(',')[0] : r.who,

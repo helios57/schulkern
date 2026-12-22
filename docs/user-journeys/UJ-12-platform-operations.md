@@ -26,7 +26,7 @@
 
 ### `UJ-12.S5` — Field Key Rotation Without Downtime
 1. **Action:** `UP-15` prepends `v2:` to `SCHULKERN_FIELD_KEYS` in the secret store, restarts the pod, runs `schulkern rotate-keys` as a one-off Job.
-2. **Expected:** New writes use `key_version = 2`; all rows are re-encrypted with their AAD while reads work; `v1` can then be removed.
+2. **Expected:** New writes use `key_version = 2`; all rows are re-encrypted with their AAD while reads work, also those of disabled features; a second run changes nothing and an aborted one continues; `v1` can then be removed. The output holds no personal data and no key.
 
 ### `UJ-12.S6` — Suspected Breach: Revoke Everything
 1. **Action:** The watchdog emails a `CiphertextAADFailure` alert; `UP-15` runs `schulkern revoke-all-sessions` (or `UP-10` does it in the UI with step-up).

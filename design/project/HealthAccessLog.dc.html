@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Zugriffe auf Gesundheitsdaten</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" lang="de-CH" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 1 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">1</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von {{who}}"><span class="sk-avatar" aria-hidden="true">{{ini}}</span></summary><div class="sk-account"><div class="sk-account-head"><strong>{{who}}</strong><span class="sk-xs sk-muted">{{roleName}}</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <sc-for list="{{menu}}" as="x" hint-placeholder-count="4"><a href="{{x.href}}" aria-current="{{x.cur}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{x.icon}}"/></svg><span class="sk-only-desk">{{x.label}}</span><span class="sk-only-phone">{{x.short}}</span></a></sc-for>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">{{ini}}</span><span><strong>{{who}}</strong><span class="sk-xs sk-muted">{{roleName}}</span></span></div>
+
+  <main class="sk-main">
+    <header class="sk-pagehead"><div><h1 class="sk-h1">Zugriffe auf Gesundheitsdaten</h1>
+      <p class="sk-sm sk-muted" style="margin: 0; max-width: 720px">Wer hat wann welche Angabe gelesen, geändert oder gelöscht, und wozu. Der Inhalt steht nie im Protokoll. Auch dass du es liest, wird eingetragen.</p></div></header>
+
+    <sc-if value="{{valid}}" hint-placeholder-val="{{ false }}">
+      <section class="sk-card" aria-labelledby="hl-t-ok" style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+        <div style="flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 4px"><div class="sk-cluster"><h2 class="sk-h3" id="hl-t-ok">Prüfkette</h2><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Unverändert</span></div><div class="sk-sm sk-muted sk-num" role="status">{{total}} Einträge geprüft · {{checked}}</div></div>
+        <button type="button" class="sk-btn" onClick="{{check}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6zM9 12l2 2 4-4"/></svg>Jetzt prüfen</button>
+      </section>
+    </sc-if>
+    <sc-if value="{{broken}}" hint-placeholder-val="{{ false }}">
+      <section class="sk-card sk-vstack" aria-labelledby="hl-t-bad" role="alert" style="border: 2px solid var(--sk-danger)">
+        <div class="sk-cluster"><h2 class="sk-h3" id="hl-t-bad">Prüfkette</h2><span class="sk-chip sk-chip--danger"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Gebrochen bei Eintrag 1’281</span></div>
+        <p class="sk-sm" style="margin: 0">Eintrag 1’281 passt nicht mehr zu seiner Prüfsumme: Er wurde ausserhalb der App verändert. Alle Einträge davor sind unverändert.</p>
+        <p class="sk-sm" style="margin: 0">Betrieb und Datenschutz haben am <span class="sk-num">19.11.2026 um 06:00</span> eine E-Mail erhalten. Das Original steht im täglichen Export ausser Haus vom <span class="sk-num">18.11.2026</span>; der Betrieb stellt ihn dir bereit.</p>
+        <div><button type="button" class="sk-btn" onClick="{{check}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6zM9 12l2 2 4-4"/></svg>Nochmals prüfen</button></div>
+      </section>
+    </sc-if>
+
+    <section class="sk-card" aria-label="Filter">
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 12px">
+        <div class="sk-field"><label class="sk-label" for="hl-kid">Kind</label><select class="sk-input" id="hl-kid" value="{{kind}}" onChange="{{setKind}}"><option value="">Alle Kinder</option><option value="Leo Keller">Leo Keller</option><option value="Lia Bachmann">Lia Bachmann</option></select></div>
+        <div class="sk-field"><label class="sk-label" for="hl-act">Zugriff</label><select class="sk-input" id="hl-act" value="{{act}}" onChange="{{setAct}}"><option value="">Alle Zugriffe</option><option value="Erfasst">Erfasst</option><option value="Gelesen">Gelesen</option><option value="Gelöscht">Gelöscht</option><option value="Abgelehnt">Abgelehnt</option></select></div>
+        <div class="sk-field"><label class="sk-label" for="hl-from">Von</label><input class="sk-input sk-num" id="hl-from" type="text" inputmode="numeric" autocomplete="off" value="16.11.2026"></div>
+        <div class="sk-field"><label class="sk-label" for="hl-to">Bis</label><input class="sk-input sk-num" id="hl-to" type="text" inputmode="numeric" autocomplete="off" value="{{to}}"></div>
+      </div>
+    </section>
+
+    <table class="sk-table sk-table--cards">
+      <thead><tr><th scope="col">Person</th><th scope="col">Zugriff</th><th scope="col">Kind</th><th scope="col">Was und wozu</th><th scope="col">Zeit und Eintrag</th></tr></thead>
+      <tbody><sc-for list="{{rows}}" as="r" hint-placeholder-count="5"><tr style="{{r.style}}">
+        <td><span>{{r.who}}<br><span class="sk-xs sk-muted" style="font-weight: 400">{{r.role}}</span></span></td>
+        <td data-label="Zugriff"><sc-if value="{{r.isNo}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--danger"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Abgelehnt</span></sc-if><sc-if value="{{r.isBad}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--danger"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Verändert</span></sc-if><sc-if value="{{r.plain}}" hint-placeholder-val="{{ false }}"><span class="sk-chip">{{r.act}}</span></sc-if></td>
+        <td data-label="Kind">{{r.kid}}</td><td data-label="Was und wozu"><span>{{r.what}}<br><span class="sk-xs sk-muted">{{r.why}}</span></span></td><td data-label="Zeit und Eintrag" class="sk-num"><span>{{r.at}}<br><span class="sk-xs sk-muted">Nr. {{r.no}}</span></span></td>
+      </tr></sc-for></tbody>
+    </table>
+    <sc-if value="{{empty}}" hint-placeholder-val="{{ false }}"><div class="sk-card sk-empty">Kein Zugriff passt zu diesen Filtern.</div></sc-if>
+    <p class="sk-xs sk-muted" style="margin: 0">Einträge bleiben 2 Jahre. Danach werden die ältesten gelöscht; ein Prüfpunkt hält die Kette prüfbar.</p>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Unverändert","options":["Unverändert","Kette gebrochen","Abgelehnte Zugriffe","Nach dem Widerruf"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1120}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = Object.assign({ stand: 'Unverändert' }, { kind: '', act: '' });
+  }
+  renderVals() {
+    const st = this.state;
+    const stand = this.props.stand ?? 'Unverändert';
+    // the board state is a tweak; the buttons of the board move on from it
+    if (this._p !== stand) { this._p = stand; Object.assign(st, { stand: stand }, { kind: '', act: '' }); }
+    const is = (...a) => a.indexOf(st.stand) >= 0;
+    const go = (s, more) => () => this.setState(Object.assign({ stand: s }, more || {}));
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const PEOPLE = {
+      mb: { who: "Marc Bühler", ini: "MB", roleName: "Datenschutz", menu: [{"href": "HealthAccessLog.dc.html", "icon": "M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6zM9 12l2 2 4-4", "label": "Zugriffe", "short": "Zugriffe"}, {"href": "AuditTrail.dc.html", "icon": "M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7", "label": "Protokoll", "short": "Protokoll"}, {"href": "Account.dc.html", "icon": "M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 20c1.500-4 4.500-6 8-6s6.500 2 8 6", "label": "Konto", "short": "Konto"}] }
+    };
+
+    const no = is('Abgelehnte Zugriffe'), after = is('Nach dem Widerruf'), bad = is('Kette gebrochen');
+    const act = st.act || (no ? 'Abgelehnt' : ''), kid = st.kind;
+    const R = (n, who, role, a, k, what, why, at) => ({ n: n, who: who, role: role, act: a, kid: k, what: what, why: why, at: at });
+    const ALL = (after ? [
+      R(1288, 'Karin Tobler', 'Schulleitung', 'Gelöscht', 'Leo Keller', 'Sicherheitshinweis', 'Mit den Eltern geklärt', '20.11.2026, 10:15'),
+      R(1287, 'Lukas Meier', 'Lehrperson', 'Gelesen', 'Leo Keller', 'Sicherheitshinweis', 'Lebensinteresse nach Widerruf', '18.11.2026, 13:20'),
+      R(1286, 'Mirjam Keller', 'Elternteil', 'Erfasst', 'Leo Keller', 'Sicherheitshinweis bleibt', 'Lebensinteresse nach Widerruf', '18.11.2026, 12:01'),
+      R(1285, 'Mirjam Keller', 'Elternteil', 'Gelöscht', 'Leo Keller', 'Notfallhinweis, Notiz', 'Einwilligung zurückgezogen', '18.11.2026, 12:01')
+    ] : []).concat([
+      R(1284, 'Thomas Frei', 'Finanzen', 'Abgelehnt', 'Leo Keller', 'Gesundheitsprofil', 'kein Recht', '18.11.2026, 08:41'),
+      R(1283, 'Andrea Brunner', 'Sekretariat', 'Abgelehnt', 'Leo Keller', 'Gesundheitsprofil', 'kein Recht', '18.11.2026, 08:40'),
+      R(1282, 'Lukas Meier', 'Lehrperson', 'Gelesen', 'Leo Keller', 'Notiz', 'Notiz der Eltern', '18.11.2026, 08:06'),
+      R(1281, 'Lukas Meier', 'Lehrperson', 'Gelesen', 'Leo Keller', 'Notfallhinweis', 'Notfallkarte', '18.11.2026, 08:05'),
+      R(1280, 'Miriam Hofer', 'Lehrperson', 'Gelesen', 'Lia Bachmann', 'Notfallhinweis', 'Notfallkarte', '17.11.2026, 09:30'),
+      R(1279, 'Mirjam Keller', 'Elternteil', 'Erfasst', 'Leo Keller', 'Notfallhinweis, Notiz', 'Gesundheitsprofil', '16.11.2026, 19:12')
+    ]);
+    const rows = ALL.filter((r) => (!act || r.act === act) && (!kid || r.kid === kid));
+    const me = PEOPLE['mb'];
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1120px',
+      who: me.who, ini: me.ini, roleName: me.roleName, menu: me.menu.map((x) => Object.assign({ cur: x.href === (me.menu[0].href) ? 'page' : 'false' }, x)),
+      valid: is('Unverändert', 'Abgelehnte Zugriffe', 'Nach dem Widerruf'),
+      broken: is('Kette gebrochen'),
+      total: after ? '1’288' : '1’284', checked: st.now ? 'soeben' : (after ? '20.11.2026, 10:20' : '18.11.2026, 09:00'), check: () => this.setState({ now: true }), to: after ? '20.11.2026' : (bad ? '19.11.2026' : '18.11.2026'),
+      kind: kid, act: act, setKind: (e) => this.setState({ kind: e.target.value }), setAct: (e) => this.setState({ act: e.target.value }), empty: rows.length === 0,
+      rows: rows.map((r) => ({ who: r.who, role: r.role, act: r.act, isNo: r.act === 'Abgelehnt', isBad: bad && r.n === 1281, plain: r.act !== 'Abgelehnt' && !(bad && r.n === 1281), kid: r.kid, what: r.what, why: r.why, at: r.at, no: String(r.n).replace(/(\d)(\d{3})$/, '$1’$2'), style: bad && r.n === 1281 ? 'outline: 2px solid var(--sk-danger); outline-offset: -2px' : '' }))
+    };
+  }
+}
+</script>
+</body>
+</html>

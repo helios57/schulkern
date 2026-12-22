@@ -34,7 +34,7 @@ English is the working language; Swiss terms stay where a translation would lose
 | *Ohne feste Zeit* | block of the week view | The block above the week grid of the planner, *My week* and the coach's plan with the modules of a plan that hold no time window; a view, no data of its own (`REQ-CUST-ACAD-053`). |
 | *Zählt nicht in der Auswertung* | `excluded_from_evaluation` | Mark of a module (e.g. *Klassenrat*): its offerings run as usual, but like *Lernzeit* it is left out of every sum of plans, reports and statistics, and the epoch and year reports do not list it unless the level's setting shows it (`REQ-CUST-ACAD-028`, `REQ-CUST-ACAD-051`). |
 | *Förderplan* | `support_plan` | Individual special-needs support plan (sensitive data). |
-| *Halbtag* | half-day | The unit of the `schedules` feature: 10 per week (Mon–Fri, morning and afternoon); minimum 5 per student. Modules use time windows instead. |
+| *Halbtag* | half-day | The unit of the `schedules` feature: 10 per week (Mon–Fri, morning and afternoon); the minimum per student is a school setting (default 5). Modules use time windows instead. |
 | *Hort* | after-school care | Supervised care before/after lessons and in holidays, booked and billed separately. |
 | *Jahresauswertung* | year report | Per student and school year: the epochs with WS enrolled and completed, totals for the school year, WS completed by subject and all modules with status; on screen and as A4 PDF. Not the *Lernbericht* of `learning`. |
 | *Kindergarten* (KG) | default level (`school_levels`) | Pre-primary stage, 2 years (HarmoS 1–2, ages 4–6). |

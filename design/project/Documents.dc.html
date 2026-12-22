@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Dokumente</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" lang="de-CH" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 1 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">1</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von {{who}}"><span class="sk-avatar" aria-hidden="true">{{ini}}</span></summary><div class="sk-account"><div class="sk-account-head"><strong>{{who}}</strong><span class="sk-xs sk-muted">{{roleName}}</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <sc-for list="{{menu}}" as="x" hint-placeholder-count="4"><a href="{{x.href}}" aria-current="{{x.cur}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{x.icon}}"/></svg><span class="sk-only-desk">{{x.label}}</span><span class="sk-only-phone">{{x.short}}</span></a></sc-for>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">{{ini}}</span><span><strong>{{who}}</strong><span class="sk-xs sk-muted">{{roleName}}</span></span></div>
+
+  <main class="sk-main">
+    <header class="sk-pagehead"><div><a href="Home.dc.html" class="sk-btn sk-btn--ghost sk-btn--flush" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Start</a>
+      <h1 class="sk-h1">Dokumente</h1><p class="sk-sm sk-muted" style="margin: 0">{{kid}} · <span style="white-space: nowrap"><span class="sk-live" aria-hidden="true"></span> Live</span></p></div>
+      <sc-if value="{{two}}" hint-placeholder-val="{{ false }}"><div class="sk-seg" role="group" aria-label="Kind wählen" style="flex: 0 1 260px"><button type="button" aria-pressed="false">Nora</button><button type="button" aria-pressed="true">Leo</button></div></sc-if></header>
+
+    <sc-if value="{{some}}" hint-placeholder-val="{{ false }}">
+      <section aria-labelledby="do-t-rep" class="sk-vstack" style="max-width: 760px; gap: 8px">
+        <h2 class="sk-h3" id="do-t-rep">Berichte</h2>
+        <ul class="sk-list">
+          <sc-for list="{{docs}}" as="d" hint-placeholder-count="2"><li style="flex-wrap: wrap; align-items: center; padding: 12px">
+            <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-muted)"><path d="M7 3h7l4 4v14H7zM14 3v4h4"/></svg>
+            <span class="sk-list-main" style="flex-basis: 170px"><span class="sk-list-title">{{d.t}}</span><span class="sk-list-meta sk-num">{{d.m}}</span></span>
+            <sc-if value="{{d.isNew}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Neu</span></sc-if><sc-if value="{{d.old}}" hint-placeholder-val="{{ false }}"><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Frühere Version</span></sc-if>
+            <a class="sk-btn" href="{{d.href}}" aria-label="{{d.label}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>PDF</a>
+          </li></sc-for>
+        </ul>
+        <p class="sk-xs sk-muted" style="margin: 0">Freigegebene Berichte ändern sich nicht mehr. Eine Korrektur erscheint als neue Version, die frühere bleibt sichtbar.</p>
+        <sc-if value="{{info}}" hint-placeholder-val="{{ false }}"><div class="sk-row sk-row--info" role="note" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8v.5"/></svg><span style="flex: 1; min-width: 0">Du bist für Lina als «nur Information» eingetragen. Du liest freigegebene Berichte. Rückfragen beantwortet das Schulbüro: buero@example.ch.</span></div></sc-if>
+        <sc-if value="{{second}}" hint-placeholder-val="{{ false }}"><p class="sk-xs sk-muted" style="margin: 0">Reto Wyss hat denselben Bericht erhalten.</p></sc-if>
+      </section>
+    </sc-if>
+    <sc-if value="{{none}}" hint-placeholder-val="{{ false }}"><div class="sk-card sk-empty" style="max-width: 760px"><span class="sk-strong">Noch keine Dokumente.</span><span>Sobald die Schule einen Bericht zu Leo freigibt, liegt er hier und du bekommst eine Mitteilung.</span></div></sc-if>
+
+    <sc-if value="{{support}}" hint-placeholder-val="{{ false }}">
+      <section aria-labelledby="do-t-sup" class="sk-vstack" style="max-width: 760px; gap: 8px">
+        <h2 class="sk-h3" id="do-t-sup">Förderung</h2>
+        <ul class="sk-list"><a href="SupportPlan.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-muted)"><path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3"/></svg><span class="sk-list-main"><span class="sk-list-title">Förderplan</span><span class="sk-list-meta">Nur du und Lukas Meier lesen ihn. Jeder Zugriff wird protokolliert.</span></span><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-muted)"><path d="M9 5l7 7-7 7"/></svg></a></ul>
+      </section>
+    </sc-if>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Lernbericht freigegeben","options":["Lernbericht freigegeben","Mit Jahresbericht","Zweiter Haushalt","Nur Information","Zweite Version","Noch leer"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":860}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = Object.assign({ stand: 'Lernbericht freigegeben' }, {});
+  }
+  renderVals() {
+    const st = this.state;
+    const stand = this.props.stand ?? 'Lernbericht freigegeben';
+    // the board state is a tweak; the buttons of the board move on from it
+    if (this._p !== stand) { this._p = stand; Object.assign(st, { stand: stand }, {}); }
+    const is = (...a) => a.indexOf(st.stand) >= 0;
+    const go = (s, more) => () => this.setState(Object.assign({ stand: s }, more || {}));
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const PEOPLE = {
+      mk: { who: "Mirjam Keller", ini: "MK", roleName: "Elternteil", menu: [{"href": "MyWeek.dc.html", "icon": "M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z", "label": "Start", "short": "Start"}, {"href": "Planner.dc.html", "icon": "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z", "label": "Module", "short": "Module"}, {"href": "Account.dc.html", "icon": "M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 20c1.500-4 4.500-6 8-6s6.500 2 8 6", "label": "Konto", "short": "Konto"}] },
+      sw: { who: "Sandra Wyss", ini: "SW", roleName: "Elternteil", menu: [{"href": "MyWeek.dc.html", "icon": "M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z", "label": "Start", "short": "Start"}, {"href": "Planner.dc.html", "icon": "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z", "label": "Module", "short": "Module"}, {"href": "Account.dc.html", "icon": "M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 20c1.500-4 4.500-6 8-6s6.500 2 8 6", "label": "Konto", "short": "Konto"}] },
+      dg: { who: "Daniel Graf", ini: "DG", roleName: "Elternteil, nur Information", menu: [{"href": "MyWeek.dc.html", "icon": "M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z", "label": "Start", "short": "Start"}, {"href": "Planner.dc.html", "icon": "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z", "label": "Module", "short": "Module"}, {"href": "Account.dc.html", "icon": "M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 20c1.500-4 4.500-6 8-6s6.500 2 8 6", "label": "Konto", "short": "Konto"}] }
+    };
+
+    const d = (t, m, href, o) => Object.assign({ t: t, m: m, href: href + '.dc.html', label: t + ', PDF öffnen', isNew: false, old: false }, o || {});
+    const L = 'LearningReportPdf', Y = 'YearReportPdf';
+    const lern = d('Lernbericht 2026/27', 'Lukas Meier · freigegeben 22.01.2027', L, { isNew: is('Lernbericht freigegeben') });
+    const DOCS = {
+      'Lernbericht freigegeben': [lern], 'Mit Jahresbericht': [d('Jahresbericht 2026/27', 'Lukas Meier · freigegeben 02.07.2027', Y, { isNew: true }), lern],
+      'Zweiter Haushalt': [d('Lernbericht 2026/27', 'Lukas Meier · freigegeben 21.01.2027', L, { isNew: true })], 'Nur Information': [d('Lernbericht 2026/27', 'Miriam Hofer · freigegeben 20.01.2027', L, { isNew: true })],
+      'Zweite Version': [d('Lernbericht 2026/27, Version 2', 'Lukas Meier · freigegeben 29.01.2027', L, { isNew: true }), d('Lernbericht 2026/27, Version 1', 'Lukas Meier · freigegeben 22.01.2027', L, { old: true })], 'Noch leer': []
+    };
+    const me = PEOPLE[is('Zweiter Haushalt') ? 'sw' : (is('Nur Information') ? 'dg' : 'mk')];
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 860px',
+      who: me.who, ini: me.ini, roleName: me.roleName, menu: me.menu.map((x) => Object.assign({ cur: x.href === (me.menu[0].href) ? 'page' : 'false' }, x)),
+      two: is('Lernbericht freigegeben', 'Mit Jahresbericht', 'Zweite Version', 'Noch leer'),
+      support: is('Lernbericht freigegeben', 'Mit Jahresbericht', 'Zweite Version'),
+      none: is('Noch leer'),
+      some: is('Lernbericht freigegeben', 'Mit Jahresbericht', 'Zweiter Haushalt', 'Nur Information', 'Zweite Version'),
+      info: is('Nur Information'),
+      second: is('Zweiter Haushalt'),
+      kid: is('Zweiter Haushalt') ? 'Mael Wyss, 4. Klasse' : (is('Nur Information') ? 'Lina Graf, Kindergarten' : 'Leo Keller, 3. Klasse'), docs: DOCS[st.stand]
+    };
+  }
+}
+</script>
+</body>
+</html>

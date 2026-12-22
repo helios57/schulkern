@@ -64,13 +64,28 @@ a{color:inherit}
             </div>
             <span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Aktiv</span>
           </li>
-          <li style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 60px; padding: 8px 0; border-top: 1px solid var(--sk-border)">
-            <div style="flex: 1 1 170px; min-width: 0">
-              <div class="sk-sm sk-strong">Passkey</div>
-              <div class="sk-xs sk-muted">«iPhone von Mirjam» · seit 02.09.2026</div>
+          <li style="display: flex; flex-direction: column; gap: 8px; padding: 8px 0; border-top: 1px solid var(--sk-border)">
+            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 44px">
+              <div style="flex: 1 1 170px; min-width: 0"><div class="sk-sm sk-strong">Passkey</div><div class="sk-xs sk-muted">Mit Fingerabdruck, Gesicht oder Geräte-PIN. Ersetzt Passwort und Code.</div></div>
+              <sc-if value="{{pkAny}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Aktiv</span></sc-if>
+              <button type="button" class="sk-btn" onClick="{{pkAdd}}" aria-label="Passkey hinzufügen">Hinzufügen</button>
             </div>
-            <span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Aktiv</span>
-            <button type="button" class="sk-btn" aria-label="Passkey verwalten">Verwalten</button>
+            <sc-if value="{{pkName}}" hint-placeholder-val="{{ false }}">
+              <div class="sk-field" style="padding: 12px; border-radius: var(--sk-r); background: var(--sk-sunken)"><label class="sk-label" for="ac-pk">Bezeichnung</label><input class="sk-input" id="ac-pk" type="text" autocomplete="off" value="iPhone von Mirjam"><div class="sk-help">So erkennst du ihn später wieder. Du bekommst eine E-Mail über die neue Anmeldeart.</div>
+                <div class="sk-actions" style="margin-top: 8px"><button type="button" class="sk-btn sk-btn--primary" onClick="{{pkSave}}">Passkey speichern</button></div></div>
+            </sc-if>
+            <sc-if value="{{pkRefused}}" hint-placeholder-val="{{ false }}">
+              <div class="sk-banner" role="alert"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px"><div><span class="sk-strong">Der Passkey wurde nicht gespeichert.</span> Dein Gerät hat nicht geprüft, dass du es bist. Schalte Fingerabdruck, Gesicht oder PIN ein und versuche es nochmals. Oder richte stattdessen die Authenticator-App ein.</div>
+                <div class="sk-actions"><button type="button" class="sk-btn" onClick="{{pkAdd}}">Nochmals versuchen</button><a href="Totp.dc.html" class="sk-btn">Authenticator-App einrichten</a></div></div></div>
+            </sc-if>
+            <ul style="list-style: none; margin: 0; padding: 0">
+              <sc-for list="{{passkeys}}" as="k" hint-placeholder-count="2"><li style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 44px; padding: 4px 0 4px 12px; border-left: 2px solid var(--sk-border)"><span style="flex: 1 1 150px; min-width: 0"><span class="sk-sm" style="display: block">{{k.name}}</span><span class="sk-xs sk-muted sk-num" style="display: block">seit {{k.since}}</span></span><button type="button" class="sk-btn sk-btn--ghost" aria-label="{{k.label}}" onClick="{{k.remove}}">Entfernen</button></li></sc-for>
+            </ul>
+            <sc-if value="{{pkConfirm}}" hint-placeholder-val="{{ false }}">
+              <div role="group" aria-labelledby="ac-pk-rm" style="display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--sk-danger); border-radius: var(--sk-r)"><div class="sk-sm sk-strong" id="ac-pk-rm">«iPad von Mirjam» entfernen?</div><p class="sk-sm" style="margin: 0">Mit diesem Passkey meldest du dich dann nicht mehr an. Der Anmeldelink per E-Mail bleibt. Du bekommst eine E-Mail zur Bestätigung.</p>
+                <div class="sk-actions"><button type="button" class="sk-btn" onClick="{{pkKeep}}">Abbrechen</button><button type="button" class="sk-btn sk-btn--danger" onClick="{{pkRemoved}}">Entfernen</button></div></div>
+            </sc-if>
+            <div class="sk-xs sk-muted" role="status">{{pkNote}}</div>
           </li>
           <li style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 60px; padding: 8px 0; border-top: 1px solid var(--sk-border)">
             <div style="flex: 1 1 170px; min-width: 0">
@@ -208,7 +223,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1540}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"passkey":{"editor":"enum","default":"Zwei Passkeys","options":["Zwei Passkeys","Noch keiner","Bezeichnung","Abgewiesen","Entfernen"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1840}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -222,6 +237,8 @@ class Component extends DCLogic {
     const mode = this.props.scheme ?? 'light';
     const phone = this.props.frame === 'phone';
     const st = this.state;
+    const pk = this.props.passkey ?? 'Zwei Passkeys';
+    if (this._k !== pk) { this._k = pk; Object.assign(st, { pk: pk, pkNote: '', keys: pk === 'Noch keiner' || pk === 'Bezeichnung' || pk === 'Abgewiesen' ? [] : [{ name: 'iPhone von Mirjam', since: '02.09.2026' }, { name: 'iPad von Mirjam', since: '02.10.2026' }] }); }
     const all = [
       { key: 'iphone', label: 'iPhone (App auf dem Home-Bildschirm)', browser: 'Safari', region: 'Zürich', last: 'Jetzt', current: true },
       { key: 'desktop', label: 'Windows-Computer', browser: 'Chrome', region: 'Zürich', last: 'Heute, 08:12', current: false },
@@ -247,10 +264,15 @@ class Component extends DCLogic {
       }))
     });
     return {
+      pkAny: st.keys.length > 0, pkName: st.pk === 'Bezeichnung', pkRefused: st.pk === 'Abgewiesen', pkConfirm: st.pk === 'Entfernen', pkNote: st.pkNote,
+      passkeys: st.keys.map((k) => ({ name: k.name, since: k.since, label: k.name + ' entfernen', remove: () => this.setState({ pk: 'Entfernen', pkNote: '' }) })),
+      pkAdd: () => this.setState({ pk: 'Bezeichnung', pkNote: '' }), pkKeep: () => this.setState({ pk: '' }),
+      pkSave: () => this.setState({ pk: '', keys: st.keys.concat([{ name: 'iPhone von Mirjam', since: '07.10.2026' }]), pkNote: 'Passkey gespeichert. Du erhältst eine E-Mail zur Bestätigung.' }),
+      pkRemoved: () => this.setState({ pk: '', keys: st.keys.slice(0, 1), pkNote: 'Passkey entfernt. Du erhältst eine E-Mail zur Bestätigung.' }),
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
-      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1540px',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1840px',
       devices: devices,
       deviceStatus: st.deviceStatus,
       outAll: () => this.setState({ deviceStatus: 'Bestätige mit deinem Passkey. Danach sind alle Geräte abgemeldet, auch dieses.' }),

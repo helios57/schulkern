@@ -39,6 +39,11 @@ SECTIONS = [
     ('Payroll', [
         ('PayrollRuns', 'Payroll runs'), ('PayrollRun', 'One payroll run'), ('StaffPay', 'Pay profiles and import'), ('PayrollSettings', 'Payroll settings'),
         ('PayrollYearEnd', 'Payroll year end'), ('MyPayslips', 'My payslips'), ('PayslipPdf', 'PDF: payslip (A4)'), ('PayrollListPdf', 'PDF: payroll lists (A4)'), ('SalaryCertificatePdf', 'PDF: salary certificate, form 11 (A4)')]),
+    ('Half-days, health and reports', [
+        ('Schedule', 'Half-days of a child'), ('ScheduleDecision', 'Half-day requests (school admin)'),
+        ('HealthProfile', 'Health and emergency contacts'), ('EmergencyCard', 'Emergency card (staff)'), ('HealthAccessLog', 'Health access log (DPO)'),
+        ('Documents', 'Documents of a child'), ('LearningReport', 'Learning report'), ('LearningReportPdf', 'PDF: learning report (A4)'),
+        ('SupportPlan', 'Support plan'), ('YearReport', 'Year report of the coach'), ('YearReportPdf', 'PDF: year report of the coach (A4)')]),
     ('Office: settings and governance', [
         ('SettingsSchool', 'School settings'), ('TimeWindows', 'Time windows'), ('AuditTrail', 'Audit trail'),
         ('Requests', 'Requests'), ('Exports', 'Exports')]),

@@ -16,13 +16,13 @@ a{color:inherit}
 </style>
 </helmet>
 <div style="width: 390px; height: 844px; overflow: hidden">
-<dc-import name="PersonDetail" frame="phone" beispiel="{{ beispiel }}" module="{{ module }}" hue="{{ hue }}" scheme="{{ scheme }}" hint-size="390px,844px"></dc-import>
+<dc-import name="PersonDetail" frame="phone" module="{{ module }}" beispiel="{{ beispiel }}" vorgang="{{ vorgang }}" bereiche="{{ bereiche }}" hue="{{ hue }}" scheme="{{ scheme }}" hint-size="390px,844px"></dc-import>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"module":{"editor":"enum","default":"mit Modulen","options":["mit Modulen","ohne Module"],"section":"Board state"},"beispiel":{"editor":"enum","default":"Schülerin","options":["Schülerin","Lehrperson","Sekretariat","Lehrperson liest Schülerin"],"section":"Board state"},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"module":{"editor":"enum","default":"mit Modulen","options":["mit Modulen","ohne Module"],"section":"Board state"},"beispiel":{"editor":"enum","default":"Schülerin","options":["Schülerin","Lehrperson","Sekretariat","Lehrperson liest Schülerin"],"section":"Board state"},"vorgang":{"editor":"enum","default":"Keiner","options":["Keiner","Wiederherstellung eröffnen","Wiederherstellung offen","Wiederherstellung bewilligen","Selbst eröffnet","Wiederherstellung bewilligt","Wiederherstellung abgelehnt","Austritt planen","Nachfolge ohne Lehrrolle","Austritt geplant","Ausgetreten"],"section":"Board state"},"bereiche":{"editor":"enum","default":"Nur Kern und Module","options":["Nur Kern und Module","Mit Berichten und Notfallkarte"],"section":"Board state"},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
   renderVals() {
-    return { hue: this.props.hue ?? 220, scheme: this.props.scheme ?? 'light', beispiel: this.props.beispiel ?? 'Schülerin', module: this.props.module ?? 'mit Modulen' };
+    return { hue: this.props.hue ?? 220, scheme: this.props.scheme ?? 'light', module: this.props.module ?? 'mit Modulen', beispiel: this.props.beispiel ?? 'Schülerin', vorgang: this.props.vorgang ?? 'Keiner', bereiche: this.props.bereiche ?? 'Nur Kern und Module' };
   }
 }
 </script>

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Jahresbericht des Coachs (PDF, A4)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk" lang="de-CH" data-scheme="light" style="--sk-h: {{hue}}; width: 794px; height: 1123px; overflow: hidden; display: flex; flex-direction: column; padding: 48px 52px 40px; background: #fff; color: #000; font-family: Helvetica, Arial, sans-serif; font-size: 10pt; line-height: 1.35">
+
+  <header style="display: flex; align-items: center; gap: 10px; padding-bottom: 10px; border-bottom: 2px solid var(--sk-primary)">
+    <div class="sk-logo" role="img" aria-label="Logo der Spiel-Schule" style="width: 30px; height: 30px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <div style="flex: 1; font-size: 12pt; font-weight: 700">Spiel-Schule</div>
+    <div style="font-size: 9pt">Schuljahr 2026/27</div>
+  </header>
+
+  <h1 style="margin: 18px 0 0; font-size: 18pt; font-weight: 700; line-height: 1.15">Jahresbericht</h1>
+  <dl style="display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 0 16px; margin: 12px 0 0; padding: 8px 0; border-top: 1px solid #000; border-bottom: 1px solid #000">
+    <div><dt style="font-size: 9pt">Kind</dt><dd style="margin: 0; font-weight: 700">{{kid}}</dd></div>
+    <div><dt style="font-size: 9pt">Klasse</dt><dd style="margin: 0; font-weight: 700">{{cls}}</dd></div>
+    <div><dt style="font-size: 9pt">Coach</dt><dd style="margin: 0; font-weight: 700">{{coach}}</dd></div>
+  </dl>
+  <sc-for list="{{sections}}" as="s" hint-placeholder-count="4"><section style="margin-top: 18px"><h2 style="margin: 0 0 4px; font-size: 12pt; font-weight: 700">{{s.t}}</h2><p style="margin: 0">{{s.v}}</p></section></sc-for>
+  <sc-if value="{{gen}}" hint-placeholder-val="{{ false }}">
+    <section style="margin-top: 24px; padding-top: 12px; border-top: 1px solid #000"><h2 style="margin: 0 0 8px; font-size: 12pt; font-weight: 700">Rückmeldungen aus den Angeboten</h2>
+      <sc-for list="{{comments}}" as="c" hint-placeholder-count="2"><div style="margin-bottom: 10px"><div style="font-weight: 700">{{c.t}}</div><div>«{{c.v}}» <span style="font-size: 9pt">({{c.by}})</span></div></div></sc-for></section>
+  </sc-if>
+  <footer style="display: flex; justify-content: space-between; margin-top: auto; padding-top: 8px; border-top: 1px solid #000; font-size: 8.5pt"><span>Version 1 · freigegeben am 02.07.2027 von {{coach}}</span><span>Seite 1 von 1</span></footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"stand":{"editor":"enum","default":"Leo: Abschlussblätter","options":["Leo: Abschlussblätter","Lea: Jahreszusammenfassungen","Ben: nur Rückmeldung","Leo: ohne Module","Leo: umbenannter Abschnitt"],"section":"Board state"},"$preview":{"width":794,"height":1123}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = Object.assign({ stand: 'Leo: Abschlussblätter' }, {});
+  }
+  renderVals() {
+    const st = this.state;
+    const stand = this.props.stand ?? 'Leo: Abschlussblätter';
+    // the board state is a tweak; the buttons of the board move on from it
+    if (this._p !== stand) { this._p = stand; Object.assign(st, { stand: stand }, {}); }
+    const is = (...a) => a.indexOf(st.stand) >= 0;
+    const go = (s, more) => () => this.setState(Object.assign({ stand: s }, more || {}));
+
+    const lea = is('Lea: Jahreszusammenfassungen'), ben = is('Ben: nur Rückmeldung');
+    const texts = lea ? ['Lea plant ihre Arbeit gut und bleibt daran.', 'Lea hört zu und bringt eigene Ideen ein.', 'Lea traut sich mehr zu als vor einem Jahr.', 'Lea nimmt sich vor, regelmässig zu lesen.'] : ben ? ['Ben probiert gern aus und fragt viel.', 'Ben spielt mit vielen Kindern und teilt.', 'Ben zieht sich selbständig an und findet seine Sachen.', 'Ben freut sich auf die 1. Klasse.']
+      : ['Leo arbeitet im Werkraum konzentriert.', 'Leo hilft anderen gern und wartet, bis er an der Reihe ist.', 'Leo ist sicherer geworden, wenn er vor der Klasse spricht.', 'Leo möchte im nächsten Jahr mehr lesen und im Chor mitsingen.'];
+    return {
+      hue: this.props.hue ?? 220,
+      gen: is('Leo: Abschlussblätter', 'Lea: Jahreszusammenfassungen', 'Leo: umbenannter Abschnitt'),
+      kid: lea ? 'Lea Studer' : (ben ? 'Ben Aeschlimann' : 'Leo Keller'), cls: lea ? '5./6. Klasse' : (ben ? 'Basisstufe' : '3. Klasse'), coach: lea || ben ? 'Miriam Hofer' : 'Lukas Meier',
+      sections: ['Lernen und Arbeiten', 'Zusammenarbeit', 'Persönliche Entwicklung', is('Leo: umbenannter Abschnitt') ? 'Ausblick und Ziele' : 'Ausblick'].map((t, i) => ({ t: t, v: texts[i] })),
+      comments: lea ? [{ t: 'Theater Mittelstufe', v: 'Lea hat im Theater grossen Mut gezeigt und ihre Rollen sicher gespielt.', by: 'Ruth Ammann' }] : [{ t: 'Epoche 2 · Werken', v: 'Sauber gearbeitet.', by: 'Lukas Meier' }, { t: 'Epoche 3 · Singen', v: 'Singt mit Freude.', by: 'Miriam Hofer' }]
+    };
+  }
+}
+</script>
+</body>
+</html>

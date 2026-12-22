@@ -23,7 +23,7 @@ a{color:inherit}
     <span style="flex: 1">Spiel-Schule</span>
     <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
 <sc-if value="{{canEdit}}" hint-placeholder-val="{{ true }}">
-    <details class="sk-acct"><summary aria-label="Konto von Karin Tobler"><span class="sk-avatar" aria-hidden="true">KT</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Karin Tobler</strong><span class="sk-xs sk-muted">Schulleitung</span></div><span class="sk-account-label">Ansicht</span><a href="Dashboard.dc.html" aria-current="true"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Schulleitung</a><a href="TeacherWeek.dc.html"><span style="width: 20px"></span>Lehrperson</a><span class="sk-account-sep" role="separator"></span><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <details class="sk-acct"><summary aria-label="Konto von {{meName}}"><span class="sk-avatar" aria-hidden="true">{{meIni}}</span></summary><div class="sk-account"><div class="sk-account-head"><strong>{{meName}}</strong><span class="sk-xs sk-muted">{{meRole}}</span></div><sc-if value="{{isAdmin}}" hint-placeholder-val="{{ false }}"><span class="sk-account-label">Ansicht</span><a href="Dashboard.dc.html" aria-current="true"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Schulleitung</a><a href="TeacherWeek.dc.html"><span style="width: 20px"></span>Lehrperson</a><span class="sk-account-sep" role="separator"></span></sc-if><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
 </sc-if>
 <sc-if value="{{isRead}}" hint-placeholder-val="{{ false }}">
     <details class="sk-acct"><summary aria-label="Konto von Lukas Meier"><span class="sk-avatar" aria-hidden="true">LM</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Lukas Meier</strong><span class="sk-xs sk-muted">Lehrperson und Coach</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
@@ -48,7 +48,7 @@ a{color:inherit}
   </nav>
 </sc-if>
 <sc-if value="{{canEdit}}" hint-placeholder-val="{{ true }}">
-  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">KT</span><span><strong>Karin Tobler</strong><span class="sk-xs sk-muted">Schulleitung</span></span></div>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">{{meIni}}</span><span><strong>{{meName}}</strong><span class="sk-xs sk-muted">{{meRole}}</span></span></div>
 </sc-if>
 <sc-if value="{{isRead}}" hint-placeholder-val="{{ false }}">
   <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">LM</span><span><strong>Lukas Meier</strong><span class="sk-xs sk-muted">Lehrperson und Coach</span></span></div>
@@ -65,6 +65,7 @@ a{color:inherit}
           <sc-if value="{{isRead}}" hint-placeholder-val="{{ false }}"><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Nur lesen</span></sc-if>
           <sc-if value="{{isActive}}" hint-placeholder-val="{{ true }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Aktiv</span></sc-if>
           <sc-if value="{{isInvited}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4zM4 7l8 6 8-6"/></svg>Eingeladen</span></sc-if>
+          <sc-if value="{{xPlanned}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Austritt am 31.07.2027</span></sc-if><sc-if value="{{xDone}}" hint-placeholder-val="{{ false }}"><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Ausgetreten</span></sc-if><sc-if value="{{rWaiting}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--accent"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3"/></svg>Wiederherstellung offen</span></sc-if>
           <sc-if value="{{isImport}}" hint-placeholder-val="{{ true }}"><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h13l-3-3M20 15H7l3 3"/></svg>Import</span></sc-if>
           <sc-if value="{{isManual}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Manuell</span></sc-if>
           <sc-if value="{{isStudent}}" hint-placeholder-val="{{ true }}"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>1 lokale Korrektur</span></sc-if>
@@ -95,6 +96,10 @@ a{color:inherit}
             <dt>E-Mail</dt><dd><a style="display: flex; align-items: center; min-height: 44px; font-weight: 650; overflow-wrap: anywhere" href="mailto:nora.keller@example.ch">nora.keller@example.ch</a></dd>
           </dl>
         </section>
+        <sc-if value="{{areas}}" hint-placeholder-val="{{ false }}">
+        <section class="sk-card sk-vstack" aria-labelledby="pr-areas"><h2 class="sk-h3" id="pr-areas">Berichte und Gesundheit</h2>
+          <ul class="sk-list"><a href="LearningReport.dc.html"><span class="sk-list-main"><span class="sk-list-title">Lernbericht</span><span class="sk-list-meta">freigegeben 22.01.2027</span></span><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-muted)"><path d="M9 5l7 7-7 7"/></svg></a><a href="YearReport.dc.html"><span class="sk-list-main"><span class="sk-list-title">Jahresbericht</span><span class="sk-list-meta">noch nicht begonnen</span></span><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-muted)"><path d="M9 5l7 7-7 7"/></svg></a><a href="SupportPlan.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-muted)"><path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3"/></svg><span class="sk-list-main"><span class="sk-list-title">Förderplan</span><span class="sk-list-meta">nur Klassenlehrperson und Coach · wird protokolliert</span></span><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-muted)"><path d="M9 5l7 7-7 7"/></svg></a><a href="EmergencyCard.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-muted)"><path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3"/></svg><span class="sk-list-main"><span class="sk-list-title">Notfallkarte</span><span class="sk-list-meta">nur Klassenlehrperson, Coach und Vertretung · wird protokolliert</span></span><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-muted)"><path d="M9 5l7 7-7 7"/></svg></a></ul></section>
+        </sc-if>
         <section class="sk-card" aria-labelledby="pr-guardians" style="display: flex; flex-direction: column; gap: 8px">
           <h2 class="sk-h3" id="pr-guardians">Eltern</h2>
           <div class="sk-card" style="display: flex; flex-direction: column; gap: 2px; padding: 10px">
@@ -250,6 +255,65 @@ a{color:inherit}
     </sc-if>
 
     <sc-if value="{{isStaff}}" hint-placeholder-val="{{ false }}">
+      <sc-if value="{{rForm}}" hint-placeholder-val="{{ false }}">
+        <section class="sk-sheet" aria-labelledby="pd-t-rf" style="display: flex; flex-direction: column; gap: 14px; max-width: 720px">
+          <h2 class="sk-h2" id="pd-t-rf">Wiederherstellung eröffnen</h2>
+          <p class="sk-sm" style="margin: 0">Nur wenn Lukas Meier weder Passkey noch Authenticator-App noch Wiederherstellungscodes hat. Prüfe zuerst persönlich, dass er es ist.</p>
+          <label class="sk-check"><input type="checkbox" checked="{{checked}}" onChange="{{setChecked}}"><span>Ich habe Lukas Meier persönlich geprüft.</span></label>
+          <sc-if value="{{checkErr}}" hint-placeholder-val="{{ false }}"><div class="sk-error"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><span>Ohne persönliche Prüfung geht es nicht.</span></div></sc-if>
+          <div class="sk-field"><label class="sk-label" for="pd-rr">Grund und Art der Prüfung</label><textarea class="sk-input" id="pd-rr" style="min-height: 64px" value="Telefon verloren, im Büro mit Ausweis geprüft"></textarea></div>
+          <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Karin Tobler (Schuladministration) wird informiert und bewilligt. Bis dahin ändert sich nichts.</span></div>
+          <div class="sk-actions" style="justify-content: flex-end"><button type="button" class="sk-btn" onClick="{{cancel}}">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{rOpen}}">Eröffnen</button></div>
+        </section>
+      </sc-if>
+      <sc-if value="{{rPending}}" hint-placeholder-val="{{ false }}">
+        <section class="sk-card sk-vstack" aria-labelledby="pd-t-rp" style="max-width: 720px">
+          <div class="sk-cluster"><h2 class="sk-h3 sk-grow" id="pd-t-rp" style="flex-basis: 180px">Wiederherstellung</h2><span class="sk-chip sk-chip--accent"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Wartet auf Bewilligung</span></div>
+          <dl class="sk-kv"><dt>Eröffnet</dt><dd class="sk-num">{{opener}} · 26.10.2026, 15:40</dd><dt>Grund</dt><dd>Telefon verloren, im Büro mit Ausweis geprüft</dd></dl>
+          <p class="sk-sm" style="margin: 0">Bewilligen kann nur eine andere Person mit der Rolle Schuladministration. Bis dahin gelten Lukas Meiers Geräte und Anmeldearten unverändert.</p>
+        </section>
+      </sc-if>
+      <sc-if value="{{rApprove}}" hint-placeholder-val="{{ false }}">
+        <section class="sk-sheet" aria-labelledby="pd-t-ra" style="display: flex; flex-direction: column; gap: 14px; max-width: 720px; border-color: var(--sk-primary)">
+          <div class="sk-cluster"><h2 class="sk-h2 sk-grow" id="pd-t-ra" style="flex-basis: 200px">Wiederherstellung bewilligen?</h2><span class="sk-chip sk-chip--accent"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Offen</span></div>
+          <dl class="sk-kv"><dt>Eröffnet</dt><dd class="sk-num">{{opener}} · 26.10.2026, 15:40</dd><dt>Grund</dt><dd>Telefon verloren, im Büro mit Ausweis geprüft</dd></dl>
+          <div><h3 class="sk-h3" style="margin-bottom: 4px">Mit der Bewilligung</h3><ul class="sk-sm" style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px"><li>enden alle Sitzungen von Lukas Meier sofort,</li><li>gelten Passwort, Passkeys, Authenticator-App und Codes nicht mehr,</li><li>bekommt er einen Link an lukas.meier@example.ch, 15 Minuten gültig,</li><li>öffnet sich das Portal für ihn erst mit einem neuen zweiten Faktor.</li></ul></div>
+          <sc-if value="{{rSelf}}" hint-placeholder-val="{{ false }}"><div class="sk-banner" role="alert"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0"><span class="sk-strong">Du hast diese Wiederherstellung selbst eröffnet.</span> Aus Sicherheitsgründen muss eine andere Person mit der Rolle Schuladministration sie bewilligen. Gibt es keine, eröffnet das Sekretariat sie neu und du bewilligst.</div></div></sc-if>
+          <sc-if value="{{rOther}}" hint-placeholder-val="{{ false }}">
+            <div class="sk-field"><label class="sk-label" for="pd-rd">Grund, wenn du ablehnst</label><input class="sk-input" id="pd-rd" type="text" autocomplete="off" value="" aria-invalid="{{declineErr}}" aria-describedby="pd-rd-h"><div id="pd-rd-h"><sc-if value="{{declineErr}}" hint-placeholder-val="{{ false }}"><div class="sk-error"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><span>Bitte einen Grund angeben.</span></div></sc-if></div></div>
+            <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Lukas Meier und Andrea Brunner werden informiert.</span></div>
+            <div class="sk-actions" style="justify-content: flex-end"><button type="button" class="sk-btn" onClick="{{rDecline}}">Ablehnen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{rGrant}}">Bewilligen</button></div>
+            <p class="sk-xs sk-muted" style="margin: 0">Bewilligen verlangt deinen zweiten Faktor.</p>
+          </sc-if>
+        </section>
+      </sc-if>
+      <sc-if value="{{rGranted}}" hint-placeholder-val="{{ false }}"><div style="max-width: 720px"><div class="sk-row sk-row--info" role="status" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span style="flex: 1; min-width: 0">Bewilligt am 26.10.2026 um 16:02 von Karin Tobler. Alle Sitzungen sind beendet. Der Link an lukas.meier@example.ch gilt bis 16:17.</span></div></div></sc-if>
+      <sc-if value="{{rDeclined}}" hint-placeholder-val="{{ false }}"><div style="max-width: 720px"><div class="sk-row sk-row--info" role="note" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span style="flex: 1; min-width: 0">Abgelehnt am 26.10.2026 um 16:02 von Karin Tobler: «Bitte zuerst die Codes im Safe prüfen.» Am Zugang von Lukas Meier hat sich nichts geändert.</span></div></div></sc-if>
+
+      <sc-if value="{{xForm}}" hint-placeholder-val="{{ false }}">
+        <section class="sk-sheet" aria-labelledby="pd-t-xf" style="display: flex; flex-direction: column; gap: 14px; max-width: 720px">
+          <h2 class="sk-h2" id="pd-t-xf">Austritt von Lukas Meier planen</h2>
+          <div class="sk-fieldrow"><div class="sk-field"><label class="sk-label" for="pd-xd">Letzter Tag</label><input class="sk-input sk-num" id="pd-xd" type="text" inputmode="numeric" autocomplete="off" value="31.07.2027"></div>
+            <div class="sk-field"><label class="sk-label" for="pd-xs">Nachfolge</label><select class="sk-input" id="pd-xs" value="{{succ}}" onChange="{{setSucc}}"><option value="Sarah Kunz">Sarah Kunz · Lehrperson</option><option value="Petra Lang">Petra Lang · Lehrperson</option><option value="Andrea Brunner">Andrea Brunner · Sekretariat</option></select></div></div>
+          <sc-if value="{{xWarn}}" hint-placeholder-val="{{ false }}">
+            <div class="sk-banner"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px"><div><span class="sk-strong">Andrea Brunner hat die Rolle Lehrperson nicht.</span> Coachees und Angebote brauchen eine Lehrperson. Du kannst trotzdem planen und die Rolle später geben.</div>
+              <div class="sk-field"><label class="sk-label" for="pd-xr">Begründung</label><input class="sk-input" id="pd-xr" type="text" autocomplete="off" value="Übernimmt ab August als Lehrperson"></div></div></div>
+          </sc-if>
+          <div><h3 class="sk-h3" style="margin-bottom: 4px">Am 31.07.2027 um 23:59</h3>
+            <dl class="sk-kv"><dt>Geht an {{succ}}</dt><dd>Klassenleitung 3./4. Klasse · 10 Coachees · 6 Angebote · 3 Gesprächstermine · offene Nachrichten</dd><dt>Endet</dt><dd>alle Sitzungen und Geräte von Lukas Meier, seine Rolle Lehrperson</dd><dt>Bleibt</dt><dd>frühere Einträge unter seinem Namen; seine Rolle als Elternteil von Mia Meier</dd></dl></div>
+          <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Lukas Meier und {{succ}} werden jetzt informiert. Am 31.07.2027 werden auch die Familien der Coachees und die Eingeschriebenen seiner Angebote mit Eltern und Coaches informiert.</span></div>
+          <div class="sk-field"><label class="sk-label" for="pd-xm">Nachricht dazu (freiwillig)</label><textarea class="sk-input" id="pd-xm" style="min-height: 64px"></textarea></div>
+          <div class="sk-actions" style="justify-content: flex-end"><button type="button" class="sk-btn" onClick="{{cancel}}">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{xSave}}">{{xLabel}}</button></div>
+        </section>
+      </sc-if>
+      <sc-if value="{{xPlanned}}" hint-placeholder-val="{{ false }}">
+        <section class="sk-card" aria-labelledby="pd-t-xp" style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; max-width: 720px">
+          <div style="flex: 1 1 260px; min-width: 0"><h2 class="sk-h3" id="pd-t-xp">Austritt geplant</h2><p class="sk-sm" style="margin: 4px 0 0"><span class="sk-num">31.07.2027, 23:59</span> · Nachfolge Sarah Kunz. Bis dahin arbeitet Lukas Meier wie bisher.</p></div>
+          <div class="sk-actions"><button type="button" class="sk-btn" onClick="{{xChange}}">Ändern</button><button type="button" class="sk-btn" onClick="{{cancel}}">Austritt aufheben</button></div>
+        </section>
+      </sc-if>
+      <sc-if value="{{xDone}}" hint-placeholder-val="{{ false }}"><div style="max-width: 720px"><div class="sk-row sk-row--info" role="status" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span style="flex: 1; min-width: 0">Ausgetreten am 31.07.2027. Alle Sitzungen sind beendet. Coachees, Angebote, Termine und Nachrichten sind bei Sarah Kunz. Frühere Einträge bleiben unter Lukas Meier.</span></div></div></sc-if>
+
       <div class="sk-cols">
         <div style="flex: 999 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
 
@@ -268,7 +332,7 @@ a{color:inherit}
               </sc-for>
             </ul>
             <p class="sk-help" style="margin: 0">Rollen ändern verlangt eine frische Bestätigung mit dem zweiten Faktor und wird protokolliert.</p>
-            <div><a class="sk-btn" href="#rollen">Rollen bearbeiten</a></div>
+            <sc-if value="{{isAdmin}}" hint-placeholder-val="{{ false }}"><div><a class="sk-btn" href="#rollen">Rollen bearbeiten</a></div></sc-if>
           </section>
 
           <section class="sk-card" aria-labelledby="pd-smaster" style="display: flex; flex-direction: column; gap: 8px">
@@ -301,16 +365,24 @@ a{color:inherit}
         </aside>
       </div>
 
-      <section aria-label="Austritt" style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding-top: 16px; border-top: 1px solid var(--sk-border)">
-        <div class="sk-sm sk-muted" style="flex: 1 1 240px; min-width: 0">Der Austritt gilt ab einem Datum und beendet dann alle Sitzungen. Coachees, Module und Aufgaben gehen an eine Nachfolge; Vergangenes bleibt zugeordnet.</div>
-        <button type="button" class="sk-btn sk-btn--danger">Austritt planen</button>
+      <sc-if value="{{idle}}" hint-placeholder-val="{{ false }}">
+      <section aria-label="Zugang wiederherstellen" style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding-top: 16px; border-top: 1px solid var(--sk-border)">
+        <div class="sk-sm sk-muted" style="flex: 1 1 240px; min-width: 0">Alle zweiten Faktoren und Codes verloren? Eine Person eröffnet die Wiederherstellung nach einer persönlichen Prüfung, eine andere bewilligt sie.</div>
+        <button type="button" class="sk-btn" onClick="{{rStart}}">Wiederherstellung eröffnen</button>
       </section>
+      <sc-if value="{{isAdmin}}" hint-placeholder-val="{{ false }}">
+      <section aria-label="Austritt" style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding-top: 16px; border-top: 1px solid var(--sk-border)">
+        <div class="sk-sm sk-muted" style="flex: 1 1 240px; min-width: 0">Der Austritt gilt ab einem Datum und beendet dann alle Sitzungen. Coachees, Angebote, Termine und Aufgaben gehen an eine Nachfolge; Vergangenes bleibt zugeordnet.</div>
+        <button type="button" class="sk-btn sk-btn--danger" onClick="{{xStart}}">Austritt planen</button>
+      </section>
+      </sc-if>
+      </sc-if>
     </sc-if>
   </main>
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"module":{"editor":"enum","default":"mit Modulen","options":["mit Modulen","ohne Module"],"section":"Board state"},"beispiel":{"editor":"enum","default":"Schülerin","options":["Schülerin","Lehrperson","Sekretariat","Lehrperson liest Schülerin"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1180}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"module":{"editor":"enum","default":"mit Modulen","options":["mit Modulen","ohne Module"],"section":"Board state"},"beispiel":{"editor":"enum","default":"Schülerin","options":["Schülerin","Lehrperson","Sekretariat","Lehrperson liest Schülerin"],"section":"Board state"},"vorgang":{"editor":"enum","default":"Keiner","options":["Keiner","Wiederherstellung eröffnen","Wiederherstellung offen","Wiederherstellung bewilligen","Selbst eröffnet","Wiederherstellung bewilligt","Wiederherstellung abgelehnt","Austritt planen","Nachfolge ohne Lehrrolle","Austritt geplant","Ausgetreten"],"section":"Board state"},"bereiche":{"editor":"enum","default":"Nur Kern und Module","options":["Nur Kern und Module","Mit Berichten und Notfallkarte"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1420}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -322,6 +394,12 @@ class Component extends DCLogic {
     const mode = this.props.scheme ?? 'light';
     const phone = this.props.frame === 'phone';
     const st = this.state;
+    // Tweak «vorgang»: the steps of a four-eyes recovery (opened by the secretary, approved by the school admin) and of a planned exit
+    const vg = this.props.vorgang ?? 'Keiner';
+    if (this._v !== vg) { this._v = vg; Object.assign(st, { flow: vg, checked: true, checkErr: false, declineErr: false, succ: vg === 'Nachfolge ohne Lehrrolle' ? 'Andrea Brunner' : 'Sarah Kunz' }); if (vg !== 'Keiner') st.who = 'teacher'; }
+    const at = (...a) => a.indexOf(st.flow) >= 0;
+    const to = (f) => () => this.setState({ flow: f, checkErr: false, declineErr: false });
+    const isAdmin = !at('Wiederherstellung eröffnen', 'Wiederherstellung offen');
     const kv = (k, v) => ({ k: k, v: v });
     const role = (label, sub, on) => ({ label: label, sub: sub, on: on, off: !on });
     const people = {
@@ -369,14 +447,22 @@ class Component extends DCLogic {
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
-      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1180px',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1420px',
+      meName: isAdmin ? 'Karin Tobler' : 'Andrea Brunner', meIni: isAdmin ? 'KT' : 'AB', meRole: isAdmin ? 'Schulleitung' : 'Sekretariat', isAdmin: isAdmin,
+      areas: this.props.bereiche === 'Mit Berichten und Notfallkarte', idle: st.flow === 'Keiner' || at('Wiederherstellung abgelehnt'),
+      rForm: at('Wiederherstellung eröffnen'), rPending: at('Wiederherstellung offen'), rApprove: at('Wiederherstellung bewilligen', 'Selbst eröffnet'), rSelf: at('Selbst eröffnet'), rOther: at('Wiederherstellung bewilligen'), rGranted: at('Wiederherstellung bewilligt'), rDeclined: at('Wiederherstellung abgelehnt'),
+      rWaiting: at('Wiederherstellung offen', 'Wiederherstellung bewilligen', 'Selbst eröffnet'), opener: at('Selbst eröffnet') ? 'Karin Tobler' : 'Andrea Brunner',
+      xForm: at('Austritt planen', 'Nachfolge ohne Lehrrolle'), xWarn: st.succ === 'Andrea Brunner', xPlanned: at('Austritt geplant'), xDone: at('Ausgetreten'), xLabel: st.succ === 'Andrea Brunner' ? 'Trotzdem planen' : 'Austritt planen',
+      succ: st.succ, setSucc: (e) => this.setState({ succ: e.target.value }), checked: !!st.checked, setChecked: () => this.setState({ checked: !st.checked, checkErr: false }), checkErr: !!st.checkErr, declineErr: !!st.declineErr,
+      cancel: to('Keiner'), rStart: to('Wiederherstellung eröffnen'), rOpen: () => (st.checked ? this.setState({ flow: 'Wiederherstellung offen' }) : this.setState({ checkErr: true })), rGrant: to('Wiederherstellung bewilligt'), rDecline: () => this.setState({ declineErr: true }),
+      xStart: to('Austritt planen'), xSave: to('Austritt geplant'), xChange: to('Austritt planen'),
       variants: Object.keys(labels).map((k) => ({ label: labels[k], on: st.who === k, pick: () => this.setState({ who: k, reinvited: false }) })),
       name: p.name, kind: p.kind, withEpochs: (this.props.module ?? 'mit Modulen') === 'mit Modulen',
       isStudent: st.who === 'student', isRead: st.who === 'read', canEdit: st.who !== 'read', isStaff: isStaff, isTeacher: st.who === 'teacher',
-      isActive: p.status === 'active', isInvited: p.status === 'invited',
+      isActive: p.status === 'active' && !at('Ausgetreten'), isInvited: p.status === 'invited',
       isImport: p.source === 'import', isManual: p.source === 'manual',
-      roles: p.roles || [], staffKv: p.staffKv || [], accountKv: p.accountKv || [],
-      mfaOk: !!p.mfaOk, mfaMissing: isStaff && !p.mfaOk, mfaNote: p.mfaNote || '',
+      roles: at('Ausgetreten') ? (p.roles || []).map((r) => role(r.label, r.sub, false)) : p.roles || [], staffKv: p.staffKv || [], accountKv: p.accountKv || [],
+      mfaOk: !!p.mfaOk && !at('Wiederherstellung bewilligt'), mfaMissing: isStaff && (!p.mfaOk || at('Wiederherstellung bewilligt')), mfaNote: at('Wiederherstellung bewilligt') ? 'Widerrufen am 26.10.2026 · richtet Lukas Meier über den Link neu ein' : (p.mfaNote || ''),
       reinvited: st.reinvited,
       reinvite: () => this.setState({ reinvited: true })
     };

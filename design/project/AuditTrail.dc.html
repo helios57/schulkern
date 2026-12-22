@@ -79,6 +79,8 @@ a{color:inherit}
             <option value="theme">Erscheinungsbild</option>
             <option value="role">Rollen</option>
             <option value="pay">Lohn</option>
+            <option value="halfday">Halbtage</option>
+            <option value="access">Zugang und Austritt</option>
           </select>
         </div>
       </div>
@@ -124,7 +126,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"inhalt":{"editor":"enum","default":"Module","options":["Module","Lohn"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1420}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"inhalt":{"editor":"enum","default":"Module","options":["Module","Lohn"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1740}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -139,7 +141,8 @@ class Component extends DCLogic {
     if (this._i !== pay) { this._i = pay; st.from = range[0]; st.to = range[1]; }
     const LABEL = {
       override: 'Ausnahme', behalf: 'Einschreibung im Namen', draw: 'Ziehung', coach: 'Coach-Wechsel',
-      move: 'Verschiebung', theme: 'Erscheinungsbild', role: 'Rollen', pay: 'Lohn'
+      move: 'Verschiebung', theme: 'Erscheinungsbild', role: 'Rollen', pay: 'Lohn',
+      halfday: 'Halbtage', access: 'Zugang und Austritt'
     };
     const en = (iso, hm, actor, role, type, object, change, reason) => ({
       iso: iso, time: iso.slice(8, 10) + '.' + iso.slice(5, 7) + '.' + iso.slice(0, 4) + ', ' + hm,
@@ -149,10 +152,15 @@ class Component extends DCLogic {
     });
     const all = [
       en('2026-10-27', '10:42', 'Karin Tobler', 'Schulleitung', 'move', 'Noah Stucki, OS 7', 'Geografie: Alpen, Gruppe G1 → G2 (Di 11:00)', 'Ausgleich der Gruppengrössen'),
+      en('2026-10-26', '17:20', 'Karin Tobler', 'Schulleitung', 'access', 'Lukas Meier', 'Austritt geplant auf 31.07.2027, Nachfolge: Sarah Kunz', ''),
+      en('2026-10-26', '16:02', 'Karin Tobler', 'Schulleitung', 'access', 'Lukas Meier', 'Wiederherstellung bewilligt (eröffnet von Andrea Brunner). Sitzungen und Anmeldearten widerrufen', 'Telefon verloren, im Büro mit Ausweis geprüft'),
+      en('2026-10-26', '15:40', 'Andrea Brunner', 'Sekretariat', 'access', 'Lukas Meier', 'Wiederherstellung eröffnet', 'Telefon verloren, im Büro mit Ausweis geprüft'),
       en('2026-10-26', '15:12', 'Petra Lang', 'Coach', 'override', 'Emma Vogel, 6. Klasse', 'Töpfern (Di 13:30): nicht eingeschrieben → bestätigt. Regel: Einschreibefenster geschlossen', 'Wechsel in der ersten Woche mit dem Coach abgesprochen'),
       en('2026-10-26', '08:05', 'Lukas Meier', 'Coach', 'override', 'Leo Keller, 3. Klasse', 'Chor (Mi 10:00): nicht eingeschrieben → bestätigt. Regel: Einschreibefenster geschlossen', 'Familie war in der Einschreibewoche abwesend'),
       en('2026-10-22', '10:14', 'Karin Tobler', 'Schulleitung', 'theme', 'Erscheinungsbild der Schule', 'Akzentfarbe: Koralle → Bernstein', ''),
       en('2026-10-19', '09:02', 'Karin Tobler', 'Schulleitung', 'coach', 'Finn Gerber, OS 8', 'Coach: Simon Hunziker → Lukas Meier', 'Wunsch der Familie nach dem Standortgespräch'),
+      en('2026-10-06', '14:05', 'Karin Tobler', 'Schulleitung', 'override', 'Leo Keller, 3. Klasse', 'Halbtage 6 → 4 ab 19.10.2026. Regel: Minimum von 5 Halbtagen', 'reduziertes Pensum bis Ostern'),
+      en('2026-10-05', '09:15', 'Karin Tobler', 'Schulleitung', 'halfday', 'Einstellungen', 'Mindestzahl Halbtage: 6 → 5', ''),
       en('2026-10-12', '09:30', 'Karin Tobler', 'Schulleitung', 'override', 'Export Einschreibungen Epoche 2', 'Export erstellt. Regel: fehlende Exportdaten (2 Personen ohne externe ID)', 'Gastschüler, in der Schulverwaltung nicht erfasst'),
       en('2026-10-09', '18:00', 'Karin Tobler', 'Schulleitung', 'draw', 'Epoche 2', 'Seed 20261009. Robotik-Labor: 8 Plätze vergeben, 3 auf der Warteliste', ''),
       en('2026-10-08', '14:31', 'Lukas Meier', 'Coach', 'behalf', 'Leo Keller, 3. Klasse', 'Werken (Do 13:30): nicht eingeschrieben → bestätigt', ''),
@@ -175,7 +183,7 @@ class Component extends DCLogic {
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
-      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1420px',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1740px',
       from: dOut(st.from), to: dOut(st.to), person: st.person, type: st.type,
       setFrom: dIn(patch('from')), setTo: dIn(patch('to')), setPerson: patch('person'), setType: patch('type'),
       rows: rows, hasRows: n > 0, noRows: n === 0,

@@ -16,13 +16,13 @@ a{color:inherit}
 </style>
 </helmet>
 <div style="width: 390px; height: 844px; overflow: hidden">
-<dc-import name="Login" frame="phone" sprachen="{{ sprachen }}" anmeldung="{{ anmeldung }}" design="{{ design }}" hue="{{ hue }}" scheme="{{ scheme }}" hint-size="390px,844px"></dc-import>
+<dc-import name="Login" frame="phone" sprachen="{{ sprachen }}" anmeldung="{{ anmeldung }}" design="{{ design }}" hinweis="{{ hinweis }}" hue="{{ hue }}" scheme="{{ scheme }}" hint-size="390px,844px"></dc-import>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"sprachen":{"editor":"enum","default":"Alle vier","options":["Alle vier","Ohne Italiano, Standard Français"],"section":"Board state"},"anmeldung":{"editor":"enum","default":"Alle Anmeldearten","options":["Alle Anmeldearten","Ohne Google"],"section":"Board state"},"design":{"editor":"enum","default":"Aare","options":["Aare","Wald mit neuem Logo"],"section":"Board state"},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"sprachen":{"editor":"enum","default":"Alle vier","options":["Alle vier","Ohne Italiano, Standard Français"],"section":"Board state"},"anmeldung":{"editor":"enum","default":"Alle Anmeldearten","options":["Alle Anmeldearten","Ohne Google"],"section":"Board state"},"design":{"editor":"enum","default":"Aare","options":["Aare","Wald mit neuem Logo"],"section":"Board state"},"hinweis":{"editor":"enum","default":"Kein Hinweis","options":["Kein Hinweis","Sitzung beendet"],"section":"Board state"},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
   renderVals() {
-    return { hue: this.props.hue ?? 220, scheme: this.props.scheme ?? 'light', sprachen: this.props.sprachen ?? 'Alle vier', anmeldung: this.props.anmeldung ?? 'Alle Anmeldearten', design: this.props.design ?? 'Aare' };
+    return { hue: this.props.hue ?? 220, scheme: this.props.scheme ?? 'light', sprachen: this.props.sprachen ?? 'Alle vier', anmeldung: this.props.anmeldung ?? 'Alle Anmeldearten', design: this.props.design ?? 'Aare', hinweis: this.props.hinweis ?? 'Kein Hinweis' };
   }
 }
 </script>

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Lernbericht (PDF, A4)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk" lang="de-CH" data-scheme="light" style="--sk-h: {{hue}}; width: 794px; height: 1123px; overflow: hidden; display: flex; flex-direction: column; padding: 48px 52px 40px; background: #fff; color: #000; font-family: Helvetica, Arial, sans-serif; font-size: 10pt; line-height: 1.35">
+
+  <header style="display: flex; align-items: center; gap: 10px; padding-bottom: 10px; border-bottom: 2px solid var(--sk-primary)">
+    <div class="sk-logo" role="img" aria-label="Logo der Spiel-Schule" style="width: 30px; height: 30px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <div style="flex: 1; font-size: 12pt; font-weight: 700">Spiel-Schule</div>
+    <div style="font-size: 9pt">Schuljahr 2026/27</div>
+  </header>
+
+  <h1 style="margin: 18px 0 0; font-size: 18pt; font-weight: 700; line-height: 1.15">Lernbericht</h1>
+  <dl style="display: grid; grid-template-columns: 1.3fr 1fr 1.6fr; gap: 0 16px; margin: 12px 0 0; padding: 8px 0; border-top: 1px solid #000; border-bottom: 1px solid #000">
+    <div><dt style="font-size: 9pt">Kind</dt><dd style="margin: 0; font-weight: 700">Leo Keller</dd></div>
+    <div><dt style="font-size: 9pt">Klasse</dt><dd style="margin: 0; font-weight: 700">3. Klasse</dd></div>
+    <div><dt style="font-size: 9pt">Klassenlehrperson und Coach</dt><dd style="margin: 0; font-weight: 700">Lukas Meier</dd></div>
+  </dl>
+  <sc-if value="{{v2}}" hint-placeholder-val="{{ false }}"><p style="margin: 12px 0 0; padding: 6px 10px; border: 1px solid #000; font-size: 9.5pt"><strong>Version 2.</strong> Ersetzt Version 1 vom 22.01.2027.</p></sc-if>
+  <sc-for list="{{sections}}" as="s" hint-placeholder-count="3"><section style="margin-top: 20px"><h2 style="margin: 0 0 4px; font-size: 12pt; font-weight: 700">{{s.t}}</h2><p style="margin: 0">{{s.v}}</p></section></sc-for>
+  <footer style="display: flex; justify-content: space-between; margin-top: auto; padding-top: 8px; border-top: 1px solid #000; font-size: 8.5pt"><span>{{foot}}</span><span>Seite 1 von 1</span></footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"stand":{"editor":"enum","default":"Version 1","options":["Version 1","Version 2"],"section":"Board state"},"$preview":{"width":794,"height":1123}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = Object.assign({ stand: 'Version 1' }, {});
+  }
+  renderVals() {
+    const st = this.state;
+    const stand = this.props.stand ?? 'Version 1';
+    // the board state is a tweak; the buttons of the board move on from it
+    if (this._p !== stand) { this._p = stand; Object.assign(st, { stand: stand }, {}); }
+    const is = (...a) => a.indexOf(st.stand) >= 0;
+    const go = (s, more) => () => this.setState(Object.assign({ stand: s }, more || {}));
+
+    return {
+      hue: this.props.hue ?? 220,
+      v2: is('Version 2'),
+      sections: [
+        { t: 'Lernstand', v: 'Leo rechnet sicher im Zahlenraum bis ' + (is('Version 2') ? '1000' : '100') + ' und erklärt seine Wege. Beim Lesen versteht er kurze Sachtexte. In der Lernzeit hat er drei Bücher gelesen.' },
+        { t: 'Arbeitsverhalten', v: 'Leo arbeitet im Werkraum konzentriert und hilft anderen gern. In der Gruppe fragt er nach, wenn er etwas nicht versteht.' },
+        { t: 'Nächste Schritte', v: 'Leo liest jeden Tag zehn Minuten laut. Beim Schreiben achtet er auf Gross- und Kleinschreibung.' }
+      ],
+      foot: is('Version 2') ? 'Version 2 · freigegeben am 29.01.2027 von Lukas Meier' : 'Version 1 · freigegeben am 22.01.2027 von Lukas Meier'
+    };
+  }
+}
+</script>
+</body>
+</html>

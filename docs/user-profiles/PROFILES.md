@@ -43,7 +43,7 @@ Source of the generated authorization test (`REQ-TECH-QA-008`). **✓** full · 
 | View child schedule & calendar | ◐ | ◐ | ◐ own | R every student | ◐ window | ✓ | – | – | ◐ care | – | ✓ | – | – | – |
 | Report / cancel absence | ◐ | – | – | ◐ roll call; R every student's absences with category and note | ◐ roll call | ✓ proxy | – | – | – | – | ✓ | – | – | – |
 | Request leave / decide leave | ◐ request | – | – | – | – | – | – | – | – | – | ✓ decide | – | – | – |
-| Request schedule change | ◐ custody | – | – | – | – | – | – | – | – | – | ✓ decide | – | – | – |
+| Request a schedule change (withdraw: only the guardian who sent it) | ◐ custody | – | – | – | – | – | – | – | – | – | ✓ decide | – | – | – |
 | Epoch plan: build and submit | ◐ children without login; R others | R | ◐ own | ◐ on behalf (own coachees; accepts her own entry) | – | ✓ on behalf | – | – | – | – | ✓ on behalf | – | – | – |
 | Change an epoch plan the coach confirmed (enrol, remove, undo, alternative, trial, self module; a removal below the minimum workload: the coach always at once without a reason, also after the window, with a hint (owner, 2026-12-18), the school admin with a reason, `REQ-CUST-ACAD-008`) | – (`plan_confirmed`; ask the coach) | – | – (`plan_confirmed`; ask the coach) | ◐ on behalf (own coachees); send it back; as the offering's teacher no removal (`plan_confirmed`) | – | ◐ enrol on behalf; no removal (`plan_confirmed`) | – | – | – | – | ✓ on behalf; send it back | – | – | – |
 | Decide a trial: enrol it definitively or remove it (*Definitiv einschreiben*, *Ausschreiben*, `REQ-CUST-ACAD-021`) | ◐ children without login, while the plan is not confirmed | – | ◐ own, while the plan is not confirmed | ◐ own coachees; own offerings while the plan is not confirmed | – | – | – | – | – | – | ✓ | – | – | – |
@@ -84,7 +84,9 @@ Source of the generated authorization test (`REQ-TECH-QA-008`). **✓** full · 
 | Meals: staff and guest overview | – | – | – | – | – | ✓ | – | – | – | ✓ | ✓ | – | – | – |
 | Shared devices: pair, list, revoke (step-up to pair) | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
 | Diet/allergen tags (minimised) | ◐ | – | ◐ own | ◐ | ◐ window | ◐ emergency card | ✓ tags only | – | ✓ | – | ✓ | – | – | – |
-| Full health profile & support plans | ◐ consent | – | ◐ own (OS) | ◐ consented, assigned | ◐ window | – | – | – | – | – | ◐ need-to-know | – | – | – |
+| Emergency card: allergy tag, emergency hint (health tier), emergency contacts in order | ◐ own children: keep (`custody`, health consent) | – | ◐ own (OS) | ◐ class teacher and coach | ◐ window | – (tag and contacts through their own rows) | – | – | – | – | ◐ need-to-know, with a reason | – | – | – |
+| Full health profile (with the parents' note) & support plans (`REQ-CUST-GOV-004`, `REQ-CUST-ACAD-016`; staff with step-up, every access logged, a denied one too) | ◐ consent | – | ◐ own (OS) | ◐ consented; class teacher and coach (they also write the support plan) | – | – | – | – | – | – | ◐ need-to-know, with a reason | – | – | – |
+| Close the to-do after a revoked health consent (the safety flag, `REQ-CUST-GOV-004`) | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
 | Incidents & medication (health tier) | ◐ own child | – | – | ◐ record, assigned | ◐ window | ◐ record incident | – | – | ◐ record, on duty | – | ◐ need-to-know | – | – | – |
 | Guardian emergency phone numbers | – | – | – | ◐ | ◐ window | ✓ escalation | – | ◐ active trip | ◐ duty | – | ✓ | – | – | – |
 | Pickup verification & restrictions | ◐ manage list | – | – | ◐ | ◐ window | ✓ | – | – | ✓ | – | ✓ | – | – | – |
@@ -107,13 +109,14 @@ Source of the generated authorization test (`REQ-TECH-QA-008`). **✓** full · 
 | Own payslips and salary certificates (`payroll`) | – | – | – | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | – | – |
 | Applicant pipeline | – | – | – | ◐ trial feedback | – | ✓ | – | – | – | R deposit | ✓ offer | – | ◐ own | – |
 | Documents & learning reports (never a tax assessment: its own row) | ◐ | ◐ | ◐ own (OS) | ◐ author; R every student's released learning reports | – | ◐ confirmations | – | – | – | ◐ finance docs | ✓ | – | ◐ contract | – |
+| Write a learning report (author: class teacher or coach; comment: a teacher the author asked) and the year report (coach, her deputy during her period), release them | – | – | – | ◐ | – | – | – | – | – | – | – | – | – | – |
 | Roster import/sync, exports, pupil lists | – | – | – | – | – | ✓ | – | – | – | ◐ billing export | ✓ | – | – | – |
 | Catalog import (modules and offerings from two files) | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
 | People list, manual entry, local corrections, editing addresses and phone numbers and the statistics data (AHV number only here and in the statistics export), class list export, coach assignment, invitation waves | – | – | – | – | – | ✓ | – | – | – | – | ✓ | – | – | – |
 | A student's person page, read-only (master data, class, coach, her address, the guardians with address, phone numbers and email, statistics data without the AHV number, the external ID and the list of local corrections (the fields show the corrected values); no account, no guardian rights, no action; `REQ-CUST-GOV-025`) | – | – | – | R every student | – | ✓ | – | – | – | – | ✓ | – | – | – |
 | A student's level by hand for the school year (*Stufe ändern*, *Auf Klassenstufe zurücksetzen*, `REQ-CUST-GOV-028`) | – | – | – | ◐ own coachees | – | – | – | – | – | – | ✓ | – | – | – |
 | Appoint a deputy for a coach for a date range, change or remove it (*Stellvertretung im Coaching*, `REQ-CUST-GOV-030`) | – | – | – | – | – | ✓ | – | – | – | – | ✓ | – | – | – |
-| School settings, rooms, subjects, the school's levels and grade labels, classes (create, rename, archive, site, class teacher), time windows and time grids, the grades that also see a grid (*Auch sichtbar für*, `REQ-CUST-ACAD-043`), kinds (*Art*) and their colours, the coaching settings of a grid (`REQ-CUST-ACAD-054`), epochs of the year | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
+| School settings (also the minimum of half-days, the template of the learning report and the sections of the year report), rooms, subjects, the school's levels and grade labels, classes (create, rename, archive, site, class teacher), time windows and time grids, the grades that also see a grid (*Auch sichtbar für*, `REQ-CUST-ACAD-043`), kinds (*Art*) and their colours, the coaching settings of a grid (`REQ-CUST-ACAD-054`), epochs of the year | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
 | Override a soft rule (table below) | – | – | – | ◐ own coachees, offerings, events | – | ◐ | – | – | ◐ | ◐ | ✓ | – | – | – |
 | School theme | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
 | Own account and notifications (sessions, second factor, further sign-in addresses and linked Google or Microsoft accounts, notification list and choices, own calendar links) | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | – | – |
@@ -141,7 +144,7 @@ Only the owner (and always the school admin, who sees every request in the offic
 | Offering over its maximum (add a student with a reason; a maximum below the confirmed count) | The offering's teacher, decided in the participant list |
 | Releasing an offering in a window in which its teacher already teaches (or in a booked room, `REQ-CUST-ACAD-017`) | The offering's teacher |
 | On a coaching appointment (`REQ-CUST-ACAD-054`): outside the windows *Coaching wählbar* of the grid, over the grid's *Höchstens pro Woche*, overlapping an enrolment, an offering of the coach or another appointment, or with no day outside the school holidays | The student's coach (own coachees; her deputy during her period), with a reason |
-| Half-day minimum, schedule notice deadline, rollover checks, admissions capacity, offer expiry, overlapping epochs, a changed time window that is in use (offerings, self modules or coaching appointments), cancelling an offering with enrolments after the epoch started | School admin |
+| Half-day minimum, schedule notice deadline, rollover checks, admissions capacity, offer expiry, a successor of a planned exit without the teacher role, overlapping epochs, a changed time window that is in use (offerings, self modules or coaching appointments), cancelling an offering with enrolments after the epoch started | School admin |
 | Missing export data (people without an external ID in the enrolments export) | Office (secretary, school admin) |
 | Past-date absence, bus capacity | Secretary |
 | Registration deadline of an event | The event's author (teacher or office) |
@@ -169,6 +172,8 @@ Every change, decision, cancellation or override that affects other people write
 | A deputy for a coach appointed, its dates or its deputy changed, or removed (`REQ-CUST-GOV-030`; the end of its period tells nobody) | The deputy (the old one only when her days change: a hand-over that starts after her last day tells her nothing; and the new one), the coach and the family of each of the coach's coachees, with who is responsible from and to which day |
 | The class teacher of a class set or changed in the settings (`REQ-CUST-GOV-029`; no coach data changes; a student without an own coach assignment has the class teacher as coach by default, [DATA-MODEL §2](../architecture/DATA-MODEL.md), so for her the row above applies) | The old and the new class teacher |
 | A guardian linked to a child, the guardian's flags changed, the link removed | That guardian only (also an info-only guardian: it is about the own access) |
+| A recovery opened / approved or declined | School admins who can approve it: to-do list live and a notice / the opener (the person herself: next row) |
+| An exit of a staff member planned, changed or lifted | That person and the successor (the old one too when the successor changes); on the day itself the successor gets what she took over, and the rows for a changed coach and a changed teacher apply |
 | Roles changed; account locked or unlocked; second factor reset by a recovery | The person; by email in any case (not mutable); after `recover-admin` also the DPO by email (`UJ-11.S16`) |
 | A language or a sign-in method switched off | The users who used it |
 | A password set or replaced, or a second factor added by a guardian or student, on the own account | The person, by email in any case (not mutable), with what to do if it was not her (`UJ-11.S12`, `UJ-11.S14`) |
@@ -229,7 +234,9 @@ Every change, decision, cancellation or override that affects other people write
 | Survey opened; the admin's reminder | Students with a login and guardians of children without one (reminder: those who have not answered) |
 | Survey results available after closing | The offering's teachers or the coach; nobody else, and never a name |
 | **Later features** | |
+| Schedule change requested | School admins: to-do list live and a notice; withdrawn: live only |
 | Schedule change approved or rejected; repetition, stage change, rollover | Guardians with `custody`, the class teacher and the coach (old and new) |
+| Minimum of half-days, template of the learning report, sections of the year report changed | Nobody (audit row) |
 | Absence reported, changed or cancelled by one guardian or by the office; leave decided | The other guardians with `custody`, never the reason; staff views live |
 | Meal, bus or care booking changed by staff; waitlist promotion; overbooking; meal reduction; *Kulanz* | The guardians of that booking (the reduction and the waiver: guardians with `billing`; never the reason) |
 | A guardian's own meal subscription or single-day meal change; a staff or guest meal; the weekly menu published or changed; the lunch settings changed | Live only (the kitchen count and the other guardians' views follow) |
@@ -245,7 +252,10 @@ Every change, decision, cancellation or override that affects other people write
 | Level set from an income declaration (`REQ-CUST-FIN-014`) | The declaring guardian only, without the income; the other debtor is not told and sees nothing of it |
 | Finance settings or the care share on a contract changed | Nobody (audit row) |
 | Offer made or extended, application decided, withdrawal confirmed | The applicant's or custodial guardians; on a withdrawal also the class teacher and the coach |
-| Learning report released; incident recorded | Guardians with `custody` or `academic_view` (a report also the OS student); an incident notice has no details |
+| A teacher asked to comment on a learning report / her comment sent | That teacher / the author |
+| Learning report or year report released, also a new version; incident recorded | Guardians with `custody` or `academic_view` (a report also the student with an own login), without the content; the info-only guardian finds the report in her documents without a notice; an incident notice has no details |
+| Support plan created or changed | Guardians with `custody`, the class teacher and the coach (never the person who changed it): that it changed, never what |
+| Health consent revoked while a life-threatening allergy is entered; the to-do closed | School admins (to-do list live and a notice that names the student and no health detail); then the guardian who revoked |
 | Consent revoked; deletion, rectification or data request decided | The requester (and the guardian told what stays visible, `REQ-CUST-GOV-004`) |
 | **`payroll`** ([ADR-28](../DECISIONS.md)) | |
 | Payroll run or correction run approved (payslip ready); salary certificate issued or re-issued | Each person paid in it, about the own payslip or certificate only; the notice and the email carry no amount |

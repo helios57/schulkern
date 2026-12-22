@@ -66,6 +66,23 @@ a{color:inherit}
       </section>
     </sc-if>
 
+    <sc-if value="{{isRecover}}" hint-placeholder-val="{{ false }}">
+      <section class="au-card" aria-labelledby="ls-rec" style="width: 100%; max-width: 420px; margin: auto; display: flex; flex-direction: column; gap: 16px">
+        <div style="display: flex; align-items: center; gap: 10px"><div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div><span class="sk-sm sk-strong">Spiel-Schule</span></div>
+        <div style="display: flex; flex-direction: column; gap: 4px"><h1 class="sk-h1" id="ls-rec">Zugang für Lukas Meier wiederherstellen</h1><p class="sk-muted" style="margin: 0; overflow-wrap: anywhere">lukas.meier@example.ch</p></div>
+        <p style="margin: 0">Die Schule hat deinen Zugang zurückgesetzt. Alle Geräte sind abgemeldet, dein bisheriger zweiter Faktor gilt nicht mehr. Richte jetzt einen neuen ein.</p>
+        <button type="button" class="sk-btn sk-btn--primary sk-btn--block">Weiter zur Einrichtung</button>
+        <p class="sk-sm sk-muted" style="margin: 0">Der Link gilt 15 Minuten und funktioniert einmal. Hast du keine Wiederherstellung verlangt? Dann schliesse diese Seite und melde es sofort dem Schulbüro.</p>
+      </section>
+    </sc-if>
+    <sc-if value="{{isRecoverOld}}" hint-placeholder-val="{{ false }}">
+      <section class="au-card" aria-labelledby="ls-recold" style="width: 100%; max-width: 420px; margin: auto; display: flex; flex-direction: column; gap: 16px">
+        <h1 class="sk-h1" id="ls-recold">Dieser Link gilt nicht mehr</h1>
+        <p style="margin: 0">Links zur Wiederherstellung sind 15 Minuten gültig und funktionieren einmal. Melde dich beim Sekretariat. Es eröffnet eine neue Wiederherstellung, die Schulleitung bewilligt sie.</p>
+        <a href="Login.dc.html" class="sk-btn sk-btn--block">Zur Anmeldung</a>
+      </section>
+    </sc-if>
+
     <sc-if value="{{isExpired}}" hint-placeholder-val="{{ false }}">
       <section class="au-card" aria-labelledby="ls-expired" style="width: 100%; max-width: 420px; margin: auto; display: flex; flex-direction: column; gap: 16px">
         <div aria-hidden="true" style="display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--sk-warn-soft); color: var(--sk-warn)">
@@ -86,14 +103,14 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"zustand":{"editor":"enum","default":"Link gesendet","options":["Link gesendet","Link geöffnet","Link abgelaufen"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":860}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"zustand":{"editor":"enum","default":"Link gesendet","options":["Link gesendet","Link geöffnet","Link abgelaufen","Wiederherstellung geöffnet","Wiederherstellung abgelaufen"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":860}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
     this.state = { view: 'sent', sends: 1, confirmed: false };
   }
   renderVals() {
-    const zKey = { 'Link gesendet': 'sent', 'Link geöffnet': 'confirm', 'Link abgelaufen': 'expired' }[this.props.zustand ?? 'Link gesendet'];
+    const zKey = { 'Link gesendet': 'sent', 'Link geöffnet': 'confirm', 'Link abgelaufen': 'expired', 'Wiederherstellung geöffnet': 'recover', 'Wiederherstellung abgelaufen': 'recoverOld' }[this.props.zustand ?? 'Link gesendet'];
     if (this._z !== zKey) { this._z = zKey; Object.assign(this.state, { view: zKey, confirmed: false }); }
     const mode = this.props.scheme ?? 'light';
     const phone = this.props.frame === 'phone';
@@ -110,7 +127,7 @@ class Component extends DCLogic {
       views: [view('sent', 'Link gesendet'), view('confirm', 'Link geöffnet'), view('expired', 'Link abgelaufen')],
       isSent: st.view === 'sent',
       isConfirm: st.view === 'confirm',
-      isExpired: st.view === 'expired',
+      isExpired: st.view === 'expired', isRecover: st.view === 'recover', isRecoverOld: st.view === 'recoverOld',
       resend: () => this.setState({ sends: Math.min(3, st.sends + 1) }),
       resendStatus: resendStatus,
       confirm: () => this.setState({ confirmed: true }),

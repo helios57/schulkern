@@ -49,6 +49,32 @@ a{color:inherit}
       <section aria-labelledby="db-todo" style="display: flex; flex-direction: column; gap: 10px">
         <h2 class="sk-h3" id="db-todo">Braucht Aufmerksamkeit</h2>
         <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px">
+          <sc-if value="{{more}}" hint-placeholder-val="{{ false }}">
+          <li>
+            <a class="sk-row" href="PersonDetail.dc.html" style="padding: 10px 12px; text-decoration: none">
+              <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-primary-text)"><path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3"/></svg>
+              <span style="flex: 1; min-width: 0"><span class="sk-strong" style="display: block">Wiederherstellung für Lukas Meier bewilligen</span><span class="sk-xs sk-muted" style="display: block">Eröffnet von Andrea Brunner · heute, 08:50</span></span>
+              <span class="sk-live" role="img" aria-label="Live"></span>
+              <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+            </a>
+          </li>
+          <li>
+            <a class="sk-row" href="ScheduleDecision.dc.html" style="padding: 10px 12px; text-decoration: none">
+              <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-primary-text)"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg>
+              <span style="flex: 1; min-width: 0"><span class="sk-strong" style="display: block">2 Gesuche für andere Halbtage</span><span class="sk-xs sk-muted" style="display: block">Leo Keller, Mael Wyss · ab 19.10.2026</span></span>
+              <span class="sk-live" role="img" aria-label="Live"></span>
+              <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+            </a>
+          </li>
+          <li>
+            <a class="sk-row" href="EmergencyCard.dc.html" style="padding: 10px 12px; text-decoration: none">
+              <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-primary-text)"><path d="M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6zM9 12l2 2 4-4"/></svg>
+              <span style="flex: 1; min-width: 0"><span class="sk-strong" style="display: block">Mit den Eltern von Leo Keller sprechen</span><span class="sk-xs sk-muted" style="display: block">Offene Aufgabe seit 18.11.2026 · Einzelheiten nach dem Öffnen</span></span>
+              <span class="sk-live" role="img" aria-label="Live"></span>
+              <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+            </a>
+          </li>
+          </sc-if>
           <li>
             <a class="sk-row" href="Enrolments.dc.html" style="padding: 10px 12px; text-decoration: none">
               <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-primary-text)"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>
@@ -194,7 +220,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1000}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"aufgaben":{"editor":"enum","default":"Normal","options":["Normal","Halbtage, Wiederherstellung, Gesundheit"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1140}}'>
 class Component extends DCLogic {
   renderVals() {
     const mode = this.props.scheme ?? 'light';
@@ -204,7 +230,8 @@ class Component extends DCLogic {
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
-      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1000px',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1140px',
+      more: this.props.aufgaben === 'Halbtage, Wiederherstellung, Gesundheit',
       audit: [
         au('Leo Keller in «Werken» eingeschrieben (in Vertretung)', 'Lukas Meier', '07.10.2026, 08:02'),
         au('Coach von Emma Vogel geändert: Daniel Ryser → Petra Lang', 'Karin Tobler', '06.10.2026, 16:40'),

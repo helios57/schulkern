@@ -26,8 +26,9 @@ a{color:inherit}
     <sc-if value="{{isSetup}}" hint-placeholder-val="{{ true }}">
       <section class="au-card" aria-labelledby="tp-setup" style="width: 100%; max-width: 420px; margin: auto; display: flex; flex-direction: column; gap: 16px">
         <div style="display: flex; flex-direction: column; gap: 6px">
-          <div class="sk-over">Angemeldet als Lukas Meier</div>
+          <div class="sk-over">{{setupOver}}</div>
           <h1 class="sk-h1" id="tp-setup">Zweiten Faktor einrichten</h1>
+          <sc-if value="{{afterRecovery}}" hint-placeholder-val="{{ false }}"><div class="sk-banner"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3"/></svg><div style="flex: 1; min-width: 0">Deine alten Geräte, Passkeys und Codes gelten nicht mehr. Erst mit einem neuen zweiten Faktor und neuen Wiederherstellungscodes öffnet sich das Portal.</div></div></sc-if>
           <p class="sk-muted" style="margin: 0">Für Mitarbeitende ist ein zweiter Faktor Pflicht. Bis er aktiv ist, bleibt das Portal gesperrt. Du brauchst eine Authenticator-App auf deinem Telefon.</p>
         </div>
 
@@ -77,6 +78,16 @@ a{color:inherit}
       </section>
     </sc-if>
 
+    <sc-if value="{{isCodes}}" hint-placeholder-val="{{ false }}">
+      <section class="au-card" aria-labelledby="tp-codes" style="width: 100%; max-width: 420px; margin: auto; display: flex; flex-direction: column; gap: 16px">
+        <div style="display: flex; flex-direction: column; gap: 6px"><div><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Zweiter Faktor aktiv</span></div><h1 class="sk-h1" id="tp-codes">Deine 10 Wiederherstellungs&shy;codes</h1>
+          <p class="sk-muted" style="margin: 0">Wir zeigen sie nur dieses eine Mal. Jeder Code gilt einmal, falls dein Telefon fehlt.</p></div>
+        <ul class="sk-num" style="list-style: none; margin: 0; padding: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; border: 1px solid var(--sk-border); border-radius: var(--sk-r); background: var(--sk-sunken); font-weight: 650; text-align: center"><sc-for list="{{codes}}" as="c" hint-placeholder-count="10"><li>{{c}}</li></sc-for></ul>
+        <button type="button" class="sk-btn sk-btn--block">Codes kopieren</button>
+        <a href="TeacherWeek.dc.html" class="sk-btn sk-btn--primary sk-btn--block">Ich habe die Codes aufbewahrt</a>
+      </section>
+    </sc-if>
+
     <sc-if value="{{isChallenge}}" hint-placeholder-val="{{ false }}">
       <section class="au-card" aria-labelledby="tp-ch" style="width: 100%; max-width: 420px; margin: auto; display: flex; flex-direction: column; gap: 16px">
         <div aria-hidden="true" style="display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--sk-primary-soft); color: var(--sk-primary-text)">
@@ -95,6 +106,10 @@ a{color:inherit}
           </dl>
         </sc-if>
 
+        <sc-if value="{{usePasskey}}" hint-placeholder-val="{{ false }}">
+          <button type="button" class="sk-btn sk-btn--primary sk-btn--block" onClick="{{verify}}">Passkey verwenden</button>
+          <p class="sk-help" style="margin: 0; text-align: center">Dein Gerät fragt nach Fingerabdruck, Gesicht oder PIN.</p>
+        </sc-if>
         <sc-if value="{{useApp}}" hint-placeholder-val="{{ true }}">
           <div class="sk-field">
             <label class="sk-label" for="tp-code">6-stelliger Code aus der Authenticator-App</label>
@@ -119,7 +134,7 @@ a{color:inherit}
         </sc-if>
 
         <div style="display: flex; flex-direction: column; gap: 8px">
-          <button type="button" class="sk-btn sk-btn--primary sk-btn--block" onClick="{{verify}}">{{submitLabel}}</button>
+          <sc-if value="{{codeWay}}" hint-placeholder-val="{{ false }}"><button type="button" class="sk-btn sk-btn--primary sk-btn--block" onClick="{{verify}}">{{submitLabel}}</button></sc-if>
           <sc-if value="{{done}}" hint-placeholder-val="{{ false }}">
             <div role="status" style="display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border-radius: var(--sk-r); background: var(--sk-ok-soft); color: var(--sk-ok); font-size: var(--sk-fs-sm); font-weight: 650">
               <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>
@@ -130,7 +145,7 @@ a{color:inherit}
 
         <div style="display: flex; flex-direction: column; gap: 4px">
           <button type="button" class="sk-btn sk-btn--ghost sk-btn--block" onClick="{{toggleRecovery}}" style="white-space: normal; line-height: 1.25; padding: 8px 16px">{{recoveryLabel}}</button>
-          <a href="#passkey" class="sk-btn sk-btn--ghost sk-btn--block" style="white-space: normal; line-height: 1.25; padding: 8px 16px">Anderes Gerät oder Passkey verwenden</a>
+          <button type="button" class="sk-btn sk-btn--ghost sk-btn--block" onClick="{{togglePasskey}}" style="white-space: normal; line-height: 1.25; padding: 8px 16px">{{passkeyLabel}}</button>
           <sc-if value="{{isStepUp}}" hint-placeholder-val="{{ false }}">
             <button type="button" class="sk-btn sk-btn--block">Abbrechen</button>
           </sc-if>
@@ -149,15 +164,15 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"zustand":{"editor":"enum","default":"Einrichten","options":["Einrichten","Abfrage","Fehler","Step-up","Step-up: Lohnlauf freigeben","Step-up: Zahlungsdatei"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1240}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"zustand":{"editor":"enum","default":"Einrichten","options":["Einrichten","Abfrage","Fehler","Step-up","Step-up: Lohnlauf freigeben","Step-up: Zahlungsdatei","Einrichten nach Wiederherstellung","Codes einmal gezeigt","Passkey statt Code"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1280}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
     this.state = { view: 'setup', recovery: false, done: false, copied: false };
   }
   renderVals() {
-    const zKey = { 'Einrichten': 'setup', 'Abfrage': 'challenge', 'Fehler': 'error', 'Step-up': 'stepup', 'Step-up: Lohnlauf freigeben': 'stepup', 'Step-up: Zahlungsdatei': 'stepup' }[this.props.zustand ?? 'Einrichten'];
-    if (this._z !== zKey) { this._z = zKey; Object.assign(this.state, { view: zKey, recovery: false, done: false, copied: false }); }
+    const zKey = { 'Einrichten': 'setup', 'Abfrage': 'challenge', 'Fehler': 'error', 'Step-up': 'stepup', 'Step-up: Lohnlauf freigeben': 'stepup', 'Step-up: Zahlungsdatei': 'stepup', 'Einrichten nach Wiederherstellung': 'resetup', 'Codes einmal gezeigt': 'codes', 'Passkey statt Code': 'passkey' }[this.props.zustand ?? 'Einrichten'];
+    if (this._z !== zKey) { this._z = zKey; Object.assign(this.state, { view: zKey, recovery: false, done: false, copied: false, key: zKey === 'passkey' }); }
     const mode = this.props.scheme ?? 'light';
     const phone = this.props.frame === 'phone';
     const st = this.state;
@@ -165,23 +180,25 @@ class Component extends DCLogic {
     const stepUp = st.view === 'stepup';
     const pay = { 'Step-up: Lohnlauf freigeben': ['Karin Tobler', 'Lohnlauf September 2027 freigeben', 'Danach ist der Lauf freigegeben und endgültig.', 'Bestätigt. Der Lauf ist freigegeben.'], 'Step-up: Zahlungsdatei': ['Thomas Frei', 'Zahlungsdatei September 2027 herunterladen', 'Der Download beginnt danach.', 'Bestätigt. Der Download beginnt.'] }[this.props.zustand];
     const error = st.view === 'error';
-    const challenge = st.view === 'challenge' || error || stepUp;
+    const challenge = st.view === 'challenge' || st.view === 'passkey' || error || stepUp;
     return {
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
-      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1240px',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1280px',
       views: [view('setup', 'Einrichten'), view('challenge', 'Abfrage'), view('error', 'Fehler'), view('stepup', 'Step-up')],
-      isSetup: st.view === 'setup',
+      isSetup: st.view === 'setup' || st.view === 'resetup', afterRecovery: st.view === 'resetup', isCodes: st.view === 'codes', setupOver: st.view === 'resetup' ? 'Wiederherstellung für Lukas Meier' : 'Angemeldet als Lukas Meier',
+      codes: ['7K2M-Q9XD', 'B4TN-6WHE', 'R8VC-3JPA', 'M5YG-ZT1K', 'D9FH-2XQS', 'W3RB-8NCE', 'J6PK-V4TD', 'H1ZM-7GYA', 'C8SQ-5KRW', 'T2XE-9BNF'],
+      usePasskey: !!st.key, codeWay: !st.key, togglePasskey: () => this.setState({ key: !st.key, recovery: false, done: false }), passkeyLabel: st.key ? 'Code aus der App verwenden' : 'Passkey verwenden',
       isChallenge: challenge,
       isStepUp: stepUp,
       action: pay ? pay[1] : 'Bankdatei importieren (camt.054)',
       who: stepUp ? 'Angemeldet als ' + (pay ? pay[0] : 'Thomas Frei') : 'Angemeldet als Lukas Meier',
-      title: stepUp ? 'Bestätige, dass du es bist' : 'Code eingeben',
+      title: stepUp ? 'Bestätige, dass du es bist' : (st.key ? 'Mit Passkey bestätigen' : 'Code eingeben'),
       lead: stepUp
         ? 'Für diese Aktion brauchen wir deinen zweiten Faktor. ' + (pay ? pay[2] : 'Dein Import läuft danach weiter, ohne dass du die Datei nochmals hochlädst.')
-        : 'Öffne deine Authenticator-App und gib den Code für «Spiel-Schule» ein.',
-      useApp: challenge && !st.recovery,
+        : (st.key ? 'Dein Passkey ersetzt den Code aus der App.' : 'Öffne deine Authenticator-App und gib den Code für «Spiel-Schule» ein.'),
+      useApp: challenge && !st.recovery && !st.key,
       useRecovery: challenge && st.recovery,
       hasError: error && !st.done,
       noError: !(error && !st.done),
@@ -191,7 +208,7 @@ class Component extends DCLogic {
       done: st.done,
       notDone: !st.done,
       doneText: stepUp ? (pay ? pay[3] : 'Bestätigt. Der Bankimport läuft weiter.') : 'Bestätigt. Du wirst angemeldet.',
-      toggleRecovery: () => this.setState({ recovery: !st.recovery, done: false }),
+      toggleRecovery: () => this.setState({ recovery: !st.recovery, done: false, key: false }),
       recoveryLabel: st.recovery ? 'Code aus der App verwenden' : 'Wiederherstellungscode verwenden',
       copy: () => this.setState({ copied: true }),
       copyStatus: st.copied ? 'Schlüssel kopiert.' : 'Konto: Spiel-Schule (lukas.meier@example.ch) · 6 Ziffern · 30 Sekunden'

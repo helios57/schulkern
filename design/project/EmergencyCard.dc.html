@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Notfallkarte</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" lang="de-CH" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 1 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">1</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von {{who}}"><span class="sk-avatar" aria-hidden="true">{{ini}}</span></summary><div class="sk-account"><div class="sk-account-head"><strong>{{who}}</strong><span class="sk-xs sk-muted">{{roleName}}</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <sc-for list="{{menu}}" as="x" hint-placeholder-count="4"><a href="{{x.href}}" aria-current="{{x.cur}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{x.icon}}"/></svg><span class="sk-only-desk">{{x.label}}</span><span class="sk-only-phone">{{x.short}}</span></a></sc-for>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">{{ini}}</span><span><strong>{{who}}</strong><span class="sk-xs sk-muted">{{roleName}}</span></span></div>
+
+  <main class="sk-main">
+    <sc-if value="{{list}}" hint-placeholder-val="{{ false }}">
+      <header class="sk-pagehead"><div><h1 class="sk-h1">Notfallkarten</h1><p class="sk-sm sk-muted" style="margin: 0">Deine Klasse und deine Coachees. Öffnen verlangt den zweiten Faktor und wird protokolliert.</p></div>
+        <sc-if value="{{tabs}}" hint-placeholder-val="{{ false }}"><nav class="sk-seg" aria-label="Coachees"><a href="CoachPlans.dc.html">Pläne</a><a href="CoachReports.dc.html">Auswertungen</a><a href="#notfallkarten" aria-current="page">Notfallkarten</a></nav></sc-if></header>
+      <div class="sk-field" style="max-width: 360px"><label class="sk-label" for="ec-q">Name suchen</label><input class="sk-input" id="ec-q" type="search" autocomplete="off" value="{{q}}" onChange="{{search}}"></div>
+      <ul class="sk-list" aria-label="Notfallkarten" style="max-width: 720px">
+        <sc-for list="{{kids}}" as="k" hint-placeholder-count="5"><a href="#karte" onClick="{{k.open}}" style="flex-wrap: wrap"><span class="sk-list-main" style="flex-basis: 150px"><span class="sk-list-title">{{k.name}}</span><span class="sk-list-meta">{{k.meta}}</span></span><sc-if value="{{k.tag}}" hint-placeholder-val="{{ false }}"><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>{{k.tag}}</span></sc-if></a></sc-for>
+      </ul>
+      <sc-if value="{{noHit}}" hint-placeholder-val="{{ false }}"><div class="sk-card sk-empty" style="max-width: 720px">Kein Kind mit diesem Namen in deiner Klasse oder unter deinen Coachees.</div></sc-if>
+    </sc-if>
+
+    <sc-if value="{{step}}" hint-placeholder-val="{{ false }}">
+      <header class="sk-pagehead"><div><a href="#liste" onClick="{{toList}}" class="sk-btn sk-btn--ghost sk-btn--flush" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Notfallkarten</a><h1 class="sk-h1">Leo Keller</h1></div></header>
+      <section class="sk-sheet" role="dialog" aria-labelledby="su-t" style="display: flex; flex-direction: column; gap: 12px; max-width: 480px; border-color: var(--sk-primary)">
+        <h2 class="sk-h3" id="su-t">Bestätige, dass du es bist</h2>
+        <p class="sk-sm sk-muted" style="margin: 0">Leos Notfallkarte enthält Gesundheitsangaben. Bestätige mit deinem zweiten Faktor. Danach fragen wir 10 Minuten nicht mehr.</p>
+        <div class="sk-field" style="max-width: 240px"><label class="sk-label" for="su-code">6-stelliger Code</label><input class="sk-input sk-num" id="su-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></div>
+        <div class="sk-actions"><button type="button" class="sk-btn" onClick="{{toList}}">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{toCard}}">Bestätigen und fortfahren</button></div>
+        <div><a href="#passkey" class="sk-btn sk-btn--ghost sk-btn--flush">Passkey verwenden</a></div>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{card}}" hint-placeholder-val="{{ false }}">
+      <header class="sk-pagehead"><div><a href="#liste" onClick="{{toList}}" class="sk-btn sk-btn--ghost sk-btn--flush" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Notfallkarten</a>
+        <h1 class="sk-h1">Leo Keller</h1><p class="sk-sm sk-muted sk-num" style="margin: 0">3. Klasse · geboren 22.05.2018 · Coach Lukas Meier</p></div></header>
+      <div class="sk-cols">
+        <div class="sk-vstack" style="flex: 3 1 340px; gap: 14px">
+          <sc-if value="{{full}}" hint-placeholder-val="{{ false }}">
+            <section class="sk-card sk-vstack" aria-labelledby="ec-t-all" style="border: 2px solid var(--sk-danger)">
+              <h2 class="sk-h3" id="ec-t-all">Im Notfall wichtig</h2>
+              <div style="font-size: var(--sk-fs-xl); font-weight: 700; line-height: 1.2">Erdnuss (Anaphylaxie)</div>
+              <div><span class="sk-chip sk-chip--danger"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Lebensbedrohlich</span></div>
+              <div><div class="sk-xs sk-muted sk-strong">Notfallhinweis</div><div style="font-size: var(--sk-fs-lg); font-weight: 650">EpiPen im Rucksack</div></div>
+            </section>
+          </sc-if>
+          <sc-if value="{{hintOnly}}" hint-placeholder-val="{{ false }}">
+            <section class="sk-card sk-vstack" aria-labelledby="ec-t-flag" style="border: 2px solid var(--sk-danger)">
+              <h2 class="sk-h3" id="ec-t-flag">Im Notfall wichtig</h2>
+              <div style="font-size: var(--sk-fs-xl); font-weight: 700; line-height: 1.2">Sicherheitskritische Allergie: Eltern kontaktieren</div>
+              <p class="sk-sm sk-muted" style="margin: 0">Die Eltern haben die Einwilligung für Gesundheitsangaben zurückgezogen. Mehr darf die Schule nicht zeigen.</p>
+            </section>
+          </sc-if>
+          <section class="sk-card sk-vstack" aria-labelledby="ec-t-call">
+            <h2 class="sk-h3" id="ec-t-call">In dieser Reihenfolge anrufen</h2>
+            <ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px">
+              <sc-for list="{{contacts}}" as="c" hint-placeholder-count="2"><li style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px"><span class="sk-rank">{{c.n}}</span><span style="flex: 1 1 130px; min-width: 0"><span class="sk-strong" style="display: block">{{c.name}}</span><span class="sk-xs sk-muted" style="display: block">{{c.rel}}</span></span><a class="sk-btn sk-num" href="{{c.tel}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2C11 20 4 13 4 5a2 2 0 0 1 2-2z"/></svg>{{c.phone}}</a></li></sc-for>
+            </ol>
+          </section>
+          <sc-if value="{{full}}" hint-placeholder-val="{{ false }}">
+            <section class="sk-card sk-vstack" aria-labelledby="ec-t-note">
+              <h2 class="sk-h3" id="ec-t-note">Notiz der Eltern</h2>
+              <sc-if value="{{noteClosed}}" hint-placeholder-val="{{ false }}"><p class="sk-sm sk-muted" style="margin: 0">Für den Notfall brauchst du sie nicht. Lesen dürfen sie nur Klassenlehrperson und Coach; das gibt einen eigenen Eintrag im Protokoll.</p><button type="button" class="sk-btn" style="align-self: flex-start" onClick="{{readNote}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12c3-5 6-7 10-7s7 2 10 7c-3 5-6 7-10 7s-7-2-10-7z"/><circle cx="12" cy="12" r="3"/></svg>Notiz lesen</button></sc-if>
+              <sc-if value="{{noteOpen}}" hint-placeholder-val="{{ false }}"><p style="margin: 0">«Kinderallergologe, jährliche Kontrolle»</p></sc-if>
+            </section>
+          </sc-if>
+        </div>
+        <div style="flex: 2 1 280px; min-width: 0">
+          <div class="sk-row sk-row--info" role="status" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6zM9 12l2 2 4-4"/></svg><span style="flex: 1; min-width: 0"><span class="sk-strong">Protokolliert</span><br><span class="sk-num">18.11.2026, {{readAt}} · Notfallkarte gelesen</span><sc-if value="{{noteOpen}}" hint-placeholder-val="{{ false }}"><br><span class="sk-num">18.11.2026, 08:06 · Notiz gelesen</span></sc-if><br>Das Protokoll liest nur der Datenschutz.</span></div>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{admin}}" hint-placeholder-val="{{ false }}">
+      <header class="sk-pagehead"><div><a href="Dashboard.dc.html" class="sk-btn sk-btn--ghost sk-btn--flush" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Übersicht</a><h1 class="sk-h1">Sicherheitshinweis klären</h1><p class="sk-sm sk-muted" style="margin: 0">Leo Keller, 3. Klasse</p></div></header>
+      <sc-if value="{{task}}" hint-placeholder-val="{{ false }}">
+        <section class="sk-card sk-vstack" aria-labelledby="ec-t-task" style="max-width: 720px">
+          <div class="sk-cluster"><h2 class="sk-h3 sk-grow" id="ec-t-task" style="flex-basis: 200px">Mit den Eltern sprechen</h2><span class="sk-chip sk-chip--accent"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Offen seit 18.11.2026</span></div>
+          <p class="sk-sm" style="margin: 0">Mirjam Keller hat die Einwilligung für Leos Gesundheitsangaben zurückgezogen. Die Angaben sind gelöscht. Weil eine lebensbedrohliche Allergie eingetragen war, sehen Küche, Lehrpersonen und Betreuung bis zu diesem Gespräch den Hinweis <span class="sk-strong">«Sicherheitskritische Allergie: Eltern kontaktieren»</span>.</p>
+          <div class="sk-cluster"><span class="sk-grow" style="flex-basis: 140px"><span class="sk-strong" style="display: block">Mirjam Keller</span><span class="sk-xs sk-muted">Mutter</span></span><a class="sk-btn sk-num" href="tel:+41790001122"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2C11 20 4 13 4 5a2 2 0 0 1 2-2z"/></svg>+41 79 000 11 22</a></div>
+          <label class="sk-check"><input type="checkbox" checked="{{talked}}" onChange="{{setTalked}}"><span>Ich habe mit den Eltern gesprochen. Es braucht den Hinweis nicht mehr.</span></label>
+          <sc-if value="{{talkErr}}" hint-placeholder-val="{{ false }}"><div class="sk-error"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><span>Bitte zuerst das Gespräch bestätigen.</span></div></sc-if>
+          <p class="sk-help" style="margin: 0">Schreibe hier keine Gesundheitsangaben auf. Brauchen Küche und Lehrpersonen die Angaben weiterhin, erteilen die Eltern die Einwilligung unter «Gesundheit und Notfall» neu; dann ist die Aufgabe ebenfalls erledigt.</p>
+          <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Mirjam Keller wird informiert, dass der Hinweis entfernt ist.</span></div>
+          <div class="sk-actions" style="justify-content: flex-end"><button type="button" class="sk-btn sk-btn--primary" onClick="{{clear}}">Geklärt, Hinweis entfernen</button></div>
+        </section>
+      </sc-if>
+      <sc-if value="{{taskDone}}" hint-placeholder-val="{{ false }}"><div style="max-width: 720px"><div class="sk-row sk-row--info" role="status" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span style="flex: 1; min-width: 0">Geklärt am 20.11.2026 von Karin Tobler. Der Hinweis ist bei Küche, Lehrpersonen und Betreuung entfernt.</span></div></div></sc-if>
+      <p class="sk-xs sk-muted" style="margin: 0; max-width: 720px">Dass der Hinweis trotz Widerruf bleibt, stützt sich auf das Lebensinteresse des Kindes. Hinweis und Klärung stehen im Zugriffsprotokoll.</p>
+    </sc-if>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Notfallkarte","options":["Notfallkarte","Liste","Zweiter Faktor","Notiz gelesen","Nur Sicherheitshinweis","Schulleitung: Folgeaufgabe","Schulleitung: erledigt"],"section":"Board state"},"installation":{"editor":"enum","default":"Nur Gesundheit","options":["Nur Gesundheit","Mit Modulen"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":860}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = Object.assign({ stand: 'Notfallkarte' }, {});
+  }
+  renderVals() {
+    const st = this.state;
+    const stand = this.props.stand ?? 'Notfallkarte';
+    // the board state is a tweak; the buttons of the board move on from it
+    if (this._p !== stand) { this._p = stand; Object.assign(st, { stand: stand }, {}); }
+    const is = (...a) => a.indexOf(st.stand) >= 0;
+    const go = (s, more) => () => this.setState(Object.assign({ stand: s }, more || {}));
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const PEOPLE = {
+      lmo: { who: "Lukas Meier", ini: "LM", roleName: "Lehrperson und Coach", menu: [{"href": "Home.dc.html", "icon": "M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z", "label": "Start", "short": "Start"}, {"href": "EmergencyCard.dc.html", "icon": "M4 5h16v14H4zM12 9v6M9 12h6", "label": "Notfall", "short": "Notfall"}, {"href": "Account.dc.html", "icon": "M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 20c1.500-4 4.500-6 8-6s6.500 2 8 6", "label": "Konto", "short": "Konto"}] },
+      lm: { who: "Lukas Meier", ini: "LM", roleName: "Lehrperson und Coach", menu: [{"href": "TeacherWeek.dc.html", "icon": "M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z", "label": "Start", "short": "Start"}, {"href": "CoachPlans.dc.html", "icon": "M9 4.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7zM2.500 20c1-3.500 3.500-5 6.500-5s5.500 1.500 6.500 5M16 5a3.500 3.500 0 0 1 0 6.500M18 15c2 .600 3.200 2.300 3.800 5", "label": "Coachees", "short": "Coachees"}, {"href": "Modules.dc.html", "icon": "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z", "label": "Module", "short": "Module"}, {"href": "Account.dc.html", "icon": "M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 20c1.500-4 4.500-6 8-6s6.500 2 8 6", "label": "Konto", "short": "Konto"}] },
+      kt: { who: "Karin Tobler", ini: "KT", roleName: "Schulleitung", menu: [{"href": "Dashboard.dc.html", "icon": "M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z", "label": "Übersicht", "short": "Übersicht"}, {"href": "People.dc.html", "icon": "M9 4.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7zM2.500 20c1-3.500 3.500-5 6.500-5s5.500 1.500 6.500 5M16 5a3.500 3.500 0 0 1 0 6.500M18 15c2 .600 3.200 2.300 3.800 5", "label": "Personen", "short": "Personen"}, {"href": "Catalog.dc.html", "icon": "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z", "label": "Module", "short": "Module"}, {"href": "Exports.dc.html", "icon": "M12 4v11M7 10l5 5 5-5M4 20h16", "label": "Exporte", "short": "Exporte"}, {"href": "SettingsSchool.dc.html", "icon": "M4 7h10M18 7h2M4 17h2M10 17h10M16 5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM8 15a2 2 0 1 0 0 4 2 2 0 0 0 0-4z", "label": "Einstellungen", "short": "Schule"}] }
+    };
+
+    const admin = st.stand.indexOf('Schulleitung') === 0;
+    const q = (st.q || '').toLowerCase();
+    const KIDS = [['Finn Gerber', 'OS 8 · Coachee'], ['Leo Keller', '3. Klasse · deine Klasse, Coachee', 'Erdnuss (Anaphylaxie)'], ['Lia Bachmann', '1. Klasse · Vertretung bis 20.11.2026', 'Milch'], ['Mael Wyss', '4. Klasse · deine Klasse, Coachee'], ['Nora Keller', 'OS 8 · Coachee']].filter((k) => k[0].toLowerCase().indexOf(q) >= 0);
+    const me = PEOPLE[admin ? 'kt' : ((this.props.installation ?? 'Nur Gesundheit') === 'Mit Modulen' ? 'lm' : 'lmo')];
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 860px',
+      who: me.who, ini: me.ini, roleName: me.roleName, menu: me.menu.map((x) => Object.assign({ cur: x.href === (admin ? 'Dashboard.dc.html' : (me.menu.length > 3 ? 'CoachPlans.dc.html' : 'EmergencyCard.dc.html')) ? 'page' : 'false' }, x)),
+      list: is('Liste'),
+      step: is('Zweiter Faktor'),
+      card: is('Notfallkarte', 'Notiz gelesen', 'Nur Sicherheitshinweis'),
+      full: is('Notfallkarte', 'Notiz gelesen'),
+      hintOnly: is('Nur Sicherheitshinweis'),
+      noteClosed: is('Notfallkarte'),
+      noteOpen: is('Notiz gelesen'),
+      task: is('Schulleitung: Folgeaufgabe'),
+      taskDone: is('Schulleitung: erledigt'),
+      admin: admin, tabs: (this.props.installation ?? 'Nur Gesundheit') === 'Mit Modulen', readAt: is('Nur Sicherheitshinweis') ? '13:20' : '08:05',
+      q: st.q || '', search: (e) => this.setState({ q: e.target.value }), noHit: KIDS.length === 0,
+      kids: KIDS.map((k) => ({ name: k[0], meta: k[1], tag: k[2] || '', open: go('Zweiter Faktor') })),
+      contacts: [{ n: '1', name: 'Mirjam Keller', rel: 'Mutter', phone: '+41 79 000 11 22', tel: 'tel:+41790001122' }, { n: '2', name: 'Ruth Keller', rel: 'Grossmutter · darf abholen', phone: '+41 44 000 33 44', tel: 'tel:+41440003344' }],
+      toList: go('Liste'), toCard: go('Notfallkarte'), readNote: go('Notiz gelesen'),
+      talked: !!st.talked, setTalked: () => this.setState({ talked: !st.talked, talkErr: false }), talkErr: !!st.talkErr,
+      clear: () => (st.talked ? this.setState({ stand: 'Schulleitung: erledigt' }) : this.setState({ talkErr: true }))
+    };
+  }
+}
+</script>
+</body>
+</html>

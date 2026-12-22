@@ -76,7 +76,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"rolle":{"editor":"enum","default":"Schülerin","options":["Schülerin","Elternteil","Elternteil (Einstellungen der Schule)","Lehrperson","Schulleitung","Personal (Lohn)"],"section":"Board state"},"liste":{"editor":"enum","default":"Mit Einträgen","options":["Mit Einträgen","Leer"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1320}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"rolle":{"editor":"enum","default":"Schülerin","options":["Schülerin","Elternteil","Elternteil (Einstellungen der Schule)","Lehrperson","Schulleitung","Personal (Lohn)","Elternteil (Stundenplan, Gesundheit, Berichte)","Elternteil (Austritt der Lehrperson)","Nachfolge (Austritt)","Schulleitung (Gesuche und Aufgaben)","Lehrperson (Berichte)"],"section":"Board state"},"liste":{"editor":"enum","default":"Mit Einträgen","options":["Mit Einträgen","Leer"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1320}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -114,6 +114,30 @@ class Component extends DCLogic {
         ['n1', 1, 'Heute, 09:12', 'Sprache', 'Italiano wird nicht mehr angeboten. Deine Sprache ist jetzt Deutsch.', 'Karin Tobler (Schulleitung)', '', 'Zur Darstellung', 'Appearance.dc.html'],
         ['n2', 1, 'Heute, 09:05', 'Anmeldung mit Google', 'Ist ausgeschaltet. Melde dich mit dem Anmeldelink per E-Mail an.', 'Karin Tobler (Schulleitung)', '', 'Zum Konto', 'Account.dc.html'],
         ['n3', 0, 'Gestern, 16:20', 'Leo · Kalender-Link', 'Wurde erneuert. Der alte Link funktioniert nicht mehr.', 'Karin Tobler (Schulleitung)', '', 'Zum Konto', 'Account.dc.html']
+      ] },
+      'Elternteil (Stundenplan, Gesundheit, Berichte)': { who: 'Mirjam Keller', ini: 'MK', menu: family, items: [
+        ['n1', 1, 'Heute, 16:10', 'Leo · Dokumente', 'Neuer Lernbericht', 'Lukas Meier (Klassenlehrperson)', '', 'Zu Leos Dokumenten', 'Documents.dc.html'],
+        ['n2', 1, 'Heute, 14:06', 'Leo · Förderung', 'Förderplan geändert', 'Lukas Meier (Klassenlehrperson)', '', 'Zum Förderplan', 'SupportPlan.dc.html'],
+        ['n3', 1, 'Gestern, 10:15', 'Leo · Gesundheit und Notfall', 'Aufgabe mit der Schulleitung erledigt', 'Karin Tobler (Schulleitung)', '', 'Zu Gesundheit und Notfall', 'HealthProfile.dc.html'],
+        ['n4', 0, '06.10.2026, 14:05', 'Leo · Stundenplan', 'Ab 19.10.2026: 6 → 7 Halbtage, dazu Fr Vormittag. Gesuch bewilligt', 'Karin Tobler (Schulleitung)', '', 'Zum Stundenplan', 'Schedule.dc.html'],
+        ['n5', 0, '15.09.2026, 09:20', 'Leo · Stundenplan', 'Gesuch abgelehnt: weg Do Nachmittag', 'Karin Tobler (Schulleitung)', 'Pflicht-Halbtag für die 3. Klasse', 'Zum Stundenplan', 'Schedule.dc.html']
+      ] },
+      'Elternteil (Austritt der Lehrperson)': { who: 'Mirjam Keller', ini: 'MK', menu: family, items: [
+        ['n1', 1, 'Heute, 00:00', 'Nora · Coach', 'Coach: Lukas Meier → Sarah Kunz', 'Karin Tobler (Schulleitung)', 'Lukas Meier verlässt die Schule. Sarah Kunz übernimmt.', 'Zu Noras Woche', 'MyWeek.dc.html'],
+        ['n2', 1, 'Heute, 00:00', 'Leo · Coach', 'Coach: Lukas Meier → Sarah Kunz', 'Karin Tobler (Schulleitung)', 'Lukas Meier verlässt die Schule. Sarah Kunz übernimmt.', 'Zu Leos Woche', 'MyWeek.dc.html'],
+        ['n3', 1, 'Heute, 00:00', 'Nora · Holzwerkstatt III', 'Lehrperson: Lukas Meier → Sarah Kunz', 'Karin Tobler (Schulleitung)', '', 'Zum Modul', 'OfferingInfo.dc.html']
+      ] },
+      'Nachfolge (Austritt)': { who: 'Sarah Kunz', ini: 'SK', menu: [m('TeacherWeek.dc.html', 'home', 'Start'), m('CoachPlans.dc.html', 'people', 'Coachees'), m('Modules.dc.html', 'grid', 'Module'), m('Account.dc.html', 'user', 'Konto')], items: [
+        ['n1', 1, 'Heute, 00:00', 'Übergabe von Lukas Meier', 'Du übernimmst 10 Coachees und 6 Angebote', 'Karin Tobler (Schulleitung)', 'Danke, dass du übernimmst.', 'Zu deinen Coachees', 'CoachPlans.dc.html'],
+        ['n2', 0, '26.10.2026, 17:20', 'Austritt von Lukas Meier', 'Geplant auf 31.07.2027. Du bist die Nachfolge', 'Karin Tobler (Schulleitung)', '', 'Zum Start', 'TeacherWeek.dc.html']
+      ] },
+      'Lehrperson (Berichte)': { who: 'Petra Lang', ini: 'PL', menu: [m('TeacherWeek.dc.html', 'home', 'Start'), m('CoachPlans.dc.html', 'people', 'Coachees'), m('Modules.dc.html', 'grid', 'Module'), m('Account.dc.html', 'user', 'Konto')], items: [
+        ['n1', 1, 'Heute, 09:30', 'Lernbericht von Leo Keller', 'Lukas Meier bittet dich um einen Kommentar', 'Lukas Meier (Klassenlehrperson)', '', 'Zum Lernbericht', 'LearningReport.dc.html']
+      ] },
+      'Schulleitung (Gesuche und Aufgaben)': { who: 'Karin Tobler', ini: 'KT', menu: [m('Dashboard.dc.html', 'home', 'Übersicht'), m('People.dc.html', 'people', 'Personen'), m('Catalog.dc.html', 'grid', 'Module'), m('Exports.dc.html', 'down', 'Exporte'), m('SettingsSchool.dc.html', 'sliders', 'Einstellungen', 'Schule')], items: [
+        ['n1', 1, 'Heute, 12:01', 'Aufgabe mit Eltern', 'Bitte mit den Eltern von Leo Keller sprechen', 'Mirjam Keller (Mutter)', '', 'Zur Aufgabe', 'EmergencyCard.dc.html'],
+        ['n2', 1, 'Heute, 08:50', 'Wiederherstellung', 'Für Lukas Meier eröffnet, wartet auf deine Bewilligung', 'Andrea Brunner (Sekretariat)', '', 'Zur Person', 'PersonDetail.dc.html'],
+        ['n3', 1, '05.10.2026, 19:40', 'Stundenplan-Gesuch', 'Neu: Leo Keller, 6 → 7 Halbtage ab 19.10.2026', 'Mirjam Keller (Mutter)', '', 'Zum Gesuch', 'ScheduleDecision.dc.html']
       ] },
       'Lehrperson': { who: 'Lukas Meier', ini: 'LM', menu: [m('TeacherWeek.dc.html', 'home', 'Start'), m('CoachPlans.dc.html', 'people', 'Coachees'), m('Modules.dc.html', 'grid', 'Module'), m('Account.dc.html', 'user', 'Konto')], items: [
         ['n1', 1, 'Heute, 10:26', 'Module für Epoche 3', 'Importiert: 12 Angebote als Entwurf', 'Karin Tobler (Schulleitung)', 'Bitte prüfen und freigeben.', 'Zu meinen Modulen', 'Modules.dc.html'],
