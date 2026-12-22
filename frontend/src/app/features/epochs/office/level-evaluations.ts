@@ -13,7 +13,7 @@ export class LevelEvaluations {
   readonly levels = signal<readonly LevelEvaluation[]>([]);
   readonly loadFailed = signal(false);
   /** The saves of the two cards run one after the other: each answer holds every level. */
-  private saves: Promise<unknown> = Promise.resolve();
+  private running: Promise<unknown> | undefined;
   /** Moves with every save that was answered: a read that began before it is older than what the cards show. */
   private version = 0;
 
@@ -38,11 +38,16 @@ export class LevelEvaluations {
 
   /** Saves some levels (`opened` are the same levels as they were when chosen); both cards show the levels after it. */
   async save(key: string, levels: LevelEvaluation[], opened: LevelEvaluation[]): Promise<Date | undefined> {
-    const turn = this.saves.catch(() => undefined).then(() => this.api.saveLevels(key, levels, opened));
-    this.saves = turn;
-    const saved = await turn;
-    this.version++;
-    this.levels.set(saved.levels);
-    return saved.savedAt;
+    while (this.running) await this.running.catch(() => undefined);
+    const turn = this.api.saveLevels(key, levels, opened);
+    this.running = turn;
+    try {
+      const saved = await turn;
+      this.version++;
+      this.levels.set(saved.levels);
+      return saved.savedAt;
+    } finally {
+      this.running = undefined;
+    }
   }
 }
