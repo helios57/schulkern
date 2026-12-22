@@ -102,6 +102,34 @@ func TestModules_theArtOfAModule(t *testing.T) {
 	if got, err := update(epochsv1.ModuleKind_MODULE_KIND_GUIDED, ""); err != nil || got.TypeLabel != "" {
 		t.Errorf("no Art: %v %v", got, err)
 	}
+	// The Art that keeps the built-in label of its kind is named without one, and only when a time grid has it.
+	builtin := func(id, label string) (*epochsv1.Module, error) {
+		f := &epochsv1.ModuleFields{Title: "Schnitzen", Kind: epochsv1.ModuleKind_MODULE_KIND_GUIDED, WorkloadTenths: 10, Description: "Holz.", TypeLabel: label, TypeBuiltin: true}
+		if id == "" {
+			out, err := s.svc.CreateModule(lukas, &epochsv1.CreateModuleRequest{IdempotencyKey: key(), Fields: f})
+			return out.GetModule(), err
+		}
+		out, err := s.svc.UpdateModule(lukas, &epochsv1.UpdateModuleRequest{IdempotencyKey: key(), ModuleId: id, Fields: f})
+		return out.GetModule(), err
+	}
+	for _, id := range []string{"", m.Id} {
+		if _, err := builtin(id, ""); code(err) != codes.InvalidArgument || message(err) != "type_label" {
+			t.Errorf("a built-in Art no time grid has: %v", err)
+		}
+	}
+	s.exec(`INSERT INTO offering_types (grid_id, label, kind, position) SELECT time_grid_id, NULL, 'GUIDED', 5 FROM time_grids WHERE is_default`)
+	if _, err := builtin("", "Werkstatt"); code(err) != codes.InvalidArgument || message(err) != "type_label" {
+		t.Errorf("a label and the built-in one: %v", err)
+	}
+	for _, id := range []string{"", m.Id} {
+		if got, err := builtin(id, ""); err != nil || !got.TypeBuiltin || got.TypeLabel != "" {
+			t.Errorf("the built-in Art: %v %v", got, err)
+		}
+	}
+	s.exec(`DELETE FROM offering_types WHERE label IS NULL`)
+	if got, err := builtin(m.Id, ""); err != nil || !got.TypeBuiltin {
+		t.Errorf("the module keeps a removed built-in Art: %v %v", got, err)
+	}
 }
 
 // UJ-14.S36; REQ-CUST-ACAD-007: the released offerings of the year name their teachers by last name, so the list says who offers a

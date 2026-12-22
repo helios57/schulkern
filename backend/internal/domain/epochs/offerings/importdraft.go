@@ -23,7 +23,7 @@ func ImportDraft(ctx context.Context, tx pgx.Tx, now time.Time, p session.Princi
 	if err := notArchived(ctx, tx, moduleID); err != nil {
 		return "", err
 	}
-	f, err := check(ctx, tx, moduleID, in)
+	f, err := check(ctx, tx, moduleID, "", in)
 	if err != nil {
 		return "", err
 	}

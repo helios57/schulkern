@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -280,6 +281,44 @@ func nora() *epochsv1.GetCoacheePlanResponse {
 				{State: epochsv1.SelfModuleState_SELF_MODULE_STATE_APPROVED, Fields: &epochsv1.SelfModuleFields{Title: "Nachts", WorkloadTenths: 10, Weekday: 1, Window: 9}},
 				{State: epochsv1.SelfModuleState_SELF_MODULE_STATE_PROPOSED, Fields: &epochsv1.SelfModuleFields{Title: "Noch nicht entschieden", WorkloadTenths: 10}},
 			}},
+	}
+}
+
+// REQ-CUST-ACAD-007: a kind of the contract without its name in a PDF fails here, so a new Modulform never prints as another one.
+func TestKindName(t *testing.T) {
+	for _, l := range []i18n.Locale{i18n.DeCH, i18n.FrCH, i18n.ItCH, i18n.En} {
+		seen := map[string]epochsv1.ModuleKind{}
+		for n := range epochsv1.ModuleKind_name {
+			k := epochsv1.ModuleKind(n)
+			name := newContext(l).KindName(k)
+			if k == epochsv1.ModuleKind_MODULE_KIND_UNSPECIFIED {
+				if name != "" {
+					t.Errorf("%v: no kind is called %q", l, name)
+				}
+				continue
+			}
+			if other, ok := seen[name]; name == "" || strings.HasPrefix(name, "print.") || ok {
+				t.Errorf("%v: %v is called %q like %v", l, k, name, other)
+			}
+			seen[name] = k
+		}
+	}
+}
+
+// UJ-15.S56, REQ-CUST-ACAD-007: a module of the Modulform *Angebot* without an own Art prints as *Angebot* and without weekly hours.
+func TestWeekPlan_angebot(t *testing.T) {
+	e, _ := epoch2()
+	v := nora()
+	v.Grid.Offerings[0].ModuleKind, v.Grid.Offerings[0].WorkloadTenths = epochsv1.ModuleKind_MODULE_KIND_OFFER, 0
+	got, err := printouts.WeekPlan(newContext(i18n.DeCH), e, v)
+	if err != nil {
+		t.Fatal(err)
+	}
+	all := lines(got)
+	// Its block: the title, the time, then the Modulform alone.
+	at := slices.Index(all, "Holzwerkstatt II")
+	if at < 0 || at+2 >= len(all) || all[at+2] != "Angebot" {
+		t.Errorf("the Angebot prints as another kind or with hours:\n%s", strings.Join(all, "\n"))
 	}
 }
 

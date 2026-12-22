@@ -256,7 +256,12 @@ func (s *Service) SaveOfferingTypes(ctx context.Context, req *epochsv1.SaveOffer
 		if _, err := tx.Exec(ctx, `SET CONSTRAINTS offering_types_label_key DEFERRED`); err != nil {
 			return err
 		}
+		renames := renamed{}
 		for _, w := range writes {
+			if !w.add && !strings.EqualFold(w.was, w.label) {
+				renames.ids, renames.kinds = append(renames.ids, w.id), append(renames.kinds, w.kind)
+				renames.old, renames.new = append(renames.old, w.was), append(renames.new, w.label)
+			}
 			if w.add {
 				_, err = tx.Exec(ctx, `INSERT INTO offering_types (grid_id, label, kind, colour, position) VALUES ($1::uuid, nullif($2, ''), $3, nullif($4, 0), $5)`,
 					grid, w.label, w.kind, w.colour, w.position)
@@ -270,16 +275,8 @@ func (s *Service) SaveOfferingTypes(ctx context.Context, req *epochsv1.SaveOffer
 		if _, err := tx.Exec(ctx, `SET CONSTRAINTS offering_types_label_key IMMEDIATE`); err != nil {
 			return err
 		}
-		// A module names its Art by the label: it follows a renamed one, unless another grid keeps the old label.
-		for _, w := range writes {
-			if w.was == "" || w.was == w.label {
-				continue
-			}
-			if _, err := tx.Exec(ctx, `
-				UPDATE modules SET type_label = nullif($3, '') WHERE kind = $1 AND lower(type_label) = lower($2)
-				  AND NOT EXISTS (SELECT 1 FROM offering_types t WHERE t.kind = $1 AND lower(t.label) = lower($2))`, w.kind, w.was, w.label); err != nil {
-				return err
-			}
+		if err := follow(ctx, tx, grid, renames); err != nil {
+			return err
 		}
 		if out.Types, err = List(ctx, tx, grid, true); err != nil {
 			return err
@@ -296,7 +293,35 @@ func (s *Service) SaveOfferingTypes(ctx context.Context, req *epochsv1.SaveOffer
 	return out, nil
 }
 
-// DeleteOfferingType removes an Art that no offering names.
+// renamed are the Arten of one save with another label than before ("" for the built-in one).
+type renamed struct{ ids, kinds, old, new []string }
+
+// oldLabel is the condition that the module m names the old label of the rename r.
+const oldLabel = `m.kind = r.kind AND (r.old = '' AND m.type_builtin OR r.old <> '' AND lower(m.type_label) = lower(r.old))`
+
+// follow keeps the link of the modules and offerings to the Arten a save of this grid renamed, all renames at once, so chains and
+// swaps of labels go right. A module names its Art by the label: it takes the new one, unless another grid keeps the old label;
+// then its offerings of this grid that took the Art over name it themselves from now on.
+func follow(ctx context.Context, tx pgx.Tx, grid string, r renamed) error {
+	if len(r.ids) == 0 {
+		return nil
+	}
+	const elsewhere = `EXISTS (SELECT 1 FROM offering_types t WHERE t.grid_id <> $1::uuid AND t.kind = r.kind
+		AND (r.old = '' AND t.label IS NULL OR r.old <> '' AND lower(t.label) = lower(r.old)))`
+	if _, err := tx.Exec(ctx, `
+		UPDATE module_offerings o SET type_id = r.id
+		FROM modules m, unnest($2::uuid[], $3::text[], $4::text[]) r(id, kind, old)
+		WHERE m.module_id = o.module_id AND o.grid_id = $1::uuid AND o.type_id IS NULL AND o.kind IS NULL AND `+oldLabel+` AND `+elsewhere,
+		grid, r.ids, r.kinds, r.old); err != nil {
+		return err
+	}
+	_, err := tx.Exec(ctx, `
+		UPDATE modules m SET type_label = nullif(r.new, ''), type_builtin = (r.new = '')
+		FROM unnest($2::text[], $3::text[], $4::text[]) r(kind, old, new) WHERE `+oldLabel+` AND NOT `+elsewhere, grid, r.kinds, r.old, r.new)
+	return err
+}
+
+// DeleteOfferingType removes an Art that no offering names or takes over from its module.
 func (s *Service) DeleteOfferingType(ctx context.Context, req *epochsv1.DeleteOfferingTypeRequest) (*epochsv1.DeleteOfferingTypeResponse, error) {
 	p, ok := session.PrincipalFrom(ctx)
 	if !ok {

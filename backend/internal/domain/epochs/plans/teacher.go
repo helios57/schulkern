@@ -39,7 +39,7 @@ var teacherOfferingsSQL = `
 	       coalesce(o.weekday, 0), coalesce(o.first_window, 0), coalesce(o.last_window, 0),
 	       coalesce(to_char(coalesce(o.starts_at, fw.starts_at), 'HH24:MI'), ''), coalesce(to_char(coalesce(o.ends_at, lw.ends_at), 'HH24:MI'), ''),
 	       coalesce(o.max_participants, 0), coalesce(o.min_participants, 0), coalesce((o.workload_ws * 10)::integer, 0), coalesce(o.group_label, ''),
-	       coalesce(s.name, ''), coalesce(s.colour, 0), m.kind, coalesce(r.name, ''),
+	       coalesce(s.name, ''), coalesce(s.colour, 0), ` + modules.LivedKind + `, coalesce(r.name, ''),
 	       (SELECT count(*) FROM enrolments en WHERE en.offering_id = o.offering_id AND en.status = 'CONFIRMED' AND NOT en.trial)::integer,
 	       (SELECT count(*) FROM enrolments en WHERE en.offering_id = o.offering_id AND en.status = 'REQUESTED')::integer,
 	       o.row_version,

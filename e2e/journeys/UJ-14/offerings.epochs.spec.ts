@@ -160,6 +160,7 @@ test.describe('UJ-14 offerings', () => {
             learningGoals: [],
             additionalInfo: '',
             typeLabel: '',
+            typeBuiltin: false,
             code: '',
           },
         }),
@@ -478,6 +479,7 @@ test.describe('UJ-14 offerings', () => {
             learningGoals: [],
             additionalInfo: '',
             typeLabel: '',
+            typeBuiltin: false,
             code: '',
           },
         }),
@@ -605,6 +607,7 @@ test.describe('UJ-14 offerings', () => {
           firstValueFrom(
             rpc.transport.request(moduleService, moduleService.methods.updateModule, {
               idempotencyKey: crypto.randomUUID(),
+              overrideReason: '',
               moduleId,
               fields: {
                 title: 'Holzwerkstatt II (Simon)',
@@ -616,6 +619,7 @@ test.describe('UJ-14 offerings', () => {
                 learningGoals: [],
                 additionalInfo: '',
                 typeLabel: '',
+                typeBuiltin: false,
                 code: '',
               },
             }),
@@ -688,6 +692,7 @@ test.describe('UJ-14 offerings', () => {
             learningGoals: [],
             additionalInfo: '',
             typeLabel: '',
+            typeBuiltin: false,
             code: '',
           },
         }),

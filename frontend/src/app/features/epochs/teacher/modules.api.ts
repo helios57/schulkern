@@ -19,6 +19,7 @@ import {
   ModuleFields,
   ModuleRule,
   ModuleServiceDefinition,
+  UpdateModuleResponse,
 } from '../../../../gen/schulkern/epochs/v1/modules';
 import { Offering, OfferingFields, ProgrammeWeek } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { EventStream } from '../../../core/rpc/events';
@@ -116,11 +117,21 @@ export class ModulesApi {
     return answer.module;
   }
 
-  async update(idempotencyKey: string, moduleId: string, fields: ModuleFields): Promise<Module | undefined> {
-    const answer = await firstValueFrom(
-      this.transport.request(this.service, this.service.methods.updateModule, { idempotencyKey, moduleId, fields }),
+  /** Saves a module; with warnings in the answer nothing was saved, and the same call with a reason saves it. */
+  update(
+    idempotencyKey: string,
+    moduleId: string,
+    fields: ModuleFields,
+    overrideReason: string,
+  ): Promise<UpdateModuleResponse> {
+    return firstValueFrom(
+      this.transport.request(this.service, this.service.methods.updateModule, {
+        idempotencyKey,
+        moduleId,
+        fields,
+        overrideReason,
+      }),
     );
-    return answer.module;
   }
 
   /** Deletes a module that was never offered (slice 2A.9). */

@@ -123,7 +123,7 @@ message Offering {
   bool overridden = 15;
   // The module's subject (empty for *ohne Fach*) and kind, for the catalog's rows (slice 2A.7).
   string subject_name = 16;
-  // The kind of the module.
+  // The kind of the module; for an offering of an ended epoch the kind it was held with, also when the module changed since.
   ModuleKind module_kind = 17;
   // The confirmed students, trial enrolments not counted; filled only in the views of the office and the
   // teachers (and the teacher's week), 0 elsewhere.
@@ -202,7 +202,7 @@ message OfferingType {
   ModuleKind kind = 4;
   // 1-12 of the palette, 0 for none; anything else is INVALID_ARGUMENT "colour".
   int32 colour = 5;
-  // The offerings that name it (read-only; the school admin's list only).
+  // The offerings that name it or take it over from their module (read-only; the school admin's list only).
   int32 uses = 6;
 }
 

@@ -85,6 +85,7 @@ export async function describeOffering(
   await firstValueFrom(
     admin.transport.request(modules, modules.methods.updateModule, {
       idempotencyKey: crypto.randomUUID(),
+      overrideReason: '',
       moduleId: module.id,
       fields: {
         title: module.title,
@@ -96,6 +97,7 @@ export async function describeOffering(
         learningGoals: texts.goals,
         additionalInfo: texts.info,
         typeLabel: '',
+        typeBuiltin: false,
         code: module.code,
       },
     }),

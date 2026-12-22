@@ -12892,10 +12892,11 @@
      ],
      "additionalInfo": "\u003cadditional info\u003e",
      "code": "\u003ccode\u003e",
-     "typeLabel": "\u003ctype label\u003e"
+     "typeLabel": "\u003ctype label\u003e",
+     "typeBuiltin": "\u003ctrue or false: ask the person\u003e"
     }
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"fields\":{\"title\":\"\u003ctitle\u003e\",\"subjectId\":\"\u003cid from a List... answer\u003e\",\"kind\":\"\u003cone of: MODULE_KIND_GUIDED, MODULE_KIND_GUIDED_TASKS, MODULE_KIND_TASKS, MODULE_KIND_SELF, MODULE_KIND_STUDY_TIME, MODULE_KIND_OFFER\u003e\",\"workloadTenths\":\"\u003cnumber\u003e\",\"description\":\"\u003cdescription\u003e\",\"completionCriteria\":\"\u003ccompletion criteria\u003e\",\"learningGoals\":[\"\u003clearning goals\u003e\"],\"additionalInfo\":\"\u003cadditional info\u003e\",\"code\":\"\u003ccode\u003e\",\"typeLabel\":\"\u003ctype label\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.ModuleService/CreateModule"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"fields\":{\"title\":\"\u003ctitle\u003e\",\"subjectId\":\"\u003cid from a List... answer\u003e\",\"kind\":\"\u003cone of: MODULE_KIND_GUIDED, MODULE_KIND_GUIDED_TASKS, MODULE_KIND_TASKS, MODULE_KIND_SELF, MODULE_KIND_STUDY_TIME, MODULE_KIND_OFFER\u003e\",\"workloadTenths\":\"\u003cnumber\u003e\",\"description\":\"\u003cdescription\u003e\",\"completionCriteria\":\"\u003ccompletion criteria\u003e\",\"learningGoals\":[\"\u003clearning goals\u003e\"],\"additionalInfo\":\"\u003cadditional info\u003e\",\"code\":\"\u003ccode\u003e\",\"typeLabel\":\"\u003ctype label\u003e\",\"typeBuiltin\":\"\u003ctrue or false: ask the person\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.ModuleService/CreateModule"
   },
   {
    "service": "ModuleService",
@@ -13342,12 +13343,12 @@
    "path": "/api/v1/schulkern.epochs.v1.ModuleService/UpdateModule",
    "feature": "epochs",
    "summary": "Changes a module's fields; the code stays.",
-   "description": "Changes a module's fields; the code stays. A changed kind clears the offerings' chosen Art of another kind, and the screens showing its released offerings are told (no notice). A change to a kind without weekly hours clears those of its offerings, a change back gives them the module's. The same INVALID_ARGUMENT as CreateModule (a \"type_label\" the module already has is kept, also when the school removed that *Art*), plus \"module_id\" and \"code\" (a code other than the module's own); NOT_FOUND \"module\" for no such module; PERMISSION_DENIED \"not_owner\" for a teacher who did not create it; FAILED_PRECONDITION \"offer_needs_time:\u003cepoch numbers\u003e\" for a change to OFFER while an offering that is not cancelled has no fixed time (the numbers of their epochs, \"2, 3\").",
+   "description": "Changes a module's fields; the code stays. A changed kind clears the offerings' chosen Art of another kind, and the screens showing its released offerings are told (no notice). A change to a kind without weekly hours clears those of its offerings, a change back gives them the module's. Only offerings of epochs that have not ended follow; an ended epoch keeps kind, *Art* and hours as they were. When confirmed plans lose weekly hours, the warning WORKLOAD_LOSS holds the change back until it comes with an override_reason; then the students of these plans, their guardians and coaches are told. The same INVALID_ARGUMENT as CreateModule (a \"type_label\" the module already has is kept, also when the school removed that *Art*), plus \"module_id\" and \"code\" (a code other than the module's own); NOT_FOUND \"module\" for no such module; PERMISSION_DENIED \"not_owner\" for a teacher who did not create it; FAILED_PRECONDITION \"offer_needs_time:\u003cepoch numbers\u003e\" for a change to OFFER while an offering of an epoch that has not ended, not cancelled, has no fixed time (the epochs' numbers, \"2, 3\").",
    "command": true,
    "template": true,
    "notes": [],
-   "overridable": false,
-   "warnings": false,
+   "overridable": true,
+   "warnings": true,
    "rights": {
     "action": "epochs.modules.write",
     "row": "Epochs: catalog and offerings",
@@ -13395,6 +13396,12 @@
       "json": "fields",
       "type": "ModuleFields",
       "description": "The new form fields; every field is replaced (also optional ones left empty)."
+     },
+     {
+      "name": "override_reason",
+      "json": "overrideReason",
+      "type": "string",
+      "description": "The reason for a change the warning WORKLOAD_LOSS held back, at most 500 characters (longer is INVALID_ARGUMENT \"override_reason\"); audited. Ignored without a warning."
      }
     ]
    },
@@ -13407,7 +13414,19 @@
       "name": "module",
       "json": "module",
       "type": "Module",
-      "description": "The module after the change."
+      "description": "The module after the change; as it was while a warning holds the change back."
+     },
+     {
+      "name": "warnings",
+      "json": "warnings",
+      "type": "string[]",
+      "description": "\"WORKLOAD_LOSS\": the new kind counts no weekly hours, and confirmed plans of an epoch that has not ended count the module's. Nothing was saved; the same request with an override_reason saves it."
+     },
+     {
+      "name": "affected_students",
+      "json": "affectedStudents",
+      "type": "int32",
+      "description": "The students with such a plan, for the warning."
      }
     ]
    },
@@ -13426,10 +13445,11 @@
      ],
      "additionalInfo": "\u003cadditional info\u003e",
      "code": "\u003ccode\u003e",
-     "typeLabel": "\u003ctype label\u003e"
+     "typeLabel": "\u003ctype label\u003e",
+     "typeBuiltin": "\u003ctrue or false: ask the person\u003e"
     }
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"moduleId\":\"\u003cid from a List... answer\u003e\",\"fields\":{\"title\":\"\u003ctitle\u003e\",\"subjectId\":\"\u003cid from a List... answer\u003e\",\"kind\":\"\u003cone of: MODULE_KIND_GUIDED, MODULE_KIND_GUIDED_TASKS, MODULE_KIND_TASKS, MODULE_KIND_SELF, MODULE_KIND_STUDY_TIME, MODULE_KIND_OFFER\u003e\",\"workloadTenths\":\"\u003cnumber\u003e\",\"description\":\"\u003cdescription\u003e\",\"completionCriteria\":\"\u003ccompletion criteria\u003e\",\"learningGoals\":[\"\u003clearning goals\u003e\"],\"additionalInfo\":\"\u003cadditional info\u003e\",\"code\":\"\u003ccode\u003e\",\"typeLabel\":\"\u003ctype label\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.ModuleService/UpdateModule"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"moduleId\":\"\u003cid from a List... answer\u003e\",\"fields\":{\"title\":\"\u003ctitle\u003e\",\"subjectId\":\"\u003cid from a List... answer\u003e\",\"kind\":\"\u003cone of: MODULE_KIND_GUIDED, MODULE_KIND_GUIDED_TASKS, MODULE_KIND_TASKS, MODULE_KIND_SELF, MODULE_KIND_STUDY_TIME, MODULE_KIND_OFFER\u003e\",\"workloadTenths\":\"\u003cnumber\u003e\",\"description\":\"\u003cdescription\u003e\",\"completionCriteria\":\"\u003ccompletion criteria\u003e\",\"learningGoals\":[\"\u003clearning goals\u003e\"],\"additionalInfo\":\"\u003cadditional info\u003e\",\"code\":\"\u003ccode\u003e\",\"typeLabel\":\"\u003ctype label\u003e\",\"typeBuiltin\":\"\u003ctrue or false: ask the person\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.ModuleService/UpdateModule"
   },
   {
    "service": "PlanService",

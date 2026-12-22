@@ -24,6 +24,7 @@ import { Field, Input } from '../../../ui/field';
 import { Icon } from '../../../ui/icon';
 import { CancelPanel } from '../office/cancel-panel';
 import { KindsApi } from '../office/kinds.api';
+import { artOf, sameArt } from './arts';
 import { WORKLOADS, hours, kindName, meta, noHours } from './labels';
 import { ModulesApi } from './modules.api';
 import { SeriesForm } from './series-form';
@@ -130,19 +131,27 @@ export class OfferingEditPage {
   protected readonly windows = computed(() =>
     this.manyGrids() ? this.allWindows().filter((w) => w.gridId === this.gridId()) : this.allWindows(),
   );
-  /** The kinds (*Arten*) of every grid (slice 2D.11): the field *Art* offers those of the form's grid for the module's Modulform. */
+  /** The Modulform of the offering: the module's; an offering of an ended epoch keeps the one it was held with. */
+  private readonly kind = computed(() => {
+    const o = this.offering();
+    return o && o.fields?.epochId === this.epochId() ? o.moduleKind : this.module()?.kind;
+  });
+  /** The kinds (*Arten*) of every grid (slice 2D.11): the field *Art* offers those of the form's grid for the Modulform. */
   private readonly types = signal<readonly OfferingType[]>([]);
   /** False when the kinds did not load: a save then sends the Art the offering has. */
   private readonly typesLoaded = signal(false);
   /** The Art the offering names; empty for none (it then takes over the module's, else shows the first of its kind). */
   protected readonly typeId = signal('');
   protected readonly typeOptions = computed(() =>
-    this.types().filter((t) => t.gridId === this.gridId() && t.kind === this.module()?.kind),
+    this.types().filter((t) => t.gridId === this.gridId() && t.kind === this.kind()),
   );
-  /** The Art of the module by its name; undefined when the module names none or the grid has none of that name. */
+  /** The Art the module names; undefined when it names none, the grid has none of that name or the offering keeps the past. */
   private readonly moduleType = computed(() => {
-    const name = this.module()?.typeLabel.toLowerCase();
-    return name ? this.typeOptions().find((t) => t.label.toLowerCase() === name) : undefined;
+    const m = this.module();
+    const art = m && m.kind === this.kind() ? artOf(m) : '';
+    return art
+      ? this.typeOptions().find((t) => sameArt(artOf({ typeLabel: t.label, typeBuiltin: !t.label }), art))
+      : undefined;
   });
   /** What the offering shows without a choice of its own: the module's Art, else the first of the kind in the grid. */
   private readonly taken = computed(() => (this.moduleType() ?? this.typeOptions()[0])?.id ?? '');
@@ -150,9 +159,14 @@ export class OfferingEditPage {
   protected readonly typeShown = computed(
     () => this.typeOptions().find((t) => t.id === this.typeId())?.id ?? this.taken(),
   );
-  /** *Art «Kochen» gibt es in diesem Raster nicht.*: the module's Art when the grid has none of that name. */
+  /**
+   * *Art «Kochen» gibt es in diesem Raster nicht.*: the module's Art when the grid has none of that name. The built-in name
+   * needs none: it shows anyway where the grid has no Art of the Modulform.
+   */
   protected readonly typeMissing = computed(() => {
-    const name = this.module()?.typeLabel ?? '';
+    const m = this.module();
+    const builtin = !!m?.typeBuiltin && this.typeOptions().length > 0;
+    const name = !m || m.kind !== this.kind() ? '' : builtin ? this.kindLabel() : m.typeLabel;
     return name && this.typesLoaded() && !this.moduleType() ? this.i18n.t('modules.offer.art.missing', { name }) : '';
   });
   /** The offering as saved; null while new. */
@@ -275,9 +289,9 @@ export class OfferingEditPage {
   protected readonly released = computed(() => this.offering()?.status === OfferingStatus.OFFERING_STATUS_RELEASED);
   /** The status a cancelled offering has; it has no series to form. */
   protected readonly cancelledStatus = OfferingStatus.OFFERING_STATUS_CANCELLED;
-  protected readonly noHours = computed(() => noHours(this.module()?.kind));
+  protected readonly noHours = computed(() => noHours(this.kind()));
   /** An *Angebot* always has a fixed time: the form offers no *Ohne feste Zeit* (UJ-14.S33). */
-  protected readonly needsTime = computed(() => this.module()?.kind === ModuleKind.MODULE_KIND_OFFER);
+  protected readonly needsTime = computed(() => this.kind() === ModuleKind.MODULE_KIND_OFFER);
   /** The weekly hours to pick: 1, 1,5, 2 and 3, and the module's own when it is another. */
   protected readonly workloads = computed(() => {
     const own = this.module()?.workloadTenths ?? 0;
@@ -753,7 +767,7 @@ export class OfferingEditPage {
 
   /** The built-in label of the module's kind, for an Art without a label of its own. */
   protected kindLabel(): string {
-    return kindName(this.i18n, this.module()?.kind ?? ModuleKind.MODULE_KIND_GUIDED);
+    return kindName(this.i18n, this.kind() ?? ModuleKind.MODULE_KIND_GUIDED);
   }
 
   /** *Art*: the one taken over stands for no choice, so a later change of the module or the list reaches the offering. */

@@ -50,11 +50,15 @@
     </sk-field>
   </div>
 
-  <sk-field [label]="i18n.t('modules.form.art')" [help]="i18n.t('modules.form.art.help')">
-    <select skInput (change)="art.set(value($event)); status.set(null)" data-e2e="moduleEdit.art">
+  <sk-field
+    [label]="i18n.t('modules.form.art')"
+    [help]="i18n.t('modules.form.art.help')"
+    [error]="artGone() ? i18n.t('modules.form.art.gone', { art: artGone() }) : undefined"
+  >
+    <select skInput (change)="setArt(value($event))" data-e2e="moduleEdit.art">
       <option value="" [selected]="art() === ''">{{ i18n.t('modules.form.art.none') }}</option>
-      @for (a of arts(); track a) {
-        <option [value]="a" [selected]="art().toLowerCase() === a.toLowerCase()">{{ a }}</option>
+      @for (a of arts(); track a.value) {
+        <option [value]="a.value" [selected]="sameArt(art(), a.value)">{{ a.text }}</option>
       }
     </select>
   </sk-field>
@@ -356,6 +360,33 @@
 
   @if (editable()) {
     <div class="sk-vstack sk-vstack--tight">
+      @if (loss() > 0) {
+        <div class="sk-banner" role="alert" data-e2e="moduleEdit.loss">
+          <sk-icon name="alert" />
+          <div class="sk-ep-warn">
+            <div data-e2e="moduleEdit.loss.text">
+              <span class="sk-strong">{{
+                loss() === 1 ? i18n.t('modules.form.loss.one') : i18n.t('modules.form.loss.many', { n: loss() })
+              }}</span>
+              {{ i18n.t('modules.form.loss.told') }}
+            </div>
+            <sk-field
+              [label]="i18n.t('modules.offer.reason')"
+              [error]="!reason().trim() ? i18n.t('modules.offer.capacity.reason.error') : undefined"
+            >
+              <input
+                skInput
+                type="text"
+                autocomplete="off"
+                maxlength="500"
+                [value]="reason()"
+                (input)="reason.set(value($event))"
+                data-e2e="moduleEdit.loss.reason"
+              />
+            </sk-field>
+          </div>
+        </div>
+      }
       <div class="sk-actions">
         @if (id && !hasCycle() && !archived()) {
           <a skButton [routerLink]="['/modules', id, 'offer']" data-e2e="moduleEdit.offer">{{
@@ -363,7 +394,13 @@
           }}</a>
         }
         <button skButton variant="primary" type="submit" [disabled]="saving()" data-e2e="moduleEdit.save">
-          {{ id ? i18n.t('modules.form.save') : i18n.t('modules.form.saveOnly') }}
+          {{
+            loss() > 0
+              ? i18n.t('modules.offer.saveAnyway')
+              : id
+                ? i18n.t('modules.form.save')
+                : i18n.t('modules.form.saveOnly')
+          }}
         </button>
       </div>
       <div [class]="hasCycle() && tried() ? 'sk-error' : 'sk-xs sk-muted'" role="status" data-e2e="moduleEdit.status">

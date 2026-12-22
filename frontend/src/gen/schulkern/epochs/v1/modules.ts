@@ -209,6 +209,8 @@ export interface Module {
    * Empty for none.
    */
   typeLabel: string;
+  /** Its offerings take over the *Art* that keeps the built-in label of the kind; type_label is empty then. */
+  typeBuiltin: boolean;
 }
 
 /** A rule of a module; every rule only warns. */
@@ -342,6 +344,11 @@ export interface ModuleFields {
    * module's kind (compared without regard to case); empty for none.
    */
   typeLabel: string;
+  /**
+   * Instead of type_label: the *Art* that keeps the built-in label of the kind, which one of the time grids has.
+   * Together with a type_label it is INVALID_ARGUMENT "type_label".
+   */
+  typeBuiltin: boolean;
 }
 
 /** Creates a module owned by the caller. */
@@ -371,13 +378,29 @@ export interface UpdateModuleRequest {
   /** The ID of the module to change (UUID). */
   moduleId: string;
   /** The new form fields; every field is replaced (also optional ones left empty). */
-  fields: ModuleFields | undefined;
+  fields:
+    | ModuleFields
+    | undefined;
+  /**
+   * The reason for a change the warning WORKLOAD_LOSS held back, at most 500 characters (longer is INVALID_ARGUMENT
+   * "override_reason"); audited. Ignored without a warning.
+   */
+  overrideReason: string;
 }
 
 /** The module as saved. */
 export interface UpdateModuleResponse {
-  /** The module after the change. */
-  module: Module | undefined;
+  /** The module after the change; as it was while a warning holds the change back. */
+  module:
+    | Module
+    | undefined;
+  /**
+   * "WORKLOAD_LOSS": the new kind counts no weekly hours, and confirmed plans of an epoch that has not ended count the
+   * module's. Nothing was saved; the same request with an override_reason saves it.
+   */
+  warnings: string[];
+  /** The students with such a plan, for the warning. */
+  affectedStudents: number;
 }
 
 /** Replaces the rules of a module. */
@@ -473,6 +496,7 @@ function createBaseModule(): Module {
     everOffered: false,
     subjectColour: 0,
     typeLabel: "",
+    typeBuiltin: false,
   };
 }
 
@@ -537,6 +561,9 @@ export const Module: MessageFns<Module> = {
     }
     if (message.typeLabel !== "") {
       writer.uint32(162).string(message.typeLabel);
+    }
+    if (message.typeBuiltin !== false) {
+      writer.uint32(168).bool(message.typeBuiltin);
     }
     return writer;
   },
@@ -714,6 +741,14 @@ export const Module: MessageFns<Module> = {
             message.typeLabel = reader.string();
             continue;
           }
+          case 21: {
+            if (tag !== 168) {
+              break;
+            }
+
+            message.typeBuiltin = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -798,6 +833,11 @@ export const Module: MessageFns<Module> = {
         : isSet(object.type_label)
         ? globalThis.String(object.type_label)
         : "",
+      typeBuiltin: isSet(object.typeBuiltin)
+        ? globalThis.Boolean(object.typeBuiltin)
+        : isSet(object.type_builtin)
+        ? globalThis.Boolean(object.type_builtin)
+        : false,
     };
   },
 
@@ -863,6 +903,9 @@ export const Module: MessageFns<Module> = {
     if (message.typeLabel !== "") {
       obj.typeLabel = message.typeLabel;
     }
+    if (message.typeBuiltin !== false) {
+      obj.typeBuiltin = message.typeBuiltin;
+    }
     return obj;
   },
 
@@ -891,6 +934,7 @@ export const Module: MessageFns<Module> = {
     message.everOffered = object.everOffered ?? false;
     message.subjectColour = object.subjectColour ?? 0;
     message.typeLabel = object.typeLabel ?? "";
+    message.typeBuiltin = object.typeBuiltin ?? false;
     return message;
   },
 };
@@ -1846,6 +1890,7 @@ function createBaseModuleFields(): ModuleFields {
     additionalInfo: "",
     code: "",
     typeLabel: "",
+    typeBuiltin: false,
   };
 }
 
@@ -1880,6 +1925,9 @@ export const ModuleFields: MessageFns<ModuleFields> = {
     }
     if (message.typeLabel !== "") {
       writer.uint32(82).string(message.typeLabel);
+    }
+    if (message.typeBuiltin !== false) {
+      writer.uint32(88).bool(message.typeBuiltin);
     }
     return writer;
   },
@@ -1977,6 +2025,14 @@ export const ModuleFields: MessageFns<ModuleFields> = {
             message.typeLabel = reader.string();
             continue;
           }
+          case 11: {
+            if (tag !== 88) {
+              break;
+            }
+
+            message.typeBuiltin = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2025,6 +2081,11 @@ export const ModuleFields: MessageFns<ModuleFields> = {
         : isSet(object.type_label)
         ? globalThis.String(object.type_label)
         : "",
+      typeBuiltin: isSet(object.typeBuiltin)
+        ? globalThis.Boolean(object.typeBuiltin)
+        : isSet(object.type_builtin)
+        ? globalThis.Boolean(object.type_builtin)
+        : false,
     };
   },
 
@@ -2060,6 +2121,9 @@ export const ModuleFields: MessageFns<ModuleFields> = {
     if (message.typeLabel !== "") {
       obj.typeLabel = message.typeLabel;
     }
+    if (message.typeBuiltin !== false) {
+      obj.typeBuiltin = message.typeBuiltin;
+    }
     return obj;
   },
 
@@ -2078,6 +2142,7 @@ export const ModuleFields: MessageFns<ModuleFields> = {
     message.additionalInfo = object.additionalInfo ?? "";
     message.code = object.code ?? "";
     message.typeLabel = object.typeLabel ?? "";
+    message.typeBuiltin = object.typeBuiltin ?? false;
     return message;
   },
 };
@@ -2243,7 +2308,7 @@ export const CreateModuleResponse: MessageFns<CreateModuleResponse> = {
 };
 
 function createBaseUpdateModuleRequest(): UpdateModuleRequest {
-  return { idempotencyKey: "", moduleId: "", fields: undefined };
+  return { idempotencyKey: "", moduleId: "", fields: undefined, overrideReason: "" };
 }
 
 export const UpdateModuleRequest: MessageFns<UpdateModuleRequest> = {
@@ -2256,6 +2321,9 @@ export const UpdateModuleRequest: MessageFns<UpdateModuleRequest> = {
     }
     if (message.fields !== undefined) {
       ModuleFields.encode(message.fields, writer.uint32(26).fork()).join();
+    }
+    if (message.overrideReason !== "") {
+      writer.uint32(34).string(message.overrideReason);
     }
     return writer;
   },
@@ -2297,6 +2365,14 @@ export const UpdateModuleRequest: MessageFns<UpdateModuleRequest> = {
             message.fields = ModuleFields.decode(reader, reader.uint32());
             continue;
           }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.overrideReason = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2322,6 +2398,11 @@ export const UpdateModuleRequest: MessageFns<UpdateModuleRequest> = {
         ? globalThis.String(object.module_id)
         : "",
       fields: isSet(object.fields) ? ModuleFields.fromJSON(object.fields) : undefined,
+      overrideReason: isSet(object.overrideReason)
+        ? globalThis.String(object.overrideReason)
+        : isSet(object.override_reason)
+        ? globalThis.String(object.override_reason)
+        : "",
     };
   },
 
@@ -2336,6 +2417,9 @@ export const UpdateModuleRequest: MessageFns<UpdateModuleRequest> = {
     if (message.fields !== undefined) {
       obj.fields = ModuleFields.toJSON(message.fields);
     }
+    if (message.overrideReason !== "") {
+      obj.overrideReason = message.overrideReason;
+    }
     return obj;
   },
 
@@ -2349,18 +2433,25 @@ export const UpdateModuleRequest: MessageFns<UpdateModuleRequest> = {
     message.fields = (object.fields !== undefined && object.fields !== null)
       ? ModuleFields.fromPartial(object.fields)
       : undefined;
+    message.overrideReason = object.overrideReason ?? "";
     return message;
   },
 };
 
 function createBaseUpdateModuleResponse(): UpdateModuleResponse {
-  return { module: undefined };
+  return { module: undefined, warnings: [], affectedStudents: 0 };
 }
 
 export const UpdateModuleResponse: MessageFns<UpdateModuleResponse> = {
   encode(message: UpdateModuleResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.module !== undefined) {
       Module.encode(message.module, writer.uint32(10).fork()).join();
+    }
+    for (const v of message.warnings) {
+      writer.uint32(18).string(v!);
+    }
+    if (message.affectedStudents !== 0) {
+      writer.uint32(24).int32(message.affectedStudents);
     }
     return writer;
   },
@@ -2386,6 +2477,22 @@ export const UpdateModuleResponse: MessageFns<UpdateModuleResponse> = {
             message.module = Module.decode(reader, reader.uint32());
             continue;
           }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.warnings.push(reader.string());
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.affectedStudents = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2399,13 +2506,27 @@ export const UpdateModuleResponse: MessageFns<UpdateModuleResponse> = {
   },
 
   fromJSON(object: any): UpdateModuleResponse {
-    return { module: isSet(object.module) ? Module.fromJSON(object.module) : undefined };
+    return {
+      module: isSet(object.module) ? Module.fromJSON(object.module) : undefined,
+      warnings: globalThis.Array.isArray(object?.warnings) ? object.warnings.map((e: any) => globalThis.String(e)) : [],
+      affectedStudents: isSet(object.affectedStudents)
+        ? globalThis.Number(object.affectedStudents)
+        : isSet(object.affected_students)
+        ? globalThis.Number(object.affected_students)
+        : 0,
+    };
   },
 
   toJSON(message: UpdateModuleResponse): unknown {
     const obj: any = {};
     if (message.module !== undefined) {
       obj.module = Module.toJSON(message.module);
+    }
+    if (message.warnings?.length) {
+      obj.warnings = message.warnings;
+    }
+    if (message.affectedStudents !== 0) {
+      obj.affectedStudents = Math.round(message.affectedStudents);
     }
     return obj;
   },
@@ -2418,6 +2539,8 @@ export const UpdateModuleResponse: MessageFns<UpdateModuleResponse> = {
     message.module = (object.module !== undefined && object.module !== null)
       ? Module.fromPartial(object.module)
       : undefined;
+    message.warnings = object.warnings?.map((e) => e) || [];
+    message.affectedStudents = object.affectedStudents ?? 0;
     return message;
   },
 };
@@ -3141,12 +3264,15 @@ export const ModuleServiceDefinition = {
     /**
      * Changes a module's fields; the code stays. A changed kind clears the offerings' chosen Art of
      * another kind, and the screens showing its released offerings are told (no notice). A change to a
-     * kind without weekly hours clears those of its offerings, a change back gives them the module's. The
+     * kind without weekly hours clears those of its offerings, a change back gives them the module's. Only
+     * offerings of epochs that have not ended follow; an ended epoch keeps kind, *Art* and hours as they were.
+     * When confirmed plans lose weekly hours, the warning WORKLOAD_LOSS holds the change back until it comes
+     * with an override_reason; then the students of these plans, their guardians and coaches are told. The
      * same INVALID_ARGUMENT as CreateModule (a "type_label" the module already has is kept, also when the
      * school removed that *Art*), plus "module_id" and "code" (a code other than the module's own);
      * NOT_FOUND "module" for no such module; PERMISSION_DENIED "not_owner" for a teacher who did not
      * create it; FAILED_PRECONDITION "offer_needs_time:<epoch numbers>" for a change to OFFER while an
-     * offering that is not cancelled has no fixed time (the numbers of their epochs, "2,3").
+     * offering of an epoch that has not ended, not cancelled, has no fixed time (the epochs' numbers, "2,3").
      */
     updateModule: {
       name: "UpdateModule",

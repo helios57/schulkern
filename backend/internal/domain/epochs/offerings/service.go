@@ -214,7 +214,7 @@ var selectOfferings = `
 	       coalesce(o.group_label, ''), coalesce(o.topic, ''), coalesce(o.pass_percent, 0),
 	       ` + OverriddenSQL("o") + `,
 	       coalesce((SELECT t.user_id::text FROM module_offering_teachers t WHERE t.offering_id = o.offering_id AND NOT t.lead), ''),
-	       coalesce(s.name, ''), m.kind, coalesce(to_char(o.starts_at, 'HH24:MI'), ''), coalesce(to_char(o.ends_at, 'HH24:MI'), ''),
+	       coalesce(s.name, ''), ` + modules.LivedKind + `, coalesce(to_char(o.starts_at, 'HH24:MI'), ''), coalesce(to_char(o.ends_at, 'HH24:MI'), ''),
 	       coalesce(o.personal_for_student_id::text, ''), coalesce(ps.first_name || ' ' || ps.last_name, ''),
 	       -- the family of a personal offering: the student and her guardians (a guardian link that has an end is
 	       -- over); her coach and every other teacher read it as a teacher (question 11, slice 2D.9)
@@ -445,8 +445,9 @@ type fields struct {
 }
 
 // check checks the fields of the form against the school's epochs, time windows, rooms and teachers,
-// and the module's kind (its weekly hours when none are given).
-func check(ctx context.Context, tx pgx.Tx, moduleID string, in *epochsv1.OfferingFields) (fields, error) {
+// and the module's kind (its weekly hours when none are given). lived is the kind an offering of an ended epoch keeps ("" for the
+// module's).
+func check(ctx context.Context, tx pgx.Tx, moduleID, lived string, in *epochsv1.OfferingFields) (fields, error) {
 	f := fields{epoch: in.GetEpochId(), room: in.GetRoomId(), max: int(in.GetMaxParticipants()), min: int(in.GetMinParticipants()),
 		group: strings.TrimSpace(in.GetGroupLabel()), topic: strings.TrimSpace(in.GetTopic()), pass: int(in.GetPassPercent()),
 		second: in.GetSecondTeacherId(), personal: in.GetPersonalForStudentId(), grid: in.GetGridId(), typ: in.GetTypeId()}
@@ -496,6 +497,13 @@ func check(ctx context.Context, tx pgx.Tx, moduleID string, in *epochsv1.Offerin
 	if err != nil {
 		return f, err
 	}
+	if lived != "" && lived != kind {
+		// The module's hours belong to its new kind: the offering keeps the ones it was held with, which the form sends.
+		kind, f.workload = lived, nil
+		if tenths == 0 && !modules.NoHours(modules.KindOf(lived)) {
+			return f, status.Error(codes.InvalidArgument, "workload")
+		}
+	}
 	noHours := modules.NoHours(modules.KindOf(kind))
 	switch {
 	case kind == modules.Kinds[epochsv1.ModuleKind_MODULE_KIND_OFFER] && f.weekday == 0:
@@ -519,7 +527,7 @@ func check(ctx context.Context, tx pgx.Tx, moduleID string, in *epochsv1.Offerin
 		return f, err
 	}
 	// The Art is one of this grid for the module's kind (slice 2D.11).
-	if err := kinds.Check(ctx, tx, f.typ, f.grid, moduleID); err != nil {
+	if err := kinds.Check(ctx, tx, f.typ, f.grid, moduleID, kind); err != nil {
 		return f, err
 	}
 	var epoch, room, windows, teacher, student bool
@@ -670,7 +678,7 @@ func (s *Service) CreateOffering(ctx context.Context, req *epochsv1.CreateOfferi
 			// A locked account cannot teach: the form names it, nothing is saved.
 			return status.Error(codes.FailedPrecondition, "teacher_locked")
 		}
-		f, err := check(ctx, tx, req.GetModuleId(), req.GetFields())
+		f, err := check(ctx, tx, req.GetModuleId(), "", req.GetFields())
 		if err != nil {
 			return err
 		}
@@ -852,7 +860,14 @@ func (s *Service) UpdateOffering(ctx context.Context, req *epochsv1.UpdateOfferi
 				in.TypeId = ""
 			}
 		}
-		f, err := check(ctx, tx, r.offering.ModuleId, in)
+		// An offering of an ended epoch keeps the kind it was held with, unless a draft moves to another epoch.
+		lived := ""
+		if in.GetEpochId() == r.offering.Fields.EpochId {
+			if err := tx.QueryRow(ctx, `SELECT coalesce(kind, '') FROM module_offerings WHERE offering_id = $1::uuid`, r.offering.Id).Scan(&lived); err != nil {
+				return err
+			}
+		}
+		f, err := check(ctx, tx, r.offering.ModuleId, lived, in)
 		if err != nil {
 			return err
 		}
@@ -910,10 +925,10 @@ func (s *Service) UpdateOffering(ctx context.Context, req *epochsv1.UpdateOfferi
 			UPDATE module_offerings SET epoch_id = $2::uuid, weekday = $3, first_window = $4, last_window = $5,
 			       room_id = $6::uuid, max_participants = $7, min_participants = $9, updated_at = $8, row_version = row_version + 1,
 			       group_label = $10, topic = $11, pass_percent = $12, workload_ws = $13::numeric,
-			       starts_at = $14::time, ends_at = $15::time, personal_for_student_id = $16::uuid, grid_id = $17::uuid, type_id = $18::uuid
+			       starts_at = $14::time, ends_at = $15::time, personal_for_student_id = $16::uuid, grid_id = $17::uuid, type_id = $18::uuid, kind = nullif($19, '')
 			WHERE offering_id = $1::uuid`,
 			before.Id, f.epoch, orNull(f.weekday), orNull(f.first), orNull(f.last), orNull(f.room), orNull(f.max), now, orNull(f.min),
-			orNull(f.group), orNull(f.topic), orNull(f.pass), f.workload, orNull(f.ownStart), orNull(f.ownEnd), orNull(f.personal), f.grid, orNull(f.typ)); err != nil {
+			orNull(f.group), orNull(f.topic), orNull(f.pass), f.workload, orNull(f.ownStart), orNull(f.ownEnd), orNull(f.personal), f.grid, orNull(f.typ), lived); err != nil {
 			return err
 		}
 		// A whole-year series has one maximum for all its offerings: set on one, written on all (slice 2D.24; REQ-CUST-ACAD-047).
@@ -1356,7 +1371,8 @@ func (s *Service) CopyOffering(ctx context.Context, req *epochsv1.CopyOfferingRe
 	return out, nil
 }
 
-// copyInto copies an offering into an epoch as a draft with its teachers and its week programme (by
+// copyInto copies an offering into an epoch as a draft of the module as it is today (an offering held with another kind takes the
+// module's hours and no Art of its own) with its teachers and its week programme (by
 // position) and writes its live event; pgx.ErrNoRows when there is no such epoch. It returns the
 // draft, its teachers, the programme weeks that did not fit and the number of weeks of the epoch.
 func copyInto(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, offeringID, epochID string) (string, []string, []*epochsv1.DroppedWeek, int, error) {
@@ -1376,10 +1392,11 @@ func copyInto(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time
 		INSERT INTO module_offerings (module_id, epoch_id, weekday, first_window, last_window, room_id, workload_ws,
 		                              max_participants, min_participants, group_label, pass_percent, created_at, updated_at, starts_at, ends_at,
 		                              personal_for_student_id, grid_id, type_id)
-		SELECT o.module_id, e.epoch_id, o.weekday, o.first_window, o.last_window, o.room_id, o.workload_ws,
+		SELECT o.module_id, e.epoch_id, o.weekday, o.first_window, o.last_window, o.room_id,
+		       CASE WHEN coalesce(o.kind, m.kind) = m.kind THEN o.workload_ws ELSE m.workload_ws END,
 		       o.max_participants, o.min_participants, o.group_label, o.pass_percent, $3, $3, o.starts_at, o.ends_at,
-		       o.personal_for_student_id, o.grid_id, o.type_id
-		FROM module_offerings o, epochs e
+		       o.personal_for_student_id, o.grid_id, CASE WHEN coalesce(o.kind, m.kind) = m.kind THEN o.type_id END
+		FROM module_offerings o JOIN modules m ON m.module_id = o.module_id, epochs e
 		WHERE o.offering_id = $1::uuid AND e.epoch_id = $2::uuid
 		RETURNING offering_id::text`, offeringID, epochID, now).Scan(&id)
 	if err != nil {

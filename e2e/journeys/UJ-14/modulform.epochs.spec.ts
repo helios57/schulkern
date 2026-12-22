@@ -124,7 +124,7 @@ test.describe('UJ-14 the Modulform Angebot and the Art of a module', () => {
     await newAngebot(page, 'Kochen für Gross und Klein', 'Wir kochen ein einfaches Menü.');
     const moduleArt = page.getByTestId('moduleEdit.art');
     const none = 'Keine Vorgabe (erste Art des Zeitrasters)';
-    await expect(moduleArt.locator('option')).toHaveText([none, 'draussen', 'Kochen']);
+    await expect(moduleArt.locator('option')).toHaveText([none, 'Angebot', 'draussen', 'Kochen']);
     await moduleArt.selectOption({ label: 'Kochen' });
     // Another Modulform has none of these names, and the choice starts over.
     await page.getByTestId('moduleEdit.kind').selectOption({ label: 'Treffpunkt' });

@@ -267,6 +267,16 @@ a{color:inherit}
       </section>
 
       <div style="display: flex; flex-direction: column; gap: 6px">
+        <!-- Eine Modulform ohne Wochenstunden nimmt sie bestätigten Plänen weg: erst mit Begründung gespeichert (UJ-14.E36). -->
+        <sc-if value="{{loss}}" hint-placeholder-val="{{ false }}">
+          <div class="sk-banner" role="alert">
+            <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 3 20h18zM12 10v4M12 17h.01"/></svg>
+            <div style="display: flex; flex-direction: column; gap: 8px; flex: 1">
+              <div><span class="sk-strong">Noch nicht gespeichert: Die bestätigten Pläne von 7 Kindern verlieren die Wochenstunden dieses Moduls.</span> Sie, ihre Eltern und Coachs erhalten eine Mitteilung. Vergangene Epochen bleiben, wie sie waren.</div>
+              <div class="sk-field"><label class="sk-label" for="me-loss">Begründung</label><input class="sk-input" id="me-loss" type="text" autocomplete="off" maxlength="500"></div>
+            </div>
+          </div>
+        </sc-if>
         <div class="sk-actions">
           <sc-if value="{{isNew}}" hint-placeholder-val="{{ false }}">
             <button type="button" class="sk-btn" onClick="{{save}}">Nur speichern</button>
@@ -276,7 +286,7 @@ a{color:inherit}
             <sc-if value="{{canOffer}}" hint-placeholder-val="{{ true }}">
               <a href="OfferingEdit.dc.html" class="sk-btn">Für Epoche 3 anbieten</a>
             </sc-if>
-            <button type="button" class="sk-btn sk-btn--primary" onClick="{{save}}">Speichern</button>
+            <button type="button" class="sk-btn sk-btn--primary" onClick="{{save}}">{{saveText}}</button>
           </sc-if>
         </div>
         <div class="{{statusCls}}" role="status">{{status}}</div>
@@ -365,13 +375,15 @@ class Component extends DCLogic {
       ['L', 'Lernzeit', 'Betreute Lernzeit im Zeitfenster; zählt keine Wochenstunden.'],
       ['A', 'Angebot', 'Kurs nach Interesse, zum Beispiel Tanzen oder Kochen. Hat immer eine feste Zeit und zählt keine Wochenstunden.']
     ];
-    const arts = { T: ['Input', 'Werkstatt'], TA: ['Input mit Auftrag'], L: ['Blockzeit'], A: ['draussen', 'Kochen'] };
+    const arts = { T: ['Input', 'Werkstatt'], TA: ['Input mit Auftrag'], L: ['Blockzeit'], A: ['Angebot', 'draussen', 'Kochen'] };
+    const loss = st.tried && !st.told && (st.kind === 'L' || st.kind === 'A');
     const addRule = () => {
       if (draft.k === 'mod' && !draft.id) return;
       const rest = rules.filter((r) => !(draft.k === 'grade' && r.k === 'grade') && !(draft.k === 'talk' && r.k === 'talk'));
       this.setState({ rules: rest.concat([draft]), adding: false, status: '', tried: false });
     };
-    const save = () => this.setState({ tried: true, status: hasCycle ? 'Nicht gespeichert: Zuerst den Kreis bei den Regeln auflösen.' : 'Gespeichert um 14:02.' });
+    const noWs = st.kind === 'L' || st.kind === 'A';
+    const save = () => this.setState({ tried: true, told: loss, status: hasCycle ? 'Nicht gespeichert: Zuerst den Kreis bei den Regeln auflösen.' : (noWs && !loss && !st.told ? '' : 'Gespeichert um 14:02.') });
 
     return {
       hue: this.props.hue ?? 220,
@@ -380,9 +392,9 @@ class Component extends DCLogic {
       frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1100px',
       kinds: kinds.map((k) => ({ v: k[0], name: k[1] })),
       kind: st.kind, kindText: (kinds.find((k) => k[0] === st.kind) || kinds[0])[2],
-      setKind: (ev) => this.setState({ kind: ev.target.value, status: '' }),
+      setKind: (ev) => this.setState({ kind: ev.target.value, status: '', tried: false, told: false }),
       arts: (arts[st.kind] || []).map((name) => ({ name: name })),
-      hasWs: st.kind !== 'L' && st.kind !== 'A', noWs: st.kind === 'L' || st.kind === 'A',
+      hasWs: !noWs, noWs: noWs, loss: loss, saveText: loss ? 'Trotzdem speichern' : 'Speichern',
       wsOptions: ['1', '1,5', '2', '3'].map((w) => ({ label: w, on: st.ws === w, pick: () => this.setState({ ws: w, status: '' }) })),
       excluded: st.excluded, toggleExcluded: () => this.setState({ excluded: !st.excluded, status: '' }),
       noRules: rules.length === 0,

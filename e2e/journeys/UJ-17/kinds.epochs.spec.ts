@@ -247,7 +247,7 @@ test.describe('UJ-17 kinds of a time grid', () => {
     // A second Art named Input in the same grid: refused next to the field, nothing is saved.
     await page.getByTestId('kinds.add.kind').selectOption({ label: 'Treffpunkt' });
     await page.getByTestId('kinds.add').click();
-    await expect(page.getByTestId('kinds.row')).toHaveCount(7);
+    await expect(page.getByTestId('kinds.row')).toHaveCount(8);
     const fresh = page.locator('[data-e2e="kinds.row"][data-new]');
     await fresh.getByTestId('kinds.row.label').fill('Input');
     await page.getByTestId('kinds.save').click();

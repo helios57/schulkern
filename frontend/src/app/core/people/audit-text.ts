@@ -332,6 +332,7 @@ export class AuditText {
       room: 'people.trail.offering.room',
       teachers: 'people.trail.offering.teachers',
       max: 'people.trail.offering.max',
+      hours: 'people.trail.offering.hours',
     };
     const days: readonly I18nKey[] = [
       'people.trail.offering.day.1',

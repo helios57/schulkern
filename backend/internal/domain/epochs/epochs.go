@@ -110,6 +110,7 @@ func Feature() feature.Feature {
 			}
 			plans.RegisterRequestTopics()
 			offerings.RegisterTopics()
+			modules.RegisterTopics()
 			catalog.RegisterTopic()
 			// The notices of an offering in the notification list (slice 2A.6).
 			if r.Notices != nil {
@@ -117,6 +118,9 @@ func Feature() feature.Feature {
 				r.Notices.Register(catalog.KindEpochChanged, catalog.Renderer())
 				r.Notices.Register(catalog.KindYearPlanningOpen, catalog.YearRenderer())
 				for kind, renderer := range offerings.Renderers() {
+					r.Notices.Register(kind, renderer)
+				}
+				for kind, renderer := range modules.Renderers() {
 					r.Notices.Register(kind, renderer)
 				}
 				for kind, renderer := range offerings.WindowRenderers() {

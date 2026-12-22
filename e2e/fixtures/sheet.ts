@@ -31,6 +31,7 @@ export async function goalsAndPass(
     await firstValueFrom(
       admin.transport.request(modules, modules.methods.updateModule, {
         idempotencyKey: crypto.randomUUID(),
+        overrideReason: '',
         moduleId: module.id,
         fields: {
           title: module.title,
@@ -42,6 +43,7 @@ export async function goalsAndPass(
           learningGoals: goals,
           additionalInfo: module.additionalInfo,
           typeLabel: module.typeLabel,
+          typeBuiltin: module.typeBuiltin,
           code: module.code,
         },
       }),

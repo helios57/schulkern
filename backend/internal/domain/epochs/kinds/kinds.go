@@ -39,11 +39,13 @@ type Querier interface {
 }
 
 // List reads the stored Arten of a grid by position (an empty gridID lists those of every grid, by grid). With withUses each
-// one counts the offerings that name it (the school admin's list), else uses is 0.
+// one counts the offerings that name it or take it over from their module (the school admin's list), else uses is 0.
 func List(ctx context.Context, db Querier, gridID string, withUses bool) ([]*epochsv1.OfferingType, error) {
 	rows, err := db.Query(ctx, `
 		SELECT t.type_id::text, t.grid_id::text, coalesce(t.label, ''), t.kind, coalesce(t.colour, 0),
-		       CASE WHEN $2 THEN (SELECT count(*) FROM module_offerings o WHERE o.type_id = t.type_id)::integer ELSE 0 END
+		       CASE WHEN $2 THEN (SELECT count(*) FROM module_offerings o JOIN modules m ON m.module_id = o.module_id
+		            WHERE o.type_id = t.type_id OR (o.type_id IS NULL AND o.status <> 'CANCELLED' AND o.grid_id = t.grid_id
+		              AND `+modules.LivedKind+` = t.kind AND `+modules.TakesOver+`))::integer ELSE 0 END
 		FROM offering_types t WHERE $1 = '' OR t.grid_id::text = $1
 		ORDER BY t.grid_id, t.position, t.type_id`, gridID, withUses)
 	if err != nil {
@@ -84,8 +86,8 @@ func Fill(ctx context.Context, db Querier, offerings ...*epochsv1.Offering) erro
 		JOIN modules m ON m.module_id = o.module_id
 		LEFT JOIN LATERAL (
 		    SELECT t.type_id, t.label, t.colour FROM offering_types t
-		    WHERE t.grid_id = o.grid_id AND t.kind = m.kind
-		    ORDER BY coalesce(t.type_id = o.type_id, false) DESC, coalesce(lower(t.label) = lower(m.type_label), false) DESC, t.position, t.type_id LIMIT 1) t ON true
+		    WHERE t.grid_id = o.grid_id AND t.kind = `+modules.LivedKind+`
+		    ORDER BY coalesce(t.type_id = o.type_id, false) DESC, `+modules.TakesOver+` DESC, t.position, t.type_id LIMIT 1) t ON true
 		WHERE o.offering_id = ANY($1::uuid[])`, ids)
 	if err != nil {
 		return err
@@ -117,23 +119,28 @@ type shown struct {
 	colour                      int32
 }
 
-// Check refuses an Art that is not one of the grid for the module's kind (INVALID_ARGUMENT "type"). An empty typeID
-// is none.
+// Check refuses an Art that is not one of the grid for the kind (INVALID_ARGUMENT "type"). An empty typeID is none: then the Art the
+// offering takes over from its module, when the grid has it, is held (FOR SHARE), so a removal at the same moment waits and finds it
+// in use.
 func Check(ctx context.Context, db interface {
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
-}, typeID, gridID, moduleID string) error {
+}, typeID, gridID, moduleID, kind string) error {
+	var one int
 	if typeID == "" {
-		return nil
+		err := db.QueryRow(ctx, `SELECT 1 FROM offering_types t JOIN modules m ON m.module_id = $1::uuid
+			WHERE t.grid_id = $2::uuid AND t.kind = $3 AND `+modules.NamesArt+` LIMIT 1 FOR SHARE OF t`, moduleID, gridID, kind).Scan(&one)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil
+		}
+		return err
 	}
 	if !isUUID(typeID) {
 		return status.Error(codes.InvalidArgument, "type")
 	}
 	// The row is locked (FOR KEY SHARE), so a removal that runs at the same time waits for this write and then finds
 	// the Art in use.
-	var one int
-	err := db.QueryRow(ctx, `
-		SELECT 1 FROM offering_types t JOIN modules m ON m.kind = t.kind
-		WHERE t.type_id = $1::uuid AND t.grid_id = $2::uuid AND m.module_id = $3::uuid FOR KEY SHARE OF t`, typeID, gridID, moduleID).Scan(&one)
+	err := db.QueryRow(ctx, `SELECT 1 FROM offering_types WHERE type_id = $1::uuid AND grid_id = $2::uuid AND kind = $3 FOR KEY SHARE`,
+		typeID, gridID, kind).Scan(&one)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return status.Error(codes.InvalidArgument, "type")
 	}

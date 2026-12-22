@@ -367,7 +367,7 @@ func listReleased(ctx context.Context, db interface {
 		       coalesce(to_char(o.ends_at, 'HH24:MI'), to_char(lw.ends_at, 'HH24:MI'), ''),
 		       coalesce(to_char(o.starts_at, 'HH24:MI'), ''), coalesce(to_char(o.ends_at, 'HH24:MI'), ''),
 		       coalesce(o.max_participants, 0), coalesce((o.workload_ws * 10)::integer, 0),
-		       coalesce(o.group_label, ''), coalesce(o.topic, ''), coalesce(s.name, ''), coalesce(s.colour, 0), m.kind,
+		       coalesce(o.group_label, ''), coalesce(o.topic, ''), coalesce(s.name, ''), coalesce(s.colour, 0), `+modules.LivedKind+`,
 		       (SELECT count(*) FROM enrolments en WHERE en.offering_id = o.offering_id AND en.status = 'CONFIRMED' AND NOT en.trial)::integer,
 		       (SELECT count(*) FROM enrolments en WHERE en.offering_id = o.offering_id AND en.status = 'REQUESTED')::integer,
 		       o.row_version,
@@ -526,7 +526,7 @@ func planOf(ctx context.Context, db interface {
 		       coalesce((SELECT u.first_name || ' ' || u.last_name FROM users u WHERE u.user_id = en.entered_by), ''),
 		       EXISTS (SELECT 1 FROM override_requests q WHERE q.status = 'PENDING' AND q.kind = '`+KindWithdrawRequest+`'
 		               AND q.student_id = $3::uuid AND q.target_id = en.offering_id),
-		       m.kind = 'STUDY_TIME'
+		       `+modules.LivedKind+` = 'STUDY_TIME'
 		FROM enrolments en JOIN module_offerings o ON o.offering_id = en.offering_id JOIN modules m ON m.module_id = o.module_id
 		LEFT JOIN draw_runs dr ON dr.draw_run_id = en.draw_run_id
 		WHERE en.plan_id = $1::uuid AND en.status <> 'CANCELLED'

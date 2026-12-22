@@ -215,8 +215,8 @@
 2. **Expected:** Nora's week shows on Tuesday `11:00–12:00` the card *"Coaching · Lukas Meier · Gruppenraum"* in the coaching style (no subject or *Art* colour, no WS); the fixed block *Coaching* on Wednesday and Friday stays. `UP-01` sees the same. The PDF shows the same card without WS, and its WS total equals the plan's (`19 WS`). Opening the week and downloading the PDF send no notice.
 
 ### `UJ-15.S57` — An *Angebot* Adds No Weekly Hours
-1. **Action:** With *Tanzen* (*Modulform* *Angebot*, no maximum, Fri W1) released in Epoch 2, Nora opens *Module suchen*, filters *Art* *Angebot* and enrols; then she opens the week planner (screens: `Browse`, `Planner`).
-2. **Expected:** The filter lists the built-in *Angebot* once, because her grid has no own *Art* of that *Modulform*; the card of *Tanzen* reads *Angebot* and *ohne WS*. The enrolment is `CONFIRMED` at once; the WS total stays as it was and the number of modules grows by one. The planner shows *Tanzen* on Friday without WS. Nobody else is notified.
+1. **Action:** With *Tanzen* (*Modulform* *Angebot*, no maximum, Mon W5) released in Epoch 2, Nora opens *Module suchen*, filters *Art* *Angebot* and enrols; then she opens the page of *Tanzen* and the week planner (screens: `Browse`, `OfferingInfo`, `Planner`).
+2. **Expected:** The filter lists the built-in *Angebot* once, because her grid has no own *Art* of that *Modulform*; the card of *Tanzen* reads *Angebot* and *ohne WS*. The enrolment is `CONFIRMED` at once; the WS total stays as it was and the number of modules grows by one. The page of *Tanzen* reads *ohne WS*, without her target. The planner shows *Tanzen* on Monday without WS. Nobody else is notified.
 
 ### `UJ-15.S58` — Nora Sees All Offerings of Her Level as a Timetable
 1. **Action:** Nora opens *Module suchen*, switches to *Stundenplan* and opens *Handarbeit* on Tuesday; then the school admin unlocks the grid *Mittelstufe Lernwil* for her and she chooses it; she downloads the PDF (screens: `Browse`, `TimetablePdf`).

@@ -155,6 +155,7 @@ test.describe('UJ-17 lists in use', () => {
             learningGoals: [],
             additionalInfo: '',
             typeLabel: '',
+            typeBuiltin: false,
             code: '',
           },
         }),

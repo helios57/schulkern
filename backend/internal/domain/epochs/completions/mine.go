@@ -126,7 +126,7 @@ func epochRows(ctx context.Context, db catalog.DB, student, epoch string) ([]*ep
 		       coalesce((o.workload_ws * 10)::integer, 0), coalesce(mc.status, ''), coalesce(mc.comment, ''), mc.tests_percent, mc.tasks_percent,
 		       mc.assessed_on, coalesce(mc.required_percent, o.pass_percent), `+upgradeCols+`, mc.goal_ratings,
 		       coalesce(en.individual_goals, m.learning_goals), sr.payload,
-		       coalesce(ru.first_name || ' ' || ru.last_name, ''), mc.recorded_at, m.kind
+		       coalesce(ru.first_name || ' ' || ru.last_name, ''), mc.recorded_at, `+modules.LivedKind+`
 		FROM epoch_plans pl
 		JOIN enrolments en ON en.plan_id = pl.plan_id
 		JOIN module_offerings o ON o.offering_id = en.offering_id

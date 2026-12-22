@@ -147,6 +147,7 @@ async function addOfferings(
           learningGoals: [],
           additionalInfo: '',
           typeLabel: '',
+          typeBuiltin: false,
           code: '',
         },
       }),

@@ -344,7 +344,7 @@ type Offering struct {
 	Overridden bool `protobuf:"varint,15,opt,name=overridden,proto3" json:"overridden,omitempty"`
 	// The module's subject (empty for *ohne Fach*) and kind, for the catalog's rows (slice 2A.7).
 	SubjectName string `protobuf:"bytes,16,opt,name=subject_name,json=subjectName,proto3" json:"subject_name,omitempty"`
-	// The kind of the module.
+	// The kind of the module; for an offering of an ended epoch the kind it was held with, also when the module changed since.
 	ModuleKind ModuleKind `protobuf:"varint,17,opt,name=module_kind,json=moduleKind,proto3,enum=schulkern.epochs.v1.ModuleKind" json:"module_kind,omitempty"`
 	// The confirmed students, trial enrolments not counted; filled only in the views of the office and the
 	// teachers (and the teacher's week), 0 elsewhere.
@@ -755,7 +755,7 @@ type OfferingType struct {
 	Kind ModuleKind `protobuf:"varint,4,opt,name=kind,proto3,enum=schulkern.epochs.v1.ModuleKind" json:"kind,omitempty"`
 	// 1-12 of the palette, 0 for none; anything else is INVALID_ARGUMENT "colour".
 	Colour int32 `protobuf:"varint,5,opt,name=colour,proto3" json:"colour,omitempty"`
-	// The offerings that name it (read-only; the school admin's list only).
+	// The offerings that name it or take it over from their module (read-only; the school admin's list only).
 	Uses          int32 `protobuf:"varint,6,opt,name=uses,proto3" json:"uses,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

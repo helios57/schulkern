@@ -69,12 +69,15 @@ type ModuleServiceClient interface {
 	CreateModule(ctx context.Context, in *CreateModuleRequest, opts ...grpc.CallOption) (*CreateModuleResponse, error)
 	// Changes a module's fields; the code stays. A changed kind clears the offerings' chosen Art of
 	// another kind, and the screens showing its released offerings are told (no notice). A change to a
-	// kind without weekly hours clears those of its offerings, a change back gives them the module's. The
+	// kind without weekly hours clears those of its offerings, a change back gives them the module's. Only
+	// offerings of epochs that have not ended follow; an ended epoch keeps kind, *Art* and hours as they were.
+	// When confirmed plans lose weekly hours, the warning WORKLOAD_LOSS holds the change back until it comes
+	// with an override_reason; then the students of these plans, their guardians and coaches are told. The
 	// same INVALID_ARGUMENT as CreateModule (a "type_label" the module already has is kept, also when the
 	// school removed that *Art*), plus "module_id" and "code" (a code other than the module's own);
 	// NOT_FOUND "module" for no such module; PERMISSION_DENIED "not_owner" for a teacher who did not
 	// create it; FAILED_PRECONDITION "offer_needs_time:<epoch numbers>" for a change to OFFER while an
-	// offering that is not cancelled has no fixed time (the numbers of their epochs, "2,3").
+	// offering of an epoch that has not ended, not cancelled, has no fixed time (the epochs' numbers, "2,3").
 	UpdateModule(ctx context.Context, in *UpdateModuleRequest, opts ...grpc.CallOption) (*UpdateModuleResponse, error)
 	// Replaces the rules of a module (slice 2A.3, UJ-14.S3, S4, UJ-02.E3); a rule never blocks an
 	// enrolment. The screens showing its released offerings are told (no notice). INVALID_ARGUMENT "rules"
@@ -233,12 +236,15 @@ type ModuleServiceServer interface {
 	CreateModule(context.Context, *CreateModuleRequest) (*CreateModuleResponse, error)
 	// Changes a module's fields; the code stays. A changed kind clears the offerings' chosen Art of
 	// another kind, and the screens showing its released offerings are told (no notice). A change to a
-	// kind without weekly hours clears those of its offerings, a change back gives them the module's. The
+	// kind without weekly hours clears those of its offerings, a change back gives them the module's. Only
+	// offerings of epochs that have not ended follow; an ended epoch keeps kind, *Art* and hours as they were.
+	// When confirmed plans lose weekly hours, the warning WORKLOAD_LOSS holds the change back until it comes
+	// with an override_reason; then the students of these plans, their guardians and coaches are told. The
 	// same INVALID_ARGUMENT as CreateModule (a "type_label" the module already has is kept, also when the
 	// school removed that *Art*), plus "module_id" and "code" (a code other than the module's own);
 	// NOT_FOUND "module" for no such module; PERMISSION_DENIED "not_owner" for a teacher who did not
 	// create it; FAILED_PRECONDITION "offer_needs_time:<epoch numbers>" for a change to OFFER while an
-	// offering that is not cancelled has no fixed time (the numbers of their epochs, "2,3").
+	// offering of an epoch that has not ended, not cancelled, has no fixed time (the epochs' numbers, "2,3").
 	UpdateModule(context.Context, *UpdateModuleRequest) (*UpdateModuleResponse, error)
 	// Replaces the rules of a module (slice 2A.3, UJ-14.S3, S4, UJ-02.E3); a rule never blocks an
 	// enrolment. The screens showing its released offerings are told (no notice). INVALID_ARGUMENT "rules"

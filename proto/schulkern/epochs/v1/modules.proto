@@ -38,12 +38,15 @@ service ModuleService {
   rpc CreateModule(CreateModuleRequest) returns (CreateModuleResponse);
   // Changes a module's fields; the code stays. A changed kind clears the offerings' chosen Art of
   // another kind, and the screens showing its released offerings are told (no notice). A change to a
-  // kind without weekly hours clears those of its offerings, a change back gives them the module's. The
+  // kind without weekly hours clears those of its offerings, a change back gives them the module's. Only
+  // offerings of epochs that have not ended follow; an ended epoch keeps kind, *Art* and hours as they were.
+  // When confirmed plans lose weekly hours, the warning WORKLOAD_LOSS holds the change back until it comes
+  // with an override_reason; then the students of these plans, their guardians and coaches are told. The
   // same INVALID_ARGUMENT as CreateModule (a "type_label" the module already has is kept, also when the
   // school removed that *Art*), plus "module_id" and "code" (a code other than the module's own);
   // NOT_FOUND "module" for no such module; PERMISSION_DENIED "not_owner" for a teacher who did not
   // create it; FAILED_PRECONDITION "offer_needs_time:<epoch numbers>" for a change to OFFER while an
-  // offering that is not cancelled has no fixed time (the numbers of their epochs, "2,3").
+  // offering of an epoch that has not ended, not cancelled, has no fixed time (the epochs' numbers, "2,3").
   rpc UpdateModule(UpdateModuleRequest) returns (UpdateModuleResponse);
   // Replaces the rules of a module (slice 2A.3, UJ-14.S3, S4, UJ-02.E3); a rule never blocks an
   // enrolment. The screens showing its released offerings are told (no notice). INVALID_ARGUMENT "rules"
@@ -142,6 +145,8 @@ message Module {
   // own shows the *Art* of its grid with this label and the module's kind, else the first of that kind.
   // Empty for none.
   string type_label = 20;
+  // Its offerings take over the *Art* that keeps the built-in label of the kind; type_label is empty then.
+  bool type_builtin = 21;
 }
 
 // The kind of a module rule. Every kind only warns, none blocks an enrolment.
@@ -273,6 +278,9 @@ message ModuleFields {
   // The label of the *Art* its offerings take over, one of the labels the school's time grids have for the
   // module's kind (compared without regard to case); empty for none.
   string type_label = 10;
+  // Instead of type_label: the *Art* that keeps the built-in label of the kind, which one of the time grids has.
+  // Together with a type_label it is INVALID_ARGUMENT "type_label".
+  bool type_builtin = 11;
 }
 
 // Creates a module owned by the caller.
@@ -299,12 +307,20 @@ message UpdateModuleRequest {
   string module_id = 2;
   // The new form fields; every field is replaced (also optional ones left empty).
   ModuleFields fields = 3;
+  // The reason for a change the warning WORKLOAD_LOSS held back, at most 500 characters (longer is INVALID_ARGUMENT
+  // "override_reason"); audited. Ignored without a warning.
+  string override_reason = 4;
 }
 
 // The module as saved.
 message UpdateModuleResponse {
-  // The module after the change.
+  // The module after the change; as it was while a warning holds the change back.
   Module module = 1;
+  // "WORKLOAD_LOSS": the new kind counts no weekly hours, and confirmed plans of an epoch that has not ended count the
+  // module's. Nothing was saved; the same request with an override_reason saves it.
+  repeated string warnings = 2;
+  // The students with such a plan, for the warning.
+  int32 affected_students = 3;
 }
 
 // Replaces the rules of a module.

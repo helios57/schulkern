@@ -41,6 +41,7 @@ async function velo(rpc: Rpc) {
         learningGoals: [],
         additionalInfo: '',
         typeLabel: '',
+        typeBuiltin: false,
         code: '',
       },
     }),
@@ -185,6 +186,7 @@ test.describe('UJ-14 rules of a module', () => {
       const code = await firstValueFrom(
         rpc.transport.request(svc, svc.methods.updateModule, {
           idempotencyKey: crypto.randomUUID(),
+          overrideReason: '',
           moduleId: m.id,
           fields: {
             title: after.title,
@@ -196,6 +198,7 @@ test.describe('UJ-14 rules of a module', () => {
             learningGoals: [],
             additionalInfo: '',
             typeLabel: '',
+            typeBuiltin: false,
             code: 'WER-099',
           },
         }),

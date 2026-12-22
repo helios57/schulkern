@@ -204,7 +204,7 @@ export interface Offering {
   overridden: boolean;
   /** The module's subject (empty for *ohne Fach*) and kind, for the catalog's rows (slice 2A.7). */
   subjectName: string;
-  /** The kind of the module. */
+  /** The kind of the module; for an offering of an ended epoch the kind it was held with, also when the module changed since. */
   moduleKind: ModuleKind;
   /**
    * The confirmed students, trial enrolments not counted; filled only in the views of the office and the
@@ -303,7 +303,7 @@ export interface OfferingType {
   kind: ModuleKind;
   /** 1-12 of the palette, 0 for none; anything else is INVALID_ARGUMENT "colour". */
   colour: number;
-  /** The offerings that name it (read-only; the school admin's list only). */
+  /** The offerings that name it or take it over from their module (read-only; the school admin's list only). */
   uses: number;
 }
 

@@ -385,15 +385,15 @@ func TestKinds_theEdges(t *testing.T) {
 		t.Error(err)
 	}
 	module := s.id(`SELECT module_id::text FROM modules WHERE title = 'Holzwerkstatt III'`)
-	if err := kinds.Check(ctx, s.pool, "", def, module); err != nil {
+	if err := kinds.Check(ctx, s.pool, "", def, module, "GUIDED"); err != nil {
 		t.Errorf("no Art: %v", err)
 	}
 	for _, bad := range []string{"x", "zzzzzzzz-zzzz-zzzz-zzzz-zzzzzzzzzzzz", "00000000_0000-4000-8000-000000000009"} {
-		if err := kinds.Check(ctx, s.pool, bad, def, module); status.Code(err) != codes.InvalidArgument {
+		if err := kinds.Check(ctx, s.pool, bad, def, module, "GUIDED"); status.Code(err) != codes.InvalidArgument {
 			t.Errorf("Check(%q): %v", bad, err)
 		}
 	}
-	if err := kinds.Check(ctx, s.pool, made.Types[0].Id, def, module); err != nil {
+	if err := kinds.Check(ctx, s.pool, made.Types[0].Id, def, module, "GUIDED"); err != nil {
 		t.Errorf("an Art of its grid and kind: %v", err)
 	}
 	// A database that fails is an internal error for the caller, never its message.
@@ -413,7 +413,7 @@ func TestKinds_theEdges(t *testing.T) {
 	if err := kinds.Fill(ctx, s.pool, &epochsv1.Offering{Id: def}); err == nil {
 		t.Error("Fill on a closed pool")
 	}
-	if err := kinds.Check(ctx, s.pool, made.Types[0].Id, def, module); err == nil {
+	if err := kinds.Check(ctx, s.pool, made.Types[0].Id, def, module, "GUIDED"); err == nil {
 		t.Error("Check on a closed pool")
 	}
 }
@@ -627,7 +627,7 @@ func TestKinds_newArtenGoLast(t *testing.T) {
 }
 
 // UJ-14.S34, REQ-CUST-ACAD-039: a module names its Art by the label, so it follows a renamed Art, unless another grid keeps the
-// old label; a label taken away leaves the module without one.
+// old label; a label taken away leaves the module with the built-in one of the kind.
 func TestKinds_theModulesFollowARenamedArt(t *testing.T) {
 	s := newSite(t)
 	admin := s.as(s.id(`SELECT user_id::text FROM users WHERE roles & $1 <> 0 ORDER BY user_id LIMIT 1`, int32(authz.RoleSchoolAdmin)))
@@ -657,7 +657,167 @@ func TestKinds_theModulesFollowARenamedArt(t *testing.T) {
 	if save(other, b, "Atelier 2"); art() != "Atelier 2" {
 		t.Errorf("the last one renamed: %s", art())
 	}
-	if save(other, b, ""); art() != "-" {
-		t.Errorf("no label any more: %s", art())
+	builtin := func() string {
+		return s.id(`SELECT type_builtin::text FROM modules WHERE title = 'Holzwerkstatt I'`)
+	}
+	if save(other, b, ""); art() != "-" || builtin() != "true" {
+		t.Errorf("the built-in label: %s %s", art(), builtin())
+	}
+	if save(other, b, "Werkraum"); art() != "Werkraum" || builtin() != "false" {
+		t.Errorf("a label for the built-in one: %s %s", art(), builtin())
+	}
+}
+
+// takeover is a site with an offering of Holzwerkstatt III in epoch 2 that takes its Art over from the module.
+func takeover(t *testing.T) (s *site, admin context.Context, svc *kinds.Service, def, module, offering string) {
+	s = newSite(t)
+	admin = s.as(s.id(`SELECT user_id::text FROM users WHERE roles & $1 <> 0 ORDER BY user_id LIMIT 1`, int32(authz.RoleSchoolAdmin)))
+	svc = kinds.NewService(s.pool, s.clock, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	def = s.id(`SELECT time_grid_id::text FROM time_grids WHERE is_default`)
+	module = s.id(`SELECT module_id::text FROM modules WHERE title = 'Holzwerkstatt III'`)
+	return s, admin, svc, def, module, s.offer("Holzwerkstatt III", 3, 1, 1, 0, false)
+}
+
+// UJ-17.E45, REQ-CUST-ACAD-039: an offering that takes an Art over from its module uses it: the list counts it and the Art stays.
+// A cancelled one and one that names another Art count nothing.
+func TestKinds_aTakenOverArtIsInUse(t *testing.T) {
+	s, admin, svc, def, module, offering := takeover(t)
+	ctx := context.Background()
+	guided := epochsv1.ModuleKind_MODULE_KIND_GUIDED
+	saved, err := svc.SaveOfferingTypes(admin, &epochsv1.SaveOfferingTypesRequest{IdempotencyKey: key(), GridId: def,
+		Types: []*epochsv1.OfferingType{{Label: "Input", Kind: guided}, {Label: "Werkstatt", Kind: guided}, {Kind: guided}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	set := func(sql string, args ...any) {
+		t.Helper()
+		if _, err := s.pool.Exec(ctx, sql, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	uses := func() string {
+		t.Helper()
+		list, err := svc.ListOfferingTypes(admin, &epochsv1.ListOfferingTypesRequest{GridId: def})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return fmt.Sprint(list.Types[0].Uses, list.Types[1].Uses, list.Types[2].Uses)
+	}
+	if got := uses(); got != "0 0 0" {
+		t.Errorf("no Art at the module: %s", got)
+	}
+	set(`UPDATE modules SET type_label = 'werkstatt' WHERE module_id = $1::uuid`, module)
+	if got := uses(); got != "0 1 0" {
+		t.Errorf("taken over by the label: %s", got)
+	}
+	remove := func(i int) error {
+		_, err := svc.DeleteOfferingType(admin, &epochsv1.DeleteOfferingTypeRequest{IdempotencyKey: key(), Id: saved.Types[i].Id})
+		return err
+	}
+	if err := remove(1); status.Convert(err).Message() != "type_in_use:Werkstatt:1" {
+		t.Errorf("removing a taken-over Art: %v", err)
+	}
+	set(`UPDATE modules SET type_label = NULL, type_builtin = true WHERE module_id = $1::uuid`, module)
+	if got := uses(); got != "0 0 1" {
+		t.Errorf("the built-in Art: %s", got)
+	}
+	set(`UPDATE module_offerings SET type_id = $2::uuid WHERE offering_id = $1::uuid`, offering, saved.Types[0].Id)
+	if got := uses(); got != "1 0 0" {
+		t.Errorf("its own Art: %s", got)
+	}
+	set(`UPDATE module_offerings SET type_id = NULL, status = 'CANCELLED', released_at = '2026-10-06T10:00:00Z' WHERE offering_id = $1::uuid`, offering)
+	if got := uses(); got != "0 0 0" {
+		t.Errorf("a cancelled offering: %s", got)
+	}
+	if err := remove(2); err != nil {
+		t.Errorf("a free Art: %v", err)
+	}
+}
+
+// REQ-CUST-ACAD-039: an Art removed while a module takes it for its offerings: one of the two wins, and no offering silently shows
+// another Art than its module names.
+func TestKinds_removalAndModuleRace(t *testing.T) {
+	s, admin, svc, def, module, _ := takeover(t)
+	mods := modules.NewService(s.pool, s.clock, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	guided := epochsv1.ModuleKind_MODULE_KIND_GUIDED
+	for i := range 12 {
+		label := fmt.Sprintf("Art %d", i)
+		saved, err := svc.SaveOfferingTypes(admin, &epochsv1.SaveOfferingTypesRequest{IdempotencyKey: key(), GridId: def, Types: []*epochsv1.OfferingType{{Label: label, Kind: guided}}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		id := saved.Types[len(saved.Types)-1].Id
+		var wg sync.WaitGroup
+		var nameErr, deleteErr error
+		wg.Add(2)
+		go func() {
+			defer wg.Done()
+			_, nameErr = mods.UpdateModule(admin, &epochsv1.UpdateModuleRequest{IdempotencyKey: key(), ModuleId: module,
+				Fields: &epochsv1.ModuleFields{Title: "Holzwerkstatt III", Kind: guided, WorkloadTenths: 20, Description: "Holz.", TypeLabel: label}})
+		}()
+		go func() {
+			defer wg.Done()
+			_, deleteErr = svc.DeleteOfferingType(admin, &epochsv1.DeleteOfferingTypeRequest{IdempotencyKey: key(), Id: id})
+		}()
+		wg.Wait()
+		for _, err := range []error{nameErr, deleteErr} {
+			if err != nil && status.Code(err) != codes.InvalidArgument {
+				t.Fatalf("round %d: %v", i, err)
+			}
+		}
+		if (nameErr == nil) == (deleteErr == nil) {
+			t.Fatalf("round %d: the module %v, the removal %v", i, nameErr, deleteErr)
+		}
+	}
+}
+
+// REQ-CUST-ACAD-039: a renamed Art keeps its offerings: where the module follows, they take over the new label; where another grid
+// keeps the old one, they name the Art themselves. Chains and swaps of labels in one save go right.
+func TestKinds_aRenameKeepsTheLink(t *testing.T) {
+	s, admin, svc, def, _, offering := takeover(t)
+	ctx := context.Background()
+	guided := epochsv1.ModuleKind_MODULE_KIND_GUIDED
+	other := s.id(`INSERT INTO time_grids (name, level_id) VALUES ('Mittelstufe', (SELECT level_id::text FROM school_levels ORDER BY grade_from LIMIT 1)::uuid) RETURNING time_grid_id::text`)
+	save := func(grid string, types ...*epochsv1.OfferingType) []*epochsv1.OfferingType {
+		t.Helper()
+		out, err := svc.SaveOfferingTypes(admin, &epochsv1.SaveOfferingTypesRequest{IdempotencyKey: key(), GridId: grid, Types: types})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return out.Types
+	}
+	types := save(def, &epochsv1.OfferingType{Label: "Input", Kind: guided}, &epochsv1.OfferingType{Label: "Werkstatt", Kind: guided}, &epochsv1.OfferingType{Label: "Atelier", Kind: guided})
+	arten := map[string]string{"Holzwerkstatt I": "Werkstatt", "Holzwerkstatt II": "Atelier", "Holzwerkstatt III": "Werkstatt"}
+	for title, label := range arten {
+		if _, err := s.pool.Exec(ctx, `UPDATE modules SET type_label = $2, kind = 'GUIDED' WHERE title = $1`, title, label); err != nil {
+			t.Fatal(err)
+		}
+	}
+	of := func(title string) string { return s.id(`SELECT type_label FROM modules WHERE title = $1`, title) }
+	rename := func(second, third string) {
+		t.Helper()
+		types[1].Label, types[2].Label = second, third
+		types = save(def, types...)
+	}
+	shows := func() string {
+		t.Helper()
+		o := &epochsv1.Offering{Id: offering, Fields: &epochsv1.OfferingFields{}}
+		if err := kinds.Fill(ctx, s.pool, o); err != nil {
+			t.Fatal(err)
+		}
+		return o.TypeLabel
+	}
+	rename("Atelier", "Raum") // a chain: Werkstatt becomes Atelier, Atelier becomes Raum
+	if of("Holzwerkstatt I") != "Atelier" || of("Holzwerkstatt II") != "Raum" || shows() != "Atelier" {
+		t.Errorf("a chain: %s, %s, the offering %s", of("Holzwerkstatt I"), of("Holzwerkstatt II"), shows())
+	}
+	rename("Raum", "Atelier") // a swap
+	if of("Holzwerkstatt I") != "Raum" || of("Holzwerkstatt II") != "Atelier" || shows() != "Raum" {
+		t.Errorf("a swap: %s, %s, the offering %s", of("Holzwerkstatt I"), of("Holzwerkstatt II"), shows())
+	}
+	save(other, &epochsv1.OfferingType{Label: "Raum", Kind: guided})
+	rename("Studio", "Atelier") // Mittelstufe keeps Raum: the module stays, its offering here names the Art itself
+	if of("Holzwerkstatt III") != "Raum" || shows() != "Studio" {
+		t.Errorf("another grid keeps the label: %s, the offering %s", of("Holzwerkstatt III"), shows())
 	}
 }

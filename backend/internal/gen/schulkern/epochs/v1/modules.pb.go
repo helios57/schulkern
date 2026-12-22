@@ -206,7 +206,9 @@ type Module struct {
 	// The label of the *Art* its offerings take over (REQ-CUST-ACAD-039): an offering without an *Art* of its
 	// own shows the *Art* of its grid with this label and the module's kind, else the first of that kind.
 	// Empty for none.
-	TypeLabel     string `protobuf:"bytes,20,opt,name=type_label,json=typeLabel,proto3" json:"type_label,omitempty"`
+	TypeLabel string `protobuf:"bytes,20,opt,name=type_label,json=typeLabel,proto3" json:"type_label,omitempty"`
+	// Its offerings take over the *Art* that keeps the built-in label of the kind; type_label is empty then.
+	TypeBuiltin   bool `protobuf:"varint,21,opt,name=type_builtin,json=typeBuiltin,proto3" json:"type_builtin,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -379,6 +381,13 @@ func (x *Module) GetTypeLabel() string {
 		return x.TypeLabel
 	}
 	return ""
+}
+
+func (x *Module) GetTypeBuiltin() bool {
+	if x != nil {
+		return x.TypeBuiltin
+	}
+	return false
 }
 
 // A rule of a module; every rule only warns.
@@ -970,7 +979,10 @@ type ModuleFields struct {
 	Code string `protobuf:"bytes,9,opt,name=code,proto3" json:"code,omitempty"`
 	// The label of the *Art* its offerings take over, one of the labels the school's time grids have for the
 	// module's kind (compared without regard to case); empty for none.
-	TypeLabel     string `protobuf:"bytes,10,opt,name=type_label,json=typeLabel,proto3" json:"type_label,omitempty"`
+	TypeLabel string `protobuf:"bytes,10,opt,name=type_label,json=typeLabel,proto3" json:"type_label,omitempty"`
+	// Instead of type_label: the *Art* that keeps the built-in label of the kind, which one of the time grids has.
+	// Together with a type_label it is INVALID_ARGUMENT "type_label".
+	TypeBuiltin   bool `protobuf:"varint,11,opt,name=type_builtin,json=typeBuiltin,proto3" json:"type_builtin,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1073,6 +1085,13 @@ func (x *ModuleFields) GetTypeLabel() string {
 		return x.TypeLabel
 	}
 	return ""
+}
+
+func (x *ModuleFields) GetTypeBuiltin() bool {
+	if x != nil {
+		return x.TypeBuiltin
+	}
+	return false
 }
 
 // Creates a module owned by the caller.
@@ -1186,9 +1205,12 @@ type UpdateModuleRequest struct {
 	// The ID of the module to change (UUID).
 	ModuleId string `protobuf:"bytes,2,opt,name=module_id,json=moduleId,proto3" json:"module_id,omitempty"`
 	// The new form fields; every field is replaced (also optional ones left empty).
-	Fields        *ModuleFields `protobuf:"bytes,3,opt,name=fields,proto3" json:"fields,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Fields *ModuleFields `protobuf:"bytes,3,opt,name=fields,proto3" json:"fields,omitempty"`
+	// The reason for a change the warning WORKLOAD_LOSS held back, at most 500 characters (longer is INVALID_ARGUMENT
+	// "override_reason"); audited. Ignored without a warning.
+	OverrideReason string `protobuf:"bytes,4,opt,name=override_reason,json=overrideReason,proto3" json:"override_reason,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *UpdateModuleRequest) Reset() {
@@ -1242,13 +1264,25 @@ func (x *UpdateModuleRequest) GetFields() *ModuleFields {
 	return nil
 }
 
+func (x *UpdateModuleRequest) GetOverrideReason() string {
+	if x != nil {
+		return x.OverrideReason
+	}
+	return ""
+}
+
 // The module as saved.
 type UpdateModuleResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The module after the change.
-	Module        *Module `protobuf:"bytes,1,opt,name=module,proto3" json:"module,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	// The module after the change; as it was while a warning holds the change back.
+	Module *Module `protobuf:"bytes,1,opt,name=module,proto3" json:"module,omitempty"`
+	// "WORKLOAD_LOSS": the new kind counts no weekly hours, and confirmed plans of an epoch that has not ended count the
+	// module's. Nothing was saved; the same request with an override_reason saves it.
+	Warnings []string `protobuf:"bytes,2,rep,name=warnings,proto3" json:"warnings,omitempty"`
+	// The students with such a plan, for the warning.
+	AffectedStudents int32 `protobuf:"varint,3,opt,name=affected_students,json=affectedStudents,proto3" json:"affected_students,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *UpdateModuleResponse) Reset() {
@@ -1286,6 +1320,20 @@ func (x *UpdateModuleResponse) GetModule() *Module {
 		return x.Module
 	}
 	return nil
+}
+
+func (x *UpdateModuleResponse) GetWarnings() []string {
+	if x != nil {
+		return x.Warnings
+	}
+	return nil
+}
+
+func (x *UpdateModuleResponse) GetAffectedStudents() int32 {
+	if x != nil {
+		return x.AffectedStudents
+	}
+	return 0
 }
 
 // Replaces the rules of a module.
@@ -1701,7 +1749,7 @@ var File_schulkern_epochs_v1_modules_proto protoreflect.FileDescriptor
 
 const file_schulkern_epochs_v1_modules_proto_rawDesc = "" +
 	"\n" +
-	"!schulkern/epochs/v1/modules.proto\x12\x13schulkern.epochs.v1\"\xc5\x05\n" +
+	"!schulkern/epochs/v1/modules.proto\x12\x13schulkern.epochs.v1\"\xe8\x05\n" +
 	"\x06Module\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04code\x18\x02 \x01(\tR\x04code\x12\x14\n" +
@@ -1726,7 +1774,8 @@ const file_schulkern_epochs_v1_modules_proto_rawDesc = "" +
 	"\fever_offered\x18\x12 \x01(\bR\veverOffered\x12%\n" +
 	"\x0esubject_colour\x18\x13 \x01(\x05R\rsubjectColour\x12\x1d\n" +
 	"\n" +
-	"type_label\x18\x14 \x01(\tR\ttypeLabel\"\x8d\x02\n" +
+	"type_label\x18\x14 \x01(\tR\ttypeLabel\x12!\n" +
+	"\ftype_builtin\x18\x15 \x01(\bR\vtypeBuiltin\"\x8d\x02\n" +
 	"\n" +
 	"ModuleRule\x121\n" +
 	"\x04kind\x18\x01 \x01(\x0e2\x1d.schulkern.epochs.v1.RuleKindR\x04kind\x12\x1d\n" +
@@ -1765,7 +1814,7 @@ const file_schulkern_epochs_v1_modules_proto_rawDesc = "" +
 	"\x10GetModuleRequest\x12\x1b\n" +
 	"\tmodule_id\x18\x01 \x01(\tR\bmoduleId\"H\n" +
 	"\x11GetModuleResponse\x123\n" +
-	"\x06module\x18\x01 \x01(\v2\x1b.schulkern.epochs.v1.ModuleR\x06module\"\xf7\x02\n" +
+	"\x06module\x18\x01 \x01(\v2\x1b.schulkern.epochs.v1.ModuleR\x06module\"\x9a\x03\n" +
 	"\fModuleFields\x12\x14\n" +
 	"\x05title\x18\x01 \x01(\tR\x05title\x12\x1d\n" +
 	"\n" +
@@ -1779,18 +1828,22 @@ const file_schulkern_epochs_v1_modules_proto_rawDesc = "" +
 	"\x04code\x18\t \x01(\tR\x04code\x12\x1d\n" +
 	"\n" +
 	"type_label\x18\n" +
-	" \x01(\tR\ttypeLabel\"y\n" +
+	" \x01(\tR\ttypeLabel\x12!\n" +
+	"\ftype_builtin\x18\v \x01(\bR\vtypeBuiltin\"y\n" +
 	"\x13CreateModuleRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x129\n" +
 	"\x06fields\x18\x02 \x01(\v2!.schulkern.epochs.v1.ModuleFieldsR\x06fields\"K\n" +
 	"\x14CreateModuleResponse\x123\n" +
-	"\x06module\x18\x01 \x01(\v2\x1b.schulkern.epochs.v1.ModuleR\x06module\"\x96\x01\n" +
+	"\x06module\x18\x01 \x01(\v2\x1b.schulkern.epochs.v1.ModuleR\x06module\"\xbf\x01\n" +
 	"\x13UpdateModuleRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1b\n" +
 	"\tmodule_id\x18\x02 \x01(\tR\bmoduleId\x129\n" +
-	"\x06fields\x18\x03 \x01(\v2!.schulkern.epochs.v1.ModuleFieldsR\x06fields\"K\n" +
+	"\x06fields\x18\x03 \x01(\v2!.schulkern.epochs.v1.ModuleFieldsR\x06fields\x12'\n" +
+	"\x0foverride_reason\x18\x04 \x01(\tR\x0eoverrideReason\"\x94\x01\n" +
 	"\x14UpdateModuleResponse\x123\n" +
-	"\x06module\x18\x01 \x01(\v2\x1b.schulkern.epochs.v1.ModuleR\x06module\"\x94\x01\n" +
+	"\x06module\x18\x01 \x01(\v2\x1b.schulkern.epochs.v1.ModuleR\x06module\x12\x1a\n" +
+	"\bwarnings\x18\x02 \x03(\tR\bwarnings\x12+\n" +
+	"\x11affected_students\x18\x03 \x01(\x05R\x10affectedStudents\"\x94\x01\n" +
 	"\x15SetModuleRulesRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1b\n" +
 	"\tmodule_id\x18\x02 \x01(\tR\bmoduleId\x125\n" +

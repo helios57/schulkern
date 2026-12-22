@@ -31,6 +31,7 @@ const (
 	PrintKindTasks       Key = "print.kind.tasks"
 	PrintKindSelf        Key = "print.kind.self"
 	PrintKindStudy       Key = "print.kind.study"
+	PrintKindOffer       Key = "print.kind.offer"
 	// PrintOverviewTitle takes {name}: the coach.
 	PrintOverviewTitle Key = "print.overview.title"
 	PrintFactCoachees  Key = "print.fact.coachees"
@@ -74,7 +75,7 @@ var printCatalogs = map[Locale]map[Key]string{
 		PrintPending: "wartet auf Entscheid", PrintRequested: "Platz angefragt", PrintWaitlist: "Warteliste", PrintTrial: "Schnuppern",
 		PrintWS:         "{n} WS",
 		PrintKindGuided: "Treffpunkt", PrintKindGuidedTasks: "Treffpunkt mit Aufträgen", PrintKindTasks: "Selbstauftrag",
-		PrintKindSelf: "Selbstmodul", PrintKindStudy: "Lernzeit/Blockzeit",
+		PrintKindSelf: "Selbstmodul", PrintKindStudy: "Lernzeit/Blockzeit", PrintKindOffer: "Angebot",
 		PrintOverviewTitle: "Wochenübersicht {name}", PrintFactCoachees: "Coachees", PrintColStanding: "Stand", PrintNoPlan: "Kein Plan",
 		PrintStateDraft: "Entwurf", PrintStateSent: "Eingereicht", PrintStateDone: "Bestätigt",
 		PrintStanding: "{state} · {ws} WS · Ziel {target}", PrintOpen: "{n} offen",
@@ -90,7 +91,7 @@ var printCatalogs = map[Locale]map[Key]string{
 		PrintPending: "en attente de décision", PrintRequested: "place demandée", PrintWaitlist: "liste d’attente", PrintTrial: "Essai",
 		PrintWS:         "{n} HS",
 		PrintKindGuided: "Rencontre", PrintKindGuidedTasks: "Rencontre avec tâches", PrintKindTasks: "Tâches autonomes",
-		PrintKindSelf: "Module personnel", PrintKindStudy: "Temps d’étude/de bloc",
+		PrintKindSelf: "Module personnel", PrintKindStudy: "Temps d’étude/de bloc", PrintKindOffer: "Activité",
 		PrintOverviewTitle: "Aperçu des semaines {name}", PrintFactCoachees: "Coachés", PrintColStanding: "Situation", PrintNoPlan: "Pas de plan",
 		PrintStateDraft: "Brouillon", PrintStateSent: "Soumis", PrintStateDone: "Confirmé",
 		PrintStanding: "{state} · {ws} HS · objectif {target}", PrintOpen: "{n} en suspens",
@@ -106,7 +107,7 @@ var printCatalogs = map[Locale]map[Key]string{
 		PrintPending: "in attesa di decisione", PrintRequested: "posto richiesto", PrintWaitlist: "lista d’attesa", PrintTrial: "Prova",
 		PrintWS:         "{n} OS",
 		PrintKindGuided: "Incontro", PrintKindGuidedTasks: "Incontro con compiti", PrintKindTasks: "Compiti autonomi",
-		PrintKindSelf: "Modulo personale", PrintKindStudy: "Tempo di studio/blocco",
+		PrintKindSelf: "Modulo personale", PrintKindStudy: "Tempo di studio/blocco", PrintKindOffer: "Attività",
 		PrintOverviewTitle: "Panoramica settimanale {name}", PrintFactCoachees: "Coachee", PrintColStanding: "Stato", PrintNoPlan: "Nessun piano",
 		PrintStateDraft: "Bozza", PrintStateSent: "Inviato", PrintStateDone: "Confermato",
 		PrintStanding: "{state} · {ws} OS · obiettivo {target}", PrintOpen: "{n} in sospeso",
@@ -122,7 +123,7 @@ var printCatalogs = map[Locale]map[Key]string{
 		PrintPending: "waiting for a decision", PrintRequested: "place requested", PrintWaitlist: "waitlist", PrintTrial: "Trial",
 		PrintWS:         "{n} WS",
 		PrintKindGuided: "Meeting", PrintKindGuidedTasks: "Meeting with assignments", PrintKindTasks: "Self-paced assignments",
-		PrintKindSelf: "Self module", PrintKindStudy: "Study time/block time",
+		PrintKindSelf: "Self module", PrintKindStudy: "Study time/block time", PrintKindOffer: "Activity",
 		PrintOverviewTitle: "Week overview {name}", PrintFactCoachees: "Coachees", PrintColStanding: "Standing", PrintNoPlan: "No plan",
 		PrintStateDraft: "Draft", PrintStateSent: "Submitted", PrintStateDone: "Confirmed",
 		PrintStanding: "{state} · {ws} WS · target {target}", PrintOpen: "{n} open",

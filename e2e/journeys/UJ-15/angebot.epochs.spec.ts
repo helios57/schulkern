@@ -25,7 +25,7 @@ test('Nora filters the Art Angebot, enrols in Tanzen, and her WS stay as they ar
   const admin = await rawRpc(office.request, server.url);
   const world = await searchWorld(admin);
   const tanzen = await createModule(admin, 'Tanzen', '', ModuleKind.MODULE_KIND_OFFER, 0);
-  await offer(admin, tanzen, 'Miriam Hofer', {
+  const offering = await offer(admin, tanzen, 'Miriam Hofer', {
     epochId: (await epochOf(admin, 2)).id,
     weekday: 1,
     firstWindow: 5,
@@ -50,6 +50,11 @@ test('Nora filters the Art Angebot, enrols in Tanzen, and her WS stay as they ar
   await shot('UJ-15.S57', 'Browse');
   const after = await plan();
   expect([after.totalTenths, after.moduleCount]).toEqual([before.totalTenths, before.moduleCount + 1]);
+
+  // Its page names no hours and no target.
+  await page.goto(`/plan/offerings/${offering}`);
+  await expect(page.getByTestId('info.kv.ws')).toHaveText('ohne WS');
+  await shot('UJ-15.S57', 'OfferingInfo');
 
   await page.goto('/plan');
   await showDay(page, 1);

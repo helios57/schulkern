@@ -22,19 +22,23 @@ const (
 	planPad       = 3.0
 )
 
-// kindKey names a module kind.
-func kindKey(k epochsv1.ModuleKind) i18n.Key {
-	switch k {
-	case epochsv1.ModuleKind_MODULE_KIND_GUIDED_TASKS:
-		return i18n.PrintKindGuidedTasks
-	case epochsv1.ModuleKind_MODULE_KIND_TASKS:
-		return i18n.PrintKindTasks
-	case epochsv1.ModuleKind_MODULE_KIND_SELF:
-		return i18n.PrintKindSelf
-	case epochsv1.ModuleKind_MODULE_KIND_STUDY_TIME:
-		return i18n.PrintKindStudy
+// kindKeys name the module kinds (*Modulform*); every kind of the contract has its name (TestKindName).
+var kindKeys = map[epochsv1.ModuleKind]i18n.Key{
+	epochsv1.ModuleKind_MODULE_KIND_GUIDED:       i18n.PrintKindGuided,
+	epochsv1.ModuleKind_MODULE_KIND_GUIDED_TASKS: i18n.PrintKindGuidedTasks,
+	epochsv1.ModuleKind_MODULE_KIND_TASKS:        i18n.PrintKindTasks,
+	epochsv1.ModuleKind_MODULE_KIND_SELF:         i18n.PrintKindSelf,
+	epochsv1.ModuleKind_MODULE_KIND_STUDY_TIME:   i18n.PrintKindStudy,
+	epochsv1.ModuleKind_MODULE_KIND_OFFER:        i18n.PrintKindOffer,
+}
+
+// KindName is the built-in name of a module kind in the reader's language, "" for one without a name.
+func (c Context) KindName(k epochsv1.ModuleKind) string {
+	key, ok := kindKeys[k]
+	if !ok {
+		return ""
 	}
-	return i18n.PrintKindGuided
+	return c.t(key, nil)
 }
 
 // artOf is what an offering shows for its Art: the school's label, else the name of its kind.
@@ -42,7 +46,7 @@ func (c Context) artOf(o *epochsv1.Offering) string {
 	if o.GetTypeLabel() != "" {
 		return o.GetTypeLabel()
 	}
-	return c.t(kindKey(o.GetModuleKind()), nil)
+	return c.KindName(o.GetModuleKind())
 }
 
 // colourOf is the colour of an offering's Art, else of its subject (REQ-CUST-ACAD-039); ok is false for neutral.

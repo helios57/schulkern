@@ -27,6 +27,8 @@ const (
 	// each window with its old and new times.
 	NoticeTopicPlanChanged Key = "notice.topic.plan_changed"
 	NoticeWindowChanged    Key = "notice.window_changed"
+	// A module counts no weekly hours any more (UJ-14.E36): {module}, {epochs} ("2, 3") and {old}, the hours before.
+	NoticeModuleHoursGone Key = "notice.module_hours_gone"
 	// A released offering got another time, room or teachers (slice 2D.2; UJ-14.E12, UJ-17.S47): {module}, {changes}
 	// lists each change as one of the NoticeChange texts ({old}, {new}), {note} the message in guillemets or empty.
 	NoticeOfferingChanged Key = "notice.offering_changed"
@@ -181,6 +183,7 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeOfferingsImported:            "{n} Angebote für dich importiert. Bitte prüfen und freigeben.",
 		NoticeTopicPlanChanged:             "Plan geändert",
 		NoticeWindowChanged:                "Zeiten geändert: {changes}",
+		NoticeModuleHoursGone:              "«{module}» zählt in Epoche {epochs} keine Wochenstunden mehr (bisher {old} WS). Der bestätigte Plan bleibt gültig.",
 		NoticeOfferingChanged:              "«{module}» wurde geändert: {changes}{note}",
 		NoticeChangeTime:                   "Zeit {old} → {new}",
 		NoticeChangeRoom:                   "Raum {old} → {new}",
@@ -279,6 +282,7 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeOfferingsImported:            "{n} offres importées pour toi. Merci de les vérifier et de les publier.",
 		NoticeTopicPlanChanged:             "Plan modifié",
 		NoticeWindowChanged:                "Horaires modifiés : {changes}",
+		NoticeModuleHoursGone:              "« {module} » ne compte plus d'heures hebdomadaires dans l'époque {epochs} (jusqu'ici {old} HS). Le plan confirmé reste valable.",
 		NoticeOfferingChanged:              "« {module} » a été modifiée : {changes}{note}",
 		NoticeChangeTime:                   "horaire {old} → {new}",
 		NoticeChangeRoom:                   "salle {old} → {new}",
@@ -377,6 +381,7 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeOfferingsImported:            "{n} offerte importate per te. Controllale e pubblicale, per favore.",
 		NoticeTopicPlanChanged:             "Piano modificato",
 		NoticeWindowChanged:                "Orari modificati: {changes}",
+		NoticeModuleHoursGone:              "«{module}» non conta più ore settimanali nell'epoca {epochs} (finora {old} OS). Il piano confermato resta valido.",
 		NoticeOfferingChanged:              "«{module}» è stata modificata: {changes}{note}",
 		NoticeChangeTime:                   "orario {old} → {new}",
 		NoticeChangeRoom:                   "aula {old} → {new}",
@@ -475,6 +480,7 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeOfferingsImported:            "{n} offerings imported for you. Please check and release them.",
 		NoticeTopicPlanChanged:             "Plan changed",
 		NoticeWindowChanged:                "Times changed: {changes}",
+		NoticeModuleHoursGone:              "“{module}” counts no weekly hours any more in epoch {epochs} (so far {old} WH). The confirmed plan stays valid.",
 		NoticeOfferingChanged:              "“{module}” was changed: {changes}{note}",
 		NoticeChangeTime:                   "time {old} → {new}",
 		NoticeChangeRoom:                   "room {old} → {new}",

@@ -53,6 +53,7 @@ test.describe('UJ-02 booked rooms', () => {
               learningGoals: [],
               additionalInfo: '',
               typeLabel: '',
+              typeBuiltin: false,
               code: '',
             },
           }),

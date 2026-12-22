@@ -269,12 +269,14 @@ test.describe('UJ-14 modules of the catalog', () => {
       learningGoals,
       additionalInfo: 'Arbeitskleidung mitbringen',
       typeLabel: '',
+      typeBuiltin: false,
       code: holz.code,
     });
     try {
       await firstValueFrom(
         rpc.transport.request(svc, svc.methods.updateModule, {
           idempotencyKey: crypto.randomUUID(),
+          overrideReason: '',
           moduleId: holz.id,
           fields: fields(goals),
         }),
@@ -319,6 +321,7 @@ test.describe('UJ-14 modules of the catalog', () => {
       const code = await firstValueFrom(
         rpc.transport.request(svc, svc.methods.updateModule, {
           idempotencyKey: crypto.randomUUID(),
+          overrideReason: '',
           moduleId: holz.id,
           fields: fields([...goals, 'Ich kann noch mehr.']),
         }),

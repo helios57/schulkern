@@ -11,7 +11,8 @@ import { gradePick } from '../../../core/people/labels';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { OfferingType } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { KindsApi } from '../office/kinds.api';
-import { KINDS, WORKLOADS, hours, noHours } from './labels';
+import { artFields, artOf, artOptions, offeredArts, sameArt } from './arts';
+import { KINDS, WORKLOADS, hours, kindName, noHours } from './labels';
 import { ModulesApi } from './modules.api';
 import { RULE_GRADES, agreementRule, cyclePath, gradeRule, moduleRule, ruleText } from './rules';
 
@@ -40,7 +41,8 @@ interface FormErrors {
  * learning goals of at most 200 characters and additional information, all optional. Rules (slice
  * 2A.3, UJ-14.S3, S4, UJ-02.E3): a grade range, the modules to have attended and *Nur nach Absprache*;
  * they never block anyone, only a prerequisite that would lead back to this module is refused. *Art* (wishes 184 and
- * 354, UJ-14.S34): one of the names the time grids have for the Modulform; every offering takes it over.
+ * 354, UJ-14.S34): one of the names the time grids have for the Modulform; every offering takes it over. A Modulform without weekly
+ * hours that takes them from confirmed plans is saved only with a reason (UJ-14.E36).
  */
 @Component({
   selector: 'sk-module-edit-page',
@@ -75,18 +77,17 @@ export class ModuleEditPage {
   protected readonly workload = signal(20);
   /** The *Arten* of every time grid; the field *Art* offers the names of those of the chosen Modulform. */
   private readonly types = signal<readonly OfferingType[]>([]);
-  /** The name of the Art the offerings take over; empty for none. */
+  /** The Art the offerings take over (arts.ts); empty for none. */
   protected readonly art = signal('');
-  protected readonly arts = computed(() => {
-    const names = new Map<string, string>();
-    for (const t of this.types()) {
-      if (t.kind === this.kind() && t.label && !names.has(t.label.toLowerCase()))
-        names.set(t.label.toLowerCase(), t.label);
-    }
-    // A name the school removed since stays on the module until another is chosen.
-    if (this.art() && !names.has(this.art().toLowerCase())) names.set(this.art().toLowerCase(), this.art());
-    return [...names.values()].sort((a, b) => a.localeCompare(b, 'de'));
-  });
+  protected readonly arts = computed(() =>
+    artOptions(this.types(), this.kind(), kindName(this.i18n, this.kind()), this.art()),
+  );
+  protected readonly sameArt = sameArt;
+  /** The name of an Art no time grid has any more, as the server refused it; empty otherwise. */
+  protected readonly artGone = signal('');
+  /** The students whose confirmed plan loses weekly hours; the save waits for a reason (UJ-14.E36). */
+  protected readonly loss = signal(0);
+  protected readonly reason = signal('');
   protected readonly description = signal('');
   protected readonly criteria = signal('');
   protected readonly goals = signal<readonly string[]>([]);
@@ -216,10 +217,7 @@ export class ModuleEditPage {
       },
       (error: unknown) => console.warn('the catalog did not load', error),
     );
-    void this.kindsApi.list('').then(
-      (types) => this.types.set(types),
-      (error: unknown) => console.warn('the kinds did not load', error),
-    );
+    void this.loadKinds();
     if (this.id) {
       void this.api.get(this.id).then(
         (m) => {
@@ -233,12 +231,19 @@ export class ModuleEditPage {
     }
   }
 
+  private loadKinds(): Promise<void> {
+    return this.kindsApi.list('').then(
+      (types) => this.types.set(types),
+      (error: unknown) => console.warn('the kinds did not load', error),
+    );
+  }
+
   private take(m: Module): void {
     this.module.set(m);
     this.title.set(m.title);
     this.subject.set(m.subjectId);
     this.kind.set(m.kind);
-    this.art.set(m.typeLabel);
+    this.art.set(artOf(m));
     this.workload.set(m.workloadTenths || 20);
     this.description.set(m.description);
     this.criteria.set(m.completionCriteria);
@@ -300,8 +305,14 @@ export class ModuleEditPage {
   /** Another Modulform has other *Arten*: the chosen one starts over, unless the new one has the same name too. */
   protected setKind(raw: string): void {
     this.kind.set(Number(raw) as ModuleKind);
-    const art = this.art().toLowerCase();
-    if (!this.types().some((t) => t.kind === this.kind() && t.label.toLowerCase() === art)) this.art.set('');
+    if (!offeredArts(this.types(), this.kind(), '').some((o) => sameArt(o.value, this.art()))) this.setArt('');
+    this.loss.set(0);
+    this.status.set(null);
+  }
+
+  protected setArt(art: string): void {
+    this.art.set(art);
+    this.artGone.set('');
     this.status.set(null);
   }
 
@@ -363,6 +374,7 @@ export class ModuleEditPage {
     this.tried.set(true);
     this.status.set(null);
     this.failedSave.set(false);
+    this.artGone.set('');
     if (this.hasCycle()) {
       this.status.set('modules.rules.cycle.status');
       return;
@@ -371,6 +383,7 @@ export class ModuleEditPage {
       if (this.errors().goals) this.about.set(true);
       return;
     }
+    if (this.loss() > 0 && !this.reason().trim()) return;
     this.saving.set(true);
     const fields = {
       title: this.title().trim(),
@@ -384,7 +397,7 @@ export class ModuleEditPage {
         .filter((g) => g),
       additionalInfo: this.info().trim(),
       code: this.module()?.code ?? '',
-      typeLabel: this.art(),
+      ...artFields(this.art()),
     };
     try {
       if (!this.id) {
@@ -393,15 +406,30 @@ export class ModuleEditPage {
         if (m) await this.router.navigate(['/modules', m.id], { queryParams: { saved: 1 }, replaceUrl: true });
         return;
       }
-      if (JSON.stringify(this.rules().map((r) => this.ruleKey(r))) !== this.savedRules) {
-        await this.api.setRules(crypto.randomUUID(), this.id, [...this.rules()]);
+      // The fields first: a save the server holds back writes nothing at all, the rules included.
+      const answer = await this.api.update(this.key, this.id, fields, this.loss() > 0 ? this.reason().trim() : '');
+      if (answer.warnings.length > 0) {
+        this.loss.set(answer.affectedStudents);
+        this.reason.set('');
+        return;
       }
-      const m = await this.api.update(this.key, this.id, fields);
       this.key = crypto.randomUUID();
+      let m = answer.module;
+      if (JSON.stringify(this.rules().map((r) => this.ruleKey(r))) !== this.savedRules) {
+        m = await this.api.setRules(crypto.randomUUID(), this.id, [...this.rules()]);
+      }
+      this.loss.set(0);
+      this.reason.set('');
       if (m) this.take(m);
       this.status.set('modules.form.saved');
     } catch (error) {
       console.warn('saving the module failed', error);
+      if (error instanceof GrpcError && error.code === GrpcStatus.INVALID_ARGUMENT && error.message === 'type_label') {
+        // The school renamed or removed the Art meanwhile: everything typed stays, and the list shows today's Arten.
+        this.artGone.set(this.arts().find((o) => sameArt(o.value, this.art()))?.text ?? '');
+        await this.loadKinds();
+        return;
+      }
       this.failedText.set(this.refusal(error));
       this.failedSave.set(true);
     } finally {

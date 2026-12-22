@@ -10,7 +10,7 @@ import { I18n, I18nKey } from '../../../core/i18n/i18n';
 import { value } from '../../../core/people/labels';
 import { Chip } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
-import { KINDS, kindName } from '../teacher/labels';
+import { KINDS, kindName, noHours } from '../teacher/labels';
 import { artLabel, colourOf, date, epochLabel, roomText, slotText, weekDates } from '../teacher/offering-labels';
 import { ruleText } from '../teacher/rules';
 import { EnrolSheet } from './enrol-sheet';
@@ -154,13 +154,13 @@ export class OfferingInfoPage {
   protected readonly ws = computed(() => {
     const o = this.offering();
     if (!o) return '';
-    return this.studyTime() || o.workloadTenths === 0
+    return noHours(o.moduleKind) || o.workloadTenths === 0
       ? this.i18n.t('plan.search.noWs')
       : this.i18n.t('plan.ws', { n: tenths(o.workloadTenths, this.decimal()) });
   });
   protected readonly wsLine = computed(() => {
     const p = this.info()?.plan;
-    if (!p || this.studyTime()) return this.ws();
+    if (!p || noHours(this.offering()?.moduleKind)) return this.ws();
     return this.i18n.t('plan.info.ws.target', {
       ws: this.ws(),
       min: tenths(p.targetMinTenths, this.decimal()),

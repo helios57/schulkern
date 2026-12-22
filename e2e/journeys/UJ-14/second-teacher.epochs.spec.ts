@@ -152,6 +152,7 @@ test.describe('UJ-14 a second teacher', () => {
           firstValueFrom(
             rpc.transport.request(modules, modules.methods.updateModule, {
               idempotencyKey: crypto.randomUUID(),
+              overrideReason: '',
               moduleId: holzId,
               fields: ModuleFields.fromPartial({
                 title: mod.title,

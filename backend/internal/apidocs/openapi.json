@@ -9594,6 +9594,10 @@
             "description": "The title of the module, at most 120 characters.",
             "type": "string"
           },
+          "typeBuiltin": {
+            "description": "Its offerings take over the *Art* that keeps the built-in label of the kind; type_label is empty then.",
+            "type": "boolean"
+          },
           "typeLabel": {
             "description": "The label of the *Art* its offerings take over: an offering without an *Art* of its own shows the *Art* of its grid with this label and the module's kind, else the first of that kind. Empty for none.",
             "type": "string"
@@ -9652,6 +9656,10 @@
           "title": {
             "description": "The title, required, at most 120 characters (leading and trailing blanks are trimmed).",
             "type": "string"
+          },
+          "typeBuiltin": {
+            "description": "Instead of type_label: the *Art* that keeps the built-in label of the kind, which one of the time grids has. Together with a type_label it is INVALID_ARGUMENT \"type_label\".",
+            "type": "boolean"
           },
           "typeLabel": {
             "description": "The label of the *Art* its offerings take over, one of the labels the school's time grids have for the module's kind (compared without regard to case); empty for none.",
@@ -10031,7 +10039,7 @@
             "type": "string"
           },
           "moduleKind": {
-            "description": "The kind of the module.",
+            "description": "The kind of the module; for an offering of an ended epoch the kind it was held with, also when the module changed since.",
             "enum": [
               "MODULE_KIND_UNSPECIFIED",
               "MODULE_KIND_GUIDED",
@@ -10427,7 +10435,7 @@
             "type": "string"
           },
           "uses": {
-            "description": "The offerings that name it (read-only; the school admin's list only).",
+            "description": "The offerings that name it or take it over from their module (read-only; the school admin's list only).",
             "format": "int32",
             "type": "integer"
           }
@@ -13223,6 +13231,10 @@
           "moduleId": {
             "description": "The ID of the module to change (UUID).",
             "type": "string"
+          },
+          "overrideReason": {
+            "description": "The reason for a change the warning WORKLOAD_LOSS held back, at most 500 characters (longer is INVALID_ARGUMENT \"override_reason\"); audited. Ignored without a warning.",
+            "type": "string"
           }
         },
         "type": "object"
@@ -13230,9 +13242,21 @@
       "schulkern.epochs.v1.UpdateModuleResponse": {
         "description": "The module as saved.",
         "properties": {
+          "affectedStudents": {
+            "description": "The students with such a plan, for the warning.",
+            "format": "int32",
+            "type": "integer"
+          },
           "module": {
             "$ref": "#/components/schemas/schulkern.epochs.v1.Module",
-            "description": "The module after the change."
+            "description": "The module after the change; as it was while a warning holds the change back."
+          },
+          "warnings": {
+            "description": "\"WORKLOAD_LOSS\": the new kind counts no weekly hours, and confirmed plans of an epoch that has not ended count the module's. Nothing was saved; the same request with an override_reason saves it.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -25408,7 +25432,8 @@
                   ],
                   "additionalInfo": "\u003cadditional info\u003e",
                   "code": "\u003ccode\u003e",
-                  "typeLabel": "\u003ctype label\u003e"
+                  "typeLabel": "\u003ctype label\u003e",
+                  "typeBuiltin": "\u003ctrue or false: ask the person\u003e"
                 }
               },
               "schema": {
@@ -25959,7 +25984,7 @@
     },
     "/api/v1/schulkern.epochs.v1.ModuleService/UpdateModule": {
       "post": {
-        "description": "Changes a module's fields; the code stays. A changed kind clears the offerings' chosen Art of another kind, and the screens showing its released offerings are told (no notice). A change to a kind without weekly hours clears those of its offerings, a change back gives them the module's. The same INVALID_ARGUMENT as CreateModule (a \"type_label\" the module already has is kept, also when the school removed that *Art*), plus \"module_id\" and \"code\" (a code other than the module's own); NOT_FOUND \"module\" for no such module; PERMISSION_DENIED \"not_owner\" for a teacher who did not create it; FAILED_PRECONDITION \"offer_needs_time:\u003cepoch numbers\u003e\" for a change to OFFER while an offering that is not cancelled has no fixed time (the numbers of their epochs, \"2, 3\").\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Epochs: catalog and offerings\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "Changes a module's fields; the code stays. A changed kind clears the offerings' chosen Art of another kind, and the screens showing its released offerings are told (no notice). A change to a kind without weekly hours clears those of its offerings, a change back gives them the module's. Only offerings of epochs that have not ended follow; an ended epoch keeps kind, *Art* and hours as they were. When confirmed plans lose weekly hours, the warning WORKLOAD_LOSS holds the change back until it comes with an override_reason; then the students of these plans, their guardians and coaches are told. The same INVALID_ARGUMENT as CreateModule (a \"type_label\" the module already has is kept, also when the school removed that *Art*), plus \"module_id\" and \"code\" (a code other than the module's own); NOT_FOUND \"module\" for no such module; PERMISSION_DENIED \"not_owner\" for a teacher who did not create it; FAILED_PRECONDITION \"offer_needs_time:\u003cepoch numbers\u003e\" for a change to OFFER while an offering of an epoch that has not ended, not cancelled, has no fixed time (the epochs' numbers, \"2, 3\").\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Epochs: catalog and offerings\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "ModuleService_UpdateModule",
         "parameters": [
           {
@@ -25990,7 +26015,8 @@
                   ],
                   "additionalInfo": "\u003cadditional info\u003e",
                   "code": "\u003ccode\u003e",
-                  "typeLabel": "\u003ctype label\u003e"
+                  "typeLabel": "\u003ctype label\u003e",
+                  "typeBuiltin": "\u003ctrue or false: ask the person\u003e"
                 }
               },
               "schema": {
