@@ -3,7 +3,10 @@ package apidocs_test
 import (
 	"bytes"
 	"encoding/json"
+	"maps"
+	"os"
 	"os/exec"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -431,4 +434,42 @@ func plainJSON(v any) []byte {
 	enc.SetEscapeHTML(false)
 	_ = enc.Encode(v)
 	return b.Bytes()
+}
+
+// The client sends a call again when its connection was full (core/rpc/call-queue.ts, issue #383). A command without an idempotency key
+// could then run twice, so the client lists those commands and never repeats them: a new one without a key belongs on that list.
+func TestCallQueue_repeatsNoCommandWithoutAKey(t *testing.T) {
+	source, err := os.ReadFile("../../../frontend/src/app/core/rpc/call-queue.ts")
+	if err != nil {
+		t.Fatal(err)
+	}
+	reads := regexp.MustCompile(`READS = /(.+)/;`).FindSubmatch(source)
+	once := regexp.MustCompile(`(?s)ONCE =.*?\((.+?)\)`).FindSubmatch(source)
+	if reads == nil || once == nil {
+		t.Fatal("the lists of the client were not found")
+	}
+	read := regexp.MustCompile(string(reads[1]))
+	want := map[string]bool{}
+	protoregistry.GlobalFiles.RangeFiles(func(f protoreflect.FileDescriptor) bool {
+		if !strings.HasPrefix(f.Path(), "schulkern/") {
+			return true
+		}
+		for i := range f.Services().Len() {
+			methods := f.Services().Get(i).Methods()
+			for j := range methods.Len() {
+				m := methods.Get(j)
+				if name := string(m.Name()); !m.IsStreamingServer() && !read.MatchString(name) && m.Input().Fields().ByName("idempotency_key") == nil {
+					want[name] = true
+				}
+			}
+		}
+		return true
+	})
+	got := map[string]bool{}
+	for _, name := range strings.Split(string(once[1]), "|") {
+		got[name] = true
+	}
+	if len(want) == 0 || !maps.Equal(got, want) {
+		t.Errorf("the client never repeats %v; without a key are %v", slices.Sorted(maps.Keys(got)), slices.Sorted(maps.Keys(want)))
+	}
 }

@@ -1,6 +1,7 @@
 import { EnvironmentProviders } from '@angular/core';
 import { AuthenticationError, GrpcStatus } from 'nggorpc';
 import { provideNgGoRpcMultiTab } from 'nggorpc/multi-tab';
+import { callQueue } from './call-queue';
 
 /** The constant subprotocol the server echoes (REALTIME-AND-TRANSPORT §1). */
 export const SUBPROTOCOL = 'nggorpc.v1';
@@ -40,7 +41,7 @@ export function socketUrl(location: Pick<Location, 'protocol' | 'host'>): string
  */
 export function provideRpc(): EnvironmentProviders {
   return provideNgGoRpcMultiTab(
-    { pingInterval: 20000, subprotocols: ticketSubprotocols },
+    { pingInterval: 20000, subprotocols: ticketSubprotocols, interceptors: [callQueue()] },
     { channelName: RPC_CHANNEL },
   );
 }
