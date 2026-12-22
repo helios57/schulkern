@@ -11,6 +11,7 @@ import (
 	"path"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // compressible maps the extensions of the text assets in the frontend build to
@@ -29,7 +30,7 @@ var compressible = map[string]string{
 
 // asset is what the server knows about one file of the frontend build.
 type asset struct {
-	// packed: the build holds the gzip form of this text asset in packedDir; it is read from there for every answer and never copied.
+	// packed: the build holds this text asset only in its gzip form, in packedDir; it is read from there for every answer and never copied.
 	packed bool
 	// gz is the gzip form of a text asset the server packed itself, nil when the file is not text or does not shrink.
 	gz []byte
@@ -39,7 +40,8 @@ type asset struct {
 }
 
 // packedDir holds the gzip form of the text assets as the build writes them (frontend/scripts/embed.mjs): ".gz/main-AB12CD34.js.gz". Its
-// name starts with a dot, so nothing in it is served under its own path.
+// name starts with a dot, so nothing in it is served under its own path. A file that is there has no plain form in the build: that would be
+// the largest part of the binary, for clients that do not take gzip. For them the server unpacks it.
 const packedDir = ".gz/"
 
 // assets holds every servable file of the build, prepared once at start: the
@@ -67,21 +69,23 @@ func prepare(web fs.FS) assets {
 	// per file was the largest allocation of a server start (profile of slice K1).
 	var zw *gzip.Writer
 	_ = fs.WalkDir(web, ".", func(name string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() || hidden(name) {
+		if err != nil || d.IsDir() {
 			return nil
 		}
-		var a asset
-		_, text := compressible[path.Ext(name)]
-		if text {
-			_, err := fs.Stat(web, packedDir+name+".gz")
-			a.packed = err == nil
+		file, a := name, asset{}
+		if inner, ok := strings.CutPrefix(name, packedDir); ok {
+			name, a.packed = strings.TrimSuffix(inner, ".gz"), true
 		}
+		if _, known := out[name]; known || hidden(name) {
+			return nil // the packed forms come first in the walk, so a plain file beside one adds nothing
+		}
+		_, text := compressible[path.Ext(name)]
 		pack := text && !a.packed
 		if fingerprinted[name] && !pack {
 			out[name] = a // nothing to learn from its content
 			return nil
 		}
-		raw, err := fs.ReadFile(web, name)
+		raw, err := fs.ReadFile(web, file)
 		if err != nil {
 			return nil
 		}
@@ -133,6 +137,15 @@ func (a asset) serve(w http.ResponseWriter, r *http.Request, web fs.FS, name str
 		if contentType, ok := compressible[path.Ext(name)]; ok {
 			w.Header().Set("Content-Type", contentType)
 		}
+		if a.packed {
+			raw, err := unpack(web, name)
+			if err != nil {
+				writeText(w, http.StatusInternalServerError, "internal error")
+				return
+			}
+			http.ServeContent(w, r, name, time.Time{}, bytes.NewReader(raw))
+			return
+		}
 		fallback.ServeHTTP(w, r)
 		return
 	}
@@ -159,6 +172,20 @@ func (a asset) serve(w http.ResponseWriter, r *http.Request, web fs.FS, name str
 	if r.Method != http.MethodHead {
 		_, _ = io.Copy(w, body)
 	}
+}
+
+// unpack reads the plain form of a packed text asset.
+func unpack(web fs.FS, name string) ([]byte, error) {
+	file, err := web.Open(packedDir + name + ".gz")
+	if err != nil {
+		return nil, err
+	}
+	defer file.Close()
+	zr, err := gzip.NewReader(file)
+	if err != nil {
+		return nil, err
+	}
+	return io.ReadAll(zr)
 }
 
 // noneMatch reports whether If-None-Match names etag (weak comparison, RFC 9110 §13.1.2).

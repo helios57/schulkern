@@ -2,8 +2,9 @@
 // of the files the build fingerprinted (.fingerprinted, one name per line). The server marks exactly
 // those as immutable (backend/internal/httpapi). The list comes from the build's own statistics
 // (browser-stats.json: every output of the bundler carries a content hash, outputHashing "all"),
-// not from a pattern over file names. Beside the files it writes the gzip form of every text file (.gz/<name>.gz), which the server sends
-// as it is: packing them at each start took a test server, which runs under the race detector, three seconds.
+// not from a pattern over file names. A text file goes in only in its gzip form (.gz/<name>.gz), which the server sends as it is (packing
+// at each start took a test server, which runs under the race detector, three seconds) and unpacks for a client that does not take gzip:
+// the plain form beside it was the largest part of the binary. index.html stays beside its packed form: deploy/Dockerfile looks for it.
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -54,7 +55,8 @@ for (const name of readdirSync(from, { recursive: true })) {
   const target = join(to, PACKED, `${name}.gz`);
   mkdirSync(dirname(target), { recursive: true });
   writeFileSync(target, packed);
+  if (name !== 'index.html') rmSync(join(to, name));
 }
 console.log(
-  `embed: ${readdirSync(to).length - 3} entries in backend/web/dist, ${fingerprinted.length} of them fingerprinted`,
+  `embed: ${readdirSync(from, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile()).length} files in backend/web/dist, ${fingerprinted.length} of them fingerprinted`,
 );

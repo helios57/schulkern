@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -250,22 +251,50 @@ func TestFrontend_packedByTheBuild(t *testing.T) {
 	_, _ = zw.Write([]byte(text))
 	_ = zw.Close()
 	h := NewHandler(Options{Web: fstest.MapFS{
-		"index.html":                   {Data: []byte("<!doctype html>")},
-		"i18n/main-AB12CD34.js":        {Data: []byte(text)},
+		"index.html":                   {Data: []byte(text)},
+		".gz/index.html.gz":            {Data: packed.Bytes()},
 		".gz/i18n/main-AB12CD34.js.gz": {Data: packed.Bytes()},
+		".gz/broken.js.gz":             {Data: []byte("no gzip")},
+		FingerprintList:                {Data: []byte("i18n/main-AB12CD34.js\n")},
 	}})
-	fetch := func(target, accept string) *httptest.ResponseRecorder {
+	fetch := func(target, accept string, headers ...string) *httptest.ResponseRecorder {
 		rec := httptest.NewRecorder()
 		req := httptest.NewRequest("GET", target, nil)
 		req.Header.Set("Accept-Encoding", accept)
+		for i := 0; i+1 < len(headers); i += 2 {
+			req.Header.Set(headers[i], headers[i+1])
+		}
 		h.ServeHTTP(rec, req)
 		return rec
 	}
 	if res := fetch("/i18n/main-AB12CD34.js", "gzip"); res.Header().Get("Content-Encoding") != "gzip" || !bytes.Equal(res.Body.Bytes(), packed.Bytes()) {
 		t.Errorf("the packed file: %v", res.Header())
 	}
-	if res := fetch("/i18n/main-AB12CD34.js", ""); res.Header().Get("Content-Encoding") != "" || res.Body.String() != text {
-		t.Errorf("the plain file: %v", res.Header())
+	// The build holds no plain form; who does not take gzip gets the text unpacked, with the headers of a file.
+	plain := fetch("/i18n/main-AB12CD34.js", "")
+	for name, want := range map[string]string{"Content-Encoding": "", "Content-Type": "text/javascript; charset=utf-8", "Vary": "Accept-Encoding",
+		"Content-Length": strconv.Itoa(len(text)), "Cache-Control": "public, max-age=31536000, immutable", "Accept-Ranges": "bytes"} {
+		if got := plain.Header().Get(name); got != want {
+			t.Errorf("the plain file: %s is %q, want %q", name, got, want)
+		}
+	}
+	if plain.Code != 200 || plain.Body.String() != text {
+		t.Errorf("the plain file: %d %q", plain.Code, plain.Body)
+	}
+	if res := fetch("/i18n/main-AB12CD34.js", "", "Range", "bytes=0-5"); res.Code != 206 || res.Body.String() != text[:6] {
+		t.Errorf("a part of the plain file: %d %q", res.Code, res.Body)
+	}
+	for accept, want := range map[string]string{"gzip": packed.String(), "": text} {
+		res := fetch("/some/route", accept)
+		if res.Body.String() != want || res.Header().Get("ETag") == "" {
+			t.Errorf("index.html with Accept-Encoding %q: %v", accept, res.Header())
+		}
+		if again := fetch("/some/route", accept, "If-None-Match", res.Header().Get("ETag")); again.Code != 304 {
+			t.Errorf("index.html revalidated with Accept-Encoding %q: %d", accept, again.Code)
+		}
+	}
+	if res := fetch("/broken.js", ""); res.Code != 500 {
+		t.Errorf("a packed file that does not unpack: %d", res.Code)
 	}
 	if res := fetch("/.gz/i18n/main-AB12CD34.js.gz", ""); bytes.Contains(res.Body.Bytes(), []byte("by the build")) {
 		t.Errorf("the packed file is served under its own path: %d", res.Code)
