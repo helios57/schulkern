@@ -182,6 +182,7 @@ export class ClassesPage {
                 this.picked.set(new Set([student]));
             } else if (!answer.coaches.some((c) => c.userId === this.coachId())) {
               this.coachId.set(answer.coaches[0]?.userId ?? '');
+              this.message.set('');
             }
           },
           (error: unknown) => {
@@ -244,6 +245,8 @@ export class ClassesPage {
   protected pickCoach(c: CoachSummary): void {
     this.coachId.set(c.userId);
     this.picked.set(new Set());
+    // The message was for the families of the coach before.
+    this.message.set('');
     this.outcome.set(null);
     this.closeDeputy();
     this.deputyDone.set('');

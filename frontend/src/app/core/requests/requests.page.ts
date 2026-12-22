@@ -39,6 +39,8 @@ export class RequestsPage {
   /** The selected request while it is still in the list. */
   protected readonly current = computed(() => this.items().find((r) => r.id === this.selectedId()));
   protected readonly selected = computed(() => this.current() !== undefined);
+  /** The selected request as a list of one, so its card is made anew for every request. */
+  protected readonly shown = computed(() => this.items().filter((r) => r.id === this.selectedId()));
   protected readonly count = computed(
     () => this.i18n.t(this.decided() ? 'requests.tab.decided' : 'requests.tab.open') + ` · ${this.items().length}`,
   );

@@ -81,7 +81,8 @@
     </ul>
   </section>
 
-  @if (current(); as r) {
+  <!-- A card per request: what was typed for one never stands under the next. -->
+  @for (r of shown(); track r.id) {
     <section class="sk-vstack" aria-labelledby="rq-detail" data-e2e="requests.detail">
       <div class="sk-actions">
         <button type="button" class="sk-btn sk-btn--ghost sk-btn--flush" (click)="close()" data-e2e="requests.back">

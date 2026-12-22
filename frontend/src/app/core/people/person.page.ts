@@ -196,6 +196,17 @@ export class PersonPage {
   });
 
   constructor() {
+    // A link to a child or a guardian opens the next person on the same page: what was typed for the one before goes.
+    effect(() => {
+      this.id();
+      untracked(() => {
+        this.editing.set(null);
+        this.newEmail.set('');
+        this.emailError.set(null);
+        this.reinvited.set(false);
+        this.failed.set(false);
+      });
+    });
     let latest = 0;
     effect(() => {
       this.api.changes();
