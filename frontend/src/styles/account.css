@@ -1,22 +1,6 @@
 /* The own account (slice 1C.2): the login page's language switch and the Appearance board. What the
    boards express with inline styles. Semantic tokens only, no colour literals. */
 
-/* The login page: the language switch at the top right, the card centred below (board Login). */
-.sk-login {
-  display: contents;
-}
-
-.sk-auth-lang {
-  display: flex;
-  justify-content: flex-end;
-}
-
-/* A segmented choice whose segments wrap to a second line in narrow columns and long languages. */
-.sk-seg--wrap {
-  display: flex;
-  flex-wrap: wrap;
-}
-
 /* Board Appearance: the settings and the preview side by side from 680 px, stacked below. */
 .sk-appearance-form {
   flex: 1 1 320px;
@@ -76,21 +60,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-}
-
-/* Slice 1C.1, board Login: "oder" between the sign-in link and the other ways in, a line on each side. */
-.sk-auth-or {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.sk-auth-or::before,
-.sk-auth-or::after {
-  content: '';
-  flex: 1;
-  height: 1px;
-  background: var(--sk-border);
 }
 
 /* Board Account, "Anmeldung": one row per method, its name and line, its state and its action. */
@@ -195,35 +164,9 @@
   min-width: 0;
 }
 
-.sk-ac-confirm {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
 .sk-ac-link {
   color: inherit;
   text-decoration: none;
-}
-
-/* The step-up prompt (board Totp, view "Step-up"): a sheet over the page. */
-.sk-stepup {
-  gap: 16px;
-  padding: 24px 16px;
-}
-
-.sk-stepup-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-@media (min-width: 700px) {
-  .sk-stepup {
-    max-width: 440px;
-    padding: 32px;
-  }
 }
 
 /* Board ApiAccess (slice 1D.20): the own API keys, the form and the key shown once. */
@@ -372,37 +315,6 @@
   .sk-docs-kv dd {
     margin-bottom: 8px;
   }
-}
-
-/* Kalender exportieren (slice 2E.2; boards MyWeek, TeacherWeek, Account): one column, the link wraps, the buttons are 44 px high. */
-sk-calendar-export {
-  display: block;
-  min-width: 0;
-}
-
-sk-calendar-export:empty {
-  display: none;
-}
-
-.sk-cols > sk-calendar-export {
-  flex: 1 1 340px;
-}
-
-.sk-cal .sk-btn {
-  min-height: 44px;
-}
-
-.sk-cal-feed {
-  padding-top: 12px;
-  border-top: 1px solid var(--sk-border);
-}
-
-.sk-cal-link {
-  margin: 0;
-  padding: 10px 12px;
-  border-radius: var(--sk-r);
-  background: var(--sk-sunken);
-  overflow-wrap: anywhere;
 }
 
 /* Benachrichtigungen (slice 2E.3; board Account): one column, the choice as 44 px targets that wrap on a phone. */

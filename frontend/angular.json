@@ -22,7 +22,11 @@
             "polyfills": [],
             "tsConfig": "tsconfig.app.json",
             "assets": [{ "glob": "**/*", "input": "public" }],
-            "styles": ["src/styles/tokens.css", "src/styles/sk.css", "src/styles/app.css"],
+            "styles": [
+              { "input": "src/styles/tokens.css", "bundleName": "base" },
+              { "input": "src/styles/sk.css", "bundleName": "base" },
+              "src/styles/app.css"
+            ],
             "scripts": [],
             "statsJson": true
           },

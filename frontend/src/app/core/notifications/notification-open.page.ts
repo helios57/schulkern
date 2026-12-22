@@ -17,16 +17,14 @@ import { NotificationStore } from './notifications.store';
       <div class="sk-empty sk-card sk-measure" data-e2e="notifications.notFound">
         <sk-icon name="bell" />
         <h1 class="sk-h3 sk-m0" data-e2e="notifications.notFound.title">
-          {{ i18n.t('shell.notifications.notFound.title') }}
+          {{ i18n.t('notifications.notFound.title') }}
         </h1>
-        <div>{{ i18n.t('shell.notifications.notFound.text') }}</div>
-        <a routerLink="/notifications" data-e2e="notifications.notFound.back">{{
-          i18n.t('shell.notifications.back')
-        }}</a>
+        <div>{{ i18n.t('notifications.notFound.text') }}</div>
+        <a routerLink="/notifications" data-e2e="notifications.notFound.back">{{ i18n.t('notifications.back') }}</a>
       </div>
     } @else {
       <p class="sk-sm sk-muted" role="status" data-e2e="notifications.opening">
-        {{ i18n.t('shell.notifications.opening') }}
+        {{ i18n.t('notifications.opening') }}
       </p>
     }
   `,

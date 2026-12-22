@@ -1,0 +1,302 @@
+/* The office's people area (boards Dashboard, People, PersonDetail, PersonEdit, AuditTrail; slice 1A.1). Loaded with its
+   routes. Semantic tokens only, no colour literals. */
+
+.sk-db-main {
+  flex: 999 1 420px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.sk-db-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sk-db-row {
+  padding: 10px 12px;
+  text-decoration: none;
+}
+
+.sk-db-row > .sk-i:first-child {
+  color: var(--sk-primary-text);
+}
+
+.sk-db-side {
+  flex: 1 1 300px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sk-db-phases {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sk-db-phases > li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.sk-pd-link {
+  color: var(--sk-primary-text);
+  font-weight: 650;
+}
+
+.sk-db-quick {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 8px;
+}
+
+.sk-pp-groups {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.sk-pp-groups > button {
+  flex: 1 1 120px;
+}
+
+.sk-pp-filters {
+  align-items: flex-end;
+}
+
+.sk-pp-search {
+  flex: 2 1 220px;
+}
+
+.sk-pp-select {
+  flex: 1 1 120px;
+}
+
+.sk-pp-name {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  min-height: 44px;
+  text-align: left;
+  text-decoration: none;
+}
+
+.sk-pp-name-main {
+  font-weight: 650;
+  color: var(--sk-primary-text);
+}
+
+.sk-pd-main {
+  flex: 999 1 420px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sk-pd-side {
+  flex: 1 1 320px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sk-pd-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sk-pd-role {
+  flex-wrap: wrap;
+  padding: 8px 12px;
+}
+
+.sk-pd-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border: 1px solid var(--sk-border);
+  border-radius: var(--sk-r);
+}
+
+.sk-pd-link {
+  color: inherit;
+  text-decoration: none;
+  min-height: 44px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.sk-pd-rights {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.sk-pd-override {
+  margin-left: 6px;
+}
+
+/* A local correction (board PersonDetail, *Lokale Korrekturen*). */
+.sk-pd-sunken {
+  gap: 8px;
+  background: var(--sk-sunken);
+}
+
+/* *Konto sperren* below the cards, set off by a rule. */
+.sk-pd-lock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--sk-border);
+}
+
+.sk-pd-lock-text {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+/* The six rights of a guardian (board PersonEdit): as many columns as fit. */
+.sk-pe-flags {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 0 12px;
+}
+
+.sk-pe-col {
+  flex: 1 1 380px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sk-pe-set {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.sk-pe-legend {
+  padding: 0;
+  margin-bottom: 12px;
+}
+
+.sk-pe-add {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 12px;
+  border: 1px dashed var(--sk-border-strong);
+  border-radius: var(--sk-r);
+}
+
+.sk-pe-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+
+.sk-pe-status {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.sk-pe-bad {
+  color: var(--sk-danger);
+}
+
+/* The reason of a local correction in the banner (board PersonEdit). */
+.sk-pe-reason {
+  max-width: 560px;
+}
+
+.sk-db-warn {
+  color: var(--sk-warn);
+}
+
+/* The people list's selection (board People): the bar of the chosen rows, the check of each row. */
+.sk-pp-all {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.sk-pp-all > .sk-check {
+  flex: 1 1 200px;
+}
+
+.sk-pp-sel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  border-color: var(--sk-primary);
+  background: var(--sk-primary-soft);
+}
+
+.sk-pp-sel-text {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.sk-pp-namecell {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.sk-pp-pick {
+  flex: none;
+  min-width: 44px;
+  justify-content: center;
+}
+
+/* The audit trail (board AuditTrail, slice 1B.3): four filters in a grid that wraps. */
+.sk-at-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+}
+
+/* Three phone numbers side by side from the tablet width on (board PersonEdit, slice 1A.10). */
+@media (min-width: 700px) {
+  .sk-fieldrow--3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* A student's page for a teacher (slice 2D.16): cards in one column; phone numbers and email as 44 px links. */
+.sk-pd-read {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}

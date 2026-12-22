@@ -14,7 +14,7 @@
   @if (draft(); as d) {
     @if (d.id === '') {
       <form
-        class="sk-form sk-cl-form"
+        class="sk-form sk-scl-form"
         novalidate
         (submit)="$event.preventDefault(); save()"
         data-e2e="settings.class.form"
@@ -25,13 +25,13 @@
     }
   }
 
-  <ul class="sk-cl-list" [attr.aria-label]="i18n.t('settings.classes.title')">
+  <ul class="sk-scl-list" [attr.aria-label]="i18n.t('settings.classes.title')">
     @for (c of classes(); track c.id) {
       <li class="sk-cl-item" data-e2e="settings.classes.item">
         @if (draft(); as d) {
           @if (d.id === c.id) {
             <form
-              class="sk-form sk-cl-form"
+              class="sk-form sk-scl-form"
               novalidate
               (submit)="$event.preventDefault(); save()"
               data-e2e="settings.class.form"
@@ -42,7 +42,7 @@
           }
         }
         @if (draft()?.id !== c.id) {
-          <div class="sk-cl-card">
+          <div class="sk-scl-card">
             <div class="sk-cl-text">
               <span class="sk-strong" data-e2e="settings.classes.item.name">{{ c.name }}</span>
               <span class="sk-sm sk-muted" data-e2e="settings.classes.item.meta">{{ meta(c) }}</span>
@@ -93,9 +93,9 @@
       <summary class="sk-sm sk-strong" data-e2e="settings.classes.archived.title">
         {{ i18n.t('settings.classes.archived', { n: archived().length }) }}
       </summary>
-      <ul class="sk-cl-list">
+      <ul class="sk-scl-list">
         @for (c of archived(); track c.id) {
-          <li class="sk-cl-card" data-e2e="settings.classes.archived.item">
+          <li class="sk-scl-card" data-e2e="settings.classes.archived.item">
             <div class="sk-cl-text">
               <span class="sk-strong" data-e2e="settings.classes.archived.item.name">{{ c.name }}</span>
               @if (c.importName) {

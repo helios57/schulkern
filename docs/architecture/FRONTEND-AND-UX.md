@@ -4,7 +4,23 @@ Rationale: [ADR-04, ADR-12, ADR-13, ADR-15, ADR-23, ADR-24, ADR-26](../DECISIONS
 
 ## 1. Stack
 
-Angular 22: standalone, zoneless, signals and Signal Forms, Vitest browser mode. **One lazy route tree per feature**; the shell builds its navigation from `WhoAmI` (enabled features × roles), so a disabled feature ships no menu entry and its chunk is never fetched. State lives in small per-feature `@Injectable` stores (`signal`/`computed`, `rpcSignal()`). No UI library: about 10 own primitives (`sk-btn`, `sk-card`, `sk-dialog`, `sk-sheet`, `sk-table`, …), one SVG sprite, OKLCH CSS tokens (`< 15 KB` CSS). **Styles are one global stylesheet** ported from `sk.css`: no component `styles`, `inlineCritical: false`, no `style` attributes (dynamic values through `[style.prop]`), so the CSP keeps `style-src 'self'` ([AGENTS.md §5](../../AGENTS.md)). The project is set up from the NgGoRPC repository's `demo-app` (Angular 22, Vitest, TypeScript 6.0).
+Angular 22: standalone, zoneless, signals and Signal Forms, Vitest browser mode. **One lazy route tree per feature**; the shell builds its navigation from `WhoAmI` (enabled features × roles), so a disabled feature ships no menu entry and its chunk is never fetched. State lives in small per-feature `@Injectable` stores (`signal`/`computed`, `rpcSignal()`). No UI library: about 10 own primitives (`sk-btn`, `sk-card`, `sk-dialog`, `sk-sheet`, `sk-table`, …), one SVG sprite, OKLCH CSS tokens (`< 15 KB` CSS). **Styles are linked stylesheets, never inline:** no component `styles`, `inlineCritical: false`, no `style` attributes (dynamic values through `[style.prop]`), so the CSP keeps `style-src 'self'` ([AGENTS.md §5](../../AGENTS.md)). The project is set up from the NgGoRPC repository's `demo-app` (Angular 22, Vitest, TypeScript 6.0).
+
+**What the first load holds (`REQ-TECH-SYS-004`):** Angular and the router, the session check, `sk.css` with the tokens, `app.css` (helpers several areas use, the shell, the print view) and the shell's dictionary. Everything else loads with its lazy route, in the `resolve` of the area's routes file, before the page renders, so no text and no style is ever missing:
+
+```ts
+import mealsCss from '../../../styles/meals.css' with { loader: 'file' };
+…
+resolve: {
+  texts: () => inject(I18n).register('meals', mealsDictionary),
+  styles: () => loadStyles(mealsCss),
+},
+```
+
+- `loadStyles` (`core/styles.ts`) links the fingerprinted file between `sk.css` and `app.css`, so a helper and the print view always win and the order never depends on the way through the app. A part loaded on demand waits for its sheet beside its `import()` (the feedback sheet in `shell.ts`).
+- A class lives in exactly one sheet; one that two areas use goes to `app.css`, or both routes load its sheet. `npm run check:sheets -w frontend` fails when a page uses a class of a sheet its route does not load, or two sheets define the same class.
+- `rxjs` and `@angular/common` are barrel files: what any lazy page takes from them sits in the first load. A plain `setTimeout` or promise is smaller than `timer`, `race` or `debounceTime`.
+- The API clients of an area are provided in its routes file, never in `app.config.ts`. `ci/bundle-size.mjs` measures the first load.
 
 ## 2. Layout (320 px First)
 
@@ -51,7 +67,7 @@ The source of truth is [`design/project/sk.css`](../../design/project/sk.css) (t
 - **Typed dates:** a text field that takes `TT.MM.JJJJ` carries `skDate` (`ui/date-input.ts`), which sets the dots while digits are typed; typed dots, a deletion and typing in the middle are left alone.
 - **Notification list:** a bell in the header with the unread count, live. The list shows each notice with what changed (before → after), who did it, the optional message and the time, and links to its subject; opening an entry marks it read (`REQ-CUST-COMM-005`; who is told: [PROFILES §3](../user-profiles/PROFILES.md)). The texts arrive rendered by the server in the user's language, so the shell needs no feature dictionary for them. A command that will tell other people says so before saving (*"11 Einschreibungen: Alle werden informiert."*) and offers the optional message field.
 - **Alert banner:** emergencies and missing-child alerts (`role="alert"`) stay on every route until acknowledged.
-- **Printing (owner, 2026-12-08: everything printable):** official documents (reports, certificates, control sheet, week plans, the module catalogue) are server PDFs, A4 portrait. Every other screen prints, or saves as PDF, from the browser through one `@media print` block in the global stylesheet (`REQ-TECH-RPC-013`): A4 portrait, no navigation, buttons, feedback button or other controls, a header with the screen title, the school name and the print date, content at full width, table rows not split across pages, links as plain text; no inline style, so the CSP stays strict.
+- **Printing (owner, 2026-12-08: everything printable):** official documents (reports, certificates, control sheet, week plans, the module catalogue) are server PDFs, A4 portrait. Every other screen prints, or saves as PDF, from the browser through one `@media print` block in `app.css` (`REQ-TECH-RPC-013`): A4 portrait, no navigation, buttons, feedback button or other controls, a header with the screen title, the school name and the print date, content at full width, table rows not split across pages, links as plain text; no inline style, so the CSP stays strict.
 - **Lists keep their place:** a list's search text and filters live in the route's query parameters, and the scroll position is restored, so *back* from a detail page returns to the same row with the same search and filters. First used by *Module suchen* (`REQ-CUST-ACAD-008`); every later list follows it. The document does not scroll, only `.sk-main` does, so the scroll position lives in `.sk-main.scrollTop`: the shell resets it to 0 and moves focus to `<main tabindex="-1">` (unless focus is already inside it) on a navigation to a new path (a change of query parameters only keeps both), and a list that needs its place restores `.sk-main.scrollTop` itself.
 - **Device mode:** paired tablets show only their scope view, without navigation, with *Persönlich anmelden* for anything else and their own *Darstellung*. An unpaired device shows its code at `/device`.
 - **Week views:** `epochs` has its own *My week* view, so it works without `comm`; the merged child calendar (all `CalendarSource`s) ships with `comm`.

@@ -1,0 +1,228 @@
+/* The sign-in pages (core/auth): boards Login, LoginSent, Totp, Invite and Demo. Loaded with their routes. Semantic tokens
+   only, no colour literals. */
+
+/* The sign-in pages (boards Login and LoginSent): one centred column, a card from tablet width on. */
+.sk-auth {
+  width: 100%;
+  max-width: 420px;
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.sk-auth--tight,
+.sk-auth-section {
+  gap: 16px;
+}
+
+.sk-auth-section {
+  display: flex;
+  flex-direction: column;
+}
+
+@media (min-width: 700px) {
+  .sk-auth {
+    padding: 32px;
+    border: 1px solid var(--sk-border);
+    border-radius: calc(var(--sk-r) + 8px);
+    background: var(--sk-surface);
+    box-shadow: var(--sk-shadow-2);
+  }
+}
+
+/* The page that only checks a link shows nothing yet: no empty card. */
+.sk-auth:has(> .sk-vh:only-child) {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.sk-auth-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+
+.sk-form--wide {
+  gap: 12px;
+  max-width: none;
+}
+
+/* a short list of points, each with an icon */
+.sk-points {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sk-points li {
+  display: flex;
+  gap: 10px;
+}
+
+.sk-rule {
+  height: 1px;
+  background: var(--sk-border);
+}
+
+/* the school's logo and name in one line */
+.sk-brandline {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* The second factor (board Totp): set-up steps, the QR code, the key, the code field, notes. */
+.sk-totp-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.sk-totp-step {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sk-qr {
+  align-self: center;
+  width: 168px;
+  height: 168px;
+  border-radius: var(--sk-r);
+}
+
+.sk-secret-row {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.sk-secret {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--sk-border);
+  border-radius: var(--sk-r);
+  background: var(--sk-sunken);
+  font-size: var(--sk-fs-sm);
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  overflow-wrap: anywhere;
+}
+
+.sk-recovery-codes {
+  margin: 0;
+  padding: 12px 14px;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 16px;
+  border-radius: var(--sk-r);
+  background: var(--sk-sunken);
+  font-size: var(--sk-fs-md);
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-align: center;
+}
+
+/* The foot of a sign-in card on a test build: the Testversion chip and a link. */
+.sk-auth-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+/* The demo start page (board Demo): a wider card, one button per profile as a list row. */
+.sk-auth--demo {
+  max-width: 480px;
+}
+
+.sk-list > li.sk-demo-item {
+  padding: 0;
+}
+
+.sk-demo-pick {
+  display: flex;
+  align-items: center;
+  gap: var(--sk-space-3);
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 12px;
+  border: 0;
+  background: transparent;
+  color: var(--sk-text);
+  font: inherit;
+  font-size: var(--sk-fs-sm);
+  text-align: left;
+  cursor: pointer;
+}
+
+.sk-demo-pick:hover {
+  background: var(--sk-sunken);
+}
+
+.sk-demo-pick:disabled {
+  cursor: progress;
+}
+
+/* The invitation page (board Invite): the facts on a sunken well, the methods as selectable rows. */
+.sk-invite-facts {
+  padding: 12px 14px;
+  border-radius: var(--sk-r);
+  background: var(--sk-sunken);
+}
+
+.sk-invite-facts dt:first-child {
+  margin-top: 0;
+}
+
+.sk-invite-method {
+  padding: 10px 12px;
+}
+
+.sk-invite-tick {
+  color: var(--sk-primary-text);
+}
+
+/* The login page: the language switch at the top right, the card centred below (board Login). */
+.sk-login {
+  display: contents;
+}
+
+.sk-auth-lang {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* Slice 1C.1, board Login: "oder" between the sign-in link and the other ways in, a line on each side. */
+.sk-auth-or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sk-auth-or::before,
+.sk-auth-or::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--sk-border);
+}
+
+/* The login page's privacy link sits at the right of its footer, also without the test chip. */
+.sk-auth-privacy {
+  margin-left: auto;
+}

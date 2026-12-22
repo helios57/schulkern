@@ -616,11 +616,6 @@
   background: var(--sk-sunken);
 }
 
-.sk-pre {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
 /* *Meine Abschlüsse* (slice 2F.3, board Completions): the tiles of the epochs and of the school year. */
 .sk-cp-tiles {
   list-style: none;

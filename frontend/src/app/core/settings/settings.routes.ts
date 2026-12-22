@@ -1,8 +1,14 @@
 import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
+import accountCss from '../../../styles/account.css' with { loader: 'file' };
+import settingsCss from '../../../styles/settings.css' with { loader: 'file' };
+import subjectColoursCss from '../../../styles/subject-colours.css' with { loader: 'file' };
+import themeStudioCss from '../../../styles/theme-studio.css' with { loader: 'file' };
+import weekGridCss from '../../../styles/week-grid.css' with { loader: 'file' };
 import { accountDictionary } from '../account/account.i18n';
 import { I18n } from '../i18n/i18n';
 import { peopleDictionary } from '../people/people.i18n';
+import { loadStyles } from '../styles';
 import { SettingsApi } from './settings.api';
 import { settingsDictionary } from './settings.i18n';
 
@@ -20,6 +26,7 @@ export const settingsRoutes: Routes = [
       people: () => inject(I18n).register('people', peopleDictionary),
       // The texts of a personal API key (slice 1D.20) name the keys of the school in the card API-Zugang.
       account: () => inject(I18n).register('account', accountDictionary),
+      styles: () => loadStyles(accountCss, settingsCss, themeStudioCss, subjectColoursCss, weekGridCss),
     },
     children: [
       { path: '', loadComponent: () => import('./settings.page').then((m) => m.SettingsPage) },

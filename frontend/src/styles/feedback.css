@@ -1,0 +1,56 @@
+/* The feedback sheet (board Feedback), loaded when it opens. Its button and its layer are in app.css. Semantic tokens only, no
+   colour literals. */
+
+.sk-fb-x {
+  margin-right: -10px;
+}
+
+.sk-fb-body {
+  max-width: none;
+  padding: 16px;
+}
+
+.sk-fb-drop {
+  width: 100%;
+  padding: 16px;
+  font-family: var(--sk-font);
+  cursor: pointer;
+}
+
+.sk-fb-drop-title {
+  color: var(--sk-text);
+}
+
+.sk-fb-picked {
+  padding: 4px 4px 4px 12px;
+}
+
+.sk-fb-actions {
+  justify-content: flex-end;
+}
+
+.sk-fb-sent {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 32px 16px 24px;
+  text-align: center;
+}
+
+.sk-fb-sent-text {
+  max-width: 400px;
+}
+
+.sk-fb-sent-actions {
+  align-self: stretch;
+  justify-content: center;
+  padding-top: 8px;
+}
+
+.sk-fb-mine {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 16px 16px;
+}

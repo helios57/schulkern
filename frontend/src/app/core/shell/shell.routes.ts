@@ -1,5 +1,6 @@
 import { inject } from '@angular/core';
 import { Router, Routes } from '@angular/router';
+import accountCss from '../../../styles/account.css' with { loader: 'file' };
 import { accountDictionary } from '../account/account.i18n';
 import { auditOnly, officeOnly, teacherOnly } from '../people/office';
 import { adminOnly } from '../settings/admin';
@@ -12,6 +13,7 @@ import { CalendarApi } from '../account/calendar.api';
 import { provideRpc } from '../rpc/rpc';
 import { SessionStore } from '../rpc/session.store';
 import { School } from '../school';
+import { loadStyles } from '../styles';
 import { featureRoutes, startRoutes } from './features';
 import { Shell } from './shell';
 import { StartPage } from './start.page';
@@ -92,7 +94,10 @@ export const shellRoutes: Routes = [
       // to a session or a key only.
       {
         path: 'api/docs',
-        resolve: { texts: () => inject(I18n).register('account', accountDictionary) },
+        resolve: {
+          texts: () => inject(I18n).register('account', accountDictionary),
+          styles: () => loadStyles(accountCss),
+        },
         loadComponent: () => import('../account/api-docs.page').then((m) => m.ApiDocsPage),
       },
       // The own account (slice 1C.2: /account/appearance).

@@ -13,6 +13,7 @@ import {
 import { DOCUMENT } from '@angular/common';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { ConnectionState } from 'nggorpc';
+import feedbackCss from '../../../styles/feedback.css' with { loader: 'file' };
 import { Role } from '../../../gen/schulkern/core/v1/session';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
@@ -23,6 +24,7 @@ import { FeedbackRoute } from '../feedback/feedback-route';
 import { I18n, I18nKey } from '../i18n/i18n';
 import { SessionStore } from '../rpc/session.store';
 import { School } from '../school';
+import { loadStyles } from '../styles';
 import { officeView } from '../people/office';
 import { NotificationStore } from '../notifications/notifications.store';
 import { numericDate } from '../people/labels';
@@ -164,7 +166,7 @@ export class Shell {
   protected async openFeedback(): Promise<void> {
     const route = this.feedbackRoute.current() ?? this.router.url;
     this.sheet.set(route);
-    const { FeedbackSheet } = await import('../feedback/feedback.sheet');
+    const [{ FeedbackSheet }] = await Promise.all([import('../feedback/feedback.sheet'), loadStyles(feedbackCss)]);
     const host = this.sheetHost();
     if (!host || this.sheet() !== route || this.sheetRef) return;
     const ref = host.createComponent(FeedbackSheet);

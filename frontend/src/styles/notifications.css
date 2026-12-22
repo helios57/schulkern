@@ -35,8 +35,3 @@
   margin-top: 2px;
   color: var(--sk-muted);
 }
-
-/* The bell in the brand bar pushes itself and the account menu to the right. */
-.sk-brand .sk-bell {
-  margin-left: auto;
-}

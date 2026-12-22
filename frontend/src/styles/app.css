@@ -1,36 +1,6 @@
 /* App-only rules that the design boards express with their frame or with inline styles (the app has
    neither: the CSP is style-src 'self'). Semantic tokens only, no colour literals. */
-/* The own account (slice 1C.2): language switch and board Appearance, bundled into this one stylesheet. */
-@import './account.css';
-/* The school settings (slice 1B.1): board SettingsSchool and the login page's privacy link. */
-@import './settings.css';
-/* The calendars of other people (slice 5A.4): board Exports. */
-@import './person-calendars.css';
-/* The theme studio (slice 5A.1): board ThemeStudio. */
-@import './theme-studio.css';
-/* Classes and coaches (slice 1A.8): board Classes. */
-@import './classes.css';
-/* The invitation waves (slice 1A.7): board Invitations. */
-@import './invitations.css';
-/* The notification list (slice 1A.9): board Notifications and the bell of the shell. */
-@import './notifications.css';
-/* The colours of the subjects (slice 2A.11): the palette of 12. */
-@import './subject-colours.css';
-/* The epochs of the year (slice 2A.1, feature epochs): board Epochs. */
-@import './epochs.css';
-/* The week planner (slice 2B.1, feature epochs): board Planner. */
-@import './plan.css';
-/* The coach's plans (slice 2C.1, feature epochs): board CoachPlans. */
-@import './coach.css';
 
-/* The teacher's week and the decision cards (slice 2C.2, feature epochs): boards TeacherWeek, TeacherModule. */
-@import './teacher.css';
-/* The requests to the owners of soft rules (slice 2D.4): boards Requests, RequestsPhone. */
-@import './requests.css';
-/* The half-days (milestone 5B, feature schedules): boards Schedule and ScheduleDecision. */
-@import './schedules.css';
-/* The module catalog (slice 2A.2, feature epochs): boards Modules and ModuleEdit. */
-@import './modules.css';
 html,
 body {
   height: 100%;
@@ -40,18 +10,6 @@ body {
 /* the content takes focus after a navigation so the keys scroll it; it is no control, so no ring */
 .sk-main:focus {
   outline: none;
-}
-
-/* a narrow column centred in the bare shell (start, login, invitation) */
-.sk-narrow {
-  width: 100%;
-  max-width: 420px;
-  margin: auto;
-}
-
-.sk-center {
-  align-items: center;
-  text-align: center;
 }
 
 .sk-logo--lg {
@@ -95,57 +53,6 @@ sk-icon {
   src: url('../fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2') format('woff2');
 }
 
-/* The sign-in pages (boards Login and LoginSent): one centred column, a card from tablet width on. */
-.sk-auth {
-  width: 100%;
-  max-width: 420px;
-  margin: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.sk-auth--tight,
-.sk-auth-section {
-  gap: 16px;
-}
-
-.sk-auth-section {
-  display: flex;
-  flex-direction: column;
-}
-
-@media (min-width: 700px) {
-  .sk-auth {
-    padding: 32px;
-    border: 1px solid var(--sk-border);
-    border-radius: calc(var(--sk-r) + 8px);
-    background: var(--sk-surface);
-    box-shadow: var(--sk-shadow-2);
-  }
-}
-
-/* The page that only checks a link shows nothing yet: no empty card. */
-.sk-auth:has(> .sk-vh:only-child) {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-}
-
-.sk-auth-head {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  text-align: center;
-}
-
-.sk-form--wide {
-  gap: 12px;
-  max-width: none;
-}
-
 .sk-text-center {
   text-align: center;
 }
@@ -175,37 +82,10 @@ sk-icon {
   height: 28px;
 }
 
-/* a short list of points, each with an icon */
-.sk-points {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.sk-points li {
-  display: flex;
-  gap: 10px;
-}
-
-.sk-rule {
-  height: 1px;
-  background: var(--sk-border);
-}
-
 /* a status line that keeps its height while it is empty */
 .sk-status-line {
   min-height: 18px;
   text-align: center;
-}
-
-/* the school's logo and name in one line */
-.sk-brandline {
-  display: flex;
-  align-items: center;
-  gap: 10px;
 }
 
 /* a group inside a sign-in card: heading, text and its buttons */
@@ -292,6 +172,32 @@ sk-icon {
   }
 }
 
+.sk-ac-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* The step-up prompt (board Totp, view "Step-up"): a sheet over the page. */
+.sk-stepup {
+  gap: 16px;
+  padding: 24px 16px;
+}
+
+.sk-stepup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+@media (min-width: 700px) {
+  .sk-stepup {
+    max-width: 440px;
+    padding: 32px;
+  }
+}
+
 /* The feedback sheet: the whole screen on a phone, a dialog over the dimmed page from 700 px on. */
 .sk-fb-layer {
   position: fixed;
@@ -310,30 +216,6 @@ sk-icon {
   background: var(--sk-surface);
 }
 
-.sk-fb-x {
-  margin-right: -10px;
-}
-
-.sk-fb-body {
-  max-width: none;
-  padding: 16px;
-}
-
-.sk-fb-drop {
-  width: 100%;
-  padding: 16px;
-  font-family: var(--sk-font);
-  cursor: pointer;
-}
-
-.sk-fb-drop-title {
-  color: var(--sk-text);
-}
-
-.sk-fb-picked {
-  padding: 4px 4px 4px 12px;
-}
-
 .sk-fb-context {
   display: flex;
   flex-direction: column;
@@ -341,36 +223,6 @@ sk-icon {
   padding: 12px 14px;
   border-radius: var(--sk-r);
   background: var(--sk-sunken);
-}
-
-.sk-fb-actions {
-  justify-content: flex-end;
-}
-
-.sk-fb-sent {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  padding: 32px 16px 24px;
-  text-align: center;
-}
-
-.sk-fb-sent-text {
-  max-width: 400px;
-}
-
-.sk-fb-sent-actions {
-  align-self: stretch;
-  justify-content: center;
-  padding-top: 8px;
-}
-
-.sk-fb-mine {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 0 16px 16px;
 }
 
 @media (min-width: 700px) {
@@ -388,48 +240,6 @@ sk-icon {
     box-shadow: var(--sk-shadow-2);
     overflow: hidden;
   }
-}
-
-/* The second factor (board Totp): set-up steps, the QR code, the key, the code field, notes. */
-.sk-totp-steps {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.sk-totp-step {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.sk-qr {
-  align-self: center;
-  width: 168px;
-  height: 168px;
-  border-radius: var(--sk-r);
-}
-
-.sk-secret-row {
-  display: flex;
-  align-items: stretch;
-  gap: 8px;
-}
-
-.sk-secret {
-  flex: 1;
-  min-width: 0;
-  padding: 10px 12px;
-  border: 1px solid var(--sk-border);
-  border-radius: var(--sk-r);
-  background: var(--sk-sunken);
-  font-size: var(--sk-fs-sm);
-  font-weight: 650;
-  letter-spacing: 0.04em;
-  overflow-wrap: anywhere;
 }
 
 .sk-input--code {
@@ -464,68 +274,11 @@ sk-icon {
   font-weight: 650;
 }
 
-.sk-recovery-codes {
-  margin: 0;
-  padding: 12px 14px;
-  list-style: none;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px 16px;
-  border-radius: var(--sk-r);
-  background: var(--sk-sunken);
-  font-size: var(--sk-fs-md);
-  font-weight: 650;
-  letter-spacing: 0.08em;
-  text-align: center;
-}
-
 /* a ghost button whose label may wrap onto two lines */
 .sk-btn--wrap {
   white-space: normal;
   line-height: 1.25;
   padding: 8px 16px;
-}
-
-/* The foot of a sign-in card on a test build: the Testversion chip and a link. */
-.sk-auth-foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px 12px;
-}
-
-/* The demo start page (board Demo): a wider card, one button per profile as a list row. */
-.sk-auth--demo {
-  max-width: 480px;
-}
-
-.sk-list > li.sk-demo-item {
-  padding: 0;
-}
-
-.sk-demo-pick {
-  display: flex;
-  align-items: center;
-  gap: var(--sk-space-3);
-  width: 100%;
-  min-height: 56px;
-  padding: 8px 12px;
-  border: 0;
-  background: transparent;
-  color: var(--sk-text);
-  font: inherit;
-  font-size: var(--sk-fs-sm);
-  text-align: left;
-  cursor: pointer;
-}
-
-.sk-demo-pick:hover {
-  background: var(--sk-sunken);
-}
-
-.sk-demo-pick:disabled {
-  cursor: progress;
 }
 
 /* The bar of a test build at the top of every signed-in page: Testversion, Demo, Rolle wechseln. */
@@ -541,198 +294,15 @@ sk-icon {
   min-width: 0;
 }
 
-/* The office's people area (boards Dashboard, People, PersonDetail, PersonEdit; slice 1A.1). */
+.sk-self-start {
+  align-self: flex-start;
+}
+
 .sk-live-label {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   min-height: 24px;
-}
-
-.sk-db-main {
-  flex: 999 1 420px;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.sk-db-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.sk-db-row {
-  padding: 10px 12px;
-  text-decoration: none;
-}
-
-.sk-db-row > .sk-i:first-child {
-  color: var(--sk-primary-text);
-}
-
-.sk-db-side {
-  flex: 1 1 300px;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.sk-db-phases {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.sk-db-phases > li {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-}
-
-.sk-pd-link {
-  color: var(--sk-primary-text);
-  font-weight: 650;
-}
-
-.sk-db-quick {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 8px;
-}
-
-.sk-pp-groups {
-  display: flex;
-  flex-wrap: wrap;
-}
-
-.sk-pp-groups > button {
-  flex: 1 1 120px;
-}
-
-.sk-pp-filters {
-  align-items: flex-end;
-}
-
-.sk-pp-search {
-  flex: 2 1 220px;
-}
-
-.sk-pp-select {
-  flex: 1 1 120px;
-}
-
-.sk-pp-name {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  min-width: 0;
-  min-height: 44px;
-  text-align: left;
-  text-decoration: none;
-}
-
-.sk-pp-name-main {
-  font-weight: 650;
-  color: var(--sk-primary-text);
-}
-
-.sk-self-start {
-  align-self: flex-start;
-}
-
-.sk-pd-main {
-  flex: 999 1 420px;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.sk-pd-side {
-  flex: 1 1 320px;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.sk-pd-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.sk-pd-role {
-  flex-wrap: wrap;
-  padding: 8px 12px;
-}
-
-.sk-pd-box {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 12px;
-  border: 1px solid var(--sk-border);
-  border-radius: var(--sk-r);
-}
-
-.sk-pd-link {
-  color: inherit;
-  text-decoration: none;
-  min-height: 44px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
-
-.sk-pd-rights {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.sk-pd-override {
-  margin-left: 6px;
-}
-
-/* A local correction (board PersonDetail, *Lokale Korrekturen*). */
-.sk-pd-sunken {
-  gap: 8px;
-  background: var(--sk-sunken);
-}
-
-/* *Konto sperren* below the cards, set off by a rule. */
-.sk-pd-lock {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-  padding-top: 16px;
-  border-top: 1px solid var(--sk-border);
-}
-
-.sk-pd-lock-text {
-  flex: 1 1 240px;
-  min-width: 0;
-}
-
-/* The six rights of a guardian (board PersonEdit): as many columns as fit. */
-.sk-pe-flags {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-  gap: 0 12px;
 }
 
 /* Home: the children of a guardian. */
@@ -745,54 +315,6 @@ sk-icon {
   gap: 12px;
 }
 
-.sk-pe-col {
-  flex: 1 1 380px;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.sk-pe-set {
-  margin: 0;
-  padding: 0;
-  border: 0;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.sk-pe-legend {
-  padding: 0;
-  margin-bottom: 12px;
-}
-
-.sk-pe-add {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding: 12px;
-  border: 1px dashed var(--sk-border-strong);
-  border-radius: var(--sk-r);
-}
-
-.sk-pe-foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 16px;
-}
-
-.sk-pe-status {
-  flex: 1 1 220px;
-  min-width: 0;
-}
-
-.sk-pe-bad {
-  color: var(--sk-danger);
-}
-
 /* A page of the signed-in shell: its parts stack with the spacing of .sk-main. */
 .sk-page {
   display: flex;
@@ -801,291 +323,38 @@ sk-icon {
   min-width: 0;
 }
 
-/* The reason of a local correction in the banner (board PersonEdit). */
-.sk-pe-reason {
-  max-width: 560px;
-}
-
-/* The roster import (board RosterImport): steps as buttons, the two file cards, counts, results. */
-.sk-ri-step {
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.sk-ri-step:disabled {
-  cursor: default;
-}
-
-.sk-ri-latest,
-.sk-ri-chosen {
-  padding: 6px 4px 6px 12px;
-}
-
-.sk-ri-file {
-  flex: 1 1 300px;
-  min-width: 0;
-  gap: 12px;
-}
-
-.sk-ri-columns {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin: 6px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.sk-ri-run {
-  gap: 10px 16px;
-}
-
-.sk-ri-blocked {
-  opacity: 0.55;
-}
-
-.sk-ri-counts {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-  gap: 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.sk-ri-count {
-  padding: 12px 14px;
-}
-
-.sk-ri-count-n {
-  font-size: var(--sk-fs-2xl);
-  font-weight: 700;
-  line-height: 1.2;
-}
-
-.sk-ri-count--warn {
-  border-color: var(--sk-warn);
-  color: var(--sk-warn);
-}
-
-.sk-ri-count--danger {
-  border-color: var(--sk-danger);
-  color: var(--sk-danger);
-}
-
-.sk-ri-count--warn .sk-ri-count-n,
-.sk-ri-count--danger .sk-ri-count-n {
-  color: var(--sk-text);
-}
-
-.sk-ri-missing {
-  gap: 8px 12px;
-  padding: 12px 16px;
-}
-
-.sk-ri-full {
-  flex: 1 1 100%;
-}
-
-.sk-ri-result {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  text-align: left;
-}
-
-.sk-ri-end {
-  justify-content: flex-end;
-}
-
-.sk-ri-commit {
-  max-width: 720px;
-}
-
-.sk-ri-points {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 0;
-  padding-left: 20px;
-}
-
-.sk-ri-done {
-  border-color: var(--sk-ok);
-}
-
-.sk-ri-kept {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-variant-numeric: normal;
-}
-
-.sk-ri-invite {
-  gap: 10px 16px;
-  border-color: transparent;
-  background: var(--sk-accent-soft);
-}
-
-.sk-db-warn {
-  color: var(--sk-warn);
-}
-
-/* The week grid, preview variant (ui/week-grid.ts, slice 1B.2): an hour axis and one column per
-   weekday; the blocks are placed through the CSSOM (top, height). */
-.sk-wg {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.sk-wg-head,
-.sk-wg-cols {
-  display: grid;
-  grid-template-columns: 36px repeat(5, minmax(0, 1fr));
-}
-
-.sk-wg-head {
-  text-align: center;
-  color: var(--sk-muted);
-}
-
-.sk-wg-head .sk-wg-today {
-  color: var(--sk-primary-text);
-}
-
-.sk-wg-body {
-  position: relative;
-  margin-top: 10px;
-}
-
-.sk-wg-hour {
-  position: absolute;
-  left: 0;
-  transform: translateY(-50%);
-}
-
-.sk-wg-line {
-  position: absolute;
-  left: 36px;
-  right: 0;
-  border-top: 1px solid var(--sk-border);
-}
-
-.sk-wg-cols {
-  position: absolute;
-  inset: 0;
-}
-
-.sk-wg-col {
-  position: relative;
-  grid-column: span 1;
-}
-
-.sk-wg-cols > .sk-wg-col:first-child {
-  grid-column-start: 2;
-}
-
-.sk-wg-block {
-  position: absolute;
-  left: 2px;
-  right: 2px;
-  min-height: 0;
-  padding: 2px;
-  align-items: center;
-  text-align: center;
-}
-
-.sk-wg-fixed {
-  border: 1px dashed var(--sk-border-strong);
-  background: var(--sk-surface);
-  color: var(--sk-text);
-}
-
-/* The invitation page (board Invite): the facts on a sunken well, the methods as selectable rows. */
-.sk-invite-facts {
-  padding: 12px 14px;
-  border-radius: var(--sk-r);
-  background: var(--sk-sunken);
-}
-
-.sk-invite-facts dt:first-child {
-  margin-top: 0;
-}
-
-.sk-invite-method {
-  padding: 10px 12px;
-}
-
-.sk-invite-tick {
-  color: var(--sk-primary-text);
-}
-
-/* The people list's selection (board People): the bar of the chosen rows, the check of each row. */
-.sk-pp-all {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 12px;
-}
-
-.sk-pp-all > .sk-check {
-  flex: 1 1 200px;
-}
-
-.sk-pp-sel {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 16px;
-  border-color: var(--sk-primary);
-  background: var(--sk-primary-soft);
-}
-
-.sk-pp-sel-text {
-  flex: 1 1 220px;
-  min-width: 0;
-}
-
-.sk-pp-namecell {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-}
-
-.sk-pp-pick {
-  flex: none;
-  min-width: 44px;
-  justify-content: center;
-}
-
-/* The audit trail (board AuditTrail, slice 1B.3): four filters in a grid that wraps. */
-.sk-at-filters {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 12px;
-}
-
 .sk-nowrap {
   white-space: nowrap;
 }
 
-/* Three phone numbers side by side from the tablet width on (board PersonEdit, slice 1A.10). */
-@media (min-width: 700px) {
-  .sk-fieldrow--3 {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
+/* A segmented choice whose segments wrap to a second line in narrow columns and long languages. */
+.sk-seg--wrap {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.sk-st-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.sk-pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* The offering page of the office (board OfferingDetail). */
+.sk-od-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+/* The bell in the brand bar pushes itself and the account menu to the right. */
+.sk-brand .sk-bell {
+  margin-left: auto;
 }
 
 /* The header of a printout (REQ-TECH-RPC-013): the shell writes it when the page goes to print. */
@@ -1224,14 +493,6 @@ sk-icon {
   }
 }
 
-/* A student's page for a teacher (slice 2D.16): cards in one column; phone numbers and email as 44 px links. */
-.sk-pd-read {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-width: 0;
-}
-
 .sk-pd-contact {
   display: flex;
   align-items: center;
@@ -1239,27 +500,4 @@ sk-icon {
   min-height: 44px;
   color: var(--sk-primary-text);
   font-weight: 650;
-}
-
-/* The school's levels and grades next to the column grade (slice 1D.16, UJ-17.S71). */
-.sk-ri-level-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.sk-ri-level-list > li {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 12px;
-}
-
-.sk-ri-grades > summary {
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  cursor: pointer;
 }

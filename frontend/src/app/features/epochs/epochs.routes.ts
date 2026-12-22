@@ -1,10 +1,18 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router, Routes } from '@angular/router';
+import epochsCss from '../../../styles/epochs.css' with { loader: 'file' };
+import modulesCss from '../../../styles/modules.css' with { loader: 'file' };
+import planCss from '../../../styles/plan.css' with { loader: 'file' };
+import requestsCss from '../../../styles/requests.css' with { loader: 'file' };
+import rosterImportCss from '../../../styles/roster-import.css' with { loader: 'file' };
+import subjectColoursCss from '../../../styles/subject-colours.css' with { loader: 'file' };
+import teacherCss from '../../../styles/teacher.css' with { loader: 'file' };
 import { I18n } from '../../core/i18n/i18n';
 import { officeOnly, officeOrTeacher, officeView, teacherOrAdmin } from '../../core/people/office';
 import { peopleDictionary } from '../../core/people/people.i18n';
 import { adminOnly } from '../../core/settings/admin';
 import { SessionStore } from '../../core/rpc/session.store';
+import { loadStyles } from '../../core/styles';
 import { DecideApi } from './decide/decide.api';
 import { EpochsApi } from './epochs.api';
 import { ExportsApi } from './exports/exports.api';
@@ -58,6 +66,7 @@ export const epochsRoutes: Routes = [
       modules: () => inject(I18n).register('modules', modulesDictionary),
       people: () => inject(I18n).register('people', peopleDictionary),
       plan: () => inject(I18n).register('plan', planDictionary),
+      styles: () => loadStyles(subjectColoursCss, epochsCss, planCss, modulesCss),
     },
     children: [
       {
@@ -74,6 +83,7 @@ export const epochsRoutes: Routes = [
       {
         path: 'offering/:id',
         canMatch: [teacherOrAdmin],
+        resolve: { styles: () => loadStyles(teacherCss, requestsCss) },
         loadComponent: () => import('./teacher/offering.page').then((m) => m.TeacherOfferingPage),
       },
       {
@@ -89,6 +99,7 @@ export const epochsRoutes: Routes = [
       {
         path: 'offerings/:id',
         canMatch: [officeOnly],
+        resolve: { styles: () => loadStyles(teacherCss) },
         loadComponent: () => import('./office/offering-detail.page').then((m) => m.OfferingDetailPage),
       },
       {
@@ -99,6 +110,7 @@ export const epochsRoutes: Routes = [
       {
         path: 'import',
         canMatch: [adminOnly],
+        resolve: { styles: () => loadStyles(rosterImportCss) },
         loadComponent: () => import('./office/module-import.page').then((m) => m.ModuleImportPage),
       },
       {

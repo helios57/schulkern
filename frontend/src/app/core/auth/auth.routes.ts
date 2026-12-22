@@ -1,14 +1,19 @@
 import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
+import authCss from '../../../styles/auth.css' with { loader: 'file' };
 import { I18n } from '../i18n/i18n';
+import { loadStyles } from '../styles';
 import { authDictionary } from './auth.i18n';
 import { LoginConfirmPage } from './login-confirm.page';
 import { LoginSentPage } from './login-sent.page';
 import { LoginPage } from './login.page';
 import { sessionIn } from './session.guard';
 
-// The pages' texts are there before the first of them renders.
-const texts = { texts: () => inject(I18n).register('auth', authDictionary) };
+// The pages' texts and styles are there before the first of them renders.
+const texts = {
+  texts: () => inject(I18n).register('auth', authDictionary),
+  styles: () => loadStyles(authCss),
+};
 
 /**
  * The sign-in pages (boards Login, LoginSent and Totp), loaded only by someone who is not signed

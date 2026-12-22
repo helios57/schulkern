@@ -249,13 +249,13 @@ test.describe('@smoke shell', () => {
     await page.evaluate(() => {
       const sheets = [...document.styleSheets];
       sheets.find((sheet) => sheet.href?.endsWith('/theme.css'))!.disabled = true;
-      sheets.find((sheet) => sheet.href?.includes('/styles-'))!.insertRule(':root{--sk-h:10}', 0);
+      sheets.find((sheet) => sheet.href?.includes('/base-'))!.insertRule(':root{--sk-h:10}', 0);
     });
     expect(await primary()).toBe('oklch(0.5 0.11 10)');
 
     // And as a later stylesheet.
     await page.evaluate(() => {
-      [...document.styleSheets].find((sheet) => sheet.href?.includes('/styles-'))!.deleteRule(0);
+      [...document.styleSheets].find((sheet) => sheet.href?.includes('/base-'))!.deleteRule(0);
       const later = new CSSStyleSheet();
       later.replaceSync(':root{--sk-h:140}');
       document.adoptedStyleSheets = [later];

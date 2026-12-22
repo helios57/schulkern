@@ -12,6 +12,8 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
+import schedulesCss from '../../../styles/schedules.css' with { loader: 'file' };
+import { loadStyles } from '../styles';
 import type { SchoolClass } from '../../../gen/schulkern/core/v1/people';
 import type { SaveSchoolSettingsRequest, SchoolSettings } from '../../../gen/schulkern/core/v1/settings';
 import { Button } from '../../ui/button';
@@ -299,7 +301,9 @@ export class SettingsPage {
     });
     effect(() => {
       if (this.session.features().includes('schedules') && !untracked(this.halfDaysCard)) {
-        void import('../../features/schedules/half-days-card').then((m) => this.halfDaysCard.set(m.HalfDaysCard));
+        void Promise.all([import('../../features/schedules/half-days-card'), loadStyles(schedulesCss)]).then(([m]) =>
+          this.halfDaysCard.set(m.HalfDaysCard),
+        );
       }
     });
     // The next year is gone (or none was made): the card shows the current year again.

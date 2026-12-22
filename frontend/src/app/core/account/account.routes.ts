@@ -1,10 +1,17 @@
 import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
+import accountCss from '../../../styles/account.css' with { loader: 'file' };
+import authCss from '../../../styles/auth.css' with { loader: 'file' };
+import personCalendarsCss from '../../../styles/person-calendars.css' with { loader: 'file' };
 import { authDictionary } from '../auth/auth.i18n';
 import { I18n } from '../i18n/i18n';
+import { loadStyles } from '../styles';
 import { accountDictionary } from './account.i18n';
 
-const texts = { texts: () => inject(I18n).register('account', accountDictionary) };
+const texts = {
+  texts: () => inject(I18n).register('account', accountDictionary),
+  styles: () => loadStyles(accountCss, personCalendarsCss),
+};
 
 /**
  * The own account: the account page with the sign-in methods and the devices (slice 1C.3, board
@@ -31,7 +38,7 @@ export const accountRoutes: Routes = [
   },
   {
     path: 'factor',
-    resolve: { texts: () => inject(I18n).register('auth', authDictionary) },
+    resolve: { texts: () => inject(I18n).register('auth', authDictionary), styles: () => loadStyles(authCss) },
     data: { done: '/account' },
     loadComponent: () => import('../auth/second-factor-setup.page').then((m) => m.SecondFactorSetupPage),
   },

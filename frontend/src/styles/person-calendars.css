@@ -34,3 +34,34 @@
 .sk-pcal-note {
   flex: 1 1 100%;
 }
+
+/* Kalender exportieren (slice 2E.2; boards MyWeek, TeacherWeek, Account): one column, the link wraps, the buttons are 44 px high. */
+sk-calendar-export {
+  display: block;
+  min-width: 0;
+}
+
+sk-calendar-export:empty {
+  display: none;
+}
+
+.sk-cols > sk-calendar-export {
+  flex: 1 1 340px;
+}
+
+.sk-cal .sk-btn {
+  min-height: 44px;
+}
+
+.sk-cal-feed {
+  padding-top: 12px;
+  border-top: 1px solid var(--sk-border);
+}
+
+.sk-cal-link {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--sk-r);
+  background: var(--sk-sunken);
+  overflow-wrap: anywhere;
+}

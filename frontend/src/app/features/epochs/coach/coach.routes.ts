@@ -1,9 +1,15 @@
 import { CoachingAppointmentsApi } from '../coaching/coaching.api';
 import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
+import coachCss from '../../../../styles/coach.css' with { loader: 'file' };
+import planCss from '../../../../styles/plan.css' with { loader: 'file' };
+import requestsCss from '../../../../styles/requests.css' with { loader: 'file' };
+import subjectColoursCss from '../../../../styles/subject-colours.css' with { loader: 'file' };
+import teacherCss from '../../../../styles/teacher.css' with { loader: 'file' };
 import { I18n } from '../../../core/i18n/i18n';
 import { peopleDictionary } from '../../../core/people/people.i18n';
 import { teacherOnly } from '../../../core/people/office';
+import { loadStyles } from '../../../core/styles';
 import { adminOnly } from '../../../core/settings/admin';
 import { DecideApi } from '../decide/decide.api';
 import { epochsDictionary } from '../epochs.i18n';
@@ -28,6 +34,7 @@ export const coachRoutes: Routes = [
       plan: () => inject(I18n).register('plan', planDictionary),
       modules: () => inject(I18n).register('modules', modulesDictionary),
       people: () => inject(I18n).register('people', peopleDictionary),
+      styles: () => loadStyles(planCss),
     },
     loadComponent: () => import('./self-module-review.page').then((m) => m.SelfModuleReviewPage),
   },
@@ -40,6 +47,7 @@ export const coachRoutes: Routes = [
       plan: () => inject(I18n).register('plan', planDictionary),
       modules: () => inject(I18n).register('modules', modulesDictionary),
       people: () => inject(I18n).register('people', peopleDictionary),
+      styles: () => loadStyles(subjectColoursCss, planCss, coachCss, teacherCss, requestsCss),
     },
     children: [
       { path: '', pathMatch: 'full', loadComponent: () => import('./coach.page').then((m) => m.CoachPage) },

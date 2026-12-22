@@ -191,14 +191,6 @@
   align-self: center;
 }
 
-/* The offering page of the office (board OfferingDetail). */
-.sk-od-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 10px;
-}
-
 /* The copy of an epoch's offerings on the epochs page (board Epochs). */
 .sk-ep-copy {
   display: flex;

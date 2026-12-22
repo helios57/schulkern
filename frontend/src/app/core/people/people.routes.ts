@@ -1,13 +1,21 @@
 import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
+import classesCss from '../../../styles/classes.css' with { loader: 'file' };
+import invitationsCss from '../../../styles/invitations.css' with { loader: 'file' };
+import peopleCss from '../../../styles/people.css' with { loader: 'file' };
+import rosterImportCss from '../../../styles/roster-import.css' with { loader: 'file' };
 import { I18n } from '../i18n/i18n';
+import { loadStyles } from '../styles';
 import { peopleDictionary } from './people.i18n';
 import { AuditApi } from './audit.api';
 import { PeopleApi } from './people.api';
 import { RosterApi } from './roster.api';
 
-// The texts are there before the first page renders.
-const texts = { texts: () => inject(I18n).register('people', peopleDictionary) };
+// The texts and styles are there before the first page renders.
+const texts = {
+  texts: () => inject(I18n).register('people', peopleDictionary),
+  styles: () => loadStyles(peopleCss),
+};
 
 /**
  * The office's area (slice 1A.1): the dashboard (board Dashboard) and the people (boards People,
@@ -32,9 +40,21 @@ export const peopleRoutes: Routes = [
     children: [
       { path: '', pathMatch: 'full', loadComponent: () => import('./people.page').then((m) => m.PeoplePage) },
       { path: 'new', loadComponent: () => import('./person-new.page').then((m) => m.PersonNewPage) },
-      { path: 'import', loadComponent: () => import('./roster-import.page').then((m) => m.RosterImportPage) },
-      { path: 'classes', loadComponent: () => import('./classes.page').then((m) => m.ClassesPage) },
-      { path: 'invitations', loadComponent: () => import('./invitations.page').then((m) => m.InvitationsPage) },
+      {
+        path: 'import',
+        resolve: { styles: () => loadStyles(rosterImportCss) },
+        loadComponent: () => import('./roster-import.page').then((m) => m.RosterImportPage),
+      },
+      {
+        path: 'classes',
+        resolve: { styles: () => loadStyles(classesCss) },
+        loadComponent: () => import('./classes.page').then((m) => m.ClassesPage),
+      },
+      {
+        path: 'invitations',
+        resolve: { styles: () => loadStyles(invitationsCss) },
+        loadComponent: () => import('./invitations.page').then((m) => m.InvitationsPage),
+      },
       { path: ':id', loadComponent: () => import('./person.page').then((m) => m.PersonPage) },
       { path: ':id/edit', loadComponent: () => import('./person-edit.page').then((m) => m.PersonEditPage) },
       {

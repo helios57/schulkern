@@ -67,7 +67,7 @@ Shells (one markup, three tiers; container query on the canvas, media query in t
 
 More primitives: spacing and radius tokens (`--sk-space-1…8`, `--sk-r-card`, `--sk-r-sheet`), `sk-vstack`, `sk-cluster`, `sk-grow`; `sk-list` (compact list: title, one meta line, status right; rows may be links; `data-unread`, `sk-dot`), `sk-chiprow` (one scrolling row of filter chips on phones; the row in `Browse` wraps instead), `sk-vh-phone` (heading kept for assistive technology only on phones), `sk-sysbar` (the one system banner: connection, session), `sk-skeleton` (loading). The segmented control marks the chosen option with tint + ring; buttons and segments may wrap (no `nowrap`), so long labels and other languages fit at 320 px. Also: `sk-table--compact` (with `sk-table--cards`: on phones a row is the title plus one wrapping meta line), `sk-vh` (visually hidden; the shell's persistent live region), `sk-account-label` / `sk-account-sep` (role switcher *Ansicht* in the account menu when a person has several roles).
 
-**Boards and the application:** boards may carry inline `style` attributes for one-off geometry; the application has none (strict CSP, one global stylesheet ported from `sk.css`). Dynamic geometry (grid position, meter width) is set through class + custom property bindings or `<progress>`.
+**Boards and the application:** boards may carry inline `style` attributes for one-off geometry; the application has none (strict CSP, linked stylesheets only: the port of `sk.css` and one per area). Dynamic geometry (grid position, meter width) is set through class + custom property bindings or `<progress>`.
 
 ### Components to build (Angular)
 

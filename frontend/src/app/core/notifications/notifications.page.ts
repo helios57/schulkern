@@ -29,17 +29,15 @@ export class NotificationsPage {
 
   protected readonly unreadLabel = computed(() => {
     const n = this.store.unread();
-    if (n === 0) return this.i18n.t('shell.notifications.allRead');
-    return n === 1
-      ? this.i18n.t('shell.notifications.unread.one')
-      : this.i18n.t('shell.notifications.unread.many', { count: n });
+    if (n === 0) return this.i18n.t('notifications.allRead');
+    return n === 1 ? this.i18n.t('notifications.unread.one') : this.i18n.t('notifications.unread.many', { count: n });
   });
 
   protected time(n: Notification): string {
     const w = when(n.createdAt ?? new Date(0), this.session.me()?.today);
-    if (w.day === 'today') return this.i18n.t('shell.notifications.today', { time: w.time });
-    if (w.day === 'yesterday') return this.i18n.t('shell.notifications.yesterday', { time: w.time });
-    return this.i18n.t('shell.notifications.at', { date: w.date, time: w.time });
+    if (w.day === 'today') return this.i18n.t('notifications.today', { time: w.time });
+    if (w.day === 'yesterday') return this.i18n.t('notifications.yesterday', { time: w.time });
+    return this.i18n.t('notifications.at', { date: w.date, time: w.time });
   }
 
   protected async readAll(): Promise<void> {

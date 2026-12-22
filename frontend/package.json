@@ -10,6 +10,7 @@
     "build": "ng build && node scripts/embed.mjs",
     "test": "ng test --no-watch",
     "lint": "ng lint",
+    "check:sheets": "node scripts/check-sheets.mjs",
     "port:css": "node scripts/port-sk-css.mjs"
   },
   "dependencies": {

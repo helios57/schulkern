@@ -33,12 +33,6 @@
   padding: 0 4px;
 }
 
-.sk-st-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
 /* A holiday as read: the name, the dates to the right (below on narrow cards). */
 .sk-st-item {
   display: flex;
@@ -105,11 +99,6 @@
 
 .sk-st-set > legend {
   padding: 0;
-}
-
-/* The login page's privacy link sits at the right of its footer, also without the test chip. */
-.sk-auth-privacy {
-  margin-left: auto;
 }
 
 /* Lists of the settings (slice 1B.2): rooms, subjects, sites. */
@@ -431,7 +420,7 @@
 }
 
 /* The school's classes in the settings (slice 1D.17, UJ-17.S72, S73, E47-E49, E53): one card per class. */
-.sk-cl-list {
+.sk-scl-list {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -440,7 +429,7 @@
   gap: 8px;
 }
 
-.sk-cl-card {
+.sk-scl-card {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -467,7 +456,7 @@
   gap: 4px;
 }
 
-.sk-cl-form {
+.sk-scl-form {
   padding: 12px;
   border: 1px solid var(--sk-border);
   border-radius: var(--sk-r);
@@ -480,7 +469,7 @@
   align-items: center;
 }
 
-.sk-cl-archived > .sk-cl-list {
+.sk-cl-archived > .sk-scl-list {
   margin-top: 8px;
 }
 

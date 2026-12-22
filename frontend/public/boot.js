@@ -1,8 +1,4 @@
-// Applies the person's appearance and language before the first paint (REQ-CUST-GOV-023,
-// FRONTEND-AND-UX §3): the mirror in localStorage that core/appearance/appearance.ts writes. An
-// external file, because the strict CSP allows no inline script. Without a mirror (a new device,
-// blocked storage) the page starts with the defaults, and the app applies the stored choice as soon
-// as WhoAmI has answered.
+// The person's appearance and language before the first paint, from the mirror that appearance.ts writes (FRONTEND-AND-UX §3).
 (function () {
   var root = document.documentElement;
   var prefs = {};
@@ -17,7 +13,7 @@
     dark = matchMedia('(prefers-color-scheme: dark)').matches;
     more = matchMedia('(prefers-contrast: more)').matches;
   } catch (e) {
-    // An old browser without matchMedia: light.
+    // no matchMedia: light
   }
   var scheme = prefs.scheme === 'light' || prefs.scheme === 'dark' ? prefs.scheme : 'device';
   root.setAttribute('data-scheme', scheme === 'device' ? (dark ? 'dark' : 'light') : scheme);

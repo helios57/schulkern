@@ -2,7 +2,7 @@ import { DOCUMENT, DestroyRef, Injectable, computed, inject, signal } from '@ang
 import { Router } from '@angular/router';
 import { ConnectionState, NG_GO_RPC_CLIENT } from 'nggorpc';
 import { injectConnection } from 'nggorpc/signals';
-import { filter, firstValueFrom, map, race, timer } from 'rxjs';
+import { filter, firstValueFrom, map } from 'rxjs';
 import { AppearanceChanged } from '../../../gen/schulkern/account/v1/account';
 import { SchoolSettingsChanged } from '../../../gen/schulkern/core/v1/settings';
 import { SchoolThemeChanged } from '../../../gen/schulkern/core/v1/theme';
@@ -140,15 +140,18 @@ export class SessionStore {
       // A leader that never answers (gone without a word) leaves the tab on auth_failed: after
       // RECONNECT_WAIT_MS it gives up, and the shell sends it to the login page.
       this.client.reconnect();
-      const moved = await firstValueFrom(
-        race(
+      // Without the timer of rxjs, whose scheduler would sit in the first load (rxjs is one barrel file).
+      let timeout: ReturnType<typeof setTimeout> | undefined;
+      const moved = await Promise.race([
+        firstValueFrom(
           this.client.connectionState$.pipe(
             filter((s) => s !== ConnectionState.AuthFailed),
             map(() => true),
           ),
-          timer(RECONNECT_WAIT_MS).pipe(map(() => false)),
         ),
-      );
+        new Promise<boolean>((resolve) => (timeout = setTimeout(() => resolve(false), RECONNECT_WAIT_MS))),
+      ]);
+      clearTimeout(timeout);
       me = moved ? await this.whoAmI() : null;
     }
     if (me === null) {

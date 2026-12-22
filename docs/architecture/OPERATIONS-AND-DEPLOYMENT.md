@@ -78,7 +78,7 @@ The daily export makes tampering detectable twice: by the chain and by compariso
 
 `connect-src` is built from `SCHULKERN_BASE_URL` (the own host only; `ws://<host>` in development). Assets: `index.html` and unhashed files answer with an `ETag` and `no-cache` (304 on `If-None-Match`); only the build's hashed names (`main`, `polyfills`, `styles`, lazy chunks, `media/*`) are `immutable`; dot files are 404.
 
-`style-src` has no `'unsafe-inline'` (`lernja` allows it): the Angular build has one global stylesheet, no component `styles` and `inlineCritical: false` ([AGENTS.md §5](../../AGENTS.md)); a Playwright fixture fails any test whose page reports a CSP violation. The school logo is a PNG re-encoded by the server and served at `GET /logo.png` (public, `ETag`, `nosniff`).
+`style-src` has no `'unsafe-inline'` (`lernja` allows it): the Angular build has linked stylesheets only, no component `styles` and `inlineCritical: false` ([AGENTS.md §5](../../AGENTS.md)); a Playwright fixture fails any test whose page reports a CSP violation. The school logo is a PNG re-encoded by the server and served at `GET /logo.png` (public, `ETag`, `nosniff`).
 
 ## 4. CI, Roll-Out, Upgrade, Rollback
 
