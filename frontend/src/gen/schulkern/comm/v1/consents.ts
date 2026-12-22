@@ -8,6 +8,7 @@
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { Timestamp } from "../../../google/protobuf/timestamp";
 import { LocalDate } from "../../common/v1/types";
+import { Role, roleFromJSON, roleToJSON } from "../../core/v1/session";
 import {
   ChildRegistration,
   ConsentDecision,
@@ -147,6 +148,8 @@ export interface ChildConsents {
 export interface ListConsentsRequest {
   /** For the office: the student; empty for the caller's own children. */
   studentId: string;
+  /** The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles. */
+  view?: Role | undefined;
 }
 
 /** The consents by child. */
@@ -171,6 +174,8 @@ export interface SetPhotoConsentRequest {
   guardianUserId: string;
   /** For the office: where the paper is, 1 to 300 characters. */
   note: string;
+  /** The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles. */
+  view?: Role | undefined;
 }
 
 /** The consent as it stands. */
@@ -195,6 +200,8 @@ export interface AnswerConsentRequest {
   guardianUserId: string;
   /** For the office: where the paper is, 1 to 300 characters. */
   note: string;
+  /** The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles. */
+  view?: Role | undefined;
 }
 
 /** The answer as it stands. */
@@ -900,13 +907,16 @@ export const ChildConsents: MessageFns<ChildConsents> = {
 };
 
 function createBaseListConsentsRequest(): ListConsentsRequest {
-  return { studentId: "" };
+  return { studentId: "", view: undefined };
 }
 
 export const ListConsentsRequest: MessageFns<ListConsentsRequest> = {
   encode(message: ListConsentsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.studentId !== "") {
       writer.uint32(10).string(message.studentId);
+    }
+    if (message.view !== undefined) {
+      writer.uint32(16).int32(message.view);
     }
     return writer;
   },
@@ -932,6 +942,14 @@ export const ListConsentsRequest: MessageFns<ListConsentsRequest> = {
             message.studentId = reader.string();
             continue;
           }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.view = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -951,6 +969,7 @@ export const ListConsentsRequest: MessageFns<ListConsentsRequest> = {
         : isSet(object.student_id)
         ? globalThis.String(object.student_id)
         : "",
+      view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
     };
   },
 
@@ -958,6 +977,9 @@ export const ListConsentsRequest: MessageFns<ListConsentsRequest> = {
     const obj: any = {};
     if (message.studentId !== "") {
       obj.studentId = message.studentId;
+    }
+    if (message.view !== undefined) {
+      obj.view = roleToJSON(message.view);
     }
     return obj;
   },
@@ -968,6 +990,7 @@ export const ListConsentsRequest: MessageFns<ListConsentsRequest> = {
   fromPartial(object: DeepPartial<ListConsentsRequest>): ListConsentsRequest {
     const message = createBaseListConsentsRequest();
     message.studentId = object.studentId ?? "";
+    message.view = object.view ?? undefined;
     return message;
   },
 };
@@ -1044,7 +1067,16 @@ export const ListConsentsResponse: MessageFns<ListConsentsResponse> = {
 };
 
 function createBaseSetPhotoConsentRequest(): SetPhotoConsentRequest {
-  return { idempotencyKey: "", studentId: "", reach: 0, granted: false, textVersion: 0, guardianUserId: "", note: "" };
+  return {
+    idempotencyKey: "",
+    studentId: "",
+    reach: 0,
+    granted: false,
+    textVersion: 0,
+    guardianUserId: "",
+    note: "",
+    view: undefined,
+  };
 }
 
 export const SetPhotoConsentRequest: MessageFns<SetPhotoConsentRequest> = {
@@ -1069,6 +1101,9 @@ export const SetPhotoConsentRequest: MessageFns<SetPhotoConsentRequest> = {
     }
     if (message.note !== "") {
       writer.uint32(58).string(message.note);
+    }
+    if (message.view !== undefined) {
+      writer.uint32(64).int32(message.view);
     }
     return writer;
   },
@@ -1142,6 +1177,14 @@ export const SetPhotoConsentRequest: MessageFns<SetPhotoConsentRequest> = {
             message.note = reader.string();
             continue;
           }
+          case 8: {
+            if (tag !== 64) {
+              break;
+            }
+
+            message.view = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1179,6 +1222,7 @@ export const SetPhotoConsentRequest: MessageFns<SetPhotoConsentRequest> = {
         ? globalThis.String(object.guardian_user_id)
         : "",
       note: isSet(object.note) ? globalThis.String(object.note) : "",
+      view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
     };
   },
 
@@ -1205,6 +1249,9 @@ export const SetPhotoConsentRequest: MessageFns<SetPhotoConsentRequest> = {
     if (message.note !== "") {
       obj.note = message.note;
     }
+    if (message.view !== undefined) {
+      obj.view = roleToJSON(message.view);
+    }
     return obj;
   },
 
@@ -1220,6 +1267,7 @@ export const SetPhotoConsentRequest: MessageFns<SetPhotoConsentRequest> = {
     message.textVersion = object.textVersion ?? 0;
     message.guardianUserId = object.guardianUserId ?? "";
     message.note = object.note ?? "";
+    message.view = object.view ?? undefined;
     return message;
   },
 };
@@ -1302,6 +1350,7 @@ function createBaseAnswerConsentRequest(): AnswerConsentRequest {
     version: 0,
     guardianUserId: "",
     note: "",
+    view: undefined,
   };
 }
 
@@ -1327,6 +1376,9 @@ export const AnswerConsentRequest: MessageFns<AnswerConsentRequest> = {
     }
     if (message.note !== "") {
       writer.uint32(58).string(message.note);
+    }
+    if (message.view !== undefined) {
+      writer.uint32(64).int32(message.view);
     }
     return writer;
   },
@@ -1400,6 +1452,14 @@ export const AnswerConsentRequest: MessageFns<AnswerConsentRequest> = {
             message.note = reader.string();
             continue;
           }
+          case 8: {
+            if (tag !== 64) {
+              break;
+            }
+
+            message.view = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1437,6 +1497,7 @@ export const AnswerConsentRequest: MessageFns<AnswerConsentRequest> = {
         ? globalThis.String(object.guardian_user_id)
         : "",
       note: isSet(object.note) ? globalThis.String(object.note) : "",
+      view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
     };
   },
 
@@ -1463,6 +1524,9 @@ export const AnswerConsentRequest: MessageFns<AnswerConsentRequest> = {
     if (message.note !== "") {
       obj.note = message.note;
     }
+    if (message.view !== undefined) {
+      obj.view = roleToJSON(message.view);
+    }
     return obj;
   },
 
@@ -1478,6 +1542,7 @@ export const AnswerConsentRequest: MessageFns<AnswerConsentRequest> = {
     message.version = object.version ?? 0;
     message.guardianUserId = object.guardianUserId ?? "";
     message.note = object.note ?? "";
+    message.view = object.view ?? undefined;
     return message;
   },
 };

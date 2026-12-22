@@ -13,6 +13,7 @@ package commv1
 
 import (
 	v1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
+	v11 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
@@ -453,7 +454,9 @@ func (x *ChildConsents) GetGuardians() []*ConsentGuardian {
 type ListConsentsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// For the office: the student; empty for the caller's own children.
-	StudentId     string `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	StudentId string `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	// The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+	View          *v11.Role `protobuf:"varint,2,opt,name=view,proto3,enum=schulkern.core.v1.Role,oneof" json:"view,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -493,6 +496,13 @@ func (x *ListConsentsRequest) GetStudentId() string {
 		return x.StudentId
 	}
 	return ""
+}
+
+func (x *ListConsentsRequest) GetView() v11.Role {
+	if x != nil && x.View != nil {
+		return *x.View
+	}
+	return v11.Role(0)
 }
 
 // The consents by child.
@@ -557,7 +567,9 @@ type SetPhotoConsentRequest struct {
 	// For the office: the guardian whose paper it enters; empty for the caller's own decision.
 	GuardianUserId string `protobuf:"bytes,6,opt,name=guardian_user_id,json=guardianUserId,proto3" json:"guardian_user_id,omitempty"`
 	// For the office: where the paper is, 1 to 300 characters.
-	Note          string `protobuf:"bytes,7,opt,name=note,proto3" json:"note,omitempty"`
+	Note string `protobuf:"bytes,7,opt,name=note,proto3" json:"note,omitempty"`
+	// The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+	View          *v11.Role `protobuf:"varint,8,opt,name=view,proto3,enum=schulkern.core.v1.Role,oneof" json:"view,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -641,6 +653,13 @@ func (x *SetPhotoConsentRequest) GetNote() string {
 	return ""
 }
 
+func (x *SetPhotoConsentRequest) GetView() v11.Role {
+	if x != nil && x.View != nil {
+		return *x.View
+	}
+	return v11.Role(0)
+}
+
 // The consent as it stands.
 type SetPhotoConsentResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -703,7 +722,9 @@ type AnswerConsentRequest struct {
 	// For the office: the guardian whose paper it enters; empty for the caller's own answer.
 	GuardianUserId string `protobuf:"bytes,6,opt,name=guardian_user_id,json=guardianUserId,proto3" json:"guardian_user_id,omitempty"`
 	// For the office: where the paper is, 1 to 300 characters.
-	Note          string `protobuf:"bytes,7,opt,name=note,proto3" json:"note,omitempty"`
+	Note string `protobuf:"bytes,7,opt,name=note,proto3" json:"note,omitempty"`
+	// The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+	View          *v11.Role `protobuf:"varint,8,opt,name=view,proto3,enum=schulkern.core.v1.Role,oneof" json:"view,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -785,6 +806,13 @@ func (x *AnswerConsentRequest) GetNote() string {
 		return x.Note
 	}
 	return ""
+}
+
+func (x *AnswerConsentRequest) GetView() v11.Role {
+	if x != nil && x.View != nil {
+		return *x.View
+	}
+	return v11.Role(0)
 }
 
 // The answer as it stands.
@@ -1149,7 +1177,7 @@ var File_schulkern_comm_v1_consents_proto protoreflect.FileDescriptor
 
 const file_schulkern_comm_v1_consents_proto_rawDesc = "" +
 	"\n" +
-	" schulkern/comm/v1/consents.proto\x12\x11schulkern.comm.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a%schulkern/comm/v1/announcements.proto\x1a\x1fschulkern/common/v1/types.proto\"\x9a\x02\n" +
+	" schulkern/comm/v1/consents.proto\x12\x11schulkern.comm.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a%schulkern/comm/v1/announcements.proto\x1a\x1fschulkern/common/v1/types.proto\x1a\x1fschulkern/core/v1/session.proto\"\x9a\x02\n" +
 	"\fPhotoConsent\x123\n" +
 	"\x05reach\x18\x01 \x01(\x0e2\x1d.schulkern.comm.v1.PhotoReachR\x05reach\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12 \n" +
@@ -1181,12 +1209,14 @@ const file_schulkern_comm_v1_consents_proto_rawDesc = "" +
 	"may_change\x18\x04 \x01(\bR\tmayChange\x127\n" +
 	"\x06photos\x18\x05 \x03(\v2\x1f.schulkern.comm.v1.PhotoConsentR\x06photos\x124\n" +
 	"\x05forms\x18\x06 \x03(\v2\x1e.schulkern.comm.v1.ConsentFormR\x05forms\x12@\n" +
-	"\tguardians\x18\a \x03(\v2\".schulkern.comm.v1.ConsentGuardianR\tguardians\"4\n" +
+	"\tguardians\x18\a \x03(\v2\".schulkern.comm.v1.ConsentGuardianR\tguardians\"o\n" +
 	"\x13ListConsentsRequest\x12\x1d\n" +
 	"\n" +
-	"student_id\x18\x01 \x01(\tR\tstudentId\"T\n" +
+	"student_id\x18\x01 \x01(\tR\tstudentId\x120\n" +
+	"\x04view\x18\x02 \x01(\x0e2\x17.schulkern.core.v1.RoleH\x00R\x04view\x88\x01\x01B\a\n" +
+	"\x05_view\"T\n" +
 	"\x14ListConsentsResponse\x12<\n" +
-	"\bchildren\x18\x01 \x03(\v2 .schulkern.comm.v1.ChildConsentsR\bchildren\"\x90\x02\n" +
+	"\bchildren\x18\x01 \x03(\v2 .schulkern.comm.v1.ChildConsentsR\bchildren\"\xcb\x02\n" +
 	"\x16SetPhotoConsentRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1d\n" +
 	"\n" +
@@ -1195,9 +1225,11 @@ const file_schulkern_comm_v1_consents_proto_rawDesc = "" +
 	"\agranted\x18\x04 \x01(\bR\agranted\x12!\n" +
 	"\ftext_version\x18\x05 \x01(\x05R\vtextVersion\x12(\n" +
 	"\x10guardian_user_id\x18\x06 \x01(\tR\x0eguardianUserId\x12\x12\n" +
-	"\x04note\x18\a \x01(\tR\x04note\"Q\n" +
+	"\x04note\x18\a \x01(\tR\x04note\x120\n" +
+	"\x04view\x18\b \x01(\x0e2\x17.schulkern.core.v1.RoleH\x00R\x04view\x88\x01\x01B\a\n" +
+	"\x05_view\"Q\n" +
 	"\x17SetPhotoConsentResponse\x126\n" +
-	"\x05child\x18\x01 \x01(\v2 .schulkern.comm.v1.ChildConsentsR\x05child\"\xf7\x01\n" +
+	"\x05child\x18\x01 \x01(\v2 .schulkern.comm.v1.ChildConsentsR\x05child\"\xb2\x02\n" +
 	"\x14AnswerConsentRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12'\n" +
 	"\x0fannouncement_id\x18\x02 \x01(\tR\x0eannouncementId\x12\x1d\n" +
@@ -1206,7 +1238,9 @@ const file_schulkern_comm_v1_consents_proto_rawDesc = "" +
 	"\x06agrees\x18\x04 \x01(\bR\x06agrees\x12\x18\n" +
 	"\aversion\x18\x05 \x01(\x05R\aversion\x12(\n" +
 	"\x10guardian_user_id\x18\x06 \x01(\tR\x0eguardianUserId\x12\x12\n" +
-	"\x04note\x18\a \x01(\tR\x04note\"S\n" +
+	"\x04note\x18\a \x01(\tR\x04note\x120\n" +
+	"\x04view\x18\b \x01(\x0e2\x17.schulkern.core.v1.RoleH\x00R\x04view\x88\x01\x01B\a\n" +
+	"\x05_view\"S\n" +
 	"\x15AnswerConsentResponse\x12:\n" +
 	"\x05child\x18\x01 \x01(\v2$.schulkern.comm.v1.ChildRegistrationR\x05child\"\x16\n" +
 	"\x14ListTakedownsRequest\"W\n" +
@@ -1278,8 +1312,9 @@ var file_schulkern_comm_v1_consents_proto_goTypes = []any{
 	(RegistrationState)(0),          // 17: schulkern.comm.v1.RegistrationState
 	(*ConsentDecision)(nil),         // 18: schulkern.comm.v1.ConsentDecision
 	(*v1.LocalDate)(nil),            // 19: schulkern.common.v1.LocalDate
-	(*ChildRegistration)(nil),       // 20: schulkern.comm.v1.ChildRegistration
-	(*timestamppb.Timestamp)(nil),   // 21: google.protobuf.Timestamp
+	(v11.Role)(0),                   // 20: schulkern.core.v1.Role
+	(*ChildRegistration)(nil),       // 21: schulkern.comm.v1.ChildRegistration
+	(*timestamppb.Timestamp)(nil),   // 22: google.protobuf.Timestamp
 }
 var file_schulkern_comm_v1_consents_proto_depIdxs = []int32{
 	0,  // 0: schulkern.comm.v1.PhotoConsent.reach:type_name -> schulkern.comm.v1.PhotoReach
@@ -1291,28 +1326,31 @@ var file_schulkern_comm_v1_consents_proto_depIdxs = []int32{
 	1,  // 6: schulkern.comm.v1.ChildConsents.photos:type_name -> schulkern.comm.v1.PhotoConsent
 	2,  // 7: schulkern.comm.v1.ChildConsents.forms:type_name -> schulkern.comm.v1.ConsentForm
 	3,  // 8: schulkern.comm.v1.ChildConsents.guardians:type_name -> schulkern.comm.v1.ConsentGuardian
-	4,  // 9: schulkern.comm.v1.ListConsentsResponse.children:type_name -> schulkern.comm.v1.ChildConsents
-	0,  // 10: schulkern.comm.v1.SetPhotoConsentRequest.reach:type_name -> schulkern.comm.v1.PhotoReach
-	4,  // 11: schulkern.comm.v1.SetPhotoConsentResponse.child:type_name -> schulkern.comm.v1.ChildConsents
-	20, // 12: schulkern.comm.v1.AnswerConsentResponse.child:type_name -> schulkern.comm.v1.ChildRegistration
-	13, // 13: schulkern.comm.v1.ListTakedownsResponse.takedowns:type_name -> schulkern.comm.v1.PhotoTakedown
-	21, // 14: schulkern.comm.v1.PhotoTakedown.asked_at:type_name -> google.protobuf.Timestamp
-	21, // 15: schulkern.comm.v1.PhotoTakedown.done_at:type_name -> google.protobuf.Timestamp
-	5,  // 16: schulkern.comm.v1.ConsentService.ListConsents:input_type -> schulkern.comm.v1.ListConsentsRequest
-	7,  // 17: schulkern.comm.v1.ConsentService.SetPhotoConsent:input_type -> schulkern.comm.v1.SetPhotoConsentRequest
-	9,  // 18: schulkern.comm.v1.ConsentService.AnswerConsent:input_type -> schulkern.comm.v1.AnswerConsentRequest
-	11, // 19: schulkern.comm.v1.ConsentService.ListTakedowns:input_type -> schulkern.comm.v1.ListTakedownsRequest
-	14, // 20: schulkern.comm.v1.ConsentService.SettleTakedown:input_type -> schulkern.comm.v1.SettleTakedownRequest
-	6,  // 21: schulkern.comm.v1.ConsentService.ListConsents:output_type -> schulkern.comm.v1.ListConsentsResponse
-	8,  // 22: schulkern.comm.v1.ConsentService.SetPhotoConsent:output_type -> schulkern.comm.v1.SetPhotoConsentResponse
-	10, // 23: schulkern.comm.v1.ConsentService.AnswerConsent:output_type -> schulkern.comm.v1.AnswerConsentResponse
-	12, // 24: schulkern.comm.v1.ConsentService.ListTakedowns:output_type -> schulkern.comm.v1.ListTakedownsResponse
-	15, // 25: schulkern.comm.v1.ConsentService.SettleTakedown:output_type -> schulkern.comm.v1.SettleTakedownResponse
-	21, // [21:26] is the sub-list for method output_type
-	16, // [16:21] is the sub-list for method input_type
-	16, // [16:16] is the sub-list for extension type_name
-	16, // [16:16] is the sub-list for extension extendee
-	0,  // [0:16] is the sub-list for field type_name
+	20, // 9: schulkern.comm.v1.ListConsentsRequest.view:type_name -> schulkern.core.v1.Role
+	4,  // 10: schulkern.comm.v1.ListConsentsResponse.children:type_name -> schulkern.comm.v1.ChildConsents
+	0,  // 11: schulkern.comm.v1.SetPhotoConsentRequest.reach:type_name -> schulkern.comm.v1.PhotoReach
+	20, // 12: schulkern.comm.v1.SetPhotoConsentRequest.view:type_name -> schulkern.core.v1.Role
+	4,  // 13: schulkern.comm.v1.SetPhotoConsentResponse.child:type_name -> schulkern.comm.v1.ChildConsents
+	20, // 14: schulkern.comm.v1.AnswerConsentRequest.view:type_name -> schulkern.core.v1.Role
+	21, // 15: schulkern.comm.v1.AnswerConsentResponse.child:type_name -> schulkern.comm.v1.ChildRegistration
+	13, // 16: schulkern.comm.v1.ListTakedownsResponse.takedowns:type_name -> schulkern.comm.v1.PhotoTakedown
+	22, // 17: schulkern.comm.v1.PhotoTakedown.asked_at:type_name -> google.protobuf.Timestamp
+	22, // 18: schulkern.comm.v1.PhotoTakedown.done_at:type_name -> google.protobuf.Timestamp
+	5,  // 19: schulkern.comm.v1.ConsentService.ListConsents:input_type -> schulkern.comm.v1.ListConsentsRequest
+	7,  // 20: schulkern.comm.v1.ConsentService.SetPhotoConsent:input_type -> schulkern.comm.v1.SetPhotoConsentRequest
+	9,  // 21: schulkern.comm.v1.ConsentService.AnswerConsent:input_type -> schulkern.comm.v1.AnswerConsentRequest
+	11, // 22: schulkern.comm.v1.ConsentService.ListTakedowns:input_type -> schulkern.comm.v1.ListTakedownsRequest
+	14, // 23: schulkern.comm.v1.ConsentService.SettleTakedown:input_type -> schulkern.comm.v1.SettleTakedownRequest
+	6,  // 24: schulkern.comm.v1.ConsentService.ListConsents:output_type -> schulkern.comm.v1.ListConsentsResponse
+	8,  // 25: schulkern.comm.v1.ConsentService.SetPhotoConsent:output_type -> schulkern.comm.v1.SetPhotoConsentResponse
+	10, // 26: schulkern.comm.v1.ConsentService.AnswerConsent:output_type -> schulkern.comm.v1.AnswerConsentResponse
+	12, // 27: schulkern.comm.v1.ConsentService.ListTakedowns:output_type -> schulkern.comm.v1.ListTakedownsResponse
+	15, // 28: schulkern.comm.v1.ConsentService.SettleTakedown:output_type -> schulkern.comm.v1.SettleTakedownResponse
+	24, // [24:29] is the sub-list for method output_type
+	19, // [19:24] is the sub-list for method input_type
+	19, // [19:19] is the sub-list for extension type_name
+	19, // [19:19] is the sub-list for extension extendee
+	0,  // [0:19] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_comm_v1_consents_proto_init() }
@@ -1321,6 +1359,9 @@ func file_schulkern_comm_v1_consents_proto_init() {
 		return
 	}
 	file_schulkern_comm_v1_announcements_proto_init()
+	file_schulkern_comm_v1_consents_proto_msgTypes[4].OneofWrappers = []any{}
+	file_schulkern_comm_v1_consents_proto_msgTypes[6].OneofWrappers = []any{}
+	file_schulkern_comm_v1_consents_proto_msgTypes[8].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

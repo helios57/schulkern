@@ -1200,6 +1200,23 @@
             "description": "The version of the form she read (ConsentDetails.version, ConsentForm.version).",
             "format": "int32",
             "type": "integer"
+          },
+          "view": {
+            "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
+            "type": "string"
           }
         },
         "type": "object"
@@ -2660,6 +2677,23 @@
           "studentId": {
             "description": "For the office: the student; empty for the caller's own children.",
             "type": "string"
+          },
+          "view": {
+            "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
+            "type": "string"
           }
         },
         "type": "object"
@@ -3517,6 +3551,23 @@
             "description": "The version of the text she read (PhotoConsent.text_version).",
             "format": "int32",
             "type": "integer"
+          },
+          "view": {
+            "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
+            "type": "string"
           }
         },
         "type": "object"
@@ -28003,7 +28054,8 @@
                 "agrees": "\u003ctrue or false: ask the person\u003e",
                 "version": "\u003cnumber\u003e",
                 "guardianUserId": "\u003cid from a List... answer\u003e",
-                "note": "\u003cfree text from the person\u003e"
+                "note": "\u003cfree text from the person\u003e",
+                "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.comm.v1.AnswerConsentRequest"
@@ -28080,7 +28132,8 @@
           "content": {
             "application/json": {
               "example": {
-                "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+                "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "view": "ROLE_GUARDIAN"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.comm.v1.ListConsentsRequest"
@@ -28234,7 +28287,8 @@
                 "granted": "\u003ctrue or false: ask the person\u003e",
                 "textVersion": "\u003cnumber\u003e",
                 "guardianUserId": "\u003cid from a List... answer\u003e",
-                "note": "\u003cfree text from the person\u003e"
+                "note": "\u003cfree text from the person\u003e",
+                "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.comm.v1.SetPhotoConsentRequest"

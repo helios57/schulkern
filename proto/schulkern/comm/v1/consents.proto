@@ -9,6 +9,7 @@ package schulkern.comm.v1;
 import "google/protobuf/timestamp.proto";
 import "schulkern/comm/v1/announcements.proto";
 import "schulkern/common/v1/types.proto";
+import "schulkern/core/v1/session.proto";
 
 option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/comm/v1;commv1";
 
@@ -117,6 +118,8 @@ message ChildConsents {
 message ListConsentsRequest {
   // For the office: the student; empty for the caller's own children.
   string student_id = 1;
+  // The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+  optional schulkern.core.v1.Role view = 2;
 }
 
 // The consents by child.
@@ -141,6 +144,8 @@ message SetPhotoConsentRequest {
   string guardian_user_id = 6;
   // For the office: where the paper is, 1 to 300 characters.
   string note = 7;
+  // The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+  optional schulkern.core.v1.Role view = 8;
 }
 
 // The consent as it stands.
@@ -165,6 +170,8 @@ message AnswerConsentRequest {
   string guardian_user_id = 6;
   // For the office: where the paper is, 1 to 300 characters.
   string note = 7;
+  // The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+  optional schulkern.core.v1.Role view = 8;
 }
 
 // The answer as it stands.
