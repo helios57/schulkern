@@ -2,6 +2,10 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-22: the safety and health flows go to their end (specs and boards of phases 6 and 7)
+
+Every flow has a next person, a time limit and an end, and nobody is the only person: the police when nobody is reached, a taken case without an entry opens again, an evacuation from every phone and the care tablet, the bus trip with handover, a check of the empty bus and an alarm when it is not ended, *Notfall* on the care tablet, overdue doses clarified first. There is one form for *Abholverbot*, also for the driver, and the school admin reads health data only with a reason. 57 new steps in `UJ-03`, `UJ-06` and `UJ-09`; the slices 6C.11 to 6C.13 and 7A.11 to 7A.14 are new.
+
 ## 2026-12-22: milestone 5A, the look of the school, its languages and sign-in methods, calendars from the office (issues 238 to 241)
 
 The school admin sets the look of the school: a preset or hue, intensity and accent, corners, font and logo, with a preview in light and dark. Every open app, the login page, the emails and the printouts follow, and new accounts start in the scheme the school chose (migration 0180). The school chooses which languages it offers and the default one; whoever loses her language gets the default and is told (migration 0181). Switching the sign-in with Google or Microsoft off tells everyone who uses it that the sign-in link works. The office downloads the calendar of a teacher or a student and makes or renews the subscription link, also for a child without a login (migration 0182). The pages of every PDF are compressed. On the public demo the upload of a logo is refused.
