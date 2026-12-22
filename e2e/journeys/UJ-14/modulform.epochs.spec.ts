@@ -150,6 +150,10 @@ test.describe('UJ-14 the Modulform Angebot and the Art of a module', () => {
     await page.getByTestId('offeringEdit.saveDraft').click();
     await expect(page).toHaveURL(/[?&]offering=/);
     const form = page.url();
+    // The saved draft has Kochen; on the Standardraster, which has no Art of that name, the field says what families would see there.
+    await page.getByTestId('offeringEdit.timeGrid').selectOption({ label: seed.grids.defaultName });
+    await expect(missing).toHaveText('Art «Kochen» gibt es in diesem Raster nicht.');
+    await expect(art.locator('option')).toHaveText(['Angebot']);
 
     const type = card(page, 'Kochen für Gross und Klein').getByTestId('modules.card.type');
     const shows = async (label: string, colour: number) => {

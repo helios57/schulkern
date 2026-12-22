@@ -785,6 +785,11 @@ export class OfferingEditPage {
     this.status.set(null);
   }
 
+  /** The one choice of a grid without an Art of the Modulform: its built-in label; the offering's own label while the kinds are unknown. */
+  protected typeFallback(): string {
+    return (!this.typesLoaded() && this.offering()?.typeLabel) || this.kindLabel();
+  }
+
   /** The built-in label of the module's kind, for an Art without a label of its own. */
   protected kindLabel(): string {
     return kindName(this.i18n, this.kind() ?? ModuleKind.MODULE_KIND_GUIDED);

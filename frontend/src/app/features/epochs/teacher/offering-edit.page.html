@@ -143,7 +143,7 @@
         @for (t of typeOptions(); track t.id) {
           <option [value]="t.id" [selected]="typeShown() === t.id">{{ t.label || kindLabel() }}</option>
         } @empty {
-          <option value="" selected>{{ offering()?.typeLabel || kindLabel() }}</option>
+          <option value="" selected>{{ typeFallback() }}</option>
         }
       </select>
     </sk-field>
