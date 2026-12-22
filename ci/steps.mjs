@@ -179,7 +179,7 @@ function parsePlan() {
 }
 
 // The Needs graph and the building slice of every board (see the call in check).
-function checkBoards(rows, finished) {
+function checkBoards(rows) {
   const plan = read('docs/PLAN.md');
   const needs = new Map();
   for (const line of plan.split('\n')) {
@@ -238,11 +238,11 @@ function checkBoards(rows, finished) {
     return seen;
   };
   // The board rule holds from milestone 1D on (PLAN §1a); the milestones before it were planned
-  // and built before the table existed and are finished.
+  // and built before the table existed. It holds for finished slices too, so a gap shows when the slice is entered.
   const milestoneOrder = [...new Set(rows.map((r) => r.milestone))];
   const from = milestoneOrder.indexOf('1D');
   for (const r of rows) {
-    if (finished.has(r.slice) || milestoneOrder.indexOf(r.milestone) < from) continue;
+    if (milestoneOrder.indexOf(r.milestone) < from) continue;
     const reach = closure(r.slice);
     for (const m of (text.get(r.step) ?? '').matchAll(/\((?:screens|new boards): ([^)]*)\)/g))
       for (const b of m[1].matchAll(/`?([A-Z][A-Za-z]+)`?/g)) {
@@ -626,9 +626,9 @@ if (command === 'write') {
   }
 
   // 1b. boards and needs: the Needs graph of the slice tables (§4–§6) has no cycle, and every
-  // board a step of an unfinished slice names is built (PLAN §1a "Boards and their building
+  // board a step names is built (PLAN §1a "Boards and their building
   // slices") by its own slice or by a slice it needs, transitively.
-  checkBoards(rows, finished);
+  checkBoards(rows);
 
   // 2. tags
   const byStep = new Map(rows.map((r) => [r.step, r]));
