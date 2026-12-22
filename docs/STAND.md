@@ -96,7 +96,7 @@ Dieser Teil ist gebaut, auf der Demo aber noch nicht eingeschaltet. Der Menüpla
 
 Dieser Teil ist gebaut, auf der Demo aber noch nicht eingeschaltet.
 
-- **Mitteilungen und Anlässe:** Lehrpersonen, Sekretariat und Schulleitung schreiben Briefe und laden zu Anlässen ein, auf Wunsch mit Anmeldung. Eine Lehrperson erreicht ihre Klasse, ihre Coachees, ihre Angebote oder einen Teil dieser Kinder, das Büro auch die ganze Schule. Sie sehen, welche Haushalte gelesen haben, und erinnern die anderen.
+- **Mitteilungen und Anlässe:** Lehrpersonen, Sekretariat und Schulleitung schreiben Briefe und laden zu Anlässen ein, auf Wunsch mit Anmeldung. Eine Lehrperson erreicht ihre Klasse, ihre Coachees oder einen Teil dieser Kinder, das Büro auch die ganze Schule. Sie sehen, welche Haushalte gelesen haben, und erinnern die anderen.
 - **Elterngespräche:** Eltern buchen einen Termin, für Geschwister nacheinander, getrennte Eltern auf Wunsch der Schule je einen eigenen.
 - **Telefonliste der Klasse:** nur mit den Nummern, die Eltern selbst freigeben.
 

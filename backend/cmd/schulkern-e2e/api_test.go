@@ -270,7 +270,8 @@ func toStrings(v any) []string {
 // authorization matrix of REQ-TECH-QA-008): denied by authz on one, denied on the other. A key never reaches what
 // stays in the browser, and a stream is never in the API.
 func TestAPI_everyRPCTimesEveryPersonaAsOverTheSocket(t *testing.T) {
-	h := apiHarness(t, "epochs")
+	// Every feature is on: one that is off answers UNIMPLEMENTED both ways, which compares nothing.
+	h := apiHarness(t, "epochs,schedules,comm,meals")
 	karin := h.rpcAs(seed.Karin)
 	h.setAccess(karin, corev1.ApiAccess_API_ACCESS_ALL)
 	type persona struct {
