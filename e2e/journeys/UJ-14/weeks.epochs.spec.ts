@@ -122,7 +122,6 @@ async function saveProgramme(rpc: RawRpc, offeringId: string): Promise<void> {
 async function openForm(page: Page): Promise<void> {
   await page.getByTestId('shell.nav.modules').click();
   await card(page, 'Holzwerkstatt II').getByTestId('modules.card.change').click();
-  await page.getByTestId('offeringEdit.reopen').click();
   await expect(page.getByTestId('offeringEdit.weeks')).toBeVisible();
 }
 

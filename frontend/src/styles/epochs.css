@@ -160,6 +160,15 @@
   flex: 1 1 130px;
 }
 
+/* The search field stands on a line of its own above the filters. */
+.sk-cat-q {
+  flex: 1 1 100%;
+}
+
+.sk-cat-q > .sk-input {
+  max-width: 560px;
+}
+
 .sk-cat-title {
   flex: 1;
   min-width: 0;

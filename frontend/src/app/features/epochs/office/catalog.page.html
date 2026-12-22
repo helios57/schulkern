@@ -93,6 +93,19 @@
         </div>
       }
       <section class="sk-cat-filters" [attr.aria-label]="i18n.t('epochs.catalog.filter')">
+        <div class="sk-field sk-cat-q">
+          <label class="sk-label" for="cat-q">{{ i18n.t('epochs.catalog.search') }}</label>
+          <input
+            class="sk-input"
+            id="cat-q"
+            type="search"
+            autocomplete="off"
+            [placeholder]="i18n.t('epochs.catalog.search.placeholder')"
+            [value]="filter().query"
+            (input)="setQuery(value($event))"
+            data-e2e="catalog.search"
+          />
+        </div>
         <div class="sk-cat-days">
           <span class="sk-label" id="cat-day-label">{{ i18n.t('epochs.catalog.weekday') }}</span>
           <div class="sk-cat-days-row">
@@ -164,6 +177,9 @@
                 <th scope="col">{{ i18n.t('epochs.catalog.col.places') }}</th>
                 <th scope="col">{{ i18n.t('epochs.catalog.col.enrolled') }}</th>
                 <th scope="col">{{ i18n.t('epochs.col.state') }}</th>
+                @if (anyEdit()) {
+                  <th scope="col">{{ i18n.t('epochs.catalog.col.action') }}</th>
+                }
               </tr>
             </thead>
             <tbody>
@@ -233,6 +249,21 @@
                       }
                     </span>
                   </td>
+                  @if (anyEdit()) {
+                    <td>
+                      @if (canEdit(o)) {
+                        <a
+                          skButton
+                          variant="soft"
+                          [routerLink]="['/modules', o.moduleId, 'offer']"
+                          [queryParams]="{ offering: o.id, back: 'catalog' }"
+                          [attr.aria-label]="i18n.t('epochs.catalog.editLabel', { title: title(o) })"
+                          data-e2e="catalog.row.edit"
+                          ><sk-icon name="edit" />{{ i18n.t('epochs.catalog.edit') }}</a
+                        >
+                      }
+                    </td>
+                  }
                 </tr>
               }
             </tbody>

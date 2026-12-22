@@ -21,6 +21,7 @@ import {
   DayFilter,
   NO_FILTER,
   PAGE,
+  canEdit,
   enrolledText,
   dayOf,
   filterOfferings,
@@ -40,8 +41,9 @@ import { STATE_LOOK, rangeText } from './epochs';
  * The offerings of an epoch for the office (board Catalog; slice 2A.7, UJ-17.S31, S28, UJ-14.S6,
  * S17): the epochs of the year to pick from, the chosen epoch's card with its state and key dates, and
  * every offering of it by weekday and time window with subject, kind, weekly hours, teachers, places,
- * enrolments, state and hints. The filters (weekday or *Ohne feste Zeit*, subject, kind) set the
- * count; *Weitere … laden* pages the list. The school admin creates offerings for teachers and manages
+ * enrolments, state and hints. *Suchen* (module, topic, teacher) and the filters (weekday or *Ohne feste
+ * Zeit*, subject, *Modulform*) set the count; every offering the person may change has *Bearbeiten*, which opens
+ * its form (wish 354, UJ-14.S35); *Weitere … laden* pages the list. The school admin creates offerings for teachers and manages
  * the epochs; the secretary only reads. An epoch without offerings offers the copy and the form.
  */
 @Component({
@@ -71,6 +73,7 @@ export class CatalogPage {
   protected readonly stateLook = stateLook;
   protected readonly rulesText = (o: Offering) => rulesOf(this.i18n, o.ruleCount);
   protected readonly hintLook = hintLook;
+  protected readonly canEdit = canEdit;
 
   /** The school admin authors; the secretary reads (PROFILES §3). */
   protected readonly admin = computed(() => this.session.view() === Role.ROLE_SCHOOL_ADMIN);
@@ -119,6 +122,8 @@ export class CatalogPage {
   protected readonly rows = computed(() => filterOfferings(this.inGrid(), this.filter()));
   protected readonly shown = computed(() => this.rows().slice(0, this.limit()));
   protected readonly more = computed(() => this.rows().length - this.shown().length);
+  /** The column *Aktion* shows when the person may change an offering of the list. */
+  protected readonly anyEdit = computed(() => this.rows().some(canEdit));
   protected readonly isFiltered = computed(() => filtered(this.filter()));
   protected readonly countText = computed(() => {
     const name = this.i18n.t('epochs.name', { n: this.epoch()?.number ?? 0 });
@@ -191,6 +196,11 @@ export class CatalogPage {
 
   protected pickGrid(id: string): void {
     this.pickedGrid.set(id);
+    this.limit.set(PAGE);
+  }
+
+  protected setQuery(query: string): void {
+    this.filter.update((f) => ({ ...f, query }));
     this.limit.set(PAGE);
   }
 

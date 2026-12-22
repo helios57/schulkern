@@ -85,7 +85,6 @@ test.describe('UJ-14 a second teacher', () => {
       .getByTestId('modules.card')
       .filter({ has: page.getByTestId('modules.card.title').getByText('Holzwerkstatt I', { exact: true }) });
     await holz.getByTestId('modules.card.change').click();
-    await page.getByTestId('offeringEdit.reopen').click();
     await page.getByTestId('offeringEdit.min').fill('6');
     await page.getByTestId('offeringEdit.max').fill('12');
     await page.getByTestId('offeringEdit.more').click();

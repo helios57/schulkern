@@ -70,7 +70,6 @@ test.describe('UJ-14 the Art of an offering', () => {
     await page.getByTestId('shell.nav.modules').click();
     await expect(card(page, HOLZ).getByTestId('modules.card.type')).toHaveText('Input');
     await card(page, HOLZ).getByTestId('modules.card.change').click();
-    await page.getByTestId('offeringEdit.reopen').click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Angebot ändern');
 
     // The field Art lists the two Arten of the kind Treffpunkt on the Standardraster, Input selected.
@@ -91,7 +90,6 @@ test.describe('UJ-14 the Art of an offering', () => {
 
     // Werken on Mittelstufe Spielhausen, which has no own Art of its Modulform: the field shows the built-in label.
     await card(page, WERKEN).getByTestId('modules.card.change').click();
-    await page.getByTestId('offeringEdit.reopen').click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Angebot ändern');
     await expect(page.getByTestId('offeringEdit.timeGrid')).toBeVisible();
     await expect(page.getByTestId('offeringEdit.type').locator('option')).toHaveText(['Treffpunkt']);

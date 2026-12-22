@@ -28,7 +28,6 @@ async function openChange(page: Page, server: Server, offeringId: string): Promi
     firstValueFrom(rpc.transport.request(catalog, catalog.methods.getOffering, { offeringId })),
   );
   await page.goto(`/modules/${offering.offering!.moduleId}/offer?offering=${offeringId}`);
-  await page.getByTestId('offeringEdit.reopen').click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Angebot ändern');
 }
 

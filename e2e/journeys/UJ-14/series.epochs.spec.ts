@@ -55,7 +55,6 @@ test.describe('UJ-14 a series of offerings over several epochs', () => {
 
     // Simon opens the Epoch 2 offering in the form: the choice lists one offering per other epoch, nothing else.
     await simon.goto(`/modules/${world.module}/offer?offering=${world.garten[2]}`);
-    await simon.getByTestId('offeringEdit.reopen').click();
     await expect(simon.getByTestId('offeringEdit.series')).toBeVisible();
     await expect(simon.getByTestId('offeringEdit.series.line')).toHaveCount(0);
     await simon.getByTestId('offeringEdit.series.open').click();
@@ -118,7 +117,6 @@ test.describe('UJ-14 a series of offerings over several epochs', () => {
 
     // The form offers neither the other module nor the second offering of Epoch 4.
     await simon.goto(`/modules/${world.module}/offer?offering=${world.garten[2]}`);
-    await simon.getByTestId('offeringEdit.reopen').click();
     await expect(simon.getByTestId('offeringEdit.series.line')).toHaveText('Reihe: Epoche 2 – 5');
     await simon.getByTestId('offeringEdit.series.open').click();
     await expect(simon.getByTestId('offeringEdit.series.choice')).toHaveCount(3);

@@ -7,7 +7,7 @@
       [routerLink]="backLink().path"
       [queryParams]="backLink().query"
       data-e2e="offeringEdit.back"
-      ><sk-icon name="back" />{{ office ? i18n.t('modules.offer.backOffice') : i18n.t('modules.mine') }}</a
+      ><sk-icon name="back" />{{ i18n.t(backLink().text) }}</a
     >
     <div class="sk-over" data-e2e="offeringEdit.over">{{ overLine() }}</div>
     <h1 class="sk-h1 sk-m0">
@@ -60,7 +60,7 @@
         [routerLink]="backLink().path"
         [queryParams]="backLink().query"
         data-e2e="offeringEdit.toModules"
-        >{{ office ? i18n.t('modules.offer.toCatalog') : i18n.t('modules.offer.toModules') }}</a
+        >{{ i18n.t(backLink().to) }}</a
       >
     </div>
     <button

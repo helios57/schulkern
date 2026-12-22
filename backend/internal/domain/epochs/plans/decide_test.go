@@ -91,7 +91,7 @@ func TestDecideEnrolment_acceptAndReject(t *testing.T) {
 	// Every teacher reads the offering, the participants and the waiting decision of a colleague, read-only (slice
 	// 2D.12; UJ-16.S32); the owner and the school admin act.
 	colleague, err := plans.NewTeacherService(w.svc).GetTeacherOffering(w.as(w.outsider), &epochsv1.GetTeacherOfferingRequest{OfferingId: w.offering})
-	if err != nil || !colleague.ReadOnly || len(colleague.Pending) != 1 || colleague.Pending[0].StudentNote != "Bitte" {
+	if err != nil || !colleague.ReadOnly || colleague.Offering.Editable || len(colleague.Pending) != 1 || colleague.Pending[0].StudentNote != "Bitte" {
 		t.Fatalf("a colleague reads: %v %v", colleague, err)
 	}
 	// Who may decide is per item: the coach of the student decides although she does not teach the offering.
@@ -103,7 +103,7 @@ func TestDecideEnrolment_acceptAndReject(t *testing.T) {
 		t.Fatal("a colleague only reads")
 	}
 	for _, who := range []string{w.teacher, w.admin} {
-		if own, err := plans.NewTeacherService(w.svc).GetTeacherOffering(w.as(who), &epochsv1.GetTeacherOfferingRequest{OfferingId: w.offering}); err != nil || own.ReadOnly || len(own.Pending) != 1 || !own.Pending[0].CanDecide {
+		if own, err := plans.NewTeacherService(w.svc).GetTeacherOffering(w.as(who), &epochsv1.GetTeacherOfferingRequest{OfferingId: w.offering}); err != nil || own.ReadOnly || !own.Offering.Editable || len(own.Pending) != 1 || !own.Pending[0].CanDecide {
 			t.Fatalf("the owner reads: %v %v", own, err)
 		}
 	}

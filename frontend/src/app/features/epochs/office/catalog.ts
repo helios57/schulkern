@@ -11,14 +11,15 @@ export const PAGE = 20;
 /** The weekday filter: every day, one day (1 Monday … 5 Friday) or *Ohne feste Zeit*. */
 export type DayFilter = 'all' | 'none' | 1 | 2 | 3 | 4 | 5;
 
-/** The filters of the catalog: weekday, subject name ("" all) and kind ("" all). */
+/** The filters of the catalog: text ("" all), weekday, subject name ("" all) and *Modulform* ("" all). */
 export interface CatalogFilter {
+  query: string;
   day: DayFilter;
   subject: string;
   kind: string;
 }
 
-export const NO_FILTER: CatalogFilter = { day: 'all', subject: '', kind: '' };
+export const NO_FILTER: CatalogFilter = { query: '', day: 'all', subject: '', kind: '' };
 
 /** The weekday filter of a ?day= parameter: 1 … 5, anything else is every day. */
 export function dayOf(param: string | null): DayFilter {
@@ -27,7 +28,20 @@ export function dayOf(param: string | null): DayFilter {
 }
 
 export function filtered(f: CatalogFilter): boolean {
-  return f.day !== 'all' || f.subject !== '' || f.kind !== '';
+  return f.query.trim() !== '' || f.day !== 'all' || f.subject !== '' || f.kind !== '';
+}
+
+/** The text occurs in the module's title, the group, the topic or a teacher's name (*Suchen*, UJ-14.S35). */
+function matches(o: Offering, query: string): boolean {
+  const q = query.trim().toLowerCase();
+  if (!q) return true;
+  const hay = [o.moduleTitle, o.fields?.groupLabel ?? '', o.fields?.topic ?? '', ...o.teacherNames];
+  return hay.some((text) => text.toLowerCase().includes(q));
+}
+
+/** The offering has the action *Bearbeiten*: the caller may change it, and it is not cancelled. */
+export function canEdit(o: Offering): boolean {
+  return o.editable && o.status !== OfferingStatus.OFFERING_STATUS_CANCELLED;
 }
 
 /** The offerings that pass the filter, in the server's order. */
@@ -35,6 +49,7 @@ export function filterOfferings(list: readonly Offering[], f: CatalogFilter): Of
   return list.filter((o) => {
     const day = o.fields?.noFixedTime ? 'none' : (o.fields?.weekday ?? 0);
     return (
+      matches(o, f.query) &&
       (f.day === 'all' || f.day === day) &&
       (f.subject === '' || o.subjectName === f.subject) &&
       (f.kind === '' || String(o.moduleKind) === f.kind)

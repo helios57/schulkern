@@ -3,7 +3,9 @@ import { Offering, OfferingFields, OfferingStatus } from '../../../../gen/schulk
 import { TimeGrid } from '../../../../gen/schulkern/core/v1/settings';
 import type { I18n } from '../../../core/i18n/i18n';
 import {
+  CatalogFilter,
   NO_FILTER,
+  canEdit,
   dayOf,
   enrolledText,
   filterOfferings,
@@ -59,9 +61,41 @@ describe('the office catalog', () => {
     expect(filterOfferings(all, { ...NO_FILTER, day: 2 })).toEqual([toepfern]);
     expect(filterOfferings(all, { ...NO_FILTER, day: 'none' })).toEqual([lesen]);
     expect(filterOfferings(all, { ...NO_FILTER, subject: 'Gestalten' })).toEqual([toepfern]);
-    expect(filterOfferings(all, { day: 'none', subject: 'Gestalten', kind: '' })).toEqual([]);
+    expect(filterOfferings(all, { ...NO_FILTER, day: 'none', subject: 'Gestalten' })).toEqual([]);
     expect(filterOfferings(all, { ...NO_FILTER, kind: String(ModuleKind.MODULE_KIND_TASKS) })).toEqual([lesen]);
     expect(filtered({ ...NO_FILTER, kind: '1' })).toBe(true);
+  });
+
+  it('searches the module, the group, the topic and the teachers, together with the filters', () => {
+    const list = [
+      Offering.fromPartial({
+        moduleTitle: 'Werken',
+        teacherNames: ['Lukas Meier'],
+        fields: { topic: 'Vogelhaus', weekday: 1 },
+      }),
+      Offering.fromPartial({
+        moduleTitle: 'Vogelkunde',
+        teacherNames: ['Petra Lang'],
+        fields: { groupLabel: 'G2', weekday: 2 },
+      }),
+    ];
+    const found = (f: Partial<CatalogFilter>) =>
+      filterOfferings(list, { ...NO_FILTER, ...f }).map((o) => o.moduleTitle);
+    expect(found({ query: ' vogel ' })).toEqual(['Werken', 'Vogelkunde']);
+    expect(found({ query: 'LANG' })).toEqual(['Vogelkunde']);
+    expect(found({ query: 'g2' })).toEqual(['Vogelkunde']);
+    expect(found({ query: 'vogel', day: 1 })).toEqual(['Werken']);
+    expect(filtered({ ...NO_FILTER, query: ' ' })).toBe(false);
+    expect(filtered({ ...NO_FILTER, query: 'x' })).toBe(true);
+  });
+
+  it('offers Bearbeiten only on an offering the person may change and that is not cancelled', () => {
+    const released = OfferingStatus.OFFERING_STATUS_RELEASED;
+    expect(canEdit(Offering.fromPartial({ editable: true, status: released }))).toBe(true);
+    expect(canEdit(Offering.fromPartial({ editable: false, status: released }))).toBe(false);
+    expect(canEdit(Offering.fromPartial({ editable: true, status: OfferingStatus.OFFERING_STATUS_CANCELLED }))).toBe(
+      false,
+    );
   });
 
   it('lists the subjects by name, ohne Fach last', () => {

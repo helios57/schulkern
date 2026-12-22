@@ -854,7 +854,6 @@ test.describe('UJ-14 offerings', () => {
     const holz = card(page, 'Holzwerkstatt I');
     await expect(holz.getByTestId('modules.card.state')).toHaveText('Freigegeben');
     await holz.getByTestId('modules.card.change').click();
-    await page.getByTestId('offeringEdit.reopen').click();
     await page.getByTestId('offeringEdit.cancelOffering.open').click();
     await page.getByTestId('offeringEdit.cancelOffering.confirm').click();
     await expect(page).toHaveURL('/modules');

@@ -33,12 +33,10 @@ test.describe('UJ-14 a whole-year series', () => {
 
     // The office has the Epoch 3 offering open in its own context: it shows the series live.
     await office.goto(`/modules/${world.module}/offer?offering=${world.theater[3]}`);
-    await office.getByTestId('offeringEdit.reopen').click();
     await expect(office.getByTestId('offeringEdit.series')).toBeVisible();
     await expect(office.getByTestId('offeringEdit.series.line')).toHaveCount(0);
 
     await daniel.goto(`/modules/${world.module}/offer?offering=${world.theater[1]}`);
-    await daniel.getByTestId('offeringEdit.reopen').click();
     await daniel.getByTestId('offeringEdit.series.open').click();
     await expect(daniel.getByTestId('offeringEdit.series.choice')).toHaveCount(4);
     await expect(daniel.getByTestId('offeringEdit.series.whole')).not.toBeChecked();
@@ -108,7 +106,6 @@ test.describe('UJ-14 a whole-year series', () => {
     const sent = (await mail.recipients()).length;
 
     await simon.goto(`/modules/${world.module}/offer?offering=${world.garten[2]}`);
-    await simon.getByTestId('offeringEdit.reopen').click();
     await simon.getByTestId('offeringEdit.series.open').click();
     await simon.getByTestId('offeringEdit.series.whole').check();
     await simon.getByTestId('offeringEdit.series.save').click();

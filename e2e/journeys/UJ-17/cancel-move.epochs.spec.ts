@@ -119,7 +119,6 @@ test.describe('UJ-17 cancel and move', () => {
     // request to the school management (UJ-14.E4), which does the cancel.
     await page.goto(`/modules/offerings/${toepfern}`);
     await ruth.goto((await page.getByTestId('offeringDetail.edit').getAttribute('href'))!);
-    await ruth.getByTestId('offeringEdit.reopen').click();
     await ruth.getByTestId('offeringEdit.cancelOffering.open').click();
     await expect(ruth.getByTestId('cancel.requestInfo')).toBeVisible();
     await expect(ruth.getByTestId('offeringEdit.cancelOffering.open')).toHaveCount(0);
@@ -207,7 +206,6 @@ test.describe('UJ-17 cancel and move', () => {
     // The form of the offering holds the same panel for the school admin: the warning, and no cancel without a reason.
     await page.goto(`/modules/offerings/${toepfern}`);
     await page.getByTestId('offeringDetail.edit').click();
-    await page.getByTestId('offeringEdit.reopen').click();
     const section = page.getByTestId('offeringEdit.cancelOffering');
     await section.getByTestId('offeringEdit.cancelOffering.open').click();
     await expect(section.getByTestId('cancel.started')).toContainText('Die Epoche läuft bereits.');
@@ -444,7 +442,6 @@ test.describe('UJ-17 cancel and move', () => {
     // The school admin raises the maximum; no reason is asked.
     await page.goto(`/modules/offerings/${robotik}`);
     await page.getByTestId('offeringDetail.edit').click();
-    await page.getByTestId('offeringEdit.reopen').click();
     await page.getByTestId('offeringEdit.max').fill('10');
     await expect(page.getByTestId('offeringEdit.capacity')).toHaveCount(0);
     await page.getByTestId('offeringEdit.saveChange').click();

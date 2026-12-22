@@ -24,7 +24,16 @@
       </div>
     }
   </div>
-  @if (offering()) {
+  @if (offering(); as o) {
+    @if (o.editable) {
+      <a
+        class="sk-btn sk-btn--primary"
+        [routerLink]="['/modules', o.moduleId, 'offer']"
+        [queryParams]="{ offering: o.id, back: 'offering' }"
+        data-e2e="tm.edit"
+        ><sk-icon name="edit" />{{ i18n.t('epochs.catalog.edit') }}</a
+      >
+    }
     <sk-list-downloads [offeringId]="id()" />
   }
 </header>

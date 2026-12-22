@@ -94,6 +94,10 @@ a{color:inherit}
 
     <sc-if value="{{hasOffers}}" hint-placeholder-val="{{ true }}">
       <section aria-label="Filter" style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
+        <div class="sk-field" style="flex: 1 1 100%; max-width: 560px">
+          <label class="sk-label" for="cat-q">Suchen</label>
+          <input class="sk-input" id="cat-q" type="search" autocomplete="off" placeholder="Modul, Thema oder Lehrperson" value="{{q}}" onChange="{{setQ}}">
+        </div>
         <div style="flex: 2 1 280px; min-width: 0">
           <span class="sk-label" id="cat-day-label">Wochentag</span>
           <div style="display: flex; flex-wrap: wrap; gap: 8px">
@@ -135,7 +139,7 @@ a{color:inherit}
           <div style="overflow-x: auto">
             <table class="sk-table sk-table--cards sk-table--compact">
               <thead>
-                <tr><th>Angebot</th><th>Zeitfenster</th><th>WS</th><th>Lehrperson</th><th>Plätze</th><th>Eingeschrieben</th><th>Status</th></tr>
+                <tr><th>Angebot</th><th>Zeitfenster</th><th>WS</th><th>Lehrperson</th><th>Plätze</th><th>Eingeschrieben</th><th>Status</th><th>Aktion</th></tr>
               </thead>
               <tbody>
                 <sc-for list="{{rows}}" as="r" hint-placeholder-count="9">
@@ -157,6 +161,8 @@ a{color:inherit}
                         <sc-if value="{{r.hasHint}}" hint-placeholder-val="{{ false }}"><span class="{{r.hintCls}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{r.hintIcon}}"/></svg>{{r.hint}}</span></sc-if>
                       </span>
                     </td>
+                    <!-- Nur bei Angeboten, die die Person ändern darf (Lehrperson: eigene; Schulleitung: alle; Sekretariat: ohne Spalte). -->
+                    <td><sc-if value="{{r.canEdit}}" hint-placeholder-val="{{ true }}"><a href="OfferingEdit.dc.html" class="sk-btn sk-btn--soft" aria-label="{{r.editLabel}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Bearbeiten</a></sc-if></td>
                   </tr>
                 </sc-for>
               </tbody>
@@ -196,7 +202,7 @@ a{color:inherit}
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { ep: 2, day: 'Di', subject: '', kind: '', reminded: false };
+    this.state = { ep: 2, day: 'Di', subject: '', kind: '', q: '', reminded: false };
   }
   renderVals() {
     const mode = this.props.scheme ?? 'light';
@@ -278,8 +284,9 @@ class Component extends DCLogic {
       5: { name: 'Epoche 5', range: '03.05.–02.07.2027', total: 0, info: 'Einschreibung 05.04.–16.04.2027 · Abschlusswoche 28.06.–02.07.2027', rows: [] }
     };
     const ep = data[st.ep];
-    const filtered = st.day !== 'all' || st.subject || st.kind;
-    const rows = ep.rows.filter((r) => (st.day === 'all' || r.day === st.day) && (!st.subject || r.subject === st.subject) && (!st.kind || r.k === st.kind));
+    const q = st.q.trim().toLowerCase();
+    const filtered = q || st.day !== 'all' || st.subject || st.kind;
+    const rows = ep.rows.filter((r) => (!q || (r.title + ' ' + r.teacher).toLowerCase().indexOf(q) >= 0) && (st.day === 'all' || r.day === st.day) && (!st.subject || r.subject === st.subject) && (!st.kind || r.k === st.kind));
     const uniq = (list) => list.filter((v, i) => list.indexOf(v) === i).sort();
     const dayNames = ['all', 'Mo', 'Di', 'Mi', 'Do', 'Fr'];
     const more = ep.total - ep.rows.length;
@@ -311,8 +318,9 @@ class Component extends DCLogic {
       countLabel: filtered
         ? rows.length + ' Treffer von ' + ep.total + ' Angeboten in ' + ep.name
         : ep.total + ' Angebote in ' + ep.name + ' · ' + rows.length + ' angezeigt',
-      rows: rows, hasRows: rows.length > 0, noRows: rows.length === 0,
-      clearFilter: () => this.setState({ day: 'all', subject: '', kind: '' }),
+      q: st.q, setQ: (ev) => this.setState({ q: ev.target.value }),
+      rows: rows.map((r) => Object.assign({}, r, { canEdit: r.state !== 'Abgesagt', editLabel: 'Bearbeiten: ' + r.title })), hasRows: rows.length > 0, noRows: rows.length === 0,
+      clearFilter: () => this.setState({ day: 'all', subject: '', kind: '', q: '' }),
       hasMore: !filtered && more > 0, moreLabel: 'Weitere ' + more + ' laden'
     };
   }

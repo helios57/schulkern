@@ -20,7 +20,7 @@ describe('the kinds of a grid', () => {
       `built-in ${ModuleKind.MODULE_KIND_STUDY_TIME}`,
       `built-in ${ModuleKind.MODULE_KIND_OFFER}`,
     ]);
-    expect(rowsOf([], builtin)).toHaveLength(5);
+    expect(rowsOf([], builtin)).toHaveLength(6);
   });
 
   it('sends nothing for rows that are left as they are, and never stores a built-in label', () => {

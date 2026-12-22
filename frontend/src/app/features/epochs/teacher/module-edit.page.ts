@@ -39,8 +39,8 @@ interface FormErrors {
  * route /modules/:id edits. *Mehr zum Modul* (slice 2A.6, UJ-14.E10): completion criteria, at most 15
  * learning goals of at most 200 characters and additional information, all optional. Rules (slice
  * 2A.3, UJ-14.S3, S4, UJ-02.E3): a grade range, the modules to have attended and *Nur nach Absprache*;
- * they never block anyone, only a prerequisite that would lead back to this module is refused. *Art* (wishes #184 and
- * #354, UJ-14.S34): one of the names the time grids have for the Modulform; every offering takes it over.
+ * they never block anyone, only a prerequisite that would lead back to this module is refused. *Art* (wishes 184 and
+ * 354, UJ-14.S34): one of the names the time grids have for the Modulform; every offering takes it over.
  */
 @Component({
   selector: 'sk-module-edit-page',

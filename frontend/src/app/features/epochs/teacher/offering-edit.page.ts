@@ -77,8 +77,8 @@ interface WeekRow {
 /**
  * Offer a module for an epoch (board OfferingEdit; slice 2A.4, UJ-14.S15, E5): the epoch, one time
  * window picked on the week grid or *Ohne feste Zeit*, the room and the maximum; saved as a draft or
- * released. /modules/:id/offer starts a new offering; with ?offering=<id> it changes one. A released
- * offering shows the released card; *Angebot noch einmal ändern* opens the same form. Slice 2A.5
+ * released. /modules/:id/offer starts a new offering; with ?offering=<id> it changes one, also a released one,
+ * at once (wish 354). After a release the released card shows; *Angebot noch einmal ändern* opens the form again. Slice 2A.5
  * (UJ-14.S8, E9) adds the length of one or two consecutive windows and the minimum of places. Slice
  * 2A.6 adds the topic, *Weitere Angaben* (weekly hours, pass mark, second teacher, group), the warning
  * TEACHER_BUSY with a reason (UJ-14.E2), *Angebot absagen* on a released offering, and ?from=<id>:
@@ -191,10 +191,27 @@ export class OfferingEditPage {
   protected readonly teachers = signal<readonly TeacherOption[]>([]);
   /** The second teacher's choice: every teacher but the one it is for. */
   protected readonly seconds = computed(() => this.teachers().filter((t) => t.userId !== this.teacherId()));
-  /** Where the way back leads: the epoch's offerings for the office, else the own modules. */
-  protected readonly backLink = computed(() =>
-    this.office ? { path: '/modules/catalog', query: { epoch: this.epochId() } } : { path: '/modules', query: {} },
-  );
+  /** Where the form was opened: from the list of the epoch, from the teacher's offering page, else from the own modules. */
+  private readonly back = this.route.queryParamMap.get('back');
+  /** Where the way back leads: the page the form was opened from; the office always comes from the epoch's offerings. */
+  protected readonly backLink = computed(() => {
+    const id = this.route.queryParamMap.get('offering');
+    if (this.back === 'offering' && id)
+      return {
+        path: `/modules/offering/${id}`,
+        query: {},
+        text: 'modules.offer.backOffering',
+        to: 'modules.offer.backOffering',
+      } as const;
+    if (this.office || this.back === 'catalog')
+      return {
+        path: '/modules/catalog',
+        query: { epoch: this.epochId() },
+        text: 'modules.offer.backOffice',
+        to: 'modules.offer.toCatalog',
+      } as const;
+    return { path: '/modules', query: {}, text: 'modules.mine', to: 'modules.offer.toModules' } as const;
+  });
   /** *Weitere Angaben* open. */
   protected readonly more = signal(false);
   /** The offerings a teacher of it already teaches then: the release held back (TEACHER_BUSY). */
@@ -236,7 +253,7 @@ export class OfferingEditPage {
 
   protected readonly tried = signal(false);
   protected readonly saving = signal(false);
-  /** The released card instead of the form. */
+  /** The released card instead of the form, right after a release. */
   protected readonly showReleased = signal(false);
   protected readonly status = signal<I18nKey | null>(null);
   protected readonly failedSave = signal(false);
@@ -526,7 +543,6 @@ export class OfferingEditPage {
       if (offering) {
         this.take(offering);
         await this.loadWeeks(offering.id);
-        this.showReleased.set(offering.status === OfferingStatus.OFFERING_STATUS_RELEASED);
       } else {
         // *Mit anderer Zeit anbieten*: the values of the earlier offering, for the next epoch, without its topic.
         if (from) {

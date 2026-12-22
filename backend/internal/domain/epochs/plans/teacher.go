@@ -234,6 +234,8 @@ func (t *TeacherService) GetTeacherOffering(ctx context.Context, req *epochsv1.G
 		return nil, s.done("reading the offering", err)
 	}
 	out.Offering = list[0]
+	// Its teachers and the school admin change it: the page shows *Bearbeiten* (UJ-14.S35).
+	out.Offering.Editable = !readOnly
 	rows, err := s.pool.Query(ctx, `
 		SELECT st.student_id::text, st.first_name || ' ' || st.last_name, coalesce(c.name, ''),
 		       coalesce((SELECT u.first_name || ' ' || u.last_name FROM users u WHERE u.user_id = coalesce(se.coach_user_id, c.class_teacher_user_id)), ''),

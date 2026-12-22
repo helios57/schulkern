@@ -67,7 +67,6 @@ async function statesIn(
 /** The series form of an offering of *Theater*, open in the change form of the teacher's page. */
 async function openSeries(page: Page, moduleId: string, offeringId: string): Promise<void> {
   await page.goto(`/modules/${moduleId}/offer?offering=${offeringId}`);
-  await page.getByTestId('offeringEdit.reopen').click();
   await page.getByTestId('offeringEdit.series.open').click();
 }
 
@@ -359,7 +358,6 @@ test.describe('UJ-14 a whole-year series with enrolments changes', () => {
       });
     const enter = async (max: string, step: boolean) => {
       await daniel.goto(`/modules/${world.module}/offer?offering=${world.theater[3]!}`);
-      await daniel.getByTestId('offeringEdit.reopen').click();
       await expect(daniel.getByRole('heading', { level: 1 })).toHaveText('Angebot ändern');
       await daniel.getByTestId('offeringEdit.max').fill(max);
       await expect(daniel.getByTestId('offeringEdit.max.series')).toHaveText(
@@ -406,7 +404,6 @@ test.describe('UJ-14 a whole-year series with enrolments changes', () => {
     const teacher = await newPage();
     await signIn(teacher, server, mail, danielEmail());
     await teacher.goto(`/modules/${plain.module}/offer?offering=${plain.theater[3]!}`);
-    await teacher.getByTestId('offeringEdit.reopen').click();
     await expect(teacher.getByRole('heading', { level: 1 })).toHaveText('Angebot ändern');
     await teacher.getByTestId('offeringEdit.max').fill('2');
     await expect(teacher.getByTestId('offeringEdit.max.series')).toHaveText(

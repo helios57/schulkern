@@ -66,7 +66,6 @@ test.describe('UJ-17 the office changes what is released', () => {
     await expect(page.getByTestId('offeringDetail.participant')).toHaveCount(3);
     await shot('UJ-17.S47', 'OfferingDetail');
     await page.getByTestId('offeringDetail.edit').click();
-    await page.getByTestId('offeringEdit.reopen').click();
     await page.getByTestId('offeringEdit.room').selectOption({ label: 'Zimmer 5' });
     await page.getByTestId('offeringEdit.handOver').selectOption({ label: 'Petra Lang' });
     await expect(page.getByTestId('offeringEdit.effect.text')).toHaveText('3 Einschreibungen: Alle werden informiert.');

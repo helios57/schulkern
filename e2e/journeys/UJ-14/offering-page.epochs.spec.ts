@@ -64,7 +64,6 @@ async function editModule(lukas: Page): Promise<void> {
 async function editOffering(lukas: Page): Promise<void> {
   await lukas.getByTestId('shell.nav.modules').click();
   await card(lukas, 'Holzwerkstatt II').getByTestId('modules.card.change').click();
-  await lukas.getByTestId('offeringEdit.reopen').click();
   await expect(lukas.getByTestId('offeringEdit.saveChange')).toBeVisible();
 }
 
