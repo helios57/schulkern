@@ -392,3 +392,43 @@ func TestSaveClass_siteAndTeacherTogether(t *testing.T) {
 		t.Fatalf("%d coach notices went to people outside the child's circle", stray)
 	}
 }
+
+// UJ-17.S73 (Go): a save of a class that cannot be written to the end (a table fails under it) answers INTERNAL and leaves the name,
+// the site, the class teacher and the coaches as they were, tells nobody and names no facts; with the table back the same save works.
+func TestSaveClass_wholeOrNotAtAll(t *testing.T) {
+	t.Parallel()
+	s := newSite(t)
+	ctx := s.as("UP-09")
+	os89 := s.class("OS 8/9")
+	petra := s.user("Petra", "Lang")
+	s.id(`INSERT INTO sites (name) VALUES ('Lernwil') RETURNING site_id::text`)
+	spielhausen := s.id(`INSERT INTO sites (name) VALUES ('Spielhausen') RETURNING site_id::text`)
+	var facts []string
+	s.svc.OnFactsChanged(func(ids []string) { facts = append(facts, ids...) })
+	state := func() string {
+		return s.id(`SELECT (SELECT c::text FROM classes c WHERE class_id = $1::uuid) || (SELECT string_agg(e::text, E'\n' ORDER BY e::text) FROM student_enrollments e)
+			|| (SELECT count(*) FROM field_overrides) || '/' || (SELECT count(*) FROM admin_audit_log) || '/' || (SELECT count(*) FROM notifications)`, os89)
+	}
+	save := func() error {
+		_, err := s.saveClass(ctx, 1, &corev1.SaveClassRequest{ClassId: os89, Name: "Oberstufe 2", ClassTeacherId: petra, SiteId: spielhausen})
+		return err
+	}
+	before := state()
+	for _, table := range []string{"academic_years", "field_overrides", "admin_audit_log", "sites", "student_enrollments", "student_guardians", "notifications", "users"} {
+		if _, err := s.pool.Exec(ctx, `ALTER TABLE `+table+` RENAME TO gone_`+table); err != nil {
+			t.Fatal(err)
+		}
+		if err := save(); code(err) != codes.Internal {
+			t.Errorf("without %s: %v", table, err)
+		}
+		if _, err := s.pool.Exec(ctx, `ALTER TABLE gone_`+table+` RENAME TO `+table); err != nil {
+			t.Fatal(err)
+		}
+		if state() != before || len(facts) != 0 {
+			t.Errorf("without %s something was written, facts %v", table, facts)
+		}
+	}
+	if err := save(); err != nil || state() == before || len(facts) == 0 {
+		t.Errorf("with every table back: %v, facts %v", err, facts)
+	}
+}
