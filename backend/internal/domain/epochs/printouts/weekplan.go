@@ -20,6 +20,9 @@ const (
 	planBodySize  = 7.0
 	planLead      = 8.2
 	planPad       = 3.0
+	planTimeSize  = 6.0
+	// planTextTop is where the text of a block begins below the top of its row: one line under the time of the window.
+	planTextTop = planPad + planTimeSize + planLead - planBodySize
 )
 
 // kindKeys name the module kinds (*Modulform*); every kind of the contract has its name (TestKindName).
@@ -49,9 +52,10 @@ func (c Context) artOf(o *epochsv1.Offering) string {
 	return c.KindName(o.GetModuleKind())
 }
 
-// colourOf is the colour of an offering's Art, else of its subject (REQ-CUST-ACAD-039); ok is false for neutral.
+// colourOf is the colour of an offering's Art, also of one without a label of its own, else of its subject, as the planner shows it
+// (REQ-CUST-ACAD-039); ok is false for neutral.
 func colourOf(o *epochsv1.Offering) (pdf.RGB, bool) {
-	if o.GetTypeLabel() != "" && o.GetTypeColour() > 0 {
+	if o.GetTypeColour() > 0 {
 		return Tint(o.GetTypeColour())
 	}
 	return Tint(o.GetSubjectColour())
@@ -210,7 +214,11 @@ func (c Context) layoutPlan(v *epochsv1.GetCoacheePlanResponse) plan {
 			continue
 		}
 		f := m.GetFields()
-		info := []string{c.t(i18n.PrintKindSelf, nil) + " · " + c.t(i18n.PrintWS, map[string]string{"n": c.tenths(f.GetWorkloadTenths())})}
+		art := m.GetTypeLabel()
+		if art == "" {
+			art = c.t(i18n.PrintKindSelf, nil)
+		}
+		info := []string{art + " · " + c.t(i18n.PrintWS, map[string]string{"n": c.tenths(f.GetWorkloadTenths())})}
 		from, to, when := -1, -1, ""
 		if f.GetWeekday() > 0 {
 			from, to, when = covered(int(f.GetWeekday()), int(f.GetWindow()), int(f.GetWindow()), "", "", false)
@@ -219,7 +227,9 @@ func (c Context) layoutPlan(v *epochsv1.GetCoacheePlanResponse) plan {
 			out.outside = append(out.outside, f.GetTitle()+" · "+strings.Join(info, " · "))
 			continue
 		}
-		out.blocks = append(out.blocks, &planBlock{weekday: int(f.GetWeekday()), from: from, to: to, lead: f.GetTitle(), when: when, info: info})
+		b := &planBlock{weekday: int(f.GetWeekday()), from: from, to: to, lead: f.GetTitle(), when: when, info: info}
+		b.fill, b.tinted = Tint(m.GetTypeColour())
+		out.blocks = append(out.blocks, b)
 	}
 	c.layoutCoaching(&out, v, covered)
 	return out
@@ -305,7 +315,7 @@ func (c Context) drawWeekPlan(p *pdf.Page, e catalog.Epoch, v *epochsv1.GetCoach
 		heights[i] = planMinRow
 	}
 	for _, b := range pl.blocks {
-		need := float64(len(b.lines(colW/float64(lanes[b.weekday])-2*planPad)))*planLead + 2*planPad
+		need := float64(len(b.lines(colW/float64(lanes[b.weekday])-2*planPad)))*planLead + planTextTop + planPad
 		have := 0.0
 		for r := b.from; r <= b.to; r++ {
 			have += heights[r]
@@ -337,11 +347,7 @@ func (c Context) drawWeekPlan(p *pdf.Page, e catalog.Epoch, v *epochsv1.GetCoach
 		p.Text(true, planBodySize, left+2, tops[i]-planPad-planBodySize, "W"+strconv.Itoa(pos))
 		for wd := 1; wd <= 5; wd++ {
 			x := left + planTimeWidth + float64(wd-1)*colW
-			if w := has[[2]int{wd, i}]; w != nil {
-				p.Grey(0.45)
-				p.TextIn(false, 6, x+planPad, tops[i]-planPad-6, colW-2*planPad, w.StartsAt+"–"+w.EndsAt)
-				p.Grey(0)
-			} else {
+			if has[[2]int{wd, i}] == nil {
 				p.Fill(pdf.RGB{R: 0.95, G: 0.95, B: 0.95}, x, tops[i+1], colW, heights[i])
 			}
 		}
@@ -357,12 +363,43 @@ func (c Context) drawWeekPlan(p *pdf.Page, e catalog.Epoch, v *epochsv1.GetCoach
 			p.Fill(b.fill, x, bottom, w, top-bottom)
 		}
 		p.Box(x, bottom, w, top-bottom, 0.5)
-		ty := top - planPad - planBodySize
+		ty := top - planTextTop - planBodySize
 		for _, l := range b.lines(w - 2*planPad) {
 			p.TextIn(l.bold, planBodySize, x+planPad, ty, w-2*planPad, l.text)
 			ty -= planLead
 		}
 	}
+	// The time of each window stands over the blocks, in the first line of its row, which every block leaves free: a colour never
+	// covers it. A block that began in an earlier row keeps its text there, so the time moves to the first lane without one, and
+	// is left out without room for it (the block prints its own time).
+	p.Grey(0.35)
+	for i := range pl.rows {
+		for wd := 1; wd <= 5; wd++ {
+			w := has[[2]int{wd, i}]
+			if w == nil {
+				continue
+			}
+			taken := make([]bool, lanes[wd])
+			for _, b := range pl.blocks {
+				if b.weekday == wd && b.from < i && i <= b.to {
+					taken[b.lane] = true
+				}
+			}
+			lane := slices.Index(taken, false)
+			if lane < 0 {
+				continue
+			}
+			free := 1
+			for lane+free < len(taken) && !taken[lane+free] {
+				free++
+			}
+			width, times := colW/float64(len(taken)), w.StartsAt+"–"+w.EndsAt
+			if room := float64(free)*width - 2*planPad; pdf.Measure(times, planTimeSize, false) <= room {
+				p.TextIn(false, planTimeSize, left+planTimeWidth+float64(wd-1)*colW+float64(lane)*width+planPad, tops[i]-planPad-planTimeSize, room, times)
+			}
+		}
+	}
+	p.Grey(0)
 	// The grid lines.
 	for i := range pl.rows {
 		p.Line(left, tops[i], pdf.PageWidth-pdf.Margin, tops[i], 0.25)

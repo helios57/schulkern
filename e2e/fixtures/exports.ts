@@ -230,3 +230,30 @@ export function pdfPageLines(file: Buffer): string[][] {
   const text = pdfText(file);
   return [...text.matchAll(/stream\n([\s\S]*?)endstream/g)].map((page) => pdfLines(Buffer.from(page[1]!, 'latin1')));
 }
+
+/** One line of a printout: its text, the place of its baseline in points and the colour painted under it ("" for none). */
+export interface PdfPlace {
+  text: string;
+  x: number;
+  y: number;
+  size: number;
+  fill: string;
+}
+
+/** The lines of a one-page PDF of the in-house writer with their places, as a reader sees them. */
+export function pdfPlaces(file: Buffer): PdfPlace[] {
+  const fills: { colour: string; x: number; y: number; w: number; h: number }[] = [];
+  const out: PdfPlace[] = [];
+  const op =
+    /([\d.]+ [\d.]+ [\d.]+) rg ([\d.]+) ([\d.]+) ([\d.]+) ([\d.]+) re f|BT \/F[12] ([\d.]+) Tf ([\d.]+) ([\d.]+) Td \(((?:\\.|[^\\)])*)\) Tj/g;
+  for (const m of file.toString('latin1').matchAll(op)) {
+    if (m[1]) {
+      fills.push({ colour: m[1], x: Number(m[2]), y: Number(m[3]), w: Number(m[4]), h: Number(m[5]) });
+      continue;
+    }
+    const [size, x, y] = [Number(m[6]), Number(m[7]), Number(m[8])];
+    const under = fills.filter((f) => f.x <= x && x < f.x + f.w && f.y <= y && y < f.y + f.h).at(-1);
+    out.push({ text: winAnsi(m[9]!.replace(/\\(.)/g, '$1')), x, y, size, fill: under?.colour ?? '' });
+  }
+  return out;
+}

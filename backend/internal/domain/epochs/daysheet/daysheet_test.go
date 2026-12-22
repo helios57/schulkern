@@ -592,7 +592,7 @@ func TestDaySheet_twoGrids(t *testing.T) {
 	for i, w := range [][2]string{{"08:00", "09:15"}, {"09:30", "11:00"}} {
 		s.exec(`INSERT INTO time_windows (grid_id, weekday, position, starts_at, ends_at, kind) VALUES ($1::uuid, 1, $2, $3, $4, 'MODULE')`, grid, i+1, w[0], w[1])
 	}
-	s.exec(`INSERT INTO offering_types (grid_id, kind, label, colour, position) VALUES ($1::uuid, 'GUIDED', 'Werkstatt', 7, 0)`, grid)
+	s.exec(`INSERT INTO offering_types (grid_id, kind, label, colour, position) VALUES ($1::uuid, 'GUIDED', NULL, 7, 0)`, grid)
 	admin := s.staff(authz.RoleSchoolAdmin)
 	made, err := s.off.CreateOffering(admin, &epochsv1.CreateOfferingRequest{IdempotencyKey: key(),
 		TeacherId: s.id(`SELECT owner_user_id::text FROM modules WHERE title = 'Zeichnen'`), ModuleId: s.id(`SELECT module_id::text FROM modules WHERE title = 'Zeichnen'`),
@@ -627,7 +627,7 @@ func TestDaySheet_twoGrids(t *testing.T) {
 		}
 		return nil
 	}
-	// Her own grid: the Art's colour, no times.
+	// Her own grid: the Art's colour, also without a label of its own, no times.
 	if c := cellsOf(other, lara); len(c) != 1 || c[0].Title != "Zeichnen" || c[0].Colour != 7 || c[0].Times != "" || c[0].WindowId != other.Windows[0].Id {
 		t.Errorf("Lara: %v", c)
 	}

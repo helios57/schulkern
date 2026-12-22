@@ -2,14 +2,19 @@ import { firstValueFrom } from 'rxjs';
 import { PlanServiceDefinition } from '../../../frontend/src/gen/schulkern/epochs/v1/plans';
 import { expect, test } from '../../fixtures';
 import { DONE, chooseStatus } from '../../fixtures/completions';
-import { bytesOf, downloadOf, pdfLines, pdfPages } from '../../fixtures/exports';
+import { ModuleKind } from '../../../frontend/src/gen/schulkern/epochs/v1/modules';
+import { bytesOf, downloadOf, pdfLines, pdfPages, pdfPlaces } from '../../fixtures/exports';
+import { gridId } from '../../fixtures/grids';
+import { GREEN, saveArten } from '../../fixtures/kinds';
 import { NORA } from '../../fixtures/coach';
 import { signIn, useSession } from '../../fixtures/login';
 import { JOURNEY_DAY, noraWithHerPlan, plannerWorld } from '../../fixtures/planner';
 import { rawRpc } from '../../fixtures/rpc';
+import { seed } from '../../fixtures/seed';
 
 // UJ-15.S31: *Wochenplan als PDF* from *Meine Woche* (slice 2E.5, feature epochs, boards MyWeek and WeekPlanPdf) and, from slice 2F.1,
-// the completion status of each module once the closing week has begun: *Abgeschlossen*, *Nicht abgeschlossen* or *Offen*.
+// the completion status of each module once the closing week has begun: *Abgeschlossen*, *Nicht abgeschlossen* or *Offen*. Every module has
+// the colour the planner shows, also of an *Art* without a label of its own, and its text stands under the time of its window (#353).
 
 const plans = PlanServiceDefinition;
 
@@ -29,6 +34,10 @@ test.describe('UJ-15 week plan as PDF', () => {
     let world;
     try {
       world = await plannerWorld(admin);
+      // UJ-17.S70: an Art of the kind *Treffpunkt mit Aufträgen* without a label of its own, in green.
+      await saveArten(admin, await gridId(admin, seed.grids.defaultName), [
+        { label: '', kind: ModuleKind.MODULE_KIND_GUIDED_TASKS, colour: GREEN },
+      ]);
     } finally {
       admin.close();
     }
@@ -49,6 +58,30 @@ test.describe('UJ-15 week plan as PDF', () => {
     const first = pdfLines(early);
     expect(first).toContain('Wochenplan Norah Keller');
     expect(first.join(' ')).toContain('Mathematik: Prozentrechnen');
+    // The colours: the Art's before the subject's (Mathematik is blue), the subject's without one, else none.
+    const places = pdfPlaces(early);
+    const line = (start: string) => places.find((p) => p.size === 7 && p.text.startsWith(start))!;
+    const [mathe, geschichte, dreiecke, holz, theater] = [
+      'Mathematik:',
+      'Geschichte:',
+      'Geometrie:',
+      'Holzwerkstatt II',
+      'Theater',
+    ].map(line);
+    expect(mathe!.fill).not.toBe('');
+    expect(geschichte!.fill).toBe(mathe!.fill);
+    expect(new Set([mathe!.fill, dreiecke!.fill, holz!.fill, '']).size).toBe(4);
+    expect(theater!.fill).toBe('');
+    // The time of the window stands in the line above the title, on the same colour.
+    for (const title of [mathe!, geschichte!, dreiecke!, holz!, theater!]) {
+      const above = places.filter((p) => p.size === 6 && p.x === title.x && p.y > title.y && p.y < title.y + 9);
+      expect(
+        above.map((p) => p.fill),
+        title.text,
+      ).toEqual([title.fill]);
+      expect(above[0]!.text).toMatch(/^\d\d:\d\d–\d\d:\d\d$/);
+      expect(above[0]!.y - title.y).toBeGreaterThan(7);
+    }
     for (const word of ['Abgeschlossen', 'Offen']) expect(first.some((l) => l.includes(word))).toBe(false);
 
     // Lukas records Nora's completion of Mathematik: Prozentrechnen on 2026-12-19, after the epoch.
