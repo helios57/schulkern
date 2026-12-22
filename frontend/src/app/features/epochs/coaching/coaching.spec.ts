@@ -178,6 +178,10 @@ describe('the coaching appointments of a week (slice 2F.9d)', () => {
       expect(checkDraft(draft)).toBe('from');
       expect(checkDraft({ ...draft, from: '2026-11-03' })).toBeUndefined();
       expect(checkDraft({ ...draft, from: '2026-11-03', last: '2026-11-01' })).toBe('last');
+      // A one-off that is changed names its own date, on its weekday.
+      const once = { ...draft, from: '2026-11-03', repeat: CoachingRepeat.COACHING_REPEAT_ONCE };
+      expect(checkDraft({ ...once, first: '2026-11-17' })).toBe('first');
+      expect(checkDraft({ ...once, first: '2026-11-18' })).toBeUndefined();
     });
   });
 });

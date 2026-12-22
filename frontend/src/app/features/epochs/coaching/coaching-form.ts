@@ -144,7 +144,8 @@ const REFUSALS: Readonly<Record<string, I18nKey>> = {
                 <div class="sk-error" role="alert" data-e2e="coaching.form.error">{{ errorText() }}</div>
               }
             </div>
-          } @else {
+          }
+          @if (!appointment() || draft().repeat === once) {
             <div class="sk-field">
               <label class="sk-label" for="cf-first">{{ i18n.t('plan.coaching.form.first') }}</label>
               <input

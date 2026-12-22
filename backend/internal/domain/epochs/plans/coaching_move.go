@@ -19,7 +19,7 @@ import (
 )
 
 // leaveOldCoaches takes each student out of the appointments of a coach who is no longer hers, from today on.
-func leaveOldCoaches(ctx context.Context, tx people.Querier, now time.Time, students []string) error {
+func leaveOldCoaches(ctx context.Context, tx people.Querier, now time.Time, students, coaches []string) error {
 	db, ok := tx.(execQuerier)
 	if !ok {
 		return errors.New("plans: a coach move runs in a transaction")
@@ -27,9 +27,9 @@ func leaveOldCoaches(ctx context.Context, tx people.Querier, now time.Time, stud
 	today := catalog.Day(now)
 	for _, s := range students {
 		list, err := loadAppts(ctx, db, `EXISTS (SELECT 1 FROM coaching_appointment_students x WHERE x.appointment_id = a.appointment_id AND x.student_id = $1::uuid)
-			AND a.coach_user_id IS DISTINCT FROM `+catalog.CoachSQL("$1::uuid", "$2::date")+`
+			AND a.coach_user_id = ANY($3::uuid[]) AND a.coach_user_id IS DISTINCT FROM `+catalog.CoachSQL("$1::uuid", "$2::date")+`
 			AND coalesce(a.last_day, (SELECT upper(y.period) - 1 FROM academic_years y WHERE y.period @> a.first_day), a.first_day) >= $2::date`,
-			true, s, today.Format(time.DateOnly))
+			true, s, today.Format(time.DateOnly), coaches)
 		if err != nil {
 			return err
 		}

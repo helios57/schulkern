@@ -99,8 +99,14 @@ func TestCoaching_changeFromADay(t *testing.T) {
 	if params, _ := notify.ParseParams(payload); params.After != "2|14:00|14:30|2026-11-17" {
 		t.Errorf("removed from: %+v", params)
 	}
-	// From a day on or before the first day removes it whole; a day after the last day, and no appointment to start from, are refused.
-	if _, err := c.svc.DeleteCoachingAppointment(c.lukas, &epochsv1.DeleteCoachingAppointmentRequest{AppointmentId: ended, IdempotencyKey: key(), FromDay: cday(2026, 10, 20)}); err != nil ||
+	// A day before the current week is refused (the past stays); without a day the appointment goes whole.
+	if _, err := c.svc.DeleteCoachingAppointment(c.lukas, &epochsv1.DeleteCoachingAppointmentRequest{AppointmentId: ended, IdempotencyKey: key(), FromDay: cday(2026, 10, 20)}); code(err) != codes.InvalidArgument {
+		t.Errorf("before the week: %v", err)
+	}
+	if _, err := c.svc.SaveCoachingAppointment(c.lukas, &epochsv1.SaveCoachingAppointmentRequest{IdempotencyKey: key(), Appointment: moved, FromDay: cday(2026, 10, 20)}); code(err) != codes.InvalidArgument {
+		t.Errorf("save before the week: %v", err)
+	}
+	if _, err := c.svc.DeleteCoachingAppointment(c.lukas, &epochsv1.DeleteCoachingAppointmentRequest{AppointmentId: ended, IdempotencyKey: key()}); err != nil ||
 		c.count(`SELECT count(*)::integer FROM coaching_appointments WHERE appointment_id = $1::uuid`, ended) != 0 {
 		t.Errorf("whole: %v", err)
 	}
@@ -202,5 +208,66 @@ func TestCoaching_coachMoveLeavesTheAppointments(t *testing.T) {
 	// Mael stays with Lukas, from today on in the appointment without Nora.
 	if list, err := c.list(c.lukas, c.mael); err != nil || len(list) != 1 || list[0].Id != group.Appointment.Id || len(list[0].StudentIds) != 1 {
 		t.Errorf("Mael: %v %v", list, err)
+	}
+}
+
+// A one-off is moved to another date with from_day; a from_day after its day is refused for a change and for a removal, and the
+// day stays.
+func TestCoaching_oneOff(t *testing.T) {
+	t.Parallel()
+	c := newCoachSite(t)
+	c.at(2026, 11, 2)
+	one := weekly("", "15:00", "15:30", c.nora)
+	one.Repeat, one.FirstDay = epochsv1.CoachingRepeat_COACHING_REPEAT_ONCE, cday(2026, 11, 10)
+	saved, err := c.save(c.lukas, one, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	moved := weekly("", "15:00", "15:30", c.nora)
+	moved.Id, moved.Repeat, moved.FirstDay = saved.Appointment.Id, epochsv1.CoachingRepeat_COACHING_REPEAT_ONCE, cday(2026, 11, 17)
+	got, err := c.svc.SaveCoachingAppointment(c.lukas, &epochsv1.SaveCoachingAppointmentRequest{IdempotencyKey: key(), Appointment: moved, FromDay: cday(2026, 11, 3)})
+	if err != nil || got.Appointment.Id != saved.Appointment.Id || got.Appointment.FirstDay.GetDay() != 17 {
+		t.Fatalf("moved: %v %v", got, err)
+	}
+	if first, last, _ := c.period(saved.Appointment.Id); first != "2026-11-17" || last != "2026-11-17" {
+		t.Errorf("the day: %s %s", first, last)
+	}
+	// After its day: refused, and the day stays.
+	if _, err := c.svc.DeleteCoachingAppointment(c.lukas, &epochsv1.DeleteCoachingAppointmentRequest{AppointmentId: saved.Appointment.Id, IdempotencyKey: key(), FromDay: cday(2026, 11, 24)}); code(err) != codes.InvalidArgument ||
+		c.count(`SELECT count(*)::integer FROM coaching_appointments WHERE appointment_id = $1::uuid`, saved.Appointment.Id) != 1 {
+		t.Errorf("after the day: %v", err)
+	}
+	moved.FirstDay = cday(2026, 11, 24)
+	if _, err := c.svc.SaveCoachingAppointment(c.lukas, &epochsv1.SaveCoachingAppointmentRequest{IdempotencyKey: key(), Appointment: moved, FromDay: cday(2026, 11, 24)}); code(err) != codes.InvalidArgument {
+		t.Errorf("change after the day: %v", err)
+	}
+}
+
+// A student whose coach moves leaves only the appointments of the coaches she leaves, never those of a third coach.
+func TestCoaching_coachMoveKeepsAThirdCoach(t *testing.T) {
+	t.Parallel()
+	c := newCoachSite(t)
+	c.at(2026, 11, 10)
+	petra := c.id(`SELECT user_id::text FROM users WHERE first_name = 'Petra' AND last_name = 'Lang'`)
+	third := c.id(`SELECT user_id::text FROM users WHERE first_name = 'Simon' AND last_name = 'Hunziker'`)
+	a, err := c.save(c.lukas, weekly("", "13:30", "14:00", c.nora), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.exec(`UPDATE coaching_appointments SET coach_user_id = $2::uuid WHERE appointment_id = $1::uuid`, a.Appointment.Id, third)
+	c.exec(`UPDATE student_enrollments SET coach_user_id = $2::uuid WHERE student_id = $1::uuid AND active_period @> '2026-11-10'::date`, c.nora, petra)
+	tx, err := c.pool.Begin(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = tx.Rollback(context.Background()) }()
+	if err := (plans.Facts{}).CoachChanged(context.Background(), tx, c.clock.Now(), []string{c.nora}, []string{c.lukasID, petra}); err != nil {
+		t.Fatal(err)
+	}
+	if err := tx.Commit(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if first, last, n := c.period(a.Appointment.Id); first != "2026-10-27" || !strings.HasPrefix(last, "2027-") || n != 1 || c.count(`SELECT count(*)::integer FROM coaching_appointments`) != 1 {
+		t.Errorf("the third coach's appointment: %s %s %d", first, last, n)
 	}
 }

@@ -188,9 +188,12 @@ export function checkDraft(d: CoachingDraft): DraftError | undefined {
   if (!d.windowId && !(TIME.test(d.start) && TIME.test(d.end) && d.start < d.end)) return 'time';
   // A stored appointment changes from a day on (*ab*); its first day follows from that day on the server.
   const changing = d.id !== '';
+  const once = d.repeat === CoachingRepeat.COACHING_REPEAT_ONCE;
   const first = parseIso(changing ? d.from : d.first);
   if (changing && !first) return 'from';
-  if (!changing && (!first || weekdayOfDate(first) !== d.weekday)) return 'first';
+  // A one-off names its own date, also when it is changed (it may move).
+  const date = parseIso(d.first);
+  if ((!changing || once) && (!date || weekdayOfDate(date) !== d.weekday)) return 'first';
   if (d.repeat !== CoachingRepeat.COACHING_REPEAT_ONCE && d.last) {
     const last = parseIso(d.last);
     if (!last || d.last < (changing ? d.from : d.first)) return 'last';
