@@ -48,6 +48,13 @@ a{color:inherit}
       </sc-if>
     </div>
 
+<sc-if value="{{emergency}}" hint-placeholder-val="{{ true }}">
+<div class="sk-vstack" style="max-width: 640px; gap: 16px"><section class="sk-card" role="alert" style="display: flex; flex-direction: column; gap: 12px; border: 2px solid var(--sk-danger); background: var(--sk-danger-soft)"><div style="display: flex; align-items: flex-start; gap: 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 28px; height: 28px; color: var(--sk-danger)"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0"><h2 class="sk-h2" style="color: var(--sk-danger); overflow-wrap: anywhere">Notfall am Mittagstisch</h2><p style="margin: 4px 0 0">Ruf zuerst 144 an. Hol dann die Lehrperson mit Aufsicht: Sie liest auf ihrem Telefon, welches Medikament das Kind hat.</p></div></div><a class="sk-btn sk-btn--danger" href="tel:144" aria-label="1. Sanität anrufen, 144" style="min-height: 64px; font-size: var(--sk-fs-md); gap: 10px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 4 5a2 2 0 0 1 2-2z"/></svg><span>1. Sanität <span class="sk-num">144</span></span></a><a class="sk-btn sk-btn--primary" href="tel:0440003399" aria-label="2. Dienstnummer anrufen, 044 000 33 99" style="min-height: 64px; font-size: var(--sk-fs-md); gap: 10px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 4 5a2 2 0 0 1 2-2z"/></svg><span>2. Dienstnummer <span class="sk-num" style="white-space: nowrap">044 000 33 99</span></span></a></section><section class="sk-card sk-vstack" aria-labelledby="ki-t-card"><h2 class="sk-h2" id="ki-t-card">Gedruckte Notfallkarten</h2><p style="margin: 0; font-size: var(--sk-fs-lg)">Essraum, Notfallmappe an der Wand neben der Ausgabe</p></section><p style="margin: 0">Alle Schulleitungen und die Lehrpersonen im Dienst sind informiert.</p><button type="button" class="sk-btn sk-btn--block" onClick="{{backKitchen}}" style="min-height: 64px; font-size: var(--sk-fs-md)">Zurück zur Liste</button></div>
+</sc-if>
+    <sc-if value="{{noEmergency}}" hint-placeholder-val="{{ true }}">
+<button type="button" class="sk-btn sk-btn--danger" onClick="{{goEmergency}}" style="min-height: 64px; font-size: var(--sk-fs-md); align-self: flex-start">Notfall</button>
+</sc-if>
+    <sc-if value="{{noEmergency}}" hint-placeholder-val="{{ true }}">
     <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px">
       <div class="sk-actions" role="group" aria-label="Tag wählen">
         <button type="button" class="sk-btn sk-btn--icon" aria-label="Tag davor" onClick="{{prev}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
@@ -60,6 +67,7 @@ a{color:inherit}
       </div>
     </div>
 
+    </sc-if>
     <sc-if value="{{noMeals}}" hint-placeholder-val="{{ false }}">
       <div class="sk-card"><div class="sk-empty"><span class="sk-strong">An diesem Tag wird nicht gekocht.</span><span>Am Mittwoch gibt es an keinem Standort Mittagessen.</span></div></div>
     </sc-if>
@@ -98,14 +106,14 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Gekoppeltes Tablet","options":["Gekoppeltes Tablet","Persönlich angemeldet","Kein Mittagessen","Einwilligung zurückgezogen"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1024,"height":1080}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Gekoppeltes Tablet","options":["Gekoppeltes Tablet","Persönlich angemeldet","Kein Mittagessen","Einwilligung zurückgezogen","Notfall am Mittagstisch"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1024,"height":1080}}'>
 class Component extends DCLogic {
   constructor(props) { super(props); this.state = { view: '' }; }
   renderVals() {
     const mode = this.props.scheme ?? 'light';
     const phone = this.props.frame === 'phone';
     const view = this.props.ansicht ?? 'Gekoppeltes Tablet';
-    if (this.state.view !== view) Object.assign(this.state, { view: view, site: '', day: view === 'Kein Mittagessen' ? 1 : 0 });
+    if (this.state.view !== view) Object.assign(this.state, { view: view, em: view === 'Notfall am Mittagstisch', site: '', day: view === 'Kein Mittagessen' ? 1 : 0 });
     const st = this.state;
     const personal = view === 'Persönlich angemeldet';
     const DAY = ['Dienstag, 17.11.2026', 'Mittwoch, 18.11.2026'];
@@ -128,7 +136,7 @@ class Component extends DCLogic {
       over: (personal ? 'Küche' : 'Küchentablet') + (st.day ? '' : ' · Heute'),
       dayTitle: DAY[st.day], prev: () => this.setState({ day: 0 }), next: () => this.setState({ day: 1 }), today: () => this.setState({ day: 0 }),
       sites: [['', 'Alle'], ['Lernwil', 'Lernwil'], ['Spielhausen', 'Spielhausen']].map((s) => ({ name: s[1], on: st.site === s[0], pick: () => this.setState({ site: s[0] }) })),
-      noMeals: st.day === 1, hasMeals: st.day === 0,
+      noMeals: st.day === 1 && !st.em, hasMeals: st.day === 0 && !st.em, emergency: !!st.em, noEmergency: !st.em, goEmergency: () => this.setState({ em: true }), backKitchen: () => this.setState({ em: false }),
       totals: [{ name: 'Total', n: String(all.length) }].concat(['Standard', 'Vegetarisch', 'Vegan'].map((m) => ({ name: m, n: String(of(m).length) }))),
       groups: ['Vegetarisch', 'Standard', 'Vegan'].map((m) => ({
         name: m, n: String(of(m).length), hasDish: true, dish: DISH[m][0], allergens: DISH[m][1],
