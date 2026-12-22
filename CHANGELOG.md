@@ -2,6 +2,10 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-22: photo consent and consent forms (issue 287)
+
+Guardians decide per audience how far the photos of their child may go, and answer consent forms. A yes holds for the text they read, one no is enough, and everybody concerned is told; the office enters papers and checks the public photos (migration 0235).
+
 ## 2026-12-22: milestone 5C, passkeys, recovery, exit of staff, several roles (issues 245 to 248)
 
 A person adds, names and removes passkeys in her account, signs in with one and, as staff, uses one as the second factor. A staff member who has lost every second factor gets back in with two people: the office opens the recovery after a check in person, a school admin approves it. The exit of a staff member is planned with a last day and a successor; on that day classes, coachees, offerings and modules go over, and everyone concerned is told. A person with several roles switches between her views, and a notice opens the view it belongs to.
