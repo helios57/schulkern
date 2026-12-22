@@ -1,6 +1,7 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter, take } from 'rxjs';
+import { NavigationNote } from '../navigation-note';
 
 /** What the service worker says when somebody taps a push while the portal is open (push-worker.js). */
 export interface TappedPush {
@@ -22,17 +23,20 @@ const NOTICE = /^notifications\/[\w-]{36}$/;
 @Injectable({ providedIn: 'root' })
 export class PushNotice {
   private readonly router = inject(Router);
+  private readonly navigation = inject(NavigationNote);
   readonly tapped = signal<TappedPush | undefined>(undefined);
   private shell = false;
 
   constructor() {
     if (!('serviceWorker' in navigator)) return;
-    // The app lives as long as the page, and so does the listener.
-    navigator.serviceWorker.addEventListener('message', ({ data }: MessageEvent<TappedPush | undefined>) => {
+    const hear = ({ data }: MessageEvent<TappedPush | undefined>): void => {
       if (data?.type !== 'push') return;
       if (this.shell) this.tapped.set(data);
-      else void this.router.navigateByUrl(data.url);
-    });
+      else void this.navigation.goTo(data.url);
+    };
+    navigator.serviceWorker.addEventListener('message', hear);
+    // The app lives as long as the page; a test does not, and its page would answer the taps of the next one.
+    inject(DestroyRef).onDestroy(() => navigator.serviceWorker.removeEventListener('message', hear));
     // Messages that came before the listener are delivered now.
     navigator.serviceWorker.startMessages();
   }
@@ -51,7 +55,7 @@ export class PushNotice {
         filter((event) => event instanceof NavigationEnd),
         take(1),
       )
-      .subscribe(() => void this.router.navigateByUrl(`/${kept}`));
+      .subscribe(() => void this.navigation.goTo(`/${kept}`));
   }
 
   end(): void {

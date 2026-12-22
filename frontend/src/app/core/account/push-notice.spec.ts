@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { NavigationEnd, Router } from '@angular/router';
+import { NavigationNote } from '../navigation-note';
 import { Subject } from 'rxjs';
 import { PushNotice } from './push-notice';
 
@@ -8,13 +9,18 @@ describe('PushNotice', () => {
   const push = { type: 'push', title: 'Neue Nachricht', url: '/notifications/1' };
   const tap = (data: unknown) => navigator.serviceWorker.dispatchEvent(new MessageEvent('message', { data }));
 
-  const navigateByUrl = vi.fn(() => Promise.resolve(true));
+  const goTo = vi.fn(() => Promise.resolve(true));
   const events = new Subject<unknown>();
   let notice: PushNotice;
 
   beforeEach(() => {
-    navigateByUrl.mockClear();
-    TestBed.configureTestingModule({ providers: [{ provide: Router, useValue: { navigateByUrl, events } }] });
+    goTo.mockClear();
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: Router, useValue: { events } },
+        { provide: NavigationNote, useValue: { goTo } },
+      ],
+    });
     notice = TestBed.inject(PushNotice);
   });
 
@@ -23,14 +29,14 @@ describe('PushNotice', () => {
     notice.keep(page);
     notice.keep('account');
     notice.begin();
-    expect(navigateByUrl).not.toHaveBeenCalled();
+    expect(goTo).not.toHaveBeenCalled();
     events.next(new NavigationEnd(1, '/', '/'));
     events.next(new NavigationEnd(2, '/account', '/account'));
-    expect(navigateByUrl.mock.calls).toEqual([[`/${page}`]]);
+    expect(goTo.mock.calls).toEqual([[`/${page}`]]);
     notice.end();
     notice.begin();
     events.next(new NavigationEnd(3, '/', '/'));
-    expect(navigateByUrl).toHaveBeenCalledTimes(1);
+    expect(goTo).toHaveBeenCalledTimes(1);
   });
 
   it('shows the notice in the shell, and goes to it at once where nobody is signed in', () => {
@@ -39,12 +45,12 @@ describe('PushNotice', () => {
     expect(notice.tapped()).toBeUndefined();
     tap(push);
     expect(notice.tapped()).toEqual(push);
-    expect(navigateByUrl).not.toHaveBeenCalled();
+    expect(goTo).not.toHaveBeenCalled();
     notice.close();
     expect(notice.tapped()).toBeUndefined();
     notice.end();
     tap(push);
     expect(notice.tapped()).toBeUndefined();
-    expect(navigateByUrl).toHaveBeenCalledWith('/notifications/1');
+    expect(goTo).toHaveBeenCalledWith('/notifications/1');
   });
 });
