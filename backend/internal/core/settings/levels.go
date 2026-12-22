@@ -335,6 +335,8 @@ func HandOfClasses(ctx context.Context, db Reader, day time.Time) (map[string]Cl
 		FROM classes c
 		JOIN student_enrollments e ON e.class_id = c.class_id AND e.active_period @> $1::date
 		CROSS JOIN LATERAL (SELECT student_hand_level_id(e.student_id, $1::date, $1::date) AS level_id) h
+		-- Asked per student only when somebody at all has a level by hand.
+		WHERE EXISTS (SELECT FROM student_levels) OR EXISTS (SELECT FROM student_level_history)
 		GROUP BY c.class_id HAVING bool_or(h.level_id IS NOT NULL)`, day.Format(time.DateOnly))
 	if err != nil {
 		return nil, fmt.Errorf("settings: reading the levels set by hand: %w", err)
