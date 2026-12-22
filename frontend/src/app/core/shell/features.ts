@@ -65,15 +65,24 @@ export const featureOn =
   };
 
 /**
- * The routes of the catalog's features, for the signed-in shell's children. An address of a feature that is no page for the view ends on
- * the start page. Without that last route the bare address of an area (/modules, /exports) would be an empty page for whoever has none
- * there: the router takes a path as matched when nothing of the address is left, although no child matched.
+ * Ends every level of an area's routes with the way to the start page, for an address that is no page of the view. Without it the bare
+ * address of an area (/surveys, /half-days) would be an empty page for whoever has none there: the router takes a route as matched when
+ * nothing of the address is left, although none of its children matched. A route without a path takes what follows it too, so it is the
+ * last one of its level.
  */
+export function withEnd(routes: Routes): Routes {
+  return [
+    ...routes.map((r) => (r.children ? { ...r, children: withEnd(r.children) } : r)),
+    { path: '**', redirectTo: '/' },
+  ];
+}
+
+/** The routes of the catalog's features, for the signed-in shell's children. */
 export function featureRoutes(catalog: Readonly<Record<string, FeatureEntry>> = featureCatalog): Routes {
   return Object.entries(catalog).map(([path, entry]) => ({
     path,
     canMatch: [featureOn(entry.feature)],
-    loadChildren: async () => [...(await entry.loadChildren()), { path: '**', redirectTo: '/' }],
+    loadChildren: async () => withEnd(await entry.loadChildren()),
   }));
 }
 

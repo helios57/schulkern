@@ -1,19 +1,19 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { Router, provideRouter } from '@angular/router';
+import { Router, Routes, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { provideNgGoRpc } from 'nggorpc';
 import { Role, WhoAmIResponse } from '../../../gen/schulkern/core/v1/session';
 import { SessionStore } from '../rpc/session.store';
-import { featureCatalog, featureRoutes } from './features';
+import { featureCatalog, featureRoutes, withEnd } from './features';
 
 /** WhoAmI as the server answers it for Mirjam (seed UP-01), with the given features. */
-const whoAmI = (features: string[]): WhoAmIResponse => ({
+const whoAmI = (features: string[], role = Role.ROLE_GUARDIAN): WhoAmIResponse => ({
   userId: '0198',
   firstName: 'Mirjam',
   lastName: 'Keller',
   email: 'mirjam@example.ch',
-  roles: [Role.ROLE_GUARDIAN],
+  roles: [role],
   features,
   today: { year: 2027, month: 1, day: 11 },
   appearance: undefined,
@@ -29,6 +29,18 @@ class FixturePage {}
 
 @Component({ template: '<p data-e2e="fallback.page"></p>' })
 class FallbackPage {}
+
+/** Routes with their paths and guards, but an empty page for every page: nothing is asked of a server. */
+const bare = (routes: Routes): Routes =>
+  routes.map(({ path, pathMatch, canMatch, canActivate, redirectTo, loadComponent, children }) => ({
+    path,
+    pathMatch,
+    canMatch,
+    canActivate,
+    ...(redirectTo === undefined ? {} : { redirectTo }),
+    ...(loadComponent ? { component: FixturePage } : {}),
+    ...(children ? { children: bare(children) } : {}),
+  }));
 
 describe('feature routes', () => {
   /** A router with the fixture feature in the catalog; WhoAmI (start) answers with `enabled`. */
@@ -121,5 +133,48 @@ describe('feature routes', () => {
       expect(harness.routeNativeElement?.querySelector('[data-e2e="fallback.page"]')).not.toBeNull();
       expect(TestBed.inject(Router).url).toBe('/');
     }
+  });
+
+  const roles = Object.values(Role).filter((r): r is Role => typeof r === 'number' && r > 0);
+
+  it.each(Object.keys(featureCatalog))('shows no view an empty page under /%s', async (area) => {
+    const areas = Object.fromEntries(
+      Object.entries(featureCatalog).map(([path, entry]) => [
+        path,
+        { ...entry, loadChildren: async () => bare(await entry.loadChildren()) },
+      ]),
+    );
+    for (const role of roles) {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        providers: [
+          provideNgGoRpc(),
+          SessionStore,
+          provideRouter([...featureRoutes(areas), { path: '**', component: FallbackPage }]),
+        ],
+      });
+      TestBed.inject(SessionStore).me.set(whoAmI(['epochs', 'schedules'], role));
+      const harness = await RouterTestingHarness.create();
+      for (const url of [`/${area}`, `/${area}/no/such/page`]) {
+        await harness.navigateByUrl(url);
+        const shown = harness.routeNativeElement?.ownerDocument.querySelector(
+          '[data-e2e="fixture.page"], [data-e2e="fallback.page"]',
+        );
+        expect(shown, `${url} for ${Role[role]}`).toBeTruthy();
+      }
+    }
+  });
+
+  it('has no page an address before it takes: a route without a path that has children is the last of its level', async () => {
+    const check = (routes: Routes, area: string): void =>
+      routes.forEach((r, i) => {
+        if (r.children && r.path === '') expect(routes.length - 1, `the routes of /${area}`).toBe(i);
+        if (r.children) check(r.children, area);
+      });
+    for (const [area, entry] of Object.entries(featureCatalog)) check(await entry.loadChildren(), area);
+    expect(withEnd([{ path: '', children: [] }])).toEqual([
+      { path: '', children: [{ path: '**', redirectTo: '/' }] },
+      { path: '**', redirectTo: '/' },
+    ]);
   });
 });

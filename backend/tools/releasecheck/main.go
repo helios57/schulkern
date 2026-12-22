@@ -12,7 +12,9 @@
 //     (REQ-TECH-SYS-001; idleRssBytes in ci/budgets.json);
 //   - on SIGTERM it exits with status 0.
 //
-// Usage: go run ./tools/releasecheck <path of the schulkern binary> <limit of the idle memory in bytes>
+// It runs with every feature on (e2e/features.txt), as the footprint is meant.
+//
+// Usage: go run ./tools/releasecheck <path of the schulkern binary> <limit of the idle memory in bytes> <list of the features>
 // Exit codes: 0 fine, 1 a finding, 2 nothing was measured.
 package main
 
@@ -40,15 +42,19 @@ import (
 type notMeasured struct{ error }
 
 func main() {
-	limit := 0
-	if len(os.Args) == 3 {
+	limit, features := 0, ""
+	if len(os.Args) == 4 {
 		limit, _ = strconv.Atoi(os.Args[2])
+		list, err := os.ReadFile(os.Args[3])
+		if err == nil {
+			features = featureList(string(list))
+		}
 	}
-	if limit <= 0 {
-		fmt.Fprintln(os.Stderr, "usage: releasecheck <path of the schulkern binary> <limit of the idle memory in bytes>")
+	if limit <= 0 || features == "" {
+		fmt.Fprintln(os.Stderr, "usage: releasecheck <path of the schulkern binary> <limit of the idle memory in bytes> <list of the features>")
 		os.Exit(2)
 	}
-	summary, err := check(os.Args[1], limit)
+	summary, err := check(os.Args[1], limit, features)
 	if err != nil {
 		var skipped notMeasured
 		if errors.As(err, &skipped) {
@@ -61,7 +67,7 @@ func main() {
 	fmt.Println("releasecheck: ok (" + summary + ")")
 }
 
-func check(binary string, idleLimit int) (summary string, err error) {
+func check(binary string, idleLimit int, features string) (summary string, err error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
@@ -118,6 +124,7 @@ func check(binary string, idleLimit int) (summary string, err error) {
 		"SMTP_PORT=1",
 		"SMTP_FROM=schule@demo.schulkern.test",
 		"SCHULKERN_BLOB_DIR=" + blobDir,
+		"SCHULKERN_FEATURES=" + features,
 	}
 	cmd.Stdout, cmd.Stderr = &log, &log
 	if err := cmd.Start(); err != nil {
@@ -196,7 +203,19 @@ func check(binary string, idleLimit int) (summary string, err error) {
 	case <-ctx.Done():
 		return fail("the binary did not exit on SIGTERM in time")
 	}
-	return fmt.Sprintf("ran with the environment of an installation on %s: /healthz and /readyz 200, one listening socket (%s), %.1f MB of memory idle, exit 0 on SIGTERM", database, want, mb(idle)), nil
+	return fmt.Sprintf("ran with the environment of an installation and the features %s on %s: /healthz and /readyz 200, one listening socket (%s), %.1f MB of memory idle, exit 0 on SIGTERM", features, database, want, mb(idle)), nil
+}
+
+// featureList reads e2e/features.txt, one feature per line with comments, as SCHULKERN_FEATURES takes it.
+func featureList(text string) string {
+	var out []string
+	for line := range strings.Lines(text) {
+		name, _, _ := strings.Cut(line, "#")
+		if name = strings.TrimSpace(name); name != "" {
+			out = append(out, name)
+		}
+	}
+	return strings.Join(out, ",")
 }
 
 func mb(bytes int) float64 { return float64(bytes) / (1 << 20) }

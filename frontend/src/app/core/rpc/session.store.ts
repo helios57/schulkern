@@ -140,7 +140,7 @@ export class SessionStore {
       // A leader that never answers (gone without a word) leaves the tab on auth_failed: after
       // RECONNECT_WAIT_MS it gives up, and the shell sends it to the login page.
       this.client.reconnect();
-      // Without the timer of rxjs, whose scheduler would sit in the first load (rxjs is one barrel file).
+      // A plain timer is enough for one wait; it is stopped as soon as the state moved.
       let timeout: ReturnType<typeof setTimeout> | undefined;
       const moved = await Promise.race([
         firstValueFrom(

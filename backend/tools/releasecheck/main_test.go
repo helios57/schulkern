@@ -15,3 +15,9 @@ func TestResidentBytes(t *testing.T) {
 		t.Error("a status without VmRSS counts as measured")
 	}
 }
+
+func TestFeatureList(t *testing.T) {
+	if got := featureList("# every feature\nepochs\n\n  schedules # half-days\n"); got != "epochs,schedules" {
+		t.Errorf("%q", got)
+	}
+}
