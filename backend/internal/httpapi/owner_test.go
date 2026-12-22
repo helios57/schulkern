@@ -3,6 +3,7 @@ package httpapi
 import (
 	"context"
 	"net/http"
+	"slices"
 	"testing"
 
 	"github.com/helios57/schulkern/backend/internal/seed"
@@ -43,7 +44,10 @@ func TestOwner_everyChangingRoute(t *testing.T) {
 			t.Errorf("%s from the page of another person: %d %s", path, status, code)
 		}
 	}
-	for path := range registered {
+	// Signing out comes last: it ends the session the others are asked with.
+	const out = "/auth/logout"
+	a.changing = append(slices.DeleteFunc(a.changing, func(path string) bool { return path == out }), out)
+	for _, path := range a.changing {
 		if path == "/auth/demo/sign-in" {
 			continue
 		}

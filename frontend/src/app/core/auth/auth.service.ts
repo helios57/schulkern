@@ -426,11 +426,11 @@ export class AuthService {
   /** She signs out on this page: the end of the session that follows needs no word (SessionStore). */
   signingOut = false;
 
-  /** Ends the session. True when this browser is a shared tablet, which goes back to its view (slice 3A.5). */
+  /** Ends the session of the cookies, also when the page is closed at once. True when this browser is a shared tablet, which goes back to its view (slice 3A.5). */
   async signOut(): Promise<boolean> {
     this.signingOut = true;
     try {
-      return (await this.send('/auth/logout', { method: 'POST' })).headers.has('X-Device');
+      return (await this.send('/auth/logout', { method: 'POST', keepalive: true })).headers.has('X-Device');
     } finally {
       this.person.set(null);
       // The next person on this device reads her own school's labels, not this one's.

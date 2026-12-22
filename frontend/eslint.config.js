@@ -73,9 +73,12 @@ const ONE_FETCH = 'Ask the server through PageOwner.fetch: it says whose page as
 const NO_FETCH = [
   { selector: "CallExpression[callee.name='fetch']", message: ONE_FETCH },
   {
-    selector: "CallExpression[callee.object.name=/^(window|globalThis|self)$/][callee.property.name='fetch']",
+    // window.fetch, this.document.defaultView.fetch; PageOwner is always called owner, and a page may have a method of that name.
+    selector:
+      "CallExpression[callee.property.name='fetch']:not([callee.object.name='owner']):not([callee.object.property.name='owner']):not([callee.object.type='ThisExpression'])",
     message: ONE_FETCH,
   },
+  { selector: "ImportSpecifier[imported.name='HttpClient']", message: ONE_FETCH },
   { selector: 'NewExpression[callee.name=/^(XMLHttpRequest|EventSource)$/]', message: ONE_FETCH },
   { selector: "CallExpression[callee.object.name='navigator'][callee.property.name='sendBeacon']", message: ONE_FETCH },
 ];

@@ -132,27 +132,30 @@ export class SessionStore {
   }
 
   /**
-   * Signs her out in this browser: the session her connection was opened with, which every tab of hers here shares, and the one of the
-   * cookies; they are two when she signed in twice. True on a shared tablet, which goes back to its view.
+   * Signs her out in this browser: the session of the cookies, and the one her connection was opened with, which every tab of hers here
+   * shares; they are two when she signed in twice. Neither waits for the other: a connection that sleeps must not keep her signed in. True
+   * on a shared tablet, which goes back to its view.
    */
-  async signOut(): Promise<boolean> {
-    this.auth.signingOut = true;
-    if (this.connection.isConnected()) {
-      try {
-        const account = AccountServiceDefinition;
-        const { sessions } = await firstValueFrom(this.transport.request(account, account.methods.listSessions, {}));
-        const sessionId = sessions.find((s) => s.current)?.id;
-        if (sessionId) {
-          const idempotencyKey = crypto.randomUUID();
-          await firstValueFrom(
-            this.transport.request(account, account.methods.endSession, { idempotencyKey, sessionId }),
-          );
-        }
-      } catch {
-        // The connection closes with its session; the one of the cookies ends now in any case.
-      }
-    }
+  signOut(): Promise<boolean> {
+    void this.endConnection();
     return this.auth.signOut();
+  }
+
+  private async endConnection(): Promise<void> {
+    if (!this.connection.isConnected()) return;
+    const service = AccountServiceDefinition;
+    const before = this.auth.person();
+    try {
+      const { sessions } = await firstValueFrom(this.transport.request(service, service.methods.listSessions, {}));
+      const sessionId = sessions.find((s) => s.current)?.id;
+      // Somebody signed in here again meanwhile: the connection may be the new one's.
+      const now = this.auth.person();
+      if (!sessionId || (now !== null && now !== before)) return;
+      const idempotencyKey = crypto.randomUUID();
+      await firstValueFrom(this.transport.request(service, service.methods.endSession, { idempotencyKey, sessionId }));
+    } catch {
+      // The connection closed with its session.
+    }
   }
 
   /** Asks WhoAmI again: who she is now, with the appearance it reports, if newer than the one held. */

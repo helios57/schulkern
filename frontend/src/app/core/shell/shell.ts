@@ -32,9 +32,9 @@ import { NotificationStore } from '../notifications/notifications.store';
 import { numericDate } from '../people/labels';
 import { mealExportOn } from './features';
 import { StepUp } from '../auth/step-up';
-import { PageOwner } from '../page-owner';
 import { SessionEnd } from '../session-end';
 import { Unsaved } from '../unsaved';
+import { OtherAccount } from './other-account';
 import { StepUpSheet } from './step-up.sheet';
 
 /** The label of each role (role switcher, account menu). */
@@ -79,7 +79,7 @@ const BAR_PLACES = 5;
  */
 @Component({
   selector: 'sk-shell',
-  imports: [RouterOutlet, RouterLink, SchoolLogo, RouterLinkActive, Icon, Button, Chip, StepUpSheet],
+  imports: [RouterOutlet, RouterLink, SchoolLogo, RouterLinkActive, Icon, Button, Chip, OtherAccount, StepUpSheet],
   templateUrl: './shell.html',
   host: { '(document:keydown.escape)': 'escapeMore()', '(document:click)': 'clickedOutside($event)' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -105,8 +105,6 @@ export class Shell {
   private readonly bar = viewChild<ElementRef<HTMLElement>>('bar');
   private readonly unsaved = inject(Unsaved);
   private readonly sessionEnd = inject(SessionEnd);
-  /** Somebody else signed in beside the page before this one: it says so until she closes it. */
-  protected readonly otherAccount = signal(inject(PageOwner).takeNote());
   private readonly moreButton = viewChild<ElementRef<HTMLButtonElement>>('moreButton');
   /** The address of the open page without its query, for *Mehr*. */
   private readonly address = signal('');

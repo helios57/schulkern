@@ -191,8 +191,8 @@ func (in *installation) post(path, body string, cookies []*http.Cookie) *http.Re
 	return res
 }
 
-// socket signs Mirjam (a guardian: no second factor) in with a link and opens the app's socket.
-func (in *installation) socket() *testfx.RPC {
+// signIn signs Mirjam (a guardian: no second factor) in with a link and returns her cookies.
+func (in *installation) signIn() []*http.Cookie {
 	in.t.Helper()
 	const mirjam = "mirjam@example.ch"
 	if res := in.post("/auth/magic-link", `{"email":"`+mirjam+`"}`, nil); res.StatusCode != 200 {
@@ -210,7 +210,13 @@ func (in *installation) socket() *testfx.RPC {
 	if res.StatusCode != 200 {
 		in.t.Fatalf("confirm: %d", res.StatusCode)
 	}
-	ticketRes := in.post("/auth/ws-ticket", "", res.Cookies())
+	return res.Cookies()
+}
+
+// socket signs Mirjam in and opens the app's socket.
+func (in *installation) socket() *testfx.RPC {
+	in.t.Helper()
+	ticketRes := in.post("/auth/ws-ticket", "", in.signIn())
 	var ticket struct{ Ticket string }
 	if err := json.NewDecoder(ticketRes.Body).Decode(&ticket); err != nil || ticketRes.StatusCode != 200 {
 		in.t.Fatalf("ticket: %d %v", ticketRes.StatusCode, err)

@@ -1273,6 +1273,9 @@ export const fixed = new Date('2027-01-11T07:00:00Z').getTime() + new Date(0).ge
 export const took = performance.now();
 export const asked = fetch('/auth/session');
 export const again = window.fetch('/auth/session');
+export const nested = document.defaultView?.fetch('/auth/session');
+import { HttpClient } from '@angular/common/http';
+export type Http = HttpClient;
 EOF
 echo '<p>{{ $any(this).nothing }}</p>' > "$PLANTED_FRONTEND/planted.html"
 (cd "$ROOT/frontend" && npx eslint --no-warn-ignored src/app/selftest-planted) > "$TMP/eslint.txt" 2>&1
@@ -1290,15 +1293,15 @@ fetches=$(grep -c 'through PageOwner.fetch' "$TMP/eslint.txt")
 # The browser clock outside specs: new Date(), Date.now(), Date(), new globalThis.Date(),
 # window.Date.now(), an alias of Date, a reference to Date.now (planted.ts lines 6 to 12); a
 # conversion and performance.now() are fine (lines 14 and 15).
-# A request past PageOwner.fetch, which says whose page asks: fetch and window.fetch (lines 16 and 17).
-if [ "$lint_rc" -eq 0 ] || [ "$not_run" -ne 10 ] || [ "$casts" -ne 2 ] || [ "$anys" -ne 1 ] || [ "$waits" -ne 3 ] || [ "$clocks" -ne 7 ] || [ "$fetches" -ne 2 ] ||
+# A request past PageOwner.fetch, which says whose page asks: fetch, window.fetch, defaultView.fetch and an import of HttpClient (lines 16 to 19).
+if [ "$lint_rc" -eq 0 ] || [ "$not_run" -ne 10 ] || [ "$casts" -ne 2 ] || [ "$anys" -ne 1 ] || [ "$waits" -ne 3 ] || [ "$clocks" -ne 7 ] || [ "$fetches" -ne 4 ] ||
   grep -qE "^ +(1[345]|2[2-6]):" "$TMP/eslint.txt"; then
-  echo "selftest: NOT CAUGHT: frontend lint rules: exit $lint_rc, $not_run of 10 skipped or focused tests, $casts of 2 casts to I18nKey, $anys of 1 \$any() in a template, $waits of 3 fixed waits in a spec, $clocks of 7 uses of the browser clock, $fetches of 2 requests past PageOwner.fetch, or an allowed line was reported (a plain describe/it, fake timers, a conversion, performance.now()):"
+  echo "selftest: NOT CAUGHT: frontend lint rules: exit $lint_rc, $not_run of 10 skipped or focused tests, $casts of 2 casts to I18nKey, $anys of 1 \$any() in a template, $waits of 3 fixed waits in a spec, $clocks of 7 uses of the browser clock, $fetches of 4 requests past PageOwner.fetch, or an allowed line was reported (a plain describe/it, fake timers, a conversion, performance.now()):"
   cat "$TMP/eslint.txt"
   bad=1
 else
-  caught=$((caught + 25))
-  echo "selftest: caught: frontend lint: it.skip, it.todo, describe.skip, it.only, xit, it.skipIf, it.fails, destructuring and aliasing of it and describe, two casts to I18nKey, \$any() in a template, setTimeout and setInterval in a spec (also through globalThis and window), new Date(), Date.now(), Date(), an alias of Date and a reference to Date.now outside specs, fetch and window.fetch"
+  caught=$((caught + 27))
+  echo "selftest: caught: frontend lint: it.skip, it.todo, describe.skip, it.only, xit, it.skipIf, it.fails, destructuring and aliasing of it and describe, two casts to I18nKey, \$any() in a template, setTimeout and setInterval in a spec (also through globalThis and window), new Date(), Date.now(), Date(), an alias of Date and a reference to Date.now outside specs, fetch, window.fetch, defaultView.fetch and HttpClient"
 fi
 
 # The same rules pass what slice K2 writes, untouched: the login page and the RPC service of
