@@ -286,8 +286,9 @@ Sections: Platform (01–06, 09, 24) · Security & Privacy (07, 08, 10, 18, 19, 
 
 ### ADR-13 · Offline only for trips; paper for everything else
 - **Facts:** WebKit deletes script-writable storage after 7 days of non-use in Safari tabs; Home Screen web apps are exempt. Rural bus routes have dead zones. [WebKit storage policy](https://webkit.org/?p=10218)
-- **Decision:** bus manifests (and the `SHOULD` evacuation/excursion lists) use an encrypted, rebuildable IndexedDB cache with a trip-scoped key (an excursion's lasts until its leader ends it, at the latest until midnight; the contacts of a missing child stay with her unsent report until it is transferred), on installed Home Screen apps. Everything else is online only, with printed A4 lists as the outage fallback.
-- **Consequences:** one small `offline-vault` service, never the only copy of any data.
+- **Decision:** the lists of the school bus and of the kitchen (and the `SHOULD` evacuation and excursion lists) are kept for a time without a network, in the memory of the open page. A list ends with its trip or day (an excursion's when its leader ends it, at the latest at midnight; the contacts of a missing child stay with her unsent report until it is transferred). Everything else is online only, with printed A4 lists as the outage fallback.
+- **Why nothing on the disk** (2026-12-22): a copy sealed with a key that lives only in the page is as lost as the memory when the page closes, and it brings a second tab, a full disk and versions of its own. A list that has to survive a closed page needs a store below the same service first, and here, with its date, the decision where the key lies.
+- **Consequences:** one small `offline-vault` service with asynchronous calls. A list is never the only copy; what a person entered without a network is, until it is sent, so the page says how many entries wait and that it has to stay open. That sentence is the safeguard: browsers on a computer and on Android ask before such a page closes, Safari on iOS does not. Signing out, and another person who signs in on the page, are asked before entries are lost.
 
 ## Quality & Operations
 

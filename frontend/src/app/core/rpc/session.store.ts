@@ -74,12 +74,16 @@ export class SessionStore {
     // A revoked session (1008) or a refused ticket: every tab leaves for the login page (the demo
     // start page on a demo instance).
     const failures = this.client.authFailure$.subscribe(() => {
+      // What waits stays for a person, who may sign in again here (a role that changed during an alarm), never for a tablet that was revoked.
+      const reason = this.me()?.device ? 'left' : 'ended';
       // A paired tablet that was revoked shows a new code (UJ-11.S6).
-      const start = this.me()?.device ? '/device?ended=1' : this.school.testing()?.demo ? '/demo' : '/login';
+      // The login page is the one that says what waits.
+      const demo = this.school.testing()?.demo && this.sessionEnd.waiting() === 0;
+      const start = this.me()?.device ? '/device?ended=1' : demo ? '/demo' : '/login';
       this.me.set(null);
       this.appearance.release();
       setOwnGradeLabels([]);
-      this.sessionEnd.end();
+      void this.sessionEnd.end(reason);
       // The login page says why she is there, unless she signed out herself (UJ-11.E4).
       const ended = !this.auth.signingOut;
       this.auth.signingOut = false;

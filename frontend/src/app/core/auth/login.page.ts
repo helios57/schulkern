@@ -1,5 +1,5 @@
 import { Location } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, DOCUMENT, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Appearance } from '../appearance/appearance';
 import { LanguageSwitch } from '../appearance/language-switch';
@@ -10,7 +10,9 @@ import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
+import { KeptForOwner, PageOwner } from '../page-owner';
 import { SchoolLogo } from '../school-logo';
+import { SessionEnd } from '../session-end';
 import { AuthError, AuthService, Person, homeOf } from './auth.service';
 import { Passkeys } from './passkeys';
 
@@ -47,10 +49,15 @@ export class LoginPage {
   private readonly router = inject(Router);
   private readonly appearance = inject(Appearance);
   protected readonly passkeys = inject(Passkeys);
+  private readonly sessionEnd = inject(SessionEnd);
+  private readonly owner = inject(PageOwner);
+  private readonly location = inject(DOCUMENT).location;
 
   protected readonly email = signal('');
   protected readonly sending = signal(false);
   protected readonly problem = signal<Problem | null>(null);
+  /** Entries made without a network still wait in this page, for the person who was signed in here (core/offline-vault). */
+  protected readonly unsent = signal(this.sessionEnd.waiting());
   /** The server ended the session of this tab (signed out elsewhere, a lock, an exit): the page says so. */
   protected readonly ended = (inject(Location).getState() as { ended?: boolean } | null)?.ended === true;
   /** Whether the form signs in with a password instead of asking for a link. */
@@ -120,13 +127,21 @@ export class LoginPage {
       const answer = await this.passkeys.signIn();
       if (answer.ok) return await this.enter(answer.person);
       if (answer.problem !== 'cancelled') this.refused(answer.problem);
-    } catch {
-      this.problem.set('server');
+    } catch (error) {
+      // Somebody else signed in and left what waits here: she is signed out again, and the page says so already.
+      if (!(error instanceof KeptForOwner)) this.problem.set('server');
     } finally {
       this.sending.set(false);
     }
     // The browser offers them again under the address field.
     void this.offer();
+  }
+
+  /** Gives the entries up that wait here: after a question, and then the page is loaded anew, on a shared tablet with its own view. */
+  protected async discard(): Promise<void> {
+    if (!(await this.sessionEnd.mayLose(this.owner.called))) return;
+    await this.sessionEnd.end();
+    this.location.assign('/');
   }
 
   private async enter(person: Person): Promise<void> {
@@ -161,6 +176,7 @@ export class LoginPage {
         await this.router.navigateByUrl('/login/sent');
       }
     } catch (error) {
+      if (error instanceof KeptForOwner) return;
       this.problem.set(error instanceof AuthError && error.code === 'INVALID_EMAIL' ? 'email' : 'server');
     } finally {
       this.sending.set(false);

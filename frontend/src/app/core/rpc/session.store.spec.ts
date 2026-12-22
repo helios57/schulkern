@@ -2,9 +2,10 @@ import { DOCUMENT } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { AuthenticationError, ConnectionState, NG_GO_RPC_CLIENT, NgGoRpcClient, provideNgGoRpc } from 'nggorpc';
-import { of } from 'rxjs';
+import { Subject, of } from 'rxjs';
 import { Role, WhoAmIResponse } from '../../../gen/schulkern/core/v1/session';
 import { fakeDocument } from '../page-owner.testing';
+import { SessionEnd } from '../session-end';
 import { RECONNECT_WAIT_MS, SessionStore } from './session.store';
 
 /**
@@ -134,6 +135,33 @@ describe('SessionStore', () => {
       expect(TestBed.inject(Router).url).toBe('/login');
     } finally {
       vi.useRealTimers();
+    }
+  });
+
+  it('leaves what waits to the person whose session the server ended, and nothing to a tablet that was revoked', () => {
+    for (const [device, reason] of [
+      ['', 'ended'],
+      ['kitchen', 'left'],
+    ] as const) {
+      TestBed.resetTestingModule();
+      const client = new AnsweringClient(() => mirjam);
+      const failure = new Subject<Error>();
+      Object.defineProperty(client, 'authFailure$', { value: failure });
+      TestBed.configureTestingModule({
+        providers: [
+          provideRouter([
+            { path: 'login', children: [] },
+            { path: 'device', children: [] },
+          ]),
+          { provide: NG_GO_RPC_CLIENT, useValue: client },
+          SessionStore,
+        ],
+      });
+      TestBed.inject(SessionStore).me.set({ ...mirjam, device });
+      const ends: string[] = [];
+      TestBed.inject(SessionEnd).keep({ waiting: () => 1, end: async (why) => void ends.push(why) });
+      failure.next(new Error('1008'));
+      expect(ends).toEqual([reason]);
     }
   });
 });

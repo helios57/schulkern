@@ -19,7 +19,7 @@ export type SessionState = 'FULL' | 'MFA_SETUP_REQUIRED' | 'MFA_REQUIRED';
 
 /** Who a sign-in link or a session belongs to. */
 export interface Person {
-  /** The account of the session; absent for a sign-in link that is only looked at, and for a tablet. */
+  /** The account of the session; absent for a sign-in link that is only looked at; "device:<id>" for a tablet. */
   id?: string;
   name: string;
   email: string;
@@ -235,7 +235,7 @@ export class AuthService {
     const person = response.status === 401 ? null : await this.json<Person>(response);
     this.deviceEnded.set(person === null && (await this.problem(response)).startsWith('device_'));
     await this.owner.mine(person?.id);
-    this.owner.claim(person?.id);
+    this.owner.claim(person?.id, person?.name);
     this.person.set(person);
     return person;
   }
@@ -253,8 +253,10 @@ export class AuthService {
       if (response.status === 401) return false;
       if (!response.ok) return true;
       const { id, device } = await this.json<Person>(response);
+      // The browser is the tablet again: her page decides what becomes of what waits (watchSharedTablet).
+      if (device) return false;
       await this.owner.mine(id);
-      return !device;
+      return true;
     } catch {
       return true;
     }
@@ -442,7 +444,7 @@ export class AuthService {
   async signedIn(person: Person): Promise<void> {
     // The page of the one before her is hers no more: it is loaded anew where her session goes.
     await this.owner.mine(person.id, homeOf(person));
-    this.owner.claim(person.id);
+    this.owner.claim(person.id, person.name);
     this.person.set(person);
     this.pending.set(null);
   }

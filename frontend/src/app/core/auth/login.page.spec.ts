@@ -2,14 +2,17 @@ import { Location } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { I18n } from '../i18n/i18n';
+import { PageOwner } from '../page-owner';
 import { School } from '../school';
+import { Kept, SessionEnd } from '../session-end';
 import { authDictionary } from './auth.i18n';
 import { AuthService } from './auth.service';
 import { LoginPage } from './login.page';
 
 describe('LoginPage', () => {
-  async function render(state?: object) {
+  async function render(state?: object, kept?: Kept) {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    if (kept) TestBed.inject(SessionEnd).keep(kept);
     if (state) TestBed.inject(Location).go('/login', '', state);
     const i18n = TestBed.inject(I18n);
     await i18n.use('de-CH');
@@ -49,6 +52,25 @@ describe('LoginPage', () => {
     await i18n.use('en');
     await fixture.whenStable();
     expect(el.querySelector('[data-e2e="auth.login.send"]')!.textContent!.trim()).toBe('Send sign-in link');
+  });
+
+  it('says how many entries wait here, for whoever signs in again', async () => {
+    const waits = (el: HTMLElement) => el.querySelector('[data-e2e="auth.login.waiting"]')?.textContent?.trim();
+    expect(waits((await render()).el)).toBeUndefined();
+    TestBed.resetTestingModule();
+    let entries = 2;
+    const kept = { waiting: () => entries, end: async () => void (entries = 0) };
+    const { el } = await render({ ended: true }, kept);
+    expect(waits(el)).toMatch(/^2 Haken warten noch auf dieser Seite\. Melde dich hier mit Passwort oder Passkey an/);
+    // They can be given up, after a question that names whose they are.
+    TestBed.inject(PageOwner).claim('beat', 'Beat Zimmermann');
+    el.querySelector<HTMLElement>('[data-e2e="auth.login.discard"]')!.click();
+    const session = TestBed.inject(SessionEnd);
+    await vi.waitUntil(() => session.question() !== undefined);
+    expect(session.question()).toMatchObject({ entries: 2, whose: 'Beat Zimmermann' });
+    session.question()!.answer(false);
+    await Promise.resolve();
+    expect(entries).toBe(2);
   });
 
   it('says why she is here when the server ended her session, and nothing otherwise', async () => {

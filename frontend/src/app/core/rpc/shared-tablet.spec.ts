@@ -1,10 +1,11 @@
 import { DOCUMENT } from '@angular/common';
 import { EnvironmentInjector, createEnvironmentInjector, runInInjectionContext } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { AuthenticationError, NG_GO_RPC_CLIENT, NgGoRpcClient } from 'nggorpc';
 import { AuthService, Person } from '../auth/auth.service';
 import { PageOwner } from '../page-owner';
+import { SessionEnd } from '../session-end';
 import { ticketSubprotocols } from './rpc';
 import { SessionStore } from './session.store';
 import { USED_EVERY_MS, watchSharedTablet } from './shared-tablet';
@@ -104,5 +105,31 @@ describe('a person on a shared tablet', () => {
     injector.get(SessionStore);
     client.connect('ws://localhost/rpc');
     await vi.waitFor(() => expect(went).toEqual(['/']));
+  });
+
+  it('keeps what she entered without a network when her time is over: no new page, but the login page', async () => {
+    const { document, went } = page();
+    const injector = createEnvironmentInjector(
+      [{ provide: DOCUMENT, useValue: document }],
+      TestBed.inject(EnvironmentInjector),
+    );
+    const ends: string[] = [];
+    TestBed.inject(SessionEnd).keep({ waiting: () => 2, end: async (reason) => void ends.push(reason) });
+    const opened = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    TestBed.inject(AuthService).person.set({ ...thomas, idle_minutes: 15 });
+    runInInjectionContext(injector, watchSharedTablet)!();
+    expect(ends).toEqual(['ended']);
+    expect(opened).toHaveBeenCalledWith('/login', { state: { ended: true } });
+    expect(went).toEqual([]);
+    injector.destroy();
+  });
+
+  it('tries again when the server cannot answer, and only a refusal ends the session', async () => {
+    let status = 503;
+    server({ '/auth/ws-ticket': () => answer(401, {}), '/auth/refresh': () => answer(status, {}) });
+    const refused = ticketSubprotocols(TestBed.inject(PageOwner));
+    await expect(refused).rejects.not.toBeInstanceOf(AuthenticationError);
+    status = 401;
+    await expect(ticketSubprotocols(TestBed.inject(PageOwner))).rejects.toBeInstanceOf(AuthenticationError);
   });
 });

@@ -1,11 +1,23 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+import { SessionEnd } from './core/session-end';
+import { LossSheet } from './core/shell/loss.sheet';
 
-/** The root: the bare shell before sign-in (core/shell/bare.ts), the signed-in shell after (core/shell/shell.ts). */
+/**
+ * The root: the bare shell before sign-in (core/shell/bare.ts), the signed-in shell after (core/shell/shell.ts), and over both the question before
+ * entries are lost that nobody else has (SessionEnd).
+ */
 @Component({
   selector: 'sk-root',
-  imports: [RouterOutlet],
-  template: `<router-outlet />`,
+  imports: [LossSheet, RouterOutlet],
+  template: `
+    <router-outlet />
+    @if (sessionEnd.question(); as q) {
+      <sk-loss-sheet [question]="q" />
+    }
+  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class App {}
+export class App {
+  protected readonly sessionEnd = inject(SessionEnd);
+}

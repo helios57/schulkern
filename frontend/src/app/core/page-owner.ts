@@ -7,6 +7,14 @@ const ACCOUNT_HEADER = 'X-Schulkern-Account';
 /** Set while a page is loaded anew because somebody else has signed in beside it: the new page says so once. */
 const NOTE_KEY = 'schulkern.other-account';
 
+/** How the account of a paired tablet begins. */
+const TABLET = 'device:';
+
+/** Somebody signed in on a page where entries of another person wait, and left them there: she is signed out again. */
+export class KeptForOwner extends Error {
+  override readonly name = 'KeptForOwner';
+}
+
 /**
  * Whose page this is. A page belongs to the account it was opened for, from the first answer that names it: what it shows, holds and asks
  * for is hers. The cookies of the browser can change to another person's at any time, in another tab or while this one was asleep. So every
@@ -19,20 +27,35 @@ export class PageOwner {
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
   private owner = '';
+  /** How she is called, for a question to somebody else. */
+  private name = '';
 
-  /** The page opens for this account; the first one stays its owner. */
-  claim(account: string | undefined): void {
+  /** Whose page it is: the id of her account, or of the paired tablet; '' before anybody is named. */
+  get account(): string {
+    return this.owner;
+  }
+
+  /** How the owner is called; '' when nobody has said it. */
+  get called(): string {
+    return this.name;
+  }
+
+  /** The page opens for this account; the first one stays its owner. A paired tablet has one of its own ("device:<id>"). */
+  claim(account: string | undefined, name = ''): void {
     if (!account) return;
     this.owner ||= account;
+    if (account === this.owner) this.name = name || this.name;
     this.sessionEnd.began();
   }
 
   /**
    * Goes on when the account is the owner's (or the page has none yet). For another one the page is loaded anew, at `to` or where it was
-   * going, and the caller never goes on: nothing of the one person reaches the other.
+   * going, and the caller never goes on: nothing of the one person reaches the other. While entries of the owner wait that nobody else has
+   * (core/offline-vault), the other person is asked first; when she keeps them, the page goes to the login page, and a sign-in that she made here
+   * (`to` is given) is taken back and throws KeptForOwner.
    */
   async mine(account: string | undefined, to?: string): Promise<void> {
-    if (account && this.owner !== '' && account !== this.owner) await this.leave(to);
+    if (account && this.owner !== '' && account !== this.owner) await this.leave(to, account);
   }
 
   /** The one way to ask the server over HTTP. An answer that the cookies are another person's by now ends the page like mine(). */
@@ -61,7 +84,18 @@ export class PageOwner {
     }
   }
 
-  private async leave(to?: string): Promise<never> {
+  private async leave(to?: string, account = ''): Promise<never> {
+    if (this.sessionEnd.waiting() > 0) {
+      // The short session of a person on a shared tablet is over and the browser is the tablet again: nobody is there to be asked.
+      if (account.startsWith(TABLET) && !this.owner.startsWith(TABLET)) return this.keep();
+      if (!(await this.sessionEnd.mayLose(this.name))) {
+        if (to === undefined) return this.keep();
+        await fetch('/auth/logout', { method: 'POST', credentials: 'same-origin', cache: 'no-store' }).catch(
+          () => undefined,
+        );
+        throw new KeptForOwner();
+      }
+    }
     // After she signed out nothing of hers was going on any more: who comes next needs no word about it.
     if (!this.sessionEnd.ended) {
       try {
@@ -70,13 +104,20 @@ export class PageOwner {
         // Without storage the new page just opens.
       }
     }
-    this.sessionEnd.end();
+    await this.sessionEnd.end();
     const location = this.document.location;
     const going = this.router.currentNavigation();
     const target = to ?? (going ? this.router.serializeUrl(going.finalUrl ?? going.extractedUrl) : '/');
     // The browser loads nothing for an address that differs in the fragment alone.
     if (target.split('#')[0] === location.pathname + location.search) location.reload();
     else location.assign(target);
+    return new Promise<never>(() => undefined);
+  }
+
+  /** The lists are gone, what waits stays: the login page says so, and she signs in there again. */
+  private async keep(): Promise<never> {
+    await this.sessionEnd.end('ended');
+    await this.router.navigateByUrl('/login', { state: { ended: true } });
     return new Promise<never>(() => undefined);
   }
 }

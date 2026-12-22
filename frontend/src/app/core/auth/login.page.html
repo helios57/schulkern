@@ -13,6 +13,16 @@
     <h1 class="sk-h1" data-e2e="auth.login.school">{{ school.shortName() }}</h1>
     <p class="sk-muted sk-m0">{{ i18n.t('auth.login.lead') }}</p>
   </div>
+  @if (unsent() > 0) {
+    <div class="sk-note" role="status" data-e2e="auth.login.waiting">
+      <sk-icon name="alert" /><span>{{
+        i18n.t(unsent() === 1 ? 'auth.login.waiting.one' : 'auth.login.waiting.other', { n: unsent() })
+      }}</span>
+      <button skButton type="button" (click)="discard()" data-e2e="auth.login.discard">
+        {{ i18n.t('auth.login.discard') }}
+      </button>
+    </div>
+  }
   @if (ended) {
     <div class="sk-note" role="status" data-e2e="auth.login.ended">
       <sk-icon name="lock" /><span>{{ i18n.t('auth.login.ended') }}</span>

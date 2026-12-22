@@ -35,7 +35,13 @@ export async function ticketSubprotocols(
 ): Promise<readonly string[]> {
   const post = (path: string) => owner.fetch(path, { method: 'POST' });
   let response = await post('/auth/ws-ticket');
-  if (response.status === 401 && (await post('/auth/refresh')).ok) response = await post('/auth/ws-ticket');
+  if (response.status === 401) {
+    const refresh = await post('/auth/refresh');
+    if (refresh.ok) response = await post('/auth/ws-ticket');
+    // The server is there but cannot answer now: that says nothing about the session.
+    else if (refresh.status !== 401 && refresh.status !== 403)
+      throw new Error(`the refresh answered ${refresh.status}`);
+  }
   if (response.status === 401) throw new AuthenticationError('no session');
   if (response.status === 403) throw new AuthenticationError('forbidden', GrpcStatus.PERMISSION_DENIED);
   if (!response.ok) throw new Error(`the ticket endpoint answered ${response.status}`);

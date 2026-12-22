@@ -161,7 +161,8 @@ func (a *authAPI) requestLink(w http.ResponseWriter, r *http.Request) {
 
 // person is who a link or a session belongs to, as the pages show it.
 type person struct {
-	// ID is the account of a session: a page that belongs to another one is loaded anew (empty for a link that is only looked at).
+	// ID is the account of a session: a page that belongs to another one is loaded anew ("device:<id>" for a paired device, empty for a link that is only
+	// looked at).
 	ID     string `json:"id,omitempty"`
 	Name   string `json:"name"`
 	Email  string `json:"email"`

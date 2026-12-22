@@ -37,6 +37,11 @@ func (h *harness) tablet(karin *testfx.RPC) []*http.Cookie {
 	if res.StatusCode != http.StatusOK {
 		h.t.Fatalf("after the pairing: %d", res.StatusCode)
 	}
+	// The tablet's page belongs to an account of its own, never to a person's.
+	var is struct{ ID, Device string }
+	if err := json.NewDecoder(res.Body).Decode(&is); err != nil || !strings.HasPrefix(is.ID, "device:") || len(is.ID) <= len("device:") || is.Device != "kitchen" {
+		h.t.Errorf("whose page it is: %+v, %v", is, err)
+	}
 	var out []*http.Cookie
 	for _, c := range res.Cookies() {
 		if c.MaxAge > 0 {

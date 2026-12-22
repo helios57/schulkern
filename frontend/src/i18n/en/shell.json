@@ -119,5 +119,15 @@
   "nav.reports": "Reports",
   "nav.documents": "Documents",
   "otherAccount": "This browser is now signed in as {name}. Whatever was not saved yet on the page before was discarded.",
-  "otherAccount.close": "Got it"
+  "otherAccount.close": "Got it",
+  "loss.title": "Sign out all the same?",
+  "loss.text.one": "1 entry has not been sent yet. If you sign out, it is lost.",
+  "loss.text.other": "{n} entries have not been sent yet. If you sign out, they are lost.",
+  "loss.leave": "Sign out and lose them",
+  "loss.stay": "Stay signed in",
+  "loss.other.title": "Discard another person's entries?",
+  "loss.other.text.one": "1 entry of {name} has not been sent yet. It is lost if you go on.",
+  "loss.other.text.other": "{n} entries of {name} have not been sent yet. They are lost if you go on.",
+  "loss.other.leave": "Discard and go on",
+  "loss.other.stay": "Keep them"
 }

@@ -389,8 +389,9 @@ export class Shell {
   protected async signOut(): Promise<void> {
     // The page may ask about typed text: the menu would stand over the question.
     this.closeMenu();
-    if (this.leaving() || !(await this.unsaved.mayLeave())) return;
-    this.sessionEnd.end();
+    if (this.leaving() || !(await this.unsaved.mayLeave()) || !(await this.sessionEnd.mayLose())) return;
+    // At once, before the request: also without a network nothing of hers stays.
+    await this.sessionEnd.end();
     this.leaving.set(true);
     let tablet = false;
     try {

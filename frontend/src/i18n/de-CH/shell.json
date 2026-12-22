@@ -119,5 +119,15 @@
   "nav.reports": "Berichte",
   "nav.documents": "Dokumente",
   "otherAccount": "In diesem Browser ist jetzt {name} angemeldet. Was auf der Seite davor noch nicht gespeichert war, wurde verworfen.",
-  "otherAccount.close": "Verstanden"
+  "otherAccount.close": "Verstanden",
+  "loss.title": "Trotzdem abmelden?",
+  "loss.text.one": "1 Eintrag ist noch nicht übertragen. Wenn du dich abmeldest, geht er verloren.",
+  "loss.text.other": "{n} Einträge sind noch nicht übertragen. Wenn du dich abmeldest, gehen sie verloren.",
+  "loss.leave": "Abmelden und verlieren",
+  "loss.stay": "Angemeldet bleiben",
+  "loss.other.title": "Haken einer anderen Person verwerfen?",
+  "loss.other.text.one": "1 Haken von {name} ist noch nicht übertragen. Er geht verloren, wenn du weitermachst.",
+  "loss.other.text.other": "{n} Haken von {name} sind noch nicht übertragen. Sie gehen verloren, wenn du weitermachst.",
+  "loss.other.leave": "Verwerfen und weiter",
+  "loss.other.stay": "Behalten"
 }

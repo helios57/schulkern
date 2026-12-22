@@ -119,5 +119,15 @@
   "nav.reports": "Rapports",
   "nav.documents": "Documents",
   "otherAccount": "Dans ce navigateur, c’est maintenant le compte de {name} qui est ouvert. Ce qui n’était pas encore enregistré sur la page précédente a été abandonné.",
-  "otherAccount.close": "Compris"
+  "otherAccount.close": "Compris",
+  "loss.title": "Te déconnecter quand même ?",
+  "loss.text.one": "1 saisie n'est pas encore transmise. Si tu te déconnectes, elle est perdue.",
+  "loss.text.other": "{n} saisies ne sont pas encore transmises. Si tu te déconnectes, elles sont perdues.",
+  "loss.leave": "Me déconnecter et les perdre",
+  "loss.stay": "Rester connecté",
+  "loss.other.title": "Abandonner les saisies d'une autre personne ?",
+  "loss.other.text.one": "1 saisie de {name} n'est pas encore transmise. Elle est perdue si tu continues.",
+  "loss.other.text.other": "{n} saisies de {name} ne sont pas encore transmises. Elles sont perdues si tu continues.",
+  "loss.other.leave": "Abandonner et continuer",
+  "loss.other.stay": "Garder"
 }

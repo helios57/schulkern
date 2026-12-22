@@ -55,9 +55,9 @@ The source of truth is [`design/project/sk.css`](../../design/project/sk.css) (t
 
 ## 6. PWA & Caching
 
-- **Installable** via a manifest. iOS onboarding explains *Add to Home Screen*, needed for Web Push and for the storage exemption on bus tablets ([ADR-12, ADR-13](../DECISIONS.md)).
+- **Installable** via a manifest. iOS onboarding explains *Add to Home Screen*, needed for Web Push ([ADR-12](../DECISIONS.md)).
 - **Service worker** caches only hashed static assets, never `/auth`, `/api`, `/ical`, `/theme.css` or the socket.
-- **`core/offline-vault`:** encrypted IndexedDB with a non-extractable in-memory key, scoped to a trip or event (an excursion until its leader ends it, at the latest until midnight, not until its planned time; an unsent report of a missing child with her contacts until it is transferred), rebuildable from the server; idempotent commands sync on reconnect. Used by `bus` (`MUST`) and evacuation/excursion lists (`SHOULD`).
+- **`core/offline-vault`:** one service for the page that keeps in memory what a time without a network needs ([ADR-13](../DECISIONS.md), `REQ-TECH-SEC-007`), in one safe per trip, alarm or day. Its calls are asynchronous and its writes queued per safe. A safe has a list, which ends after the time it was opened for (by the elapsed time or the device's clock, whichever comes first; a later `open` prolongs it; `listed` takes it off the screen), and entries with an id of their own, which outlive the list: `add` stores one, `remove` takes away exactly those that the server has confirmed. `SessionEnd` ends it: signing out and another person's page wipe everything, after a question while entries wait; a `1008` and the end of a personal session on a shared tablet wipe the lists and leave the entries for the same person (the login page says how many wait and how to send them, and can discard them). After either nothing is opened or filled until somebody has signed in. The feature drops its list itself when a right ends, and its page says that it has to stay open while entries wait. Entries are timed by the server's clock, learned from its last answer; idempotent commands send them after the reconnect. Used by `bus` and the kitchen's list (`MUST`) and by evacuation and excursion lists (`SHOULD`).
 
 ## 7. Cross-Cutting UI
 

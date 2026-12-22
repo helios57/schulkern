@@ -25,7 +25,7 @@
 
 ### `UJ-03.S3` — Custody Bus Stops & Offline Sync (`UP-06`)
 1. **Action:** On the bus tablet `UP-06` picks *Route Nord*, enters his trip PIN and starts the trip Tuesday `07:20`, goes offline, checks in Mael at *Hofmatt Abzweigung*, is back online after 5 min, and completes the route at `08:10` with Rafael not checked in (screens: `BusTrip`, `BusRides`, `Home`).
-2. **Expected:** Offline the tablet says *Ohne Netz* and how many check-ins wait; the emergency numbers stay readable during the trip. The check-in syncs once and shows live for Reto (*Eingestiegen*). Completing names the child who is not checked in and is still possible; it ends only with *Bus ist leer, Fahrt beenden*, after the look into the last row. After completion the numbers are unreadable in UI and IndexedDB. On Wednesday Mael is on the manifest at *Thun Bahnhof*, not at *Hofmatt Abzweigung*, and Reto reads both stops in his week.
+2. **Expected:** Offline the tablet says *Ohne Netz*, how many check-ins wait and that this page has to stay open; the emergency numbers stay readable during the trip. The check-in syncs once and shows live for Reto (*Eingestiegen*). Completing names the child who is not checked in and is still possible; it ends only with *Bus ist leer, Fahrt beenden*, after the look into the last row. After completion the numbers are gone from the page, and the browser has stored none of them (IndexedDB, local and session storage). On Wednesday Mael is on the manifest at *Thun Bahnhof*, not at *Hofmatt Abzweigung*, and Reto reads both stops in his week.
 
 ### `UJ-03.S4` — *Hort* Authorized Pickup (`UP-07`)
 1. **Action:** `17:15`, grandmother *Ruth Keller* comes for Leo; `UP-07` opens his check-out card on the care tablet (screens: `CareRoster`, `PickupList`, `Home`).

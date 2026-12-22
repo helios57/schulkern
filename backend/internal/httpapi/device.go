@@ -119,8 +119,11 @@ func (a *authAPI) deviceCode(w http.ResponseWriter, r *http.Request) {
 	}{code, expires.In(clock.Zurich).Format(time.RFC3339), seconds(expires.Sub(now))})
 }
 
+// deviceAccount is the account of a paired device: a page belongs to it like to a person, so what one keeps never reaches the other.
+func deviceAccount(d auth.DeviceSession) string { return "device:" + d.DeviceID }
+
 func devicePerson(d auth.DeviceSession) person {
-	return person{Name: d.Name, Locale: d.Locale, State: string(auth.StateFull), Device: d.Scope}
+	return person{ID: deviceAccount(d), Name: d.Name, Locale: d.Locale, State: string(auth.StateFull), Device: d.Scope}
 }
 
 // deviceSession answers GET /auth/session for a device; 401 when the session cookie is nobody's.

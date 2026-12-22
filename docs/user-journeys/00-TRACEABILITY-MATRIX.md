@@ -281,7 +281,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-TECH-SEC-004` | MUST | CSRF & iCal tokens | `UJ-01.E4`, `UJ-04.E2`, `UJ-15.S19`, `UJ-15.E9`, `UJ-11.S11` |
 | `REQ-TECH-SEC-005` | MUST | Field encryption | `UJ-06.S1`, `UJ-06.E1`, `UJ-06.E7`, `UJ-06.E62`, `UJ-18.S2`, `UJ-18.E11`, `UJ-17.S58` |
 | `REQ-TECH-SEC-006` | MUST | Health-data access log | `UJ-06.S1`, `UJ-06.E2`, `UJ-12.E4`, `UJ-06.S21`, `UJ-06.E20`, `UJ-02.S32`, `UJ-02.E8`, `UJ-06.S26`, `UJ-06.S27`, `UJ-06.S30`, `UJ-06.S28`, `UJ-06.S60` |
-| `REQ-TECH-SEC-007` | MUST | Ephemeral bus cache | `UJ-03.S3`, `UJ-09.S6`, `UJ-09.S9`, `UJ-09.S55` |
+| `REQ-TECH-SEC-007` | MUST | Ephemeral lists without a network | `UJ-03.S3`, `UJ-09.S6`, `UJ-09.S9`, `UJ-09.S55` |
 | `REQ-TECH-SEC-008` | MUST | Headers & log hygiene | Go header test on every route + log-scanner test |
 | `REQ-TECH-SEC-009` | MUST | Central authorization | `UJ-10.S3`, `UJ-11.S5`, `UJ-11.E50`, `UJ-11.E6`, `UJ-11.E13`, `UJ-09.E6`, `UJ-14.E3`, `UJ-14.E7`, `UJ-14.E22`, `UJ-15.E7`, `UJ-16.E8`, `UJ-17.E7`, `UJ-14.E11`, `UJ-17.E24` + `REQ-TECH-QA-008` matrix test, `UJ-11.E15`, `UJ-15.E16`, `UJ-17.E25`, `UJ-17.E55`, `UJ-19.E36`, `UJ-17.E56`, `UJ-02.S13`, `UJ-06.E20`, `UJ-06.E21`, `UJ-06.S26`, `UJ-06.E30`, `UJ-09.E48`, `UJ-03.E46`, `UJ-09.E56`, `UJ-06.E60` |
 | `REQ-TECH-SEC-010` | MUST | Sessions & step-up | `UJ-11.S1`, `UJ-11.S2`, `UJ-11.S48`, `UJ-11.E12`, `UJ-05.S5`, `UJ-05.S2`, `UJ-05.S8`, `UJ-05.S31`, `UJ-05.E7`, `UJ-18.S7`, `UJ-18.E4`, `UJ-11.S6`, `UJ-18.S5`, `UJ-18.S11`, `UJ-06.S3`, `UJ-12.S6`, `UJ-06.S27`, `UJ-09.S9`, `UJ-06.S28`, `UJ-06.S60` |

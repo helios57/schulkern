@@ -8,6 +8,7 @@ import { I18n } from '../i18n/i18n';
 import { NotificationStore } from '../notifications/notifications.store';
 import { SessionStore } from '../rpc/session.store';
 import { School } from '../school';
+import { SessionEnd } from '../session-end';
 import { Unsaved } from '../unsaved';
 import { featureCatalog } from './features';
 import { Shell } from './shell';
@@ -280,5 +281,32 @@ describe('Shell', () => {
     await expect.poll(() => TestBed.inject(Router).url).toBe('/login');
     expect(auth.person()).toBeNull();
     await fixture.whenStable();
+  });
+
+  it('asks before a sign-out loses entries that nobody else has, and wipes them before the request', async () => {
+    const { at, fixture } = await render([Role.ROLE_BUS_DRIVER]);
+    const session = TestBed.inject(SessionEnd);
+    const ends: string[] = [];
+    session.keep({ waiting: () => (ends.length ? 0 : 3), end: async (reason) => void ends.push(reason) });
+    let endedBefore = 0;
+    // No network: what is hers goes all the same.
+    const sent = vi.spyOn(TestBed.inject(AuthService), 'signOut').mockImplementation(async () => {
+      endedBefore = ends.length;
+      throw new TypeError('Failed to fetch');
+    });
+    at('shell.account.signout')!.click();
+    await fixture.whenStable();
+    expect(session.question()).toMatchObject({ entries: 3, whose: '' });
+    session.question()!.answer(false);
+    await fixture.whenStable();
+    expect(sent).not.toHaveBeenCalled();
+    expect(ends).toEqual([]);
+
+    at('shell.account.signout')!.click();
+    await fixture.whenStable();
+    session.question()!.answer(true);
+    await vi.waitFor(() => expect(sent).toHaveBeenCalledOnce());
+    expect(endedBefore).toBe(1);
+    expect(ends).toEqual(['left']);
   });
 });
