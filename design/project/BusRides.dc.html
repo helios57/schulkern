@@ -60,6 +60,12 @@ a{color:inherit}
 <div class="sk-banner" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px"><div><span class="sk-strong">Schulbus Route Nord: ca. 10 Min. Verspätung.</span> Gemeldet um 07:28. Die Meldung verschwindet, sobald die Fahrt beendet ist.</div></div></div>
 </sc-if><sc-if value="{{onAusgefallen}}" hint-placeholder-val="{{ true }}">
 <section class="sk-card" role="status" style="display: flex; flex-direction: column; gap: 12px; border: 2px solid var(--sk-danger); background: var(--sk-danger-soft)"><div style="display: flex; align-items: flex-start; gap: 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 28px; height: 28px; color: var(--sk-danger)"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0"><h2 class="sk-h2" style="color: var(--sk-danger); overflow-wrap: anywhere">Der Schulbus Route Nord fällt heute Morgen aus</h2><p style="margin: 4px 0 0">Gemeldet um 07:22. Bitte bringt Mael selbst in die Schule. Die Rückfahrt fährt nach Plan.</p></div></div></section>
+</sc-if><sc-if value="{{onRet}}" hint-placeholder-val="{{ true }}">
+<section class="sk-card sk-vstack" aria-labelledby="br-t-ret" style="max-width: 720px"><div class="sk-cluster"><h2 class="sk-h2 sk-grow" id="br-t-ret">Heute, Rückfahrt</h2><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Ausgestiegen 16:10</span></div><p style="margin: 0">Hofmatt Abzweigung · Route Nord · eingestiegen 15:44</p><div><span class="sk-chip"><span class="sk-live" aria-hidden="true"></span>Live</span></div></section>
+</sc-if><sc-if value="{{onNicht}}" hint-placeholder-val="{{ true }}">
+<section class="sk-card" role="alert" style="display: flex; flex-direction: column; gap: 12px; border: 2px solid var(--sk-danger); background: var(--sk-danger-soft)"><div style="display: flex; align-items: flex-start; gap: 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 28px; height: 28px; color: var(--sk-danger)"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0"><h2 class="sk-h2" style="color: var(--sk-danger); overflow-wrap: anywhere">Mael ist nicht in den Bus gestiegen</h2><p style="margin: 4px 0 0">Route Nord, Rückfahrt, 15:48. Die Schule sucht ihn und ruft dich an. Ist er bei dir, sag es der Schule.</p></div></div><a class="sk-btn sk-btn--primary" href="tel:0440003399" aria-label="Schule anrufen, 044 000 33 99" style="min-height: 64px; font-size: var(--sk-fs-md); gap: 10px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 4 5a2 2 0 0 1 2-2z"/></svg><span>Schule <span class="sk-num" style="white-space: nowrap">044 000 33 99</span></span></a></section>
+</sc-if><sc-if value="{{onNoch}}" hint-placeholder-val="{{ true }}">
+<section class="sk-card" role="alert" style="display: flex; flex-direction: column; gap: 12px; border: 2px solid var(--sk-danger); background: var(--sk-danger-soft)"><div style="display: flex; align-items: flex-start; gap: 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 28px; height: 28px; color: var(--sk-danger)"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0"><h2 class="sk-h2" style="color: var(--sk-danger); overflow-wrap: anywhere">Mael ist noch im Bus</h2><p style="margin: 4px 0 0">An der Hofmatt Abzweigung war um 16:10 niemand. Der Fahrer bleibt bei ihm und fährt zur Schule zurück. Bitte ruf sofort an.</p></div></div><a class="sk-btn sk-btn--primary" href="tel:0440003399" aria-label="Schule anrufen, 044 000 33 99" style="min-height: 64px; font-size: var(--sk-fs-md); gap: 10px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 4 5a2 2 0 0 1 2-2z"/></svg><span>Schule <span class="sk-num" style="white-space: nowrap">044 000 33 99</span></span></a></section>
 </sc-if><sc-if value="{{onEingestiegenOrVerspatung}}" hint-placeholder-val="{{ true }}">
 <section class="sk-card sk-vstack" aria-labelledby="br-t-today" style="max-width: 720px"><div class="sk-cluster"><h2 class="sk-h2 sk-grow" id="br-t-today">Heute, Hinfahrt</h2><sc-if value="{{onEingestiegen}}" hint-placeholder-val="{{ true }}">
 <span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Eingestiegen 07:26</span>
@@ -104,7 +110,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Fahrten","options":["Fahrten","Fahrt ändern","Fahrt voll","Gesuch gesendet","Entschieden","Eingestiegen","Verspätung","Ausgefallen"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Fahrten","options":["Fahrten","Fahrt ändern","Fahrt voll","Gesuch gesendet","Entschieden","Eingestiegen","Ausgestiegen","Nicht eingestiegen","Noch im Bus","Verspätung","Ausgefallen"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":900}}'>
 class Component extends DCLogic {
   constructor(props) { super(props); this.state = { view: '' }; }
   renderVals() {
@@ -116,7 +122,7 @@ class Component extends DCLogic {
     const V = st.view;
     const is = (...v) => v.includes(V);
     const go = (v) => () => this.setState({ view: v });
-    const role = ({"Fahrten":"parent","Fahrt ändern":"parent","Fahrt voll":"parent","Gesuch gesendet":"parent","Entschieden":"parent","Eingestiegen":"reto","Verspätung":"reto","Ausgefallen":"reto"})[V];
+    const role = ({"Fahrten":"parent","Fahrt ändern":"parent","Fahrt voll":"parent","Gesuch gesendet":"parent","Entschieden":"parent","Eingestiegen":"reto","Ausgestiegen":"reto","Nicht eingestiegen":"reto","Noch im Bus":"reto","Verspätung":"reto","Ausgefallen":"reto"})[V];
     const full = V === 'Fahrt voll';
     const reto = role === 'reto';
     const D = (day, am, pm, o) => ({ day: day, am: am, pm: pm, changed: false, note: '', past: false, can: false, ...(o || {}) });
@@ -127,12 +133,12 @@ class Component extends DCLogic {
       frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 900px',
       onVerspatung: is("Verspätung"),
       onAusgefallen: is("Ausgefallen"),
-      onEingestiegen: is("Eingestiegen"),
+      onEingestiegen: is("Eingestiegen"), onRet: is("Ausgestiegen"), onNicht: is("Nicht eingestiegen"), onNoch: is("Noch im Bus"),
       onEingestiegenOrVerspatung: is("Eingestiegen", "Verspätung"),
       onGesuchGesendet: is("Gesuch gesendet"),
       onEntschieden: is("Entschieden"),
       goFahrtAndern: go("Fahrt ändern"),
-      onFahrtenOrGesuchGesendetOrEntschiedenOrEingestiegenOrVerspatu: is("Fahrten", "Gesuch gesendet", "Entschieden", "Eingestiegen", "Verspätung", "Ausgefallen"),
+      onFahrtenOrGesuchGesendetOrEntschiedenOrEingestiegenOrVerspatu: is("Ausgestiegen", "Nicht eingestiegen", "Noch im Bus", "Fahrten", "Gesuch gesendet", "Entschieden", "Eingestiegen", "Verspätung", "Ausgefallen"),
       onFahrtVoll: is("Fahrt voll"),
       onFahrtAndern: is("Fahrt ändern"),
       goFahrten: go("Fahrten"),

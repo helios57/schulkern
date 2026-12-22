@@ -39,16 +39,22 @@ a{color:inherit}
 <section class="sk-card" role="note" style="display: flex; flex-direction: column; gap: 12px; border: 2px solid var(--sk-danger); background: var(--sk-danger-soft)"><div style="display: flex; align-items: flex-start; gap: 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 28px; height: 28px; color: var(--sk-danger)"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0"><h2 class="sk-h2" style="color: var(--sk-danger); overflow-wrap: anywhere">Abholverbot für Daniel Graf (KESB-Entscheid)</h2><p style="margin: 4px 0 0">Dokument KESB 2026-114, gültig bis 31.07.2027. Lina geht nicht mit ihm mit.</p></div></div></section>
 </sc-if>
  <sc-if value="{{onAnfrageOrAbholverbot}}" hint-placeholder-val="{{ true }}">
-<section class="sk-card sk-vstack" aria-labelledby="pr-t-who"><h2 class="sk-h2" id="pr-t-who">{{ask}}</h2><dl class="sk-kv"><dt>Kind</dt><dd>{{child}}</dd><dt>Wo</dt><dd>Hort, Claudia Schmid</dd><dt>Da ist</dt><dd>{{person}}</dd></dl></section>
+<section class="sk-card sk-vstack" aria-labelledby="pr-t-who"><h2 class="sk-h2" id="pr-t-who">{{ask}}</h2><dl class="sk-kv"><dt>Kind</dt><dd>{{child}}</dd><dt>Wo</dt><dd>Hort, Claudia Schmid</dd><dt>Da ist</dt><dd>{{person}}</dd></dl><sc-if value="{{open}}" hint-placeholder-val="{{ true }}">
+<button type="button" class="sk-btn sk-btn--primary sk-btn--block" onClick="{{take}}" style="min-height: 64px; font-size: var(--sk-fs-md)">Ich übernehme</button>
+</sc-if><sc-if value="{{taken}}" hint-placeholder-val="{{ true }}">
+<p class="sk-strong" role="status" style="margin: 0">Du hast übernommen. Die anderen Schulleitungen und der Hort sehen es.</p>
+</sc-if></section>
  <section class="sk-card sk-vstack" aria-labelledby="pr-t-call"><h2 class="sk-h2" id="pr-t-call">1. Anrufen</h2><sc-for list="{{call}}" as="c" hint-placeholder-count="1">
 <div class="sk-cluster"><span class="sk-grow"><span class="sk-strong" style="display: block">{{c.name}}</span><span class="sk-sm sk-muted">{{c.rel}}</span></span><a class="sk-btn sk-btn--soft" href="tel:{{c.num}}" aria-label="{{c.name}} anrufen, {{c.num}}" style="min-height: 64px; font-size: var(--sk-fs-md)"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 4 5a2 2 0 0 1 2-2z"/></svg><span class="sk-num">{{c.num}}</span></a></div>
 </sc-for><label class="sk-check" style="min-height: 56px"><input type="checkbox" checked="{{called}}" onChange="{{setCalled}}"><span>Ich habe mit {{first}} telefoniert</span></label></section>
- <section class="sk-card sk-vstack" aria-labelledby="pr-t-dec"><h2 class="sk-h2" id="pr-t-dec">2. Entscheiden</h2><div class="sk-field"><label class="sk-label" for="pr-why">Was wurde vereinbart?</label><input class="sk-input" id="pr-why" type="text" autocomplete="off" value="{{why}}"><div class="sk-help">Steht im Protokoll.</div></div><sc-if value="{{missing}}" hint-placeholder-val="{{ true }}">
+ <section class="sk-card sk-vstack" aria-labelledby="pr-t-dec"><h2 class="sk-h2" id="pr-t-dec">2. Entscheiden</h2><sc-if value="{{onAbholverbot}}" hint-placeholder-val="{{ true }}">
+<p style="margin: 0">Ein Entscheid der KESB oder eines Gerichts lässt keine Ausnahme zu, auch nicht für heute. Gibt es einen neuen Entscheid, erfasse ihn zuerst.</p><a class="sk-btn sk-btn--ghost sk-btn--flush" href="PickupRestrictions.dc.html" style="align-self: flex-start">Abholverbote öffnen</a>
+</sc-if><div class="sk-field"><label class="sk-label" for="pr-why">Was wurde vereinbart?</label><input class="sk-input" id="pr-why" type="text" autocomplete="off" value="{{why}}"><div class="sk-help">Steht im Protokoll.</div></div><sc-if value="{{missing}}" hint-placeholder-val="{{ true }}">
 <div class="sk-error"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Zuerst anrufen und bestätigen, mit wem.</div>
 </sc-if><sc-if value="{{onAnfrage}}" hint-placeholder-val="{{ true }}">
 <button type="button" class="sk-btn sk-btn--primary sk-btn--block" onClick="{{approve}}" style="min-height: 64px; font-size: var(--sk-fs-md)">Für heute bewilligen</button><button type="button" class="sk-btn sk-btn--danger sk-btn--block" onClick="{{goAbgelehnt}}" style="min-height: 64px; font-size: var(--sk-fs-md)">Nicht mitgeben</button>
 </sc-if><sc-if value="{{onAbholverbot}}" hint-placeholder-val="{{ true }}">
-<button type="button" class="sk-btn sk-btn--primary sk-btn--block" onClick="{{goAbgelehnt}}" style="min-height: 64px; font-size: var(--sk-fs-md)">Nicht mitgeben</button><button type="button" class="sk-btn sk-btn--danger sk-btn--block" onClick="{{approve}}">Ausnahme für heute bewilligen</button>
+<button type="button" class="sk-btn sk-btn--primary sk-btn--block" onClick="{{goAbgelehnt}}" style="min-height: 64px; font-size: var(--sk-fs-md)">Nicht mitgeben</button>
 </sc-if></section>
 </sc-if>
  <sc-if value="{{onBewilligt}}" hint-placeholder-val="{{ true }}">
@@ -61,7 +67,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Anfrage","options":["Anfrage","Bewilligt","Abholverbot","Abgelehnt"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1060}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Anfrage","options":["Anfrage","Bewilligt","Abholverbot","Abgelehnt"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1140}}'>
 class Component extends DCLogic {
   constructor(props) { super(props); this.state = { view: '' }; }
   renderVals() {
@@ -69,7 +75,7 @@ class Component extends DCLogic {
     const phone = this.props.frame === 'phone';
     const st = this.state;
     const wanted = this.props.ansicht ?? "Anfrage";
-    if (this._view !== wanted) { this._view = wanted; Object.assign(st, { view: wanted, called: false, missing: false }); }
+    if (this._view !== wanted) { this._view = wanted; Object.assign(st, { view: wanted, called: false, missing: false, taken: false }); }
     const V = st.view;
     const is = (...v) => v.includes(V);
     const go = (v) => () => this.setState({ view: v });
@@ -79,10 +85,10 @@ class Component extends DCLogic {
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
-      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1060px',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1140px',
       onAbholverbotOrAbgelehnt: is("Abholverbot", "Abgelehnt"),
       goAbgelehnt: go("Abgelehnt"),
-      onAnfrage: is("Anfrage"),
+      onAnfrage: is("Anfrage"), open: !st.taken, taken: !!st.taken, take: () => this.setState({ taken: true }),
       onAbholverbot: is("Abholverbot"),
       onAnfrageOrAbholverbot: is("Anfrage", "Abholverbot"),
       onBewilligt: is("Bewilligt"),

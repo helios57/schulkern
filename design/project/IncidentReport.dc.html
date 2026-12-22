@@ -71,7 +71,7 @@ a{color:inherit}
 </sc-if>
   <main class="sk-main">
 <sc-if value="{{asTeacher}}" hint-placeholder-val="{{ true }}">
-<header class="sk-pagehead"><div><div class="sk-over">Dienstag, 17.11.2026</div><h1 class="sk-h1" style="overflow-wrap: anywhere; hyphens: manual">Unfall melden</h1></div></header><nav class="sk-tabs" aria-label="Bereich"><a class="sk-btn sk-btn--ghost" href="RollCall.dc.html">Präsenzkontrolle</a><a class="sk-btn sk-btn--ghost" href="Absences.dc.html">Absenzen</a><a class="sk-btn sk-btn--ghost" href="AttendanceOverview.dc.html">Übersicht</a><a class="sk-btn sk-btn--ghost" href="Excursion.dc.html">Ausflug</a><a class="sk-btn sk-btn--soft" href="#incidentreport" aria-current="page">Unfall</a></nav><sc-if value="{{onErfassen}}" hint-placeholder-val="{{ true }}">
+<header class="sk-pagehead"><div><div class="sk-over">Dienstag, 17.11.2026</div><h1 class="sk-h1" style="overflow-wrap: anywhere; hyphens: manual">Unfall melden</h1></div></header><nav class="sk-chiprow" aria-label="Bereich"><a class="sk-btn sk-btn--ghost" href="RollCall.dc.html">Präsenzkontrolle</a><a class="sk-btn sk-btn--ghost" href="Absences.dc.html">Absenzen</a><a class="sk-btn sk-btn--ghost" href="AttendanceOverview.dc.html">Übersicht</a><a class="sk-btn sk-btn--ghost" href="Excursion.dc.html">Ausflug</a><a class="sk-btn sk-btn--soft" href="#incidentreport" aria-current="page">Unfall</a><a class="sk-btn sk-btn--ghost" href="Evacuation.dc.html">Evakuation</a></nav><sc-if value="{{onErfassen}}" hint-placeholder-val="{{ true }}">
 <form class="sk-form"><div class="sk-fieldrow"><div class="sk-field"><label class="sk-label" for="ir-kid">Kind</label><select class="sk-input" id="ir-kid"><option selected>Leo Keller, 3. Klasse</option><option>Mael Wyss, 4. Klasse</option></select></div><div class="sk-field"><label class="sk-label" for="ir-time">Zeit</label><input class="sk-input sk-num" id="ir-time" type="text" inputmode="numeric" autocomplete="off" value="10:35"></div></div><div class="sk-field"><label class="sk-label" for="ir-where">Ort</label><input class="sk-input" id="ir-where" type="text" autocomplete="off" value="Pausenplatz, Klettergerüst"></div><div class="sk-field"><label class="sk-label" for="ir-what">Was ist passiert?</label><textarea class="sk-input" id="ir-what" style="min-height: 96px">Leo ist vom Klettergerüst gerutscht und auf das linke Knie gefallen. Schürfung, keine Schwellung.</textarea></div><fieldset style="margin: 0; padding: 0; border: 0"><legend class="sk-label">Erste Hilfe</legend><sc-for list="{{aids}}" as="a" hint-placeholder-count="4">
 <label class="sk-check"><input type="checkbox" checked="{{a.on}}" onChange="{{a.flip}}"><span>{{a.name}}</span></label>
 </sc-for></fieldset><div class="sk-field"><label class="sk-label" for="ir-wit">Wer hat es gesehen? (freiwillig)</label><input class="sk-input" id="ir-wit" type="text" autocomplete="off" value="Ruth Ammann"></div><label class="sk-switch"><input type="checkbox" checked="{{doc}}" onChange="{{setDoc}}"><span></span>Arzt oder Spital</label><sc-if value="{{doc}}" hint-placeholder-val="{{ true }}">
@@ -87,7 +87,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Erfassen","options":["Erfassen","Gespeichert","Eltern","Schulleitung"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1040}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Erfassen","options":["Erfassen","Gespeichert","Eltern","Schulleitung"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1060}}'>
 class Component extends DCLogic {
   constructor(props) { super(props); this.state = { view: '' }; }
   renderVals() {
@@ -104,7 +104,7 @@ class Component extends DCLogic {
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
-      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1040px',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1060px',
       goGespeichert: go("Gespeichert"),
       onErfassen: is("Erfassen"),
       onGespeichert: is("Gespeichert"),
