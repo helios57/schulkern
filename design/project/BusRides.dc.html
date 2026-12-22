@@ -61,7 +61,7 @@ a{color:inherit}
 </sc-if><sc-if value="{{onAusgefallen}}" hint-placeholder-val="{{ true }}">
 <section class="sk-card" role="status" style="display: flex; flex-direction: column; gap: 12px; border: 2px solid var(--sk-danger); background: var(--sk-danger-soft)"><div style="display: flex; align-items: flex-start; gap: 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 28px; height: 28px; color: var(--sk-danger)"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0"><h2 class="sk-h2" style="color: var(--sk-danger); overflow-wrap: anywhere">Der Schulbus Route Nord fällt heute Morgen aus</h2><p style="margin: 4px 0 0">Gemeldet um 07:22. Bitte bringt Mael selbst in die Schule. Die Rückfahrt fährt nach Plan.</p></div></div></section>
 </sc-if><sc-if value="{{onNur}}" hint-placeholder-val="{{ true }}">
-<div class="sk-row sk-row--info" role="note" style="align-items: flex-start; padding: 10px 12px; max-width: 640px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg><span style="flex: 1; min-width: 0">Änderungen an den Fahrten nimmt die Schule für dich entgegen. Ruf bitte das Sekretariat an, <span class="sk-num">044 000 33 55</span>.</span></div>
+<div class="sk-row sk-row--info" role="note" style="align-items: flex-start; padding: 10px 12px; max-width: 640px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg><span style="flex: 1; min-width: 0">Auskunft zu Bus und Halt gibt dir die Schule. Ruf bitte das Sekretariat an, <span class="sk-num">044 000 33 55</span>.</span></div>
 </sc-if><sc-if value="{{onRet}}" hint-placeholder-val="{{ true }}">
 <section class="sk-card sk-vstack" aria-labelledby="br-t-ret" style="max-width: 720px"><div class="sk-cluster"><h2 class="sk-h2 sk-grow" id="br-t-ret">Heute, Rückfahrt</h2><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Ausgestiegen 16:10</span></div><p style="margin: 0">Hofmatt Abzweigung · Route Nord · eingestiegen 15:44</p><div><span class="sk-chip"><span class="sk-live" aria-hidden="true"></span>Live</span></div></section>
 </sc-if><sc-if value="{{onNicht}}" hint-placeholder-val="{{ true }}">
@@ -140,7 +140,7 @@ class Component extends DCLogic {
       onGesuchGesendet: is("Gesuch gesendet"),
       onEntschieden: is("Entschieden"),
       goFahrtAndern: go("Fahrt ändern"),
-      onFahrtenOrGesuchGesendetOrEntschiedenOrEingestiegenOrVerspatu: is("Nur über die Schule", "Ausgestiegen", "Nicht eingestiegen", "Noch im Bus", "Fahrten", "Gesuch gesendet", "Entschieden", "Eingestiegen", "Verspätung", "Ausgefallen"),
+      onFahrtenOrGesuchGesendetOrEntschiedenOrEingestiegenOrVerspatu: is("Ausgestiegen", "Nicht eingestiegen", "Noch im Bus", "Fahrten", "Gesuch gesendet", "Entschieden", "Eingestiegen", "Verspätung", "Ausgefallen"),
       onFahrtVoll: is("Fahrt voll"),
       onFahrtAndern: is("Fahrt ändern"),
       goFahrten: go("Fahrten"),
