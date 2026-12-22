@@ -298,8 +298,13 @@ go_test() {
     report="$OUT/go-test-$go_shard_i.json"
     echo "go-test: part $go_shard runs $# of $(wc -l < "$OUT/go-packages.txt") packages"
   fi
+  # At most 8 tests of a package at a time: every one opens connections of its own, and go test's default
+  # (one per core) goes past PostgreSQL's max_connections (deploy/compose.yaml) on a machine with many cores.
+  # A smaller machine, as the CI runner with 4 cores, keeps its own number.
+  parallel=$(nproc)
+  [ "$parallel" -le 8 ] || parallel=8
   rc=0
-  CGO_ENABLED=1 go test -json -race -tags e2e -count=1 -covermode=atomic -coverprofile="$OUT/cover.out" "$@" > "$report" || rc=$?
+  CGO_ENABLED=1 go test -json -race -tags e2e -count=1 -parallel "$parallel" -covermode=atomic -coverprofile="$OUT/cover.out" "$@" > "$report" || rc=$?
   # Fails on a failed test and on a skipped one: the gates have PostgreSQL, so nothing may skip.
   node ../ci/go-test-report.mjs "$report"
   [ "$rc" -eq 0 ] || { echo "go test failed (exit $rc)"; return 1; }

@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
@@ -406,9 +407,9 @@ func (w *placesWorld) seriesInvariant(max int) {
 
 // UJ-14.E28 (Go side, concurrency): two accepts of pending enrolments that compete for the one free place of a whole-year series, and
 // a maximum change racing the draw job of the series, never deadlock, never put a student over the maximum and leave every student
-// in the same state in every offering.
+// in the same state in every offering. The two accepts meet at the offerings' locks, so they prove the outcome, not the lock of the
+// series that DecideEnrolment takes before. Not parallel: catalog.RetryCount counts for the whole process.
 func TestSeriesPlaces_concurrent(t *testing.T) {
-	t.Parallel()
 	t.Run("two accepts for one place", func(t *testing.T) {
 		w := newPlacesWorld(t)
 		if err := w.setMax(w.offs[1], 2); err != nil {
@@ -612,5 +613,46 @@ func TestSeriesPlaces_promotionAfterAnOfferingLeft(t *testing.T) {
 	}
 	if got := w.states(waiting); !slices.Equal(got, []string{"WAITLISTED", "CONFIRMED", "CONFIRMED", "CONFIRMED"}) {
 		t.Fatalf("after Epoch 2 left: %v", got)
+	}
+}
+
+// UJ-14.E28 (Go side, concurrency): a student enrols in a whole-year series while a teacher takes the mark *Nur für alle Epochen*
+// away. She read the mark before and waits for the offerings, so she is told to read again (ABORTED "series_changed") and nothing is
+// written; asked again she enrols.
+func TestEnrolSeries_theMarkChangesMeanwhile(t *testing.T) {
+	t.Parallel()
+	w := newPlacesWorld(t)
+	student := w.as(w.users[0])
+	ctx := context.Background()
+	tx, err := w.pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback(ctx)
+	for _, sql := range []string{
+		`SELECT 1 FROM module_offerings WHERE offering_id = ANY($1::uuid[]) ORDER BY offering_id FOR UPDATE`,
+		`UPDATE offering_series SET whole_year = false WHERE series_id IN (SELECT series_id FROM module_offerings WHERE offering_id = ANY($1::uuid[]))`,
+	} {
+		if _, err := tx.Exec(ctx, sql, w.offs); err != nil {
+			t.Fatal(err)
+		}
+	}
+	done := make(chan error, 1)
+	go func() {
+		_, err := w.enrolSeries(student, w.offs[0], 1, "")
+		done <- err
+	}()
+	w.waitingCommands(1)
+	if err := tx.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err := <-done; code(err) != codes.Aborted || status.Convert(err).Message() != "series_changed" {
+		t.Fatalf("the mark changed meanwhile: %v", err)
+	}
+	if n := w.count(`SELECT count(*) FROM enrolments`); n != 0 {
+		t.Fatalf("the refused command left %d enrolments", n)
+	}
+	if _, err := w.enrolSeries(student, w.offs[0], 1, ""); err != nil {
+		t.Fatalf("asked again: %v", err)
 	}
 }

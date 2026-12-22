@@ -51,7 +51,7 @@ export interface HarnessOptions {
    * what a school's installation shows (UJ-13.E4). Set per test with test.use().
    */
   env: '' | 'test' | 'production';
-  /** A demo instance (SCHULKERN_DEMO=1, UJ-13.S11): the clone is reset to the demo seed first. */
+  /** A demo instance (SCHULKERN_DEMO=1, UJ-13.S11): its database is a clone of the demo template of its mail domain. */
   demo: boolean;
   /** SCHULKERN_DEMO_VIDEOS_URL of a demo instance; '' for none. */
   videosUrl: string;

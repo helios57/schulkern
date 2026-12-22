@@ -172,6 +172,17 @@ func demoTemplates(ctx context.Context, getenv func(string) string, args []strin
 	if err != nil {
 		return err
 	}
+	// Every argument is read before the first builder starts: a wrong one leaves nothing running behind the error.
+	demos := make([]testfx.DerivedTemplate, len(args))
+	for i, arg := range args {
+		domain, err := notify.ParseMailDomain(arg)
+		if err != nil {
+			return fmt.Errorf("demo-templates: %q is not a mail domain: %w", arg, err)
+		}
+		if demos[i], err = demoTemplate(domain, start); err != nil {
+			return err
+		}
+	}
 	admin, err := testfx.AdminConfig()
 	if err != nil {
 		return err
@@ -180,17 +191,9 @@ func demoTemplates(ctx context.Context, getenv func(string) string, args []strin
 	if _, err := testfx.EnsureTemplate(ctx, admin); err != nil {
 		return err
 	}
-	errs := make([]error, len(args))
+	errs := make([]error, len(demos))
 	var wg sync.WaitGroup
-	for i, arg := range args {
-		domain, err := notify.ParseMailDomain(arg)
-		if err != nil {
-			return fmt.Errorf("demo-templates: %q is not a mail domain: %w", arg, err)
-		}
-		demo, err := demoTemplate(domain, start)
-		if err != nil {
-			return err
-		}
+	for i, demo := range demos {
 		wg.Go(func() {
 			_, errs[i] = demo.Ensure(ctx, admin)
 		})

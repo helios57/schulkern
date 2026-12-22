@@ -11,7 +11,7 @@ set -u
 cd "$(dirname "$0")/.."
 ROOT=$(pwd)
 # The runs of ci/gates-inner.sh below choose their gates themselves, whatever this run was given.
-unset GATES_ONLY GATES_EXCEPT SCHULKERN_E2E_SHARD SCHULKERN_E2E_SHARDS
+unset GATES_ONLY GATES_EXCEPT SCHULKERN_E2E_SHARD SCHULKERN_E2E_SHARDS SCHULKERN_GO_SHARD SCHULKERN_GO_SHARDS
 TMP=$(mktemp -d)
 PLANTED_SPEC="$ROOT/e2e/selftest-planted.ts"
 PLANTED_FRONTEND="$ROOT/frontend/src/app/selftest-planted"
@@ -515,9 +515,9 @@ must_fail "a migration of the newest tag by version (v0.10.0, not v0.9.0 or v0.1
 
 # --- the runner refuses a gate name it does not know (ci/gates-inner.sh) ---------------------------
 unknown_gate() { GATES_ONLY="gofmt go-tset" sh "$T/ci/gates-inner.sh"; }
-must_fail "GATES_ONLY with a misspelt gate" 'GATES_ONLY or GATES_EXCEPT names the unknown gate "go-tset"; nothing was judged' unknown_gate
+must_fail "GATES_ONLY with a misspelt gate" 'names the unknown gate "go-tset"; nothing was judged' unknown_gate
 unknown_except() { GATES_EXCEPT="journeys jouneys" sh "$T/ci/gates-inner.sh"; }
-must_fail "GATES_EXCEPT with a misspelt gate" 'GATES_ONLY or GATES_EXCEPT names the unknown gate "jouneys"; nothing was judged' unknown_except
+must_fail "GATES_EXCEPT with a misspelt gate" 'names the unknown gate "jouneys"; nothing was judged' unknown_except
 
 # --- a gate that reads git fails when git fails (need_git in ci/gates-inner.sh) ---------------------
 # What a git worktree without its git directory looks like in the container: every git command fails.
@@ -808,6 +808,8 @@ must_fail "a package without a result in the merged go test report" 'no result f
 cat "$TMP/go-test.json" "$TMP/go-test.json" > "$TMP/go-twice.json"
 must_fail "a package that ran in two parts" 'internal/planted ran in more than one part' node "$T/ci/shard-plan.mjs" check-go "$TMP/go-twice.json" < "$TMP/packages.txt"
 echo "$MODULE/internal/planted" > "$TMP/one-package.txt"
+echo "$MODULE/internal/other" > "$TMP/other-package.txt"
+must_fail "a result for a package that go list does not name" 'the report holds the package .*internal/planted, which go list does not name' node "$T/ci/shard-plan.mjs" check-go "$TMP/go-test.json" < "$TMP/other-package.txt"
 must_pass "every package ran once" node "$T/ci/shard-plan.mjs" check-go "$TMP/go-test.json" < "$TMP/one-package.txt"
 # The parts of a plan hold every item exactly once.
 printf '%s

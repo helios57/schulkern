@@ -640,11 +640,32 @@ func TestDerivedTemplate_isFilledOnceAndCloned(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer conn.Close(ctx)
-	var left int
-	if err := conn.QueryRow(ctx, `SELECT count(*) FROM pg_database WHERE starts_with(datname, $1)`, other).Scan(&left); err != nil {
+	databases := func(prefix string) (n int) {
+		t.Helper()
+		if err := conn.QueryRow(ctx, `SELECT count(*) FROM pg_database WHERE starts_with(datname, $1)`, prefix).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	if left := databases(other); left != 0 {
+		t.Fatalf("a failed fill left %d databases named %s…", left, other)
+	}
+
+	// The rename fails because the name is taken meanwhile: what was built is removed too.
+	taken := DerivedTemplate{Variant: d.Variant + " taken"}
+	takenName, err := taken.Name()
+	if err != nil {
 		t.Fatal(err)
 	}
-	if left != 0 {
-		t.Fatalf("a failed fill left %d databases named %s…", left, other)
+	defer func() { _ = DropDatabase(ctx, admin, takenName) }()
+	taken.Fill = func(ctx context.Context, _ *pgx.ConnConfig) error {
+		_, err := conn.Exec(ctx, "CREATE DATABASE "+ident(takenName))
+		return err
+	}
+	if _, err := taken.Ensure(ctx, admin); err == nil || !strings.Contains(err.Error(), "publishing") {
+		t.Fatalf("Ensure with a taken name: %v, want the rename's error", err)
+	}
+	if left := databases(takenName + "_building"); left != 0 {
+		t.Fatalf("a failed rename left %d databases named %s_building", left, takenName)
 	}
 }

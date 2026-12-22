@@ -298,6 +298,7 @@ func (d DerivedTemplate) Ensure(ctx context.Context, admin *pgx.ConnConfig) (str
 		return "", fmt.Errorf("testfx: filling %s: %w", name, err)
 	}
 	if _, err := conn.Exec(ctx, "ALTER DATABASE "+ident(building)+" RENAME TO "+ident(name)); err != nil {
+		_ = DropDatabase(context.WithoutCancel(ctx), admin, building)
 		return "", fmt.Errorf("testfx: publishing %s: %w", name, err)
 	}
 	return name, nil

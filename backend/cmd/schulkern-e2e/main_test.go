@@ -571,3 +571,16 @@ func TestCountServer_leavesOutTheReadersOfIdleConnections(t *testing.T) {
 		}
 	}
 }
+
+// demo-templates reads every argument before it starts to build: a wrong one is refused first, also as the last of several and
+// without a database to build in.
+func TestDemoTemplates_readsEveryArgumentFirst(t *testing.T) {
+	t.Setenv("SCHULKERN_TEST_DB_URL", "")
+	none := func(string) string { return "" }
+	if err := demoTemplates(context.Background(), none, []string{"", "demo.schulkern.test", "keine Domain"}); err == nil || !strings.Contains(err.Error(), "is not a mail domain") {
+		t.Fatalf("a wrong last argument: %v", err)
+	}
+	if err := demoTemplates(context.Background(), none, nil); err == nil || !strings.Contains(err.Error(), "usage") {
+		t.Fatalf("no argument: %v", err)
+	}
+}

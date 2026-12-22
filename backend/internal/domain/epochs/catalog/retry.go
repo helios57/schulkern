@@ -34,5 +34,6 @@ func Retried(run func() error) error {
 var retried atomic.Int64
 
 // RetryCount is the number of transactions Retried has run again since the start: a test that provokes an interleaving reads it before
-// and after, to see that no deadlock was hidden by a retry.
+// and after, to see that no deadlock was hidden by a retry. It counts for the whole process, so such a test never runs in parallel
+// (no t.Parallel): another test's retry would count too.
 func RetryCount() int64 { return retried.Load() }

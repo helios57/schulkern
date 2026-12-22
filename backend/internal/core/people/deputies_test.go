@@ -34,9 +34,6 @@ func (s *site) setDeputy(ctx context.Context, n int, req *corev1.SetCoachDeputyR
 // (CoachOf over people.CoachRelations), and the coach has coachees.
 func (s *site) actsAs(coach, user, on string) bool {
 	s.t.Helper()
-	if coach == "" {
-		return false
-	}
 	d, _ := time.Parse(time.DateOnly, on)
 	rows, err := s.pool.Query(context.Background(), `
 		SELECT e.student_id::text FROM student_enrollments e JOIN classes c ON c.class_id = e.class_id
@@ -126,8 +123,19 @@ func TestCoachDeputy_setChangeRemove(t *testing.T) {
 			t.Fatalf("%s: want %v", on, want)
 		}
 	}
-	if !s.actsAs(lukas, lukas, "2026-11-05") || s.actsAs(petra, lukas, "2026-11-05") || s.actsAs("", petra, "2026-11-05") {
-		t.Fatal("the coach or the reverse")
+	if !s.actsAs(lukas, lukas, "2026-11-05") {
+		t.Fatal("the coach herself")
+	}
+	// She stands in for her coach only: for none of the other coaches with coachees, and they not for him.
+	others := s.ids(`SELECT DISTINCT coalesce(e.coach_user_id, c.class_teacher_user_id)::text FROM student_enrollments e JOIN classes c ON c.class_id = e.class_id
+		WHERE e.active_period @> '2026-11-05'::date AND coalesce(e.coach_user_id, c.class_teacher_user_id) NOT IN ($1::uuid, $2::uuid)`, lukas, petra)
+	if len(others) == 0 {
+		t.Fatal("the seed has no other coach")
+	}
+	for _, other := range others {
+		if !s.actsAs(other, other, "2026-11-05") || s.actsAs(other, petra, "2026-11-05") || s.actsAs(lukas, other, "2026-11-05") {
+			t.Fatalf("the deputy acts for the coach %s, or that coach for Lukas Meier", other)
+		}
 	}
 
 	// UJ-17.E60: on 05.11. the last day moves to 06.11.

@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"syscall"
 	"testing"
 
@@ -100,16 +101,24 @@ func dsn(t *testing.T, pool *pgxpool.Pool) string {
 	return u.String()
 }
 
-// freeAddr is a loopback address nothing listens on.
+// nextPort counts the ports freeAddr has handed out.
+var nextPort atomic.Int32
+
+// freeAddr is a loopback address nothing listens on and no other test of this process gets. The server under test takes
+// the address from its environment, so the port is known before the server binds it: a port of the system's choice (":0")
+// could go to a parallel test in between. These lie below the range the system takes its own from (32768 and up on Linux),
+// and each is handed out once.
 func freeAddr(t *testing.T) string {
 	t.Helper()
-	l, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
+	for range 1000 {
+		addr := net.JoinHostPort("127.0.0.1", strconv.Itoa(20000+int(nextPort.Add(1))))
+		if l, err := net.Listen("tcp", addr); err == nil {
+			l.Close()
+			return addr
+		}
 	}
-	addr := l.Addr().String()
-	l.Close()
-	return addr
+	t.Fatal("no free port between 20001 and 21000")
+	return ""
 }
 
 // A field key as `crypto.NewKeySpec` makes one; only for these tests.
