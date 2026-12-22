@@ -198,10 +198,17 @@ export function storedFactor(server: Server, who: StoredSession, email: string):
  * Passes the second factor of a stored session again, at the instant the test's clock stands at: for a
  * sensitive action (step-up, UJ-11.S2) of a test that set the clock back. The stored factor is of the
  * fixture instant, so there it lies in the future and does not count, and a code of the app would be an
- * older one than the last used (UJ-01.E5). A recovery code has no time (UJ-01.S10).
+ * older one than the last used (UJ-01.E5). A recovery code has no time (UJ-01.S10); it works once, so the second time
+ * in a test is `time` 2.
  */
-export async function renewFactor(page: Page, server: Server, who: StoredSession, email: string): Promise<void> {
-  const code = storedFactor(server, who, email).recoveryCodes[0]!;
+export async function renewFactor(
+  page: Page,
+  server: Server,
+  who: StoredSession,
+  email: string,
+  time = 1,
+): Promise<void> {
+  const code = storedFactor(server, who, email).recoveryCodes[time - 1]!;
   const answer = await page.request.post('/auth/recovery/verify', { data: { code } });
   expect(answer.ok(), `the second factor of ${email} is renewed`).toBe(true);
 }

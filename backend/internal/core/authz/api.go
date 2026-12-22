@@ -84,6 +84,7 @@ var reads = map[string]bool{
 	"/schulkern.core.v1.MasterDataService/GetDashboard":                  true,
 	"/schulkern.core.v1.MasterDataService/ListPeople":                    true,
 	"/schulkern.core.v1.StaffService/GetStaffStanding":                   true,
+	"/schulkern.core.v1.StaffService/PreviewStaffExit":                   true,
 	"/schulkern.core.v1.MasterDataService/GetPerson":                     true,
 	"/schulkern.core.v1.MasterDataService/ListClasses":                   true,
 	"/schulkern.core.v1.MasterDataService/GetCoaching":                   true,

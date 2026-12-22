@@ -106,5 +106,7 @@
   "stepUp.action.passkeyRemove": "Remove a passkey",
   "stepUp.action.recovery": "Approve a recovery",
   "stepUp.action.recoveryOpen": "Open a recovery",
+  "stepUp.action.exit": "Plan an exit",
+  "stepUp.action.exitLift": "Lift an exit",
   "stepUp.action.factor": "Set up the second factor"
 }

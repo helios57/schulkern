@@ -4,6 +4,8 @@ syntax = "proto3";
 
 package schulkern.core.v1;
 
+import "schulkern/common/v1/types.proto";
+
 option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1;corev1";
 
 // Authorization row (PROFILES §3): "Own account and notifications", every signed-in person; the
@@ -43,6 +45,8 @@ message MyChild {
   // The caller may read the child's timetable (custody, academic view or information only); false for a link that is for bills or
   // pickup alone: the page then offers no way to it.
   bool sees_timetable = 9;
+  // Since when she has this coach, when that changed within the last 30 days (UJ-11.S4); unset otherwise.
+  schulkern.common.v1.LocalDate coach_since = 10;
 }
 
 // The live event of a change to a guardian's children (scope "user:<the guardian's account>"): a

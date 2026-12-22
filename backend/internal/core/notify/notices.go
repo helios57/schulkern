@@ -82,7 +82,7 @@ const (
 	KindRecoveryOpened  = "core.recovery_opened"
 	KindRecoveryDecided = "core.recovery_decided"
 	// KindRecoveryOwn tells the person herself that a recovery of her account was opened (Params.After empty) or ended
-	// without an approval ("ENDED"); it comes with an email of its own.
+	// without an approval ("ENDED"; "ENDED_LOCKED" while her account is locked); it comes with an email of its own.
 	KindRecoveryOwn = "core.recovery_own"
 )
 
@@ -356,6 +356,8 @@ var topics = map[string]i18n.Key{
 	KindCalendarRenewed:        i18n.NoticeTopicCalendar,
 	KindStudentCalendarRenewed: i18n.NoticeTopicCalendar,
 	KindRecoveryOwn:         i18n.NoticeTopicRecovery,
+	KindStaffExit:           i18n.NoticeTopicExitMail,
+	KindStaffHandover:       i18n.NoticeTopicExitMail,
 }
 
 // Sender mails the neutral emails of notices (JobNoticeEmail).

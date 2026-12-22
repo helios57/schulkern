@@ -92,6 +92,9 @@ const ACTIONS: Readonly<Record<string, I18nKey>> = {
   RECOVERY_DECLINED: 'people.trail.action.RECOVERY_DECLINED',
   RECOVERY_WITHDRAWN: 'people.trail.action.RECOVERY_WITHDRAWN',
   RECOVERY_ENDED: 'people.trail.action.RECOVERY_ENDED',
+  EXIT_PLANNED: 'people.trail.action.EXIT_PLANNED',
+  EXIT_LIFTED: 'people.trail.action.EXIT_LIFTED',
+  EXIT_DONE: 'people.trail.action.EXIT_DONE',
   INVITATION_SENT: 'people.trail.action.INVITATION_SENT',
   ROLES_CHANGED: 'people.trail.action.ROLES_CHANGED',
   COACH_CHANGED: 'people.trail.action.COACH_CHANGED',
@@ -183,6 +186,9 @@ export const ACTION_GROUPS: readonly ActionGroup[] = [
       'RECOVERY_DECLINED',
       'RECOVERY_WITHDRAWN',
       'RECOVERY_ENDED',
+      'EXIT_PLANNED',
+      'EXIT_LIFTED',
+      'EXIT_DONE',
     ],
     overrides: false,
   },
@@ -890,6 +896,15 @@ export class AuditText {
         return this.i18n.t('people.trail.change.recoveryDeclined', { opener: entry.before });
       case 'RECOVERY_WITHDRAWN':
         return this.i18n.t('people.trail.change.recoveryWithdrawn');
+      case 'EXIT_PLANNED':
+        return this.i18n.t(entry.before ? 'people.trail.change.exitChanged' : 'people.trail.change.exitPlanned', {
+          before: exitText(entry.before),
+          after: exitText(entry.after),
+        });
+      case 'EXIT_LIFTED':
+        return this.i18n.t('people.trail.change.exitLifted', { before: exitText(entry.before) });
+      case 'EXIT_DONE':
+        return this.i18n.t('people.trail.change.exitDone', { successor: entry.before });
       case 'RECOVERY_ENDED':
         return this.i18n.t(
           entry.after === 'EXPIRED' ? 'people.trail.change.recoveryExpired' : 'people.trail.change.recoveryClosed',
@@ -1034,4 +1049,9 @@ export function auditCsv(text: AuditText, i18n: Pick<I18n, 't'>, entries: readon
     );
   }
   return BOM + lines.join('\r\n') + '\r\n';
+}
+
+/** An exit of the trail ("2027-01-15 · Sarah Kunz") with the day as the pages write it. */
+function exitText(text: string): string {
+  return text.replace(/^(\d{4})-(\d{2})-(\d{2})/, '$3.$2.$1');
 }

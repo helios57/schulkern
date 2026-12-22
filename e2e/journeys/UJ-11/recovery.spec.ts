@@ -106,6 +106,8 @@ test.describe('UJ-11 recovery of a staff member', () => {
     await admin.getByTestId('people.recovery.approve').click();
     await confirmStepUp(admin, server);
     await expect(admin.getByTestId('people.recovery.approved')).toContainText(`von ${karin.name}`);
+    await expect(admin.getByTestId('people.person.account.signIn')).toContainText('Wiederherstellung läuft');
+    await expect(admin.getByTestId('people.person.account.recovering')).toContainText('eröffne eine neue');
 
     // Live: his socket closes (1008), he stands on the login page; the secretary sees who approved it.
     await expect(his).toHaveURL('/login');
@@ -152,6 +154,7 @@ test.describe('UJ-11 recovery of a staff member', () => {
     page,
     newPage,
     server,
+    mail,
     shot,
   }) => {
     const his = await newPage();
@@ -172,13 +175,16 @@ test.describe('UJ-11 recovery of a staff member', () => {
       `von ${karin.name}: «Bitte zuerst die Codes im Safe prüfen.»`,
     );
 
-    // The secretary reads it live; his session goes on; a new recovery can be opened.
+    // The secretary reads it live; his session goes on, and he hears that it ended; a new recovery can be opened.
     await expect(office.getByTestId('people.recovery.declined')).toContainText(
       'Bitte zuerst die Codes im Safe prüfen.',
     );
     await server.quiesce();
     await his.reload();
     await expect(his.getByTestId('shell.app')).toBeVisible();
+    const told = (await mail.to(lukas.email))[0]!;
+    expect(told.subject).toBe(`Wiederherstellung deines Kontos bei ${seed.school.name} beendet`);
+    expect(told.text).not.toContain('Safe');
     await openRecovery(office);
     await office.goto('/notifications');
     const entry = office.getByTestId('notifications.entry').first();

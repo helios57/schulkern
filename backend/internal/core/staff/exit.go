@@ -1,0 +1,321 @@
+package staff
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strconv"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/core/audit"
+	"github.com/helios57/schulkern/backend/internal/core/auth"
+	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/core/people"
+)
+
+// The exit of a staff member (slice 5C.3; REQ-CUST-GOV-013; UJ-11.S4, S41, E4, E40): a school admin plans the last day
+// and who takes over; until then nothing changes, and the plan can be changed and lifted. At the end of that day a job
+// carries it out in one transaction (exit_run.go): what the person holds goes to the successor, her staff roles, sessions
+// and keys end, and everyone concerned is told. The job looks at the plan as it stands then, never at the one it was
+// queued for.
+
+// MaxExitAhead is how far ahead an exit is planned.
+const MaxExitAhead = 2 * 366 * 24 * time.Hour
+
+var (
+	// ErrLastDay: the last day is missing, over or too far ahead.
+	ErrLastDay = errors.New("staff: the last day lies in the past or too far ahead")
+	// ErrSuccessor: nobody was named, or somebody who cannot take over: the person herself, no staff member, a locked
+	// account, or one whose own exit is planned for that day or before.
+	ErrSuccessor = errors.New("staff: the successor cannot take over")
+	// ErrMessage: the message is too long or has more than one line.
+	ErrMessage = errors.New("staff: a message of at most 200 characters")
+	// ErrLastAdmin: the only active school admin cannot leave before there is another one.
+	ErrLastAdmin = errors.New("staff: no active school admin would be left")
+	// ErrStale: the exit was planned, changed, lifted or carried out since the page was read.
+	ErrStale = errors.New("staff: the exit has changed")
+	// ErrNoExit: there is no planned exit.
+	ErrNoExit = errors.New("staff: no exit is planned")
+	// errWarned holds a plan with a warning back until a reason is given.
+	errWarned = errors.New("staff: the plan needs a reason")
+)
+
+// WarningSuccessorNoTeacher: a teacher's successor does not have the teacher role.
+const WarningSuccessorNoTeacher = "SUCCESSOR_NO_TEACHER"
+
+// The states of an exit (staff_exits.state).
+const (
+	Planned = "PLANNED"
+	Done    = "DONE"
+	Lifted  = "LIFTED"
+)
+
+// Exit is a staff member's planned or carried-out exit, with the names as they are now.
+type Exit struct {
+	ID, UserID, Name             string
+	SuccessorID, SuccessorName   string
+	PlannedBy                    string
+	LastDay                      time.Time
+	State, Message, OverrideNote string
+	Version                      int64
+}
+
+const exitQuery = `
+	SELECT x.exit_id::text, x.user_id::text, u.first_name || ' ' || u.last_name, coalesce(x.successor_id::text, ''),
+	       coalesce(s.first_name || ' ' || s.last_name, ''), coalesce(x.planned_by::text, ''), x.last_day, x.state,
+	       coalesce(x.message, ''), coalesce(x.override_reason, ''), x.row_version
+	FROM staff_exits x JOIN users u ON u.user_id = x.user_id LEFT JOIN users s ON s.user_id = x.successor_id `
+
+func scanExit(row pgx.Row) (*Exit, error) {
+	var x Exit
+	err := row.Scan(&x.ID, &x.UserID, &x.Name, &x.SuccessorID, &x.SuccessorName, &x.PlannedBy, &x.LastDay, &x.State, &x.Message,
+		&x.OverrideNote, &x.Version)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("staff: reading an exit: %w", err)
+	}
+	return &x, nil
+}
+
+// CurrentExit is the planned exit of a person, or the one carried out while she has no staff role since; nil without one.
+func CurrentExit(ctx context.Context, db people.Querier, userID string) (*Exit, error) {
+	return scanExit(db.QueryRow(ctx, exitQuery+`
+		WHERE x.user_id = $1::uuid AND (x.state = 'PLANNED' OR (x.state = 'DONE' AND u.roles & $2 = 0))
+		ORDER BY x.state = 'PLANNED' DESC, x.last_day DESC, x.exit_id DESC LIMIT 1`, userID, int32(authz.StaffRoles)))
+}
+
+func lockPlanned(ctx context.Context, tx pgx.Tx, userID string) (*Exit, error) {
+	return scanExit(tx.QueryRow(ctx, exitQuery+`WHERE x.user_id = $1::uuid AND x.state = 'PLANNED' FOR UPDATE OF x`, userID))
+}
+
+// exitAt is when an exit is carried out: at 23:59 of the last day in Zurich.
+func exitAt(lastDay time.Time) time.Time {
+	return time.Date(lastDay.Year(), lastDay.Month(), lastDay.Day(), 23, 59, 0, 0, clock.Zurich)
+}
+
+func dayText(d time.Time) string { return d.Format(time.DateOnly) }
+
+// ExitPlan is what a school admin enters. Version is the one of the planned exit her page shows, 0 for none.
+type ExitPlan struct {
+	UserID, SuccessorID   string
+	LastDay               time.Time
+	Message, OverrideNote string
+	Version               int64
+}
+
+// planner is what a plan is checked against, read under the locks of the accounts.
+type planner struct {
+	leaver, successor account
+	warnings          []string
+}
+
+// checkPlan checks who leaves, when and who takes over. It locks the accounts of the actor, the leaver and the successor.
+func checkPlan(ctx context.Context, tx pgx.Tx, now time.Time, actor people.Actor, in ExitPlan) (planner, error) {
+	if !isUUID(in.UserID) {
+		return planner{}, ErrNotFound
+	}
+	ids := []string{actor.UserID, in.UserID}
+	if isUUID(in.SuccessorID) {
+		ids = append(ids, in.SuccessorID)
+	}
+	accounts, err := lockAccounts(ctx, tx, ids...)
+	if err != nil {
+		return planner{}, err
+	}
+	p := planner{leaver: accounts[in.UserID], successor: accounts[in.SuccessorID]}
+	switch {
+	case !accounts[actor.UserID].admin():
+		return planner{}, ErrNotAdmin
+	case !p.leaver.roles.Staff():
+		return planner{}, ErrNotFound
+	case in.UserID == actor.UserID:
+		return planner{}, ErrSelf
+	case in.LastDay.IsZero() || !exitAt(in.LastDay).After(now) || in.LastDay.After(now.Add(MaxExitAhead)):
+		return planner{}, ErrLastDay
+	case !p.successor.roles.Staff() || in.SuccessorID == in.UserID || p.successor.status == "LOCKED":
+		return planner{}, ErrSuccessor
+	}
+	var leavesToo bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM staff_exits WHERE user_id = $1::uuid AND state = 'PLANNED' AND last_day <= $2::date)`,
+		in.SuccessorID, dayText(in.LastDay)).Scan(&leavesToo); err != nil {
+		return planner{}, fmt.Errorf("staff: reading the successor's exit: %w", err)
+	}
+	if leavesToo {
+		return planner{}, ErrSuccessor
+	}
+	if p.leaver.status == string(auth.StatusActive) && p.leaver.roles.Has(authz.RoleSchoolAdmin) {
+		if others, err := otherAdmins(ctx, tx, in.UserID); err != nil {
+			return planner{}, err
+		} else if len(others) == 0 {
+			return planner{}, ErrLastAdmin
+		}
+	}
+	if p.leaver.roles.Has(authz.RoleTeacher) && !p.successor.roles.Has(authz.RoleTeacher) {
+		p.warnings = append(p.warnings, WarningSuccessorNoTeacher)
+	}
+	return p, nil
+}
+
+// PlanExit plans a person's exit or changes the planned one. The person and the successor are told, a former successor
+// too. A warning without a reason holds it back: errWarned with the warnings. sessionID is the actor's: the change takes
+// roles away, so it asks for a second factor of the last 10 minutes.
+func PlanExit(ctx context.Context, tx pgx.Tx, now time.Time, actor people.Actor, sessionID string, in ExitPlan, batch *notify.Batch) (*Exit, []string, error) {
+	in.Message, in.OverrideNote = strings.TrimSpace(in.Message), strings.TrimSpace(in.OverrideNote)
+	if utf8.RuneCountInString(in.Message) > people.MaxMessage || strings.ContainsAny(in.Message, "\r\n") {
+		return nil, nil, ErrMessage
+	}
+	if utf8.RuneCountInString(in.OverrideNote) > MaxReason {
+		return nil, nil, ErrReason
+	}
+	p, err := checkPlan(ctx, tx, now, actor, in)
+	if err != nil {
+		return nil, nil, err
+	}
+	old, err := lockPlanned(ctx, tx, in.UserID)
+	if err != nil {
+		return nil, nil, err
+	}
+	if version(old) != in.Version {
+		return nil, nil, ErrStale
+	}
+	if len(p.warnings) > 0 && in.OverrideNote == "" {
+		return nil, p.warnings, errWarned
+	}
+	if len(p.warnings) == 0 {
+		in.OverrideNote = ""
+	}
+	if old != nil && old.LastDay.Equal(in.LastDay) && old.SuccessorID == in.SuccessorID && old.Message == in.Message && old.OverrideNote == in.OverrideNote {
+		return old, nil, nil
+	}
+	if old == nil {
+		_, err = tx.Exec(ctx, `
+			INSERT INTO staff_exits (user_id, last_day, successor_id, message, override_reason, planned_by, planned_at, row_version)
+			VALUES ($1::uuid, $2::date, $3::uuid, NULLIF($4, ''), NULLIF($5, ''), $6::uuid, $7, 1)`,
+			in.UserID, dayText(in.LastDay), in.SuccessorID, in.Message, in.OverrideNote, actor.UserID, now)
+	} else {
+		_, err = tx.Exec(ctx, `
+			UPDATE staff_exits SET last_day = $2::date, successor_id = $3::uuid, message = NULLIF($4, ''), override_reason = NULLIF($5, ''),
+			       planned_by = $6::uuid, planned_at = $7, row_version = row_version + 1 WHERE exit_id = $1::uuid`,
+			old.ID, dayText(in.LastDay), in.SuccessorID, in.Message, in.OverrideNote, actor.UserID, now)
+	}
+	if err != nil {
+		return nil, nil, fmt.Errorf("staff: planning an exit: %w", err)
+	}
+	x, err := lockPlanned(ctx, tx, in.UserID)
+	if err != nil {
+		return nil, nil, err
+	}
+	if err := audit.Append(ctx, tx, now, audit.Entry{ActorUserID: actor.UserID, ActorRoles: actor.Roles, Action: audit.ExitPlanned,
+		SubjectKind: audit.KindStaff, SubjectID: x.UserID, RelatedID: x.SuccessorID, Field: "exit", Before: exitText(old), After: exitText(x),
+		Reason: in.OverrideNote, Override: in.OverrideNote != ""}); err != nil {
+		return nil, nil, err
+	}
+	if err := tellExit(ctx, tx, batch, old, x); err != nil {
+		return nil, nil, err
+	}
+	if err := enqueueExit(ctx, tx, now, x); err != nil {
+		return nil, nil, err
+	}
+	return x, nil, auth.StepUpHeld(ctx, tx, sessionID, now)
+}
+
+// LiftExit lifts the planned exit; the person and the successor are told, and nothing happens on the day.
+func LiftExit(ctx context.Context, tx pgx.Tx, now time.Time, actor people.Actor, sessionID, userID string, planned int64, batch *notify.Batch) (*Exit, error) {
+	if !isUUID(userID) {
+		return nil, ErrNotFound
+	}
+	accounts, err := lockAccounts(ctx, tx, actor.UserID, userID)
+	if err != nil {
+		return nil, err
+	}
+	switch {
+	case !accounts[actor.UserID].admin():
+		return nil, ErrNotAdmin
+	case userID == actor.UserID:
+		return nil, ErrSelf
+	}
+	x, err := lockPlanned(ctx, tx, userID)
+	switch {
+	case err != nil:
+		return nil, err
+	case x == nil:
+		return nil, ErrNoExit
+	case x.Version != planned:
+		return nil, ErrStale
+	}
+	if _, err := tx.Exec(ctx, `UPDATE staff_exits SET state = 'LIFTED', ended_at = $2, row_version = row_version + 1 WHERE exit_id = $1::uuid`, x.ID, now); err != nil {
+		return nil, fmt.Errorf("staff: lifting an exit: %w", err)
+	}
+	if err := audit.Append(ctx, tx, now, audit.Entry{ActorUserID: actor.UserID, ActorRoles: actor.Roles, Action: audit.ExitLifted,
+		SubjectKind: audit.KindStaff, SubjectID: x.UserID, RelatedID: x.SuccessorID, Field: "exit", Before: exitText(x)}); err != nil {
+		return nil, err
+	}
+	if err := tellExit(ctx, tx, batch, x, nil); err != nil {
+		return nil, err
+	}
+	return x, auth.StepUpHeld(ctx, tx, sessionID, now)
+}
+
+func version(x *Exit) int64 {
+	if x == nil {
+		return 0
+	}
+	return x.Version
+}
+
+// exitText is an exit in the audit trail: "2027-01-15 · Sarah Kunz", "" for none.
+func exitText(x *Exit) string {
+	if x == nil {
+		return ""
+	}
+	return dayText(x.LastDay) + " · " + x.SuccessorName
+}
+
+// tellExit tells the leaver and the successor of a plan, a change or a lift (is nil), and a former successor that she is
+// none any more. Params: Before and After the old and the new last day (After empty: lifted), Subject the leaver's name,
+// From the successor's; the related account is the leaver.
+func tellExit(ctx context.Context, tx pgx.Tx, batch *notify.Batch, was, is *Exit) error {
+	x := is
+	if x == nil {
+		x = was
+	}
+	add := func(kind, to string, p notify.Params) error {
+		_, err := batch.Add(ctx, tx, notify.Notice{Kind: kind, SubjectKind: notify.SubjectAccount, SubjectID: to, RelatedID: x.UserID, Params: p}, to)
+		return err
+	}
+	p := notify.Params{Subject: x.Name, From: x.SuccessorName}
+	if was != nil {
+		p.Before = dayText(was.LastDay)
+	}
+	if is != nil {
+		p.After, p.Message = dayText(is.LastDay), is.Message
+	}
+	if err := add(notify.KindStaffExit, x.UserID, p); err != nil {
+		return err
+	}
+	if was != nil && is != nil && was.SuccessorID != is.SuccessorID {
+		// Another successor: she hears of a plan, the former one that it is not she any more.
+		if err := add(notify.KindStaffExit, was.SuccessorID, notify.Params{Before: p.Before, After: notify.ExitReplaced, Subject: x.Name, From: is.SuccessorName}); err != nil {
+			return err
+		}
+		p.Before = ""
+	}
+	return add(notify.KindStaffExit, x.SuccessorID, p)
+}
+
+// itemsText is what went to the successor, as the notice and the trail keep it: "coachees=10;offerings=6".
+func itemsText(items []people.HandoverItem) string {
+	parts := make([]string, 0, len(items))
+	for _, i := range items {
+		parts = append(parts, i.Kind+"="+strconv.Itoa(i.Count))
+	}
+	return strings.Join(parts, ";")
+}

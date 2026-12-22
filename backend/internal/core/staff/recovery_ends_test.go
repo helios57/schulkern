@@ -3,6 +3,8 @@ package staff_test
 import (
 	"context"
 	"slices"
+	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -64,6 +66,9 @@ func TestRecovery_closedWithTheAccountsItStandsOn(t *testing.T) {
 			subjects := []string{}
 			for _, m := range f.box.To(t, seed.Lukas.Email) {
 				subjects = append(subjects, m.Subject)
+				if name == "the person is locked" && strings.Contains(m.Text, "nichts geändert") {
+					t.Errorf("a locked person is told that nothing changed:\n%s", m.Text)
+				}
 			}
 			if !slices.Contains(subjects, "Wiederherstellung deines Kontos bei "+seed.SchoolName+" beendet") {
 				t.Errorf("Lukas' mails: %v", subjects)
@@ -97,6 +102,79 @@ func TestRecovery_staysWithAnotherOfficeRole(t *testing.T) {
 	}
 	if err := f.approve(karin, 2, r.GetId()); err != nil {
 		t.Fatalf("approved: %v", err)
+	}
+}
+
+// The opener is locked at the moment the recovery is approved: either the approval was first, or the recovery is closed and
+// nothing was revoked. An opener who lost the office without the recovery being closed is refused at the approval too.
+func TestRecovery_theOpenerIsLockedMeanwhile(t *testing.T) {
+	ctx := context.Background()
+	for range 4 {
+		f := setup(t)
+		petra := f.secondAdmin(t)
+		andrea, andreaID, _ := f.signIn(t, seed.Andrea.Email)
+		karin, _, _ := f.signIn(t, seed.Karin.Email)
+		_, petraID, _ := f.signIn(t, petra)
+		lukas := f.id(t, seed.Lukas.Email)
+		r, err := f.open(andrea, 1, lukas, lost)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var wg sync.WaitGroup
+		var approved, locked error
+		wg.Go(func() { approved = f.approve(karin, 2, r.GetId()) })
+		wg.Go(func() {
+			locked = pgx.BeginFunc(ctx, f.pool, func(tx pgx.Tx) error {
+				_, _, err := people.Lock(ctx, tx, f.clock.Now(), people.Actor{UserID: petraID.UserID, Roles: petraID.Roles}, andreaID.UserID)
+				return err
+			})
+		})
+		wg.Wait()
+		if locked != nil {
+			t.Fatal(locked)
+		}
+		state := f.text(t, `SELECT state FROM recovery_requests`)
+		revoked := f.count(t, `SELECT count(*) FROM users WHERE user_id = $1::uuid AND recovering_since IS NOT NULL`, lukas)
+		switch {
+		case approved == nil && state == "APPROVED" && revoked == 1:
+		case approved != nil && state == "CLOSED" && revoked == 0:
+			want(t, "after the lock", approved, codes.FailedPrecondition, "not_open")
+		default:
+			t.Fatalf("approved %v, state %s, revoked %d", approved, state, revoked)
+		}
+	}
+	f := setup(t)
+	andrea, andreaID, _ := f.signIn(t, seed.Andrea.Email)
+	karin, _, _ := f.signIn(t, seed.Karin.Email)
+	r, err := f.open(andrea, 1, f.id(t, seed.Lukas.Email), lost)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.exec(t, `UPDATE users SET roles = $2 WHERE user_id = $1::uuid`, andreaID.UserID, int32(authz.RoleTeacher))
+	want(t, "an opener outside the office", f.approve(karin, 2, r.GetId()), codes.FailedPrecondition, "not_open")
+}
+
+// Two school admins, one of them under recovery: she cannot act, so nobody could approve the other one's, and she is no
+// reason to let the other one go.
+func TestRecovery_anAdminUnderRecoveryApprovesNothing(t *testing.T) {
+	f := setup(t)
+	petraMail := f.secondAdmin(t)
+	andrea, _, _ := f.signIn(t, seed.Andrea.Email)
+	petra, petraID, _ := f.signIn(t, petraMail)
+	karin, lukas := f.id(t, seed.Karin.Email), f.id(t, seed.Lukas.Email)
+	r, err := f.open(andrea, 1, karin, lost)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := f.approve(petra, 2, r.GetId()); err != nil {
+		t.Fatal(err)
+	}
+	_, err = f.open(andrea, 3, petraID.UserID, lost)
+	want(t, "the only one who can act", err, codes.FailedPrecondition, "sole_admin")
+	_, err = f.open(petra, 4, lukas, lost)
+	want(t, "her own opening", err, codes.FailedPrecondition, "no_approver")
+	if err := f.svcExit(petra, lukas, petraID.UserID); err != nil {
+		t.Errorf("another person's exit: %v", err)
 	}
 }
 
@@ -176,6 +254,10 @@ func TestRecovery_withdrawn(t *testing.T) {
 	}
 	if todo, err := staff.OpenRecoveries(context.Background(), f.pool, f.id(t, "petra.lang@example.ch")); err != nil || len(todo) != 0 {
 		t.Errorf("the other admin's to-do: %v, %v", todo, err)
+	}
+	f.run(t)
+	if m := f.box.To(t, seed.Lukas.Email)[0]; m.Subject != "Wiederherstellung deines Kontos bei "+seed.SchoolName+" beendet" || !strings.Contains(m.Text, "An deinem Zugang hat sich nichts geändert.") {
+		t.Errorf("Lukas' newest mail: %s\n%s", m.Subject, m.Text)
 	}
 	if n := f.count(t, `SELECT count(*) FROM admin_audit_log WHERE action = 'RECOVERY_WITHDRAWN' AND actor_user_id = $1::uuid`, karinID.UserID); n != 1 {
 		t.Errorf("%d rows in the trail", n)

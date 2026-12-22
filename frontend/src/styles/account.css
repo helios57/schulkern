@@ -198,6 +198,13 @@
   display: none;
 }
 
+.sk-staff-exit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
 .sk-staff-effects {
   margin: 0;
   padding-left: 20px;

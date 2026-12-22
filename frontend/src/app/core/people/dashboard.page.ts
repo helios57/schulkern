@@ -216,6 +216,12 @@ export class DashboardPage {
         return this.i18n.t('people.audit.recoveryDeclined', { name });
       case 'RECOVERY_WITHDRAWN':
         return this.i18n.t('people.audit.recoveryWithdrawn', { name });
+      case 'EXIT_PLANNED':
+        return this.i18n.t('people.audit.exitPlanned', { name });
+      case 'EXIT_LIFTED':
+        return this.i18n.t('people.audit.exitLifted', { name });
+      case 'EXIT_DONE':
+        return this.i18n.t('people.audit.exitDone', { name, successor: entry.before });
       case 'RECOVERY_ENDED':
         return this.i18n.t('people.audit.recoveryEnded', { name });
       case 'INVITATION_SENT':

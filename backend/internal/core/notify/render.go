@@ -86,6 +86,8 @@ func NewRegistry() *Registry {
 	r.Register(KindRecoveryOpened, Renderer{Render: renderRecovery})
 	r.Register(KindRecoveryDecided, Renderer{Render: renderRecovery})
 	r.Register(KindRecoveryOwn, Renderer{Render: renderOwnRecovery})
+	r.Register(KindStaffExit, Renderer{Render: renderExit})
+	r.Register(KindStaffHandover, Renderer{Render: renderHandover})
 	return r
 }
 
@@ -95,7 +97,11 @@ func renderOwnRecovery(l i18n.Locale, v View) Text {
 	if v.Params.After != "" {
 		key = i18n.NoticeRecoveryOwnEnded
 	}
-	return Text{Topic: i18n.T(l, i18n.NoticeTopicRecovery, nil), Link: "/account", What: i18n.T(l, key, nil)}
+	what := i18n.T(l, key, nil)
+	if v.Params.After == "ENDED" {
+		what += " " + i18n.T(l, i18n.MailRecoveryUnchanged, nil)
+	}
+	return Text{Topic: i18n.T(l, i18n.NoticeTopicRecovery, nil), Link: "/account", What: what}
 }
 
 // renderRecovery: "Für Lukas Meier eröffnet, wartet auf deine Bewilligung" to a school admin, and what became of it to
@@ -322,6 +328,9 @@ func renderCoach(l i18n.Locale, v View) Text {
 			name = v.Student.FirstName
 		}
 		t.What = i18n.T(l, i18n.NoticeCoach, map[string]string{"student": name, "before": before, "after": after})
+	}
+	if v.Params.Subject == CoachLeaves && t.What != "" {
+		t.What += ". " + i18n.T(l, i18n.NoticeCoachLeaves, map[string]string{"before": before, "after": after})
 	}
 	return t
 }

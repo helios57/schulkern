@@ -80,10 +80,17 @@ func RecoveryEnded(ctx context.Context, db TxDB, now time.Time, r EndedRecovery,
 // TellRecovered tells the person that a recovery of her account was opened, or ended without an approval: an entry in
 // her list and an email of its own, which reaches her also when somebody else stood in the office in her name.
 func TellRecovered(ctx context.Context, db TxDB, now time.Time, batch *notify.Batch, userID string, ended bool) error {
+	var locked bool
+	if err := db.QueryRow(ctx, `SELECT status = 'LOCKED' FROM users WHERE user_id = $1::uuid`, userID).Scan(&locked); err != nil {
+		return fmt.Errorf("people: reading an account: %w", err)
+	}
 	n := notify.Notice{Kind: notify.KindRecoveryOwn, SubjectKind: notify.SubjectAccount, SubjectID: userID, Quiet: true}
 	payload := protowire.AppendString(protowire.AppendTag(nil, noticeUser, protowire.BytesType), userID)
 	if ended {
 		n.Params.After = "ENDED"
+		if locked {
+			n.Params.After = "ENDED_LOCKED"
+		}
 		payload = protowire.AppendVarint(protowire.AppendTag(payload, noticeLocked, protowire.VarintType), 1)
 	}
 	if _, err := batch.Add(ctx, db, n, userID); err != nil {
@@ -102,8 +109,9 @@ func (s *Service) sendRecoveryNotice(ctx context.Context, job jobs.Job) error {
 		return nil
 	}
 	var email, firstName, locale string
-	err = s.pool.QueryRow(ctx, `SELECT email::text, first_name, preferred_locale FROM users WHERE user_id = $1::uuid`, userID).
-		Scan(&email, &firstName, &locale)
+	var locked bool
+	err = s.pool.QueryRow(ctx, `SELECT email::text, first_name, preferred_locale, status = 'LOCKED' FROM users WHERE user_id = $1::uuid`, userID).
+		Scan(&email, &firstName, &locale, &locked)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil // the account is gone
 	}
@@ -119,6 +127,10 @@ func (s *Service) sendRecoveryNotice(ctx context.Context, job jobs.Job) error {
 		subject, body = i18n.MailRecoveryEndedSubject, i18n.MailRecoveryEndedBody
 	}
 	l := i18n.Parse(locale)
-	params := map[string]string{"first_name": firstName, "school": school.Name}
+	params := map[string]string{"first_name": firstName, "school": school.Name, "unchanged": ""}
+	if !locked {
+		// A person who is locked has lost her access by the lock: nothing is said about it here.
+		params["unchanged"] = " " + i18n.T(l, i18n.MailRecoveryUnchanged, nil)
+	}
 	return s.mailer.Send(ctx, notify.Message{To: []string{email}, Subject: i18n.T(l, subject, params), Text: i18n.T(l, body, params)})
 }

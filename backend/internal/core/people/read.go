@@ -20,6 +20,10 @@ type Querier interface {
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
 
+// staffOrLeft is whether the account of the users row u is a staff member's ($2 is staffMask), or was one until her exit
+// was carried out: her page stays, and a role can be given back there.
+const staffOrLeft = `(u.roles & $2 <> 0 OR EXISTS (SELECT 1 FROM staff_exits x WHERE x.user_id = u.user_id AND x.state = 'DONE'))`
+
 // staffMask selects the accounts of the staff list: every staff role (authz).
 const staffMask = authz.RoleTeacher | authz.RoleSecretary | authz.RoleKitchenStaff | authz.RoleCareStaff |
 	authz.RoleBusDriver | authz.RoleFinanceAdmin | authz.RoleSchoolAdmin | authz.RoleDPOAuditor
@@ -302,8 +306,10 @@ type Person struct {
 	HasAccount    bool
 	SecondFactor  bool
 	Passkey       bool
-	LastSignInAt  *time.Time
-	Guardians     []Guardian
+	// Recovering: only the recovery link opens the account (auth.RecoveringSQL).
+	Recovering   bool
+	LastSignInAt *time.Time
+	Guardians    []Guardian
 	// SignInEmail is a student's account address ("" without an account); Email is her contact
 	// address (DATA-MODEL §1.9), which a correction changes and the account's never.
 	SignInEmail string
@@ -336,7 +342,7 @@ func Get(ctx context.Context, db Querier, today time.Time, id string) (Person, e
 		SELECT CASE
 			WHEN EXISTS (SELECT 1 FROM students WHERE student_id = $1::uuid) THEN 'STUDENT'
 			WHEN EXISTS (SELECT 1 FROM guardians WHERE guardian_id = $1::uuid) THEN 'GUARDIAN'
-			WHEN EXISTS (SELECT 1 FROM users WHERE user_id = $1::uuid AND roles & $2 <> 0) THEN 'STAFF'
+			WHEN EXISTS (SELECT 1 FROM users u WHERE u.user_id = $1::uuid AND `+staffOrLeft+`) THEN 'STAFF'
 			ELSE '' END`, id, int32(staffMask)).Scan(&kind)
 	if err != nil {
 		return Person{}, fmt.Errorf("people: reading a person: %w", err)
@@ -430,12 +436,12 @@ func getStudent(ctx context.Context, db Querier, today time.Time, id string) (Pe
 // accountColumns are the account fields of a users row u, with who created it (cb).
 var accountColumns = `u.first_name, u.last_name, u.email::text, u.preferred_locale, ` + accountStatus + `,
 	coalesce(u.external_id, ''), u.external_synced_at, coalesce(cb.first_name || ' ' || cb.last_name, ''), u.created_at,
-	u.last_sign_in_at, ` + auth.HasFactorSQL + `, ` + auth.HasPasskeySQL
+	u.last_sign_in_at, ` + auth.HasFactorSQL + `, ` + auth.HasPasskeySQL + `, ` + auth.RecoveringSQL
 
 func (p *Person) scanAccount(row pgx.Row, more ...any) error {
 	var status string
 	err := row.Scan(append([]any{&p.FirstName, &p.LastName, &p.Email, &p.Locale, &status, &p.ExternalID, &p.LastSyncedAt,
-		&p.CreatedByName, &p.CreatedAt, &p.LastSignInAt, &p.SecondFactor, &p.Passkey}, more...)...)
+		&p.CreatedByName, &p.CreatedAt, &p.LastSignInAt, &p.SecondFactor, &p.Passkey, &p.Recovering}, more...)...)
 	p.Status, p.HasAccount = Status(status), true
 	return err
 }

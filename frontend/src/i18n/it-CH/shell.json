@@ -106,5 +106,7 @@
   "stepUp.action.passkeyRemove": "Rimuovere una passkey",
   "stepUp.action.recovery": "Approvare un ripristino",
   "stepUp.action.recoveryOpen": "Aprire un ripristino",
+  "stepUp.action.exit": "Pianificare una partenza",
+  "stepUp.action.exitLift": "Annullare una partenza",
   "stepUp.action.factor": "Configurare il secondo fattore"
 }

@@ -175,14 +175,21 @@ type MyChild struct {
 	HasLogin         bool
 	// SeesTimetable is authz.GuardianRights.SeesTimetable of the link.
 	SeesTimetable bool
+	// CoachSince is the day of the last change of her coach within CoachNews; nil without one.
+	CoachSince *time.Time
 }
+
+// CoachNews is how many days a new coach is marked as new.
+const CoachNews = 30
 
 // MyChildren returns the children the account is a guardian of today, sorted by first name.
 func MyChildren(ctx context.Context, db Querier, today time.Time, userID string) ([]MyChild, error) {
 	rows, err := db.Query(ctx, `
 		SELECT s.student_id::text, s.first_name, s.last_name, coalesce(c.name, ''), coalesce(ct.first_name || ' ' || ct.last_name, ''),
 		       coalesce(co.first_name || ' ' || co.last_name, ''), sg.info_only, s.user_id IS NOT NULL,
-		       sg.custody OR sg.academic_view OR sg.info_only
+		       sg.custody OR sg.academic_view OR sg.info_only,
+		       (SELECT max((a.at AT TIME ZONE 'Europe/Zurich')::date) FROM admin_audit_log a WHERE a.action = 'COACH_CHANGED'
+		        AND a.subject_id = s.student_id AND (a.at AT TIME ZONE 'Europe/Zurich')::date BETWEEN $2::date - $3::integer AND $2::date)
 		FROM guardians g
 		JOIN student_guardians sg ON sg.guardian_id = g.guardian_id AND sg.valid_period @> $2::date
 		JOIN students s ON s.student_id = sg.student_id
@@ -191,7 +198,7 @@ func MyChildren(ctx context.Context, db Querier, today time.Time, userID string)
 		LEFT JOIN users ct ON ct.user_id = c.class_teacher_user_id
 		`+coachJoin+`
 		WHERE g.user_id = $1::uuid
-		ORDER BY s.first_name COLLATE "und-x-icu", s.last_name COLLATE "und-x-icu", s.student_id`, userID, today.Format(time.DateOnly))
+		ORDER BY s.first_name COLLATE "und-x-icu", s.last_name COLLATE "und-x-icu", s.student_id`, userID, today.Format(time.DateOnly), CoachNews)
 	if err != nil {
 		return nil, fmt.Errorf("people: reading children: %w", err)
 	}

@@ -616,6 +616,8 @@ func (s *Service) commandError(err error, what string) error {
 		return status.Error(codes.NotFound, "not found")
 	case errors.Is(err, ErrNoAccount):
 		return status.Error(codes.FailedPrecondition, "no_account")
+	case errors.Is(err, ErrLeft):
+		return status.Error(codes.FailedPrecondition, "left")
 	case errors.Is(err, ErrOwnAccount):
 		return status.Error(codes.FailedPrecondition, "self")
 	case errors.Is(err, ErrNotAdmin):
@@ -723,7 +725,8 @@ func personProto(p Person) *corev1.Person {
 			SecondFactorRequired: p.Kind == KindStaff,
 			SecondFactor:         p.SecondFactor,
 			Passkey:              p.Passkey,
-			SignInLink:           p.HasAccount && p.Status == StatusActive,
+			Recovering:           p.Recovering,
+			SignInLink:           p.HasAccount && p.Status == StatusActive && !p.Recovering,
 			LastSignInAt:         timeProto(p.LastSignInAt),
 			HasAccount:           p.HasAccount,
 		},

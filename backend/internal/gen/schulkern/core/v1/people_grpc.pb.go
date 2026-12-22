@@ -178,7 +178,8 @@ type MasterDataServiceClient interface {
 	LockAccount(ctx context.Context, in *LockAccountRequest, opts ...grpc.CallOption) (*LockAccountResponse, error)
 	// Unlocks it: the account gets back the state it had, and the person the neutral email
 	// "Konto entsperrt"; an account that is not locked stays as it is, with no email. NOT_FOUND "not found" for an
-	// unknown person; FAILED_PRECONDITION "no_account" for a person without an account; PERMISSION_DENIED
+	// unknown person; FAILED_PRECONDITION "no_account" for a person without an account, "left" for a staff member who left and
+	// has no role any more (a role comes first); PERMISSION_DENIED
 	// "not_admin" when the caller is no longer an active school admin. Only the school admin.
 	UnlockAccount(ctx context.Context, in *UnlockAccountRequest, opts ...grpc.CallOption) (*UnlockAccountResponse, error)
 	// Sets a staff member's roles among TEACHER, SECRETARY and SCHOOL_ADMIN (slice 1A.3); her other
@@ -660,7 +661,8 @@ type MasterDataServiceServer interface {
 	LockAccount(context.Context, *LockAccountRequest) (*LockAccountResponse, error)
 	// Unlocks it: the account gets back the state it had, and the person the neutral email
 	// "Konto entsperrt"; an account that is not locked stays as it is, with no email. NOT_FOUND "not found" for an
-	// unknown person; FAILED_PRECONDITION "no_account" for a person without an account; PERMISSION_DENIED
+	// unknown person; FAILED_PRECONDITION "no_account" for a person without an account, "left" for a staff member who left and
+	// has no role any more (a role comes first); PERMISSION_DENIED
 	// "not_admin" when the caller is no longer an active school admin. Only the school admin.
 	UnlockAccount(context.Context, *UnlockAccountRequest) (*UnlockAccountResponse, error)
 	// Sets a staff member's roles among TEACHER, SECRETARY and SCHOOL_ADMIN (slice 1A.3); her other

@@ -3,6 +3,7 @@ package staff_test
 import (
 	"context"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -71,6 +72,8 @@ func (f *fixture) everyStatementFails(t *testing.T, name string, do func(*failin
 	}
 }
 
+func notifyBatch(now time.Time) *notify.Batch { return notify.NewBatch("", now) }
+
 func TestRecovery_everyFailedStatementStopsIt(t *testing.T) {
 	f := setup(t)
 	ctx := context.Background()
@@ -111,7 +114,7 @@ func TestRecovery_everyFailedStatementStopsIt(t *testing.T) {
 		return err
 	})
 	f.everyStatementFails(t, "withdraw", func(tx *failing) error {
-		_, err := staff.WithdrawRecovery(ctx, tx, now, office, id)
+		_, err := staff.WithdrawRecovery(ctx, tx, now, office, id, notify.NewBatch(office.UserID, now))
 		return err
 	})
 	f.everyStatementFails(t, "expire", func(tx *failing) error { return staff.ExpireRecovery(ctx, tx, now.Add(staff.RecoveryTTL), id) })

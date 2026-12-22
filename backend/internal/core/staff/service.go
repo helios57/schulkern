@@ -33,6 +33,14 @@ type Service struct {
 	endSessions func(sessionIDs []string)
 	// domain is the demo's mail domain (checkDemo); "" elsewhere.
 	domain notify.MailDomain
+	// people hands over what a leaver holds, with the features' Lifecycle.
+	people *people.Service
+}
+
+// WithPeople sets the service that hands over what a staff member who leaves holds.
+func (s *Service) WithPeople(p *people.Service) *Service {
+	s.people = p
+	return s
 }
 
 // NewService returns the service.
@@ -114,13 +122,22 @@ var refusals = []struct {
 	{ErrOpener, codes.FailedPrecondition, "opener"},
 	{ErrNotOpen, codes.FailedPrecondition, "not_open"},
 	{ErrNotOffice, codes.PermissionDenied, "not_office"},
+	{ErrLastDay, codes.InvalidArgument, "last_day"},
+	{ErrSuccessor, codes.InvalidArgument, "successor"},
+	{ErrMessage, codes.InvalidArgument, "message"},
+	{ErrLastAdmin, codes.FailedPrecondition, "last_admin"},
+	{ErrNoExit, codes.FailedPrecondition, "no_exit"},
+	{ErrStale, codes.Aborted, "stale"},
 	{ErrNotAdmin, codes.PermissionDenied, "not_admin"},
 	{auth.ErrStepUpRequired, codes.FailedPrecondition, auth.StepUpRequired},
 	{auth.ErrNoSession, codes.Unauthenticated, "no session"},
 }
 
-// fail maps an error to its status; anything unknown is INTERNAL and logged by its command, never with its text.
+// fail maps an error to its status; a held-back warning has none (the caller answers it); anything unknown is INTERNAL and logged by its command, never with its text.
 func (s *Service) fail(err error, what string) error {
+	if errors.Is(err, errWarned) {
+		return err
+	}
 	for _, r := range refusals {
 		if errors.Is(err, r.err) {
 			return status.Error(r.code, r.message)
@@ -153,7 +170,8 @@ func (s *Service) GetStaffStanding(ctx context.Context, req *corev1.GetStaffStan
 	if !isUUID(req.GetUserId()) {
 		return nil, s.fail(ErrNotFound, "GetStaffStanding")
 	}
-	if err := s.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM users WHERE user_id = $1::uuid AND roles & $2 <> 0)`,
+	if err := s.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM users u WHERE u.user_id = $1::uuid AND (u.roles & $2 <> 0 OR EXISTS (
+		SELECT 1 FROM staff_exits x WHERE x.user_id = u.user_id AND x.state = 'DONE')))`,
 		req.GetUserId(), int32(authz.StaffRoles)).Scan(&staff); err != nil {
 		return nil, s.fail(err, "GetStaffStanding")
 	}
@@ -168,6 +186,11 @@ func (s *Service) GetStaffStanding(ctx context.Context, req *corev1.GetStaffStan
 	if r != nil {
 		out.Recovery = recoveryProto(*r, p.UserID)
 	}
+	x, err := CurrentExit(ctx, s.pool, req.GetUserId())
+	if err != nil {
+		return nil, s.fail(err, "GetStaffStanding")
+	}
+	out.Exit = exitProto(x)
 	return out, nil
 }
 
@@ -254,8 +277,8 @@ func (s *Service) WithdrawStaffRecovery(ctx context.Context, req *corev1.Withdra
 		return nil, err
 	}
 	out := &corev1.WithdrawStaffRecoveryResponse{}
-	return out, s.command(ctx, p, req.GetIdempotencyKey(), "WithdrawStaffRecovery", out, func(tx pgx.Tx, now time.Time, _ *notify.Batch) error {
-		r, err := WithdrawRecovery(ctx, tx, now, actor, req.GetRecoveryId())
+	return out, s.command(ctx, p, req.GetIdempotencyKey(), "WithdrawStaffRecovery", out, func(tx pgx.Tx, now time.Time, batch *notify.Batch) error {
+		r, err := WithdrawRecovery(ctx, tx, now, actor, req.GetRecoveryId(), batch)
 		if err != nil {
 			return err
 		}

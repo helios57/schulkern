@@ -2847,7 +2847,9 @@ type Account struct {
 	AcceptedAt *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=accepted_at,json=acceptedAt,proto3" json:"accepted_at,omitempty"`
 	// Whether the person has a passkey. For guardians and students it is one more way to sign in: the link by email
 	// still opens the account alone.
-	Passkey       bool `protobuf:"varint,10,opt,name=passkey,proto3" json:"passkey,omitempty"`
+	Passkey bool `protobuf:"varint,10,opt,name=passkey,proto3" json:"passkey,omitempty"`
+	// The account waits for the new second factor of a recovery: only the recovery link opens it (sign_in_link is false).
+	Recovering    bool `protobuf:"varint,11,opt,name=recovering,proto3" json:"recovering,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2948,6 +2950,13 @@ func (x *Account) GetAcceptedAt() *timestamppb.Timestamp {
 func (x *Account) GetPasskey() bool {
 	if x != nil {
 		return x.Passkey
+	}
+	return false
+}
+
+func (x *Account) GetRecovering() bool {
+	if x != nil {
+		return x.Recovering
 	}
 	return false
 }
@@ -6967,7 +6976,7 @@ const file_schulkern_core_v1_people_proto_rawDesc = "" +
 	"\fsource_value\x18\x03 \x01(\tR\vsourceValue\x12\x16\n" +
 	"\x06reason\x18\x04 \x01(\tR\x06reason\x12\x17\n" +
 	"\aby_name\x18\x05 \x01(\tR\x06byName\x12*\n" +
-	"\x02at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\x02at\"\xc9\x03\n" +
+	"\x02at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\x02at\"\xe9\x03\n" +
 	"\aAccount\x127\n" +
 	"\x06status\x18\x01 \x01(\x0e2\x1f.schulkern.core.v1.PersonStatusR\x06status\x124\n" +
 	"\x16second_factor_required\x18\x02 \x01(\bR\x14secondFactorRequired\x12#\n" +
@@ -6983,7 +6992,10 @@ const file_schulkern_core_v1_people_proto_rawDesc = "" +
 	"\vaccepted_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\n" +
 	"acceptedAt\x12\x18\n" +
 	"\apasskey\x18\n" +
-	" \x01(\bR\apasskey\"\xb2\x02\n" +
+	" \x01(\bR\apasskey\x12\x1e\n" +
+	"\n" +
+	"recovering\x18\v \x01(\bR\n" +
+	"recovering\"\xb2\x02\n" +
 	"\fGuardianLink\x12\x1f\n" +
 	"\vguardian_id\x18\x01 \x01(\tR\n" +
 	"guardianId\x12\x12\n" +

@@ -25,7 +25,7 @@
               <dd data-e2e="shell.child.classTeacher">{{ c.classTeacherName }}</dd>
             }
             <dt>{{ i18n.t('shell.start.coach') }}</dt>
-            <dd>{{ c.coachName || i18n.t('shell.start.nobody') }}</dd>
+            <dd data-e2e="shell.child.coach">{{ c.coachName || i18n.t('shell.start.nobody') }}</dd>
           </dl>
           @if (halfDays() && c.seesTimetable) {
             <a

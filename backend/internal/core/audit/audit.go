@@ -139,6 +139,16 @@ const (
 	// hours, or "CLOSED": the opener or the person was locked or lost the role).
 	RecoveryEnded Action = "RECOVERY_ENDED"
 
+	// The actions of slice 5C.3 (subject the staff member who leaves, related the successor).
+
+	// ExitPlanned: an exit was planned or changed (field "exit", before and after "2027-01-15 · Sarah Kunz"); with a
+	// reason it was planned over the warning that the successor has no teacher role.
+	ExitPlanned Action = "EXIT_PLANNED"
+	// ExitLifted: a planned exit was lifted (field "exit", before as above).
+	ExitLifted Action = "EXIT_LIFTED"
+	// ExitDone: it was carried out (field "handover", before the successor's name, after "coachees=10;offerings=6").
+	ExitDone Action = "EXIT_DONE"
+
 	// The actions of slice 2A.6.
 
 	// OfferingReleased: an offering released over the soft rule TEACHER_BUSY or ROOM_BUSY with the

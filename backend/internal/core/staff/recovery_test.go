@@ -44,9 +44,11 @@ type fixture struct {
 	auth   *auth.Service
 	runner *jobs.Runner
 	svc    *staff.Service
+	people *people.Service
 
 	mu    sync.Mutex
 	ended []string
+	facts []string
 }
 
 func setup(t *testing.T) *fixture {
@@ -67,8 +69,12 @@ func setup(t *testing.T) *fixture {
 		defer f.mu.Unlock()
 		f.ended = append(f.ended, ids...)
 	}
-	people.NewService(f.pool, f.clock, log, "").Attach(f.box, f.runner, end)
-	f.svc = staff.NewService(f.pool, f.clock, log, "", func() {}, end).Register(f.runner)
+	f.people = people.NewService(f.pool, f.clock, log, "").Attach(f.box, f.runner, end).OnFactsChanged(func(ids []string) {
+		f.mu.Lock()
+		defer f.mu.Unlock()
+		f.facts = append(f.facts, ids...)
+	})
+	f.svc = staff.NewService(f.pool, f.clock, log, "", func() {}, end).WithPeople(f.people).Register(f.runner)
 	return f
 }
 

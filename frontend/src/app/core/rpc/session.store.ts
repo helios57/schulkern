@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { ConnectionState, NG_GO_RPC_CLIENT } from 'nggorpc';
 import { injectConnection } from 'nggorpc/signals';
 import { filter, firstValueFrom, map } from 'rxjs';
+import { AuthService } from '../auth/auth.service';
 import { AppearanceChanged } from '../../../gen/schulkern/account/v1/account';
 import { SchoolSettingsChanged } from '../../../gen/schulkern/core/v1/settings';
 import { SchoolThemeChanged } from '../../../gen/schulkern/core/v1/theme';
@@ -37,6 +38,7 @@ export class SessionStore {
   private readonly client = inject(NG_GO_RPC_CLIENT);
   private readonly transport = this.client.createTransport();
   private readonly router = inject(Router);
+  private readonly auth = inject(AuthService);
   private readonly location = inject(DOCUMENT).location;
   private readonly school = inject(School);
   private readonly appearance = inject(Appearance);
@@ -76,8 +78,11 @@ export class SessionStore {
       this.appearance.release();
       setOwnGradeLabels([]);
       this.unsaved.release();
+      // The login page says why she is there, unless she signed out herself (UJ-11.E4).
+      const ended = !this.auth.signingOut;
+      this.auth.signingOut = false;
       if (this.leaveTablet) this.leaveTablet();
-      else void this.router.navigateByUrl(start);
+      else void this.router.navigateByUrl(start, { state: { ended } });
     });
     // The person changed her appearance or language on another device (or in another tab): this one
     // follows live (UJ-11.S8, S13).

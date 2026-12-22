@@ -53,7 +53,7 @@ func openSession(ctx context.Context, tx dbtx, now time.Time, userID, method str
 	// A demo session of a persona has no second factor to set up and stays possible.
 	if method != MethodRecovery && method != MethodDemo {
 		var recovering bool
-		if err := tx.QueryRow(ctx, `SELECT `+recoveringSQL+` FROM users u WHERE u.user_id = $1::uuid`, userID).Scan(&recovering); err != nil {
+		if err := tx.QueryRow(ctx, `SELECT `+RecoveringSQL+` FROM users u WHERE u.user_id = $1::uuid`, userID).Scan(&recovering); err != nil {
 			return Tokens{}, "", err
 		}
 		if recovering {
@@ -230,7 +230,7 @@ func (s *Service) SignOut(ctx context.Context, session, refresh string) error {
 // which it has. For a users row named u and an auth_sessions row named s.
 var sessionIdentityColumns = identityColumns + `, s.session_id::text, s.second_factor_at IS NOT NULL, ` + HasFactorSQL + `,
 	EXISTS (SELECT 1 FROM auth_totp t WHERE t.user_id = u.user_id AND t.confirmed_at IS NOT NULL),
-	EXISTS (SELECT 1 FROM auth_passkeys k WHERE k.user_id = u.user_id), s.method = 'DEMO', coalesce(s.idle_minutes, 0), s.method = 'RECOVERY', ` + recoveringSQL
+	EXISTS (SELECT 1 FROM auth_passkeys k WHERE k.user_id = u.user_id), s.method = 'DEMO', coalesce(s.idle_minutes, 0), s.method = 'RECOVERY', ` + RecoveringSQL
 
 // scanSessionIdentity reads sessionIdentityColumns.
 func scanSessionIdentity(row pgx.Row) (Identity, error) {

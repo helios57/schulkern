@@ -200,10 +200,13 @@
 ### StaffService
 
 - /api/v1/schulkern.core.v1.StaffService/ApproveStaffRecovery  [browser only]: Approves a recovery: in one transaction her password, passkeys, authenticator app, recovery codes, connected accounts, API keys and sessions end, her sockets close with 1008 and a single-use link of 15 minutes goes to...
-- /api/v1/schulkern.core.v1.StaffService/DeclineStaffRecovery  [browser only]: Declines a recovery with a reason, which the opener gets as a notice; nothing changes for the staff member.
-- /api/v1/schulkern.core.v1.StaffService/GetStaffStanding  [read only; roles SECRETARY,SCHOOL_ADMIN]: What is under way for a staff member, as her page shows it: her open recovery, or one decided within the last 7 days.
+- /api/v1/schulkern.core.v1.StaffService/DeclineStaffRecovery  [browser only]: Declines a recovery with a reason, which the opener gets as a notice; nothing changes for the staff member, who hears that it ended, without the reason.
+- /api/v1/schulkern.core.v1.StaffService/GetStaffStanding  [read only; roles SECRETARY,SCHOOL_ADMIN]: What is under way for a staff member, as her page shows it: her open recovery, or one decided within the last 7 days, and her planned exit, or the one carried out while she has no staff role since.
+- /api/v1/schulkern.core.v1.StaffService/LiftStaffExit  [step-up; roles SCHOOL_ADMIN]: Lifts the planned exit: on the day nothing happens; she and the successor are told.
 - /api/v1/schulkern.core.v1.StaffService/OpenStaffRecovery  [browser only]: Opens a recovery for a staff member who has lost every second factor, after a check in person: nothing changes for her until another person approves it, and every school admin who can gets a notice.
-- /api/v1/schulkern.core.v1.StaffService/WithdrawStaffRecovery  [browser only]: Takes the caller's own open recovery back; the to-do of the school admins goes and nobody is told.
+- /api/v1/schulkern.core.v1.StaffService/PlanStaffExit  [step-up; roles SCHOOL_ADMIN]: Plans a staff member's exit on a last day with a successor, or changes the planned one.
+- /api/v1/schulkern.core.v1.StaffService/PreviewStaffExit  [read only; roles SCHOOL_ADMIN]: What an exit on a last day would do: what goes to the successor, which roles end and what stays.
+- /api/v1/schulkern.core.v1.StaffService/WithdrawStaffRecovery  [browser only]: Takes the caller's own open recovery back; the to-do of the school admins goes and the person hears that it ended.
 
 ### CatalogImportService
 

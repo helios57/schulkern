@@ -18,6 +18,7 @@ const child = (classTeacherName: string): MyChild => ({
   infoOnly: false,
   hasLogin: false,
   seesTimetable: true,
+  coachSince: undefined,
 });
 
 describe('MyChildren', () => {

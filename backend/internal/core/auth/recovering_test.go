@@ -3,6 +3,7 @@ package auth_test
 import (
 	"context"
 	"errors"
+	"sync"
 	"testing"
 	"time"
 
@@ -53,7 +54,21 @@ func TestRecovering_onlyTheRecoveryLinkSignsIn(t *testing.T) {
 			if _, err := o.pool.Exec(ctx, `CREATE TABLE kept_passkeys AS SELECT * FROM auth_passkeys`); err != nil {
 				t.Fatal(err)
 			}
+			var hash string
+			if err := o.svc.SetPassword(ctx, staff, "Waldweg-Sieben-14", ""); err != nil {
+				t.Fatal(err)
+			}
+			if err := o.pool.QueryRow(ctx, `SELECT hash FROM auth_passwords WHERE user_id = $1::uuid`, staff.UserID).Scan(&hash); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := o.runner.RunDue(ctx); err != nil { // the email about the password
+				t.Fatal(err)
+			}
+			older = o.link(t, who)
 			recoverNow()
+			if _, err := o.pool.Exec(ctx, `INSERT INTO auth_passwords (user_id, hash, set_at) VALUES ($1::uuid, $2, $3)`, staff.UserID, hash, o.clock.Now()); err != nil {
+				t.Fatal(err)
+			}
 			if _, _, err := o.svc.ConfirmLink(ctx, older); !errors.Is(err, auth.ErrLinkInvalid) {
 				t.Errorf("a link sent before: %v", err)
 			}
@@ -86,6 +101,9 @@ func TestRecovering_onlyTheRecoveryLinkSignsIn(t *testing.T) {
 				}
 				if _, _, err := o.passkeySignIn(t, d); !errors.Is(err, auth.ErrPasskeyInvalid) {
 					t.Errorf("%s: a passkey: %v", when, err)
+				}
+				if _, _, err := o.svc.SignInWithPassword(ctx, who.Email, "Waldweg-Sieben-14"); !errors.Is(err, auth.ErrPasswordInvalid) {
+					t.Errorf("%s: the password: %v", when, err)
 				}
 				if _, err := o.complete(oidc.Google, o.run(t, oidc.Google, nil)); !errors.Is(err, auth.ErrNotInvited) {
 					t.Errorf("%s: Google: %v", when, err)
@@ -172,6 +190,100 @@ func TestRecovering_endsWithTheAppOrTheRole(t *testing.T) {
 	}
 	if next, _ := f.identity(t, seed.Lukas); next.State != auth.StateFull {
 		t.Fatalf("as a guardian only: %s", next.State)
+	}
+}
+
+// An admin whose account waits for the new factor of a recovery cannot act, so she does not count as the other school
+// admin: the operator can recover the one who is left when she loses her factors too, and not one more.
+func TestRecovering_anAdminUnderRecoveryDoesNotCount(t *testing.T) {
+	f := setup(t)
+	ctx := context.Background()
+	karin := f.fullStaff(t, seed.Karin).id
+	if _, err := f.pool.Exec(ctx, `UPDATE users SET roles = roles | $2 WHERE email = $1`, seed.Lukas.Email, int32(authz.RoleSchoolAdmin)); err != nil {
+		t.Fatal(err)
+	}
+	lukas := f.fullStaff(t, seed.Lukas).id
+	in := func(do func(tx pgx.Tx) error) error { return pgx.BeginFunc(ctx, f.pool, do) }
+	// The school recovers Karin; she does not use the link.
+	if err := in(func(tx pgx.Tx) error { _, err := auth.RecoverStaff(ctx, tx, f.clock.Now(), karin.UserID); return err }); err != nil {
+		t.Fatal(err)
+	}
+	f.clock.Advance(time.Hour)
+	recover := func(p seed.Person) error {
+		return in(func(tx pgx.Tx) error { _, err := auth.RecoverAdmin(ctx, tx, f.clock.Now(), p.Email); return err })
+	}
+	if err := recover(seed.Karin); !errors.Is(err, auth.ErrOtherAdmin) {
+		t.Fatalf("while Lukas can act: %v", err)
+	}
+	// Lukas loses his factors: nobody at the school can act any more.
+	if err := recover(seed.Lukas); err != nil {
+		t.Fatalf("the last one who can act: %v", err)
+	}
+	if err := recover(seed.Karin); err != nil {
+		t.Fatalf("and the other one: %v", err)
+	}
+	if _, err := f.runner.RunDue(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if id, _, err := f.svc.ConfirmLink(ctx, linkInMail.FindStringSubmatch(f.box.To(t, seed.Lukas.Email)[0].Text)[1]); err != nil || id.UserID != lukas.UserID {
+		t.Fatalf("Lukas' link: %+v, %v", id, err)
+	}
+}
+
+// The new factor is activated at the moment a second recovery is approved: whichever comes first, the account ends with
+// the recovery that came last, never with a factor, a secret or a session of the one before.
+func TestRecovering_activationAgainstASecondApproval(t *testing.T) {
+	for range 4 {
+		f := setup(t)
+		ctx := context.Background()
+		lukas := f.fullStaff(t, seed.Lukas).id
+		approve := func() error {
+			return pgx.BeginFunc(ctx, f.pool, func(tx pgx.Tx) error {
+				// The approval holds the account first, as every command that changes one (the lock order).
+				if _, err := tx.Exec(ctx, `SELECT 1 FROM users WHERE user_id = $1::uuid FOR NO KEY UPDATE`, lukas.UserID); err != nil {
+					return err
+				}
+				// The approval holds the account first, as every command that changes one (the lock order).
+				if _, err := tx.Exec(ctx, `SELECT 1 FROM users WHERE user_id = $1::uuid FOR NO KEY UPDATE`, lukas.UserID); err != nil {
+					return err
+				}
+				_, err := auth.RecoverStaff(ctx, tx, f.clock.Now(), lukas.UserID)
+				return err
+			})
+		}
+		if err := approve(); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := f.runner.RunDue(ctx); err != nil {
+			t.Fatal(err)
+		}
+		id, _, err := f.svc.ConfirmLink(ctx, linkInMail.FindStringSubmatch(f.box.To(t, seed.Lukas.Email)[0].Text)[1])
+		if err != nil {
+			t.Fatal(err)
+		}
+		app, err := f.svc.BeginTOTP(ctx, id, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		code := f.code(t, app.Secret)
+		var wg sync.WaitGroup
+		var activated, begun error
+		wg.Go(func() { _, activated = f.svc.ActivateTOTP(ctx, id, code, "") })
+		wg.Go(func() { _, begun = f.svc.BeginTOTP(ctx, id, "") })
+		wg.Go(func() { err = approve() })
+		wg.Wait()
+		if err != nil {
+			t.Fatal(err)
+		}
+		for name, got := range map[string]error{"activating": activated, "beginning": begun} {
+			if got != nil && !errors.Is(got, auth.ErrNoSession) && !errors.Is(got, auth.ErrWrongState) && !errors.Is(got, auth.ErrCodeInvalid) {
+				t.Errorf("%s: %v", name, got)
+			}
+		}
+		if n := f.count(t, `SELECT (SELECT count(*) FROM auth_totp WHERE user_id = $1::uuid) + (SELECT count(*) FROM auth_sessions WHERE user_id = $1::uuid)
+			+ (SELECT count(*) FROM auth_recovery_codes WHERE user_id = $1::uuid) + (SELECT count(*) FROM users WHERE user_id = $1::uuid AND recovering_since IS NULL)`, lukas.UserID); n != 0 {
+			t.Fatalf("%d leftovers of the recovery before", n)
+		}
 	}
 }
 

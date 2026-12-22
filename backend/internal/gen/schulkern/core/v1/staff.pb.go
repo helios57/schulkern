@@ -11,6 +11,7 @@
 package corev1
 
 import (
+	v1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
@@ -89,6 +90,59 @@ func (x StaffRecoveryState) Number() protoreflect.EnumNumber {
 // Deprecated: Use StaffRecoveryState.Descriptor instead.
 func (StaffRecoveryState) EnumDescriptor() ([]byte, []int) {
 	return file_schulkern_core_v1_staff_proto_rawDescGZIP(), []int{0}
+}
+
+// Where an exit stands.
+type StaffExitState int32
+
+const (
+	// Not a valid state; never sent by the server.
+	StaffExitState_STAFF_EXIT_STATE_UNSPECIFIED StaffExitState = 0
+	// Planned: nothing has changed yet.
+	StaffExitState_STAFF_EXIT_STATE_PLANNED StaffExitState = 1
+	// Carried out at the end of the last day.
+	StaffExitState_STAFF_EXIT_STATE_DONE StaffExitState = 2
+)
+
+// Enum value maps for StaffExitState.
+var (
+	StaffExitState_name = map[int32]string{
+		0: "STAFF_EXIT_STATE_UNSPECIFIED",
+		1: "STAFF_EXIT_STATE_PLANNED",
+		2: "STAFF_EXIT_STATE_DONE",
+	}
+	StaffExitState_value = map[string]int32{
+		"STAFF_EXIT_STATE_UNSPECIFIED": 0,
+		"STAFF_EXIT_STATE_PLANNED":     1,
+		"STAFF_EXIT_STATE_DONE":        2,
+	}
+)
+
+func (x StaffExitState) Enum() *StaffExitState {
+	p := new(StaffExitState)
+	*p = x
+	return p
+}
+
+func (x StaffExitState) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (StaffExitState) Descriptor() protoreflect.EnumDescriptor {
+	return file_schulkern_core_v1_staff_proto_enumTypes[1].Descriptor()
+}
+
+func (StaffExitState) Type() protoreflect.EnumType {
+	return &file_schulkern_core_v1_staff_proto_enumTypes[1]
+}
+
+func (x StaffExitState) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use StaffExitState.Descriptor instead.
+func (StaffExitState) EnumDescriptor() ([]byte, []int) {
+	return file_schulkern_core_v1_staff_proto_rawDescGZIP(), []int{1}
 }
 
 // A staff member's recovery.
@@ -277,7 +331,9 @@ func (x *GetStaffStandingRequest) GetUserId() string {
 type GetStaffStandingResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Her open recovery, or the last one decided within 7 days; unset without one.
-	Recovery      *StaffRecovery `protobuf:"bytes,1,opt,name=recovery,proto3" json:"recovery,omitempty"`
+	Recovery *StaffRecovery `protobuf:"bytes,1,opt,name=recovery,proto3" json:"recovery,omitempty"`
+	// Her planned exit, or the one carried out while she has no staff role since; unset without one.
+	Exit          *StaffExit `protobuf:"bytes,2,opt,name=exit,proto3" json:"exit,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -315,6 +371,13 @@ func (*GetStaffStandingResponse) Descriptor() ([]byte, []int) {
 func (x *GetStaffStandingResponse) GetRecovery() *StaffRecovery {
 	if x != nil {
 		return x.Recovery
+	}
+	return nil
+}
+
+func (x *GetStaffStandingResponse) GetExit() *StaffExit {
+	if x != nil {
+		return x.Exit
 	}
 	return nil
 }
@@ -741,11 +804,551 @@ func (*WithdrawStaffRecoveryResponse) Descriptor() ([]byte, []int) {
 	return file_schulkern_core_v1_staff_proto_rawDescGZIP(), []int{10}
 }
 
+// A staff member's exit.
+type StaffExit struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Where it stands.
+	State StaffExitState `protobuf:"varint,1,opt,name=state,proto3,enum=schulkern.core.v1.StaffExitState" json:"state,omitempty"`
+	// Her last day; it is carried out at 23:59 of it in the school's time.
+	LastDay *v1.LocalDate `protobuf:"bytes,2,opt,name=last_day,json=lastDay,proto3" json:"last_day,omitempty"`
+	// The account of the successor (UUID).
+	SuccessorUserId string `protobuf:"bytes,3,opt,name=successor_user_id,json=successorUserId,proto3" json:"successor_user_id,omitempty"`
+	// The successor's name.
+	SuccessorName string `protobuf:"bytes,4,opt,name=successor_name,json=successorName,proto3" json:"successor_name,omitempty"`
+	// The message to the two; empty without one.
+	Message string `protobuf:"bytes,5,opt,name=message,proto3" json:"message,omitempty"`
+	// Why the successor needs no teacher role; empty without a warning.
+	OverrideReason string `protobuf:"bytes,6,opt,name=override_reason,json=overrideReason,proto3" json:"override_reason,omitempty"`
+	// The version of the plan, for the next change.
+	Version       int64 `protobuf:"varint,7,opt,name=version,proto3" json:"version,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StaffExit) Reset() {
+	*x = StaffExit{}
+	mi := &file_schulkern_core_v1_staff_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StaffExit) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StaffExit) ProtoMessage() {}
+
+func (x *StaffExit) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_core_v1_staff_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StaffExit.ProtoReflect.Descriptor instead.
+func (*StaffExit) Descriptor() ([]byte, []int) {
+	return file_schulkern_core_v1_staff_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *StaffExit) GetState() StaffExitState {
+	if x != nil {
+		return x.State
+	}
+	return StaffExitState_STAFF_EXIT_STATE_UNSPECIFIED
+}
+
+func (x *StaffExit) GetLastDay() *v1.LocalDate {
+	if x != nil {
+		return x.LastDay
+	}
+	return nil
+}
+
+func (x *StaffExit) GetSuccessorUserId() string {
+	if x != nil {
+		return x.SuccessorUserId
+	}
+	return ""
+}
+
+func (x *StaffExit) GetSuccessorName() string {
+	if x != nil {
+		return x.SuccessorName
+	}
+	return ""
+}
+
+func (x *StaffExit) GetMessage() string {
+	if x != nil {
+		return x.Message
+	}
+	return ""
+}
+
+func (x *StaffExit) GetOverrideReason() string {
+	if x != nil {
+		return x.OverrideReason
+	}
+	return ""
+}
+
+func (x *StaffExit) GetVersion() int64 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+// One kind of what goes to the successor.
+type HandoverItem struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// What: "classes", "coachees", "deputies" (periods in which she stands in for a coach), or a feature's own kind
+	// ("offerings", "modules").
+	Kind string `protobuf:"bytes,1,opt,name=kind,proto3" json:"kind,omitempty"`
+	// How many.
+	Count int32 `protobuf:"varint,2,opt,name=count,proto3" json:"count,omitempty"`
+	// Their names, for the classes.
+	Names         []string `protobuf:"bytes,3,rep,name=names,proto3" json:"names,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *HandoverItem) Reset() {
+	*x = HandoverItem{}
+	mi := &file_schulkern_core_v1_staff_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *HandoverItem) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*HandoverItem) ProtoMessage() {}
+
+func (x *HandoverItem) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_core_v1_staff_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use HandoverItem.ProtoReflect.Descriptor instead.
+func (*HandoverItem) Descriptor() ([]byte, []int) {
+	return file_schulkern_core_v1_staff_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *HandoverItem) GetKind() string {
+	if x != nil {
+		return x.Kind
+	}
+	return ""
+}
+
+func (x *HandoverItem) GetCount() int32 {
+	if x != nil {
+		return x.Count
+	}
+	return 0
+}
+
+func (x *HandoverItem) GetNames() []string {
+	if x != nil {
+		return x.Names
+	}
+	return nil
+}
+
+// Asks what an exit would do.
+type PreviewStaffExitRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The staff member's account (UUID).
+	UserId string `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	// The last day.
+	LastDay       *v1.LocalDate `protobuf:"bytes,2,opt,name=last_day,json=lastDay,proto3" json:"last_day,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PreviewStaffExitRequest) Reset() {
+	*x = PreviewStaffExitRequest{}
+	mi := &file_schulkern_core_v1_staff_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PreviewStaffExitRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PreviewStaffExitRequest) ProtoMessage() {}
+
+func (x *PreviewStaffExitRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_core_v1_staff_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PreviewStaffExitRequest.ProtoReflect.Descriptor instead.
+func (*PreviewStaffExitRequest) Descriptor() ([]byte, []int) {
+	return file_schulkern_core_v1_staff_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *PreviewStaffExitRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *PreviewStaffExitRequest) GetLastDay() *v1.LocalDate {
+	if x != nil {
+		return x.LastDay
+	}
+	return nil
+}
+
+// What an exit would do.
+type PreviewStaffExitResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// What goes to the successor; a kind she has none of is not listed.
+	Items []*HandoverItem `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
+	// The staff roles that end.
+	EndingRoles []Role `protobuf:"varint,2,rep,packed,name=ending_roles,json=endingRoles,proto3,enum=schulkern.core.v1.Role" json:"ending_roles,omitempty"`
+	// The children she is a guardian of: that role stays.
+	Children      []string `protobuf:"bytes,3,rep,name=children,proto3" json:"children,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PreviewStaffExitResponse) Reset() {
+	*x = PreviewStaffExitResponse{}
+	mi := &file_schulkern_core_v1_staff_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PreviewStaffExitResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PreviewStaffExitResponse) ProtoMessage() {}
+
+func (x *PreviewStaffExitResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_core_v1_staff_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PreviewStaffExitResponse.ProtoReflect.Descriptor instead.
+func (*PreviewStaffExitResponse) Descriptor() ([]byte, []int) {
+	return file_schulkern_core_v1_staff_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *PreviewStaffExitResponse) GetItems() []*HandoverItem {
+	if x != nil {
+		return x.Items
+	}
+	return nil
+}
+
+func (x *PreviewStaffExitResponse) GetEndingRoles() []Role {
+	if x != nil {
+		return x.EndingRoles
+	}
+	return nil
+}
+
+func (x *PreviewStaffExitResponse) GetChildren() []string {
+	if x != nil {
+		return x.Children
+	}
+	return nil
+}
+
+// Asks to plan or change an exit.
+type PlanStaffExitRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A UUID per form: the retry with a reason or after the step-up sends the same one.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// The staff member's account (UUID).
+	UserId string `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	// Her last day.
+	LastDay *v1.LocalDate `protobuf:"bytes,3,opt,name=last_day,json=lastDay,proto3" json:"last_day,omitempty"`
+	// The account of the successor (UUID).
+	SuccessorUserId string `protobuf:"bytes,4,opt,name=successor_user_id,json=successorUserId,proto3" json:"successor_user_id,omitempty"`
+	// A message to the two; optional, at most 200 characters.
+	Message string `protobuf:"bytes,5,opt,name=message,proto3" json:"message,omitempty"`
+	// Why a warning is all right; at most 500 characters.
+	OverrideReason string `protobuf:"bytes,6,opt,name=override_reason,json=overrideReason,proto3" json:"override_reason,omitempty"`
+	// The version of the exit the page shows; 0 when it shows none.
+	Version       int64 `protobuf:"varint,7,opt,name=version,proto3" json:"version,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PlanStaffExitRequest) Reset() {
+	*x = PlanStaffExitRequest{}
+	mi := &file_schulkern_core_v1_staff_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PlanStaffExitRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PlanStaffExitRequest) ProtoMessage() {}
+
+func (x *PlanStaffExitRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_core_v1_staff_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PlanStaffExitRequest.ProtoReflect.Descriptor instead.
+func (*PlanStaffExitRequest) Descriptor() ([]byte, []int) {
+	return file_schulkern_core_v1_staff_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *PlanStaffExitRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
+func (x *PlanStaffExitRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *PlanStaffExitRequest) GetLastDay() *v1.LocalDate {
+	if x != nil {
+		return x.LastDay
+	}
+	return nil
+}
+
+func (x *PlanStaffExitRequest) GetSuccessorUserId() string {
+	if x != nil {
+		return x.SuccessorUserId
+	}
+	return ""
+}
+
+func (x *PlanStaffExitRequest) GetMessage() string {
+	if x != nil {
+		return x.Message
+	}
+	return ""
+}
+
+func (x *PlanStaffExitRequest) GetOverrideReason() string {
+	if x != nil {
+		return x.OverrideReason
+	}
+	return ""
+}
+
+func (x *PlanStaffExitRequest) GetVersion() int64 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+// The planned exit, or the warnings that hold it back.
+type PlanStaffExitResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The exit; unset while a warning holds it back.
+	Exit *StaffExit `protobuf:"bytes,1,opt,name=exit,proto3" json:"exit,omitempty"`
+	// SUCCESSOR_NO_TEACHER: nothing is stored until the request comes with a reason.
+	Warnings      []string `protobuf:"bytes,2,rep,name=warnings,proto3" json:"warnings,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PlanStaffExitResponse) Reset() {
+	*x = PlanStaffExitResponse{}
+	mi := &file_schulkern_core_v1_staff_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PlanStaffExitResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PlanStaffExitResponse) ProtoMessage() {}
+
+func (x *PlanStaffExitResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_core_v1_staff_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PlanStaffExitResponse.ProtoReflect.Descriptor instead.
+func (*PlanStaffExitResponse) Descriptor() ([]byte, []int) {
+	return file_schulkern_core_v1_staff_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *PlanStaffExitResponse) GetExit() *StaffExit {
+	if x != nil {
+		return x.Exit
+	}
+	return nil
+}
+
+func (x *PlanStaffExitResponse) GetWarnings() []string {
+	if x != nil {
+		return x.Warnings
+	}
+	return nil
+}
+
+// Asks to lift an exit.
+type LiftStaffExitRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A UUID per click: a repeat lifts nothing twice.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// The staff member's account (UUID).
+	UserId string `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	// The version of the exit the page shows.
+	Version       int64 `protobuf:"varint,3,opt,name=version,proto3" json:"version,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LiftStaffExitRequest) Reset() {
+	*x = LiftStaffExitRequest{}
+	mi := &file_schulkern_core_v1_staff_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LiftStaffExitRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LiftStaffExitRequest) ProtoMessage() {}
+
+func (x *LiftStaffExitRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_core_v1_staff_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LiftStaffExitRequest.ProtoReflect.Descriptor instead.
+func (*LiftStaffExitRequest) Descriptor() ([]byte, []int) {
+	return file_schulkern_core_v1_staff_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *LiftStaffExitRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
+func (x *LiftStaffExitRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *LiftStaffExitRequest) GetVersion() int64 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+// The exit is lifted.
+type LiftStaffExitResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LiftStaffExitResponse) Reset() {
+	*x = LiftStaffExitResponse{}
+	mi := &file_schulkern_core_v1_staff_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LiftStaffExitResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LiftStaffExitResponse) ProtoMessage() {}
+
+func (x *LiftStaffExitResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_core_v1_staff_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LiftStaffExitResponse.ProtoReflect.Descriptor instead.
+func (*LiftStaffExitResponse) Descriptor() ([]byte, []int) {
+	return file_schulkern_core_v1_staff_proto_rawDescGZIP(), []int{18}
+}
+
 var File_schulkern_core_v1_staff_proto protoreflect.FileDescriptor
 
 const file_schulkern_core_v1_staff_proto_rawDesc = "" +
 	"\n" +
-	"\x1dschulkern/core/v1/staff.proto\x12\x11schulkern.core.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xac\x03\n" +
+	"\x1dschulkern/core/v1/staff.proto\x12\x11schulkern.core.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1fschulkern/common/v1/types.proto\x1a\x1fschulkern/core/v1/session.proto\"\xac\x03\n" +
 	"\rStaffRecovery\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\tR\x06userId\x12\x12\n" +
@@ -762,9 +1365,10 @@ const file_schulkern_core_v1_staff_proto_rawDesc = "" +
 	" \x01(\v2\x1a.google.protobuf.TimestampR\tdecidedAt\x12%\n" +
 	"\x0edecline_reason\x18\v \x01(\tR\rdeclineReason\"2\n" +
 	"\x17GetStaffStandingRequest\x12\x17\n" +
-	"\auser_id\x18\x01 \x01(\tR\x06userId\"X\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\"\x8a\x01\n" +
 	"\x18GetStaffStandingResponse\x12<\n" +
-	"\brecovery\x18\x01 \x01(\v2 .schulkern.core.v1.StaffRecoveryR\brecovery\"\xa0\x01\n" +
+	"\brecovery\x18\x01 \x01(\v2 .schulkern.core.v1.StaffRecoveryR\brecovery\x120\n" +
+	"\x04exit\x18\x02 \x01(\v2\x1c.schulkern.core.v1.StaffExitR\x04exit\"\xa0\x01\n" +
 	"\x18OpenStaffRecoveryRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\tR\x06userId\x12*\n" +
@@ -789,20 +1393,62 @@ const file_schulkern_core_v1_staff_proto_rawDesc = "" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1f\n" +
 	"\vrecovery_id\x18\x02 \x01(\tR\n" +
 	"recoveryId\"\x1f\n" +
-	"\x1dWithdrawStaffRecoveryResponse*\xe2\x01\n" +
+	"\x1dWithdrawStaffRecoveryResponse\"\xaf\x02\n" +
+	"\tStaffExit\x127\n" +
+	"\x05state\x18\x01 \x01(\x0e2!.schulkern.core.v1.StaffExitStateR\x05state\x129\n" +
+	"\blast_day\x18\x02 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\alastDay\x12*\n" +
+	"\x11successor_user_id\x18\x03 \x01(\tR\x0fsuccessorUserId\x12%\n" +
+	"\x0esuccessor_name\x18\x04 \x01(\tR\rsuccessorName\x12\x18\n" +
+	"\amessage\x18\x05 \x01(\tR\amessage\x12'\n" +
+	"\x0foverride_reason\x18\x06 \x01(\tR\x0eoverrideReason\x12\x18\n" +
+	"\aversion\x18\a \x01(\x03R\aversion\"N\n" +
+	"\fHandoverItem\x12\x12\n" +
+	"\x04kind\x18\x01 \x01(\tR\x04kind\x12\x14\n" +
+	"\x05count\x18\x02 \x01(\x05R\x05count\x12\x14\n" +
+	"\x05names\x18\x03 \x03(\tR\x05names\"m\n" +
+	"\x17PreviewStaffExitRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\x129\n" +
+	"\blast_day\x18\x02 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\alastDay\"\xa9\x01\n" +
+	"\x18PreviewStaffExitResponse\x125\n" +
+	"\x05items\x18\x01 \x03(\v2\x1f.schulkern.core.v1.HandoverItemR\x05items\x12:\n" +
+	"\fending_roles\x18\x02 \x03(\x0e2\x17.schulkern.core.v1.RoleR\vendingRoles\x12\x1a\n" +
+	"\bchildren\x18\x03 \x03(\tR\bchildren\"\x9c\x02\n" +
+	"\x14PlanStaffExitRequest\x12'\n" +
+	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x17\n" +
+	"\auser_id\x18\x02 \x01(\tR\x06userId\x129\n" +
+	"\blast_day\x18\x03 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\alastDay\x12*\n" +
+	"\x11successor_user_id\x18\x04 \x01(\tR\x0fsuccessorUserId\x12\x18\n" +
+	"\amessage\x18\x05 \x01(\tR\amessage\x12'\n" +
+	"\x0foverride_reason\x18\x06 \x01(\tR\x0eoverrideReason\x12\x18\n" +
+	"\aversion\x18\a \x01(\x03R\aversion\"e\n" +
+	"\x15PlanStaffExitResponse\x120\n" +
+	"\x04exit\x18\x01 \x01(\v2\x1c.schulkern.core.v1.StaffExitR\x04exit\x12\x1a\n" +
+	"\bwarnings\x18\x02 \x03(\tR\bwarnings\"r\n" +
+	"\x14LiftStaffExitRequest\x12'\n" +
+	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x17\n" +
+	"\auser_id\x18\x02 \x01(\tR\x06userId\x12\x18\n" +
+	"\aversion\x18\x03 \x01(\x03R\aversion\"\x17\n" +
+	"\x15LiftStaffExitResponse*\xe2\x01\n" +
 	"\x12StaffRecoveryState\x12$\n" +
 	" STAFF_RECOVERY_STATE_UNSPECIFIED\x10\x00\x12\x1d\n" +
 	"\x19STAFF_RECOVERY_STATE_OPEN\x10\x01\x12!\n" +
 	"\x1dSTAFF_RECOVERY_STATE_APPROVED\x10\x02\x12!\n" +
 	"\x1dSTAFF_RECOVERY_STATE_DECLINED\x10\x03\x12 \n" +
 	"\x1cSTAFF_RECOVERY_STATE_EXPIRED\x10\x04\x12\x1f\n" +
-	"\x1bSTAFF_RECOVERY_STATE_CLOSED\x10\x052\xd9\x04\n" +
+	"\x1bSTAFF_RECOVERY_STATE_CLOSED\x10\x05*k\n" +
+	"\x0eStaffExitState\x12 \n" +
+	"\x1cSTAFF_EXIT_STATE_UNSPECIFIED\x10\x00\x12\x1c\n" +
+	"\x18STAFF_EXIT_STATE_PLANNED\x10\x01\x12\x19\n" +
+	"\x15STAFF_EXIT_STATE_DONE\x10\x022\x8e\a\n" +
 	"\fStaffService\x12k\n" +
 	"\x10GetStaffStanding\x12*.schulkern.core.v1.GetStaffStandingRequest\x1a+.schulkern.core.v1.GetStaffStandingResponse\x12n\n" +
 	"\x11OpenStaffRecovery\x12+.schulkern.core.v1.OpenStaffRecoveryRequest\x1a,.schulkern.core.v1.OpenStaffRecoveryResponse\x12w\n" +
 	"\x14ApproveStaffRecovery\x12..schulkern.core.v1.ApproveStaffRecoveryRequest\x1a/.schulkern.core.v1.ApproveStaffRecoveryResponse\x12w\n" +
 	"\x14DeclineStaffRecovery\x12..schulkern.core.v1.DeclineStaffRecoveryRequest\x1a/.schulkern.core.v1.DeclineStaffRecoveryResponse\x12z\n" +
-	"\x15WithdrawStaffRecovery\x12/.schulkern.core.v1.WithdrawStaffRecoveryRequest\x1a0.schulkern.core.v1.WithdrawStaffRecoveryResponseBMZKgithub.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1;corev1b\x06proto3"
+	"\x15WithdrawStaffRecovery\x12/.schulkern.core.v1.WithdrawStaffRecoveryRequest\x1a0.schulkern.core.v1.WithdrawStaffRecoveryResponse\x12k\n" +
+	"\x10PreviewStaffExit\x12*.schulkern.core.v1.PreviewStaffExitRequest\x1a+.schulkern.core.v1.PreviewStaffExitResponse\x12b\n" +
+	"\rPlanStaffExit\x12'.schulkern.core.v1.PlanStaffExitRequest\x1a(.schulkern.core.v1.PlanStaffExitResponse\x12b\n" +
+	"\rLiftStaffExit\x12'.schulkern.core.v1.LiftStaffExitRequest\x1a(.schulkern.core.v1.LiftStaffExitResponseBMZKgithub.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1;corev1b\x06proto3"
 
 var (
 	file_schulkern_core_v1_staff_proto_rawDescOnce sync.Once
@@ -816,46 +1462,71 @@ func file_schulkern_core_v1_staff_proto_rawDescGZIP() []byte {
 	return file_schulkern_core_v1_staff_proto_rawDescData
 }
 
-var file_schulkern_core_v1_staff_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_schulkern_core_v1_staff_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
+var file_schulkern_core_v1_staff_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
+var file_schulkern_core_v1_staff_proto_msgTypes = make([]protoimpl.MessageInfo, 19)
 var file_schulkern_core_v1_staff_proto_goTypes = []any{
 	(StaffRecoveryState)(0),               // 0: schulkern.core.v1.StaffRecoveryState
-	(*StaffRecovery)(nil),                 // 1: schulkern.core.v1.StaffRecovery
-	(*GetStaffStandingRequest)(nil),       // 2: schulkern.core.v1.GetStaffStandingRequest
-	(*GetStaffStandingResponse)(nil),      // 3: schulkern.core.v1.GetStaffStandingResponse
-	(*OpenStaffRecoveryRequest)(nil),      // 4: schulkern.core.v1.OpenStaffRecoveryRequest
-	(*OpenStaffRecoveryResponse)(nil),     // 5: schulkern.core.v1.OpenStaffRecoveryResponse
-	(*ApproveStaffRecoveryRequest)(nil),   // 6: schulkern.core.v1.ApproveStaffRecoveryRequest
-	(*ApproveStaffRecoveryResponse)(nil),  // 7: schulkern.core.v1.ApproveStaffRecoveryResponse
-	(*DeclineStaffRecoveryRequest)(nil),   // 8: schulkern.core.v1.DeclineStaffRecoveryRequest
-	(*DeclineStaffRecoveryResponse)(nil),  // 9: schulkern.core.v1.DeclineStaffRecoveryResponse
-	(*WithdrawStaffRecoveryRequest)(nil),  // 10: schulkern.core.v1.WithdrawStaffRecoveryRequest
-	(*WithdrawStaffRecoveryResponse)(nil), // 11: schulkern.core.v1.WithdrawStaffRecoveryResponse
-	(*timestamppb.Timestamp)(nil),         // 12: google.protobuf.Timestamp
+	(StaffExitState)(0),                   // 1: schulkern.core.v1.StaffExitState
+	(*StaffRecovery)(nil),                 // 2: schulkern.core.v1.StaffRecovery
+	(*GetStaffStandingRequest)(nil),       // 3: schulkern.core.v1.GetStaffStandingRequest
+	(*GetStaffStandingResponse)(nil),      // 4: schulkern.core.v1.GetStaffStandingResponse
+	(*OpenStaffRecoveryRequest)(nil),      // 5: schulkern.core.v1.OpenStaffRecoveryRequest
+	(*OpenStaffRecoveryResponse)(nil),     // 6: schulkern.core.v1.OpenStaffRecoveryResponse
+	(*ApproveStaffRecoveryRequest)(nil),   // 7: schulkern.core.v1.ApproveStaffRecoveryRequest
+	(*ApproveStaffRecoveryResponse)(nil),  // 8: schulkern.core.v1.ApproveStaffRecoveryResponse
+	(*DeclineStaffRecoveryRequest)(nil),   // 9: schulkern.core.v1.DeclineStaffRecoveryRequest
+	(*DeclineStaffRecoveryResponse)(nil),  // 10: schulkern.core.v1.DeclineStaffRecoveryResponse
+	(*WithdrawStaffRecoveryRequest)(nil),  // 11: schulkern.core.v1.WithdrawStaffRecoveryRequest
+	(*WithdrawStaffRecoveryResponse)(nil), // 12: schulkern.core.v1.WithdrawStaffRecoveryResponse
+	(*StaffExit)(nil),                     // 13: schulkern.core.v1.StaffExit
+	(*HandoverItem)(nil),                  // 14: schulkern.core.v1.HandoverItem
+	(*PreviewStaffExitRequest)(nil),       // 15: schulkern.core.v1.PreviewStaffExitRequest
+	(*PreviewStaffExitResponse)(nil),      // 16: schulkern.core.v1.PreviewStaffExitResponse
+	(*PlanStaffExitRequest)(nil),          // 17: schulkern.core.v1.PlanStaffExitRequest
+	(*PlanStaffExitResponse)(nil),         // 18: schulkern.core.v1.PlanStaffExitResponse
+	(*LiftStaffExitRequest)(nil),          // 19: schulkern.core.v1.LiftStaffExitRequest
+	(*LiftStaffExitResponse)(nil),         // 20: schulkern.core.v1.LiftStaffExitResponse
+	(*timestamppb.Timestamp)(nil),         // 21: google.protobuf.Timestamp
+	(*v1.LocalDate)(nil),                  // 22: schulkern.common.v1.LocalDate
+	(Role)(0),                             // 23: schulkern.core.v1.Role
 }
 var file_schulkern_core_v1_staff_proto_depIdxs = []int32{
 	0,  // 0: schulkern.core.v1.StaffRecovery.state:type_name -> schulkern.core.v1.StaffRecoveryState
-	12, // 1: schulkern.core.v1.StaffRecovery.opened_at:type_name -> google.protobuf.Timestamp
-	12, // 2: schulkern.core.v1.StaffRecovery.decided_at:type_name -> google.protobuf.Timestamp
-	1,  // 3: schulkern.core.v1.GetStaffStandingResponse.recovery:type_name -> schulkern.core.v1.StaffRecovery
-	1,  // 4: schulkern.core.v1.OpenStaffRecoveryResponse.recovery:type_name -> schulkern.core.v1.StaffRecovery
-	1,  // 5: schulkern.core.v1.ApproveStaffRecoveryResponse.recovery:type_name -> schulkern.core.v1.StaffRecovery
-	1,  // 6: schulkern.core.v1.DeclineStaffRecoveryResponse.recovery:type_name -> schulkern.core.v1.StaffRecovery
-	2,  // 7: schulkern.core.v1.StaffService.GetStaffStanding:input_type -> schulkern.core.v1.GetStaffStandingRequest
-	4,  // 8: schulkern.core.v1.StaffService.OpenStaffRecovery:input_type -> schulkern.core.v1.OpenStaffRecoveryRequest
-	6,  // 9: schulkern.core.v1.StaffService.ApproveStaffRecovery:input_type -> schulkern.core.v1.ApproveStaffRecoveryRequest
-	8,  // 10: schulkern.core.v1.StaffService.DeclineStaffRecovery:input_type -> schulkern.core.v1.DeclineStaffRecoveryRequest
-	10, // 11: schulkern.core.v1.StaffService.WithdrawStaffRecovery:input_type -> schulkern.core.v1.WithdrawStaffRecoveryRequest
-	3,  // 12: schulkern.core.v1.StaffService.GetStaffStanding:output_type -> schulkern.core.v1.GetStaffStandingResponse
-	5,  // 13: schulkern.core.v1.StaffService.OpenStaffRecovery:output_type -> schulkern.core.v1.OpenStaffRecoveryResponse
-	7,  // 14: schulkern.core.v1.StaffService.ApproveStaffRecovery:output_type -> schulkern.core.v1.ApproveStaffRecoveryResponse
-	9,  // 15: schulkern.core.v1.StaffService.DeclineStaffRecovery:output_type -> schulkern.core.v1.DeclineStaffRecoveryResponse
-	11, // 16: schulkern.core.v1.StaffService.WithdrawStaffRecovery:output_type -> schulkern.core.v1.WithdrawStaffRecoveryResponse
-	12, // [12:17] is the sub-list for method output_type
-	7,  // [7:12] is the sub-list for method input_type
-	7,  // [7:7] is the sub-list for extension type_name
-	7,  // [7:7] is the sub-list for extension extendee
-	0,  // [0:7] is the sub-list for field type_name
+	21, // 1: schulkern.core.v1.StaffRecovery.opened_at:type_name -> google.protobuf.Timestamp
+	21, // 2: schulkern.core.v1.StaffRecovery.decided_at:type_name -> google.protobuf.Timestamp
+	2,  // 3: schulkern.core.v1.GetStaffStandingResponse.recovery:type_name -> schulkern.core.v1.StaffRecovery
+	13, // 4: schulkern.core.v1.GetStaffStandingResponse.exit:type_name -> schulkern.core.v1.StaffExit
+	2,  // 5: schulkern.core.v1.OpenStaffRecoveryResponse.recovery:type_name -> schulkern.core.v1.StaffRecovery
+	2,  // 6: schulkern.core.v1.ApproveStaffRecoveryResponse.recovery:type_name -> schulkern.core.v1.StaffRecovery
+	2,  // 7: schulkern.core.v1.DeclineStaffRecoveryResponse.recovery:type_name -> schulkern.core.v1.StaffRecovery
+	1,  // 8: schulkern.core.v1.StaffExit.state:type_name -> schulkern.core.v1.StaffExitState
+	22, // 9: schulkern.core.v1.StaffExit.last_day:type_name -> schulkern.common.v1.LocalDate
+	22, // 10: schulkern.core.v1.PreviewStaffExitRequest.last_day:type_name -> schulkern.common.v1.LocalDate
+	14, // 11: schulkern.core.v1.PreviewStaffExitResponse.items:type_name -> schulkern.core.v1.HandoverItem
+	23, // 12: schulkern.core.v1.PreviewStaffExitResponse.ending_roles:type_name -> schulkern.core.v1.Role
+	22, // 13: schulkern.core.v1.PlanStaffExitRequest.last_day:type_name -> schulkern.common.v1.LocalDate
+	13, // 14: schulkern.core.v1.PlanStaffExitResponse.exit:type_name -> schulkern.core.v1.StaffExit
+	3,  // 15: schulkern.core.v1.StaffService.GetStaffStanding:input_type -> schulkern.core.v1.GetStaffStandingRequest
+	5,  // 16: schulkern.core.v1.StaffService.OpenStaffRecovery:input_type -> schulkern.core.v1.OpenStaffRecoveryRequest
+	7,  // 17: schulkern.core.v1.StaffService.ApproveStaffRecovery:input_type -> schulkern.core.v1.ApproveStaffRecoveryRequest
+	9,  // 18: schulkern.core.v1.StaffService.DeclineStaffRecovery:input_type -> schulkern.core.v1.DeclineStaffRecoveryRequest
+	11, // 19: schulkern.core.v1.StaffService.WithdrawStaffRecovery:input_type -> schulkern.core.v1.WithdrawStaffRecoveryRequest
+	15, // 20: schulkern.core.v1.StaffService.PreviewStaffExit:input_type -> schulkern.core.v1.PreviewStaffExitRequest
+	17, // 21: schulkern.core.v1.StaffService.PlanStaffExit:input_type -> schulkern.core.v1.PlanStaffExitRequest
+	19, // 22: schulkern.core.v1.StaffService.LiftStaffExit:input_type -> schulkern.core.v1.LiftStaffExitRequest
+	4,  // 23: schulkern.core.v1.StaffService.GetStaffStanding:output_type -> schulkern.core.v1.GetStaffStandingResponse
+	6,  // 24: schulkern.core.v1.StaffService.OpenStaffRecovery:output_type -> schulkern.core.v1.OpenStaffRecoveryResponse
+	8,  // 25: schulkern.core.v1.StaffService.ApproveStaffRecovery:output_type -> schulkern.core.v1.ApproveStaffRecoveryResponse
+	10, // 26: schulkern.core.v1.StaffService.DeclineStaffRecovery:output_type -> schulkern.core.v1.DeclineStaffRecoveryResponse
+	12, // 27: schulkern.core.v1.StaffService.WithdrawStaffRecovery:output_type -> schulkern.core.v1.WithdrawStaffRecoveryResponse
+	16, // 28: schulkern.core.v1.StaffService.PreviewStaffExit:output_type -> schulkern.core.v1.PreviewStaffExitResponse
+	18, // 29: schulkern.core.v1.StaffService.PlanStaffExit:output_type -> schulkern.core.v1.PlanStaffExitResponse
+	20, // 30: schulkern.core.v1.StaffService.LiftStaffExit:output_type -> schulkern.core.v1.LiftStaffExitResponse
+	23, // [23:31] is the sub-list for method output_type
+	15, // [15:23] is the sub-list for method input_type
+	15, // [15:15] is the sub-list for extension type_name
+	15, // [15:15] is the sub-list for extension extendee
+	0,  // [0:15] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_core_v1_staff_proto_init() }
@@ -863,13 +1534,14 @@ func file_schulkern_core_v1_staff_proto_init() {
 	if File_schulkern_core_v1_staff_proto != nil {
 		return
 	}
+	file_schulkern_core_v1_session_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_schulkern_core_v1_staff_proto_rawDesc), len(file_schulkern_core_v1_staff_proto_rawDesc)),
-			NumEnums:      1,
-			NumMessages:   11,
+			NumEnums:      2,
+			NumMessages:   19,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

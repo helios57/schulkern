@@ -90,7 +90,7 @@ Every RPC belongs to one row of [PROFILES §3](../user-profiles/PROFILES.md). Th
 | `MasterDataService.SaveClass`, `ArchiveClass`, `RestoreClass` (school admin only) | Classes in the settings; Klassen und Coaches |
 | `MasterDataService.SetStudentLevel` | A student's level by hand from a day of the school year on |
 | `MasterDataService.SetCoachDeputy` (coach, deputy, first and last day; with the ID of an existing one it changes it), `RemoveCoachDeputy` | Appoint a deputy for a coach for a date range |
-| `MasterDataService` (guardian links and flags, roles, lock and unlock); `StaffService` (own file `staff.proto`: `GetStaffStanding`, `OpenStaffRecovery`, `ApproveStaffRecovery`, `DeclineStaffRecovery`, `WithdrawStaffRecovery`) | Roles, staff lifecycle, guardian links and flags, account locks |
+| `MasterDataService` (guardian links and flags, roles, lock and unlock); `StaffService` (own file `staff.proto`: `GetStaffStanding`, `OpenStaffRecovery`, `ApproveStaffRecovery`, `DeclineStaffRecovery`, `WithdrawStaffRecovery`, `PreviewStaffExit`, `PlanStaffExit`, `LiftStaffExit`) | Roles, staff lifecycle, guardian links and flags, account locks |
 | `AdapterService` (roster upload, sync runs, enrolments export) | Roster import/sync, exports, pupil lists |
 | `AdapterService` (import kind `catalog`) | Move, cancel an offering with enrolments, import the catalog |
 | `AdapterService` (calendar links of other people) | Calendar links of other people |

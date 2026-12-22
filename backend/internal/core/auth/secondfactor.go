@@ -209,8 +209,13 @@ func (s *Service) BeginTOTP(ctx context.Context, id Identity, current string) (S
 				return errLockedMeanwhile
 			}
 		}
-		if err := lockAccount(ctx, tx, id.UserID); err != nil {
+		// What the session is now: one that a recovery ended meanwhile leaves no secret behind.
+		held, err := lockedIdentity(ctx, tx, id, now)
+		if err != nil {
 			return err
+		}
+		if !canSetUp(held) || held.State != id.State {
+			return ErrWrongState
 		}
 		sealed, err := s.keys.Seal(newTOTPSecret(), crypto.AAD(id.UserID, totpField))
 		if err != nil {
@@ -224,6 +229,9 @@ func (s *Service) BeginTOTP(ctx context.Context, id Identity, current string) (S
 	})
 	if errors.Is(err, errLockedMeanwhile) {
 		return Setup{}, locked
+	}
+	if errors.Is(err, ErrNoSession) || errors.Is(err, ErrWrongState) {
+		return Setup{}, err
 	}
 	if err != nil {
 		return Setup{}, fmt.Errorf("auth: storing the TOTP secret: %w", err)

@@ -143,18 +143,23 @@ type account struct {
 	name   string
 	roles  authz.Role
 	status string
+	// acts is whether she can do anything: active, and not waiting for the new factor of a recovery (auth.ActsSQL).
+	acts bool
 }
 
-// office reports whether the account may open a recovery and stand for it: active and of the office.
+// admin reports whether the account is a school admin who can act.
+func (a account) admin() bool { return a.acts && a.roles.Has(authz.RoleSchoolAdmin) }
+
+// office reports whether the account may open a recovery and stand for it: of the office, and able to act.
 func (a account) office() bool {
-	return a.status == string(auth.StatusActive) && a.roles&people.OfficeMask != 0
+	return a.acts && a.roles&people.OfficeMask != 0
 }
 
 // lockAccounts locks the accounts in the order of their IDs, as every command that changes one (the lock order of
 // auth.lockAccount), and returns them.
 func lockAccounts(ctx context.Context, tx pgx.Tx, ids ...string) (map[string]account, error) {
 	rows, err := tx.Query(ctx, `
-		SELECT user_id::text, first_name || ' ' || last_name, roles, status FROM users
+		SELECT user_id::text, first_name || ' ' || last_name, roles, status, `+auth.ActsSQL+` FROM users u
 		WHERE user_id = ANY($1::uuid[]) ORDER BY user_id FOR NO KEY UPDATE`, ids)
 	if err != nil {
 		return nil, fmt.Errorf("staff: locking accounts: %w", err)
@@ -163,7 +168,7 @@ func lockAccounts(ctx context.Context, tx pgx.Tx, ids ...string) (map[string]acc
 	var id string
 	var a account
 	var roles int32
-	if _, err := pgx.ForEachRow(rows, []any{&id, &a.name, &roles, &a.status}, func() error {
+	if _, err := pgx.ForEachRow(rows, []any{&id, &a.name, &roles, &a.status, &a.acts}, func() error {
 		a.roles = authz.Role(roles)
 		out[id] = a
 		return nil
@@ -266,10 +271,10 @@ func readRecovery(ctx context.Context, db people.Querier, id string) (Recovery, 
 	return r, nil
 }
 
-// otherAdmins are the active school admins but the person.
+// otherAdmins are the school admins who can act, but the person.
 func otherAdmins(ctx context.Context, db people.Querier, userID string) ([]string, error) {
 	rows, err := db.Query(ctx, `
-		SELECT user_id::text FROM users WHERE roles & $2 <> 0 AND status = 'ACTIVE' AND user_id <> $1::uuid ORDER BY user_id`,
+		SELECT u.user_id::text FROM users u WHERE `+auth.ActsSQL+` AND u.roles & $2 <> 0 AND u.user_id <> $1::uuid ORDER BY u.user_id`,
 		userID, int32(authz.RoleSchoolAdmin))
 	if err != nil {
 		return nil, fmt.Errorf("staff: reading the school admins: %w", err)
@@ -300,7 +305,7 @@ func lockRecovery(ctx context.Context, tx pgx.Tx, now time.Time, actor people.Ac
 	if err != nil {
 		return Recovery{}, account{}, err
 	}
-	if me := accounts[actor.UserID]; me.status != string(auth.StatusActive) || !me.roles.Has(authz.RoleSchoolAdmin) {
+	if !accounts[actor.UserID].admin() {
 		return Recovery{}, account{}, ErrNotAdmin
 	}
 	r, err := scanRecovery(tx.QueryRow(ctx, recoveryQuery+`WHERE r.recovery_id = $1::uuid FOR UPDATE OF r`, id))
@@ -353,7 +358,7 @@ func ApproveRecovery(ctx context.Context, tx pgx.Tx, now time.Time, actor people
 	return out, ended, err
 }
 
-// DeclineRecovery declines a recovery with a reason; the opener reads it.
+// DeclineRecovery declines a recovery with a reason; the opener reads it, and the person hears that it ended.
 func DeclineRecovery(ctx context.Context, tx pgx.Tx, now time.Time, actor people.Actor, id, reason string, batch *notify.Batch) (Recovery, error) {
 	reason, err := reasonOf(reason)
 	if err != nil {
@@ -375,11 +380,15 @@ func DeclineRecovery(ctx context.Context, tx pgx.Tx, now time.Time, actor people
 	if err := tellOpener(ctx, tx, batch, r, Declined, reason); err != nil {
 		return Recovery{}, err
 	}
+	if err := people.TellRecovered(ctx, tx, now, batch, r.UserID, true); err != nil {
+		return Recovery{}, err
+	}
 	return readRecovery(ctx, tx, id)
 }
 
-// WithdrawRecovery takes the actor's own open recovery back: the to-do of the school admins goes, and nobody is told.
-func WithdrawRecovery(ctx context.Context, tx pgx.Tx, now time.Time, actor people.Actor, id string) (Recovery, error) {
+// WithdrawRecovery takes the actor's own open recovery back: the to-do of the school admins goes, and the
+// person, who was told of the opening, hears that it ended.
+func WithdrawRecovery(ctx context.Context, tx pgx.Tx, now time.Time, actor people.Actor, id string, batch *notify.Batch) (Recovery, error) {
 	if !isUUID(id) {
 		return Recovery{}, ErrNotFound
 	}
@@ -396,6 +405,9 @@ func WithdrawRecovery(ctx context.Context, tx pgx.Tx, now time.Time, actor peopl
 	}
 	if _, err := tx.Exec(ctx, `UPDATE recovery_requests SET state = 'WITHDRAWN', decided_at = $2 WHERE recovery_id = $1::uuid`, id, now); err != nil {
 		return Recovery{}, fmt.Errorf("staff: withdrawing a recovery: %w", err)
+	}
+	if err := people.TellRecovered(ctx, tx, now, batch, r.UserID, true); err != nil {
+		return Recovery{}, err
 	}
 	return r, audit.Append(ctx, tx, now, audit.Entry{ActorUserID: actor.UserID, ActorRoles: actor.Roles, Action: audit.RecoveryWithdrawn,
 		SubjectKind: audit.KindStaff, SubjectID: r.UserID})

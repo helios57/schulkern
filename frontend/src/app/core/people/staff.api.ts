@@ -1,12 +1,21 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { NG_GO_RPC_CLIENT } from 'nggorpc';
 import { firstValueFrom } from 'rxjs';
-import { StaffRecovery, StaffRecoveryState, StaffServiceDefinition } from '../../../gen/schulkern/core/v1/staff';
+import { LocalDate } from '../../../gen/schulkern/common/v1/types';
+import {
+  PlanStaffExitRequest,
+  PreviewStaffExitResponse,
+  StaffExit,
+  StaffExitState,
+  StaffRecovery,
+  StaffRecoveryState,
+  StaffServiceDefinition,
+} from '../../../gen/schulkern/core/v1/staff';
 import { StepUp } from '../auth/step-up';
 
 /**
  * What is under way for the staff member on the person page (StaffService, milestone 5C): her recovery after she lost
- * every second factor (UJ-11.S3, S40, E2, E41). The page provides it and loads it again when the people change (live).
+ * every second factor (UJ-11.S3, S40, E2, E41), and her exit (UJ-11.S4, S41, E40). The page provides it and loads it again when the people change (live).
  */
 @Injectable()
 export class StaffApi {
@@ -17,9 +26,12 @@ export class StaffApi {
   private shown = '';
 
   readonly recovery = signal<StaffRecovery | null>(null);
+  readonly exit = signal<StaffExit | null>(null);
   /** The form that is open above the page's cards. */
-  readonly form = signal<'recovery' | null>(null);
+  readonly form = signal<'recovery' | 'exit' | null>(null);
   readonly recoveryOpen = computed(() => this.recovery()?.state === StaffRecoveryState.STAFF_RECOVERY_STATE_OPEN);
+
+  readonly exitPlanned = computed(() => this.exit()?.state === StaffExitState.STAFF_EXIT_STATE_PLANNED);
 
   /** Reads what is under way; the answer of an older call never replaces a newer one's. */
   async load(userId: string): Promise<void> {
@@ -31,6 +43,7 @@ export class StaffApi {
     );
     if (call !== this.latest) return;
     this.recovery.set(answer.recovery ?? null);
+    this.exit.set(answer.exit ?? null);
   }
 
   /** Another person is shown: nothing of the one before stays. */
@@ -38,6 +51,7 @@ export class StaffApi {
     this.latest++;
     this.shown = '';
     this.recovery.set(null);
+    this.exit.set(null);
     this.form.set(null);
   }
 
@@ -75,5 +89,35 @@ export class StaffApi {
       this.transport.request(this.service, this.service.methods.declineStaffRecovery, request),
     );
     this.recovery.set(answer.recovery ?? null);
+  }
+
+  /** What an exit on the day would do; nothing is stored. */
+  previewExit(userId: string, lastDay: LocalDate): Promise<PreviewStaffExitResponse> {
+    return firstValueFrom(
+      this.transport.request(this.service, this.service.methods.previewStaffExit, { userId, lastDay }),
+    );
+  }
+
+  /** Plans or changes the exit, with the step-up; the warnings hold it back until there is a reason. */
+  async planExit(plan: Omit<PlanStaffExitRequest, 'idempotencyKey'>): Promise<string[]> {
+    const request = { ...plan, idempotencyKey: crypto.randomUUID() };
+    const answer = await this.stepUp.run(
+      () => firstValueFrom(this.transport.request(this.service, this.service.methods.planStaffExit, request)),
+      'shell.stepUp.action.exit',
+    );
+    if (answer.warnings.length > 0) return answer.warnings;
+    this.exit.set(answer.exit ?? null);
+    this.form.set(null);
+    return [];
+  }
+
+  /** Austritt aufheben, with the step-up. */
+  async liftExit(userId: string, version: bigint): Promise<void> {
+    const request = { idempotencyKey: crypto.randomUUID(), userId, version };
+    await this.stepUp.run(
+      () => firstValueFrom(this.transport.request(this.service, this.service.methods.liftStaffExit, request)),
+      'shell.stepUp.action.exitLift',
+    );
+    this.exit.set(null);
   }
 }

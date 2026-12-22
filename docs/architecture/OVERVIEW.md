@@ -32,6 +32,7 @@ flowchart LR
 | :--- | :--- | :--- |
 | Read another feature's answer | Go interfaces `Presence` (half-days attended), `Effects` (what a change of the half-days touches, given every week from its first day on: one line per feature in the reader's language; the fee of `FeePreview`, meals, trips, modules) and `Terms` (the next start of an epoch), all three in `internal/core/halfdays` (implemented by `schedules`; by every feature that a change touches, `epochs` and `meals`; by `epochs`), `CalendarSource`, `CompletionComments` (completion comments of a student's offerings for a school year), `PlanFacts` (the enrolment card of the dashboard, a student's plan with her target (band or individual target) on the person page, the follow-up of a coach move) | all half-days attended; no line; no epoch known; no entries; no comments; no card, no plan row, nothing to follow |
 | Take part in a core operation (withdrawal, rollover, import, acceptance) | `Lifecycle{Preview,Apply}(tx)` | not called |
+| Hand over what a staff member who leaves holds (her offerings and modules) | `people.Lifecycle{Holds,HandOver}(tx)` | not called |
 | React atomically to a fact (absence → meals, bus, care) | fact handlers `func(ctx, tx, ev)` run in the source transaction ([REALTIME §2](REALTIME-AND-TRANSPORT.md)) | not called |
 | Hand over money or a request | core tables `billable_lines`, `override_requests` | lines go to the `BillingSink` CSV |
 

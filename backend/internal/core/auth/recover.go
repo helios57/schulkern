@@ -35,10 +35,14 @@ const (
 // MethodRecovery is the method of a session opened with a recovery link.
 const MethodRecovery = "RECOVERY"
 
-// recoveringSQL is whether the account of the users row u waits for the new second factor of a recovery: every way into
+// RecoveringSQL is whether the account of the users row u waits for the new second factor of a recovery: every way into
 // it was revoked, and until the factor is set up only the recovery link opens a session. It holds while the account has
 // a staff role: without one it owes no second factor, and the sign-in link is its ordinary way in.
-var recoveringSQL = `(u.recovering_since IS NOT NULL AND u.roles & ` + strconv.Itoa(int(authz.StaffRoles)) + ` <> 0)`
+var RecoveringSQL = `(u.recovering_since IS NOT NULL AND u.roles & ` + strconv.Itoa(int(authz.StaffRoles)) + ` <> 0)`
+
+// ActsSQL is whether the account of the users row u can act: it is active and does not wait for the new second factor of a
+// recovery. Every rule that needs somebody to act (another school admin who approves, the last one who stays) asks this.
+var ActsSQL = `(u.status = 'ACTIVE' AND NOT ` + RecoveringSQL + `)`
 
 // errRecovering refuses any other session of such an account. It is a "no rows": every way of signing in answers it
 // like an account it does not find, so nobody learns that a recovery is under way.
@@ -89,11 +93,11 @@ func RecoverAdmin(ctx context.Context, tx pgx.Tx, now time.Time, address string)
 	if err != nil {
 		return nil, fmt.Errorf("auth: reading the admin: %w", err)
 	}
-	// Only the sole admin is the operator's to recover; with another active admin the school recovers her
+	// Only the sole admin is the operator's to recover; with another admin who can act the school recovers her
 	// itself, four-eyes (UJ-11.S3), and the operator changes nothing.
 	var others int
 	if err := tx.QueryRow(ctx, `
-		SELECT count(*) FROM users WHERE roles & $2 <> 0 AND status = 'ACTIVE' AND user_id <> $1::uuid`,
+		SELECT count(*) FROM users u WHERE `+ActsSQL+` AND roles & $2 <> 0 AND user_id <> $1::uuid`,
 		userID, int32(authz.RoleSchoolAdmin)).Scan(&others); err != nil {
 		return nil, fmt.Errorf("auth: counting the admins: %w", err)
 	}
@@ -124,7 +128,7 @@ func RecoverAdmin(ctx context.Context, tx pgx.Tx, now time.Time, address string)
 // revokeAccess takes away every way into an account whose row the caller has locked (lockAccount): the
 // password, the second factors, the recovery codes, the connected providers, open links and invitations, the
 // personal API keys, the calendar links and every session with its tickets, and lets only the recovery link in until a new
-// second factor is set up (recoveringSQL). It returns the ended sessions: the caller closes their
+// second factor is set up (RecoveringSQL). It returns the ended sessions: the caller closes their
 // sockets after the commit.
 func revokeAccess(ctx context.Context, tx pgx.Tx, userID string, now time.Time) ([]string, error) {
 	for _, q := range []string{

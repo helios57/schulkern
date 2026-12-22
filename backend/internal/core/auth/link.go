@@ -93,7 +93,7 @@ func (s *Service) sendLink(ctx context.Context, job jobs.Job) error {
 	}
 	var userID, firstName, locale string
 	err = s.pool.QueryRow(ctx, `
-		SELECT user_id::text, first_name, preferred_locale FROM users u WHERE email = $1 AND status = 'ACTIVE' AND NOT `+recoveringSQL,
+		SELECT user_id::text, first_name, preferred_locale FROM users u WHERE email = $1 AND status = 'ACTIVE' AND NOT `+RecoveringSQL,
 		email).Scan(&userID, &firstName, &locale)
 	if errors.Is(err, pgx.ErrNoRows) {
 		// No account, or one that is invited, locked or being recovered: nothing is sent, and nobody is told.

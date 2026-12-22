@@ -332,7 +332,8 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 		}
 		// Everyone but the testers starts signed out, without a second factor and without a password.
 		// The visitors' notices go too (slice 1A.8).
-		for _, table := range []string{"auth_sessions", "auth_email_tokens", "auth_totp", "auth_recovery_codes", "auth_passkeys", "auth_passwords", "notifications"} {
+		for _, table := range []string{"auth_sessions", "auth_email_tokens", "auth_totp", "auth_recovery_codes", "auth_passkeys", "auth_passwords", "notifications",
+			"recovery_requests", "staff_exits"} {
 			if _, err := tx.Exec(ctx, `DELETE FROM `+table+` WHERE NOT (user_id = ANY($1::uuid[]))`, bound); err != nil {
 				return err
 			}
@@ -363,7 +364,7 @@ func restore(ctx context.Context, tx pgx.Tx, now time.Time, p Person, id, email 
 	_, err := tx.Exec(ctx, `
 		UPDATE users SET email = $2, first_name = $3, last_name = $4, roles = $5, status = 'ACTIVE', preferred_locale = $6, updated_at = $7,
 		       external_source = NULL, external_id = NULL, external_synced_at = NULL, created_by = NULL,
-		       last_sign_in_at = NULL, status_before_lock = NULL
+		       last_sign_in_at = NULL, status_before_lock = NULL, recovering_since = NULL
 		WHERE user_id = $1::uuid`, id, email, p.FirstName, p.LastName, int32(p.Roles), string(p.Locale), now)
 	return id, err
 }

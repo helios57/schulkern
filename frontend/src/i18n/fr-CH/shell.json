@@ -106,5 +106,7 @@
   "stepUp.action.passkeyRemove": "Supprimer une clé d’accès",
   "stepUp.action.recovery": "Approuver une récupération",
   "stepUp.action.recoveryOpen": "Ouvrir une récupération",
+  "stepUp.action.exit": "Planifier un départ",
+  "stepUp.action.exitLift": "Annuler un départ",
   "stepUp.action.factor": "Configurer le deuxième facteur"
 }

@@ -220,6 +220,8 @@ func Feature() feature.Feature {
 			if r.People != nil {
 				r.People.AddPlans(plans.Facts{})
 				r.People.AddTaught(plans.Facts{})
+				// What a teacher who leaves hands to her successor (slice 5C.3).
+				r.People.AddLifecycle(offerings.Handover{})
 			}
 			return nil
 		},

@@ -153,6 +153,17 @@ func teacherIDs(ctx context.Context, db querier, offeringID string) ([]string, e
 // told. The person who made the change gets none (notify.Batch).
 func tellChange(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, before, after *epochsv1.Offering,
 	wasTeachers, nowTeachers, placed []string, message string) error {
+	b := notify.NewBatch(p.UserID, now)
+	if err := tellChanged(ctx, tx, b, now, before, after, wasTeachers, nowTeachers, placed, message); err != nil {
+		return err
+	}
+	return b.Close(ctx, tx)
+}
+
+// tellChanged is tellChange into the batch of a larger change; the people of not are left out (they are told of the
+// larger change itself).
+func tellChanged(ctx context.Context, tx pgx.Tx, b *notify.Batch, now time.Time, before, after *epochsv1.Offering,
+	wasTeachers, nowTeachers, placed []string, message string, not ...string) error {
 	changes := diff(before, after, "time", "room", "teachers")
 	if len(changes) == 0 {
 		return nil
@@ -201,17 +212,18 @@ func tellChange(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Ti
 	}
 	people := make([]string, 0, len(told))
 	for u := range told {
-		people = append(people, u)
+		if !slices.Contains(not, u) {
+			people = append(people, u)
+		}
 	}
 	sort.Strings(people)
-	b := notify.NewBatch(p.UserID, now)
 	for _, u := range people {
 		if _, err := b.Add(ctx, tx, notify.Notice{Kind: KindOfferingChanged, SubjectKind: notify.SubjectAccount, SubjectID: u, RelatedID: after.Id,
 			Params: notify.Params{Before: after.ModuleTitle, After: strings.Join(lines, "\n"), Message: message}}, u); err != nil {
 			return err
 		}
 	}
-	return b.Close(ctx, tx)
+	return nil
 }
 
 // auditChange writes the one audit row of a change of a released offering (nothing for a change of the other

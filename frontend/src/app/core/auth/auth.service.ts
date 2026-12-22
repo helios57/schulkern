@@ -411,9 +411,12 @@ export class AuthService {
     return person;
   }
 
-  /** Ends the session on the server; the page forgets the person whatever the server answers. */
+  /** She signs out on this page: the end of the session that follows needs no word (SessionStore). */
+  signingOut = false;
+
   /** Ends the session. True when this browser is a shared tablet, which goes back to its view (slice 3A.5). */
   async signOut(): Promise<boolean> {
+    this.signingOut = true;
     try {
       return (await this.send('/auth/logout', { method: 'POST' })).headers.has('X-Device');
     } finally {

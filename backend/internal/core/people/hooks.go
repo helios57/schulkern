@@ -36,6 +36,7 @@ type PlanFacts interface {
 // read-only afterwards. The zero value and nil know nothing.
 type Hooks struct {
 	plans    []PlanFacts
+	lifecycles []Lifecycle
 	taught   []TaughtGroups
 	contacts []ContactObserver
 }

@@ -1,0 +1,173 @@
+@if (api.form() === 'exit') {
+  <form
+    class="sk-sheet sk-vstack"
+    aria-labelledby="pd-xf"
+    novalidate
+    (submit)="save($event)"
+    data-e2e="people.exit.form"
+  >
+    <h2 #heading tabindex="-1" class="sk-h2 sk-m0" id="pd-xf" data-e2e="people.exit.form.title">
+      {{ i18n.t('people.exit.title', { name: name() }) }}
+    </h2>
+    <div class="sk-fieldrow">
+      <sk-field
+        [label]="i18n.t('people.exit.lastDay')"
+        [error]="missing() === 'day' ? i18n.t('people.exit.error.lastDay') : undefined"
+      >
+        <input
+          #dayInput
+          skInput
+          skDate
+          class="sk-num"
+          type="text"
+          name="last-day"
+          inputmode="numeric"
+          autocomplete="off"
+          [placeholder]="i18n.t('people.exit.lastDay.placeholder')"
+          [value]="day()"
+          (input)="day.set(dayInput.value)"
+          data-e2e="people.exit.lastDay"
+        />
+      </sk-field>
+      <sk-field
+        [label]="i18n.t('people.exit.successor')"
+        [error]="missing() === 'successor' ? i18n.t('people.exit.error.successor') : undefined"
+      >
+        <select skInput name="successor" (change)="successor.set(text($event))" data-e2e="people.exit.successor">
+          <option value="" [selected]="successor() === ''">{{ i18n.t('people.exit.successor.choose') }}</option>
+          @for (row of staff(); track row.id) {
+            <option [value]="row.id" [selected]="row.id === successor()">
+              {{ row.firstName }} {{ row.lastName }} · {{ roles(row) }}
+            </option>
+          }
+        </select>
+      </sk-field>
+    </div>
+    @if (noTeacher() && chosen(); as row) {
+      <div class="sk-banner sk-vstack" role="alert" data-e2e="people.exit.warning">
+        <p class="sk-sm sk-m0">
+          <span class="sk-strong">{{
+            i18n.t('people.exit.noTeacher', { name: `${row.firstName} ${row.lastName}` })
+          }}</span>
+          {{ i18n.t('people.exit.noTeacher.text') }}
+        </p>
+        <sk-field
+          [label]="i18n.t('people.exit.reason')"
+          [error]="missing() === 'reason' ? i18n.t('people.exit.reason.missing') : undefined"
+        >
+          <input
+            skInput
+            type="text"
+            name="exit-reason"
+            autocomplete="off"
+            maxlength="500"
+            [value]="reason()"
+            (input)="reason.set(text($event))"
+            data-e2e="people.exit.reason"
+          />
+        </sk-field>
+      </div>
+    }
+    @if (preview(); as will) {
+      <div data-e2e="people.exit.preview">
+        <h3 class="sk-h3">{{ i18n.t('people.exit.on', { day: day() }) }}</h3>
+        <dl class="sk-kv">
+          <dt>
+            {{
+              chosen()
+                ? i18n.t('people.exit.goesTo', { name: `${chosen()!.firstName} ${chosen()!.lastName}` })
+                : i18n.t('people.exit.goes')
+            }}
+          </dt>
+          <dd data-e2e="people.exit.items">
+            {{ items().length > 0 ? items().join(' · ') : i18n.t('people.exit.nothing') }}
+          </dd>
+          <dt>{{ i18n.t('people.exit.ends') }}</dt>
+          <dd data-e2e="people.exit.ends">{{ i18n.t('people.exit.ends.text', { name: name(), roles: ending() }) }}</dd>
+          <dt>{{ i18n.t('people.exit.stays') }}</dt>
+          <dd data-e2e="people.exit.stays">
+            {{ i18n.t('people.exit.stays.text') }}
+            @if (will.children.length > 0) {
+              {{ i18n.t('people.exit.stays.guardian', { names: will.children.join(', ') }) }}
+            }
+          </dd>
+        </dl>
+      </div>
+    }
+    <sk-effect-line>{{
+      chosen()
+        ? i18n.t('people.exit.effect', { name: name(), successor: `${chosen()!.firstName} ${chosen()!.lastName}` })
+        : i18n.t('people.exit.effect.nobody', { name: name() })
+    }}</sk-effect-line>
+    <sk-field [label]="i18n.t('people.exit.message')" [error]="undefined">
+      <input
+        skInput
+        type="text"
+        name="exit-message"
+        autocomplete="off"
+        [maxLength]="messageMax"
+        [value]="message()"
+        (input)="message.set(text($event))"
+        data-e2e="people.exit.message"
+      />
+    </sk-field>
+    @if (problem(); as key) {
+      <p class="sk-error sk-m0" role="alert" data-e2e="people.exit.problem">{{ i18n.t(key) }}</p>
+      @if (stale()) {
+        <div class="sk-actions">
+          <button skButton type="button" (click)="reload()" data-e2e="people.exit.reload">
+            {{ i18n.t('people.exit.reload') }}
+          </button>
+        </div>
+      }
+    }
+    <div class="sk-actions">
+      <button skButton type="button" (click)="close()" data-e2e="people.exit.cancel">
+        {{ i18n.t('people.recovery.cancel') }}
+      </button>
+      <button
+        skButton
+        variant="primary"
+        type="submit"
+        [disabled]="busy()"
+        [attr.aria-busy]="busy() ? 'true' : null"
+        data-e2e="people.exit.save"
+      >
+        {{ i18n.t(noTeacher() ? 'people.exit.saveAnyway' : 'people.exit.save') }}
+      </button>
+    </div>
+  </form>
+} @else if (api.exit(); as x) {
+  @if (x.state === states.STAFF_EXIT_STATE_PLANNED) {
+    <section class="sk-card sk-staff-exit" aria-labelledby="pd-xp" data-e2e="people.exit.planned">
+      <div class="sk-grow sk-min0">
+        <h2 class="sk-h3 sk-m0" id="pd-xp">{{ i18n.t('people.exit.planned') }}</h2>
+        <p class="sk-sm sk-m0" data-e2e="people.exit.planned.text">
+          {{
+            i18n.t('people.exit.planned.text', { day: dayText(x.lastDay), successor: x.successorName, name: name() })
+          }}
+        </p>
+      </div>
+      @if (admin()) {
+        <div class="sk-actions">
+          <button skButton type="button" (click)="api.form.set('exit')" data-e2e="people.exit.change">
+            {{ i18n.t('people.exit.change') }}
+          </button>
+          <button skButton type="button" [disabled]="busy()" (click)="lift(x)" data-e2e="people.exit.lift">
+            {{ i18n.t('people.exit.lift') }}
+          </button>
+        </div>
+      }
+      @if (problem(); as key) {
+        <p class="sk-error sk-m0" role="alert" data-e2e="people.exit.problem">{{ i18n.t(key) }}</p>
+      }
+    </section>
+  } @else {
+    <div class="sk-note" role="status" data-e2e="people.exit.done">
+      <sk-icon name="info" />
+      <span>{{
+        i18n.t('people.exit.done', { day: dayText(x.lastDay), successor: x.successorName, name: name() })
+      }}</span>
+    </div>
+  }
+}

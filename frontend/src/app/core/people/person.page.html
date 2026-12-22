@@ -21,6 +21,15 @@
             ><sk-icon name="edit" />{{ i18n.t('people.source.manual') }}</span
           >
         }
+        @if (staffApi.exit(); as x) {
+          <span skChip [tone]="staffApi.exitPlanned() ? 'warn' : 'neutral'" data-e2e="people.exit.chip"
+            ><sk-icon [name]="staffApi.exitPlanned() ? 'clock' : 'close'" />{{
+              i18n.t(staffApi.exitPlanned() ? 'people.exit.chip.planned' : 'people.exit.chip.done', {
+                day: dayText(x.lastDay),
+              })
+            }}</span
+          >
+        }
         @if (p.missingSince) {
           <span skChip tone="warn" data-e2e="people.person.missingImport"
             ><sk-icon name="alert" />{{ i18n.t('people.person.missingImport') }}</span
@@ -88,6 +97,9 @@
       [admin]="admin()"
       [own]="own()"
     />
+  }
+  @if (staff()) {
+    <sk-staff-exit [userId]="p.id" [name]="`${p.firstName} ${p.lastName}`" [admin]="admin()" [teacher]="teacher()" />
   }
   @if (p.missingSince) {
     <p class="sk-note" role="note" data-e2e="people.person.missingImport.hint">
@@ -372,7 +384,14 @@
           </dd>
           <dt>{{ i18n.t('people.account.signIn') }}</dt>
           <dd data-e2e="people.person.account.signIn">
-            {{ i18n.t(p.account?.signInLink ? 'people.account.link' : 'people.account.noSignIn') }}
+            @if (p.account?.recovering) {
+              {{ i18n.t('people.account.recovering') }}
+              <span class="sk-xs sk-muted sk-block" data-e2e="people.person.account.recovering">{{
+                i18n.t('people.account.recovering.next')
+              }}</span>
+            } @else {
+              {{ i18n.t(p.account?.signInLink ? 'people.account.link' : 'people.account.noSignIn') }}
+            }
           </dd>
           <dt>{{ i18n.t('people.account.secondFactor') }}</dt>
           <dd data-e2e="people.person.account.secondFactor">{{ secondFactor(p) }}</dd>
@@ -546,7 +565,15 @@
       </button>
     </section>
   }
-  @if (admin() && p.account?.hasAccount) {
+  @if (canPlanExit()) {
+    <section class="sk-pd-lock" [attr.aria-label]="i18n.t('people.exit.save')">
+      <div class="sk-sm sk-muted sk-pd-lock-text">{{ i18n.t('people.exit.hint') }}</div>
+      <button skButton variant="danger" (click)="staffApi.form.set('exit')" data-e2e="people.exit.open">
+        {{ i18n.t('people.exit.save') }}
+      </button>
+    </section>
+  }
+  @if (admin() && p.account?.hasAccount && !left()) {
     <section class="sk-pd-lock" [attr.aria-label]="i18n.t(locked() ? 'people.person.unlock' : 'people.person.lock')">
       <div class="sk-sm sk-muted sk-pd-lock-text">
         {{ i18n.t(locked() ? 'people.person.unlockText' : 'people.person.lockText') }}

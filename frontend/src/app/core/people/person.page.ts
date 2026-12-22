@@ -48,6 +48,7 @@ import { StepUpCancelled } from '../auth/step-up';
 import { PeopleApi } from './people.api';
 import { CURRICULA, SEXES, addressLine, countryName, formatPhone, languageName, phoneKey } from './contact';
 import { StaffApi } from './staff.api';
+import { StaffExitPanel } from './staff-exit';
 import { StaffRecoveryPanel } from './staff-recovery';
 import { StudentLevelPanel } from './student-level';
 
@@ -67,7 +68,7 @@ const ROLE_HINTS: Partial<Record<Role, I18nKey>> = {
  */
 @Component({
   selector: 'sk-person-page',
-  imports: [RouterLink, Button, Chip, Icon, EffectLine, StaffRecoveryPanel, StudentLevelPanel],
+  imports: [RouterLink, Button, Chip, Icon, EffectLine, StaffExitPanel, StaffRecoveryPanel, StudentLevelPanel],
   providers: [StaffApi],
   templateUrl: './person.page.html',
   host: { class: 'sk-page' },
@@ -78,6 +79,7 @@ export class PersonPage {
   private readonly api = inject(PeopleApi);
   private readonly session = inject(SessionStore);
   protected readonly staffApi = inject(StaffApi);
+  protected readonly dayText = numericDate;
   /** Guardian links and rights and account locks are the school admin's (PROFILES §3). */
   protected readonly admin = computed(() => this.session.view() === Role.ROLE_SCHOOL_ADMIN);
   /** A command of the page is running; its buttons wait. */
@@ -158,6 +160,19 @@ export class PersonPage {
       this.staffApi.form() === null &&
       (!this.staffApi.recoveryOpen() || (!this.admin() && !this.staffApi.recovery()?.openedByMe)),
   );
+
+  /** *Austritt planen*: the school admin, for anybody of the staff but herself, while none is planned. */
+  protected readonly canPlanExit = computed(
+    () =>
+      this.admin() &&
+      this.staff() &&
+      !this.own() &&
+      (this.person()?.roles.length ?? 0) > 0 &&
+      this.staffApi.exit() === null &&
+      this.staffApi.form() === null,
+  );
+  /** Whether her account can be unlocked: whoever left without another role gets one first. */
+  protected readonly left = computed(() => this.staff() && (this.person()?.roles.length ?? 0) === 0);
 
   /** A teacher's page leads to her coachees (Coachees ansehen, slice 1A.8). */
   protected readonly teacher = computed(() => this.staff() && (this.person()?.roles ?? []).includes(Role.ROLE_TEACHER));

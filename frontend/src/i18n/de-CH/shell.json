@@ -106,5 +106,7 @@
   "stepUp.action.passkeyRemove": "Passkey entfernen",
   "stepUp.action.recovery": "Wiederherstellung bewilligen",
   "stepUp.action.recoveryOpen": "Wiederherstellung eröffnen",
+  "stepUp.action.exit": "Austritt planen",
+  "stepUp.action.exitLift": "Austritt aufheben",
   "stepUp.action.factor": "Zweiten Faktor einrichten"
 }

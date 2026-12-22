@@ -5,6 +5,7 @@ import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { PlanState } from '../../../../gen/schulkern/epochs/v1/plans';
 import { SelfModule } from '../../../../gen/schulkern/epochs/v1/self_modules';
 import { longDate } from '../../../core/format/local-date';
+import { numericDate } from '../../../core/people/labels';
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
 import { SessionStore } from '../../../core/rpc/session.store';
 import { CalendarKind } from '../../../../gen/schulkern/account/v1/calendar';
@@ -122,6 +123,7 @@ export class MyWeekPage {
     return name && this.schoolGrids.many() ? this.i18n.t('plan.grid.caption', { name }) : '';
   });
   protected readonly choices = computed(() => openEpochs(this.epochs()));
+  protected readonly kidDay = numericDate;
   /** The child a guardian looks at, with the link she has to her. */
   protected readonly child = computed(() => this.api.children().find((c) => c.studentId === this.api.child()));
   /** A guardian who may only read (*Nur Information*) sees no planner actions and no tabs (UJ-17.S54). */

@@ -7,6 +7,8 @@
 /* eslint-disable */
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { Timestamp } from "../../../google/protobuf/timestamp";
+import { LocalDate } from "../../common/v1/types";
+import { Role, roleFromJSON, roleToJSON } from "./session";
 
 export const protobufPackage = "schulkern.core.v1";
 
@@ -82,6 +84,49 @@ export function staffRecoveryStateToJSON(object: StaffRecoveryState): string {
   }
 }
 
+/** Where an exit stands. */
+export enum StaffExitState {
+  /** STAFF_EXIT_STATE_UNSPECIFIED - Not a valid state; never sent by the server. */
+  STAFF_EXIT_STATE_UNSPECIFIED = 0,
+  /** STAFF_EXIT_STATE_PLANNED - Planned: nothing has changed yet. */
+  STAFF_EXIT_STATE_PLANNED = 1,
+  /** STAFF_EXIT_STATE_DONE - Carried out at the end of the last day. */
+  STAFF_EXIT_STATE_DONE = 2,
+  UNRECOGNIZED = -1,
+}
+
+export function staffExitStateFromJSON(object: any): StaffExitState {
+  switch (object) {
+    case 0:
+    case "STAFF_EXIT_STATE_UNSPECIFIED":
+      return StaffExitState.STAFF_EXIT_STATE_UNSPECIFIED;
+    case 1:
+    case "STAFF_EXIT_STATE_PLANNED":
+      return StaffExitState.STAFF_EXIT_STATE_PLANNED;
+    case 2:
+    case "STAFF_EXIT_STATE_DONE":
+      return StaffExitState.STAFF_EXIT_STATE_DONE;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return StaffExitState.UNRECOGNIZED;
+  }
+}
+
+export function staffExitStateToJSON(object: StaffExitState): string {
+  switch (object) {
+    case StaffExitState.STAFF_EXIT_STATE_UNSPECIFIED:
+      return "STAFF_EXIT_STATE_UNSPECIFIED";
+    case StaffExitState.STAFF_EXIT_STATE_PLANNED:
+      return "STAFF_EXIT_STATE_PLANNED";
+    case StaffExitState.STAFF_EXIT_STATE_DONE:
+      return "STAFF_EXIT_STATE_DONE";
+    case StaffExitState.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
 /** A staff member's recovery. */
 export interface StaffRecovery {
   /** The id of the recovery (UUID). */
@@ -121,7 +166,11 @@ export interface GetStaffStandingRequest {
 /** What is under way for a staff member. */
 export interface GetStaffStandingResponse {
   /** Her open recovery, or the last one decided within 7 days; unset without one. */
-  recovery: StaffRecovery | undefined;
+  recovery:
+    | StaffRecovery
+    | undefined;
+  /** Her planned exit, or the one carried out while she has no staff role since; unset without one. */
+  exit: StaffExit | undefined;
 }
 
 /** Asks to open a recovery. */
@@ -182,6 +231,101 @@ export interface WithdrawStaffRecoveryRequest {
 
 /** The recovery is withdrawn. */
 export interface WithdrawStaffRecoveryResponse {
+}
+
+/** A staff member's exit. */
+export interface StaffExit {
+  /** Where it stands. */
+  state: StaffExitState;
+  /** Her last day; it is carried out at 23:59 of it in the school's time. */
+  lastDay:
+    | LocalDate
+    | undefined;
+  /** The account of the successor (UUID). */
+  successorUserId: string;
+  /** The successor's name. */
+  successorName: string;
+  /** The message to the two; empty without one. */
+  message: string;
+  /** Why the successor needs no teacher role; empty without a warning. */
+  overrideReason: string;
+  /** The version of the plan, for the next change. */
+  version: bigint;
+}
+
+/** One kind of what goes to the successor. */
+export interface HandoverItem {
+  /**
+   * What: "classes", "coachees", "deputies" (periods in which she stands in for a coach), or a feature's own kind
+   * ("offerings", "modules").
+   */
+  kind: string;
+  /** How many. */
+  count: number;
+  /** Their names, for the classes. */
+  names: string[];
+}
+
+/** Asks what an exit would do. */
+export interface PreviewStaffExitRequest {
+  /** The staff member's account (UUID). */
+  userId: string;
+  /** The last day. */
+  lastDay: LocalDate | undefined;
+}
+
+/** What an exit would do. */
+export interface PreviewStaffExitResponse {
+  /** What goes to the successor; a kind she has none of is not listed. */
+  items: HandoverItem[];
+  /** The staff roles that end. */
+  endingRoles: Role[];
+  /** The children she is a guardian of: that role stays. */
+  children: string[];
+}
+
+/** Asks to plan or change an exit. */
+export interface PlanStaffExitRequest {
+  /** A UUID per form: the retry with a reason or after the step-up sends the same one. */
+  idempotencyKey: string;
+  /** The staff member's account (UUID). */
+  userId: string;
+  /** Her last day. */
+  lastDay:
+    | LocalDate
+    | undefined;
+  /** The account of the successor (UUID). */
+  successorUserId: string;
+  /** A message to the two; optional, at most 200 characters. */
+  message: string;
+  /** Why a warning is all right; at most 500 characters. */
+  overrideReason: string;
+  /** The version of the exit the page shows; 0 when it shows none. */
+  version: bigint;
+}
+
+/** The planned exit, or the warnings that hold it back. */
+export interface PlanStaffExitResponse {
+  /** The exit; unset while a warning holds it back. */
+  exit:
+    | StaffExit
+    | undefined;
+  /** SUCCESSOR_NO_TEACHER: nothing is stored until the request comes with a reason. */
+  warnings: string[];
+}
+
+/** Asks to lift an exit. */
+export interface LiftStaffExitRequest {
+  /** A UUID per click: a repeat lifts nothing twice. */
+  idempotencyKey: string;
+  /** The staff member's account (UUID). */
+  userId: string;
+  /** The version of the exit the page shows. */
+  version: bigint;
+}
+
+/** The exit is lifted. */
+export interface LiftStaffExitResponse {
 }
 
 function createBaseStaffRecovery(): StaffRecovery {
@@ -527,13 +671,16 @@ export const GetStaffStandingRequest: MessageFns<GetStaffStandingRequest> = {
 };
 
 function createBaseGetStaffStandingResponse(): GetStaffStandingResponse {
-  return { recovery: undefined };
+  return { recovery: undefined, exit: undefined };
 }
 
 export const GetStaffStandingResponse: MessageFns<GetStaffStandingResponse> = {
   encode(message: GetStaffStandingResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.recovery !== undefined) {
       StaffRecovery.encode(message.recovery, writer.uint32(10).fork()).join();
+    }
+    if (message.exit !== undefined) {
+      StaffExit.encode(message.exit, writer.uint32(18).fork()).join();
     }
     return writer;
   },
@@ -559,6 +706,14 @@ export const GetStaffStandingResponse: MessageFns<GetStaffStandingResponse> = {
             message.recovery = StaffRecovery.decode(reader, reader.uint32());
             continue;
           }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.exit = StaffExit.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -572,13 +727,19 @@ export const GetStaffStandingResponse: MessageFns<GetStaffStandingResponse> = {
   },
 
   fromJSON(object: any): GetStaffStandingResponse {
-    return { recovery: isSet(object.recovery) ? StaffRecovery.fromJSON(object.recovery) : undefined };
+    return {
+      recovery: isSet(object.recovery) ? StaffRecovery.fromJSON(object.recovery) : undefined,
+      exit: isSet(object.exit) ? StaffExit.fromJSON(object.exit) : undefined,
+    };
   },
 
   toJSON(message: GetStaffStandingResponse): unknown {
     const obj: any = {};
     if (message.recovery !== undefined) {
       obj.recovery = StaffRecovery.toJSON(message.recovery);
+    }
+    if (message.exit !== undefined) {
+      obj.exit = StaffExit.toJSON(message.exit);
     }
     return obj;
   },
@@ -591,6 +752,7 @@ export const GetStaffStandingResponse: MessageFns<GetStaffStandingResponse> = {
     message.recovery = (object.recovery !== undefined && object.recovery !== null)
       ? StaffRecovery.fromPartial(object.recovery)
       : undefined;
+    message.exit = (object.exit !== undefined && object.exit !== null) ? StaffExit.fromPartial(object.exit) : undefined;
     return message;
   },
 };
@@ -1278,10 +1440,967 @@ export const WithdrawStaffRecoveryResponse: MessageFns<WithdrawStaffRecoveryResp
   },
 };
 
+function createBaseStaffExit(): StaffExit {
+  return {
+    state: 0,
+    lastDay: undefined,
+    successorUserId: "",
+    successorName: "",
+    message: "",
+    overrideReason: "",
+    version: 0n,
+  };
+}
+
+export const StaffExit: MessageFns<StaffExit> = {
+  encode(message: StaffExit, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.state !== 0) {
+      writer.uint32(8).int32(message.state);
+    }
+    if (message.lastDay !== undefined) {
+      LocalDate.encode(message.lastDay, writer.uint32(18).fork()).join();
+    }
+    if (message.successorUserId !== "") {
+      writer.uint32(26).string(message.successorUserId);
+    }
+    if (message.successorName !== "") {
+      writer.uint32(34).string(message.successorName);
+    }
+    if (message.message !== "") {
+      writer.uint32(42).string(message.message);
+    }
+    if (message.overrideReason !== "") {
+      writer.uint32(50).string(message.overrideReason);
+    }
+    if (message.version !== 0n) {
+      if (BigInt.asIntN(64, message.version) !== message.version) {
+        throw new globalThis.Error("value provided for field message.version of type int64 too large");
+      }
+      writer.uint32(56).int64(message.version);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): StaffExit {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseStaffExit();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.state = reader.int32() as any;
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.lastDay = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.successorUserId = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.successorName = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.message = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.overrideReason = reader.string();
+            continue;
+          }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.version = reader.int64() as bigint;
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): StaffExit {
+    return {
+      state: isSet(object.state) ? staffExitStateFromJSON(object.state) : 0,
+      lastDay: isSet(object.lastDay)
+        ? LocalDate.fromJSON(object.lastDay)
+        : isSet(object.last_day)
+        ? LocalDate.fromJSON(object.last_day)
+        : undefined,
+      successorUserId: isSet(object.successorUserId)
+        ? globalThis.String(object.successorUserId)
+        : isSet(object.successor_user_id)
+        ? globalThis.String(object.successor_user_id)
+        : "",
+      successorName: isSet(object.successorName)
+        ? globalThis.String(object.successorName)
+        : isSet(object.successor_name)
+        ? globalThis.String(object.successor_name)
+        : "",
+      message: isSet(object.message) ? globalThis.String(object.message) : "",
+      overrideReason: isSet(object.overrideReason)
+        ? globalThis.String(object.overrideReason)
+        : isSet(object.override_reason)
+        ? globalThis.String(object.override_reason)
+        : "",
+      version: isSet(object.version) ? BigInt(object.version) : 0n,
+    };
+  },
+
+  toJSON(message: StaffExit): unknown {
+    const obj: any = {};
+    if (message.state !== 0) {
+      obj.state = staffExitStateToJSON(message.state);
+    }
+    if (message.lastDay !== undefined) {
+      obj.lastDay = LocalDate.toJSON(message.lastDay);
+    }
+    if (message.successorUserId !== "") {
+      obj.successorUserId = message.successorUserId;
+    }
+    if (message.successorName !== "") {
+      obj.successorName = message.successorName;
+    }
+    if (message.message !== "") {
+      obj.message = message.message;
+    }
+    if (message.overrideReason !== "") {
+      obj.overrideReason = message.overrideReason;
+    }
+    if (message.version !== 0n) {
+      obj.version = message.version.toString();
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<StaffExit>): StaffExit {
+    return StaffExit.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<StaffExit>): StaffExit {
+    const message = createBaseStaffExit();
+    message.state = object.state ?? 0;
+    message.lastDay = (object.lastDay !== undefined && object.lastDay !== null)
+      ? LocalDate.fromPartial(object.lastDay)
+      : undefined;
+    message.successorUserId = object.successorUserId ?? "";
+    message.successorName = object.successorName ?? "";
+    message.message = object.message ?? "";
+    message.overrideReason = object.overrideReason ?? "";
+    message.version = (object.version !== undefined && object.version !== null) ? BigInt(object.version) : 0n;
+    return message;
+  },
+};
+
+function createBaseHandoverItem(): HandoverItem {
+  return { kind: "", count: 0, names: [] };
+}
+
+export const HandoverItem: MessageFns<HandoverItem> = {
+  encode(message: HandoverItem, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.kind !== "") {
+      writer.uint32(10).string(message.kind);
+    }
+    if (message.count !== 0) {
+      writer.uint32(16).int32(message.count);
+    }
+    for (const v of message.names) {
+      writer.uint32(26).string(v!);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): HandoverItem {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseHandoverItem();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.kind = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.count = reader.int32();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.names.push(reader.string());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): HandoverItem {
+    return {
+      kind: isSet(object.kind) ? globalThis.String(object.kind) : "",
+      count: isSet(object.count) ? globalThis.Number(object.count) : 0,
+      names: globalThis.Array.isArray(object?.names) ? object.names.map((e: any) => globalThis.String(e)) : [],
+    };
+  },
+
+  toJSON(message: HandoverItem): unknown {
+    const obj: any = {};
+    if (message.kind !== "") {
+      obj.kind = message.kind;
+    }
+    if (message.count !== 0) {
+      obj.count = Math.round(message.count);
+    }
+    if (message.names?.length) {
+      obj.names = message.names;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<HandoverItem>): HandoverItem {
+    return HandoverItem.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<HandoverItem>): HandoverItem {
+    const message = createBaseHandoverItem();
+    message.kind = object.kind ?? "";
+    message.count = object.count ?? 0;
+    message.names = object.names?.map((e) => e) || [];
+    return message;
+  },
+};
+
+function createBasePreviewStaffExitRequest(): PreviewStaffExitRequest {
+  return { userId: "", lastDay: undefined };
+}
+
+export const PreviewStaffExitRequest: MessageFns<PreviewStaffExitRequest> = {
+  encode(message: PreviewStaffExitRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.userId !== "") {
+      writer.uint32(10).string(message.userId);
+    }
+    if (message.lastDay !== undefined) {
+      LocalDate.encode(message.lastDay, writer.uint32(18).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): PreviewStaffExitRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBasePreviewStaffExitRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.userId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.lastDay = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): PreviewStaffExitRequest {
+    return {
+      userId: isSet(object.userId)
+        ? globalThis.String(object.userId)
+        : isSet(object.user_id)
+        ? globalThis.String(object.user_id)
+        : "",
+      lastDay: isSet(object.lastDay)
+        ? LocalDate.fromJSON(object.lastDay)
+        : isSet(object.last_day)
+        ? LocalDate.fromJSON(object.last_day)
+        : undefined,
+    };
+  },
+
+  toJSON(message: PreviewStaffExitRequest): unknown {
+    const obj: any = {};
+    if (message.userId !== "") {
+      obj.userId = message.userId;
+    }
+    if (message.lastDay !== undefined) {
+      obj.lastDay = LocalDate.toJSON(message.lastDay);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<PreviewStaffExitRequest>): PreviewStaffExitRequest {
+    return PreviewStaffExitRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<PreviewStaffExitRequest>): PreviewStaffExitRequest {
+    const message = createBasePreviewStaffExitRequest();
+    message.userId = object.userId ?? "";
+    message.lastDay = (object.lastDay !== undefined && object.lastDay !== null)
+      ? LocalDate.fromPartial(object.lastDay)
+      : undefined;
+    return message;
+  },
+};
+
+function createBasePreviewStaffExitResponse(): PreviewStaffExitResponse {
+  return { items: [], endingRoles: [], children: [] };
+}
+
+export const PreviewStaffExitResponse: MessageFns<PreviewStaffExitResponse> = {
+  encode(message: PreviewStaffExitResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.items) {
+      HandoverItem.encode(v!, writer.uint32(10).fork()).join();
+    }
+    if (message.endingRoles.length !== 0) {
+      writer.uint32(18).fork();
+      for (const v of message.endingRoles) {
+        writer.int32(v);
+      }
+      writer.join();
+    }
+    for (const v of message.children) {
+      writer.uint32(26).string(v!);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): PreviewStaffExitResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBasePreviewStaffExitResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.items.push(HandoverItem.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 2: {
+            if (tag === 16) {
+              message.endingRoles.push(reader.int32() as any);
+
+              continue;
+            }
+
+            if (tag === 18) {
+              const end2 = reader.uint32() + reader.pos;
+              while (reader.pos < end2) {
+                message.endingRoles.push(reader.int32() as any);
+              }
+
+              continue;
+            }
+
+            break;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.children.push(reader.string());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): PreviewStaffExitResponse {
+    return {
+      items: globalThis.Array.isArray(object?.items) ? object.items.map((e: any) => HandoverItem.fromJSON(e)) : [],
+      endingRoles: globalThis.Array.isArray(object?.endingRoles)
+        ? object.endingRoles.map((e: any) => roleFromJSON(e))
+        : globalThis.Array.isArray(object?.ending_roles)
+        ? object.ending_roles.map((e: any) => roleFromJSON(e))
+        : [],
+      children: globalThis.Array.isArray(object?.children) ? object.children.map((e: any) => globalThis.String(e)) : [],
+    };
+  },
+
+  toJSON(message: PreviewStaffExitResponse): unknown {
+    const obj: any = {};
+    if (message.items?.length) {
+      obj.items = message.items.map((e) => HandoverItem.toJSON(e));
+    }
+    if (message.endingRoles?.length) {
+      obj.endingRoles = message.endingRoles.map((e) => roleToJSON(e));
+    }
+    if (message.children?.length) {
+      obj.children = message.children;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<PreviewStaffExitResponse>): PreviewStaffExitResponse {
+    return PreviewStaffExitResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<PreviewStaffExitResponse>): PreviewStaffExitResponse {
+    const message = createBasePreviewStaffExitResponse();
+    message.items = object.items?.map((e) => HandoverItem.fromPartial(e)) || [];
+    message.endingRoles = object.endingRoles?.map((e) => e) || [];
+    message.children = object.children?.map((e) => e) || [];
+    return message;
+  },
+};
+
+function createBasePlanStaffExitRequest(): PlanStaffExitRequest {
+  return {
+    idempotencyKey: "",
+    userId: "",
+    lastDay: undefined,
+    successorUserId: "",
+    message: "",
+    overrideReason: "",
+    version: 0n,
+  };
+}
+
+export const PlanStaffExitRequest: MessageFns<PlanStaffExitRequest> = {
+  encode(message: PlanStaffExitRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.userId !== "") {
+      writer.uint32(18).string(message.userId);
+    }
+    if (message.lastDay !== undefined) {
+      LocalDate.encode(message.lastDay, writer.uint32(26).fork()).join();
+    }
+    if (message.successorUserId !== "") {
+      writer.uint32(34).string(message.successorUserId);
+    }
+    if (message.message !== "") {
+      writer.uint32(42).string(message.message);
+    }
+    if (message.overrideReason !== "") {
+      writer.uint32(50).string(message.overrideReason);
+    }
+    if (message.version !== 0n) {
+      if (BigInt.asIntN(64, message.version) !== message.version) {
+        throw new globalThis.Error("value provided for field message.version of type int64 too large");
+      }
+      writer.uint32(56).int64(message.version);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): PlanStaffExitRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBasePlanStaffExitRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.userId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.lastDay = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.successorUserId = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.message = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.overrideReason = reader.string();
+            continue;
+          }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.version = reader.int64() as bigint;
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): PlanStaffExitRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      userId: isSet(object.userId)
+        ? globalThis.String(object.userId)
+        : isSet(object.user_id)
+        ? globalThis.String(object.user_id)
+        : "",
+      lastDay: isSet(object.lastDay)
+        ? LocalDate.fromJSON(object.lastDay)
+        : isSet(object.last_day)
+        ? LocalDate.fromJSON(object.last_day)
+        : undefined,
+      successorUserId: isSet(object.successorUserId)
+        ? globalThis.String(object.successorUserId)
+        : isSet(object.successor_user_id)
+        ? globalThis.String(object.successor_user_id)
+        : "",
+      message: isSet(object.message) ? globalThis.String(object.message) : "",
+      overrideReason: isSet(object.overrideReason)
+        ? globalThis.String(object.overrideReason)
+        : isSet(object.override_reason)
+        ? globalThis.String(object.override_reason)
+        : "",
+      version: isSet(object.version) ? BigInt(object.version) : 0n,
+    };
+  },
+
+  toJSON(message: PlanStaffExitRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.userId !== "") {
+      obj.userId = message.userId;
+    }
+    if (message.lastDay !== undefined) {
+      obj.lastDay = LocalDate.toJSON(message.lastDay);
+    }
+    if (message.successorUserId !== "") {
+      obj.successorUserId = message.successorUserId;
+    }
+    if (message.message !== "") {
+      obj.message = message.message;
+    }
+    if (message.overrideReason !== "") {
+      obj.overrideReason = message.overrideReason;
+    }
+    if (message.version !== 0n) {
+      obj.version = message.version.toString();
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<PlanStaffExitRequest>): PlanStaffExitRequest {
+    return PlanStaffExitRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<PlanStaffExitRequest>): PlanStaffExitRequest {
+    const message = createBasePlanStaffExitRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.userId = object.userId ?? "";
+    message.lastDay = (object.lastDay !== undefined && object.lastDay !== null)
+      ? LocalDate.fromPartial(object.lastDay)
+      : undefined;
+    message.successorUserId = object.successorUserId ?? "";
+    message.message = object.message ?? "";
+    message.overrideReason = object.overrideReason ?? "";
+    message.version = (object.version !== undefined && object.version !== null) ? BigInt(object.version) : 0n;
+    return message;
+  },
+};
+
+function createBasePlanStaffExitResponse(): PlanStaffExitResponse {
+  return { exit: undefined, warnings: [] };
+}
+
+export const PlanStaffExitResponse: MessageFns<PlanStaffExitResponse> = {
+  encode(message: PlanStaffExitResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.exit !== undefined) {
+      StaffExit.encode(message.exit, writer.uint32(10).fork()).join();
+    }
+    for (const v of message.warnings) {
+      writer.uint32(18).string(v!);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): PlanStaffExitResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBasePlanStaffExitResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.exit = StaffExit.decode(reader, reader.uint32());
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.warnings.push(reader.string());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): PlanStaffExitResponse {
+    return {
+      exit: isSet(object.exit) ? StaffExit.fromJSON(object.exit) : undefined,
+      warnings: globalThis.Array.isArray(object?.warnings) ? object.warnings.map((e: any) => globalThis.String(e)) : [],
+    };
+  },
+
+  toJSON(message: PlanStaffExitResponse): unknown {
+    const obj: any = {};
+    if (message.exit !== undefined) {
+      obj.exit = StaffExit.toJSON(message.exit);
+    }
+    if (message.warnings?.length) {
+      obj.warnings = message.warnings;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<PlanStaffExitResponse>): PlanStaffExitResponse {
+    return PlanStaffExitResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<PlanStaffExitResponse>): PlanStaffExitResponse {
+    const message = createBasePlanStaffExitResponse();
+    message.exit = (object.exit !== undefined && object.exit !== null) ? StaffExit.fromPartial(object.exit) : undefined;
+    message.warnings = object.warnings?.map((e) => e) || [];
+    return message;
+  },
+};
+
+function createBaseLiftStaffExitRequest(): LiftStaffExitRequest {
+  return { idempotencyKey: "", userId: "", version: 0n };
+}
+
+export const LiftStaffExitRequest: MessageFns<LiftStaffExitRequest> = {
+  encode(message: LiftStaffExitRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.userId !== "") {
+      writer.uint32(18).string(message.userId);
+    }
+    if (message.version !== 0n) {
+      if (BigInt.asIntN(64, message.version) !== message.version) {
+        throw new globalThis.Error("value provided for field message.version of type int64 too large");
+      }
+      writer.uint32(24).int64(message.version);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): LiftStaffExitRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseLiftStaffExitRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.userId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.version = reader.int64() as bigint;
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): LiftStaffExitRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      userId: isSet(object.userId)
+        ? globalThis.String(object.userId)
+        : isSet(object.user_id)
+        ? globalThis.String(object.user_id)
+        : "",
+      version: isSet(object.version) ? BigInt(object.version) : 0n,
+    };
+  },
+
+  toJSON(message: LiftStaffExitRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.userId !== "") {
+      obj.userId = message.userId;
+    }
+    if (message.version !== 0n) {
+      obj.version = message.version.toString();
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<LiftStaffExitRequest>): LiftStaffExitRequest {
+    return LiftStaffExitRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<LiftStaffExitRequest>): LiftStaffExitRequest {
+    const message = createBaseLiftStaffExitRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.userId = object.userId ?? "";
+    message.version = (object.version !== undefined && object.version !== null) ? BigInt(object.version) : 0n;
+    return message;
+  },
+};
+
+function createBaseLiftStaffExitResponse(): LiftStaffExitResponse {
+  return {};
+}
+
+export const LiftStaffExitResponse: MessageFns<LiftStaffExitResponse> = {
+  encode(_: LiftStaffExitResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): LiftStaffExitResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseLiftStaffExitResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): LiftStaffExitResponse {
+    return {};
+  },
+
+  toJSON(_: LiftStaffExitResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create(base?: DeepPartial<LiftStaffExitResponse>): LiftStaffExitResponse {
+    return LiftStaffExitResponse.fromPartial(base ?? {});
+  },
+  fromPartial(_: DeepPartial<LiftStaffExitResponse>): LiftStaffExitResponse {
+    const message = createBaseLiftStaffExitResponse();
+    return message;
+  },
+};
+
 /**
  * Authorization (PROFILES §3, *Roles, staff lifecycle, guardian links and flags, account locks*): the secretary and the
  * school admin read what is under way and open a recovery; the school admin alone approves or declines one. Everyone
  * else gets PERMISSION_DENIED.
+ * An exit is planned, changed and lifted by the school admin alone.
  */
 export type StaffServiceDefinition = typeof StaffServiceDefinition;
 export const StaffServiceDefinition = {
@@ -1290,7 +2409,7 @@ export const StaffServiceDefinition = {
   methods: {
     /**
      * What is under way for a staff member, as her page shows it: her open recovery, or one decided within the last 7
-     * days. NOT_FOUND "not found" for an account without a staff role or an ID that is no UUID.
+     * days, and her planned exit, or the one carried out while she has no staff role since. NOT_FOUND "not found" for an account without a staff role or an ID that is no UUID.
      */
     getStaffStanding: {
       name: "GetStaffStanding",
@@ -1340,7 +2459,8 @@ export const StaffServiceDefinition = {
       options: {},
     },
     /**
-     * Declines a recovery with a reason, which the opener gets as a notice; nothing changes for the staff member (UJ-11.S40).
+     * Declines a recovery with a reason, which the opener gets as a notice; nothing changes for the staff member, who hears
+     * that it ended, without the reason (UJ-11.S40).
      * INVALID_ARGUMENT "reason" (empty, or longer than 500 characters), "idempotency_key" (not a UUID, or already used for
      * another command). FAILED_PRECONDITION "opener", "self" and "not_open" as for ApproveStaffRecovery. NOT_FOUND "not
      * found".
@@ -1354,7 +2474,8 @@ export const StaffServiceDefinition = {
       options: {},
     },
     /**
-     * Takes the caller's own open recovery back; the to-do of the school admins goes and nobody is told (UJ-11.E2).
+     * Takes the caller's own open recovery back; the to-do of the school admins goes and the person hears that it ended
+     * (UJ-11.E2).
      * FAILED_PRECONDITION "not_opener" for one of somebody else, "not_open" as above. NOT_FOUND "not found".
      * INVALID_ARGUMENT "idempotency_key" (not a UUID, or already used for another command).
      */
@@ -1363,6 +2484,54 @@ export const StaffServiceDefinition = {
       requestType: WithdrawStaffRecoveryRequest as typeof WithdrawStaffRecoveryRequest,
       requestStream: false,
       responseType: WithdrawStaffRecoveryResponse as typeof WithdrawStaffRecoveryResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * What an exit on a last day would do (slice 5C.3; UJ-11.S4): what goes to the successor, which roles end and what
+     * stays. Nothing is stored. NOT_FOUND "not found" (no staff member). INVALID_ARGUMENT "last_day" (none, or no day of the
+     * calendar).
+     */
+    previewStaffExit: {
+      name: "PreviewStaffExit",
+      requestType: PreviewStaffExitRequest as typeof PreviewStaffExitRequest,
+      requestStream: false,
+      responseType: PreviewStaffExitResponse as typeof PreviewStaffExitResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Plans a staff member's exit on a last day with a successor, or changes the planned one (UJ-11.S4, S41, E40). Nothing
+     * else changes until 23:59 of that day; then, in one transaction, the classes she leads, her coachees, what every feature
+     * keeps in her name (offerings, modules) and her periods as a deputy go to the successor, her staff roles, sessions and
+     * API keys end, and everyone concerned is told once. An account with another role (a guardian) stays with it, any other
+     * is locked. She and the successor get a notice of each change with the message. SUCCESSOR_NO_TEACHER in the warnings
+     * (the successor of a teacher has no teacher role) holds the plan back until override_reason is given (audited).
+     * INVALID_ARGUMENT "last_day" (none, over, or more than two years ahead), "successor" (none, the person herself, no
+     * staff member, a locked account, or one who leaves by then), "message" (longer than 200 characters or more than one
+     * line), "reason" (longer than 500 characters), "idempotency_key" (not a UUID, or already used for another command).
+     * FAILED_PRECONDITION "self" for the own account, "last_admin" when no active school admin would be left,
+     * "STEP_UP_REQUIRED" with a second factor older than 10 minutes. ABORTED "stale" when the exit was planned, changed or
+     * lifted since version was read. NOT_FOUND "not found".
+     */
+    planStaffExit: {
+      name: "PlanStaffExit",
+      requestType: PlanStaffExitRequest as typeof PlanStaffExitRequest,
+      requestStream: false,
+      responseType: PlanStaffExitResponse as typeof PlanStaffExitResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Lifts the planned exit (UJ-11.S41): on the day nothing happens; she and the successor are told. FAILED_PRECONDITION
+     * "no_exit" when none is planned, "self" and "STEP_UP_REQUIRED" as for PlanStaffExit. ABORTED "stale" as there.
+     * NOT_FOUND "not found". INVALID_ARGUMENT "idempotency_key" (not a UUID, or already used for another command).
+     */
+    liftStaffExit: {
+      name: "LiftStaffExit",
+      requestType: LiftStaffExitRequest as typeof LiftStaffExitRequest,
+      requestStream: false,
+      responseType: LiftStaffExitResponse as typeof LiftStaffExitResponse,
       responseStream: false,
       options: {},
     },

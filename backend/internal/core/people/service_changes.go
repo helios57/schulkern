@@ -483,6 +483,7 @@ func (f *Family) ListMyChildren(ctx context.Context, _ *corev1.ListMyChildrenReq
 			StudentId: c.StudentID, FirstName: c.FirstName, LastName: c.LastName, ClassName: c.ClassName,
 			ClassTeacherName: c.ClassTeacherName, CoachName: c.CoachName, InfoOnly: c.InfoOnly, HasLogin: c.HasLogin,
 			SeesTimetable: c.SeesTimetable,
+			CoachSince: dateProto(c.CoachSince),
 		})
 	}
 	return out, nil

@@ -19,23 +19,24 @@ const RecoveryTTL = 24 * time.Hour
 // JobRecoveryExpiry ends a recovery that nobody decided within RecoveryTTL.
 const JobRecoveryExpiry = "staff.recovery_expiry"
 
-// The payload of JobRecoveryExpiry: message RecoveryExpiryJob { string recovery_id = 1; }.
-const expiryRecovery protowire.Number = 1
+// The payload of the jobs of this package: message RecordJob { string id = 1; }, the recovery or the exit.
+const jobRecord protowire.Number = 1
 
 func enqueueExpiry(ctx context.Context, tx pgx.Tx, now time.Time, id string) error {
 	return jobs.Enqueue(ctx, tx, now, jobs.New{Feature: jobs.FeatureCore, Kind: JobRecoveryExpiry, RunAt: now.Add(RecoveryTTL),
-		Payload: protowire.AppendString(protowire.AppendTag(nil, expiryRecovery, protowire.BytesType), id)})
+		Payload: protowire.AppendString(protowire.AppendTag(nil, jobRecord, protowire.BytesType), id)})
 }
 
 // Register adds the package's jobs to the runner.
 func (s *Service) Register(r *jobs.Runner) *Service {
 	r.Register(JobRecoveryExpiry, s.expireRecovery)
+	r.Register(JobExit, s.runExit)
 	return s
 }
 
 // expireRecovery is the handler of JobRecoveryExpiry: a recovery still open ends, and the opener and the person are told.
 func (s *Service) expireRecovery(ctx context.Context, job jobs.Job) error {
-	id, err := decodeExpiry(job.Payload)
+	id, err := decodeRecord(job.Payload)
 	if err != nil {
 		// Trying again cannot help; the job ends here.
 		s.log.Error("staff: a recovery expiry job cannot be read", "class", "payload")
@@ -76,7 +77,7 @@ func ExpireRecovery(ctx context.Context, tx pgx.Tx, now time.Time, id string) er
 	return people.RecoveryEnded(ctx, tx, now, r, Expired)
 }
 
-func decodeExpiry(payload []byte) (string, error) {
+func decodeRecord(payload []byte) (string, error) {
 	id := ""
 	for len(payload) > 0 {
 		number, kind, n := protowire.ConsumeTag(payload)
@@ -84,7 +85,7 @@ func decodeExpiry(payload []byte) (string, error) {
 			return "", protowire.ParseError(n)
 		}
 		payload = payload[n:]
-		if number == expiryRecovery && kind == protowire.BytesType {
+		if number == jobRecord && kind == protowire.BytesType {
 			value, n := protowire.ConsumeString(payload)
 			if n < 0 {
 				return "", protowire.ParseError(n)
@@ -99,7 +100,7 @@ func decodeExpiry(payload []byte) (string, error) {
 		payload = payload[n:]
 	}
 	if !isUUID(id) {
-		return "", errors.New("staff: the job names no recovery")
+		return "", errors.New("staff: the job names no record")
 	}
 	return id, nil
 }

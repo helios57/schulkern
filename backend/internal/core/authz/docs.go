@@ -88,6 +88,8 @@ var stepUp = map[string]bool{
 	"/schulkern.core.v1.MasterDataService/SetRoles":                true,
 	"/schulkern.core.v1.StaffService/ApproveStaffRecovery":         true,
 	"/schulkern.core.v1.StaffService/OpenStaffRecovery":            true,
+	"/schulkern.core.v1.StaffService/PlanStaffExit":                true,
+	"/schulkern.core.v1.StaffService/LiftStaffExit":                true,
 	"/schulkern.core.v1.AdapterService/ApplyRoster":                true,
 	"/schulkern.epochs.v1.CatalogImportService/ApplyCatalogImport": true,
 	"/schulkern.meals.v1.MealImportService/ApplyMealImport":        true,

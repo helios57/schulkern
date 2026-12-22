@@ -13,6 +13,11 @@
     <h1 class="sk-h1" data-e2e="auth.login.school">{{ school.shortName() }}</h1>
     <p class="sk-muted sk-m0">{{ i18n.t('auth.login.lead') }}</p>
   </div>
+  @if (ended) {
+    <div class="sk-note" role="status" data-e2e="auth.login.ended">
+      <sk-icon name="lock" /><span>{{ i18n.t('auth.login.ended') }}</span>
+    </div>
+  }
 
   <form class="sk-form sk-form--wide" novalidate (submit)="send($event)" data-e2e="auth.login.form">
     <sk-field

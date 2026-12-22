@@ -1,3 +1,4 @@
+import { Location } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { I18n } from '../i18n/i18n';
@@ -7,8 +8,9 @@ import { AuthService } from './auth.service';
 import { LoginPage } from './login.page';
 
 describe('LoginPage', () => {
-  async function render() {
+  async function render(state?: object) {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    if (state) TestBed.inject(Location).go('/login', '', state);
     const i18n = TestBed.inject(I18n);
     await i18n.use('de-CH');
     await i18n.register('auth', authDictionary);
@@ -47,6 +49,13 @@ describe('LoginPage', () => {
     await i18n.use('en');
     await fixture.whenStable();
     expect(el.querySelector('[data-e2e="auth.login.send"]')!.textContent!.trim()).toBe('Send sign-in link');
+  });
+
+  it('says why she is here when the server ended her session, and nothing otherwise', async () => {
+    const ended = (el: HTMLElement) => el.querySelector('[data-e2e="auth.login.ended"]')?.textContent?.trim();
+    expect(ended((await render()).el)).toBeUndefined();
+    TestBed.resetTestingModule();
+    expect(ended((await render({ ended: true })).el)).toBe('Deine Sitzung ist beendet. Melde dich neu an.');
   });
 
   it('asks for a valid address before it asks the server', async () => {

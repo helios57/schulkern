@@ -11,6 +11,7 @@ import (
 	"google.golang.org/protobuf/encoding/protowire"
 
 	"github.com/helios57/schulkern/backend/internal/core/audit"
+	"github.com/helios57/schulkern/backend/internal/core/auth"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
@@ -91,11 +92,11 @@ func lockActorAnd(ctx context.Context, db TxDB, actorID, targetID string) (authz
 }
 
 // keepAnAdmin refuses a change that takes the target out of the active school admins when no other
-// active school admin is left.
+// active school admin is left; one whose account waits for the new factor of a recovery does not count, she cannot act.
 func keepAnAdmin(ctx context.Context, db TxDB, targetID string) error {
 	var others int
 	if err := db.QueryRow(ctx, `
-		SELECT count(*) FROM users WHERE roles & $2 <> 0 AND status = 'ACTIVE' AND user_id <> $1::uuid`,
+		SELECT count(*) FROM users u WHERE `+auth.ActsSQL+` AND u.roles & $2 <> 0 AND u.user_id <> $1::uuid`,
 		targetID, int32(authz.RoleSchoolAdmin)).Scan(&others); err != nil {
 		return fmt.Errorf("people: counting the school admins: %w", err)
 	}

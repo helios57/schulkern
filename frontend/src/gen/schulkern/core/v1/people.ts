@@ -881,6 +881,8 @@ export interface Account {
    * still opens the account alone.
    */
   passkey: boolean;
+  /** The account waits for the new second factor of a recovery: only the recovery link opens it (sign_in_link is false). */
+  recovering: boolean;
 }
 
 /** A guardian of a student, with rights and contact data. */
@@ -6128,6 +6130,7 @@ function createBaseAccount(): Account {
     invitedAt: undefined,
     acceptedAt: undefined,
     passkey: false,
+    recovering: false,
   };
 }
 
@@ -6162,6 +6165,9 @@ export const Account: MessageFns<Account> = {
     }
     if (message.passkey !== false) {
       writer.uint32(80).bool(message.passkey);
+    }
+    if (message.recovering !== false) {
+      writer.uint32(88).bool(message.recovering);
     }
     return writer;
   },
@@ -6259,6 +6265,14 @@ export const Account: MessageFns<Account> = {
             message.passkey = reader.bool();
             continue;
           }
+          case 11: {
+            if (tag !== 88) {
+              break;
+            }
+
+            message.recovering = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -6311,6 +6325,7 @@ export const Account: MessageFns<Account> = {
         ? fromJsonTimestamp(object.accepted_at)
         : undefined,
       passkey: isSet(object.passkey) ? globalThis.Boolean(object.passkey) : false,
+      recovering: isSet(object.recovering) ? globalThis.Boolean(object.recovering) : false,
     };
   },
 
@@ -6346,6 +6361,9 @@ export const Account: MessageFns<Account> = {
     if (message.passkey !== false) {
       obj.passkey = message.passkey;
     }
+    if (message.recovering !== false) {
+      obj.recovering = message.recovering;
+    }
     return obj;
   },
 
@@ -6364,6 +6382,7 @@ export const Account: MessageFns<Account> = {
     message.invitedAt = object.invitedAt ?? undefined;
     message.acceptedAt = object.acceptedAt ?? undefined;
     message.passkey = object.passkey ?? false;
+    message.recovering = object.recovering ?? false;
     return message;
   },
 };
@@ -13196,7 +13215,8 @@ export const MasterDataServiceDefinition = {
     /**
      * Unlocks it: the account gets back the state it had, and the person the neutral email
      * "Konto entsperrt"; an account that is not locked stays as it is, with no email. NOT_FOUND "not found" for an
-     * unknown person; FAILED_PRECONDITION "no_account" for a person without an account; PERMISSION_DENIED
+     * unknown person; FAILED_PRECONDITION "no_account" for a person without an account, "left" for a staff member who left and
+     * has no role any more (a role comes first); PERMISSION_DENIED
      * "not_admin" when the caller is no longer an active school admin. Only the school admin.
      */
     unlockAccount: {

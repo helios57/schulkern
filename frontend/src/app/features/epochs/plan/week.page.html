@@ -42,6 +42,31 @@
 
 <sk-survey-todo />
 
+@if (child(); as c) {
+  <section class="sk-card sk-vstack" aria-labelledby="mw-kid" data-e2e="week.kid">
+    <h2 class="sk-h3 sk-m0" id="mw-kid">
+      {{ c.firstName }} {{ c.lastName }} <span class="sk-sm sk-muted">{{ c.className }}</span>
+    </h2>
+    <dl class="sk-kv">
+      @if (c.classTeacherName) {
+        <dt>{{ i18n.t('plan.week.kid.classTeacher') }}</dt>
+        <dd data-e2e="week.kid.classTeacher">{{ c.classTeacherName }}</dd>
+      }
+      @if (c.coachName) {
+        <dt>{{ i18n.t('plan.week.kid.coach') }}</dt>
+        <dd>
+          <span data-e2e="week.kid.coach">{{ c.coachName }}</span>
+          @if (c.coachSince; as since) {
+            <span skChip tone="primary" data-e2e="week.kid.coach.new"
+              ><sk-icon name="check" />{{ i18n.t('plan.week.kid.coach.since', { day: kidDay(since) }) }}</span
+            >
+          }
+        </dd>
+      }
+    </dl>
+  </section>
+}
+
 @if (failed()) {
   <p class="sk-error" role="alert" data-e2e="week.failed"><sk-icon name="alert" />{{ i18n.t('plan.failed') }}</p>
 }

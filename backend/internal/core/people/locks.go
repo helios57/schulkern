@@ -32,6 +32,9 @@ var ErrNoAccount = errors.New("people: the person has no account")
 // ErrOwnAccount: nobody locks her own account.
 var ErrOwnAccount = errors.New("people: the own account")
 
+// ErrLeft: the staff member left and has no role any more; the account opens again once she is given one.
+var ErrLeft = errors.New("people: the person has left and has no role")
+
 // accountOf returns the account of a person (a student's, a guardian's or a staff member's ID)
 // and what kind of person it is. ErrNotFound for no person, ErrNoAccount for one without an account.
 func accountOf(ctx context.Context, db DB, id string) (string, audit.Kind, error) {
@@ -43,7 +46,7 @@ func accountOf(ctx context.Context, db DB, id string) (string, audit.Kind, error
 	err := db.QueryRow(ctx, `
 		SELECT 'STUDENT', user_id::text FROM students WHERE student_id = $1::uuid
 		UNION ALL SELECT 'GUARDIAN', user_id::text FROM guardians WHERE guardian_id = $1::uuid
-		UNION ALL SELECT 'STAFF', user_id::text FROM users WHERE user_id = $1::uuid AND roles & $2 <> 0
+		UNION ALL SELECT 'STAFF', user_id::text FROM users u WHERE user_id = $1::uuid AND `+staffOrLeft+`
 		LIMIT 1`, id, int32(staffMask)).Scan(&kind, &userID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", "", ErrNotFound
@@ -121,9 +124,16 @@ func Unlock(ctx context.Context, db TxDB, now time.Time, actor Actor, id string)
 	var after string
 	err = db.QueryRow(ctx, `
 		UPDATE users SET status = coalesce(status_before_lock, 'ACTIVE'), status_before_lock = NULL, updated_at = $2
-		WHERE user_id = $1::uuid AND status = 'LOCKED'
+		WHERE user_id = $1::uuid AND status = 'LOCKED' AND roles <> 0
 		RETURNING status`, userID, now).Scan(&after)
 	if errors.Is(err, pgx.ErrNoRows) {
+		var left bool
+		if err := db.QueryRow(ctx, `SELECT roles = 0 FROM users WHERE user_id = $1::uuid`, userID).Scan(&left); err != nil {
+			return false, fmt.Errorf("people: reading an account: %w", err)
+		}
+		if left {
+			return false, ErrLeft
+		}
 		return false, nil // not locked
 	}
 	if err != nil {

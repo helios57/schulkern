@@ -1,3 +1,4 @@
+import { Location } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Appearance } from '../appearance/appearance';
@@ -50,6 +51,8 @@ export class LoginPage {
   protected readonly email = signal('');
   protected readonly sending = signal(false);
   protected readonly problem = signal<Problem | null>(null);
+  /** The server ended the session of this tab (signed out elsewhere, a lock, an exit): the page says so. */
+  protected readonly ended = (inject(Location).getState() as { ended?: boolean } | null)?.ended === true;
   /** Whether the form signs in with a password instead of asking for a link. */
   protected readonly withPassword = signal(false);
   protected readonly password = signal('');
