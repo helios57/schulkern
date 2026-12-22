@@ -2,6 +2,10 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-22: milestone 5A, the look of the school, its languages and sign-in methods, calendars from the office (issues 238 to 241)
+
+The school admin sets the look of the school: a preset or hue, intensity and accent, corners, font and logo, with a preview in light and dark. Every open app, the login page, the emails and the printouts follow, and new accounts start in the scheme the school chose (migration 0180). The school chooses which languages it offers and the default one; whoever loses her language gets the default and is told (migration 0181). Switching the sign-in with Google or Microsoft off tells everyone who uses it that the sign-in link works. The office downloads the calendar of a teacher or a student and makes or renews the subscription link, also for a child without a login (migration 0182). The pages of every PDF are compressed. On the public demo the upload of a logo is refused.
+
 ## 2026-12-22: completions after an epoch, feedback instead of a completion sheet, the year summary (slices 2F.10, 2F.12, 2F.13; issues 168, 170, 171)
 
 A teacher gets up to three reminders of open completions on the days the school sets; when every module of the epoch has a status, the student and the coach get one notice, and the coach tells the guardians with *Eltern benachrichtigen* (migration 0155). The school sets per level whether children get an *Abschlussblatt* or a *Rückmeldung*, with or without a part in the *Jahresbericht*; the feedback of an offering has a general part and personal sentences for the coach and the teachers (migration 0156). The teachers of an offering write a *Jahreszusammenfassung* for the *Jahresbericht* (migration 0157). When two teachers fill in the same sheet, the second is told and nothing is overwritten. The demo school has the feedback on *Basisstufe* and *Mittelstufe*.

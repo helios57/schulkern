@@ -93,7 +93,10 @@ type CalendarFeed struct {
 	// When the link was created or last renewed; unset while there is none.
 	Since *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=since,proto3" json:"since,omitempty"`
 	// First names of the children the family calendar covers, in the order of the entries; empty for the other kinds.
-	Children      []string `protobuf:"bytes,4,rep,name=children,proto3" json:"children,omitempty"`
+	Children []string `protobuf:"bytes,4,rep,name=children,proto3" json:"children,omitempty"`
+	// True for a student who has left the school (no enrolment on the last school day and none to come; in the summer between two
+	// school years nobody has left): a link answers 404, and no new one is made.
+	Left          bool `protobuf:"varint,5,opt,name=left,proto3" json:"left,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -154,6 +157,13 @@ func (x *CalendarFeed) GetChildren() []string {
 		return x.Children
 	}
 	return nil
+}
+
+func (x *CalendarFeed) GetLeft() bool {
+	if x != nil {
+		return x.Left
+	}
+	return false
 }
 
 // Asks for the caller's calendars; carries no fields.
@@ -574,12 +584,13 @@ var File_schulkern_account_v1_calendar_proto protoreflect.FileDescriptor
 
 const file_schulkern_account_v1_calendar_proto_rawDesc = "" +
 	"\n" +
-	"#schulkern/account/v1/calendar.proto\x12\x14schulkern.account.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xac\x01\n" +
+	"#schulkern/account/v1/calendar.proto\x12\x14schulkern.account.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xc0\x01\n" +
 	"\fCalendarFeed\x126\n" +
 	"\x04kind\x18\x01 \x01(\x0e2\".schulkern.account.v1.CalendarKindR\x04kind\x12\x16\n" +
 	"\x06active\x18\x02 \x01(\bR\x06active\x120\n" +
 	"\x05since\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\x05since\x12\x1a\n" +
-	"\bchildren\x18\x04 \x03(\tR\bchildren\"\x1a\n" +
+	"\bchildren\x18\x04 \x03(\tR\bchildren\x12\x12\n" +
+	"\x04left\x18\x05 \x01(\bR\x04left\"\x1a\n" +
 	"\x18ListCalendarFeedsRequest\"i\n" +
 	"\x19ListCalendarFeedsResponse\x128\n" +
 	"\x05feeds\x18\x01 \x03(\v2\".schulkern.account.v1.CalendarFeedR\x05feeds\x12\x12\n" +

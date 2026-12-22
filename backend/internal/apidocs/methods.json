@@ -1007,7 +1007,7 @@
    "name": "CreateCalendarFeed",
    "path": "/api/v1/schulkern.account.v1.CalendarService/CreateCalendarFeed",
    "summary": "Creates the subscription of the kind and returns its link once.",
-   "description": "Creates the subscription of the kind and returns its link once. ALREADY_EXISTS \"feed\" when the caller has one (renew it instead); PERMISSION_DENIED \"calendar\" for a kind she does not have; INVALID_ARGUMENT \"kind\"; FAILED_PRECONDITION \"demo\" for a visitor of a demo instance, who shares the account with the others. Nobody is told.",
+   "description": "Creates the subscription of the kind and returns its link once. ALREADY_EXISTS \"feed\" when the caller has one (renew it instead); FAILED_PRECONDITION \"left\" for a student who has left; PERMISSION_DENIED \"calendar\" for a kind she does not have; INVALID_ARGUMENT \"kind\"; FAILED_PRECONDITION \"demo\" for a visitor of a demo instance, who shares the account with the others. Nobody is told.",
    "command": false,
    "template": true,
    "notes": [],
@@ -1034,12 +1034,13 @@
    },
    "codes": [
     "ALREADY_EXISTS",
+    "FAILED_PRECONDITION",
     "PERMISSION_DENIED",
-    "INVALID_ARGUMENT",
-    "FAILED_PRECONDITION"
+    "INVALID_ARGUMENT"
    ],
    "reasons": [
     "feed",
+    "left",
     "calendar",
     "kind",
     "demo"
@@ -5299,8 +5300,8 @@
    "package": "schulkern.core.v1",
    "name": "ListPersonCalendars",
    "path": "/api/v1/schulkern.core.v1.OfficeCalendarService/ListPersonCalendars",
-   "summary": "The people of a group with whether they have a subscription link, by last name, never the link itself: every teacher, or every student with a current or coming enrolment and whoever else still has a link.",
-   "description": "The people of a group with whether they have a subscription link, by last name, never the link itself: every teacher, or every student with a current or coming enrolment and whoever else still has a link. INVALID_ARGUMENT \"group\" when the group is not set.",
+   "summary": "The people of a group with whether they have a subscription link, by last name, never the link itself: every teacher, or every student who has not left the school and whoever else still has a link.",
+   "description": "The people of a group with whether they have a subscription link, by last name, never the link itself: every teacher, or every student who has not left the school and whoever else still has a link. INVALID_ARGUMENT \"group\" when the group is not set.",
    "command": false,
    "template": true,
    "notes": [],

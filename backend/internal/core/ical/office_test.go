@@ -27,9 +27,6 @@ const (
 	students = corev1.CalendarGroup_CALENDAR_GROUP_STUDENTS
 )
 
-// noSession is a session that is no demo visitor's (the principal of a call always names one).
-const noSession = "00000000-0000-7000-8000-000000000001"
-
 type officeSite struct {
 	*site
 	office *ical.Office

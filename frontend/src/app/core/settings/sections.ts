@@ -36,6 +36,8 @@ function part(s: SchoolSettings, what: SavedPart): unknown {
       return [s.signIn];
     case 'apiAccess':
       return [s.apiAccess];
+    case 'languages':
+      return [s.languages];
     case 'levels':
       return [s.levels, s.gradeLabels];
     case 'rooms':

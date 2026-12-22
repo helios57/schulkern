@@ -15,6 +15,8 @@ Die öffentliche Demo läuft auf **[schulkern.ch](https://schulkern.ch)**. Ein K
 - Schuljahr und Ferien, Wochenraster mit festen Blöcken, Räume und Fächer.
 - Protokoll aller Änderungen für die Schulleitung.
 - Deutsch, Französisch, Italienisch und Englisch; heller und dunkler Modus; auf dem Handy und am Computer.
+- **Eigenes Erscheinungsbild:** Die Schulleitung wählt Farbe, Ecken, Schrift und Logo der Schule, die angebotenen Sprachen und die Anmeldearten. Auf der Demo geht alles ausser dem Hochladen eines Logos.
+- Das Sekretariat gibt den Kalender einer Lehrperson oder eines Kindes heraus, als Datei oder als Link zum Abonnieren.
 - Feedback mit Screenshot direkt aus der App.
 
 ### Epochen: Module und Angebote (Lehrpersonen, Schulleitung)
@@ -85,7 +87,7 @@ Diese kleineren Funktionen werden nach Absprache eingeschoben:
 
 1. **Phase 3, Rechnungen und Verpflegung:** Schulgeld mit Aufteilung auf mehrere Zahlende, QR-Rechnungen, Abgleich mit dem Bankkonto, Mahnungen, Gutschriften, Bescheinigung der Betreuungskosten; Mittagessen-Abos pro Wochentag, einzelne Tage ändern, Menüplan, Ansicht für die Küche auf dem Tablet.
 2. **Phase 4, Lohn:** Ansätze pro Jahr, monatlicher Lohnlauf mit Freigabe, Lohnabrechnungen als PDF, Zahlungsdatei für die Bank, Quellensteuer-Liste, Lohnausweise und AHV-Jahresliste.
-3. **Phase 5, Eigenes Erscheinungsbild und Halbtage:** Farben und Logo der Schule, Halbtagespläne (welche Halbtage ein Kind besucht) mit Änderungsgesuchen, Anmeldung mit Passkey, Klassenliste jede Nacht automatisch von einer Adresse der Schule abholen statt hochladen.
+3. **Phase 5, Halbtage und weitere Anmeldung:** Halbtagespläne (welche Halbtage ein Kind besucht) mit Änderungsgesuchen, Anmeldung mit Passkey, Klassenliste jede Nacht automatisch von einer Adresse der Schule abholen statt hochladen.
 4. **Phase 6, Gesundheit, Absenzen, Bus und Betreuung:** Gesundheitsangaben mit Einwilligung (verschlüsselt), Förderangaben, eine Absenz meldet das Kind in einem Schritt auch bei Küche, Bus und Betreuung ab; Stellvertretungen bei Krankheit.
 5. **Phase 7, Sicherheit:** Anwesenheitskontrolle, Alarm wenn ein Kind fehlt, spätes Kommen und frühes Abholen, Urlaubsgesuche, Notfallmeldung, Evakuation mit Zählung, Ausflugsmodus, Abholberechtigungen.
 6. **Phase 8, Kommunikation:** Mitteilungen der Schule, Nachrichten mit Ruhezeiten, Elterngespräche buchen, Kalender des Kindes mit den Terminen aller Bereiche.

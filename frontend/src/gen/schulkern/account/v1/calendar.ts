@@ -80,6 +80,11 @@ export interface CalendarFeed {
     | undefined;
   /** First names of the children the family calendar covers, in the order of the entries; empty for the other kinds. */
   children: string[];
+  /**
+   * True for a student who has left the school (no enrolment on the last school day and none to come; in the summer between two
+   * school years nobody has left): a link answers 404, and no new one is made.
+   */
+  left: boolean;
 }
 
 /** Asks for the caller's calendars; carries no fields. */
@@ -148,7 +153,7 @@ export interface RenewCalendarFeedResponse {
 }
 
 function createBaseCalendarFeed(): CalendarFeed {
-  return { kind: 0, active: false, since: undefined, children: [] };
+  return { kind: 0, active: false, since: undefined, children: [], left: false };
 }
 
 export const CalendarFeed: MessageFns<CalendarFeed> = {
@@ -164,6 +169,9 @@ export const CalendarFeed: MessageFns<CalendarFeed> = {
     }
     for (const v of message.children) {
       writer.uint32(34).string(v!);
+    }
+    if (message.left !== false) {
+      writer.uint32(40).bool(message.left);
     }
     return writer;
   },
@@ -213,6 +221,14 @@ export const CalendarFeed: MessageFns<CalendarFeed> = {
             message.children.push(reader.string());
             continue;
           }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.left = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -231,6 +247,7 @@ export const CalendarFeed: MessageFns<CalendarFeed> = {
       active: isSet(object.active) ? globalThis.Boolean(object.active) : false,
       since: isSet(object.since) ? fromJsonTimestamp(object.since) : undefined,
       children: globalThis.Array.isArray(object?.children) ? object.children.map((e: any) => globalThis.String(e)) : [],
+      left: isSet(object.left) ? globalThis.Boolean(object.left) : false,
     };
   },
 
@@ -248,6 +265,9 @@ export const CalendarFeed: MessageFns<CalendarFeed> = {
     if (message.children?.length) {
       obj.children = message.children;
     }
+    if (message.left !== false) {
+      obj.left = message.left;
+    }
     return obj;
   },
 
@@ -260,6 +280,7 @@ export const CalendarFeed: MessageFns<CalendarFeed> = {
     message.active = object.active ?? false;
     message.since = object.since ?? undefined;
     message.children = object.children?.map((e) => e) || [];
+    message.left = object.left ?? false;
     return message;
   },
 };
@@ -909,7 +930,8 @@ export const RenewCalendarFeedResponse: MessageFns<RenewCalendarFeedResponse> = 
  * (CalendarSource): with `epochs` they hold the confirmed modules with a fixed time of the epochs that are not over, the
  * offerings of a teacher and the fixed blocks of the time grids; titles, times and rooms only, never notes, warnings,
  * comments or names of participants. The subscription URL is `GET /ical/v1/<secret>.ics` (no session, answered with
- * `Cache-Control: private, no-store`; an unknown or renewed secret is 404); only a hash of the secret is stored.
+ * `Cache-Control: private, no-store`; an unknown or renewed secret and that of a locked account
+ * or of a student who has left are 404); only a hash of the secret is stored.
  */
 export type CalendarServiceDefinition = typeof CalendarServiceDefinition;
 export const CalendarServiceDefinition = {
@@ -944,7 +966,7 @@ export const CalendarServiceDefinition = {
     },
     /**
      * Creates the subscription of the kind and returns its link once. ALREADY_EXISTS "feed" when the caller has one
-     * (renew it instead); PERMISSION_DENIED "calendar" for a kind she does not have; INVALID_ARGUMENT "kind";
+     * (renew it instead); FAILED_PRECONDITION "left" for a student who has left; PERMISSION_DENIED "calendar" for a kind she does not have; INVALID_ARGUMENT "kind";
      * FAILED_PRECONDITION "demo" for a visitor of a demo instance, who shares the account with the others. Nobody is told.
      */
     createCalendarFeed: {

@@ -169,7 +169,7 @@ test.describe('UJ-11 the school theme', () => {
     expect(await (await page.request.get('/theme.css')).text()).toContain('--sk-h:355;');
   });
 
-  test('a teacher cannot set the theme @UJ-11.E17', async ({ page, server }) => {
+  test('a teacher cannot set the theme @UJ-11.E17', async ({ page, server, shot }) => {
     await useSession(page, 'lukas');
     const css = await (await page.request.get('/theme.css')).text();
     const rpc = await rawRpc(page.request, server.url);
@@ -201,6 +201,7 @@ test.describe('UJ-11 the school theme', () => {
     // The page of the studio does not open for her either.
     await page.goto('/settings/theme');
     await expect(page).toHaveURL('/');
+    await shot('UJ-11.E17', 'Home');
   });
 
   test('hue, intensity, accent, corners, font and the default scheme: live, one font file, a new account starts dark @UJ-11.S15 @phone', async ({

@@ -22,6 +22,14 @@ describe('what a save of the settings replaces', () => {
     );
   });
 
+  it('compares the languages the school offers and the default one, nothing else', () => {
+    const languages = { offered: ['de-CH', 'fr-CH'], defaultLanguage: 'de-CH' };
+    const opened = at(4n, { languages });
+    expect(untouched(opened, at(5n, { languages: { ...languages }, levels }), 'languages')).toBe(true);
+    const other = { ...languages, defaultLanguage: 'fr-CH' };
+    expect(untouched(opened, at(5n, { languages: other }), 'languages')).toBe(false);
+  });
+
   it('ignores how often a room or a window is used, and the windows of another grid', () => {
     const window = { id: 'w', weekday: 1, startsAt: '08:00', endsAt: '09:00', gridId: 'g' };
     const opened = SchoolSettings.fromPartial({ timeGrids: [{ id: 'g' }], timeWindows: [window] });

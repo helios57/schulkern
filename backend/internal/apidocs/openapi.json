@@ -115,6 +115,10 @@
             ],
             "type": "string"
           },
+          "left": {
+            "description": "True for a student who has left the school (no enrolment on the last school day and none to come; in the summer between two school years nobody has left): a link answers 404, and no new one is made.",
+            "type": "boolean"
+          },
           "since": {
             "$ref": "#/components/schemas/google.protobuf.Timestamp",
             "description": "When the link was created or last renewed; unset while there is none."
@@ -3539,7 +3543,7 @@
             "type": "string"
           },
           "enrolled": {
-            "description": "True for a teacher and for a student with a current or coming enrolment. A student who left is listed while she has a link: it answers 404, and renewing it makes sure that the old one stays dead when she comes back.",
+            "description": "True for a teacher and for a student who has not left: enrolled on the last school day (in the summer the last one of the school year that is over) or later. A student who left is listed while she has a link: it answers 404, and renewing it makes sure that the old one stays dead when she comes back.",
             "type": "boolean"
           },
           "grade": {
@@ -15646,7 +15650,7 @@
     },
     "/api/v1/schulkern.account.v1.CalendarService/CreateCalendarFeed": {
       "post": {
-        "description": "Creates the subscription of the kind and returns its link once. ALREADY_EXISTS \"feed\" when the caller has one (renew it instead); PERMISSION_DENIED \"calendar\" for a kind she does not have; INVALID_ARGUMENT \"kind\"; FAILED_PRECONDITION \"demo\" for a visitor of a demo instance, who shares the account with the others. Nobody is told.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, KITCHEN_STAFF, CARE_STAFF, BUS_DRIVER, FINANCE_ADMIN, SCHOOL_ADMIN, DPO_AUDITOR (row \"Own account and notifications\" of PROFILES §3); browser only: a key never calls it.",
+        "description": "Creates the subscription of the kind and returns its link once. ALREADY_EXISTS \"feed\" when the caller has one (renew it instead); FAILED_PRECONDITION \"left\" for a student who has left; PERMISSION_DENIED \"calendar\" for a kind she does not have; INVALID_ARGUMENT \"kind\"; FAILED_PRECONDITION \"demo\" for a visitor of a demo instance, who shares the account with the others. Nobody is told.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, KITCHEN_STAFF, CARE_STAFF, BUS_DRIVER, FINANCE_ADMIN, SCHOOL_ADMIN, DPO_AUDITOR (row \"Own account and notifications\" of PROFILES §3); browser only: a key never calls it.",
         "operationId": "CalendarService_CreateCalendarFeed",
         "requestBody": {
           "content": {
@@ -15696,15 +15700,16 @@
         "x-schulkern-browser-only": true,
         "x-schulkern-codes": [
           "ALREADY_EXISTS",
+          "FAILED_PRECONDITION",
           "PERMISSION_DENIED",
-          "INVALID_ARGUMENT",
-          "FAILED_PRECONDITION"
+          "INVALID_ARGUMENT"
         ],
         "x-schulkern-command": false,
         "x-schulkern-profiles-row": "Own account and notifications",
         "x-schulkern-read-only": false,
         "x-schulkern-reasons": [
           "feed",
+          "left",
           "calendar",
           "kind",
           "demo"
@@ -19778,7 +19783,7 @@
     },
     "/api/v1/schulkern.core.v1.OfficeCalendarService/ListPersonCalendars": {
       "post": {
-        "description": "The people of a group with whether they have a subscription link, by last name, never the link itself: every teacher, or every student with a current or coming enrolment and whoever else still has a link. INVALID_ARGUMENT \"group\" when the group is not set.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Calendar links of other people\" of PROFILES §3); browser only: a key never calls it.",
+        "description": "The people of a group with whether they have a subscription link, by last name, never the link itself: every teacher, or every student who has not left the school and whoever else still has a link. INVALID_ARGUMENT \"group\" when the group is not set.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Calendar links of other people\" of PROFILES §3); browser only: a key never calls it.",
         "operationId": "OfficeCalendarService_ListPersonCalendars",
         "requestBody": {
           "content": {
@@ -19820,7 +19825,7 @@
             "bearerKey": []
           }
         ],
-        "summary": "The people of a group with whether they have a subscription link, by last name, never the link itself: every teacher, or every student with a current or coming enrolment and whoever else still has a link.",
+        "summary": "The people of a group with whether they have a subscription link, by last name, never the link itself: every teacher, or every student who has not left the school and whoever else still has a link.",
         "tags": [
           "OfficeCalendarService"
         ],

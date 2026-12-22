@@ -40,7 +40,8 @@ const (
 // (CalendarSource): with `epochs` they hold the confirmed modules with a fixed time of the epochs that are not over, the
 // offerings of a teacher and the fixed blocks of the time grids; titles, times and rooms only, never notes, warnings,
 // comments or names of participants. The subscription URL is `GET /ical/v1/<secret>.ics` (no session, answered with
-// `Cache-Control: private, no-store`; an unknown or renewed secret is 404); only a hash of the secret is stored.
+// `Cache-Control: private, no-store`; an unknown or renewed secret and that of a locked account
+// or of a student who has left are 404); only a hash of the secret is stored.
 type CalendarServiceClient interface {
 	// The calendars the caller has: one entry per kind she may use (a student's own, the family's of a guardian, a
 	// teacher's), with whether a subscription link exists since when, never the link itself. Empty for a person
@@ -51,7 +52,7 @@ type CalendarServiceClient interface {
 	// kind is not set.
 	ExportCalendar(ctx context.Context, in *ExportCalendarRequest, opts ...grpc.CallOption) (*ExportCalendarResponse, error)
 	// Creates the subscription of the kind and returns its link once. ALREADY_EXISTS "feed" when the caller has one
-	// (renew it instead); PERMISSION_DENIED "calendar" for a kind she does not have; INVALID_ARGUMENT "kind";
+	// (renew it instead); FAILED_PRECONDITION "left" for a student who has left; PERMISSION_DENIED "calendar" for a kind she does not have; INVALID_ARGUMENT "kind";
 	// FAILED_PRECONDITION "demo" for a visitor of a demo instance, who shares the account with the others. Nobody is told.
 	CreateCalendarFeed(ctx context.Context, in *CreateCalendarFeedRequest, opts ...grpc.CallOption) (*CreateCalendarFeedResponse, error)
 	// Replaces the secret of the subscription at once: the old link answers 404 from this call on and the new link is
@@ -120,7 +121,8 @@ func (c *calendarServiceClient) RenewCalendarFeed(ctx context.Context, in *Renew
 // (CalendarSource): with `epochs` they hold the confirmed modules with a fixed time of the epochs that are not over, the
 // offerings of a teacher and the fixed blocks of the time grids; titles, times and rooms only, never notes, warnings,
 // comments or names of participants. The subscription URL is `GET /ical/v1/<secret>.ics` (no session, answered with
-// `Cache-Control: private, no-store`; an unknown or renewed secret is 404); only a hash of the secret is stored.
+// `Cache-Control: private, no-store`; an unknown or renewed secret and that of a locked account
+// or of a student who has left are 404); only a hash of the secret is stored.
 type CalendarServiceServer interface {
 	// The calendars the caller has: one entry per kind she may use (a student's own, the family's of a guardian, a
 	// teacher's), with whether a subscription link exists since when, never the link itself. Empty for a person
@@ -131,7 +133,7 @@ type CalendarServiceServer interface {
 	// kind is not set.
 	ExportCalendar(context.Context, *ExportCalendarRequest) (*ExportCalendarResponse, error)
 	// Creates the subscription of the kind and returns its link once. ALREADY_EXISTS "feed" when the caller has one
-	// (renew it instead); PERMISSION_DENIED "calendar" for a kind she does not have; INVALID_ARGUMENT "kind";
+	// (renew it instead); FAILED_PRECONDITION "left" for a student who has left; PERMISSION_DENIED "calendar" for a kind she does not have; INVALID_ARGUMENT "kind";
 	// FAILED_PRECONDITION "demo" for a visitor of a demo instance, who shares the account with the others. Nobody is told.
 	CreateCalendarFeed(context.Context, *CreateCalendarFeedRequest) (*CreateCalendarFeedResponse, error)
 	// Replaces the secret of the subscription at once: the old link answers 404 from this call on and the new link is

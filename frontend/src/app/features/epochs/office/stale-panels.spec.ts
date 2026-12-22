@@ -37,7 +37,7 @@ describe('a card of the settings that somebody else saved meanwhile', () => {
     };
     TestBed.configureTestingModule({
       providers: [
-        { provide: NG_GO_RPC_CLIENT, useValue: { createTransport: () => transport } },
+        { provide: NG_GO_RPC_CLIENT, useValue: { createTransport: () => transport, connectionState$: NEVER } },
         { provide: EventStream, useValue: { of: () => NEVER, snapshots: NEVER } },
       ],
     });

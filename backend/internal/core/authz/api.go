@@ -77,7 +77,7 @@ var reads = map[string]bool{
 	"/schulkern.core.v1.AdapterService/GetSyncRun":                       true,
 	"/schulkern.core.v1.AdapterService/DryRunRoster":                     true,
 	"/schulkern.core.v1.SettingsService/GetSchoolSettings":               true,
-	"/schulkern.core.v1.SettingsService/GetTheme":                      true,
+	"/schulkern.core.v1.SettingsService/GetTheme":                        true,
 	"/schulkern.core.v1.GovernanceService/ListAuditEntries":              true,
 	"/schulkern.core.v1.GovernanceService/ListSchoolApiKeys":             true,
 	"/schulkern.core.v1.OverrideService/ListOverrideRequests":            true,

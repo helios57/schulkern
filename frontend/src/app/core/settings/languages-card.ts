@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { GrpcError, GrpcStatus } from 'nggorpc';
-import { SaveSchoolSettingsResponse, SchoolSettings } from '../../../gen/schulkern/core/v1/settings';
+import { SchoolSettings } from '../../../gen/schulkern/core/v1/settings';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { EffectLine } from '../../ui/effect-line';
@@ -9,7 +9,7 @@ import { Icon } from '../../ui/icon';
 import { zurichTime } from '../format/zurich-time';
 import { I18n, I18nKey, LOCALES, Locale } from '../i18n/i18n';
 import { value } from '../people/labels';
-import { LanguageDraft, draftOfLanguages, sameLanguages, switchedOff, toggled, withDefault } from './languages';
+import { LanguageDraft, draftOfLanguages, switchedOff, toggled, withDefault } from './languages';
 import { SettingsApi } from './settings.api';
 
 /** Each language as it calls itself; the same in every dictionary. */
@@ -105,7 +105,14 @@ export class LanguagesCard {
     this.problem.set(null);
     this.refused.set(null);
     try {
-      const answer = await this.send(draft);
+      // While only another card was saved meanwhile, the save is sent once more (sections.ts).
+      const answer = await this.api.save(
+        {
+          idempotencyKey: this.key,
+          section: { $case: 'languages', languages: { offered: [...draft.offered], defaultLanguage: draft.def } },
+        },
+        this.opened,
+      );
       this.draft.set(null);
       this.savedAt.set(answer.savedAt ? zurichTime(answer.savedAt.toISOString()) : '');
     } catch (error) {
@@ -118,29 +125,6 @@ export class LanguagesCard {
       }
     } finally {
       this.saving.set(false);
-    }
-  }
-
-  /**
-   * Sends the choice with the version the form started from. All cards of the settings share one version, so the server also
-   * refuses it when only another card was saved meanwhile; while the languages are as they were, it is sent once more.
-   */
-  private async send(draft: LanguageDraft): Promise<SaveSchoolSettingsResponse> {
-    const save = (expectedVersion: bigint) =>
-      this.api.save({
-        idempotencyKey: this.key,
-        expectedVersion,
-        section: { $case: 'languages', languages: { offered: [...draft.offered], defaultLanguage: draft.def } },
-      });
-    const version = this.opened?.version ?? 0n;
-    try {
-      return await save(version);
-    } catch (error) {
-      if (!(error instanceof GrpcError) || error.code !== GrpcStatus.ABORTED) throw error;
-      await this.api.load().catch(() => undefined);
-      const now = this.api.settings();
-      if (!now || now.version === version || !sameLanguages(this.opened?.languages, now.languages)) throw error;
-      return save(now.version);
     }
   }
 }
