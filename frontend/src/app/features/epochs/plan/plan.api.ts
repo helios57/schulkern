@@ -26,7 +26,7 @@ import { ExportFile } from '../../../../gen/schulkern/epochs/v1/exports';
 import { I18n } from '../../../core/i18n/i18n';
 import { EventStream } from '../../../core/rpc/events';
 import { SETTINGS_CHANGED } from '../../../core/rpc/session.store';
-import { Undo, toldOf } from './plan';
+import { Undo, removalOver, toldOf } from './plan';
 import { CHILDREN_EVENT } from '../../../core/shell/my-children';
 
 /** The live event of an offering (released offerings reach everyone, scope school). */
@@ -230,15 +230,20 @@ export class PlanApi {
    * when all of it did.
    */
   async undo(u: Undo): Promise<{ plan: Plan | undefined; left: Undo | undefined }> {
-    const answer = await firstValueFrom(
-      this.transport.request(this.service, this.service.methods.restoreEnrolments, {
-        idempotencyKey: crypto.randomUUID(),
-        studentId: u.student,
-        removalId: u.removal,
-      }),
-    );
-    const told = toldOf(this.i18n, answer.modules);
-    return { plan: answer.plan, left: told.length > 0 ? { ...u, removal: '', told } : undefined };
+    const left = (told: readonly string[]) => (told.length > 0 ? { ...u, removal: '', told } : undefined);
+    try {
+      const answer = await firstValueFrom(
+        this.transport.request(this.service, this.service.methods.restoreEnrolments, {
+          idempotencyKey: crypto.randomUUID(),
+          studentId: u.student,
+          removalId: u.removal,
+        }),
+      );
+      return { plan: answer.plan, left: left(toldOf(this.i18n, answer.modules)) };
+    } catch (error) {
+      if (!removalOver(error)) throw error;
+      return { plan: undefined, left: left([this.i18n.t('plan.undo.over')]) };
+    }
   }
 
   /** *Regulär einschreiben*: turns the trial into a regular enrolment (the normal rules apply). */

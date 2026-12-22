@@ -38,6 +38,56 @@ export const protobufFileName = "schulkern/epochs/v1/plans.proto";
  * may decide, DecideEnrolment accepts or rejects one; the teacher's week is TeacherService.
  */
 
+/** Why a module of an undone removal could not come back. */
+export enum RestoreObstacle {
+  /** RESTORE_OBSTACLE_UNSPECIFIED - It came back. */
+  RESTORE_OBSTACLE_UNSPECIFIED = 0,
+  /** RESTORE_OBSTACLE_OFFERING_GONE - The offering is released no more, the student does not see it any more, or it now belongs to a whole-year series. */
+  RESTORE_OBSTACLE_OFFERING_GONE = 1,
+  /** RESTORE_OBSTACLE_CHANGED - Somebody changed the removed enrolment since. */
+  RESTORE_OBSTACLE_CHANGED = 2,
+  /** RESTORE_OBSTACLE_EXPIRED - The removal is more than 24 hours old. */
+  RESTORE_OBSTACLE_EXPIRED = 3,
+  UNRECOGNIZED = -1,
+}
+
+export function restoreObstacleFromJSON(object: any): RestoreObstacle {
+  switch (object) {
+    case 0:
+    case "RESTORE_OBSTACLE_UNSPECIFIED":
+      return RestoreObstacle.RESTORE_OBSTACLE_UNSPECIFIED;
+    case 1:
+    case "RESTORE_OBSTACLE_OFFERING_GONE":
+      return RestoreObstacle.RESTORE_OBSTACLE_OFFERING_GONE;
+    case 2:
+    case "RESTORE_OBSTACLE_CHANGED":
+      return RestoreObstacle.RESTORE_OBSTACLE_CHANGED;
+    case 3:
+    case "RESTORE_OBSTACLE_EXPIRED":
+      return RestoreObstacle.RESTORE_OBSTACLE_EXPIRED;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return RestoreObstacle.UNRECOGNIZED;
+  }
+}
+
+export function restoreObstacleToJSON(object: RestoreObstacle): string {
+  switch (object) {
+    case RestoreObstacle.RESTORE_OBSTACLE_UNSPECIFIED:
+      return "RESTORE_OBSTACLE_UNSPECIFIED";
+    case RestoreObstacle.RESTORE_OBSTACLE_OFFERING_GONE:
+      return "RESTORE_OBSTACLE_OFFERING_GONE";
+    case RestoreObstacle.RESTORE_OBSTACLE_CHANGED:
+      return "RESTORE_OBSTACLE_CHANGED";
+    case RestoreObstacle.RESTORE_OBSTACLE_EXPIRED:
+      return "RESTORE_OBSTACLE_EXPIRED";
+    case RestoreObstacle.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
 /** Where an epoch plan stands: draft, submitted to the coach, confirmed by the coach. */
 export enum PlanState {
   /** PLAN_STATE_UNSPECIFIED - Not set. */
@@ -272,19 +322,36 @@ export interface RestoreEnrolmentsRequest {
   removalId: string;
 }
 
-/** A module of an undone removal and how it came back. */
+/**
+ * A module of an undone removal, how it came back and everything that is not as it was. It is as before when status is old_status, position
+ * is old_position, new_warnings is empty and none of the flags is set.
+ */
 export interface RestoredModule {
   /** The module title with its group. */
   title: string;
-  /** It is in the plan again; false when it could not come back. */
+  /** It is in the plan again; false when it could not come back (missing says why). */
   back: boolean;
-  /** Something changed since the removal, so it was picked anew and is not as it was: the page says what is different. */
-  changed: boolean;
+  /** Why it is not back. */
+  missing: RestoreObstacle;
   /**
    * Its status now: PENDING waits for a decision, REQUESTED for the draw, WAITLISTED means its place went to somebody else. Unspecified
    * when it is not back.
    */
   status: EnrolmentStatus;
+  /** Its status when it was removed. */
+  oldStatus: EnrolmentStatus;
+  /** Its position on the waitlist now; 0 when it has none. */
+  position: number;
+  /** Its position on the waitlist when it was removed; 0 when it had none. */
+  oldPosition: number;
+  /** The warnings it did not have, or had for another cause: CLASH, RULE_GRADE, RULE_PREREQUISITE, RULE_AGREEMENT. It was picked anew. */
+  newWarnings: string[];
+  /** The alternative is released no more, or she is in it by now; it is left out. */
+  alternativeGone: boolean;
+  /** The offering moved to another day or time since. */
+  timeChanged: boolean;
+  /** The offering moved to another room since. */
+  roomChanged: boolean;
 }
 
 /** The plan with the enrolments back. */
@@ -2014,7 +2081,19 @@ export const RestoreEnrolmentsRequest: MessageFns<RestoreEnrolmentsRequest> = {
 };
 
 function createBaseRestoredModule(): RestoredModule {
-  return { title: "", back: false, changed: false, status: 0 };
+  return {
+    title: "",
+    back: false,
+    missing: 0,
+    status: 0,
+    oldStatus: 0,
+    position: 0,
+    oldPosition: 0,
+    newWarnings: [],
+    alternativeGone: false,
+    timeChanged: false,
+    roomChanged: false,
+  };
 }
 
 export const RestoredModule: MessageFns<RestoredModule> = {
@@ -2025,11 +2104,32 @@ export const RestoredModule: MessageFns<RestoredModule> = {
     if (message.back !== false) {
       writer.uint32(16).bool(message.back);
     }
-    if (message.changed !== false) {
-      writer.uint32(24).bool(message.changed);
+    if (message.missing !== 0) {
+      writer.uint32(24).int32(message.missing);
     }
     if (message.status !== 0) {
       writer.uint32(32).int32(message.status);
+    }
+    if (message.oldStatus !== 0) {
+      writer.uint32(40).int32(message.oldStatus);
+    }
+    if (message.position !== 0) {
+      writer.uint32(48).int32(message.position);
+    }
+    if (message.oldPosition !== 0) {
+      writer.uint32(56).int32(message.oldPosition);
+    }
+    for (const v of message.newWarnings) {
+      writer.uint32(66).string(v!);
+    }
+    if (message.alternativeGone !== false) {
+      writer.uint32(72).bool(message.alternativeGone);
+    }
+    if (message.timeChanged !== false) {
+      writer.uint32(80).bool(message.timeChanged);
+    }
+    if (message.roomChanged !== false) {
+      writer.uint32(88).bool(message.roomChanged);
     }
     return writer;
   },
@@ -2068,7 +2168,7 @@ export const RestoredModule: MessageFns<RestoredModule> = {
               break;
             }
 
-            message.changed = reader.bool();
+            message.missing = reader.int32() as any;
             continue;
           }
           case 4: {
@@ -2077,6 +2177,62 @@ export const RestoredModule: MessageFns<RestoredModule> = {
             }
 
             message.status = reader.int32() as any;
+            continue;
+          }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.oldStatus = reader.int32() as any;
+            continue;
+          }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.position = reader.int32();
+            continue;
+          }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.oldPosition = reader.int32();
+            continue;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.newWarnings.push(reader.string());
+            continue;
+          }
+          case 9: {
+            if (tag !== 72) {
+              break;
+            }
+
+            message.alternativeGone = reader.bool();
+            continue;
+          }
+          case 10: {
+            if (tag !== 80) {
+              break;
+            }
+
+            message.timeChanged = reader.bool();
+            continue;
+          }
+          case 11: {
+            if (tag !== 88) {
+              break;
+            }
+
+            message.roomChanged = reader.bool();
             continue;
           }
         }
@@ -2095,8 +2251,39 @@ export const RestoredModule: MessageFns<RestoredModule> = {
     return {
       title: isSet(object.title) ? globalThis.String(object.title) : "",
       back: isSet(object.back) ? globalThis.Boolean(object.back) : false,
-      changed: isSet(object.changed) ? globalThis.Boolean(object.changed) : false,
+      missing: isSet(object.missing) ? restoreObstacleFromJSON(object.missing) : 0,
       status: isSet(object.status) ? enrolmentStatusFromJSON(object.status) : 0,
+      oldStatus: isSet(object.oldStatus)
+        ? enrolmentStatusFromJSON(object.oldStatus)
+        : isSet(object.old_status)
+        ? enrolmentStatusFromJSON(object.old_status)
+        : 0,
+      position: isSet(object.position) ? globalThis.Number(object.position) : 0,
+      oldPosition: isSet(object.oldPosition)
+        ? globalThis.Number(object.oldPosition)
+        : isSet(object.old_position)
+        ? globalThis.Number(object.old_position)
+        : 0,
+      newWarnings: globalThis.Array.isArray(object?.newWarnings)
+        ? object.newWarnings.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.new_warnings)
+        ? object.new_warnings.map((e: any) => globalThis.String(e))
+        : [],
+      alternativeGone: isSet(object.alternativeGone)
+        ? globalThis.Boolean(object.alternativeGone)
+        : isSet(object.alternative_gone)
+        ? globalThis.Boolean(object.alternative_gone)
+        : false,
+      timeChanged: isSet(object.timeChanged)
+        ? globalThis.Boolean(object.timeChanged)
+        : isSet(object.time_changed)
+        ? globalThis.Boolean(object.time_changed)
+        : false,
+      roomChanged: isSet(object.roomChanged)
+        ? globalThis.Boolean(object.roomChanged)
+        : isSet(object.room_changed)
+        ? globalThis.Boolean(object.room_changed)
+        : false,
     };
   },
 
@@ -2108,11 +2295,32 @@ export const RestoredModule: MessageFns<RestoredModule> = {
     if (message.back !== false) {
       obj.back = message.back;
     }
-    if (message.changed !== false) {
-      obj.changed = message.changed;
+    if (message.missing !== 0) {
+      obj.missing = restoreObstacleToJSON(message.missing);
     }
     if (message.status !== 0) {
       obj.status = enrolmentStatusToJSON(message.status);
+    }
+    if (message.oldStatus !== 0) {
+      obj.oldStatus = enrolmentStatusToJSON(message.oldStatus);
+    }
+    if (message.position !== 0) {
+      obj.position = Math.round(message.position);
+    }
+    if (message.oldPosition !== 0) {
+      obj.oldPosition = Math.round(message.oldPosition);
+    }
+    if (message.newWarnings?.length) {
+      obj.newWarnings = message.newWarnings;
+    }
+    if (message.alternativeGone !== false) {
+      obj.alternativeGone = message.alternativeGone;
+    }
+    if (message.timeChanged !== false) {
+      obj.timeChanged = message.timeChanged;
+    }
+    if (message.roomChanged !== false) {
+      obj.roomChanged = message.roomChanged;
     }
     return obj;
   },
@@ -2124,8 +2332,15 @@ export const RestoredModule: MessageFns<RestoredModule> = {
     const message = createBaseRestoredModule();
     message.title = object.title ?? "";
     message.back = object.back ?? false;
-    message.changed = object.changed ?? false;
+    message.missing = object.missing ?? 0;
     message.status = object.status ?? 0;
+    message.oldStatus = object.oldStatus ?? 0;
+    message.position = object.position ?? 0;
+    message.oldPosition = object.oldPosition ?? 0;
+    message.newWarnings = object.newWarnings?.map((e) => e) || [];
+    message.alternativeGone = object.alternativeGone ?? false;
+    message.timeChanged = object.timeChanged ?? false;
+    message.roomChanged = object.roomChanged ?? false;
     return message;
   },
 };
@@ -9151,15 +9366,16 @@ export const PlanServiceDefinition = {
       options: {},
     },
     /**
-     * Rückgängig* of one removal or swap of the caller in the open window (REQ-CUST-ACAD-008), in one transaction: what replaced the
-     * enrolments goes (unless it was rejected meanwhile), and each module comes back exactly as it was, with its state, note, warnings and
-     * decision, while nothing that matters to it changed: nothing new beside it, no more places held by others. Else it is a new pick of
-     * today with the checks of Enrol (it waits for a decision, asks for a place again, or goes to the waitlist), and the answer says so for
-     * each module. One whose offering is gone, that somebody changed since or that was removed more than 24 hours ago stays out; when none
-     * comes back nothing changes at all. INVALID_ARGUMENT "removal_id", "student_id" and "idempotency_key"; NOT_FOUND "removal" when the
-     * caller made no such removal in a plan of the student or it was undone already; FAILED_PRECONDITION "window_closed", "window_not_open"
-     * and "plan_confirmed" (the student and her guardians), and what Withdraw answers for the one to take out; PERMISSION_DENIED "student".
-     * The family is told of a change on her behalf as by Enrol and Withdraw.
+     * Rückgängig* of one removal or swap of the caller in the open window (REQ-CUST-ACAD-008), in one transaction. What replaced the
+     * enrolments goes (unless it was rejected meanwhile). For each module, what stood against it when it was removed (which choice it
+     * overlapped and how firmly that one held its time, which rule was not met, how far over the maximum) is compared with today, in the plan
+     * as it will be after the undo: with the same or less, and its place free, it comes back in its old state with its note and decision; else
+     * it is a new pick of today with the checks of Enrol, an earlier acceptance covers no new cause, and the undo itself accepts nothing. The
+     * answer names every difference. One whose offering is gone, that somebody changed since or that was removed more than 24 hours ago stays
+     * out; when none comes back nothing changes at all. INVALID_ARGUMENT "removal_id", "student_id" and "idempotency_key"; NOT_FOUND "removal"
+     * when the caller made no such removal in a plan of the student, it was undone already or its memory is cleared; FAILED_PRECONDITION
+     * "window_closed", "window_not_open" and "plan_confirmed" (the student and her guardians), and what Withdraw answers for the one to take
+     * out; PERMISSION_DENIED "student". The family is told of a change on her behalf as by Enrol and Withdraw.
      */
     restoreEnrolments: {
       name: "RestoreEnrolments",

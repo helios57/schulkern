@@ -108,15 +108,16 @@ service PlanService {
   // "plan_confirmed" as Withdraw.
   rpc RemoveEnrolments(RemoveEnrolmentsRequest) returns (RemoveEnrolmentsResponse);
 
-  // *Rückgängig* of one removal or swap of the caller in the open window (REQ-CUST-ACAD-008), in one transaction: what replaced the
-  // enrolments goes (unless it was rejected meanwhile), and each module comes back exactly as it was, with its state, note, warnings and
-  // decision, while nothing that matters to it changed: nothing new beside it, no more places held by others. Else it is a new pick of
-  // today with the checks of Enrol (it waits for a decision, asks for a place again, or goes to the waitlist), and the answer says so for
-  // each module. One whose offering is gone, that somebody changed since or that was removed more than 24 hours ago stays out; when none
-  // comes back nothing changes at all. INVALID_ARGUMENT "removal_id", "student_id" and "idempotency_key"; NOT_FOUND "removal" when the
-  // caller made no such removal in a plan of the student or it was undone already; FAILED_PRECONDITION "window_closed", "window_not_open"
-  // and "plan_confirmed" (the student and her guardians), and what Withdraw answers for the one to take out; PERMISSION_DENIED "student".
-  // The family is told of a change on her behalf as by Enrol and Withdraw.
+  // *Rückgängig* of one removal or swap of the caller in the open window (REQ-CUST-ACAD-008), in one transaction. What replaced the
+  // enrolments goes (unless it was rejected meanwhile). For each module, what stood against it when it was removed (which choice it
+  // overlapped and how firmly that one held its time, which rule was not met, how far over the maximum) is compared with today, in the plan
+  // as it will be after the undo: with the same or less, and its place free, it comes back in its old state with its note and decision; else
+  // it is a new pick of today with the checks of Enrol, an earlier acceptance covers no new cause, and the undo itself accepts nothing. The
+  // answer names every difference. One whose offering is gone, that somebody changed since or that was removed more than 24 hours ago stays
+  // out; when none comes back nothing changes at all. INVALID_ARGUMENT "removal_id", "student_id" and "idempotency_key"; NOT_FOUND "removal"
+  // when the caller made no such removal in a plan of the student, it was undone already or its memory is cleared; FAILED_PRECONDITION
+  // "window_closed", "window_not_open" and "plan_confirmed" (the student and her guardians), and what Withdraw answers for the one to take
+  // out; PERMISSION_DENIED "student". The family is told of a change on her behalf as by Enrol and Withdraw.
   rpc RestoreEnrolments(RestoreEnrolmentsRequest) returns (RestoreEnrolmentsResponse);
   // Removes a student from a whole-year series (*Nur für alle Epochen*) from an epoch on (slice 2D.23; REQ-CUST-ACAD-047;
   // ADR-27; *Aus der Reihe abmelden*): every active enrolment of hers in an offering of the series of offering_id whose
@@ -329,17 +330,44 @@ message RestoreEnrolmentsRequest {
   string removal_id = 3;
 }
 
-// A module of an undone removal and how it came back.
+// Why a module of an undone removal could not come back.
+enum RestoreObstacle {
+  // It came back.
+  RESTORE_OBSTACLE_UNSPECIFIED = 0;
+  // The offering is released no more, the student does not see it any more, or it now belongs to a whole-year series.
+  RESTORE_OBSTACLE_OFFERING_GONE = 1;
+  // Somebody changed the removed enrolment since.
+  RESTORE_OBSTACLE_CHANGED = 2;
+  // The removal is more than 24 hours old.
+  RESTORE_OBSTACLE_EXPIRED = 3;
+}
+
+// A module of an undone removal, how it came back and everything that is not as it was. It is as before when status is old_status, position
+// is old_position, new_warnings is empty and none of the flags is set.
 message RestoredModule {
   // The module title with its group.
   string title = 1;
-  // It is in the plan again; false when it could not come back.
+  // It is in the plan again; false when it could not come back (missing says why).
   bool back = 2;
-  // Something changed since the removal, so it was picked anew and is not as it was: the page says what is different.
-  bool changed = 3;
+  // Why it is not back.
+  RestoreObstacle missing = 3;
   // Its status now: PENDING waits for a decision, REQUESTED for the draw, WAITLISTED means its place went to somebody else. Unspecified
   // when it is not back.
   EnrolmentStatus status = 4;
+  // Its status when it was removed.
+  EnrolmentStatus old_status = 5;
+  // Its position on the waitlist now; 0 when it has none.
+  int32 position = 6;
+  // Its position on the waitlist when it was removed; 0 when it had none.
+  int32 old_position = 7;
+  // The warnings it did not have, or had for another cause: CLASH, RULE_GRADE, RULE_PREREQUISITE, RULE_AGREEMENT. It was picked anew.
+  repeated string new_warnings = 8;
+  // The alternative is released no more, or she is in it by now; it is left out.
+  bool alternative_gone = 9;
+  // The offering moved to another day or time since.
+  bool time_changed = 10;
+  // The offering moved to another room since.
+  bool room_changed = 11;
 }
 
 // The plan with the enrolments back.

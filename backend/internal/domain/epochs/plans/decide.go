@@ -378,10 +378,17 @@ func (s *Service) DecideEnrolment(ctx context.Context, req *epochsv1.DecideEnrol
 				}
 			}
 		}
+		// The acceptance covers what stands against the enrolment now, and nothing that comes later (causes.go).
+		var covers []string
+		if req.GetAccept() {
+			if covers, err = acceptedNow(ctx, tx, now, student, planID, req.GetEnrolmentId()); err != nil {
+				return err
+			}
+		}
 		if _, err := tx.Exec(ctx, `
-			UPDATE enrolments SET status = $2, draw_position = NULLIF($3, 0), decided_by = $4::uuid, decided_at = $5,
+			UPDATE enrolments SET status = $2, draw_position = NULLIF($3, 0), decided_by = $4::uuid, decided_at = $5, accepted_causes = $7,
 			       decision_comment = NULLIF($6, ''), updated_at = $5, row_version = row_version + 1
-			WHERE enrolment_id = $1::uuid`, req.GetEnrolmentId(), next, position, p.UserID, now, comment); err != nil {
+			WHERE enrolment_id = $1::uuid`, req.GetEnrolmentId(), next, position, p.UserID, now, comment, covers); err != nil {
 			return err
 		}
 		if err := touch(ctx, tx, now, offeringID); err != nil {

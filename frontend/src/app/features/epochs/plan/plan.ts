@@ -5,6 +5,7 @@ import {
   GetWeekGridResponse,
   Plan,
   PlanState,
+  RestoreObstacle,
   RestoredModule,
 } from '../../../../gen/schulkern/epochs/v1/plans';
 import { GrpcError, GrpcStatus } from 'nggorpc';
@@ -12,7 +13,7 @@ import { Epoch, EpochState } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { CoachingAppointment } from '../../../../gen/schulkern/epochs/v1/coaching';
 import { SelfModule, SelfModuleState } from '../../../../gen/schulkern/epochs/v1/self_modules';
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
-import type { I18n } from '../../../core/i18n/i18n';
+import type { I18n, I18nKey } from '../../../core/i18n/i18n';
 
 /** One time window of the planner's grid: what can be picked in it and what is. */
 export interface Cell {
@@ -408,22 +409,48 @@ export function undoOf(student: string, removal: string, titles: readonly string
   return removal ? { student, removal, titles } : undefined;
 }
 
-/** What an undo could not bring back as it was: gone, or picked anew with another result. Empty when everything is as before. */
+/** Every difference an undo left, a sentence each: what stayed out and why, and what is back but not as it was. Empty when all is as before. */
 export function toldOf(i18n: I18n, modules: readonly RestoredModule[]): string[] {
-  const key = (m: RestoredModule) => {
-    if (!m.back) return 'plan.undo.gone';
-    switch (m.status) {
-      case EnrolmentStatus.ENROLMENT_STATUS_PENDING:
-        return 'plan.undo.pending';
-      case EnrolmentStatus.ENROLMENT_STATUS_REQUESTED:
-        return 'plan.undo.requested';
-      case EnrolmentStatus.ENROLMENT_STATUS_WAITLISTED:
-        return 'plan.undo.waitlisted';
-      default:
-        return 'plan.undo.changed';
+  return modules.flatMap((m) => {
+    const say = (key: I18nKey, params: Record<string, string | number> = {}) =>
+      i18n.t(key, { title: m.title, ...params });
+    if (!m.back) {
+      switch (m.missing) {
+        case RestoreObstacle.RESTORE_OBSTACLE_EXPIRED:
+          return [say('plan.undo.expired')];
+        case RestoreObstacle.RESTORE_OBSTACLE_CHANGED:
+          return [say('plan.undo.touched')];
+        default:
+          return [say('plan.undo.gone')];
+      }
     }
-  };
-  return modules.filter((m) => !m.back || m.changed).map((m) => i18n.t(key(m), { title: m.title }));
+    const lines: string[] = [];
+    const why = [
+      ...(m.newWarnings.includes('CLASH') ? [i18n.t('plan.undo.why.clash')] : []),
+      ...(m.newWarnings.some((w) => w.startsWith('RULE_')) ? [i18n.t('plan.undo.why.rule')] : []),
+    ].join(', ');
+    const moved = m.status !== m.oldStatus;
+    if (m.status === EnrolmentStatus.ENROLMENT_STATUS_PENDING) {
+      if (why) lines.push(say('plan.undo.pending.why', { why }));
+      else if (moved) lines.push(say('plan.undo.pending'));
+    } else if (m.status === EnrolmentStatus.ENROLMENT_STATUS_WAITLISTED) {
+      if (moved) lines.push(say('plan.undo.waitlisted', { n: m.position }));
+      else if (m.position !== m.oldPosition)
+        lines.push(say('plan.undo.position', { old: m.oldPosition, n: m.position }));
+    } else if (moved) {
+      const asked = m.status === EnrolmentStatus.ENROLMENT_STATUS_REQUESTED;
+      lines.push(say(asked ? 'plan.undo.requested' : 'plan.undo.confirmed'));
+    } else if (why) lines.push(say('plan.undo.trial', { why }));
+    if (m.timeChanged) lines.push(say('plan.undo.time'));
+    if (m.roomChanged) lines.push(say('plan.undo.room'));
+    if (m.alternativeGone) lines.push(say('plan.undo.alternative'));
+    return lines;
+  });
+}
+
+/** The server knows no such removal any more (NOT_FOUND `removal`): it was undone already, or its 24 hours are over. */
+export function removalOver(error: unknown): boolean {
+  return error instanceof GrpcError && error.code === GrpcStatus.NOT_FOUND && error.message === 'removal';
 }
 
 /** The module title with its group: "Geografie: Alpen · G2". */

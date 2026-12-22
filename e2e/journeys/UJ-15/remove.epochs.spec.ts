@@ -433,6 +433,32 @@ test.describe('UJ-15 remove and undo', () => {
     expect(back.alternativeOfferingId).toBe('');
     expect(back.studentNote).toBe('');
     expect(back.decisionComment).toBe('');
+
+    // In a plan he confirmed he removes at once, and the planner tells him when it leaves the plan below the minimum.
+    await lukas.getByTestId('plan.submit').click();
+    await expect(lukas.getByTestId('plan.submit')).toHaveCount(0);
+    await coachConfirms(newPage, server);
+    await expect(lukas.getByTestId('plan.state')).toHaveText('Bestätigt');
+    const his = await rawRpc(lukas.request, server.url);
+    try {
+      const plan = await planFor(lukas, server, noraId);
+      const three = ['theater', 'englisch', 'geschichte'].map((k) => world.offerings[k]!);
+      await firstValueFrom(
+        his.transport.request(PlanServiceDefinition, PlanServiceDefinition.methods.removeEnrolments, {
+          idempotencyKey: crypto.randomUUID(),
+          studentId: noraId,
+          enrolmentIds: plan.enrolments.filter((e) => three.includes(e.offeringId)).map((e) => e.id),
+        }),
+      );
+    } finally {
+      his.close();
+    }
+    await row.getByTestId('nofixed.remove').click();
+    await expect(lukas.getByTestId('plan.low')).toHaveText(
+      'Entfernt. Damit sind es noch 14 WS, das Minimum ist 16 WS.',
+    );
+    await expect(lukas.getByTestId('plan.closedNow')).toHaveCount(0);
+    await expect(lukas.getByTestId('plan.state')).toHaveText('Bestätigt');
   });
 
   test('on behalf the coach removes a trial of a coachee and Rückgängig brings it back as a trial (UJ-15.S36, no second step test)', async ({

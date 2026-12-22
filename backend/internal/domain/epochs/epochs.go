@@ -99,6 +99,8 @@ func Feature() feature.Feature {
 			r.Job(catalog.JobEnrolmentOpen, planner.OpenJob)
 			// The draw at the close of the window (slice 2B.5).
 			r.Job(catalog.JobDraw, planner.DrawJob)
+			// What a removal remembers for its Rückgängig goes when the 24 hours are over (REQ-CUST-ACAD-008).
+			r.Job(plans.JobForgetRemovals, planner.ForgetRemovalsJob)
 			// The two reminders of the coach: undecided trials after the first week, unconfirmed plans a week before (slice 2F.8).
 			r.Job(catalog.JobTrialReminder, planner.TrialReminderJob)
 			r.Job(catalog.JobPlanReminder, planner.PlanReminderJob)

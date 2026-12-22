@@ -2,7 +2,14 @@ import { ModuleKind } from '../../../../gen/schulkern/epochs/v1/modules';
 import { Epoch, EpochState } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { GrpcError, GrpcStatus } from 'nggorpc';
-import { EnrolmentStatus, GetWeekGridResponse, Plan, PlanState } from '../../../../gen/schulkern/epochs/v1/plans';
+import {
+  EnrolmentStatus,
+  GetWeekGridResponse,
+  Plan,
+  PlanState,
+  RestoreObstacle,
+  RestoredModule,
+} from '../../../../gen/schulkern/epochs/v1/plans';
 import type { I18n } from '../../../core/i18n/i18n';
 import {
   PlanModel,
@@ -13,6 +20,7 @@ import {
   epochTag,
   mayChange,
   planConfirmed,
+  removalOver,
   toldOf,
   undoOf,
   takesEnrolments,
@@ -323,24 +331,45 @@ describe('Rückgängig of a removal', () => {
     expect(undoOf('leo', '', [])).toBeUndefined();
   });
 
-  it('says only what did not come back as it was', () => {
-    const i18n = { t: (key: string, p: Record<string, string>) => `${key}:${p['title']}` } as unknown as I18n;
-    const back = (title: string, status: EnrolmentStatus, changed = true) => ({ title, status, changed, back: true });
-    expect(
-      toldOf(i18n, [
-        back('Schach', EnrolmentStatus.ENROLMENT_STATUS_PENDING, false),
-        back('Malen', EnrolmentStatus.ENROLMENT_STATUS_PENDING),
-        back('Chor', EnrolmentStatus.ENROLMENT_STATUS_WAITLISTED),
-        back('Theater', EnrolmentStatus.ENROLMENT_STATUS_REQUESTED),
-        back('Werken', EnrolmentStatus.ENROLMENT_STATUS_CONFIRMED),
-        { title: 'Kochen', status: EnrolmentStatus.ENROLMENT_STATUS_UNSPECIFIED, changed: false, back: false },
-      ]),
-    ).toEqual([
-      'plan.undo.pending:Malen',
-      'plan.undo.waitlisted:Chor',
-      'plan.undo.requested:Theater',
-      'plan.undo.changed:Werken',
-      'plan.undo.gone:Kochen',
-    ]);
+  it('names every difference, and nothing for a module that is as it was', () => {
+    const i18n = {
+      t: (key: string, p: Record<string, string | number> = {}) => `${key}(${Object.values(p).join(' ')})`,
+    } as unknown as I18n;
+    const CONFIRMED = EnrolmentStatus.ENROLMENT_STATUS_CONFIRMED;
+    const PENDING = EnrolmentStatus.ENROLMENT_STATUS_PENDING;
+    const REQUESTED = EnrolmentStatus.ENROLMENT_STATUS_REQUESTED;
+    const WAITLISTED = EnrolmentStatus.ENROLMENT_STATUS_WAITLISTED;
+    for (const [module, lines] of [
+      [{ status: CONFIRMED }, []],
+      [{ status: PENDING, oldStatus: PENDING }, []],
+      [{ status: PENDING, newWarnings: ['CLASH'] }, ['pending.why(X plan.undo.why.clash())']],
+      [
+        { status: PENDING, oldStatus: PENDING, newWarnings: ['CLASH', 'RULE_GRADE'] },
+        ['pending.why(X plan.undo.why.clash(), plan.undo.why.rule())'],
+      ],
+      [{ status: PENDING }, ['pending(X)']],
+      [{ status: REQUESTED }, ['requested(X)']],
+      [{ status: CONFIRMED, oldStatus: WAITLISTED }, ['confirmed(X)']],
+      [{ status: WAITLISTED, position: 5 }, ['waitlisted(X 5)']],
+      [{ status: WAITLISTED, oldStatus: WAITLISTED, position: 5, oldPosition: 3 }, ['position(X 3 5)']],
+      [{ status: WAITLISTED, oldStatus: WAITLISTED, position: 3, oldPosition: 3 }, []],
+      [{ status: CONFIRMED, newWarnings: ['CLASH'] }, ['trial(X plan.undo.why.clash())']],
+      [
+        { status: CONFIRMED, timeChanged: true, roomChanged: true, alternativeGone: true },
+        ['time(X)', 'room(X)', 'alternative(X)'],
+      ],
+      [{ back: false, missing: RestoreObstacle.RESTORE_OBSTACLE_OFFERING_GONE }, ['gone(X)']],
+      [{ back: false, missing: RestoreObstacle.RESTORE_OBSTACLE_CHANGED }, ['touched(X)']],
+      [{ back: false, missing: RestoreObstacle.RESTORE_OBSTACLE_EXPIRED }, ['expired(X)']],
+    ] as [Parameters<typeof RestoredModule.fromPartial>[0], string[]][])
+      expect(
+        toldOf(i18n, [RestoredModule.fromPartial({ title: 'X', back: true, oldStatus: CONFIRMED, ...module })]),
+      ).toEqual(lines.map((l) => `plan.undo.${l}`));
+  });
+
+  it('knows the answer for a removal that is over', () => {
+    expect(removalOver(new GrpcError(GrpcStatus.NOT_FOUND, 'removal'))).toBe(true);
+    expect(removalOver(new GrpcError(GrpcStatus.NOT_FOUND, 'enrolment'))).toBe(false);
+    expect(removalOver(new Error('removal'))).toBe(false);
   });
 });

@@ -141,15 +141,16 @@ type PlanServiceClient interface {
 	// FAILED_PRECONDITION "series_whole_year", "rejected", "plan_confirmed" and "window_not_open", PERMISSION_DENIED "student" and
 	// "plan_confirmed" as Withdraw.
 	RemoveEnrolments(ctx context.Context, in *RemoveEnrolmentsRequest, opts ...grpc.CallOption) (*RemoveEnrolmentsResponse, error)
-	// *Rückgängig* of one removal or swap of the caller in the open window (REQ-CUST-ACAD-008), in one transaction: what replaced the
-	// enrolments goes (unless it was rejected meanwhile), and each module comes back exactly as it was, with its state, note, warnings and
-	// decision, while nothing that matters to it changed: nothing new beside it, no more places held by others. Else it is a new pick of
-	// today with the checks of Enrol (it waits for a decision, asks for a place again, or goes to the waitlist), and the answer says so for
-	// each module. One whose offering is gone, that somebody changed since or that was removed more than 24 hours ago stays out; when none
-	// comes back nothing changes at all. INVALID_ARGUMENT "removal_id", "student_id" and "idempotency_key"; NOT_FOUND "removal" when the
-	// caller made no such removal in a plan of the student or it was undone already; FAILED_PRECONDITION "window_closed", "window_not_open"
-	// and "plan_confirmed" (the student and her guardians), and what Withdraw answers for the one to take out; PERMISSION_DENIED "student".
-	// The family is told of a change on her behalf as by Enrol and Withdraw.
+	// *Rückgängig* of one removal or swap of the caller in the open window (REQ-CUST-ACAD-008), in one transaction. What replaced the
+	// enrolments goes (unless it was rejected meanwhile). For each module, what stood against it when it was removed (which choice it
+	// overlapped and how firmly that one held its time, which rule was not met, how far over the maximum) is compared with today, in the plan
+	// as it will be after the undo: with the same or less, and its place free, it comes back in its old state with its note and decision; else
+	// it is a new pick of today with the checks of Enrol, an earlier acceptance covers no new cause, and the undo itself accepts nothing. The
+	// answer names every difference. One whose offering is gone, that somebody changed since or that was removed more than 24 hours ago stays
+	// out; when none comes back nothing changes at all. INVALID_ARGUMENT "removal_id", "student_id" and "idempotency_key"; NOT_FOUND "removal"
+	// when the caller made no such removal in a plan of the student, it was undone already or its memory is cleared; FAILED_PRECONDITION
+	// "window_closed", "window_not_open" and "plan_confirmed" (the student and her guardians), and what Withdraw answers for the one to take
+	// out; PERMISSION_DENIED "student". The family is told of a change on her behalf as by Enrol and Withdraw.
 	RestoreEnrolments(ctx context.Context, in *RestoreEnrolmentsRequest, opts ...grpc.CallOption) (*RestoreEnrolmentsResponse, error)
 	// Removes a student from a whole-year series (*Nur für alle Epochen*) from an epoch on (slice 2D.23; REQ-CUST-ACAD-047;
 	// ADR-27; *Aus der Reihe abmelden*): every active enrolment of hers in an offering of the series of offering_id whose
@@ -557,15 +558,16 @@ type PlanServiceServer interface {
 	// FAILED_PRECONDITION "series_whole_year", "rejected", "plan_confirmed" and "window_not_open", PERMISSION_DENIED "student" and
 	// "plan_confirmed" as Withdraw.
 	RemoveEnrolments(context.Context, *RemoveEnrolmentsRequest) (*RemoveEnrolmentsResponse, error)
-	// *Rückgängig* of one removal or swap of the caller in the open window (REQ-CUST-ACAD-008), in one transaction: what replaced the
-	// enrolments goes (unless it was rejected meanwhile), and each module comes back exactly as it was, with its state, note, warnings and
-	// decision, while nothing that matters to it changed: nothing new beside it, no more places held by others. Else it is a new pick of
-	// today with the checks of Enrol (it waits for a decision, asks for a place again, or goes to the waitlist), and the answer says so for
-	// each module. One whose offering is gone, that somebody changed since or that was removed more than 24 hours ago stays out; when none
-	// comes back nothing changes at all. INVALID_ARGUMENT "removal_id", "student_id" and "idempotency_key"; NOT_FOUND "removal" when the
-	// caller made no such removal in a plan of the student or it was undone already; FAILED_PRECONDITION "window_closed", "window_not_open"
-	// and "plan_confirmed" (the student and her guardians), and what Withdraw answers for the one to take out; PERMISSION_DENIED "student".
-	// The family is told of a change on her behalf as by Enrol and Withdraw.
+	// *Rückgängig* of one removal or swap of the caller in the open window (REQ-CUST-ACAD-008), in one transaction. What replaced the
+	// enrolments goes (unless it was rejected meanwhile). For each module, what stood against it when it was removed (which choice it
+	// overlapped and how firmly that one held its time, which rule was not met, how far over the maximum) is compared with today, in the plan
+	// as it will be after the undo: with the same or less, and its place free, it comes back in its old state with its note and decision; else
+	// it is a new pick of today with the checks of Enrol, an earlier acceptance covers no new cause, and the undo itself accepts nothing. The
+	// answer names every difference. One whose offering is gone, that somebody changed since or that was removed more than 24 hours ago stays
+	// out; when none comes back nothing changes at all. INVALID_ARGUMENT "removal_id", "student_id" and "idempotency_key"; NOT_FOUND "removal"
+	// when the caller made no such removal in a plan of the student, it was undone already or its memory is cleared; FAILED_PRECONDITION
+	// "window_closed", "window_not_open" and "plan_confirmed" (the student and her guardians), and what Withdraw answers for the one to take
+	// out; PERMISSION_DENIED "student". The family is told of a change on her behalf as by Enrol and Withdraw.
 	RestoreEnrolments(context.Context, *RestoreEnrolmentsRequest) (*RestoreEnrolmentsResponse, error)
 	// Removes a student from a whole-year series (*Nur für alle Epochen*) from an epoch on (slice 2D.23; REQ-CUST-ACAD-047;
 	// ADR-27; *Aus der Reihe abmelden*): every active enrolment of hers in an offering of the series of offering_id whose

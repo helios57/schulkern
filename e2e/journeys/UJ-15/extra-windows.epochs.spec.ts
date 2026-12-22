@@ -8,6 +8,7 @@ import { rawRpc } from '../../fixtures/rpc';
 import { linkSeries } from '../../fixtures/series';
 import { createModule, epochIdOf, offer } from '../../fixtures/warnings';
 import { enrolFor } from '../../fixtures/week';
+import { setYearPlanning } from '../../fixtures/year-planning';
 
 // UJ-15.S61, S63, E61, E63, E64 (#215, feature epochs, boards Planner, MyWeek and WeekPlanPdf; REQ-CUST-ACAD-064): an offering that overlaps no window
 // of the student's grid stands in an extra window with its real time, before she chooses it; the grid of the settings stays as it is.
@@ -207,6 +208,8 @@ test.describe('UJ-15 extra windows', () => {
     const w = await extraWorld(server, mail, newPage);
     const admin = await rawRpc(w.office.request, server.url);
     try {
+      // The series holds Epoch 4 too, whose window opens later: the year planning takes its enrolments already.
+      await setYearPlanning(admin, '2026-12-08');
       const epoch4 = await epochIdOf(w.office, server, 4);
       const drums = await createModule(admin, 'Trommeln', '', ModuleKind.MODULE_KIND_GUIDED, 10);
       const at = (epochId: string, ownStart: string, ownEnd: string) => ({
@@ -269,8 +272,11 @@ test.describe('UJ-15 extra windows', () => {
     shot,
   }) => {
     const w = await extraWorld(server, mail, newPage);
+    let theater: string;
     const admin = await rawRpc(w.office.request, server.url);
     try {
+      // The series holds Epoch 4 too, whose window opens later: the year planning takes its enrolments already.
+      await setYearPlanning(admin, '2026-12-08');
       const epoch4 = await epochIdOf(w.office, server, 4);
       const drums = await createModule(admin, 'Trommeln', '', ModuleKind.MODULE_KIND_GUIDED, 10);
       const at = (epochId: string, firstWindow: number, lastWindow: number) => ({
@@ -285,7 +291,10 @@ test.describe('UJ-15 extra windows', () => {
       const painting = await createModule(admin, 'Malen', '', ModuleKind.MODULE_KIND_GUIDED, 10);
       const second = await offer(admin, painting, 'Ruth Ammann', at(w.epochId, 2, 2));
       const orchestra = await createModule(admin, 'Orchester', '', ModuleKind.MODULE_KIND_GUIDED, 10);
-      await offer(admin, orchestra, 'Miriam Hofer', at(w.epochId, 1, 2));
+      const both = await offer(admin, orchestra, 'Miriam Hofer', at(w.epochId, 1, 2));
+      await linkSeries(admin, both, [await offer(admin, orchestra, 'Miriam Hofer', at(epoch4, 1, 2))]);
+      const theatre = await createModule(admin, 'Theater', '', ModuleKind.MODULE_KIND_GUIDED, 10);
+      theater = await offer(admin, theatre, 'Petra Lang', at(w.epochId, 2, 2));
       for (const id of [first, second]) await enrolFor(admin, w.leo, id);
     } finally {
       admin.close();
@@ -294,6 +303,18 @@ test.describe('UJ-15 extra windows', () => {
     await leosPlanner(page, w);
     await expect(choice(page, 2, 1, 'Trommeln')).toHaveAttribute('aria-checked', 'true');
     await expect(choice(page, 2, 2, 'Malen')).toHaveAttribute('aria-checked', 'true');
+
+    // For all epochs nothing is taken out: the offering page says so before the tap.
+    await cell(page, 2, 1)
+      .locator('.sk-pl-optrow')
+      .filter({ has: page.getByTestId('plan.option.title').getByText('Orchester', { exact: true }) })
+      .getByTestId('plan.option.info')
+      .click();
+    await expect(page.getByTestId('info.series.clash')).toHaveText(
+      'Bleibt im Plan: Malen. Die Einschreibung wartet in dieser Epoche auf Entscheid.',
+    );
+    await shot('UJ-15.E64', 'OfferingInfo', page);
+    await leosPlanner(page, w);
 
     // The sheet names what stays and what goes, and says why the series is not replaced. Cancelled, nothing changed.
     await choice(page, 2, 1, 'Orchester').click();
@@ -320,6 +341,21 @@ test.describe('UJ-15 extra windows', () => {
     await expect(orchester).toHaveAttribute('aria-checked', 'false');
     await expect(choice(page, 2, 1, 'Trommeln')).toHaveAttribute('aria-checked', 'true');
     await expect(page.getByTestId('plan.undo')).toHaveCount(0);
+
+    // The same again, and meanwhile the office enrols him in Theater at Malen's time: Malen comes back, but it waits, and the toast says why.
+    await orchester.click();
+    await page.getByTestId('plan.sheet.confirm').click();
+    await expect(page.getByTestId('plan.undo.text')).toHaveText('Malen entfernt');
+    const later = await rawRpc(w.office.request, server.url);
+    await enrolFor(later, w.leo, theater).finally(() => later.close());
+    await page.getByTestId('plan.undo.act').click();
+    await expect(page.getByTestId('plan.undo.text')).toHaveText(
+      'Malen wartet jetzt auf Entscheid: das Zeitfenster ist neu belegt.',
+    );
+    await expect(page.getByTestId('plan.undo.act')).toHaveCount(0);
+    await expect(choice(page, 2, 2, 'Malen').getByTestId('plan.option.chip')).toHaveText('Wartet auf Entscheid');
+    await expect(choice(page, 2, 2, 'Theater')).toHaveAttribute('aria-checked', 'true');
+    await expect(orchester).toHaveAttribute('aria-checked', 'false');
     await expect(page.getByTestId('plan.error')).toHaveCount(0);
   });
 });

@@ -568,8 +568,8 @@ func TestListPendingEnrolments_studentFilterForTheTeacher(t *testing.T) {
 	}
 }
 
-// Removing an accepted enrolment and enrolling again (the Rückgängig) keeps the acceptance while the warnings
-// are the same, in the state an acceptance has now; other warnings make it a new pending request.
+// Removing an accepted enrolment and enrolling again keeps the acceptance while it covers everything that stands against the enrolment, in the
+// state an acceptance has now; another rule makes it a new pending request.
 func TestEnrol_restoredEnrolmentKeepsItsAcceptance(t *testing.T) {
 	t.Parallel()
 	w := decideSite(t, 1)
@@ -588,7 +588,7 @@ func TestEnrol_restoredEnrolmentKeepsItsAcceptance(t *testing.T) {
 			t.Fatalf("round %d: %v", round, err)
 		}
 		if changed {
-			w.exec(`UPDATE enrolments SET warnings = '{RULE_GRADE}' WHERE enrolment_id = $1::uuid`, id)
+			w.exec(`UPDATE module_rules SET kind = 'GRADE_RANGE', grade_from = 0, grade_to = 0`)
 		}
 		again, err := w.enrol(me, w.offering, "")
 		if err != nil {
@@ -606,7 +606,7 @@ func TestEnrol_restoredEnrolmentKeepsItsAcceptance(t *testing.T) {
 			var st, wn string
 			var by bool
 			_ = w.pool.QueryRow(context.Background(), `SELECT status, warnings::text, decided_by IS NOT NULL FROM enrolments WHERE enrolment_id = $1::uuid`, id).Scan(&st, &wn, &by)
-			t.Fatalf("round %d (changed warnings %v): want %s with decision %d; got %s %s %v", round, changed, want, decided, st, wn, by)
+			t.Fatalf("round %d (another rule %v): want %s with decision %d; got %s %s %v", round, changed, want, decided, st, wn, by)
 		}
 	}
 }

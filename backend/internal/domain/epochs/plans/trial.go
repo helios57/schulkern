@@ -3,7 +3,6 @@ package plans
 import (
 	"context"
 	"errors"
-	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -202,22 +201,26 @@ func (s *Service) ConvertTrial(ctx context.Context, req *epochsv1.ConvertTrialRe
 		if err != nil {
 			return err
 		}
-		clash := false
+		var beside []choice
 		for _, m := range active {
 			if m.id != req.GetEnrolmentId() && m.takes(me) && (m.status == Pending || m.status == Requested || m.status == Confirmed) {
-				clash = true
+				beside = append(beside, m)
 			}
 		}
 		busy, err := selfBusy(ctx, tx, planID)
 		if err != nil {
 			return err
 		}
-		clash = clash || slices.ContainsFunc(busy, me.takes)
+		for _, m := range busy {
+			if me.takes(m) {
+				beside = append(beside, m)
+			}
+		}
 		rules, err := rulesFor(ctx, tx, student, moduleID, e, catalog.Day(now))
 		if err != nil {
 			return err
 		}
-		warnings := warningsOf(rules, clash, closed)
+		warnings := warningsOf(rules, len(beside) > 0, closed)
 		next := stateOfPick(warnings, max)
 		// A decider accepts her own entry with a warning in the same step (the coach, the school admin, the offering's teacher).
 		accepted := staff && len(warnings) > 0
@@ -242,15 +245,16 @@ func (s *Service) ConvertTrial(ctx context.Context, req *epochsv1.ConvertTrialRe
 			}
 		}
 		decidedBy := ""
+		var covers []string
 		if accepted {
-			decidedBy = p.UserID
+			decidedBy, covers = p.UserID, causesOf(rules, beside, closed).stored()
 		}
 		if _, err := tx.Exec(ctx, `
 			UPDATE enrolments SET trial = false, status = $2, warnings = $3, alternative_offering_id = NULLIF($4, '')::uuid,
 			       draw_position = NULLIF($5, 0), student_note = NULL,
 			       decided_by = NULLIF($7, '')::uuid, decided_at = CASE WHEN $7 <> '' THEN $6::timestamptz END, decision_comment = NULL,
-			       updated_at = $6, row_version = row_version + 1
-			WHERE enrolment_id = $1::uuid`, req.GetEnrolmentId(), next, append([]string{}, warnings...), alternative, position, now, decidedBy); err != nil {
+			       accepted_causes = $8, updated_at = $6, row_version = row_version + 1
+			WHERE enrolment_id = $1::uuid`, req.GetEnrolmentId(), next, append([]string{}, warnings...), alternative, position, now, decidedBy, covers); err != nil {
 			return err
 		}
 		if staff {

@@ -6,6 +6,7 @@ package plans
 import (
 	"context"
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
 	"time"
@@ -14,6 +15,8 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
@@ -26,50 +29,100 @@ const (
 	undoFor = 24 * time.Hour
 )
 
-// undoMemory is what one action that takes enrolments out of a plan remembers for its undo (a removal). Its undo names the removal, never single enrolments, so nothing can come
-// back that the same action did not take.
+// undoMemory is what one action that takes enrolments out of a plan remembers for its undo (a removal). The undo names the removal, never
+// single enrolments, so nothing can come back that the same action did not take.
 type undoMemory struct {
 	id string
-	// beside holds, by enrolment, the choices and self modules it overlapped before anything was taken out.
-	beside map[string][]string
+	// reasons are, by enrolment, the causes that stood against it and were allowed, and slots its day, time and room, before anything went.
+	reasons map[string]causes
+	slots   map[string]string
 	// undoing: the replacement goes because its swap is undone; the workload is judged by the plan after the undo, so no warning.
 	undoing bool
 }
 
 // newMemory reads what the undo of a removal compares with, before the first enrolment goes.
-func newMemory(ctx context.Context, tx pgx.Tx, planID string) (*undoMemory, error) {
-	active, err := readChoices(ctx, tx, planID, false)
+func newMemory(ctx context.Context, tx pgx.Tx, now time.Time, student, planID string, enrolments ...string) (*undoMemory, error) {
+	plan, err := planChoices(ctx, tx, planID)
 	if err != nil {
 		return nil, err
 	}
-	busy, err := selfBusy(ctx, tx, planID)
-	if err != nil {
-		return nil, err
-	}
-	rm := &undoMemory{beside: map[string][]string{}}
-	for _, m := range active {
-		for _, c := range slices.Concat(active, busy) {
-			if c.id != m.id && c.takes(m) {
-				rm.beside[m.id] = append(rm.beside[m.id], bareID(c))
+	rm := &undoMemory{reasons: map[string]causes{}, slots: map[string]string{}}
+	for _, m := range plan {
+		if !slices.Contains(enrolments, m.id) {
+			continue
+		}
+		if rm.reasons[m.id], err = causesNow(ctx, tx, now, student, m.offeringID, plan, false); err != nil {
+			return nil, err
+		}
+		if m.status == Confirmed && !m.trial {
+			over, _, err := placesOver(ctx, tx, m.offeringID, m.id, 0)
+			if err != nil {
+				return nil, err
 			}
+			if over > 0 {
+				rm.reasons[m.id][causeCapacity] = over
+			}
+		}
+		if rm.slots[m.id], err = slotOf(ctx, tx, m.offeringID); err != nil {
+			return nil, err
 		}
 	}
 	return rm, tx.QueryRow(ctx, `SELECT gen_random_uuid()::text`).Scan(&rm.id)
 }
 
-// bareID is the ID of a choice, of a self module without its prefix.
-func bareID(c choice) string { return strings.TrimPrefix(c.id, "self:") }
+// placesOver is how many places over the maximum the offering would be with one more confirmed student (0 or less: the place is free, or there
+// is no maximum), leaving the enrolment out, and whether somebody else has the position on its waitlist.
+func placesOver(ctx context.Context, tx pgx.Tx, offeringID, enrolment string, position int) (over int, taken bool, err error) {
+	err = tx.QueryRow(ctx, `
+		SELECT CASE WHEN o.max_participants IS NULL THEN 0
+		            ELSE count(*) FILTER (WHERE en.status = 'CONFIRMED' AND NOT en.trial)::integer + 1 - o.max_participants END,
+		       coalesce(bool_or(en.status = 'WAITLISTED' AND en.draw_position = $3), false)
+		FROM module_offerings o LEFT JOIN enrolments en ON en.offering_id = o.offering_id AND en.enrolment_id <> $2::uuid
+		WHERE o.offering_id = $1::uuid GROUP BY o.offering_id`, offeringID, enrolment, position).Scan(&over, &taken)
+	return over, taken, err
+}
+
+// slotOf is the day, the time and the room of an offering: "1 13:30–14:30|<room>".
+func slotOf(ctx context.Context, tx pgx.Tx, offeringID string) (slot string, err error) {
+	me, err := choiceOf(ctx, tx, offeringID)
+	if err != nil {
+		return "", err
+	}
+	err = tx.QueryRow(ctx, `SELECT $2::text || '|' || coalesce(room_id::text, '') FROM module_offerings WHERE offering_id = $1::uuid`,
+		offeringID, fmt.Sprintf("%d %s–%s", me.weekday, me.starts, me.ends)).Scan(&slot)
+	return slot, err
+}
+
+// JobForgetRemovals clears what expired removals remembered (undo_*), in the night after their undo is over.
+const JobForgetRemovals = "epochs.forget_removals"
+
+// ForgetRemovalsJob clears the memory of every removal whose undo is over.
+func (s *Service) ForgetRemovalsJob(ctx context.Context, _ jobs.Job) error {
+	if _, err := s.pool.Exec(ctx, `
+		UPDATE enrolments SET undo_id = NULL, undo_by = NULL, undo_version = NULL, undo_status = NULL, undo_causes = NULL, undo_slot = NULL, undo_instead = NULL
+		WHERE undo_id IS NOT NULL AND cancelled_at <= $1`, s.clock.Now().Add(-undoFor)); err != nil {
+		return jobs.Classify("database", err)
+	}
+	return nil
+}
+
+// forgetLater queues the job for the first night after the undo of a removal of now is over: one job for all removals of a day.
+func forgetLater(ctx context.Context, tx pgx.Tx, now time.Time) error {
+	day := now.Add(undoFor).In(clock.Zurich)
+	at := time.Date(day.Year(), day.Month(), day.Day()+1, 3, 0, 0, 0, clock.Zurich)
+	return jobs.Enqueue(ctx, tx, now, jobs.New{Feature: "epochs", Kind: JobForgetRemovals, RunAt: at, IdempotencyKey: JobForgetRemovals + ":" + at.Format(time.DateOnly)})
+}
 
 // cancel ends an enrolment by a command of the plan and remembers it under the removal.
 func (rm *undoMemory) cancel(ctx context.Context, tx pgx.Tx, now time.Time, by, enrolment, cause string) error {
-	_, err := tx.Exec(ctx, `
-		UPDATE enrolments en SET undo_id = $5::uuid, undo_by = $4::uuid, undo_version = en.row_version + 1,
-		       undo_status = CASE WHEN en.status <> 'REJECTED' THEN en.status END, undo_beside = $6::uuid[], undo_instead = NULL,
-		       undo_others = (SELECT count(*) FROM enrolments x WHERE x.offering_id = en.offering_id AND x.enrolment_id <> en.enrolment_id AND x.status = 'CONFIRMED' AND NOT x.trial),
-		       undo_max = (SELECT coalesce(max_participants, 0) FROM module_offerings o WHERE o.offering_id = en.offering_id),
-		       status = 'CANCELLED', cancelled_at = $2, cancel_reason = $3, updated_at = $2, row_version = en.row_version + 1
-		WHERE en.enrolment_id = $1::uuid`, enrolment, now, cause, by, rm.id, append([]string{}, rm.beside[enrolment]...))
-	return err
+	if _, err := tx.Exec(ctx, `
+		UPDATE enrolments SET undo_id = $5::uuid, undo_by = $4::uuid, undo_version = row_version + 1,
+		       undo_status = CASE WHEN status <> 'REJECTED' THEN status END, undo_causes = $6, undo_slot = $7, undo_instead = NULL,
+		       status = 'CANCELLED', cancelled_at = $2, cancel_reason = $3, updated_at = $2, row_version = row_version + 1
+		WHERE enrolment_id = $1::uuid`, enrolment, now, cause, by, rm.id, rm.reasons[enrolment].stored(), rm.slots[enrolment]); err != nil {
+		return err
+	}
+	return forgetLater(ctx, tx, now)
 }
 
 // setOf checks the IDs of a call and leaves each once, in the order given.
@@ -150,7 +203,7 @@ func (s *Service) RemoveEnrolments(ctx context.Context, req *epochsv1.RemoveEnro
 		if err != nil {
 			return err
 		}
-		rm, err := newMemory(ctx, tx, planID)
+		rm, err := newMemory(ctx, tx, now, student, planID, ids...)
 		if err != nil {
 			return err
 		}
@@ -180,9 +233,10 @@ func (s *Service) RemoveEnrolments(ctx context.Context, req *epochsv1.RemoveEnro
 // errNothingBack ends a RestoreEnrolments that could restore nothing: what replaced the enrolments stays.
 var errNothingBack = errors.New("plans: nothing could be restored")
 
-// RestoreEnrolments undoes one removal or swap of the caller. The rule: a module comes back exactly as it was while nothing that matters to
-// it changed since (nothing new beside it, the same places held by others); else it is a new pick of today, which the ordinary checks of
-// Enrol decide, and the answer says what is different. So an undo never gives more than a pick would, nor less than what still holds.
+// RestoreEnrolments undoes one removal or swap of the caller. The rule: what stood against each module when it was removed is compared with
+// what stands against it today, in the plan as it will be after the undo. The same or less, and its place is free: it comes back in its old
+// state. Else it is a new pick of today with the ordinary checks of Enrol, and no old acceptance covers a cause it did not know. The answer
+// names every difference. So an undo never gives more than a pick would, nor less than what still holds.
 func (s *Service) RestoreEnrolments(ctx context.Context, req *epochsv1.RestoreEnrolmentsRequest) (*epochsv1.RestoreEnrolmentsResponse, error) {
 	p, err := principal(ctx)
 	if err != nil {
@@ -238,7 +292,7 @@ func (s *Service) RestoreEnrolments(ctx context.Context, req *epochsv1.RestoreEn
 				return err
 			}
 			if there {
-				rm, err := newMemory(ctx, tx, planID)
+				rm, err := newMemory(ctx, tx, now, student, planID, instead)
 				if err != nil {
 					return err
 				}
@@ -271,133 +325,185 @@ type gone struct {
 	choice
 	title       string
 	warnings    []string
-	trial       bool
 	note        string
 	alternative string
 	position    int
-	max         int // the maximum of today; 0 without one
-	// was is the state the removal ended; others and wasMax are the places others held and the maximum then.
-	was    string
-	others int
-	wasMax int
-	beside []string
-	// available: nobody changed the row since, it is young enough, and the student still sees the released offering.
-	available bool
+	limited     bool
+	// was is the state the removal ended, reasons the causes that were allowed then, slot its day, time and room.
+	was     string
+	reasons causes
+	slot    string
+	missing epochsv1.RestoreObstacle
 }
 
 // bringBack restores the modules of a removal by the rule of RestoreEnrolments and lists each in the answer.
 func (s *Service) bringBack(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, staff bool, planID, student, removalID string,
 	out *epochsv1.RestoreEnrolmentsResponse) error {
-	rows, err := tx.Query(ctx, `
-		SELECT en.enrolment_id::text, en.offering_id::text, m.title || coalesce(' · ' || o.group_label, ''), en.warnings, en.trial, coalesce(en.student_note, ''),
-		       coalesce(en.alternative_offering_id::text, ''), coalesce(en.draw_position, 0), coalesce(o.max_participants, 0),
-		       coalesce(en.undo_status, ''), coalesce(en.undo_others, 0), coalesce(en.undo_max, 0), coalesce(en.undo_beside::text[], '{}'),
-		       en.undo_status IS NOT NULL AND en.undo_version = en.row_version AND en.cancelled_at > $3
-		         AND o.status = 'RELEASED' AND student_sees_offering($4::uuid, o.offering_id, $5::date)
-		         AND NOT EXISTS (SELECT 1 FROM offering_series se WHERE se.series_id = o.series_id AND se.whole_year)
-		FROM enrolments en JOIN module_offerings o ON o.offering_id = en.offering_id JOIN modules m ON m.module_id = o.module_id
-		WHERE en.undo_id = $1::uuid AND en.undo_by = $2::uuid AND en.plan_id = $6::uuid AND en.status = 'CANCELLED'
-		ORDER BY en.undo_status, en.enrolment_id FOR UPDATE OF en`,
-		removalID, p.UserID, now.Add(-undoFor), student, catalog.Day(now).Format(time.DateOnly), planID)
+	list, err := goneOf(ctx, tx, now, p.UserID, student, planID, removalID)
 	if err != nil {
 		return err
 	}
-	list, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (*gone, error) {
-		var g gone
-		return &g, r.Scan(&g.id, &g.offeringID, &g.title, &g.warnings, &g.trial, &g.note, &g.alternative, &g.position, &g.max, &g.was, &g.others, &g.wasMax,
-			&g.beside, &g.available)
-	})
+	// The plan as it will be: what is in it now and every module that can come back, as it was.
+	plan, err := planChoices(ctx, tx, planID)
 	if err != nil {
 		return err
 	}
 	for _, g := range list {
-		told := &epochsv1.RestoredModule{Title: g.title}
-		out.Modules = append(out.Modules, told)
-		if !g.available {
+		if g.missing == 0 {
+			plan = append(plan, g.choice)
+		}
+	}
+	// Those that come back as they were go first, so the ordinary checks of the others see them.
+	var anew []*gone
+	told := map[*gone]*epochsv1.RestoredModule{}
+	for _, g := range list {
+		m := &epochsv1.RestoredModule{Title: g.title, Missing: g.missing}
+		told[g], out.Modules = m, append(out.Modules, m)
+		if g.missing != 0 {
 			continue
 		}
-		clash, err := newBeside(ctx, tx, planID, g)
+		today, err := causesNow(ctx, tx, now, student, g.offeringID, plan, false)
 		if err != nil {
 			return err
 		}
-		same, err := s.placeHolds(ctx, tx, now, student, g)
+		fresh := today.beyond(g.reasons)
+		free, err := s.placeFree(ctx, tx, now, student, g)
 		if err != nil {
 			return err
 		}
-		// An alternative that is released no more, or that she is in by now, is left out.
-		if g.alternative != "" {
-			switch err := checkAlternative(ctx, tx, catalog.Day(now), student, g.offeringID, g.alternative); {
-			case status.Code(err) == codes.InvalidArgument:
-				g.alternative = ""
-			case err != nil:
-				return err
-			}
-		}
-		state := g.was
-		if g.trial || (same && !clash) {
-			err = s.asItWas(ctx, tx, now, p, staff, planID, student, g, clash)
-		} else {
-			state, err = s.pickAgain(ctx, tx, now, p, staff, student, g)
-		}
-		if err != nil {
+		if err := differences(ctx, tx, now, student, g, m); err != nil {
 			return err
 		}
-		told.Back, told.Status, told.Changed = true, enrolmentStatuses[state], clash || state != g.was
+		m.Back, m.OldStatus, m.NewWarnings = true, enrolmentStatuses[g.was], fresh
+		// A trial takes effect whatever it meets: it is a trial again, with the warnings it has today.
+		if !g.trial && (len(fresh) > 0 || !free) {
+			anew = append(anew, g)
+			continue
+		}
+		if err := s.asItWas(ctx, tx, now, p, staff, planID, student, g, fresh); err != nil {
+			return err
+		}
+		m.Status, m.Position = m.OldStatus, m.OldPosition
+	}
+	for _, g := range anew {
+		if told[g].Status, told[g].Position, err = s.pickAgain(ctx, tx, now, p, student, g); err != nil {
+			return err
+		}
 	}
 	return nil
 }
 
-// newBeside tells whether the module now overlaps a choice or self module it did not overlap when it was removed.
-func newBeside(ctx context.Context, tx pgx.Tx, planID string, g *gone) (bool, error) {
-	me, err := choiceOf(ctx, tx, g.offeringID)
+// goneOf reads the modules of a removal of the caller that are still out of the plan, each with why it cannot come back, if so.
+func goneOf(ctx context.Context, tx pgx.Tx, now time.Time, by, student, planID, removalID string) ([]*gone, error) {
+	rows, err := tx.Query(ctx, `
+		SELECT en.enrolment_id::text, en.offering_id::text, m.title || coalesce(' · ' || o.group_label, ''), en.warnings, en.trial, coalesce(en.student_note, ''),
+		       coalesce(en.alternative_offering_id::text, ''), coalesce(en.draw_position, 0), o.max_participants IS NOT NULL,
+		       coalesce(en.undo_status, ''), coalesce(en.undo_causes, '{}'), coalesce(en.undo_slot, ''),
+		       en.cancelled_at <= $3,
+		       o.status <> 'RELEASED' OR NOT student_sees_offering($4::uuid, o.offering_id, $5::date)
+		         OR EXISTS (SELECT 1 FROM offering_series se WHERE se.series_id = o.series_id AND se.whole_year),
+		       en.undo_status IS NULL OR en.undo_version <> en.row_version
+		FROM enrolments en JOIN module_offerings o ON o.offering_id = en.offering_id JOIN modules m ON m.module_id = o.module_id
+		WHERE en.undo_id = $1::uuid AND en.undo_by = $2::uuid AND en.plan_id = $6::uuid AND en.status = 'CANCELLED'
+		ORDER BY en.undo_status, en.enrolment_id FOR UPDATE OF en`,
+		removalID, by, now.Add(-undoFor), student, catalog.Day(now).Format(time.DateOnly), planID)
 	if err != nil {
-		return false, err
+		return nil, err
 	}
-	active, err := activeChoices(ctx, tx, planID)
+	list, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (*gone, error) {
+		var g gone
+		var reasons []string
+		var expired, lost, changed bool
+		err := r.Scan(&g.id, &g.offeringID, &g.title, &g.warnings, &g.trial, &g.note, &g.alternative, &g.position, &g.limited, &g.was, &reasons, &g.slot,
+			&expired, &lost, &changed)
+		g.reasons = storedCauses(reasons)
+		switch {
+		case expired:
+			g.missing = epochsv1.RestoreObstacle_RESTORE_OBSTACLE_EXPIRED
+		case lost:
+			g.missing = epochsv1.RestoreObstacle_RESTORE_OBSTACLE_OFFERING_GONE
+		case changed:
+			g.missing = epochsv1.RestoreObstacle_RESTORE_OBSTACLE_CHANGED
+		}
+		return &g, err
+	})
 	if err != nil {
-		return false, err
+		return nil, err
 	}
-	busy, err := selfBusy(ctx, tx, planID)
-	return slices.ContainsFunc(slices.Concat(active, busy), func(c choice) bool {
-		return c.status != Rejected && c.status != Waitlisted && !slices.Contains(g.beside, bareID(c)) && c.takes(me)
-	}), err
+	for _, g := range list {
+		me, err := choiceOf(ctx, tx, g.offeringID)
+		if err != nil {
+			return nil, err
+		}
+		me.id, me.offeringID, me.status, me.trial = g.id, g.offeringID, g.was, g.trial
+		if err := withTravel(ctx, tx, &me); err != nil {
+			return nil, err
+		}
+		g.choice = me
+	}
+	return list, nil
 }
 
-// placeHolds tells whether the place of a removed enrolment is what it was: no more others hold a place than then, under the same maximum;
-// a request still waits for the draw; a position on the waitlist is still hers. A trial and a pending enrolment hold no place.
-func (s *Service) placeHolds(ctx context.Context, tx pgx.Tx, now time.Time, student string, g *gone) (bool, error) {
-	if g.trial || g.was == Pending || (g.max == 0 && g.wasMax == 0) {
+// placeFree tells whether a removed enrolment can have its old place: a confirmed one while the maximum is not passed further than was allowed
+// then, a request while the draw is still to come, a position on the waitlist while the offering is full and nobody took it. A trial and a
+// pending enrolment hold no place.
+func (s *Service) placeFree(ctx context.Context, tx pgx.Tx, now time.Time, student string, g *gone) (bool, error) {
+	if g.trial || g.was == Pending {
 		return true, nil
 	}
-	if g.max != g.wasMax {
-		return false, nil
+	if !g.limited {
+		return g.was == Confirmed, nil
 	}
-	var others int
-	var taken bool
-	if err := tx.QueryRow(ctx, `
-		SELECT count(*) FILTER (WHERE status = 'CONFIRMED' AND NOT trial), coalesce(bool_or(status = 'WAITLISTED' AND draw_position = $2), false)
-		FROM enrolments WHERE offering_id = $1::uuid`, g.offeringID, g.position).Scan(&others, &taken); err != nil {
+	over, taken, err := placesOver(ctx, tx, g.offeringID, g.id, g.position)
+	if err != nil {
 		return false, err
 	}
 	switch g.was {
 	case Confirmed:
-		return others <= g.others, nil
+		return over <= g.reasons[causeCapacity], nil
 	case Waitlisted:
-		return others == g.others && !taken, nil
+		return over > 0 && !taken, nil
 	}
-	state, _, err := afterDraw(ctx, tx, g.offeringID, student, g.max, now)
+	state, _, err := afterDraw(ctx, tx, g.offeringID, student, 1, now)
 	return state == Requested, err
 }
 
-// asItWas puts a removed enrolment back unchanged. A trial takes effect whatever it meets, so a new clash is only added to its warnings.
-func (s *Service) asItWas(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, staff bool, planID, student string, g *gone, clash bool) error {
-	if clash && !slices.Contains(g.warnings, WarnClash) {
-		g.warnings = append(g.warnings, WarnClash)
+// differences names what is not as it was although the module comes back: its day or time, its room, its old position, and an alternative that is
+// released no more or that she is in by now, which is left out.
+func differences(ctx context.Context, tx pgx.Tx, now time.Time, student string, g *gone, m *epochsv1.RestoredModule) error {
+	slot, err := slotOf(ctx, tx, g.offeringID)
+	if err != nil {
+		return err
+	}
+	when, room, _ := strings.Cut(slot, "|")
+	oldWhen, oldRoom, _ := strings.Cut(g.slot, "|")
+	m.TimeChanged, m.RoomChanged = when != oldWhen, room != oldRoom
+	if g.was == Waitlisted {
+		m.OldPosition = int32(g.position)
+	}
+	if g.alternative == "" {
+		return nil
+	}
+	switch err := checkAlternative(ctx, tx, catalog.Day(now), student, g.offeringID, g.alternative); {
+	case status.Code(err) == codes.InvalidArgument:
+		g.alternative, m.AlternativeGone = "", true
+	case err != nil:
+		return err
+	}
+	return nil
+}
+
+// asItWas puts a removed enrolment back; fresh are the warnings a trial has gained.
+func (s *Service) asItWas(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, staff bool, planID, student string, g *gone, fresh []string) error {
+	for _, w := range fresh {
+		if !slices.Contains(g.warnings, w) {
+			g.warnings = append(g.warnings, w)
+		}
 	}
 	if _, err := tx.Exec(ctx, `
 		UPDATE enrolments SET status = $2, warnings = $3, alternative_offering_id = NULLIF($4, '')::uuid, cancelled_at = NULL, cancel_reason = NULL,
-		       undo_id = NULL, undo_by = NULL, undo_version = NULL, undo_status = NULL, undo_beside = NULL, undo_others = NULL, undo_max = NULL,
-		       undo_instead = NULL, updated_at = $5, row_version = row_version + 1 WHERE enrolment_id = $1::uuid`,
+		       undo_id = NULL, undo_by = NULL, undo_version = NULL, undo_status = NULL, undo_causes = NULL, undo_slot = NULL, undo_instead = NULL,
+		       updated_at = $5, row_version = row_version + 1 WHERE enrolment_id = $1::uuid`,
 		g.id, g.was, append([]string{}, g.warnings...), g.alternative, now); err != nil {
 		return err
 	}
@@ -413,15 +519,16 @@ func (s *Service) asItWas(ctx context.Context, tx pgx.Tx, now time.Time, p sessi
 	return s.onBehalf(ctx, tx, p, now, student, g.offeringID, nil, behalfEntry{pending: g.was == Pending})
 }
 
-// pickAgain picks a removed module anew, with the checks, notices and rights of Enrol, and takes nothing else out for it.
-func (s *Service) pickAgain(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, staff bool, student string, g *gone) (string, error) {
-	req := &epochsv1.EnrolRequest{StudentId: student, OfferingId: g.offeringID}
-	if !staff {
-		req.StudentNote, req.AlternativeOfferingId = g.note, g.alternative
-	}
+// pickAgain picks a removed module anew, with the checks, notices and rights of Enrol. It takes nothing else out for it, and nobody accepts a
+// warning she has not seen: with a new cause it waits for a decision, also when staff undo.
+func (s *Service) pickAgain(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, student string, g *gone) (epochsv1.EnrolmentStatus, int32, error) {
+	req := &epochsv1.EnrolRequest{StudentId: student, OfferingId: g.offeringID, StudentNote: g.note, AlternativeOfferingId: g.alternative}
 	if err := s.enrolOne(ctx, tx, now, p, req, &epochsv1.EnrolResponse{}, nil, true); err != nil {
-		return "", err
+		return 0, 0, err
 	}
 	var state string
-	return state, tx.QueryRow(ctx, `SELECT status FROM enrolments WHERE enrolment_id = $1::uuid`, g.id).Scan(&state)
+	var position int32
+	err := tx.QueryRow(ctx, `SELECT status, CASE WHEN status = 'WAITLISTED' THEN coalesce(draw_position, 0) ELSE 0 END::integer FROM enrolments WHERE enrolment_id = $1::uuid`,
+		g.id).Scan(&state, &position)
+	return enrolmentStatuses[state], position, err
 }
