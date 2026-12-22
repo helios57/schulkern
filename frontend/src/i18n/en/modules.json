@@ -3,6 +3,8 @@
   "all": "All modules of the school",
   "allShort": "All modules",
   "allSuffix": "of the school",
+  "year": "School year",
+  "year.label": "School year: my students of the school year",
   "views": "View",
   "surveys": "Survey results",
   "create": "Create module",
@@ -345,5 +347,7 @@
   "series.keepHint.one": "1 enrolled person stays enrolled in every epoch and can remove single epochs herself again.",
   "series.keepHint.other": "{n} enrolled people stay enrolled in every epoch and can remove single epochs themselves again.",
   "series.maxHelp": "The maximum applies to all offerings of the series.",
-  "catalog": "Offerings of the epoch"
+  "catalog": "Offerings of the epoch",
+  "form.excluded": "Does not count in the evaluation",
+  "form.excluded.help": "For example for the class council or block times. The module stays in the plan, on the lists and on the completion sheet, but it counts in no sum and is not on the report. The school management sets whether a level shows such modules there anyway."
 }

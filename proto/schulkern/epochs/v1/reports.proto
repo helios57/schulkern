@@ -1,0 +1,734 @@
+// The messages of ReportService (PROTO-CONTRACTS §3, epochs.v1): the evaluation of an epoch (*Epochenauswertung*) of one student (slice
+// 2G.1; REQ-CUST-ACAD-019; UJ-02.S8, UJ-15.E6, E11, E13, S17, S68, UJ-16.S22; board Reports) and of her school year (*Jahresauswertung*,
+// slice 2G.2; UJ-02.S11, S12, E10, E12, E13, E15, UJ-15.S69; boards Reports, ReportPdf, ReportYearPdf), on screen and as A4 PDFs, and
+// the statistics of a coach (slice 2G.3; UJ-16.S15, S16, S19, S20, S76, S77; board CoachReports). Every
+// figure is computed when it is asked for, from the enrolments, the self modules and the completions (DATA-MODEL §4, *Figures*); nothing
+// is stored.
+syntax = "proto3";
+
+package schulkern.epochs.v1;
+
+import "schulkern/common/v1/types.proto";
+import "schulkern/epochs/v1/catalog.proto";
+import "schulkern/epochs/v1/completions.proto";
+import "schulkern/epochs/v1/exports.proto";
+import "schulkern/epochs/v1/modules.proto";
+
+option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1;epochsv1";
+
+// The reports of a student. A call without a session is UNAUTHENTICATED "no session"; every other role than the ones a method names is
+// PERMISSION_DENIED "permission denied".
+service ReportService {
+  // The report of one epoch: for the student herself (student_id empty), her guardians with custody or academic view, every teacher and
+  // the school admin. Without an epoch it is the last epoch of the school year that has started and has a report for her, else the first
+  // of the year. Errors: INVALID_ARGUMENT "student_id" or "epoch_id"; NOT_FOUND "epoch" or, for staff, "student"; PERMISSION_DENIED
+  // "student" for an information-only guardian, another student and a secretary; FAILED_PRECONDITION "feedback_level" for a student whose level
+  // has no completion sheets in the epoch, and "not_enrolled" for an epoch in which she was not at the school (she joined later or left before).
+  rpc GetEpochReport(GetEpochReportRequest) returns (GetEpochReportResponse);
+  // The report of a school year, for the same people: every epoch of the year with its figures and modules, the sums of the epochs that
+  // have started and the average of those that are over. An epoch in which the student had no completion sheets is listed without a
+  // report. Errors: INVALID_ARGUMENT "student_id" or "year_id"; NOT_FOUND "year" or, for staff, "student"; PERMISSION_DENIED "student";
+  // FAILED_PRECONDITION "feedback_level" or "not_enrolled" when no epoch of the year has a report.
+  rpc GetYearReport(GetYearReportRequest) returns (GetYearReportResponse);
+  // The report of an epoch that has started as an A4 PDF in the caller's language, with the figures of GetEpochReport; preliminary ones are
+  // marked. A download by the school admin is one audit row. Errors: as GetEpochReport, and FAILED_PRECONDITION "not_started" for an
+  // epoch that has not started.
+  rpc GetEpochReportPdf(GetEpochReportPdfRequest) returns (GetEpochReportPdfResponse);
+  // The report of a school year as an A4 PDF, as GetYearReport and GetEpochReportPdf. Errors: as GetYearReport, and FAILED_PRECONDITION
+  // "not_started" before the first epoch.
+  rpc GetYearReportPdf(GetYearReportPdfRequest) returns (GetYearReportPdfResponse);
+  // The statistics of a coach's coachees of today for an epoch or a school year: one row per coachee with a report (a coachee who was not at
+  // the school in the epoch has none), the coachees whose level has feedback apart from them, and the summary of the group. In the summer
+  // the coachees are those of the last school day. A coach reads her own, a deputy during her own period also the coach's she stands in for,
+  // the school admin any coach's. Errors: INVALID_ARGUMENT "coach_user_id", "epoch_id" or "year_id"; NOT_FOUND "epoch" or "year";
+  // PERMISSION_DENIED "coach" for a coach the caller does not act for.
+  rpc GetCoachStatistics(GetCoachStatisticsRequest) returns (GetCoachStatisticsResponse);
+  // The statistics of a coach as an A4 PDF, the overview of the group (slice 2G.4; UJ-16.S17, S77), in the reader's language, for whoever reads
+  // GetCoachStatistics. A file the school admin downloads writes an audit row. Errors: those of GetCoachStatistics, and FAILED_PRECONDITION
+  // "not_started" for a planned epoch, "empty" for a coach without coachees and "too_large" over the transport's limit.
+  rpc GetCoachOverviewPdf(GetCoachOverviewPdfRequest) returns (GetCoachOverviewPdfResponse);
+  // The reports of all coachees with a report in one A4 PDF, each on its own pages with its own page numbers (slice 2G.4; UJ-16.S18, S77), for
+  // whoever reads GetCoachStatistics. A file the school admin downloads writes an audit row. Errors: those of GetCoachOverviewPdf;
+  // FAILED_PRECONDITION "empty" also when no coachee has a report.
+  rpc GetCoachReportsPdf(GetCoachReportsPdfRequest) returns (GetCoachReportsPdfResponse);
+  // The statistics of the whole school for an epoch or a school year, per student and per subject, for some grades or all (slice 2G.6;
+  // REQ-CUST-ACAD-026; UJ-17.S56, S109, UJ-16.E14), for every teacher and the school admin. The figures are those of the students' reports;
+  // the students whose level has feedback stand apart. Errors: INVALID_ARGUMENT "epoch_id", "year_id" or "grades"; NOT_FOUND "epoch" or
+  // "year"; PERMISSION_DENIED "permission denied".
+  rpc GetSchoolStatistics(GetSchoolStatisticsRequest) returns (GetSchoolStatisticsResponse);
+  // One view of these statistics as an A4 PDF in the reader's language (slice 2G.6; UJ-17.S56). A file the school admin downloads writes an
+  // audit row. Errors: those of GetSchoolStatistics, and FAILED_PRECONDITION "not_started" and "too_large".
+  rpc GetSchoolStatisticsPdf(GetSchoolStatisticsPdfRequest) returns (GetSchoolStatisticsPdfResponse);
+  // The students of a teacher in a school year (slice 2G.6; UJ-16.S27, E14): one row per student with an enrolment in one of her offerings,
+  // by class and name, with the modules of the year or of one epoch, their status and comment, or the feedback on a level that has feedback;
+  // trials and study time are left out. One call answers as many students as fit into a message and says where the next one goes on. For
+  // every teacher and the school admin. Errors: INVALID_ARGUMENT "teacher_user_id", "year_id", "epoch_id" or "offset"; NOT_FOUND "teacher"
+  // for somebody who teaches nothing in the year, "year", and "epoch" for one of another year; PERMISSION_DENIED "permission denied".
+  rpc ListTeacherYear(ListTeacherYearRequest) returns (ListTeacherYearResponse);
+  // The same list as a CSV (UTF-8), one row per module: external_id, name, class, coach, epoch, module_code, status, comment, feedback,
+  // general_feedback. The general part of an offering's feedback stands once, in the first row of the offering. A long list comes in parts.
+  // The first part writes one row of the export history. Errors: those of ListTeacherYear, for example NOT_FOUND "teacher".
+  rpc ExportTeacherYear(ExportTeacherYearRequest) returns (ExportTeacherYearResponse);
+}
+
+// How far an epoch is for a report.
+enum ReportState {
+  // Never sent.
+  REPORT_STATE_UNSPECIFIED = 0;
+  // The epoch has not started and the student holds no module: there is nothing to show yet.
+  REPORT_STATE_EMPTY = 1;
+  // The epoch has not started: the planned modules, without completions.
+  REPORT_STATE_PLANNED = 2;
+  // The epoch runs: the figures are preliminary.
+  REPORT_STATE_RUNNING = 3;
+  // The epoch is over.
+  REPORT_STATE_ENDED = 4;
+}
+
+// Where the student stands against her target.
+enum TargetStanding {
+  // Never sent.
+  TARGET_STANDING_UNSPECIFIED = 0;
+  // Not judged yet: the epoch runs.
+  TARGET_STANDING_OPEN = 1;
+  // The weekly hours completed (planned, while the epoch has not started) reach the target.
+  TARGET_STANDING_REACHED = 2;
+  // They are below the target.
+  TARGET_STANDING_UNDER = 3;
+}
+
+// The sums of some modules. Study time, trials and withdrawn modules are in none of them.
+message ReportFigures {
+  // The number of modules.
+  int32 modules = 1;
+  // The modules completed (*Abgeschlossen*, *Abgeschlossen mit Upgrade*, *Besucht*).
+  int32 completed_modules = 2;
+  // The modules without a status (or waiting for the removal after *Bitte abmelden*).
+  int32 open_modules = 3;
+  // The modules *Nicht abgeschlossen* or *LK oder Produkt fehlt*.
+  int32 not_completed_modules = 4;
+  // The weekly hours enrolled, in tenths.
+  int32 enrolled_tenths = 5;
+  // The weekly hours of the modules completed, in tenths.
+  int32 completed_tenths = 6;
+  // The weekly hours of the open modules, in tenths.
+  int32 open_tenths = 7;
+  // The weekly hours of the modules not completed, in tenths.
+  int32 not_completed_tenths = 8;
+  // There are modules and none has weekly hours: the report counts modules, and there is no target.
+  bool by_modules = 9;
+  // The share completed as a whole percent, rounded half up: of the weekly hours, or of the modules when by_modules is set.
+  int32 percent = 10;
+}
+
+// The target of an epoch and where the student stands.
+message ReportTarget {
+  // The lowest value of the target, in tenths of a WS.
+  int32 min_tenths = 1;
+  // The highest value of the target, in tenths of a WS.
+  int32 max_tenths = 2;
+  // The coach set it for this student (*Eigene Vorgabe*).
+  bool individual = 3;
+  // Reached, below, or not judged yet.
+  TargetStanding standing = 4;
+  // How much is missing to the lowest value, in tenths of a WS (0 unless the standing is UNDER).
+  int32 missing_tenths = 5;
+}
+
+// One module of a report.
+message ReportModule {
+  // The enrolment; empty for a self module.
+  string enrolment_id = 1;
+  // The self module; empty for an enrolment.
+  string self_module_id = 2;
+  // The module's title with its group ("Naturlehre: Wasser · G1"), or the self module's.
+  string title = 3;
+  // The subject; empty for a module without one and for a self module.
+  string subject_name = 4;
+  // The kind (*Modulform*).
+  ModuleKind kind = 5;
+  // The weekly hours in tenths; 0 for a module without weekly hours.
+  int32 workload_tenths = 6;
+  // The offering's teachers; for a self module who approved it.
+  string teachers = 7;
+  // The status; UNSPECIFIED for an open one.
+  CompletionStatus status = 8;
+  // The percent achieved in the tests.
+  optional int32 tests_percent = 9;
+  // The percent achieved in the assignments.
+  optional int32 assignments_percent = 10;
+  // The teacher's comment.
+  string comment = 11;
+}
+
+// Why a module is listed and not counted.
+enum UncountedReason {
+  // Never sent.
+  UNCOUNTED_REASON_UNSPECIFIED = 0;
+  // Study time (*Lernzeit*): no weekly hours and no completion sheet.
+  UNCOUNTED_REASON_STUDY_TIME = 1;
+  // Withdrawn after the epoch started (*Abgebrochen*).
+  UNCOUNTED_REASON_WITHDRAWN = 2;
+  // A trial (*Schnuppern*) that nobody decided.
+  UNCOUNTED_REASON_TRIAL = 3;
+  // The module does not count in the evaluation, and the level of the student lists such modules.
+  UNCOUNTED_REASON_EXCLUDED = 4;
+}
+
+// A module that is listed under *Nicht gezählt*.
+message UncountedModule {
+  // The module's title with its group.
+  string title = 1;
+  // Why it is not counted.
+  UncountedReason reason = 2;
+  // The offering's teachers.
+  string teachers = 3;
+  // The weekly hours of a withdrawn module, in tenths; 0 for the others.
+  int32 workload_tenths = 4;
+  // The day a withdrawn module ended.
+  schulkern.common.v1.LocalDate ended_on = 5;
+  // Who approved the request to withdraw; empty when there was none.
+  string approved_by_name = 6;
+  // The completion of a module that does not count (reason EXCLUDED); UNSPECIFIED while it is open. A module that does not count and was
+  // withdrawn, is a trial or study time has that reason.
+  CompletionStatus status = 7;
+}
+
+// Which group of the summary by subject a line is.
+enum SubjectGroup {
+  // Never sent.
+  SUBJECT_GROUP_UNSPECIFIED = 0;
+  // A subject of the school.
+  SUBJECT_GROUP_SUBJECT = 1;
+  // The modules without a subject.
+  SUBJECT_GROUP_NONE = 2;
+  // The self modules.
+  SUBJECT_GROUP_SELF = 3;
+}
+
+// The sums of one subject.
+message SubjectFigures {
+  // The group of the line.
+  SubjectGroup group = 1;
+  // The subject's name; empty for the two other groups.
+  string name = 2;
+  // The sums of its modules.
+  ReportFigures figures = 3;
+}
+
+// The report of one epoch of one student.
+message EpochReport {
+  // The student.
+  string student_id = 1;
+  // Her first name.
+  string first_name = 2;
+  // Her full name.
+  string name = 3;
+  // Her class in the epoch.
+  string class_name = 4;
+  // Her coach: the one of her enrolment in the epoch as it stands today, since a change of the coach has no date in the data; the report of a
+  // past epoch so names today's coach.
+  string coach_name = 5;
+  // The epoch.
+  Epoch epoch = 6;
+  // How far it is.
+  ReportState state = 7;
+  // The sums of the counted modules.
+  ReportFigures figures = 8;
+  // The target; unset when the figures count modules and while nothing is planned for an epoch that has not started.
+  ReportTarget target = 9;
+  // The counted modules in the order of the week, then the self modules.
+  repeated ReportModule modules = 10;
+  // The modules that are listed and not counted.
+  repeated UncountedModule uncounted = 11;
+  // The sums by subject: the largest first, then the modules without a subject and the self modules.
+  repeated SubjectFigures subjects = 12;
+  // The day of the figures, by the server's clock.
+  schulkern.common.v1.LocalDate as_of = 13;
+  // The coach's remark; unset for none.
+  CoachRemark remark = 14;
+}
+
+// The remark on the report of an epoch, the only stored part of a report (CoachService.SetCoachRemark).
+message CoachRemark {
+  // The text, at most 500 characters.
+  string text = 1;
+  // Who wrote it: the coach, her deputy or the school admin; empty when the account is gone.
+  string by_name = 2;
+  // The day it was written.
+  schulkern.common.v1.LocalDate written_on = 3;
+  // The version of the remark, which SetCoachRemark takes back.
+  int64 version = 4;
+}
+
+// One epoch of a school year.
+message YearEpoch {
+  // The epoch.
+  Epoch epoch = 1;
+  // How far it is.
+  ReportState state = 2;
+  // The student was at the school in it and had completion sheets; false leaves everything below empty.
+  bool has_report = 3;
+  // The sums of its counted modules.
+  ReportFigures figures = 4;
+  // The target of its plan and where the student stands.
+  ReportTarget target = 5;
+  // The counted modules in the order of the week, then the self modules.
+  repeated ReportModule modules = 6;
+  // The modules that are listed and not counted.
+  repeated UncountedModule uncounted = 7;
+}
+
+// The report of one school year of one student.
+message YearReport {
+  // The student.
+  string student_id = 1;
+  // Her first name.
+  string first_name = 2;
+  // Her full name.
+  string name = 3;
+  // Her class in the year (today, while it runs).
+  string class_name = 4;
+  // Her coach, as in EpochReport.
+  string coach_name = 5;
+  // The school year (UUID).
+  string year_id = 6;
+  // Its first day.
+  schulkern.common.v1.LocalDate year_first = 7;
+  // Its last day.
+  schulkern.common.v1.LocalDate year_last = 8;
+  // The day of the figures, by the server's clock.
+  schulkern.common.v1.LocalDate as_of = 9;
+  // Every epoch of the year is over; false marks the figures as preliminary.
+  bool complete = 10;
+  // The epochs in their order.
+  repeated YearEpoch epochs = 11;
+  // The sums of the epochs that have started.
+  ReportFigures figures = 12;
+  // The average weekly hours completed per epoch, in tenths, of the epochs that are over: one in which her modules have no weekly hours is left
+  // out, one in which she held no module counts with 0. It means nothing (0) while the target is unset or its standing is OPEN.
+  int32 average_tenths = 13;
+  // The average of the targets of those epochs and where the average stands; unset without one.
+  ReportTarget target = 14;
+  // The sums by subject of the epochs that have started.
+  repeated SubjectFigures subjects = 15;
+}
+
+// The request of GetYearReport.
+message GetYearReportRequest {
+  // The student; empty for the caller's own report.
+  string student_id = 1;
+  // The school year; empty for the one that began last.
+  string year_id = 2;
+}
+
+// The answer of GetYearReport.
+message GetYearReportResponse {
+  // The report.
+  YearReport report = 1;
+}
+
+// The request of GetEpochReportPdf.
+message GetEpochReportPdfRequest {
+  // The student; empty for the caller's own report.
+  string student_id = 1;
+  // The epoch.
+  string epoch_id = 2;
+}
+
+// The answer of GetEpochReportPdf.
+message GetEpochReportPdfResponse {
+  // The file.
+  ExportFile file = 1;
+}
+
+// The request of GetYearReportPdf.
+message GetYearReportPdfRequest {
+  // The student; empty for the caller's own report.
+  string student_id = 1;
+  // The school year; empty for the one that began last.
+  string year_id = 2;
+}
+
+// The answer of GetYearReportPdf.
+message GetYearReportPdfResponse {
+  // The file.
+  ExportFile file = 1;
+}
+
+// The request of GetEpochReport.
+message GetEpochReportRequest {
+  // The student; empty for the caller's own report.
+  string student_id = 1;
+  // The epoch; empty for the last one that has started.
+  string epoch_id = 2;
+}
+
+// The answer of GetEpochReport.
+message GetEpochReportResponse {
+  // The report.
+  EpochReport report = 1;
+  // The first day of the epoch's school year.
+  schulkern.common.v1.LocalDate year_first = 2;
+  // The last day of the epoch's school year.
+  schulkern.common.v1.LocalDate year_last = 3;
+  // The epochs of that school year, for the choice of an epoch.
+  repeated Epoch epochs = 4;
+}
+
+// What a statistics covers.
+message StatisticsPeriod {
+  // The school year (UUID).
+  string year_id = 1;
+  // Its first day.
+  schulkern.common.v1.LocalDate year_first = 2;
+  // Its last day.
+  schulkern.common.v1.LocalDate year_last = 3;
+  // The epochs of the year.
+  repeated Epoch epochs = 4;
+  // The epoch shown; empty for the whole year.
+  string epoch_id = 5;
+}
+
+// One epoch in a student's year.
+message StatisticsEpoch {
+  // Its number in the school year.
+  int32 number = 1;
+  // How far it is.
+  ReportState state = 2;
+  // The student was at the school in it and had completion sheets.
+  bool has_report = 3;
+  // The sums of her modules; unset without a report.
+  ReportFigures figures = 4;
+  // Her target and where she stands.
+  ReportTarget target = 5;
+}
+
+// One student of a statistics, with the figures of her own report.
+message StatisticsRow {
+  // The student.
+  string student_id = 1;
+  // Her full name.
+  string name = 2;
+  // Her class.
+  string class_name = 3;
+  // Her coach.
+  string coach_name = 4;
+  // The sums of the period: of the epoch, or of the epochs of the year that have started.
+  ReportFigures figures = 5;
+  // Her target and where she stands; unset without weekly hours.
+  ReportTarget target = 6;
+  // The weekly hours completed, in tenths: of the epoch, or per epoch on average of the epochs of the year that are over.
+  int32 average_completed_tenths = 7;
+  // The weekly hours enrolled, in the same way.
+  int32 average_enrolled_tenths = 8;
+  // The modules withdrawn after their epoch started.
+  int32 withdrawn = 9;
+  // The epochs of the year; empty for one epoch.
+  repeated StatisticsEpoch epochs = 10;
+  // How many epochs that are over the two averages run over; 0 while there is no average to show.
+  int32 averaged_epochs = 11;
+}
+
+// One student whose level has feedback: no status, no weekly hours, no target.
+message FeedbackStatistics {
+  // The student.
+  string student_id = 1;
+  // Her full name.
+  string name = 2;
+  // Her class.
+  string class_name = 3;
+  // Her coach.
+  string coach_name = 4;
+  // Her offerings that get a feedback.
+  int32 offerings = 5;
+  // Those with personal sentences for her.
+  int32 written = 6;
+}
+
+// The sums of a group.
+message StatisticsSummary {
+  // The students with a report.
+  int32 students = 1;
+  // Those with weekly hours.
+  int32 with_hours = 2;
+  // The average weekly hours completed (per epoch), in tenths.
+  int32 average_completed_tenths = 3;
+  // The average weekly hours enrolled (per epoch), in tenths, over the same students.
+  int32 average_enrolled_tenths = 4;
+  // The students whose target is judged; 0 while the epoch runs or is planned.
+  int32 judged = 5;
+  // The names of those below their target.
+  repeated string below_target = 6;
+  // The modules not completed.
+  int32 not_completed_modules = 7;
+  // How many students they belong to.
+  int32 not_completed_students = 8;
+  // The modules that are still open.
+  int32 open_modules = 9;
+  // How many students the average completed runs over: of an epoch those with weekly hours, of a year those with an epoch in their average. 0
+  // while there is no average to show: before the first epoch of the year is over, and in an epoch without a recorded completion.
+  int32 averaged = 10;
+}
+
+// The figures of a group of students in a period.
+message Statistics {
+  // How far the period is; a year runs until its last epoch is over.
+  ReportState state = 1;
+  // The day of the figures, by the server's clock.
+  schulkern.common.v1.LocalDate as_of = 2;
+  // The students with a report, by name.
+  repeated StatisticsRow rows = 3;
+  // The students whose level has feedback, by name.
+  repeated FeedbackStatistics feedback = 4;
+  // The sums of the rows.
+  StatisticsSummary summary = 5;
+}
+
+// A coach whose statistics the caller reads.
+message StatisticsCoach {
+  // The coach's account.
+  string user_id = 1;
+  // Her name.
+  string name = 2;
+  // Her coachees of today.
+  int32 coachees = 3;
+  // The caller herself.
+  bool own = 4;
+  // The last day the caller stands in for her; unset when she does not.
+  schulkern.common.v1.LocalDate deputy_until = 5;
+}
+
+// The request of GetCoachStatistics.
+message GetCoachStatisticsRequest {
+  // The coach; empty for the caller, or for a school admin without coachees the first coach.
+  string coach_user_id = 1;
+  // The epoch; empty for the last one that has started.
+  string epoch_id = 2;
+  // The whole school year instead of an epoch.
+  bool whole_year = 3;
+  // The school year for whole_year; empty for the one that began last.
+  string year_id = 4;
+}
+
+// The answer of GetCoachStatistics.
+message GetCoachStatisticsResponse {
+  // The coach shown; unset in a school without coachees.
+  StatisticsCoach coach = 1;
+  // The coaches the caller may choose, herself first.
+  repeated StatisticsCoach coaches = 2;
+  // What the figures cover.
+  StatisticsPeriod period = 3;
+  // The figures.
+  Statistics statistics = 4;
+}
+
+// The request of GetCoachOverviewPdf: the fields of GetCoachStatisticsRequest.
+message GetCoachOverviewPdfRequest {
+  // The coach; empty as in GetCoachStatistics.
+  string coach_user_id = 1;
+  // The epoch; empty for the last one that has started.
+  string epoch_id = 2;
+  // The whole school year instead of an epoch.
+  bool whole_year = 3;
+  // The school year for whole_year; empty for the one that began last.
+  string year_id = 4;
+}
+
+// The answer of GetCoachOverviewPdf.
+message GetCoachOverviewPdfResponse {
+  // The PDF.
+  ExportFile file = 1;
+}
+
+// The request of GetCoachReportsPdf: the fields of GetCoachStatisticsRequest.
+message GetCoachReportsPdfRequest {
+  // The coach; empty as in GetCoachStatistics.
+  string coach_user_id = 1;
+  // The epoch; empty for the last one that has started.
+  string epoch_id = 2;
+  // The whole school year instead of an epoch.
+  bool whole_year = 3;
+  // The school year for whole_year; empty for the one that began last.
+  string year_id = 4;
+}
+
+// The answer of GetCoachReportsPdf.
+message GetCoachReportsPdfResponse {
+  // The PDF.
+  ExportFile file = 1;
+}
+
+// The sums of one subject in the statistics of the school.
+message SubjectStatistics {
+  // The subject; empty for the modules without one and the self modules.
+  string name = 1;
+  // Which group the line is.
+  SubjectGroup group = 2;
+  // The offerings with an enrolment that counts; 0 for the self modules.
+  int32 offerings = 3;
+  // The enrolments (as modules) and their hours.
+  ReportFigures figures = 4;
+}
+
+// The statistics of the whole school.
+message SchoolStatistics {
+  // What the figures cover.
+  StatisticsPeriod period = 1;
+  // The grades with a student in the period, 0 to 12.
+  repeated int32 grades = 2;
+  // The students of the grades asked for.
+  Statistics statistics = 3;
+  // The same enrolments by subject.
+  repeated SubjectStatistics subjects = 4;
+}
+
+// The request of GetSchoolStatistics.
+message GetSchoolStatisticsRequest {
+  // The epoch; empty for the last one that has started.
+  string epoch_id = 1;
+  // The whole school year instead of an epoch.
+  bool whole_year = 2;
+  // The school year for whole_year; empty for the one that began last.
+  string year_id = 3;
+  // The grades 0 to 12; empty for all.
+  repeated int32 grades = 4;
+}
+
+// The answer of GetSchoolStatistics.
+message GetSchoolStatisticsResponse {
+  // The statistics.
+  SchoolStatistics statistics = 1;
+}
+
+// The request of GetSchoolStatisticsPdf.
+message GetSchoolStatisticsPdfRequest {
+  // The epoch; empty for the last one that has started.
+  string epoch_id = 1;
+  // The whole school year instead of an epoch.
+  bool whole_year = 2;
+  // The school year for whole_year; empty for the one that began last.
+  string year_id = 3;
+  // The grades 0 to 12; empty for all.
+  repeated int32 grades = 4;
+  // The view per subject instead of per student.
+  bool by_subject = 5;
+}
+
+// The answer of GetSchoolStatisticsPdf.
+message GetSchoolStatisticsPdfResponse {
+  // The PDF.
+  ExportFile file = 1;
+}
+
+// Somebody who teaches in a school year.
+message YearTeacher {
+  // Her account.
+  string user_id = 1;
+  // Her name.
+  string name = 2;
+}
+
+// One module of a student in the list of a teacher.
+message YearModule {
+  // The epoch.
+  string epoch_id = 1;
+  // The code of the module.
+  string code = 2;
+  // Its title with the group.
+  string title = 3;
+  // The completion; UNSPECIFIED while it is open.
+  CompletionStatus status = 4;
+  // The teacher's comment, or the personal sentences of the feedback.
+  string comment = 5;
+  // Withdrawn after the epoch started.
+  bool withdrawn = 6;
+  // The student's level has feedback in this epoch: there is no status.
+  bool feedback = 7;
+  // The offering, whose general part of the feedback stands once in general_texts.
+  string offering_id = 8;
+}
+
+// The general part of the feedback of an offering.
+message OfferingText {
+  // The offering.
+  string offering_id = 1;
+  // The text.
+  string text = 2;
+}
+
+// One student in the list of a teacher.
+message YearStudent {
+  // The student.
+  string student_id = 1;
+  // Her full name.
+  string name = 2;
+  // Her class.
+  string class_name = 3;
+  // Her coach.
+  string coach_name = 4;
+  // Her modules with the teacher, by epoch and title.
+  repeated YearModule modules = 5;
+}
+
+// The students of a teacher in a school year.
+message TeacherYear {
+  // The school year (UUID).
+  string year_id = 1;
+  // Its first day.
+  schulkern.common.v1.LocalDate year_first = 2;
+  // Its last day.
+  schulkern.common.v1.LocalDate year_last = 3;
+  // The epochs of the year.
+  repeated Epoch epochs = 4;
+  // The teacher shown; unset for a caller who teaches nothing in the year.
+  YearTeacher teacher = 5;
+  // Everybody who teaches in the year.
+  repeated YearTeacher teachers = 6;
+  // The students by class and name; one call answers as many as fit (next).
+  repeated YearStudent students = 7;
+  // The general parts of the feedback of the offerings of these students, each once.
+  repeated OfferingText general_texts = 8;
+  // How many students the whole list has.
+  int32 total = 9;
+  // The offset of the call that reads on; 0 when the list is complete.
+  int32 next = 10;
+}
+
+// The request of ListTeacherYear.
+message ListTeacherYearRequest {
+  // The teacher; empty for the caller, or for a school admin who teaches nothing the first teacher.
+  string teacher_user_id = 1;
+  // The school year; empty for the one that began last.
+  string year_id = 2;
+  // One epoch of the year; empty for the whole year.
+  string epoch_id = 3;
+  // How many students to pass over: 0, or the next of the call before.
+  int32 offset = 4;
+}
+
+// The answer of ListTeacherYear.
+message ListTeacherYearResponse {
+  // The list.
+  TeacherYear year = 1;
+}
+
+// The request of ExportTeacherYear.
+message ExportTeacherYearRequest {
+  // The teacher; empty as in ListTeacherYear.
+  string teacher_user_id = 1;
+  // The school year; empty for the one that began last.
+  string year_id = 2;
+  // One epoch of the year; empty for the whole year.
+  string epoch_id = 3;
+  // How many students to pass over: 0, or the next of the call before.
+  int32 offset = 4;
+}
+
+// The answer of ExportTeacherYear.
+message ExportTeacherYearResponse {
+  // The CSV, or its part: only the first one (offset 0) has the head of the columns, so the parts written one after the other are the file.
+  ExportFile file = 1;
+  // The offset of the call that reads the next part; 0 when the file is complete.
+  int32 next = 2;
+}

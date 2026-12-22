@@ -486,6 +486,8 @@ message MyCompletion {
   ModuleKind module_kind = 25;
   // True for study time (*Lernzeit*), which has no completion sheet and is never open (slice 2F.10).
   bool no_sheet = 18;
+  // The module does not count in the evaluation: the totals leave it out.
+  bool excluded = 19;
 }
 
 // One epoch with its modules and tiles.

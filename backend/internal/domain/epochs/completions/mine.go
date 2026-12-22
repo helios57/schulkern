@@ -141,7 +141,9 @@ func mine(ctx context.Context, db catalog.DB, now time.Time, student, epoch stri
 		}
 		ep := &epochsv1.MyEpochCompletions{Epoch: catalog.EpochProto(e, now), Rows: rows, Totals: &epochsv1.CompletionTotals{}}
 		for _, r := range rows {
-			count(ep.Totals, r)
+			if !r.Excluded {
+				count(ep.Totals, r)
+			}
 			if !r.NoSheet {
 				ep.WithSheet++
 				if r.Status == epochsv1.CompletionStatus_COMPLETION_STATUS_UNSPECIFIED {
@@ -171,7 +173,7 @@ func epochRows(ctx context.Context, db catalog.DB, student, epoch string) ([]*ep
 		       coalesce((o.workload_ws * 10)::integer, 0), coalesce(mc.status, ''), coalesce(mc.comment, ''), mc.tests_percent, mc.tasks_percent,
 		       mc.assessed_on, coalesce(mc.required_percent, o.pass_percent), `+upgradeCols+`, mc.goal_ratings,
 		       coalesce(en.individual_goals, m.learning_goals), sr.payload,
-		       coalesce(ru.first_name || ' ' || ru.last_name, ''), mc.recorded_at, `+modules.LivedKind+`, `+modules.LivedKind+` = 'STUDY_TIME'
+		       coalesce(ru.first_name || ' ' || ru.last_name, ''), mc.recorded_at, `+modules.LivedKind+`, `+modules.LivedKind+` = 'STUDY_TIME', m.excluded_from_evaluation
 		FROM epoch_plans pl
 		JOIN enrolments en ON en.plan_id = pl.plan_id
 		JOIN module_offerings o ON o.offering_id = en.offering_id
@@ -193,7 +195,7 @@ func epochRows(ctx context.Context, db catalog.DB, student, epoch string) ([]*ep
 		var current []string
 		sh := sheet{}
 		if err := r.Scan(&row.EnrolmentId, &row.Title, &row.Teachers, &row.WorkloadTenths, &st, &row.Comment, &tests, &tasks,
-			&assessed, &required, &sh.raw, &sh.has, &sh.retakeOn, &sh.retakePct, &stored, &current, &reflected, &row.RecordedByName, &at, &kind, &row.NoSheet); err != nil {
+			&assessed, &required, &sh.raw, &sh.has, &sh.retakeOn, &sh.retakePct, &stored, &current, &reflected, &row.RecordedByName, &at, &kind, &row.NoSheet, &row.Excluded); err != nil {
 			return nil, err
 		}
 		row.ModuleKind = modules.KindOf(kind)

@@ -187,6 +187,30 @@ func TestWeekPlan_extraWindows(t *testing.T) {
 	}
 }
 
+// UJ-14.S22: a module that does not count in the evaluation says so beside its hours, in the grid and under it.
+func TestWeekPlan_doesNotCount(t *testing.T) {
+	e, _ := epoch2()
+	v := nora()
+	count := func() int {
+		t.Helper()
+		got, err := printouts.WeekPlan(newContext(i18n.DeCH), e, v)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return strings.Count(strings.Join(lines(got), "\n"), "zählt nicht")
+	}
+	if n := count(); n != 0 {
+		t.Fatalf("%d marks while every module counts", n)
+	}
+	v.Grid.Offerings[0].ExcludedFromEvaluation = true
+	v.Grid.Offerings = append(v.Grid.Offerings, &epochsv1.Offering{Id: "o90", ModuleTitle: "Blockzeit", WorkloadTenths: 10, ExcludedFromEvaluation: true,
+		ModuleKind: epochsv1.ModuleKind_MODULE_KIND_GUIDED, Fields: &epochsv1.OfferingFields{NoFixedTime: true}})
+	v.Plan.Enrolments = append(v.Plan.Enrolments, enrol("o90", epochsv1.EnrolmentStatus_ENROLMENT_STATUS_CONFIRMED, false))
+	if n := count(); n != 2 {
+		t.Errorf("%d marks for two modules", n)
+	}
+}
+
 // UJ-15.S31, UJ-16.S29: a week that does not fit one page continues on the next: no row is split, nothing stands on the footer, and what
 // has no fixed time follows the grid.
 func TestWeekPlan_twoPages(t *testing.T) {

@@ -79,6 +79,9 @@
           data-e2e="week.tab.completions"
           >{{ i18n.t('plan.week.tab.completions') }}</a
         >
+        <a routerLink="/plan/report" [queryParams]="{ student: api.child() || null }" data-e2e="week.tab.report">{{
+          i18n.t('plan.week.tab.reports')
+        }}</a>
       }
       <a
         routerLink="/plan/reflections"
@@ -192,6 +195,9 @@
                   <span class="sk-xs sk-pl-light" data-e2e="week.cell.meta">{{ meta(o) }}</span>
                   @if (m.state) {
                     <span class="sk-xs sk-strong" data-e2e="week.cell.state">{{ stateText(m.state) }}</span>
+                  }
+                  @if (o.excludedFromEvaluation) {
+                    <span class="sk-xs sk-strong" data-e2e="week.cell.excluded">{{ i18n.t('plan.excluded') }}</span>
                   }
                   @if (overlapped().has(o.id)) {
                     <span skChip tone="warn" class="sk-xs" data-e2e="week.cell.overlap"

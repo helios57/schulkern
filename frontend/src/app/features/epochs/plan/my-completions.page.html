@@ -18,6 +18,9 @@
   <a routerLink="/plan/completions" aria-current="page" data-e2e="cp.tab.completions">{{
     i18n.t('plan.week.tab.completions')
   }}</a>
+  <a routerLink="/plan/report" [queryParams]="{ student: plan.child() || null }" data-e2e="cp.tab.report">{{
+    i18n.t('plan.week.tab.reports')
+  }}</a>
 </nav>
 
 <header class="sk-pagehead">
@@ -107,6 +110,9 @@
             <tr data-e2e="cp.row">
               <td [attr.data-label]="i18n.t('plan.cp.col.module')">
                 <span class="sk-block" data-e2e="cp.row.title">{{ r.title }}</span>
+                @if (r.row.excluded) {
+                  <span class="sk-block sk-xs sk-muted" data-e2e="cp.row.excluded">{{ i18n.t('plan.excluded') }}</span>
+                }
                 @if (r.row.teachers) {
                   <span class="sk-block sk-xs sk-muted" data-e2e="cp.row.teachers">{{ r.row.teachers }}</span>
                 }

@@ -74,6 +74,8 @@ export enum ExportKind {
   EXPORT_KIND_PARTICIPANTS_PDF = 2,
   /** EXPORT_KIND_ENROLMENTS_CSV - The enrolments of an epoch as CSV. */
   EXPORT_KIND_ENROLMENTS_CSV = 3,
+  /** EXPORT_KIND_TEACHER_YEAR_CSV - The students of a teacher in a school year or an epoch as CSV (ReportService.ExportTeacherYear). */
+  EXPORT_KIND_TEACHER_YEAR_CSV = 4,
   UNRECOGNIZED = -1,
 }
 
@@ -91,6 +93,9 @@ export function exportKindFromJSON(object: any): ExportKind {
     case 3:
     case "EXPORT_KIND_ENROLMENTS_CSV":
       return ExportKind.EXPORT_KIND_ENROLMENTS_CSV;
+    case 4:
+    case "EXPORT_KIND_TEACHER_YEAR_CSV":
+      return ExportKind.EXPORT_KIND_TEACHER_YEAR_CSV;
     case -1:
     case "UNRECOGNIZED":
     default:
@@ -108,6 +113,8 @@ export function exportKindToJSON(object: ExportKind): string {
       return "EXPORT_KIND_PARTICIPANTS_PDF";
     case ExportKind.EXPORT_KIND_ENROLMENTS_CSV:
       return "EXPORT_KIND_ENROLMENTS_CSV";
+    case ExportKind.EXPORT_KIND_TEACHER_YEAR_CSV:
+      return "EXPORT_KIND_TEACHER_YEAR_CSV";
     case ExportKind.UNRECOGNIZED:
     default:
       return "UNRECOGNIZED";
@@ -136,7 +143,10 @@ export interface ExportRun {
   id: string;
   /** What the download contained. */
   kind: ExportKind;
-  /** The title of the offering (with its group) or "Epoche n", as it was when exported. */
+  /**
+   * The title of the offering (with its group) or the number of the epoch, as it was when exported; for the list of a teacher the school year
+   * or its epoch ("2026/27", "2026/27, E2").
+   */
   subject: string;
   /** "" when the account no longer exists. */
   byName: string;
@@ -148,6 +158,8 @@ export interface ExportRun {
   rows: number;
   /** True when the enrolments were exported with a reason although people lacked an external ID. */
   override: boolean;
+  /** The teacher of a list of her students (EXPORT_KIND_TEACHER_YEAR_CSV), by the name she has now; "" when the account no longer exists. */
+  teacherName: string;
 }
 
 /** The export overview of one epoch: its offerings, the size of the enrolments file and the download history. */
@@ -384,7 +396,7 @@ export const ExportOffering: MessageFns<ExportOffering> = {
 };
 
 function createBaseExportRun(): ExportRun {
-  return { id: "", kind: 0, subject: "", byName: "", at: undefined, rows: 0, override: false };
+  return { id: "", kind: 0, subject: "", byName: "", at: undefined, rows: 0, override: false, teacherName: "" };
 }
 
 export const ExportRun: MessageFns<ExportRun> = {
@@ -409,6 +421,9 @@ export const ExportRun: MessageFns<ExportRun> = {
     }
     if (message.override !== false) {
       writer.uint32(56).bool(message.override);
+    }
+    if (message.teacherName !== "") {
+      writer.uint32(66).string(message.teacherName);
     }
     return writer;
   },
@@ -482,6 +497,14 @@ export const ExportRun: MessageFns<ExportRun> = {
             message.override = reader.bool();
             continue;
           }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.teacherName = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -507,6 +530,11 @@ export const ExportRun: MessageFns<ExportRun> = {
       at: isSet(object.at) ? fromJsonTimestamp(object.at) : undefined,
       rows: isSet(object.rows) ? globalThis.Number(object.rows) : 0,
       override: isSet(object.override) ? globalThis.Boolean(object.override) : false,
+      teacherName: isSet(object.teacherName)
+        ? globalThis.String(object.teacherName)
+        : isSet(object.teacher_name)
+        ? globalThis.String(object.teacher_name)
+        : "",
     };
   },
 
@@ -533,6 +561,9 @@ export const ExportRun: MessageFns<ExportRun> = {
     if (message.override !== false) {
       obj.override = message.override;
     }
+    if (message.teacherName !== "") {
+      obj.teacherName = message.teacherName;
+    }
     return obj;
   },
 
@@ -548,6 +579,7 @@ export const ExportRun: MessageFns<ExportRun> = {
     message.at = object.at ?? undefined;
     message.rows = object.rows ?? 0;
     message.override = object.override ?? false;
+    message.teacherName = object.teacherName ?? "";
     return message;
   },
 };

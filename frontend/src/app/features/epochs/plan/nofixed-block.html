@@ -19,6 +19,9 @@
           }
           <span class="sk-xs sk-strong" data-e2e="nofixed.kind">{{ c.kind }}</span>
           <span class="sk-xs sk-pl-light sk-num" data-e2e="nofixed.ws">{{ c.ws }}</span>
+          @if (c.excluded) {
+            <span class="sk-xs sk-strong" data-e2e="nofixed.excluded">{{ i18n.t('plan.excluded') }}</span>
+          }
           @if (c.teachers) {
             <span class="sk-xs sk-pl-light" data-e2e="nofixed.meta">{{ c.teachers }}</span>
           }

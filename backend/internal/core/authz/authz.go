@@ -306,6 +306,15 @@ const ActionEnrolmentsWrite Action = "epochs.enrolments.write"
 // the feature epochs on, the service decides both), ✓ school admin. The secretary and everyone else are denied.
 const ActionStudentLevel Action = "people.student_level"
 
+// ActionSchoolStatistics is reading the statistics of the whole school and the students of a teacher in a school year (ReportService, slice
+// 2G.6): the PROFILES §3 row "School statistics (whole school, per subject, grade filter); a teacher's students of the year".
+const ActionSchoolStatistics Action = "epochs.statistics.school"
+
+// ActionReportsRead is reading the epoch and year report of a student (ReportService, slice 2G.1): the PROFILES §3 row "Epoch and year
+// reports", R own children for a guardian (custody or academic view), R own for the student, R every student for a teacher and the
+// school admin. The service decides whose; the secretary has none.
+const ActionReportsRead Action = "epochs.reports.read"
+
 // ActionCompletionRecord is recording the completions of an offering (CompletionService.RecordCompletions, slice 2F.1): the PROFILES
 // §3 row "Module completion", ◐ a teacher for the offerings she teaches (the service decides), ✓ school admin. Students, guardians,
 // the secretary and the rest are denied.
@@ -411,9 +420,11 @@ func Allow(s Subject, action Action) bool {
 		return s.Roles&(RoleTeacher|RoleSchoolAdmin) != 0
 	case ActionPlanBuild:
 		return s.Roles&(RoleGuardian|RoleStudentOS|RoleTeacher|Office) != 0
+	case ActionReportsRead:
+		return s.Roles&(RoleGuardian|RoleStudentOS|RoleTeacher|RoleSchoolAdmin) != 0
 	case ActionCatalogScope:
 		return s.Roles&(RoleTeacher|RoleSchoolAdmin) != 0
-	case ActionCompletionRecord, ActionCoachPlans, ActionDecideEnrolment, ActionStudentPlansRead, ActionStudentLevel, ActionOverrideRequests:
+	case ActionSchoolStatistics, ActionCompletionRecord, ActionCoachPlans, ActionDecideEnrolment, ActionStudentPlansRead, ActionStudentLevel, ActionOverrideRequests:
 		return s.Roles&(RoleTeacher|RoleSchoolAdmin) != 0
 	case ActionSurveyAnswer:
 		return s.Roles&(RoleGuardian|RoleStudentOS) != 0

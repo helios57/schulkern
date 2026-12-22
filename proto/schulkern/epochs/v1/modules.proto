@@ -147,6 +147,8 @@ message Module {
   string type_label = 20;
   // Its offerings take over the *Art* that keeps the built-in label of the kind; type_label is empty then.
   bool type_builtin = 21;
+  // The module does not count in the evaluation (*Zählt nicht in der Auswertung*): it is in no sum of a plan, a report or a statistics.
+  bool excluded_from_evaluation = 22;
 }
 
 // The kind of a module rule. Every kind only warns, none blocks an enrolment.
@@ -281,6 +283,9 @@ message ModuleFields {
   // Instead of type_label: the *Art* that keeps the built-in label of the kind, which one of the time grids has.
   // Together with a type_label it is INVALID_ARGUMENT "type_label".
   bool type_builtin = 11;
+  // The module does not count in the evaluation; unset leaves it as it is (a new module counts). A change writes one audit row and tells
+  // nobody.
+  optional bool excluded_from_evaluation = 12;
 }
 
 // Creates a module owned by the caller.
@@ -317,7 +322,7 @@ message UpdateModuleResponse {
   // The module after the change; as it was while a warning holds the change back.
   Module module = 1;
   // "WORKLOAD_LOSS": the new kind counts no weekly hours, and confirmed plans of an epoch that has not ended count the
-  // module's. Nothing was saved; the same request with an override_reason saves it.
+  // module's; never for a module that does not count in the evaluation, whose hours are in no total. Nothing was saved; the same request with an override_reason saves it.
   repeated string warnings = 2;
   // The students with such a plan, for the warning.
   int32 affected_students = 3;

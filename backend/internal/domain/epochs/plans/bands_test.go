@@ -253,3 +253,30 @@ func TestTargets_renderer(t *testing.T) {
 		}
 	}
 }
+
+// The targets of students without a plan (slice 2G.1) are those of the plan each would get: the lowest band of the level, the band she had last
+// when the level still has it, and an individual target as it was.
+func TestTargetsWithoutPlan(t *testing.T) {
+	t.Parallel()
+	s := newSite(t)
+	level := s.id(`SELECT level_id::text FROM school_levels WHERE name = 'Orientierungsschule'`)
+	nora := s.id(`SELECT student_id::text FROM students WHERE user_id IS NOT NULL AND last_name = 'Keller'`)
+	leo := s.id(`SELECT student_id::text FROM students WHERE first_name = 'Leo' AND last_name = 'Keller'`)
+	read := func() map[string]plans.Target {
+		t.Helper()
+		got, err := plans.TargetsWithoutPlan(context.Background(), s.pool, map[string]string{nora: level, leo: ""})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got
+	}
+	s.exec(`DELETE FROM epoch_plans WHERE student_id = ANY($1::uuid[])`, []string{nora, leo})
+	if got := read(); got[nora] != got[leo] || got[nora].Individual || got[nora].Min != 160 {
+		t.Errorf("nobody had a plan: %+v, the lowest band is 16-18", got)
+	}
+	s.exec(`INSERT INTO epoch_plans (student_id, epoch_id, target_min_ws, target_max_ws, target_individual, target_level_id, created_at, updated_at)
+		SELECT $1::uuid, epoch_id, 18, 20, true, $2::uuid, '2026-08-17', '2026-08-17' FROM epochs WHERE number = 1`, nora, level)
+	if got := read(); got[nora] != (plans.Target{Min: 180, Max: 200, Individual: true}) || got[leo].Individual {
+		t.Errorf("after an individual target: %+v", got)
+	}
+}

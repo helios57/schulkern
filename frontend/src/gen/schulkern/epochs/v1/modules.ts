@@ -211,6 +211,8 @@ export interface Module {
   typeLabel: string;
   /** Its offerings take over the *Art* that keeps the built-in label of the kind; type_label is empty then. */
   typeBuiltin: boolean;
+  /** The module does not count in the evaluation (*Zählt nicht in der Auswertung*): it is in no sum of a plan, a report or a statistics. */
+  excludedFromEvaluation: boolean;
 }
 
 /** A rule of a module; every rule only warns. */
@@ -349,6 +351,11 @@ export interface ModuleFields {
    * Together with a type_label it is INVALID_ARGUMENT "type_label".
    */
   typeBuiltin: boolean;
+  /**
+   * The module does not count in the evaluation; unset leaves it as it is (a new module counts). A change writes one audit row and tells
+   * nobody.
+   */
+  excludedFromEvaluation?: boolean | undefined;
 }
 
 /** Creates a module owned by the caller. */
@@ -396,7 +403,7 @@ export interface UpdateModuleResponse {
     | undefined;
   /**
    * "WORKLOAD_LOSS": the new kind counts no weekly hours, and confirmed plans of an epoch that has not ended count the
-   * module's. Nothing was saved; the same request with an override_reason saves it.
+   * module's; never for a module that does not count in the evaluation, whose hours are in no total. Nothing was saved; the same request with an override_reason saves it.
    */
   warnings: string[];
   /** The students with such a plan, for the warning. */
@@ -497,6 +504,7 @@ function createBaseModule(): Module {
     subjectColour: 0,
     typeLabel: "",
     typeBuiltin: false,
+    excludedFromEvaluation: false,
   };
 }
 
@@ -564,6 +572,9 @@ export const Module: MessageFns<Module> = {
     }
     if (message.typeBuiltin !== false) {
       writer.uint32(168).bool(message.typeBuiltin);
+    }
+    if (message.excludedFromEvaluation !== false) {
+      writer.uint32(176).bool(message.excludedFromEvaluation);
     }
     return writer;
   },
@@ -749,6 +760,14 @@ export const Module: MessageFns<Module> = {
             message.typeBuiltin = reader.bool();
             continue;
           }
+          case 22: {
+            if (tag !== 176) {
+              break;
+            }
+
+            message.excludedFromEvaluation = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -838,6 +857,11 @@ export const Module: MessageFns<Module> = {
         : isSet(object.type_builtin)
         ? globalThis.Boolean(object.type_builtin)
         : false,
+      excludedFromEvaluation: isSet(object.excludedFromEvaluation)
+        ? globalThis.Boolean(object.excludedFromEvaluation)
+        : isSet(object.excluded_from_evaluation)
+        ? globalThis.Boolean(object.excluded_from_evaluation)
+        : false,
     };
   },
 
@@ -906,6 +930,9 @@ export const Module: MessageFns<Module> = {
     if (message.typeBuiltin !== false) {
       obj.typeBuiltin = message.typeBuiltin;
     }
+    if (message.excludedFromEvaluation !== false) {
+      obj.excludedFromEvaluation = message.excludedFromEvaluation;
+    }
     return obj;
   },
 
@@ -935,6 +962,7 @@ export const Module: MessageFns<Module> = {
     message.subjectColour = object.subjectColour ?? 0;
     message.typeLabel = object.typeLabel ?? "";
     message.typeBuiltin = object.typeBuiltin ?? false;
+    message.excludedFromEvaluation = object.excludedFromEvaluation ?? false;
     return message;
   },
 };
@@ -1891,6 +1919,7 @@ function createBaseModuleFields(): ModuleFields {
     code: "",
     typeLabel: "",
     typeBuiltin: false,
+    excludedFromEvaluation: undefined,
   };
 }
 
@@ -1928,6 +1957,9 @@ export const ModuleFields: MessageFns<ModuleFields> = {
     }
     if (message.typeBuiltin !== false) {
       writer.uint32(88).bool(message.typeBuiltin);
+    }
+    if (message.excludedFromEvaluation !== undefined) {
+      writer.uint32(96).bool(message.excludedFromEvaluation);
     }
     return writer;
   },
@@ -2033,6 +2065,14 @@ export const ModuleFields: MessageFns<ModuleFields> = {
             message.typeBuiltin = reader.bool();
             continue;
           }
+          case 12: {
+            if (tag !== 96) {
+              break;
+            }
+
+            message.excludedFromEvaluation = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2086,6 +2126,11 @@ export const ModuleFields: MessageFns<ModuleFields> = {
         : isSet(object.type_builtin)
         ? globalThis.Boolean(object.type_builtin)
         : false,
+      excludedFromEvaluation: isSet(object.excludedFromEvaluation)
+        ? globalThis.Boolean(object.excludedFromEvaluation)
+        : isSet(object.excluded_from_evaluation)
+        ? globalThis.Boolean(object.excluded_from_evaluation)
+        : undefined,
     };
   },
 
@@ -2124,6 +2169,9 @@ export const ModuleFields: MessageFns<ModuleFields> = {
     if (message.typeBuiltin !== false) {
       obj.typeBuiltin = message.typeBuiltin;
     }
+    if (message.excludedFromEvaluation !== undefined) {
+      obj.excludedFromEvaluation = message.excludedFromEvaluation;
+    }
     return obj;
   },
 
@@ -2143,6 +2191,7 @@ export const ModuleFields: MessageFns<ModuleFields> = {
     message.code = object.code ?? "";
     message.typeLabel = object.typeLabel ?? "";
     message.typeBuiltin = object.typeBuiltin ?? false;
+    message.excludedFromEvaluation = object.excludedFromEvaluation ?? undefined;
     return message;
   },
 };

@@ -487,3 +487,83 @@ func TestTheLevelInTheEpochDecides(t *testing.T) {
 		t.Error("after the epoch")
 	}
 }
+
+// UJ-17.S108 (slice 2G.6): the levels whose reports list the modules that do not count. The mark alone leaves the evaluation as it is, and the
+// evaluation alone leaves the mark, so two people who change one of the two never undo each other; one audit row per change.
+func TestLevelShowsExcludedModules(t *testing.T) {
+	w := newTheatre(t)
+	level := w.levelOf(w.olivia)
+	read := func() *epochsv1.LevelEvaluation {
+		t.Helper()
+		r, err := w.svc.ListLevelEvaluations(w.admin, &epochsv1.ListLevelEvaluationsRequest{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, l := range r.Levels {
+			if l.LevelId == level {
+				return l
+			}
+		}
+		return nil
+	}
+	rows := func() int {
+		return w.n(`SELECT count(*) FROM admin_audit_log WHERE field = $1`, evaluation.LevelsAuditField)
+	}
+	if l := read(); l.GetShowsExcludedModules() || l.Mode != sheets {
+		t.Fatalf("the default: %v", l)
+	}
+	yes, no := true, false
+	for range 2 {
+		if err := w.saveLevels(w.admin, &epochsv1.LevelEvaluation{LevelId: level, ShowsExcludedModules: &yes}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if l := read(); !l.GetShowsExcludedModules() || l.Mode != sheets || rows() != 1 {
+		t.Errorf("shown: %v, %d rows", l, rows())
+	}
+	if v := w.id(`SELECT after_value FROM admin_audit_log WHERE field = $1`, evaluation.LevelsAuditField); !strings.Contains(v, `"shows_excluded_modules":true`) || strings.Contains(v, "mode") {
+		t.Errorf("the audit row: %s", v)
+	}
+	if err := w.saveLevels(w.admin, &epochsv1.LevelEvaluation{LevelId: level, Mode: feedback}); err != nil {
+		t.Fatal(err)
+	}
+	if l := read(); !l.GetShowsExcludedModules() || l.Mode != feedback {
+		t.Errorf("the evaluation leaves the mark: %v", l)
+	}
+	if err := w.saveLevels(w.admin, &epochsv1.LevelEvaluation{LevelId: level, ShowsExcludedModules: &no}); err != nil {
+		t.Fatal(err)
+	}
+	if l := read(); l.GetShowsExcludedModules() || l.Mode != feedback || rows() != 3 {
+		t.Errorf("hidden again: %v, %d rows", l, rows())
+	}
+	// Two cards, and two admins on one of them (issue 364): each card compares what it changes, so an own save in the other card is no
+	// collision, and neither admin overwrites the same setting unseen.
+	saw := func(want *epochsv1.LevelEvaluation, seen *epochsv1.LevelEvaluation) error {
+		_, err := w.svc.SaveLevelEvaluation(w.admin, &epochsv1.SaveLevelEvaluationRequest{IdempotencyKey: key(), Levels: []*epochsv1.LevelEvaluation{want}, Opened: []*epochsv1.LevelEvaluation{seen}})
+		return err
+	}
+	now := read() // feedback, not shown
+	if err := saw(&epochsv1.LevelEvaluation{LevelId: level, ShowsExcludedModules: &yes}, now); err != nil {
+		t.Fatal(err)
+	}
+	if err := saw(&epochsv1.LevelEvaluation{LevelId: level, Mode: sheets}, now); err != nil {
+		t.Errorf("the evaluation after the mark was saved in the other card: %v", err)
+	}
+	if err := saw(&epochsv1.LevelEvaluation{LevelId: level, ShowsExcludedModules: &no}, &epochsv1.LevelEvaluation{LevelId: level, Mode: now.Mode, ShowsExcludedModules: &yes}); err != nil {
+		t.Errorf("the mark after the evaluation was saved in the other card: %v", err)
+	}
+	if err := saw(&epochsv1.LevelEvaluation{LevelId: level, ShowsExcludedModules: &yes}, &epochsv1.LevelEvaluation{LevelId: level, Mode: sheets, ShowsExcludedModules: &yes}); code(err) != codes.Aborted || says(err) != "stale" {
+		t.Errorf("the mark somebody else took away: %v", err)
+	}
+	if err := saw(&epochsv1.LevelEvaluation{LevelId: level, Mode: feedback}, now); code(err) != codes.Aborted || says(err) != "stale" {
+		t.Errorf("the evaluation somebody else changed: %v", err)
+	}
+	if l := read(); l.GetShowsExcludedModules() || l.Mode != sheets {
+		t.Errorf("a stale save changed the level: %v", l)
+	}
+	for who, ctx := range map[string]context.Context{"a teacher": w.teacher, "the secretary": w.staff(authz.RoleSecretary)} {
+		if err := w.saveLevels(ctx, &epochsv1.LevelEvaluation{LevelId: level, ShowsExcludedModules: &yes}); code(err) != codes.PermissionDenied {
+			t.Errorf("%s: %v", who, err)
+		}
+	}
+}

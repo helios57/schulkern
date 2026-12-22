@@ -1,0 +1,83 @@
+import type { Page } from '@playwright/test';
+import { firstValueFrom } from 'rxjs';
+import { MasterDataServiceDefinition } from '../../frontend/src/gen/schulkern/core/v1/people';
+import { offerAll } from './behalf';
+import { withRpc } from './catalog';
+import type { Server } from './harness';
+import { useSession } from './login';
+import type { Mail } from './mail';
+import { JOURNEY_DAY } from './planner';
+import { seed } from './seed';
+import { epochOf } from './warnings';
+import { enrolFor, guardianAccepts } from './week';
+
+/** The family of UP-14 on the day of the journey: Lina Graf, her mother Anna, and her father Daniel, who is only informed. */
+export interface LinasFamily {
+  office: Page;
+  anna: Page;
+  daniel: Page;
+  linaId: string;
+  /** *Singen* of Miriam Hofer in Epoch 2 (Tue W1). */
+  singen: string;
+  /** The ID of Epoch 2. */
+  epoch: string;
+}
+
+/** The status of a guardian who was just added. */
+const NEW = 'Noch nicht eingeladen';
+
+/** The office adds the family and both parents accept their invitation; `enrolled` puts Lina into *Singen*. */
+export async function makeInformedOnly(
+  server: Server,
+  mail: Mail,
+  newPage: () => Promise<Page>,
+  { enrolled = true }: { enrolled?: boolean } = {},
+): Promise<LinasFamily> {
+  const people = MasterDataServiceDefinition;
+  const { lina, anna, daniel } = seed.roster.additions;
+  await server.clock.set(JOURNEY_DAY);
+  await server.quiesce();
+  const [office, annaPage, danielPage] = await Promise.all([newPage(), newPage(), newPage()]);
+  await useSession(office, 'karin');
+  const made = await withRpc(office, server, async (admin) => {
+    const classes = await firstValueFrom(admin.transport.request(people, people.methods.listClasses, {}));
+    const student = await firstValueFrom(
+      admin.transport.request(people, people.methods.createStudent, {
+        idempotencyKey: crypto.randomUUID(),
+        firstName: lina.firstName,
+        lastName: lina.lastName,
+        birthDate: undefined,
+        locale: 'de-CH',
+        email: '',
+        grade: lina.grade!,
+        classId: classes.classes.find((c) => c.name === lina.class)!.id,
+        coachUserId: '',
+        guardians: [anna, daniel].map((g) => ({ firstName: g.firstName, lastName: g.lastName, email: g.email! })),
+      }),
+    );
+    const person = await firstValueFrom(admin.transport.request(people, people.methods.getPerson, { id: student.id }));
+    await firstValueFrom(
+      admin.transport.request(people, people.methods.setGuardianFlags, {
+        idempotencyKey: crypto.randomUUID(),
+        studentId: student.id,
+        guardianId: person.person!.guardians.find((g) => g.name === daniel.name)!.guardianId,
+        flags: {
+          custody: false,
+          academicView: false,
+          billing: false,
+          pickup: false,
+          consentAuthority: false,
+          infoOnly: true,
+        },
+      }),
+    );
+    const offered = await offerAll(admin, [
+      { title: 'Singen', teacher: 'Miriam Hofer', weekday: 2, window: 1, tenths: 10 },
+    ]);
+    if (enrolled) await enrolFor(admin, student.id, offered['Singen']!);
+    return { linaId: student.id, singen: offered['Singen']!, epoch: (await epochOf(admin, 2)).id };
+  });
+  await guardianAccepts(office, annaPage, server, mail, { name: anna.name, email: anna.email! }, NEW);
+  await guardianAccepts(office, danielPage, server, mail, { name: daniel.name, email: daniel.email! }, NEW);
+  return { office, anna: annaPage, daniel: danielPage, ...made };
+}

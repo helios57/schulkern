@@ -126,6 +126,11 @@
         <a skButton routerLink="/people/import" data-e2e="people.dashboard.importShortcut"
           ><sk-icon name="import" />{{ i18n.t('people.dashboard.importShortcut') }}</a
         >
+        @if (reports()) {
+          <a skButton routerLink="/coachees/reports" data-e2e="people.dashboard.reports"
+            ><sk-icon name="chart" />{{ i18n.t('people.dashboard.reports') }}</a
+          >
+        }
       </div>
     </section>
   </div>

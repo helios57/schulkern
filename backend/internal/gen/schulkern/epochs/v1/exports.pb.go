@@ -92,6 +92,8 @@ const (
 	ExportKind_EXPORT_KIND_PARTICIPANTS_PDF ExportKind = 2
 	// The enrolments of an epoch as CSV.
 	ExportKind_EXPORT_KIND_ENROLMENTS_CSV ExportKind = 3
+	// The students of a teacher in a school year or an epoch as CSV (ReportService.ExportTeacherYear).
+	ExportKind_EXPORT_KIND_TEACHER_YEAR_CSV ExportKind = 4
 )
 
 // Enum value maps for ExportKind.
@@ -101,12 +103,14 @@ var (
 		1: "EXPORT_KIND_PARTICIPANTS_CSV",
 		2: "EXPORT_KIND_PARTICIPANTS_PDF",
 		3: "EXPORT_KIND_ENROLMENTS_CSV",
+		4: "EXPORT_KIND_TEACHER_YEAR_CSV",
 	}
 	ExportKind_value = map[string]int32{
 		"EXPORT_KIND_UNSPECIFIED":      0,
 		"EXPORT_KIND_PARTICIPANTS_CSV": 1,
 		"EXPORT_KIND_PARTICIPANTS_PDF": 2,
 		"EXPORT_KIND_ENROLMENTS_CSV":   3,
+		"EXPORT_KIND_TEACHER_YEAR_CSV": 4,
 	}
 )
 
@@ -245,7 +249,8 @@ type ExportRun struct {
 	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	// What the download contained.
 	Kind ExportKind `protobuf:"varint,2,opt,name=kind,proto3,enum=schulkern.epochs.v1.ExportKind" json:"kind,omitempty"`
-	// The title of the offering (with its group) or "Epoche n", as it was when exported.
+	// The title of the offering (with its group) or the number of the epoch, as it was when exported; for the list of a teacher the school year
+	// or its epoch ("2026/27", "2026/27, E2").
 	Subject string `protobuf:"bytes,3,opt,name=subject,proto3" json:"subject,omitempty"`
 	// "" when the account no longer exists.
 	ByName string `protobuf:"bytes,4,opt,name=by_name,json=byName,proto3" json:"by_name,omitempty"`
@@ -254,7 +259,9 @@ type ExportRun struct {
 	// Participants or enrolments in the file.
 	Rows int32 `protobuf:"varint,6,opt,name=rows,proto3" json:"rows,omitempty"`
 	// True when the enrolments were exported with a reason although people lacked an external ID.
-	Override      bool `protobuf:"varint,7,opt,name=override,proto3" json:"override,omitempty"`
+	Override bool `protobuf:"varint,7,opt,name=override,proto3" json:"override,omitempty"`
+	// The teacher of a list of her students (EXPORT_KIND_TEACHER_YEAR_CSV), by the name she has now; "" when the account no longer exists.
+	TeacherName   string `protobuf:"bytes,8,opt,name=teacher_name,json=teacherName,proto3" json:"teacher_name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -336,6 +343,13 @@ func (x *ExportRun) GetOverride() bool {
 		return x.Override
 	}
 	return false
+}
+
+func (x *ExportRun) GetTeacherName() string {
+	if x != nil {
+		return x.TeacherName
+	}
+	return ""
 }
 
 // The export overview of one epoch: its offerings, the size of the enrolments file and the download history.
@@ -806,7 +820,7 @@ const file_schulkern_epochs_v1_exports_proto_rawDesc = "" +
 	"\bepoch_id\x18\x01 \x01(\tR\aepochId\"o\n" +
 	"\x0eExportOffering\x129\n" +
 	"\boffering\x18\x01 \x01(\v2\x1d.schulkern.epochs.v1.OfferingR\boffering\x12\"\n" +
-	"\fparticipants\x18\x02 \x01(\x05R\fparticipants\"\xdf\x01\n" +
+	"\fparticipants\x18\x02 \x01(\x05R\fparticipants\"\x82\x02\n" +
 	"\tExportRun\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x123\n" +
 	"\x04kind\x18\x02 \x01(\x0e2\x1f.schulkern.epochs.v1.ExportKindR\x04kind\x12\x18\n" +
@@ -814,7 +828,8 @@ const file_schulkern_epochs_v1_exports_proto_rawDesc = "" +
 	"\aby_name\x18\x04 \x01(\tR\x06byName\x12*\n" +
 	"\x02at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\x02at\x12\x12\n" +
 	"\x04rows\x18\x06 \x01(\x05R\x04rows\x12\x1a\n" +
-	"\boverride\x18\a \x01(\bR\boverride\"\xd6\x02\n" +
+	"\boverride\x18\a \x01(\bR\boverride\x12!\n" +
+	"\fteacher_name\x18\b \x01(\tR\vteacherName\"\xd6\x02\n" +
 	"\x12GetExportsResponse\x122\n" +
 	"\x06epochs\x18\x01 \x03(\v2\x1a.schulkern.epochs.v1.EpochR\x06epochs\x120\n" +
 	"\x05epoch\x18\x02 \x01(\v2\x1a.schulkern.epochs.v1.EpochR\x05epoch\x12A\n" +
@@ -847,13 +862,14 @@ const file_schulkern_epochs_v1_exports_proto_rawDesc = "" +
 	"\fExportFormat\x12\x1d\n" +
 	"\x19EXPORT_FORMAT_UNSPECIFIED\x10\x00\x12\x15\n" +
 	"\x11EXPORT_FORMAT_CSV\x10\x01\x12\x15\n" +
-	"\x11EXPORT_FORMAT_PDF\x10\x02*\x8d\x01\n" +
+	"\x11EXPORT_FORMAT_PDF\x10\x02*\xaf\x01\n" +
 	"\n" +
 	"ExportKind\x12\x1b\n" +
 	"\x17EXPORT_KIND_UNSPECIFIED\x10\x00\x12 \n" +
 	"\x1cEXPORT_KIND_PARTICIPANTS_CSV\x10\x01\x12 \n" +
 	"\x1cEXPORT_KIND_PARTICIPANTS_PDF\x10\x02\x12\x1e\n" +
-	"\x1aEXPORT_KIND_ENROLMENTS_CSV\x10\x032\xcd\x03\n" +
+	"\x1aEXPORT_KIND_ENROLMENTS_CSV\x10\x03\x12 \n" +
+	"\x1cEXPORT_KIND_TEACHER_YEAR_CSV\x10\x042\xcd\x03\n" +
 	"\rExportService\x12]\n" +
 	"\n" +
 	"GetExports\x12&.schulkern.epochs.v1.GetExportsRequest\x1a'.schulkern.epochs.v1.GetExportsResponse\x12u\n" +

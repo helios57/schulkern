@@ -1,0 +1,173 @@
+<sk-report-tiles [tiles]="tiles()" />
+
+<div class="sk-rp-cols">
+  <section class="sk-card sk-rp-main" aria-labelledby="ry-epochs">
+    <div>
+      <h3 class="sk-h3" id="ry-epochs">
+        {{ i18n.t(byModules() ? 'reports.year.epochs.modules' : 'reports.year.epochs.ws') }}
+      </h3>
+      <div class="sk-xs sk-muted">{{ i18n.t('reports.subjects.hint') }}</div>
+    </div>
+    <ul class="sk-rp-bars" data-e2e="ry.epochs">
+      @for (b of bars(); track b.n) {
+        <li [attr.data-e2e]="`ry.epoch.${b.n}`">
+          <span class="sk-rp-bar-name">
+            <span class="sk-sm sk-strong sk-block">{{ b.name }}</span>
+            <span class="sk-xs sk-muted sk-num sk-block" data-e2e="ry.epoch.sub">{{ b.sub }}</span>
+          </span>
+          <span class="sk-sm sk-num sk-rp-bar-value" data-e2e="ry.epoch.value">{{ b.value }}</span>
+          <span class="sk-bar" aria-hidden="true">
+            @if (b.hasBar) {
+              <span class="sk-bar-track" [style.width.%]="b.track"
+                ><span class="sk-bar-fill" [style.width.%]="b.fill"></span
+              ></span>
+            }
+            @if (b.tick !== undefined) {
+              <span class="sk-bar-tick" [style.left.%]="b.tick"></span>
+            }
+          </span>
+        </li>
+      }
+    </ul>
+    <div class="sk-legend">
+      <span><span class="sk-key" aria-hidden="true"></span>{{ i18n.t('reports.legend.done') }}</span>
+      <span><span class="sk-key sk-key--track" aria-hidden="true"></span>{{ i18n.t('reports.legend.enrolled') }}</span>
+      @if (ticks()) {
+        <span><span class="sk-key sk-key--tick" aria-hidden="true"></span>{{ i18n.t('reports.legend.target') }}</span>
+      }
+    </div>
+  </section>
+
+  <section class="sk-card sk-rp-main" aria-labelledby="ry-subjects">
+    <div>
+      <h3 class="sk-h3" id="ry-subjects">
+        {{ i18n.t(byModules() ? 'reports.subjects.modules' : 'reports.subjects.ws') }}
+      </h3>
+      <div class="sk-xs sk-muted">{{ i18n.t('reports.subjects.hint') }}</div>
+    </div>
+    <ul class="sk-rp-bars" data-e2e="ry.subjects">
+      @for (b of subjects(); track b.name) {
+        <li data-e2e="ry.subject">
+          <span class="sk-sm sk-strong sk-rp-bar-name" data-e2e="ry.subject.name">{{ b.name }}</span>
+          <span class="sk-sm sk-num sk-rp-bar-value" data-e2e="ry.subject.value">{{ b.value }}</span>
+          <span class="sk-bar" aria-hidden="true">
+            <span class="sk-bar-track" [style.width.%]="b.track"
+              ><span class="sk-bar-fill" [style.width.%]="b.fill"></span
+            ></span>
+          </span>
+        </li>
+      }
+    </ul>
+    <div class="sk-legend">
+      <span><span class="sk-key" aria-hidden="true"></span>{{ i18n.t('reports.legend.done') }}</span>
+      <span><span class="sk-key sk-key--track" aria-hidden="true"></span>{{ i18n.t('reports.legend.enrolled') }}</span>
+    </div>
+  </section>
+</div>
+
+<section class="sk-vstack" aria-labelledby="ry-all">
+  <h3 class="sk-h3" id="ry-all">{{ i18n.t('reports.year.all') }}</h3>
+  @for (y of lists(); track y.n) {
+    <div class="sk-card sk-rp-fold" [attr.data-e2e]="`ry.list.${y.n}`">
+      <button
+        type="button"
+        class="sk-rp-fold-head"
+        [attr.aria-expanded]="opened().has(y.n)"
+        (click)="toggle(y.n)"
+        data-e2e="ry.list.toggle"
+      >
+        <span class="sk-strong">{{ y.title }}</span>
+        <span class="sk-sm sk-muted sk-num sk-grow" data-e2e="ry.list.meta">{{ y.meta }}</span>
+        <sk-icon [name]="opened().has(y.n) ? 'up' : 'down'" />
+      </button>
+      @if (opened().has(y.n)) {
+        <div class="sk-vstack sk-rp-fold-body">
+          <table class="sk-table sk-table--cards sk-table--compact">
+            <caption class="sk-vh">
+              {{
+                y.title
+              }}
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">{{ i18n.t('reports.col.module') }}</th>
+                <th scope="col">{{ i18n.t('reports.col.subject.only') }}</th>
+                <th scope="col">{{ i18n.t('reports.year.col.done') }}</th>
+                <th scope="col">{{ i18n.t('reports.year.col.upgrade') }}</th>
+                <th scope="col">{{ i18n.t('reports.year.col.attended') }}</th>
+                <th scope="col">{{ i18n.t('reports.year.col.not') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (r of y.rows; track $index) {
+                <tr data-e2e="ry.row">
+                  <td data-e2e="ry.row.title">{{ r.title }}</td>
+                  <td data-e2e="ry.row.subject">{{ r.subject }}</td>
+                  <td
+                    [attr.data-label]="i18n.t('reports.year.col.done')"
+                    class="sk-num"
+                    data-e2e="ry.row.done"
+                    [textContent]="r.done"
+                  ></td>
+                  <td
+                    [attr.data-label]="i18n.t('reports.year.col.upgrade')"
+                    class="sk-num"
+                    data-e2e="ry.row.upgrade"
+                    [textContent]="r.upgrade"
+                  ></td>
+                  <td
+                    [attr.data-label]="i18n.t('reports.year.col.attended')"
+                    class="sk-num"
+                    data-e2e="ry.row.attended"
+                    [textContent]="r.attended"
+                  ></td>
+                  <td
+                    [attr.data-label]="i18n.t('reports.year.col.not')"
+                    class="sk-num"
+                    data-e2e="ry.row.not"
+                    [textContent]="r.not"
+                  ></td>
+                </tr>
+              }
+            </tbody>
+            <tfoot>
+              <tr class="sk-strong" data-e2e="ry.sum">
+                <td>{{ i18n.t('reports.year.sum') }}</td>
+                <td></td>
+                <td [attr.data-label]="i18n.t('reports.year.col.done')" class="sk-num" data-e2e="ry.sum.done">
+                  {{ y.sum.done }}
+                </td>
+                <td [attr.data-label]="i18n.t('reports.year.col.upgrade')" class="sk-num" data-e2e="ry.sum.upgrade">
+                  {{ y.sum.upgrade }}
+                </td>
+                <td [attr.data-label]="i18n.t('reports.year.col.attended')" class="sk-num" data-e2e="ry.sum.attended">
+                  {{ y.sum.attended }}
+                </td>
+                <td [attr.data-label]="i18n.t('reports.year.col.not')" class="sk-num" data-e2e="ry.sum.not">
+                  {{ y.sum.not }}
+                </td>
+              </tr>
+            </tfoot>
+          </table>
+          <p class="sk-m0 sk-rp-share">
+            <strong class="sk-num" data-e2e="ry.list.percent">{{ y.percent }}</strong>
+            <span class="sk-sm sk-num" data-e2e="ry.list.share">{{ y.percentText }}</span>
+          </p>
+          @if (y.uncounted.length > 0) {
+            <p class="sk-xs sk-muted sk-m0" data-e2e="ry.list.uncounted">
+              {{ i18n.t('reports.uncounted') }}:
+              @for (u of y.uncounted; track $index; let last = $last) {
+                <span>{{ u.title }} ({{ u.chip }}){{ last ? '' : ' · ' }}</span>
+              }
+            </p>
+          }
+        </div>
+      }
+    </div>
+  }
+  <div class="sk-card sk-rp-share sk-rp-whole" data-e2e="ry.whole">
+    <span class="sk-strong sk-grow">{{ i18n.t(report().complete ? 'reports.year.whole' : 'reports.year.sofar') }}</span>
+    <strong class="sk-num" data-e2e="ry.whole.percent">{{ percent() }}</strong>
+    <span class="sk-sm sk-muted sk-num" data-e2e="ry.whole.share">{{ shareText() }}</span>
+  </div>
+</section>

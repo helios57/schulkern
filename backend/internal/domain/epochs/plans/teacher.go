@@ -46,7 +46,7 @@ var teacherOfferingsSQL = `
 	       o.row_version,
 	       coalesce((SELECT array_agg(u.first_name || ' ' || u.last_name ORDER BY u.last_name, u.first_name)
 	                 FROM module_offering_teachers t JOIN users u ON u.user_id = t.user_id WHERE t.offering_id = o.offering_id), '{}'),
-	       ` + offerings.OverriddenSQL("o") + `, o.grid_id::text, gr.name
+	       ` + offerings.OverriddenSQL("o") + `, o.grid_id::text, gr.name, m.excluded_from_evaluation
 	FROM module_offerings o
 	JOIN time_grids gr ON gr.time_grid_id = o.grid_id
 	JOIN modules m ON m.module_id = o.module_id
@@ -71,7 +71,7 @@ func teacherOfferings(ctx context.Context, db catalog.DB, epochID, teacher, offe
 		var kind string
 		if err := r.Scan(&o.Id, &o.ModuleId, &o.ModuleTitle, &o.ModuleCode, &o.EpochNumber, &f.Weekday, &f.FirstWindow, &f.LastWindow,
 			&o.StartsAt, &o.EndsAt, &f.MaxParticipants, &f.MinParticipants, &o.WorkloadTenths, &f.GroupLabel, &o.SubjectName, &o.SubjectColour, &kind,
-			&o.RoomName, &o.Enrolled, &o.Requested, &o.RowVersion, &o.TeacherNames, &o.Overridden, &f.GridId, &o.GridName); err != nil {
+			&o.RoomName, &o.Enrolled, &o.Requested, &o.RowVersion, &o.TeacherNames, &o.Overridden, &f.GridId, &o.GridName, &o.ExcludedFromEvaluation); err != nil {
 			return nil, err
 		}
 		o.ModuleKind = modules.KindOf(kind)

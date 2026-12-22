@@ -21,6 +21,10 @@
       </div>
     }
   </div>
+  <nav class="sk-seg" [attr.aria-label]="i18n.t('epochs.coach.nav')">
+    <a routerLink="/coachees" aria-current="page">{{ i18n.t('epochs.coach.nav.plans') }}</a>
+    <a routerLink="/coachees/reports" data-e2e="coach.reports">{{ i18n.t('epochs.coach.nav.reports') }}</a>
+  </nav>
 </header>
 
 @if (failed()) {
@@ -524,6 +528,11 @@
                             @if (h.offering.typeLabel || h.offering.typeColour) {
                               <span class="sk-xs sk-strong" data-e2e="coach.cell.art">{{
                                 h.offering.typeLabel || kindText(h.offering)
+                              }}</span>
+                            }
+                            @if (h.offering.excludedFromEvaluation) {
+                              <span class="sk-xs sk-strong" data-e2e="coach.cell.excluded">{{
+                                i18n.t('plan.excluded')
                               }}</span>
                             }
                             @if (readOnly()) {

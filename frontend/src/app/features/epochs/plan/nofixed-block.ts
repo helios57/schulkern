@@ -22,19 +22,22 @@ export interface NoFixedCard {
   colour: number;
   /** The name of its time grid when it is another one than the student's (REQ-CUST-ACAD-065): the frame. */
   grid?: string;
+  /** The module does not count in the evaluation: its hours are in no sum. */
+  excluded?: boolean;
   chip?: { key: I18nKey; tone: 'ok' | 'warn' };
   /** The enrolment a card can remove; none for a self module. */
   held?: { enrolment: Enrolment; offering: Offering };
 }
 
-/** The WS of the plan that have no fixed time and count, in tenths (a trial counts nothing yet). */
+/** The WS of the plan that have no fixed time and count, in tenths (a trial counts nothing yet, a module that does not count never). */
 export function noFixedTenths(m: PlanModel): number {
   const own = m.noFixedTime
     .filter(
       (n) =>
         (n.enrolment.status === EnrolmentStatus.ENROLMENT_STATUS_CONFIRMED ||
           n.enrolment.status === EnrolmentStatus.ENROLMENT_STATUS_REQUESTED) &&
-        !n.enrolment.trial,
+        !n.enrolment.trial &&
+        !n.offering.excludedFromEvaluation,
     )
     .reduce((sum, n) => sum + n.offering.workloadTenths, 0);
   const self = m.selfNoFixed.reduce((sum, s) => sum + (s.fields?.workloadTenths ?? 0), 0);
@@ -77,6 +80,7 @@ export class NoFixedBlock {
         teachers: n.offering.teacherNames.join(', '),
         colour: colourOf(n.offering),
         grid: n.offering.otherGrid ? n.offering.gridName : '',
+        excluded: n.offering.excludedFromEvaluation,
         chip:
           trialChip(n.enrolment) ??
           (n.enrolment.status === EnrolmentStatus.ENROLMENT_STATUS_PENDING

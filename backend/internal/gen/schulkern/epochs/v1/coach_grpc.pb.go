@@ -31,6 +31,7 @@ const (
 	CoachService_ReturnPlan_FullMethodName         = "/schulkern.epochs.v1.CoachService/ReturnPlan"
 	CoachService_SetTargetBand_FullMethodName      = "/schulkern.epochs.v1.CoachService/SetTargetBand"
 	CoachService_GetWeekOverviewPdf_FullMethodName = "/schulkern.epochs.v1.CoachService/GetWeekOverviewPdf"
+	CoachService_SetCoachRemark_FullMethodName     = "/schulkern.epochs.v1.CoachService/SetCoachRemark"
 )
 
 // CoachServiceClient is the client API for CoachService service.
@@ -89,6 +90,14 @@ type CoachServiceClient interface {
 	// PERMISSION_DENIED. INVALID_ARGUMENT "coach_user_id" or "epoch_id" (no UUID); NOT_FOUND "epoch" as for ListCoachees and "coach" for
 	// an unknown user; FAILED_PRECONDITION "too_large" for a file over 240 KiB.
 	GetWeekOverviewPdf(ctx context.Context, in *GetWeekOverviewPdfRequest, opts ...grpc.CallOption) (*GetWeekOverviewPdfResponse, error)
+	// Writes, changes or (with an empty text) removes the coach's remark on the report of an epoch that has started (slice 2G.3;
+	// REQ-CUST-ACAD-019; UJ-16.S16, S76, E9; once per idempotency key): for the student's coach, the coach's deputy during her period and the
+	// school admin; in the summer her coach at the end of the school year. The student and her guardians with custody or academic view are told; the
+	// same text again tells nobody. Errors: INVALID_ARGUMENT "idempotency_key", "student_id", "epoch_id" or "text" (more than 500 characters
+	// after trimming spaces); NOT_FOUND "epoch"; PERMISSION_DENIED "coachee"; ABORTED "stale" when somebody else saved another remark since
+	// the version of the request; FAILED_PRECONDITION "not_started" for a planned epoch, "not_enrolled" for one in which she was not at the school, and "feedback_level" for a student whose level has no
+	// report.
+	SetCoachRemark(ctx context.Context, in *SetCoachRemarkRequest, opts ...grpc.CallOption) (*SetCoachRemarkResponse, error)
 }
 
 type coachServiceClient struct {
@@ -159,6 +168,16 @@ func (c *coachServiceClient) GetWeekOverviewPdf(ctx context.Context, in *GetWeek
 	return out, nil
 }
 
+func (c *coachServiceClient) SetCoachRemark(ctx context.Context, in *SetCoachRemarkRequest, opts ...grpc.CallOption) (*SetCoachRemarkResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SetCoachRemarkResponse)
+	err := c.cc.Invoke(ctx, CoachService_SetCoachRemark_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // CoachServiceServer is the server API for CoachService service.
 // All implementations must embed UnimplementedCoachServiceServer
 // for forward compatibility.
@@ -215,6 +234,14 @@ type CoachServiceServer interface {
 	// PERMISSION_DENIED. INVALID_ARGUMENT "coach_user_id" or "epoch_id" (no UUID); NOT_FOUND "epoch" as for ListCoachees and "coach" for
 	// an unknown user; FAILED_PRECONDITION "too_large" for a file over 240 KiB.
 	GetWeekOverviewPdf(context.Context, *GetWeekOverviewPdfRequest) (*GetWeekOverviewPdfResponse, error)
+	// Writes, changes or (with an empty text) removes the coach's remark on the report of an epoch that has started (slice 2G.3;
+	// REQ-CUST-ACAD-019; UJ-16.S16, S76, E9; once per idempotency key): for the student's coach, the coach's deputy during her period and the
+	// school admin; in the summer her coach at the end of the school year. The student and her guardians with custody or academic view are told; the
+	// same text again tells nobody. Errors: INVALID_ARGUMENT "idempotency_key", "student_id", "epoch_id" or "text" (more than 500 characters
+	// after trimming spaces); NOT_FOUND "epoch"; PERMISSION_DENIED "coachee"; ABORTED "stale" when somebody else saved another remark since
+	// the version of the request; FAILED_PRECONDITION "not_started" for a planned epoch, "not_enrolled" for one in which she was not at the school, and "feedback_level" for a student whose level has no
+	// report.
+	SetCoachRemark(context.Context, *SetCoachRemarkRequest) (*SetCoachRemarkResponse, error)
 	mustEmbedUnimplementedCoachServiceServer()
 }
 
@@ -242,6 +269,9 @@ func (UnimplementedCoachServiceServer) SetTargetBand(context.Context, *SetTarget
 }
 func (UnimplementedCoachServiceServer) GetWeekOverviewPdf(context.Context, *GetWeekOverviewPdfRequest) (*GetWeekOverviewPdfResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetWeekOverviewPdf not implemented")
+}
+func (UnimplementedCoachServiceServer) SetCoachRemark(context.Context, *SetCoachRemarkRequest) (*SetCoachRemarkResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SetCoachRemark not implemented")
 }
 func (UnimplementedCoachServiceServer) mustEmbedUnimplementedCoachServiceServer() {}
 func (UnimplementedCoachServiceServer) testEmbeddedByValue()                      {}
@@ -372,6 +402,24 @@ func _CoachService_GetWeekOverviewPdf_Handler(srv interface{}, ctx context.Conte
 	return interceptor(ctx, in, info, handler)
 }
 
+func _CoachService_SetCoachRemark_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SetCoachRemarkRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CoachServiceServer).SetCoachRemark(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CoachService_SetCoachRemark_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CoachServiceServer).SetCoachRemark(ctx, req.(*SetCoachRemarkRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // CoachService_ServiceDesc is the grpc.ServiceDesc for CoachService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -402,6 +450,10 @@ var CoachService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetWeekOverviewPdf",
 			Handler:    _CoachService_GetWeekOverviewPdf_Handler,
+		},
+		{
+			MethodName: "SetCoachRemark",
+			Handler:    _CoachService_SetCoachRemark_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

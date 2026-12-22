@@ -35,6 +35,11 @@ export const featureCatalog: Readonly<Record<string, FeatureEntry>> = {
     feature: 'schedules',
     loadChildren: () => import('../../features/schedules/schedules.routes').then((m) => m.schedulesRoutes),
   },
+  // The report of a student as the staff reads it (slice 2G.2).
+  reports: {
+    feature: 'epochs',
+    loadChildren: () => import('../../features/epochs/reports/reports.routes').then((m) => m.reportsRoutes),
+  },
   // The anonymous surveys of an epoch (slice 2H.1): the school admin's page, a family's forms, the results of teachers.
   surveys: {
     feature: 'epochs',

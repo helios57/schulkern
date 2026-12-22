@@ -330,6 +330,19 @@ func TestGetMyCompletions(t *testing.T) {
 	if ws == 0 || e2.Totals.Modules != 1 {
 		t.Fatalf("workload: %v", e2.Totals)
 	}
+	// A module that does not count stays in the list with its sheet and is in no tile (slice 2G.6, UJ-14.E15).
+	mark := func(excluded bool) {
+		t.Helper()
+		if _, err := s.pool.Exec(context.Background(), `UPDATE modules SET excluded_from_evaluation = $1 WHERE title = 'Holzwerkstatt III'`, excluded); err != nil {
+			t.Fatal(err)
+		}
+	}
+	mark(true)
+	if marked, err := mine(me, ""); err != nil || len(marked.Epochs[1].Rows) != 1 || !marked.Epochs[1].Rows[0].Excluded || marked.Epochs[1].Totals.Modules != 0 ||
+		marked.Epochs[1].Totals.EnrolledTenths != 0 || marked.Epochs[1].WithSheet != 1 || marked.Epochs[1].Open != 1 {
+		t.Fatalf("a module that does not count: %v %v", marked, err)
+	}
+	mark(false)
 	self := s.selfModule(tim, "APPROVED")
 	if _, err := s.svc.RecordSelfModuleCompletion(s.as(s.id(`SELECT coalesce(se.coach_user_id, c.class_teacher_user_id)::text FROM student_enrollments se LEFT JOIN classes c ON c.class_id = se.class_id WHERE se.student_id = $1::uuid`, tim)),
 		&epochsv1.RecordSelfModuleCompletionRequest{IdempotencyKey: key(), SelfModuleId: self, Status: done, Comment: "Läuft."}); err != nil {

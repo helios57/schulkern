@@ -383,7 +383,7 @@ func listReleased(ctx context.Context, db interface {
 		       coalesce((SELECT array_agg(u.first_name || ' ' || u.last_name ORDER BY u.last_name, u.first_name)
 		                 FROM module_offering_teachers t JOIN users u ON u.user_id = t.user_id
 		                 WHERE t.offering_id = o.offering_id), '{}'),
-		       coalesce(r.name, ''), o.grid_id::text, gr.name
+		       coalesce(r.name, ''), o.grid_id::text, gr.name, m.excluded_from_evaluation
 		FROM module_offerings o
 		JOIN time_grids gr ON gr.time_grid_id = o.grid_id
 		JOIN modules m ON m.module_id = o.module_id
@@ -404,7 +404,8 @@ func listReleased(ctx context.Context, db interface {
 		var kind string
 		if err := r.Scan(&o.Id, &o.ModuleId, &o.ModuleTitle, &o.ModuleCode, &o.EpochNumber, &f.Weekday, &f.FirstWindow, &f.LastWindow,
 			&o.StartsAt, &o.EndsAt, &f.OwnStart, &f.OwnEnd, &f.MaxParticipants, &o.WorkloadTenths, &f.GroupLabel, &f.Topic,
-			&o.SubjectName, &o.SubjectColour, &kind, &o.Enrolled, &o.Requested, &o.RowVersion, &o.TeacherNames, &o.RoomName, &f.GridId, &o.GridName); err != nil {
+			&o.SubjectName, &o.SubjectColour, &kind, &o.Enrolled, &o.Requested, &o.RowVersion, &o.TeacherNames, &o.RoomName, &f.GridId, &o.GridName,
+			&o.ExcludedFromEvaluation); err != nil {
 			return nil, err
 		}
 		o.ModuleKind = modules.KindOf(kind)
@@ -537,7 +538,7 @@ func planOf(ctx context.Context, db interface {
 		       coalesce((SELECT u.first_name || ' ' || u.last_name FROM users u WHERE u.user_id = en.entered_by), ''),
 		       EXISTS (SELECT 1 FROM override_requests q WHERE q.status = 'PENDING' AND q.kind = '`+KindWithdrawRequest+`'
 		               AND q.student_id = $3::uuid AND q.target_id = en.offering_id),
-		       `+modules.LivedKind+` = 'STUDY_TIME'
+		       `+modules.LivedKind+` = 'STUDY_TIME' OR m.excluded_from_evaluation, m.excluded_from_evaluation
 		FROM enrolments en JOIN module_offerings o ON o.offering_id = en.offering_id JOIN modules m ON m.module_id = o.module_id
 		LEFT JOIN draw_runs dr ON dr.draw_run_id = en.draw_run_id
 		WHERE en.plan_id = $1::uuid AND en.status <> 'CANCELLED'
@@ -552,9 +553,10 @@ func planOf(ctx context.Context, db interface {
 		var st string
 		var ws int
 		var drawn, moved *bool
-		var studyTime bool
+		// uncounted: study time and a module that does not count in the evaluation are no module of the meter; the latter is in no sum.
+		var uncounted, excluded bool
 		if err := r.Scan(&en.Id, &en.OfferingId, &st, &en.Warnings, &en.StudentNote, &ws, &en.AlternativeOfferingId, &drawn, &moved,
-			&en.Trial, &en.WaitlistPosition, &en.DecisionComment, &en.DecidedByName, &en.EnteredByName, &en.RemovalRequested, &studyTime); err != nil {
+			&en.Trial, &en.WaitlistPosition, &en.DecisionComment, &en.DecidedByName, &en.EnteredByName, &en.RemovalRequested, &uncounted, &excluded); err != nil {
 			return nil, err
 		}
 		en.Status = enrolmentStatuses[st]
@@ -564,10 +566,13 @@ func planOf(ctx context.Context, db interface {
 			plan.Rejected = append(plan.Rejected, &en)
 			return nil, nil
 		}
+		if excluded {
+			ws = 0
+		}
 		if (st == Requested || st == Confirmed) && !en.Trial {
 			tenths = append(tenths, ws)
 		}
-		if !en.Trial && !studyTime {
+		if !en.Trial && !uncounted {
 			plan.ModuleCount++
 		}
 		if st == Confirmed && en.Trial {
@@ -1482,8 +1487,13 @@ func (s *Service) leavesLow(ctx context.Context, tx pgx.Tx, now time.Time, stude
 		return false, err
 	}
 	var ws int32
-	if err := tx.QueryRow(ctx, `SELECT coalesce((workload_ws * 10)::integer, 0) FROM module_offerings WHERE offering_id = $1::uuid`, offeringID).Scan(&ws); err != nil {
+	if err := tx.QueryRow(ctx, `
+		SELECT CASE WHEN m.excluded_from_evaluation THEN 0 ELSE coalesce((o.workload_ws * 10)::integer, 0) END
+		FROM module_offerings o JOIN modules m ON m.module_id = o.module_id WHERE o.offering_id = $1::uuid`, offeringID).Scan(&ws); err != nil {
 		return false, err
+	}
+	if ws == 0 {
+		return false, nil // the total stays as it is: study time, or a module that does not count
 	}
 	minimum := minimumOf(plan, lowest)
 	total := plan.TotalTenths - ws

@@ -199,6 +199,9 @@
   "enrol.without.line.nocoach": "{class}",
   "enrol.plans.meter": "{n} of {of} plans confirmed",
   "coach.title": "My coachees",
+  "coach.nav": "Coachees",
+  "coach.nav.plans": "Plans",
+  "coach.nav.reports": "Reports",
   "coach.overview.pdf": "Week overview as PDF",
   "coach.week.pdf": "Week plan as PDF",
   "print.failed": "The file could not be created. Please try again.",
@@ -527,6 +530,8 @@
   "exp.what.participantsCsv": "Participant list CSV · {subject}",
   "exp.what.participantsPdf": "Participant list PDF · {subject}",
   "exp.what.enrolments": "Enrolments CSV · Epoch {subject}",
+  "exp.what.teacherYear": "Students of {teacher} CSV · {subject}",
+  "exp.what.teacherYear.gone": "Students of a teacher CSV · {subject}",
   "exp.history.rows": "{n} rows",
   "exp.history.participants": "{n} participants",
   "od.code": "Module code",
@@ -983,5 +988,11 @@
   "coach.row.nocoaching": "Coaching not entered",
   "coach.filter.nocoaching": "without coaching ({n})",
   "coach.select.coaching": "Enter coaching ({n})",
-  "coach.filter.empty": "All coachees have a coaching."
+  "coach.filter.empty": "All coachees have a coaching.",
+  "ex.title": "Modules that do not count",
+  "ex.lead": "A module marked “Does not count in the evaluation” is never in a sum. Here you set for each level whether the epoch and year report list it anyway.",
+  "ex.shown": "Shown on the report, without WS",
+  "ex.hidden": "Not on the report",
+  "ex.feedback": "Feedback, no report",
+  "tm.excluded": "Does not count in the evaluation"
 }

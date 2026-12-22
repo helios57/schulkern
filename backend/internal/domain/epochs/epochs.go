@@ -20,6 +20,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/modules"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/offerings"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/plans"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/reports"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/surveys"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 	"github.com/helios57/schulkern/backend/internal/i18n"
@@ -49,7 +50,7 @@ type catalogServer struct {
 func Feature() feature.Feature {
 	return feature.Feature{
 		Name:     Name,
-		Services: []*grpc.ServiceDesc{&epochsv1.CatalogService_ServiceDesc, &epochsv1.ModuleService_ServiceDesc, &epochsv1.PlanService_ServiceDesc, &epochsv1.EnrolmentAdminService_ServiceDesc, &epochsv1.CoachService_ServiceDesc, &epochsv1.TeacherService_ServiceDesc, &epochsv1.SelfModuleService_ServiceDesc, &epochsv1.ExportService_ServiceDesc, &epochsv1.CatalogImportService_ServiceDesc, &epochsv1.DaySheetService_ServiceDesc, &epochsv1.CompletionService_ServiceDesc, &epochsv1.CoachingService_ServiceDesc, &epochsv1.ReflectionCatalogService_ServiceDesc, &epochsv1.TimetableService_ServiceDesc, &epochsv1.EvaluationService_ServiceDesc, &epochsv1.SurveyService_ServiceDesc},
+		Services: []*grpc.ServiceDesc{&epochsv1.CatalogService_ServiceDesc, &epochsv1.ModuleService_ServiceDesc, &epochsv1.PlanService_ServiceDesc, &epochsv1.EnrolmentAdminService_ServiceDesc, &epochsv1.CoachService_ServiceDesc, &epochsv1.TeacherService_ServiceDesc, &epochsv1.SelfModuleService_ServiceDesc, &epochsv1.ExportService_ServiceDesc, &epochsv1.CatalogImportService_ServiceDesc, &epochsv1.DaySheetService_ServiceDesc, &epochsv1.CompletionService_ServiceDesc, &epochsv1.CoachingService_ServiceDesc, &epochsv1.ReflectionCatalogService_ServiceDesc, &epochsv1.TimetableService_ServiceDesc, &epochsv1.EvaluationService_ServiceDesc, &epochsv1.SurveyService_ServiceDesc, &epochsv1.ReportService_ServiceDesc},
 		Register: func(r *feature.Registrar) error {
 			planner := plans.NewService(r.Pool, r.Clock, r.Log)
 			// A cancel ends the enrolments of the offering and a raised maximum promotes its waitlist (slice 2D.3).
@@ -102,6 +103,8 @@ func Feature() feature.Feature {
 			for kind, handler := range evaluationSvc.Jobs() {
 				r.Job(kind, handler)
 			}
+			// The reports of a student, computed on request (milestone 2G).
+			r.Service(&epochsv1.ReportService_ServiceDesc, reports.NewService(r.Pool, r.Clock, r.Log))
 			// The anonymous surveys: opened, reminded of and closed by jobs at the start of a day (slice 2H.1).
 			surveySvc := surveys.NewService(r.Pool, r.Clock, r.Log)
 			r.Service(&epochsv1.SurveyService_ServiceDesc, surveySvc)
@@ -184,6 +187,9 @@ func Feature() feature.Feature {
 					r.Notices.Register(kind, renderer)
 				}
 				for kind, renderer := range plans.RequestRenderers() {
+					r.Notices.Register(kind, renderer)
+				}
+				for kind, renderer := range plans.RemarkRenderers() {
 					r.Notices.Register(kind, renderer)
 				}
 				for kind, renderer := range completions.Renderers() {

@@ -1,0 +1,96 @@
+<header class="sk-pagehead">
+  <div class="sk-vstack sk-vstack--tight">
+    <a
+      class="sk-btn sk-btn--ghost sk-rp-back"
+      [routerLink]="admin() ? '/coachees/reports' : '/modules'"
+      data-e2e="ty.back"
+      ><sk-icon name="back" />{{ i18n.t(admin() ? 'reports.stat.title' : 'reports.students.back') }}</a
+    >
+    <div class="sk-over" data-e2e="ty.year">{{ year() }}</div>
+    <h1 class="sk-h1 sk-m0" data-e2e="ty.title">{{ title() }}</h1>
+  </div>
+</header>
+
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="ty.failed"><sk-icon name="alert" />{{ i18n.t('reports.stat.failed') }}</p>
+}
+
+@if (data(); as d) {
+  <div class="sk-rp-switch">
+    @if (d.teachers.length > 0) {
+      <div class="sk-field sk-cr-coach">
+        <label class="sk-label" for="ty-teacher">{{ i18n.t('reports.students.teacher') }}</label>
+        <select class="sk-input" id="ty-teacher" (change)="pick($event)" data-e2e="ty.teacher">
+          @if (!d.teacher) {
+            <option value="" selected>–</option>
+          }
+          @for (t of d.teachers; track t.userId) {
+            <option [value]="t.userId" [selected]="t.userId === teacherId()">{{ t.name }}</option>
+          }
+        </select>
+      </div>
+    }
+    <div class="sk-field sk-cr-coach">
+      <label class="sk-label" for="ty-epoch">{{ i18n.t('reports.view.epoch') }}</label>
+      <select class="sk-input" id="ty-epoch" (change)="pickEpoch($event)" data-e2e="ty.epoch">
+        <option value="" [selected]="!epoch()">{{ i18n.t('reports.students.year') }}</option>
+        @for (e of epochs(); track e.id) {
+          <option [value]="e.id" [selected]="e.id === epoch()">{{ i18n.t('reports.epoch', { n: e.number }) }}</option>
+        }
+      </select>
+    </div>
+    @if (d.students.length > 0) {
+      <sk-print-button
+        e2e="ty.csv"
+        [label]="i18n.t('reports.students.csv')"
+        [failure]="i18n.t('reports.students.csv.failed')"
+        [make]="csv"
+      />
+    }
+  </div>
+  @if (d.students.length > 0) {
+    <div class="sk-sm sk-muted" role="status" data-e2e="ty.count">{{ count() }}</div>
+    @if (general().length > 0) {
+      <section class="sk-card sk-vstack sk-vstack--tight" aria-labelledby="ty-general">
+        <h2 class="sk-h3 sk-m0" id="ty-general">{{ i18n.t('reports.students.general') }}</h2>
+        @for (g of general(); track g.id) {
+          <div data-e2e="ty.general">
+            <div class="sk-xs sk-muted" data-e2e="ty.general.title">{{ g.title }}</div>
+            <p class="sk-sm sk-m0 sk-wrap-anywhere" data-e2e="ty.general.text">{{ g.text }}</p>
+          </div>
+        }
+      </section>
+    }
+    <ul class="sk-ty-list">
+      @for (p of rows(); track p.id) {
+        <li class="sk-card sk-vstack sk-vstack--tight" data-e2e="ty.student">
+          <div class="sk-cluster">
+            <h2 class="sk-h3 sk-m0" data-e2e="ty.student.name">{{ p.name }}</h2>
+            <span class="sk-sm sk-muted" data-e2e="ty.student.meta">{{ p.meta }}</span>
+          </div>
+          <ul class="sk-ty-modules">
+            @for (m of p.modules; track $index) {
+              <li data-e2e="ty.module">
+                <span class="sk-ty-title">
+                  <span class="sk-xs sk-muted sk-num sk-block" data-e2e="ty.module.epoch">{{ m.epoch }}</span>
+                  <span class="sk-sm sk-strong sk-block" data-e2e="ty.module.title">{{ m.title }}</span>
+                </span>
+                <span skChip [tone]="m.tone" data-e2e="ty.module.state">{{ m.state }}</span>
+                @if (m.text) {
+                  <span class="sk-sm sk-ty-text sk-wrap-anywhere" data-e2e="ty.module.text">{{ m.text }}</span>
+                }
+              </li>
+            }
+          </ul>
+        </li>
+      }
+    </ul>
+  } @else {
+    <div class="sk-empty sk-rp-empty" data-e2e="ty.empty">
+      <div class="sk-strong">
+        {{ i18n.t(epoch() ? 'reports.students.none.epoch' : 'reports.students.none') }}
+      </div>
+    </div>
+  }
+  <p class="sk-xs sk-muted sk-m0">{{ i18n.t('reports.students.note') }}</p>
+}

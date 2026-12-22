@@ -24,10 +24,11 @@ const (
 	ExportParticipantsCSV = "PARTICIPANTS_CSV"
 	ExportParticipantsPDF = "PARTICIPANTS_PDF"
 	ExportEnrolmentsCSV   = "ENROLMENTS_CSV"
+	ExportTeacherYearCSV  = "TEACHER_YEAR_CSV"
 )
 
 // ExportRun is one row of the history. Subject is the offering or epoch ID, Label its title as the history
-// shows it (no names of people); By is the user who downloaded it.
+// shows it (no names of people: for the list of a teacher Subject is her account and Label the period); By is the user who downloaded it.
 type ExportRun struct {
 	ID       string
 	Kind     string

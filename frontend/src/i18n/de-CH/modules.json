@@ -3,6 +3,8 @@
   "all": "Alle Module der Schule",
   "allShort": "Alle Module",
   "allSuffix": "der Schule",
+  "year": "Schuljahr",
+  "year.label": "Schuljahr: Meine Schülerinnen und Schüler im Schuljahr",
   "views": "Ansicht",
   "surveys": "Ergebnisse der Befragungen",
   "create": "Modul erstellen",
@@ -345,5 +347,7 @@
   "series.keepHint.one": "1 eingeschriebene Person bleibt in allen Epochen eingeschrieben und kann einzelne Epochen wieder selbst entfernen.",
   "series.keepHint.other": "{n} eingeschriebene Personen bleiben in allen Epochen eingeschrieben und können einzelne Epochen wieder selbst entfernen.",
   "series.maxHelp": "Die Höchstzahl gilt für alle Angebote der Reihe.",
-  "catalog": "Angebote der Epoche"
+  "catalog": "Angebote der Epoche",
+  "form.excluded": "Zählt nicht in der Auswertung",
+  "form.excluded.help": "Zum Beispiel für den Klassenrat oder Blockzeiten. Das Modul bleibt im Plan, auf den Listen und auf dem Abschlussblatt, zählt aber in keiner Summe und steht nicht auf der Auswertung. Ob eine Stufe solche Module dort trotzdem zeigt, stellt die Schulleitung ein."
 }

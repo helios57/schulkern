@@ -322,6 +322,20 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.epochs.v1.CompletionService/SaveTimeEntry":              planBuilders,
 	"/schulkern.epochs.v1.CompletionService/DeleteTimeEntry":            planBuilders,
 	// The evaluation of an epoch (slice 2F.10): the reminders are a setting, the progress and *Eltern benachrichtigen* are the coach's.
+	"/schulkern.epochs.v1.CoachService/SetCoachRemark": moduleWriters,
+	// The reports (slice 2G.1): UP-01 her children, UP-03 her own, UP-04 every student (read-only), UP-09; the service decides whose.
+	"/schulkern.epochs.v1.ReportService/GetEpochReport":    reportReaders,
+	"/schulkern.epochs.v1.ReportService/GetYearReport":     reportReaders,
+	"/schulkern.epochs.v1.ReportService/GetEpochReportPdf": reportReaders,
+	"/schulkern.epochs.v1.ReportService/GetYearReportPdf":  reportReaders,
+	// The statistics (slices 2G.3, 2G.4 and 2G.6): every teacher and the school admin; the service decides which coach.
+	"/schulkern.epochs.v1.ReportService/GetCoachStatistics":          moduleWriters,
+	"/schulkern.epochs.v1.ReportService/GetCoachOverviewPdf":         moduleWriters,
+	"/schulkern.epochs.v1.ReportService/GetCoachReportsPdf":          moduleWriters,
+	"/schulkern.epochs.v1.ReportService/GetSchoolStatistics":         moduleWriters,
+	"/schulkern.epochs.v1.ReportService/GetSchoolStatisticsPdf":      moduleWriters,
+	"/schulkern.epochs.v1.ReportService/ListTeacherYear":             moduleWriters,
+	"/schulkern.epochs.v1.ReportService/ExportTeacherYear":           moduleWriters,
 	"/schulkern.epochs.v1.EvaluationService/GetCompletionReminders":  everyone,
 	"/schulkern.epochs.v1.EvaluationService/SaveCompletionReminders": schoolAdmin,
 	"/schulkern.epochs.v1.EvaluationService/GetCompletionProgress":   moduleWriters,
@@ -362,6 +376,12 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.epochs.v1.SurveyService/ListSurveyResults":   moduleWriters,
 	"/schulkern.epochs.v1.SurveyService/GetSurveyResults":    moduleWriters,
 	"/schulkern.epochs.v1.SurveyService/ExportSurveyResults": schoolAdmin,
+}
+
+// reportReaders is the row "Epoch and year reports": the family, every teacher and the school admin; the secretary has none.
+var reportReaders = map[string]bool{
+	"nobody": false, "UP-01": true, "UP-03": true, "UP-04": true, "UP-05": false, "UP-06": false,
+	"UP-07": false, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": false,
 }
 
 // guardians is the row of what only a guardian does (the service checks custody of the child).

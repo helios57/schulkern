@@ -86,7 +86,7 @@
 2. **Expected:** The week grid by time window: *Holzwerkstatt II* (with its topic *Vogelhaus*, orange) and *Theater* (neutral) span two rows, *Mathematik: Prozentrechnen* is blue, the fixed block *Coaching* shows on Wed and Fri `11:00–11:45`, *Handarbeit* is marked *wartet auf Entscheid*, free windows read *Frei*. Header *"Bestätigt von Lukas Meier · 14 Module · 20,5 WS"*; *Ohne feste Zeit* lists the self module. *Als Nächstes* shows *Geografie: Alpen · G1* (`09:45`) and *Holzwerkstatt II* (`13:30`) with room and teacher. The closing week 14.–18.12. is announced.
 
 ### `UJ-15.S17` — A Guardian Switches Between Children
-1. **Action:** `UP-01` opens *Start* and switches from *Nora · OS 8* to *Leo · 3. Klasse* (screens: `MyWeek`, `Completions`).
+1. **Action:** `UP-01` opens *Start* and switches from *Nora · OS 8* to *Leo · 3. Klasse* (screens: `MyWeek`, `Completions`, `Reports`).
 2. **Expected:** Each child's own week, summary and calendar text; Leo's week shows *Werken* (Thu W4) and *"Werken wurde von Lukas Meier für Leo eingetragen."* The same switcher is on the children's *Modulabschlüsse* and *Auswertung*. Nora, signed in herself, has no switcher and sees only her own data.
 
 ### `UJ-15.S18` — Calendar File (`.ics`) of a Week Plan
@@ -223,7 +223,7 @@
 2. **Expected:** Her own grid shows with every released offering she can choose from, by weekday and window. The open offering shows time, teacher and room, no number of participants and no *Namen zeigen*; *Angebot öffnen* leads to its page. With one grid there is no choice of *Zeitraster*; after the unlock she chooses between hers and the unlocked one. Her PDF holds the same offerings and no participants. Switching back to *Liste* keeps her search.
 
 ### `UJ-15.S68` — A Child Whose Level Has No Report
-1. **Action:** On `2026-12-19`, with the evaluations of `UJ-17.S89` (Leo's *Mittelstufe* on *Rückmeldung, im Jahresbericht*, Nora's *Oberstufe* on *Abschlussblatt*), `UP-01` opens *Auswertung* for Nora and switches to *Leo · 3. Klasse*; then she clicks *Zu Leos Woche* and calls `GetEpochReport` for Leo through the raw RPC (screens: `Reports`, `MyWeek`).
+1. **Action:** On `2026-12-19`, with the evaluations of `UJ-17.S89` (Leo's *Mittelstufe* on *Rückmeldung, im Jahresbericht*, Nora's *Oberstufe* on *Abschlussblatt*), `UP-01` opens *Auswertung* for Nora and switches to *Leo · 3. Klasse*; then she clicks *Zur Woche von Leo* and calls `GetEpochReport` for Leo through the raw RPC (screens: `Reports`, `MyWeek`).
 2. **Expected:** Nora's report stands as in `UJ-02.S8`. For Leo the page reads *"Für Leo gibt es keine Auswertung."* and *"Auf der Stufe von Leo gibt es keine Abschlüsse und keine Epochenauswertung. Wie es Leo geht, besprecht ihr mit dem Coach."*, without figures and without *Als PDF exportieren*; nothing says that a feedback exists. In Leo's week the tabs *Abschlüsse* and *Auswertung* are gone; switched back to Nora they are there. The call answers `FAILED_PRECONDITION` `feedback_level`.
 
 ### `UJ-15.S69` — A Report Without Weekly Hours

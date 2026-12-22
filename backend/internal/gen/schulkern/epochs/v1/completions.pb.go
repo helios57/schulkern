@@ -1762,7 +1762,9 @@ type MyCompletion struct {
 	// The kind of the module (SELF for a self module): STUDY_TIME counts as no module, OFFER counts as one without WS.
 	ModuleKind ModuleKind `protobuf:"varint,25,opt,name=module_kind,json=moduleKind,proto3,enum=schulkern.epochs.v1.ModuleKind" json:"module_kind,omitempty"`
 	// True for study time (*Lernzeit*), which has no completion sheet and is never open (slice 2F.10).
-	NoSheet       bool `protobuf:"varint,18,opt,name=no_sheet,json=noSheet,proto3" json:"no_sheet,omitempty"`
+	NoSheet bool `protobuf:"varint,18,opt,name=no_sheet,json=noSheet,proto3" json:"no_sheet,omitempty"`
+	// The module does not count in the evaluation: the totals leave it out.
+	Excluded      bool `protobuf:"varint,19,opt,name=excluded,proto3" json:"excluded,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1912,6 +1914,13 @@ func (x *MyCompletion) GetModuleKind() ModuleKind {
 func (x *MyCompletion) GetNoSheet() bool {
 	if x != nil {
 		return x.NoSheet
+	}
+	return false
+}
+
+func (x *MyCompletion) GetExcluded() bool {
+	if x != nil {
+		return x.Excluded
 	}
 	return false
 }
@@ -4683,7 +4692,7 @@ const file_schulkern_epochs_v1_completions_proto_rawDesc = "" +
 	"\x0fenrolled_tenths\x18\x01 \x01(\x05R\x0eenrolledTenths\x12)\n" +
 	"\x10completed_tenths\x18\x02 \x01(\x05R\x0fcompletedTenths\x12\x18\n" +
 	"\amodules\x18\x03 \x01(\x05R\amodules\x12+\n" +
-	"\x11completed_modules\x18\x04 \x01(\x05R\x10completedModules\"\xe0\x06\n" +
+	"\x11completed_modules\x18\x04 \x01(\x05R\x10completedModules\"\xfc\x06\n" +
 	"\fMyCompletion\x12!\n" +
 	"\fenrolment_id\x18\x01 \x01(\tR\venrolmentId\x12$\n" +
 	"\x0eself_module_id\x18\x02 \x01(\tR\fselfModuleId\x12\x14\n" +
@@ -4704,7 +4713,8 @@ const file_schulkern_epochs_v1_completions_proto_rawDesc = "" +
 	"\bupgrades\x18\x11 \x03(\v2\x1c.schulkern.epochs.v1.UpgradeR\bupgrades\x12@\n" +
 	"\vmodule_kind\x18\x19 \x01(\x0e2\x1f.schulkern.epochs.v1.ModuleKindR\n" +
 	"moduleKind\x12\x19\n" +
-	"\bno_sheet\x18\x12 \x01(\bR\anoSheetB\x10\n" +
+	"\bno_sheet\x18\x12 \x01(\bR\anoSheet\x12\x1a\n" +
+	"\bexcluded\x18\x13 \x01(\bR\bexcludedB\x10\n" +
 	"\x0e_tests_percentB\x16\n" +
 	"\x14_assignments_percentB\x13\n" +
 	"\x11_required_percentJ\x04\b\n" +

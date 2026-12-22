@@ -199,6 +199,9 @@
   "enrol.without.line.nocoach": "{class}",
   "enrol.plans.meter": "{n} piani confermati su {of}",
   "coach.title": "I miei coachee",
+  "coach.nav": "Coachee",
+  "coach.nav.plans": "Piani",
+  "coach.nav.reports": "Valutazioni",
   "coach.overview.pdf": "Panoramica settimanale in PDF",
   "coach.week.pdf": "Piano settimanale in PDF",
   "print.failed": "Il file non è stato creato. Riprova.",
@@ -527,6 +530,8 @@
   "exp.what.participantsCsv": "Elenco partecipanti CSV · {subject}",
   "exp.what.participantsPdf": "Elenco partecipanti PDF · {subject}",
   "exp.what.enrolments": "Iscrizioni CSV · Epoca {subject}",
+  "exp.what.teacherYear": "Allieve e allievi di {teacher} CSV · {subject}",
+  "exp.what.teacherYear.gone": "Allieve e allievi di un docente CSV · {subject}",
   "exp.history.rows": "{n} righe",
   "exp.history.participants": "{n} partecipanti",
   "od.code": "Codice del modulo",
@@ -983,5 +988,11 @@
   "coach.row.nocoaching": "Coaching non inserito",
   "coach.filter.nocoaching": "senza coaching ({n})",
   "coach.select.coaching": "Inserisci coaching ({n})",
-  "coach.filter.empty": "Tutti i coachee hanno un coaching."
+  "coach.filter.empty": "Tutti i coachee hanno un coaching.",
+  "ex.title": "Moduli che non contano",
+  "ex.lead": "Un modulo con «Non conta nella valutazione» non conta mai in una somma. Qui si imposta per ogni livello se figura comunque nella valutazione dell’epoca e dell’anno.",
+  "ex.shown": "Mostrato nella valutazione, senza OS",
+  "ex.hidden": "Non nella valutazione",
+  "ex.feedback": "Riscontro, nessuna valutazione",
+  "tm.excluded": "Non conta nella valutazione"
 }

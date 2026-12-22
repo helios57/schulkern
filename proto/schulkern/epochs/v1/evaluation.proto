@@ -42,7 +42,7 @@ service EvaluationService {
   // Saves the evaluation of one or several levels in one step (the school admin; once per idempotency key). It is read when it is used,
   // so it holds for every epoch at once; saved sheets and feedback are kept. A change is one audit row and a live event; nobody is
   // told. Errors: INVALID_ARGUMENT "idempotency_key", "level_id" (none, malformed or twice) or "mode" (unset or unknown); NOT_FOUND
-  // "level"; ABORTED "stale" when a level has another evaluation by now than the one in opened and the wanted one (nothing is saved);
+  // "level"; ABORTED "stale" when what would change of a level (its evaluation, or the mark) is another by now than in opened (nothing is saved);
   // PERMISSION_DENIED "permission denied".
   rpc SaveLevelEvaluation(SaveLevelEvaluationRequest) returns (SaveLevelEvaluationResponse);
   // Whether a student has completions (*Meine Abschlüsse*): false on a feedback level. For the student (student_id empty), her guardians
@@ -206,8 +206,10 @@ message LevelEvaluation {
   string level_id = 1;
   // The name of the level; ignored in a request.
   string name = 2;
-  // The evaluation.
+  // The evaluation; UNSPECIFIED in a request that holds shows_excluded_modules leaves it as it is.
   LevelEvaluationMode mode = 3;
+  // The reports of the level list the modules that do not count (under *Nicht gezählt*); unset in a request leaves it as it is.
+  optional bool shows_excluded_modules = 4;
 }
 
 // Asks for the evaluation of every level.
@@ -225,7 +227,8 @@ message SaveLevelEvaluationRequest {
   string idempotency_key = 1;
   // The levels to change, each once; the others stay as they are.
   repeated LevelEvaluation levels = 2;
-  // The levels of `levels` as they were when each was chosen. When one of them has another evaluation by now, nothing is saved:
+  // The levels of `levels` as they were when each was chosen. Only what the request changes is compared: the evaluation, or
+  // shows_excluded_modules where it is set here. When it is another by now, nothing is saved:
   // ABORTED "stale". A level that is missing here is not compared.
   repeated LevelEvaluation opened = 3;
 }

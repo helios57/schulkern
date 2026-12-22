@@ -36,6 +36,8 @@ var actionRows = map[Action]string{
 	ActionNotThere:         "Marking nicht da (per child, day and window)",
 	ActionCatalogScope:     "Narrow Alle Module der Schule and the offerings of an epoch to one level at one site",
 	ActionCompletionRecord: "Module completion",
+	ActionReportsRead:      "Epoch and year reports",
+	ActionSchoolStatistics: "School statistics (whole school, per subject, grade filter); a teacher's students of the year",
 	ActionGridUnlock:       "Unlock the offerings of another level for one student",
 	ActionOverrideRequests: "Override a soft rule",
 	ActionScheduleRead:     "View child schedule & calendar",

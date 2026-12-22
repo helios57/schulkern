@@ -697,7 +697,7 @@ class Component extends DCLogic {
       avatarName: avName, avatarIni: avIni, isAdmin: isAdmin, isFamily: !isAdmin,
       hasKids: !me && !isAdmin && !noHours, showTabs: !isAdmin && !noReport,
       noReport: noReport, hasReport: !noReport, noReportTitle: 'Für ' + kid.first + ' gibt es keine Auswertung.',
-      noReportText: 'Auf der Stufe von ' + kid.first + ' gibt es keine Abschlüsse und keine Epochenauswertung. Wie es ' + kid.first + ' geht, besprecht ihr mit dem Coach.', noReportLink: 'Zu ' + kid.first + 's Woche',
+      noReportText: 'Auf der Stufe von ' + kid.first + ' gibt es keine Abschlüsse und keine Epochenauswertung. Wie es ' + kid.first + ' geht, besprecht ihr mit dem Coach.', noReportLink: 'Zur Woche von ' + kid.first,
       unitTitle: byModule ? 'Module' : 'Wochenstunden', hasWs: !byModule,
       epochHint: 'Abgeschlossen von eingeschrieben.' + (yearAll.byModule ? '' : ' Der gestrichelte Strich zeigt ' + (me ? 'dein' : 'das') + ' Ziel ab ' + band[0] + ' WS.'),
       yearPctLabel: yearDone ? 'Ganzes Schuljahr' : 'Schuljahr bisher', yearPct: whole(share(yearAll)), yearPctText: amount(yearAll) + ' abgeschlossen',

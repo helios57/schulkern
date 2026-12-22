@@ -3,9 +3,11 @@ import { Routes } from '@angular/router';
 import epochsCss from '../../../../styles/epochs.css' with { loader: 'file' };
 import modulesCss from '../../../../styles/modules.css' with { loader: 'file' };
 import planCss from '../../../../styles/plan.css' with { loader: 'file' };
+import reportsCss from '../../../../styles/reports.css' with { loader: 'file' };
 import subjectColoursCss from '../../../../styles/subject-colours.css' with { loader: 'file' };
 import { I18n } from '../../../core/i18n/i18n';
 import { inject } from '@angular/core';
+import { reportsDictionary } from '../reports/reports.i18n';
 import { peopleDictionary } from '../../../core/people/people.i18n';
 import { loadStyles } from '../../../core/styles';
 import { modulesDictionary } from '../teacher/modules.i18n';
@@ -41,6 +43,15 @@ export const planRoutes: Routes = [
       { path: 'self-module/:id', loadComponent: () => import('./self-module.page').then((m) => m.SelfModulePage) },
       // The completions of the student (slice 2F.3, board Completions) and the self-reflection of one enrolment (board SelfReflection).
       { path: 'completions', loadComponent: () => import('./my-completions.page').then((m) => m.MyCompletionsPage) },
+      // The report of an epoch (slice 2G.1, board Reports).
+      {
+        path: 'report',
+        resolve: {
+          reports: () => inject(I18n).register('reports', reportsDictionary),
+          reportStyles: () => loadStyles(reportsCss),
+        },
+        loadComponent: () => import('../reports/report.page').then((m) => m.ReportPage),
+      },
       // The weekly and epoch reflection (slice 2F.4, board SelfReflection).
       {
         path: 'reflections',

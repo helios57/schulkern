@@ -55,10 +55,27 @@ func levelList(ctx context.Context, db catalog.DB) ([]*epochsv1.LevelEvaluation,
 		return nil, err
 	}
 	out := make([]*epochsv1.LevelEvaluation, 0, len(levels))
+	shown, err := ShowsExcluded(ctx, db)
+	if err != nil {
+		return nil, err
+	}
 	for _, l := range levels {
-		out = append(out, &epochsv1.LevelEvaluation{LevelId: l.ID, Name: l.Name, Mode: modeProto(modes[l.ID])})
+		excluded := shown[l.ID]
+		out = append(out, &epochsv1.LevelEvaluation{LevelId: l.ID, Name: l.Name, Mode: modeProto(modes[l.ID]), ShowsExcludedModules: &excluded})
 	}
 	return out, nil
+}
+
+// ShowsExcluded are the IDs of the levels whose reports list the modules that do not count (slice 2G.6; UJ-17.S108).
+func ShowsExcluded(ctx context.Context, db catalog.DB) (map[string]bool, error) {
+	rows, err := db.Query(ctx, `SELECT level_id::text FROM level_evaluations WHERE shows_excluded_modules`)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]bool{}
+	var id string
+	_, err = pgx.ForEachRow(rows, []any{&id}, func() error { out[id] = true; return nil })
+	return out, err
 }
 
 // ListLevelEvaluations lists the levels with their evaluation. See the contract in evaluation.proto.
@@ -79,7 +96,9 @@ func (s *Service) ListLevelEvaluations(ctx context.Context, _ *epochsv1.ListLeve
 
 type auditedLevel struct {
 	Level string `json:"level"`
-	Mode  string `json:"mode"`
+	Mode  string `json:"mode,omitempty"`
+	// Excluded: the reports list the modules that do not count (slice 2G.6); only in a row that changes it.
+	Excluded *bool `json:"shows_excluded_modules,omitempty"`
 }
 
 func auditJSON(list []auditedLevel) string {
@@ -96,23 +115,27 @@ func (s *Service) SaveLevelEvaluation(ctx context.Context, req *epochsv1.SaveLev
 	if err := allowed(p, authz.ActionSettings); err != nil {
 		return nil, err
 	}
-	want := map[string]string{}
+	type change struct {
+		mode     string // "" leaves it
+		excluded *bool  // nil leaves it
+	}
+	want := map[string]change{}
 	for _, e := range req.GetLevels() {
-		if !isUUID(e.GetLevelId()) || want[e.GetLevelId()] != "" {
+		if _, twice := want[e.GetLevelId()]; twice || !isUUID(e.GetLevelId()) {
 			return nil, status.Error(codes.InvalidArgument, "level_id")
 		}
 		mode, ok := modeNames[e.GetMode()]
-		if !ok {
+		if !ok && (e.GetMode() != epochsv1.LevelEvaluationMode_LEVEL_EVALUATION_MODE_UNSPECIFIED || e.ShowsExcludedModules == nil) {
 			return nil, status.Error(codes.InvalidArgument, "mode")
 		}
-		want[e.GetLevelId()] = mode
+		want[e.GetLevelId()] = change{mode, e.ShowsExcludedModules}
 	}
 	if len(want) == 0 {
 		return nil, status.Error(codes.InvalidArgument, "level_id")
 	}
-	opened := map[string]string{}
+	opened := map[string]*epochsv1.LevelEvaluation{}
 	for _, e := range req.GetOpened() {
-		opened[e.GetLevelId()] = modeNames[e.GetMode()]
+		opened[e.GetLevelId()] = e
 	}
 	out := &epochsv1.SaveLevelEvaluationResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "SaveLevelEvaluation", out, func(tx pgx.Tx, now time.Time) error {
@@ -126,19 +149,33 @@ func (s *Service) SaveLevelEvaluation(ctx context.Context, req *epochsv1.SaveLev
 		var before, after []auditedLevel
 		known := 0
 		for _, l := range levels {
-			mode, ok := want[l.LevelId]
+			c, ok := want[l.LevelId]
 			if !ok {
 				continue
 			}
 			known++
-			if was := modeNames[l.Mode]; was != mode {
-				if seen, ok := opened[l.LevelId]; ok && seen != was {
-					return catalog.ErrStale
-				}
-				before, after = append(before, auditedLevel{l.Name, was}), append(after, auditedLevel{l.Name, mode})
-				if err := SetLevel(ctx, tx, now, p.UserID, l.LevelId, mode); err != nil {
+			was, then := auditedLevel{Level: l.Name}, auditedLevel{Level: l.Name}
+			m := modeNames[l.Mode]
+			newMode, newMark := c.mode != "" && c.mode != m, c.excluded != nil && *c.excluded != l.GetShowsExcludedModules()
+			// Two cards change one of the two each: only what this save changes is compared with what she saw.
+			if seen, ok := opened[l.LevelId]; ok &&
+				(newMode && seen.GetMode() != l.Mode || newMark && seen.ShowsExcludedModules != nil && seen.GetShowsExcludedModules() != l.GetShowsExcludedModules()) {
+				return catalog.ErrStale
+			}
+			if newMode {
+				was.Mode, then.Mode = m, c.mode
+				if err := SetLevel(ctx, tx, now, p.UserID, l.LevelId, c.mode); err != nil {
 					return err
 				}
+			}
+			if newMark {
+				was.Excluded, then.Excluded = l.ShowsExcludedModules, c.excluded
+				if err := setShowsExcluded(ctx, tx, now, p.UserID, l.LevelId, *c.excluded); err != nil {
+					return err
+				}
+			}
+			if was != then {
+				before, after = append(before, was), append(after, then)
 			}
 		}
 		if known != len(want) {
@@ -173,6 +210,15 @@ func SetLevel(ctx context.Context, tx pgx.Tx, now time.Time, by, level, mode str
 	_, err := tx.Exec(ctx, `
 		INSERT INTO level_evaluations (level_id, mode, updated_by, updated_at) VALUES ($1::uuid, $2, NULLIF($3, '')::uuid, $4)
 		ON CONFLICT (level_id) DO UPDATE SET mode = EXCLUDED.mode, updated_by = EXCLUDED.updated_by, updated_at = EXCLUDED.updated_at`, level, mode, by, now)
+	return err
+}
+
+// setShowsExcluded writes whether the reports of a level list the modules that do not count; a level without a row keeps completion sheets.
+func setShowsExcluded(ctx context.Context, tx pgx.Tx, now time.Time, by, level string, shown bool) error {
+	_, err := tx.Exec(ctx, `
+		INSERT INTO level_evaluations (level_id, mode, shows_excluded_modules, updated_by, updated_at) VALUES ($1::uuid, $2, $3, $4::uuid, $5)
+		ON CONFLICT (level_id) DO UPDATE SET shows_excluded_modules = EXCLUDED.shows_excluded_modules, updated_by = EXCLUDED.updated_by,
+		       updated_at = EXCLUDED.updated_at`, level, ModeSheet, shown, by, now)
 	return err
 }
 

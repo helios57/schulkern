@@ -35,6 +35,10 @@ import { RosterApi, problemKey } from './roster.api';
 export class DashboardPage {
   protected readonly i18n = inject(I18n);
   private readonly session = inject(SessionStore);
+  /** The statistics of the coaches (slice 2G.3), with the epochs feature; for the secretary there is no page behind the link. */
+  protected readonly reports = computed(
+    () => this.session.features().includes('epochs') && this.session.view() === Role.ROLE_SCHOOL_ADMIN,
+  );
   private readonly api = inject(PeopleApi);
   private readonly roster = inject(RosterApi);
 
@@ -227,6 +231,8 @@ export class DashboardPage {
         return this.i18n.t('people.audit.classList', { filter: this.text.classList(entry.after) });
       case 'ENROLMENTS_EXPORTED':
         return this.i18n.t('people.audit.enrolmentsExported', this.text.enrolmentsExport(entry.after));
+      case 'REPORT_EXPORTED':
+        return `${name}: ${this.text.change(entry)}`;
       case 'OFFERING_RELEASED':
         return this.i18n.t('people.trail.change.offeringReleased', { module: entry.after });
       case 'OFFERING_CANCELLED':
@@ -235,6 +241,9 @@ export class DashboardPage {
         return this.text.change(entry);
       case 'MODULE_DELETED':
         return this.i18n.t('people.trail.change.moduleDeleted', { module: entry.after });
+      case 'MODULE_NOT_COUNTED':
+      case 'MODULE_COUNTED':
+        return this.text.change(entry);
       case 'MODULE_ARCHIVED':
         return this.i18n.t('people.trail.change.moduleArchived', { module: entry.after });
       case 'MODULE_RESTORED':

@@ -85,6 +85,19 @@
       }
     </div>
 
+    <div class="sk-field">
+      <label class="sk-check"
+        ><input
+          type="checkbox"
+          [checked]="excluded()"
+          (change)="excluded.set(!excluded())"
+          aria-describedby="me-excluded"
+          data-e2e="moduleEdit.excluded"
+        />{{ i18n.t('modules.form.excluded') }}</label
+      >
+      <div class="sk-help" id="me-excluded">{{ i18n.t('modules.form.excluded.help') }}</div>
+    </div>
+
     <sk-field
       [label]="i18n.t('modules.form.description')"
       [help]="i18n.t('modules.form.description.help')"

@@ -10,6 +10,7 @@ import { LocalDate, StudentLevel } from "../../common/v1/types";
 import { Epoch } from "./catalog";
 import { ExportFile } from "./exports";
 import { GetWeekGridResponse, GridUnlocks, Plan, PlanState, planStateFromJSON, planStateToJSON } from "./plans";
+import { CoachRemark } from "./reports";
 
 export const protobufPackage = "schulkern.epochs.v1";
 
@@ -321,6 +322,26 @@ export interface GetWeekOverviewPdfRequest {
 export interface GetWeekOverviewPdfResponse {
   /** The generated PDF; rows is the number of coachees. */
   file: ExportFile | undefined;
+}
+
+/** The remark on the report of a student's epoch. */
+export interface SetCoachRemarkRequest {
+  /** Client-made UUID of the command: the same key is executed once. */
+  idempotencyKey: string;
+  /** The student. */
+  studentId: string;
+  /** The epoch. */
+  epochId: string;
+  /** The text, at most 500 characters; empty removes the remark. */
+  text: string;
+  /** The version of the remark the writer saw (CoachRemark.version); 0 when there was none. */
+  version: bigint;
+}
+
+/** The answer of SetCoachRemark. */
+export interface SetCoachRemarkResponse {
+  /** The remark as saved; unset when it was removed. */
+  remark: CoachRemark | undefined;
 }
 
 function createBaseBand(): Band {
@@ -2776,6 +2797,223 @@ export const GetWeekOverviewPdfResponse: MessageFns<GetWeekOverviewPdfResponse> 
   },
 };
 
+function createBaseSetCoachRemarkRequest(): SetCoachRemarkRequest {
+  return { idempotencyKey: "", studentId: "", epochId: "", text: "", version: 0n };
+}
+
+export const SetCoachRemarkRequest: MessageFns<SetCoachRemarkRequest> = {
+  encode(message: SetCoachRemarkRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.studentId !== "") {
+      writer.uint32(18).string(message.studentId);
+    }
+    if (message.epochId !== "") {
+      writer.uint32(26).string(message.epochId);
+    }
+    if (message.text !== "") {
+      writer.uint32(34).string(message.text);
+    }
+    if (message.version !== 0n) {
+      if (BigInt.asIntN(64, message.version) !== message.version) {
+        throw new globalThis.Error("value provided for field message.version of type int64 too large");
+      }
+      writer.uint32(40).int64(message.version);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SetCoachRemarkRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSetCoachRemarkRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.epochId = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.text = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.version = reader.int64() as bigint;
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SetCoachRemarkRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+      epochId: isSet(object.epochId)
+        ? globalThis.String(object.epochId)
+        : isSet(object.epoch_id)
+        ? globalThis.String(object.epoch_id)
+        : "",
+      text: isSet(object.text) ? globalThis.String(object.text) : "",
+      version: isSet(object.version) ? BigInt(object.version) : 0n,
+    };
+  },
+
+  toJSON(message: SetCoachRemarkRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    if (message.epochId !== "") {
+      obj.epochId = message.epochId;
+    }
+    if (message.text !== "") {
+      obj.text = message.text;
+    }
+    if (message.version !== 0n) {
+      obj.version = message.version.toString();
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SetCoachRemarkRequest>): SetCoachRemarkRequest {
+    return SetCoachRemarkRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SetCoachRemarkRequest>): SetCoachRemarkRequest {
+    const message = createBaseSetCoachRemarkRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.studentId = object.studentId ?? "";
+    message.epochId = object.epochId ?? "";
+    message.text = object.text ?? "";
+    message.version = (object.version !== undefined && object.version !== null) ? BigInt(object.version) : 0n;
+    return message;
+  },
+};
+
+function createBaseSetCoachRemarkResponse(): SetCoachRemarkResponse {
+  return { remark: undefined };
+}
+
+export const SetCoachRemarkResponse: MessageFns<SetCoachRemarkResponse> = {
+  encode(message: SetCoachRemarkResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.remark !== undefined) {
+      CoachRemark.encode(message.remark, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SetCoachRemarkResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSetCoachRemarkResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.remark = CoachRemark.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SetCoachRemarkResponse {
+    return { remark: isSet(object.remark) ? CoachRemark.fromJSON(object.remark) : undefined };
+  },
+
+  toJSON(message: SetCoachRemarkResponse): unknown {
+    const obj: any = {};
+    if (message.remark !== undefined) {
+      obj.remark = CoachRemark.toJSON(message.remark);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SetCoachRemarkResponse>): SetCoachRemarkResponse {
+    return SetCoachRemarkResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SetCoachRemarkResponse>): SetCoachRemarkResponse {
+    const message = createBaseSetCoachRemarkResponse();
+    message.remark = (object.remark !== undefined && object.remark !== null)
+      ? CoachRemark.fromPartial(object.remark)
+      : undefined;
+    return message;
+  },
+};
+
 /**
  * Authorization row (PROFILES §3): "Confirm an epoch plan, send it back, set the target band": ◐ own
  * coachees (the students enrolled today whose coach the caller is: `coach_user_id`, the class teacher when a
@@ -2885,6 +3123,23 @@ export const CoachServiceDefinition = {
       requestType: GetWeekOverviewPdfRequest as typeof GetWeekOverviewPdfRequest,
       requestStream: false,
       responseType: GetWeekOverviewPdfResponse as typeof GetWeekOverviewPdfResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Writes, changes or (with an empty text) removes the coach's remark on the report of an epoch that has started (slice 2G.3;
+     * REQ-CUST-ACAD-019; UJ-16.S16, S76, E9; once per idempotency key): for the student's coach, the coach's deputy during her period and the
+     * school admin; in the summer her coach at the end of the school year. The student and her guardians with custody or academic view are told; the
+     * same text again tells nobody. Errors: INVALID_ARGUMENT "idempotency_key", "student_id", "epoch_id" or "text" (more than 500 characters
+     * after trimming spaces); NOT_FOUND "epoch"; PERMISSION_DENIED "coachee"; ABORTED "stale" when somebody else saved another remark since
+     * the version of the request; FAILED_PRECONDITION "not_started" for a planned epoch, "not_enrolled" for one in which she was not at the school, and "feedback_level" for a student whose level has no
+     * report.
+     */
+    setCoachRemark: {
+      name: "SetCoachRemark",
+      requestType: SetCoachRemarkRequest as typeof SetCoachRemarkRequest,
+      requestStream: false,
+      responseType: SetCoachRemarkResponse as typeof SetCoachRemarkResponse,
       responseStream: false,
       options: {},
     },

@@ -491,8 +491,10 @@
   max-width: 100%;
 }
 
+/* Four tabs do not fit on a small phone: they wrap. */
 .sk-wk-tabs {
   align-self: flex-start;
+  flex-wrap: wrap;
 }
 
 .sk-wk-next {

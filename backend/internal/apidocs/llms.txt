@@ -190,6 +190,7 @@
 - /api/v1/schulkern.epochs.v1.CoachService/GetWeekOverviewPdf  [read only; roles TEACHER,SCHOOL_ADMIN]: The week overview (*Wochenübersicht*) of a coach for an epoch of any school year as an A4 portrait PDF in the caller's language: a summary page with one row per coachee of the coach today (name, class, plan state, WS ...
 - /api/v1/schulkern.epochs.v1.CoachService/ListCoachees  [read only; roles TEACHER,SCHOOL_ADMIN]: The coachees of the caller with the state of their plan for an epoch of any school year, and the school's bands.
 - /api/v1/schulkern.epochs.v1.CoachService/ReturnPlan  [roles TEACHER,SCHOOL_ADMIN]: Sends a SUBMITTED or CONFIRMED plan back (DRAFT with the note; the enrolments are untouched).
+- /api/v1/schulkern.epochs.v1.CoachService/SetCoachRemark  [roles TEACHER,SCHOOL_ADMIN]: Writes, changes or (with an empty text) removes the coach's remark on the report of an epoch that has started (once per idempotency key): for the student's coach, the coach's deputy during her period and the school ad...
 - /api/v1/schulkern.epochs.v1.CoachService/SetTargetBand  [roles TEACHER,SCHOOL_ADMIN]: Sets the target of a plan to one of the bands of the student's level (band 1–3) or to an individual target (target: from–to WS, *Eigene Vorgabe*).
 
 ### CoachingService
@@ -296,6 +297,20 @@
 
 - /api/v1/schulkern.epochs.v1.ReflectionCatalogService/GetReflectionCatalog  [read only; roles SCHOOL_ADMIN]: The set of questions that holds today and the built-in one (*Vorgabe*).
 - /api/v1/schulkern.epochs.v1.ReflectionCatalogService/SaveReflectionCatalog  [roles SCHOOL_ADMIN]: Saves the whole set (once per idempotency key).
+
+### ReportService
+
+- /api/v1/schulkern.epochs.v1.ReportService/ExportTeacherYear  [roles TEACHER,SCHOOL_ADMIN]: The same list as a CSV (UTF-8), one row per module: external_id, name, class, coach, epoch, module_code, status, comment, feedback, general_feedback.
+- /api/v1/schulkern.epochs.v1.ReportService/GetCoachOverviewPdf  [roles TEACHER,SCHOOL_ADMIN]: The statistics of a coach as an A4 PDF, the overview of the group, in the reader's language, for whoever reads GetCoachStatistics.
+- /api/v1/schulkern.epochs.v1.ReportService/GetCoachReportsPdf  [roles TEACHER,SCHOOL_ADMIN]: The reports of all coachees with a report in one A4 PDF, each on its own pages with its own page numbers, for whoever reads GetCoachStatistics.
+- /api/v1/schulkern.epochs.v1.ReportService/GetCoachStatistics  [read only; roles TEACHER,SCHOOL_ADMIN]: The statistics of a coach's coachees of today for an epoch or a school year: one row per coachee with a report (a coachee who was not at the school in the epoch has none), the coachees whose level has feedback apart f...
+- /api/v1/schulkern.epochs.v1.ReportService/GetEpochReport  [read only; roles GUARDIAN,STUDENT_OS,TEACHER,SCHOOL_ADMIN]: The report of one epoch: for the student herself (student_id empty), her guardians with custody or academic view, every teacher and the school admin.
+- /api/v1/schulkern.epochs.v1.ReportService/GetEpochReportPdf  [roles GUARDIAN,STUDENT_OS,TEACHER,SCHOOL_ADMIN]: The report of an epoch that has started as an A4 PDF in the caller's language, with the figures of GetEpochReport; preliminary ones are marked.
+- /api/v1/schulkern.epochs.v1.ReportService/GetSchoolStatistics  [read only; roles TEACHER,SCHOOL_ADMIN]: The statistics of the whole school for an epoch or a school year, per student and per subject, for some grades or all, for every teacher and the school admin.
+- /api/v1/schulkern.epochs.v1.ReportService/GetSchoolStatisticsPdf  [roles TEACHER,SCHOOL_ADMIN]: One view of these statistics as an A4 PDF in the reader's language.
+- /api/v1/schulkern.epochs.v1.ReportService/GetYearReport  [read only; roles GUARDIAN,STUDENT_OS,TEACHER,SCHOOL_ADMIN]: The report of a school year, for the same people: every epoch of the year with its figures and modules, the sums of the epochs that have started and the average of those that are over.
+- /api/v1/schulkern.epochs.v1.ReportService/GetYearReportPdf  [roles GUARDIAN,STUDENT_OS,TEACHER,SCHOOL_ADMIN]: The report of a school year as an A4 PDF, as GetYearReport and GetEpochReportPdf.
+- /api/v1/schulkern.epochs.v1.ReportService/ListTeacherYear  [read only; roles TEACHER,SCHOOL_ADMIN]: The students of a teacher in a school year: one row per student with an enrolment in one of her offerings, by class and name, with the modules of the year or of one epoch, their status and comment, or the feedback on ...
 
 ### SelfModuleService
 

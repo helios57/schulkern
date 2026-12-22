@@ -1,0 +1,213 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { Role } from '../../../../gen/schulkern/core/v1/session';
+import { ExportFile } from '../../../../gen/schulkern/epochs/v1/exports';
+import { GetCoachStatisticsResponse, ReportState } from '../../../../gen/schulkern/epochs/v1/reports';
+import { I18n } from '../../../core/i18n/i18n';
+import { SessionStore } from '../../../core/rpc/session.store';
+import { Chip } from '../../../ui/chip';
+import { Icon } from '../../../ui/icon';
+import { PrintButton } from '../exports/print-button';
+import { CoacheeReport } from './coachee-report';
+import { FeedbackTable } from './feedback-table';
+import { PeriodBar } from './period-bar';
+import { counted, yearLabel } from './report';
+import { ReportTiles } from './report-tiles';
+import { ReportsApi } from './reports.api';
+import { SchoolStatisticsView } from './school-statistics';
+import { coachLabel, feedbackRows, groupTiles, personRows } from './statistics';
+
+/**
+ * *Auswertungen* (board CoachReports, slice 2G.3; REQ-CUST-ACAD-019; UJ-16.S15, S16, S19, S20, S76, S77, E9): a coach, the coach's deputy
+ * during her period or the school admin sees one row per coachee for an epoch or the school year, who is below the target, the coachees
+ * whose level has feedback apart from them, and for the coachee she opens the modules not completed and the remark on her report.
+ */
+@Component({
+  selector: 'sk-coach-reports-page',
+  imports: [
+    CoacheeReport,
+    FeedbackTable,
+    Icon,
+    PeriodBar,
+    PrintButton,
+    ReportTiles,
+    RouterLink,
+    SchoolStatisticsView,
+    Chip,
+  ],
+  providers: [ReportsApi],
+  templateUrl: './coach-reports.page.html',
+  host: { class: 'sk-page' },
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class CoachReportsPage {
+  protected readonly i18n = inject(I18n);
+  private readonly api = inject(ReportsApi);
+  private readonly session = inject(SessionStore);
+  protected readonly admin = computed(() => this.session.view() === Role.ROLE_SCHOOL_ADMIN);
+
+  protected readonly data = signal<GetCoachStatisticsResponse | undefined>(undefined);
+  protected readonly failed = signal(false);
+  /** The view the person asked for last; `year` is the one on the screen, which changes together with the figures. */
+  private readonly wantYear = signal(false);
+  protected readonly year = computed(() => !!this.data()?.period && !this.data()?.period?.epochId);
+  /** *Ganze Schule* instead of the coachees (slice 2G.6). */
+  protected readonly school = signal(false);
+  private readonly coach = signal('');
+  private readonly epoch = signal('');
+  /** The coachee whose report is open below the list; on the phone it replaces the list. */
+  protected readonly opened = signal('');
+  private readonly panel = viewChild(CoacheeReport);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
+  /** The question whether an unsaved remark may go; it answers whoever asked. */
+  protected readonly asking = signal<((leave: boolean) => void) | undefined>(undefined);
+  /** Counts the requests, so a slow answer never replaces a newer one. */
+  private turn = 0;
+
+  protected readonly statistics = computed(() => this.data()?.statistics);
+  protected readonly coaches = computed(() =>
+    (this.data()?.coaches ?? []).map((c) => ({ id: c.userId, label: coachLabel(this.i18n, c) })),
+  );
+  /** The choice of a coach: for the school admin, and for a coach who stands in for another one. */
+  protected readonly choosable = computed(() => this.admin() || this.coaches().length > 1);
+  protected readonly coachId = computed(() => this.data()?.coach?.userId ?? '');
+  protected readonly over = computed(() => {
+    const d = this.data();
+    if (!d) return '';
+    return [
+      yearLabel(this.i18n, d.period?.yearFirst, d.period?.yearLast),
+      d.coach && !this.school()
+        ? counted(this.i18n, 'reports.stat.over', d.coach.coachees, { name: d.coach.name })
+        : '',
+    ]
+      .filter((p) => p)
+      .join(' · ');
+  });
+  protected readonly epochId = computed(() => this.data()?.period?.epochId ?? '');
+  protected readonly planned = computed(() => this.statistics()?.state === ReportState.REPORT_STATE_PLANNED);
+  protected readonly tiles = computed(() => {
+    const s = this.statistics();
+    return s ? groupTiles(this.i18n, s, this.year()) : [];
+  });
+  protected readonly rows = computed(() => {
+    const s = this.statistics();
+    return s ? personRows(this.i18n, s, this.year()) : [];
+  });
+  protected readonly feedback = computed(() => feedbackRows(this.i18n, this.statistics()?.feedback ?? []));
+  /** The open coachee, while she is in the list. */
+  protected readonly selected = computed(() => this.rows().find((r) => r.id === this.opened()));
+
+  /** The PDFs exist for a period that has started, of a coach with coachees. */
+  protected readonly printable = computed(
+    () => !this.planned() && !!this.data()?.coach && this.rows().length + this.feedback().length > 0,
+  );
+  protected readonly groupPdf = (): Promise<ExportFile> =>
+    this.api.overviewPdf(this.coachId(), this.epochId(), this.year());
+  protected readonly allPdf = (): Promise<ExportFile> => this.api.allPdf(this.coachId(), this.epochId(), this.year());
+
+  constructor() {
+    const query = inject(ActivatedRoute).snapshot.queryParamMap;
+    this.epoch.set(query.get('epoch') ?? '');
+    this.coach.set(query.get('coach') ?? '');
+    this.opened.set(query.get('student') ?? '');
+    this.school.set(query.get('view') === 'school');
+    effect(() => {
+      this.api.changes();
+      untracked(() => void this.load());
+    });
+  }
+
+  /** Resolves to true when nothing typed is lost, or the person says that it may be; the route asks too, before it is left. */
+  mayLeave(): Promise<boolean> {
+    if (!this.panel()?.dirty()) return Promise.resolve(true);
+    this.asking()?.(false);
+    return new Promise((resolve) => {
+      this.asking.set((leave) => {
+        this.asking.set(undefined);
+        resolve(leave);
+      });
+      this.focusOn('[data-e2e="cr.ask.stay"]');
+    });
+  }
+
+  private focusOn(selector: string): void {
+    afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>(selector)?.focus(), {
+      injector: this.injector,
+    });
+  }
+
+  protected async showYear(year: boolean): Promise<void> {
+    if (year === this.wantYear() || !(await this.mayLeave())) return;
+    this.wantYear.set(year);
+    void this.load();
+  }
+
+  protected async pickEpoch(id: string): Promise<void> {
+    if (id === (this.epoch() || this.epochId()) || !(await this.mayLeave())) return;
+    this.epoch.set(id);
+    void this.load();
+  }
+
+  protected async pickCoach(event: Event): Promise<void> {
+    const coach = (event.target as HTMLSelectElement).value;
+    if (!(await this.mayLeave())) return this.showCoach();
+    this.coach.set(coach);
+    this.opened.set('');
+    void this.load();
+  }
+
+  /** The select stands on the coach whose table is shown; the browser moved it with the click. */
+  private showCoach(): void {
+    const select = this.host.nativeElement.querySelector<HTMLSelectElement>('[data-e2e="cr.coach"]');
+    if (select) select.value = this.coachId();
+  }
+
+  protected async showSchool(school: boolean): Promise<void> {
+    if (school === this.school() || !(await this.mayLeave())) return;
+    this.school.set(school);
+  }
+
+  /** Opens a coachee, or with an empty ID goes back to the list; the focus follows. */
+  protected async open(id: string): Promise<void> {
+    const before = this.opened();
+    if (id === before) return this.panel()?.focus();
+    if (!(await this.mayLeave())) return;
+    this.opened.set(id);
+    if (id) afterNextRender(() => this.panel()?.focus(), { injector: this.injector });
+    else this.focusOn(`[data-student="${before}"]`);
+  }
+
+  private async load(): Promise<void> {
+    const turn = ++this.turn;
+    try {
+      const year = this.wantYear();
+      const answer = await this.api.coach(this.coach(), year ? '' : this.epoch(), year);
+      if (turn !== this.turn) return;
+      this.data.set(answer);
+      this.failed.set(false);
+    } catch (e) {
+      if (turn !== this.turn) return;
+      console.warn('the statistics did not load', e);
+      // The choice goes back to what stands on the screen.
+      this.wantYear.set(this.year());
+      // The year has no epoch of its own: the one chosen for the view *Epoche* stays.
+      this.epoch.set(this.epochId() || this.epoch());
+      this.coach.set(this.coachId());
+      this.showCoach();
+      this.failed.set(true);
+    }
+  }
+}

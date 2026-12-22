@@ -1,0 +1,51 @@
+<div class="sk-rp-switch">
+  <div class="sk-seg" role="group" [attr.aria-label]="i18n.t('reports.view')">
+    <button type="button" [attr.aria-pressed]="!year()" (click)="yearPick.emit(false)" data-e2e="cr.view.epoch">
+      {{ i18n.t('reports.view.epoch') }}
+    </button>
+    <button type="button" [attr.aria-pressed]="year()" (click)="yearPick.emit(true)" data-e2e="cr.view.year">
+      {{ i18n.t('reports.view.year') }}
+    </button>
+  </div>
+  @if (!year()) {
+    <div class="sk-seg sk-rp-epochs" role="group" [attr.aria-label]="i18n.t('reports.epochs')">
+      @for (e of epochs(); track e.id) {
+        <button
+          type="button"
+          [attr.aria-pressed]="e.id === epochId()"
+          [attr.aria-label]="i18n.t('reports.epoch', { n: e.number })"
+          (click)="epochPick.emit(e.id)"
+          [attr.data-e2e]="`cr.epoch.${e.number}`"
+        >
+          <span class="sk-only-desk">{{ i18n.t('reports.epoch', { n: e.number }) }}</span>
+          <span class="sk-only-phone">{{ e.number }}</span>
+        </button>
+      }
+    </div>
+  }
+</div>
+
+<div class="sk-cluster">
+  <h2 class="sk-h2 sk-m0" data-e2e="cr.period">{{ period() }}</h2>
+  @if (preliminary()) {
+    <span skChip tone="warn" data-e2e="cr.state"
+      ><sk-icon name="clock" />{{ i18n.t('reports.state.preliminary', { day: preliminary() }) }}</span
+    >
+  } @else if (planned()) {
+    <span skChip tone="primary" data-e2e="cr.state"
+      ><sk-icon name="calendar" />{{ i18n.t('reports.state.planned') }}</span
+    >
+  } @else {
+    <span skChip tone="ok" data-e2e="cr.state"
+      ><sk-icon name="check" />{{ i18n.t(year() ? 'reports.state.year' : 'reports.state.ended') }}</span
+    >
+  }
+</div>
+@if (preliminary()) {
+  <div class="sk-banner" role="note" data-e2e="cr.prelim">
+    <sk-icon name="clock" />
+    <div class="sk-grow">
+      <span class="sk-strong">{{ i18n.t('reports.prelim.lead') }}</span> {{ text() }}
+    </div>
+  </div>
+}

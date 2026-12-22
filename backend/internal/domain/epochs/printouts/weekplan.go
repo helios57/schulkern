@@ -240,6 +240,9 @@ func (c Context) layoutPlan(v *epochsv1.GetCoacheePlanResponse) plan {
 		if status != "" {
 			info = append(info, status)
 		}
+		if o.GetExcludedFromEvaluation() {
+			info = append(info, c.t(i18n.ReportExcluded, nil))
+		}
 		if o.GetOtherGrid() {
 			info = append(info, o.GetGridName())
 		}

@@ -44,6 +44,9 @@ func statusOf(s string) epochsv1.CompletionStatus {
 	return epochsv1.CompletionStatus_COMPLETION_STATUS_UNSPECIFIED
 }
 
+// StatusOf is a stored status as the messages carry it; UNSPECIFIED for "" (open).
+func StatusOf(s string) epochsv1.CompletionStatus { return statusOf(s) }
+
 // CountsAsCompleted tells whether a status makes the WS of its module count as completed: Abgeschlossen, Abgeschlossen mit
 // Upgrade and Besucht. *LK oder Produkt fehlt* counts as not completed, *Bitte abmelden* as open.
 func CountsAsCompleted(s string) bool {

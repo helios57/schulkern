@@ -124,10 +124,11 @@ export async function enrolmentIn(
   server: { url: string },
   studentId: string,
   offeringId: string,
+  epochId = '',
 ): Promise<{ id: string; status: number } | undefined> {
   const rpc = await rawRpc(page.request, server.url);
   try {
-    const plan = (await firstValueFrom(rpc.transport.request(plans, plans.methods.getPlan, { studentId, epochId: '' })))
+    const plan = (await firstValueFrom(rpc.transport.request(plans, plans.methods.getPlan, { studentId, epochId })))
       .plan!;
     const found = plan.enrolments.find((e) => e.offeringId === offeringId);
     return found ? { id: found.id, status: found.status } : undefined;

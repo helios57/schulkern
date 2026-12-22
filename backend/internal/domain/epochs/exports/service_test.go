@@ -17,6 +17,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/clock/clocktest"
+	"github.com/helios57/schulkern/backend/internal/core/adapters"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/exports"
@@ -462,3 +463,20 @@ func TestExportParticipants_atTheEpochStart(t *testing.T) {
 
 // utf8BOM opens every CSV.
 const utf8BOM = "\xef\xbb\xbf"
+
+// UJ-16.S27: the list of a teacher stands in the history with the school year and the name she has now, never one that was stored.
+func TestGetExports_theListOfATeacher(t *testing.T) {
+	s := newSite(t)
+	teacher := s.id(`SELECT user_id::text FROM users WHERE first_name = 'Petra' AND last_name = 'Lang'`)
+	if err := adapters.RecordExport(context.Background(), s.pool, s.clock.Now(), adapters.ExportRun{Kind: adapters.ExportTeacherYearCSV, Subject: teacher, Label: "2026/27, E2", Rows: 12, By: teacher}); err != nil {
+		t.Fatal(err)
+	}
+	s.exec(`UPDATE users SET last_name = 'Lang-Muster' WHERE user_id = $1::uuid`, teacher)
+	got, err := s.svc.GetExports(s.staff(authz.RoleSchoolAdmin), &epochsv1.GetExportsRequest{})
+	if err != nil || len(got.History) != 1 {
+		t.Fatalf("%v %v", got.GetHistory(), err)
+	}
+	if h := got.History[0]; h.Kind != epochsv1.ExportKind_EXPORT_KIND_TEACHER_YEAR_CSV || h.Subject != "2026/27, E2" || h.TeacherName != "Petra Lang-Muster" || h.Rows != 12 {
+		t.Errorf("the row: %v", h)
+	}
+}

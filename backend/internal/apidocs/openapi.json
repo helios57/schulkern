@@ -6173,6 +6173,32 @@
         "properties": {},
         "type": "object"
       },
+      "schulkern.epochs.v1.CoachRemark": {
+        "description": "The remark on the report of an epoch, the only stored part of a report (CoachService.SetCoachRemark).",
+        "properties": {
+          "byName": {
+            "description": "Who wrote it: the coach, her deputy or the school admin; empty when the account is gone.",
+            "type": "string"
+          },
+          "text": {
+            "description": "The text, at most 500 characters.",
+            "type": "string"
+          },
+          "version": {
+            "description": "The version of the remark, which SetCoachRemark takes back.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "writtenOn": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day it was written."
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.CoachResult": {
         "description": "The result of one coach.",
         "properties": {
@@ -7844,6 +7870,84 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.EpochReport": {
+        "description": "The report of one epoch of one student.",
+        "properties": {
+          "asOf": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day of the figures, by the server's clock."
+          },
+          "className": {
+            "description": "Her class in the epoch.",
+            "type": "string"
+          },
+          "coachName": {
+            "description": "Her coach: the one of her enrolment in the epoch as it stands today, since a change of the coach has no date in the data; the report of a past epoch so names today's coach.",
+            "type": "string"
+          },
+          "epoch": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.Epoch",
+            "description": "The epoch."
+          },
+          "figures": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.ReportFigures",
+            "description": "The sums of the counted modules."
+          },
+          "firstName": {
+            "description": "Her first name.",
+            "type": "string"
+          },
+          "modules": {
+            "description": "The counted modules in the order of the week, then the self modules.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.ReportModule"
+            },
+            "type": "array"
+          },
+          "name": {
+            "description": "Her full name.",
+            "type": "string"
+          },
+          "remark": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.CoachRemark",
+            "description": "The coach's remark; unset for none."
+          },
+          "state": {
+            "description": "How far it is.",
+            "enum": [
+              "REPORT_STATE_UNSPECIFIED",
+              "REPORT_STATE_EMPTY",
+              "REPORT_STATE_PLANNED",
+              "REPORT_STATE_RUNNING",
+              "REPORT_STATE_ENDED"
+            ],
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The student.",
+            "type": "string"
+          },
+          "subjects": {
+            "description": "The sums by subject: the largest first, then the modules without a subject and the self modules.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.SubjectFigures"
+            },
+            "type": "array"
+          },
+          "target": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.ReportTarget",
+            "description": "The target; unset when the figures count modules and while nothing is planned for an epoch that has not started."
+          },
+          "uncounted": {
+            "description": "The modules that are listed and not counted.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.UncountedModule"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.EpochYear": {
         "description": "A school year the epochs settings offer.",
         "properties": {
@@ -7999,7 +8103,8 @@
               "EXPORT_KIND_UNSPECIFIED",
               "EXPORT_KIND_PARTICIPANTS_CSV",
               "EXPORT_KIND_PARTICIPANTS_PDF",
-              "EXPORT_KIND_ENROLMENTS_CSV"
+              "EXPORT_KIND_ENROLMENTS_CSV",
+              "EXPORT_KIND_TEACHER_YEAR_CSV"
             ],
             "type": "string"
           },
@@ -8013,8 +8118,50 @@
             "type": "integer"
           },
           "subject": {
-            "description": "The title of the offering (with its group) or \"Epoche n\", as it was when exported.",
+            "description": "The title of the offering (with its group) or the number of the epoch, as it was when exported; for the list of a teacher the school year or its epoch (\"2026/27\", \"2026/27, E2\").",
             "type": "string"
+          },
+          "teacherName": {
+            "description": "The teacher of a list of her students (EXPORT_KIND_TEACHER_YEAR_CSV), by the name she has now; \"\" when the account no longer exists.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.ExportTeacherYearRequest": {
+        "description": "The request of ExportTeacherYear.",
+        "properties": {
+          "epochId": {
+            "description": "One epoch of the year; empty for the whole year.",
+            "type": "string"
+          },
+          "offset": {
+            "description": "How many students to pass over: 0, or the next of the call before.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "teacherUserId": {
+            "description": "The teacher; empty as in ListTeacherYear.",
+            "type": "string"
+          },
+          "yearId": {
+            "description": "The school year; empty for the one that began last.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.ExportTeacherYearResponse": {
+        "description": "The answer of ExportTeacherYear.",
+        "properties": {
+          "file": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.ExportFile",
+            "description": "The CSV, or its part: only the first one (offset 0) has the head of the columns, so the parts written one after the other are the file."
+          },
+          "next": {
+            "description": "The offset of the call that reads the next part; 0 when the file is complete.",
+            "format": "int32",
+            "type": "integer"
           }
         },
         "type": "object"
@@ -8089,6 +8236,38 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.FeedbackStatistics": {
+        "description": "One student whose level has feedback: no status, no weekly hours, no target.",
+        "properties": {
+          "className": {
+            "description": "Her class.",
+            "type": "string"
+          },
+          "coachName": {
+            "description": "Her coach.",
+            "type": "string"
+          },
+          "name": {
+            "description": "Her full name.",
+            "type": "string"
+          },
+          "offerings": {
+            "description": "Her offerings that get a feedback.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "studentId": {
+            "description": "The student.",
+            "type": "string"
+          },
+          "written": {
+            "description": "Those with personal sentences for her.",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.FindStudentsRequest": {
         "description": "Asks for the students enrolled today whose name matches a text.",
         "properties": {
@@ -8152,6 +8331,117 @@
           "file": {
             "$ref": "#/components/schemas/schulkern.epochs.v1.ExportFile",
             "description": "The generated PDF."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.GetCoachOverviewPdfRequest": {
+        "description": "The request of GetCoachOverviewPdf: the fields of GetCoachStatisticsRequest.",
+        "properties": {
+          "coachUserId": {
+            "description": "The coach; empty as in GetCoachStatistics.",
+            "type": "string"
+          },
+          "epochId": {
+            "description": "The epoch; empty for the last one that has started.",
+            "type": "string"
+          },
+          "wholeYear": {
+            "description": "The whole school year instead of an epoch.",
+            "type": "boolean"
+          },
+          "yearId": {
+            "description": "The school year for whole_year; empty for the one that began last.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.GetCoachOverviewPdfResponse": {
+        "description": "The answer of GetCoachOverviewPdf.",
+        "properties": {
+          "file": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.ExportFile",
+            "description": "The PDF."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.GetCoachReportsPdfRequest": {
+        "description": "The request of GetCoachReportsPdf: the fields of GetCoachStatisticsRequest.",
+        "properties": {
+          "coachUserId": {
+            "description": "The coach; empty as in GetCoachStatistics.",
+            "type": "string"
+          },
+          "epochId": {
+            "description": "The epoch; empty for the last one that has started.",
+            "type": "string"
+          },
+          "wholeYear": {
+            "description": "The whole school year instead of an epoch.",
+            "type": "boolean"
+          },
+          "yearId": {
+            "description": "The school year for whole_year; empty for the one that began last.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.GetCoachReportsPdfResponse": {
+        "description": "The answer of GetCoachReportsPdf.",
+        "properties": {
+          "file": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.ExportFile",
+            "description": "The PDF."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.GetCoachStatisticsRequest": {
+        "description": "The request of GetCoachStatistics.",
+        "properties": {
+          "coachUserId": {
+            "description": "The coach; empty for the caller, or for a school admin without coachees the first coach.",
+            "type": "string"
+          },
+          "epochId": {
+            "description": "The epoch; empty for the last one that has started.",
+            "type": "string"
+          },
+          "wholeYear": {
+            "description": "The whole school year instead of an epoch.",
+            "type": "boolean"
+          },
+          "yearId": {
+            "description": "The school year for whole_year; empty for the one that began last.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.GetCoachStatisticsResponse": {
+        "description": "The answer of GetCoachStatistics.",
+        "properties": {
+          "coach": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.StatisticsCoach",
+            "description": "The coach shown; unset in a school without coachees."
+          },
+          "coaches": {
+            "description": "The coaches the caller may choose, herself first.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.StatisticsCoach"
+            },
+            "type": "array"
+          },
+          "period": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.StatisticsPeriod",
+            "description": "What the figures cover."
+          },
+          "statistics": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.Statistics",
+            "description": "The figures."
           }
         },
         "type": "object"
@@ -8548,6 +8838,69 @@
               "$ref": "#/components/schemas/schulkern.epochs.v1.StudentWithoutPlan"
             },
             "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.GetEpochReportPdfRequest": {
+        "description": "The request of GetEpochReportPdf.",
+        "properties": {
+          "epochId": {
+            "description": "The epoch.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The student; empty for the caller's own report.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.GetEpochReportPdfResponse": {
+        "description": "The answer of GetEpochReportPdf.",
+        "properties": {
+          "file": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.ExportFile",
+            "description": "The file."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.GetEpochReportRequest": {
+        "description": "The request of GetEpochReport.",
+        "properties": {
+          "epochId": {
+            "description": "The epoch; empty for the last one that has started.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The student; empty for the caller's own report.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.GetEpochReportResponse": {
+        "description": "The answer of GetEpochReport.",
+        "properties": {
+          "epochs": {
+            "description": "The epochs of that school year, for the choice of an epoch.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.Epoch"
+            },
+            "type": "array"
+          },
+          "report": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.EpochReport",
+            "description": "The report."
+          },
+          "yearFirst": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The first day of the epoch's school year."
+          },
+          "yearLast": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The last day of the epoch's school year."
           }
         },
         "type": "object"
@@ -9050,6 +9403,82 @@
           "defaults": {
             "$ref": "#/components/schemas/schulkern.epochs.v1.ReflectionCatalog",
             "description": "The built-in set, for *Vorgabe wiederherstellen*."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.GetSchoolStatisticsPdfRequest": {
+        "description": "The request of GetSchoolStatisticsPdf.",
+        "properties": {
+          "bySubject": {
+            "description": "The view per subject instead of per student.",
+            "type": "boolean"
+          },
+          "epochId": {
+            "description": "The epoch; empty for the last one that has started.",
+            "type": "string"
+          },
+          "grades": {
+            "description": "The grades 0 to 12; empty for all.",
+            "items": {
+              "format": "int32",
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "wholeYear": {
+            "description": "The whole school year instead of an epoch.",
+            "type": "boolean"
+          },
+          "yearId": {
+            "description": "The school year for whole_year; empty for the one that began last.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.GetSchoolStatisticsPdfResponse": {
+        "description": "The answer of GetSchoolStatisticsPdf.",
+        "properties": {
+          "file": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.ExportFile",
+            "description": "The PDF."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.GetSchoolStatisticsRequest": {
+        "description": "The request of GetSchoolStatistics.",
+        "properties": {
+          "epochId": {
+            "description": "The epoch; empty for the last one that has started.",
+            "type": "string"
+          },
+          "grades": {
+            "description": "The grades 0 to 12; empty for all.",
+            "items": {
+              "format": "int32",
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "wholeYear": {
+            "description": "The whole school year instead of an epoch.",
+            "type": "boolean"
+          },
+          "yearId": {
+            "description": "The school year for whole_year; empty for the one that began last.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.GetSchoolStatisticsResponse": {
+        "description": "The answer of GetSchoolStatistics.",
+        "properties": {
+          "statistics": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.SchoolStatistics",
+            "description": "The statistics."
           }
         },
         "type": "object"
@@ -9846,6 +10275,54 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.GetYearReportPdfRequest": {
+        "description": "The request of GetYearReportPdf.",
+        "properties": {
+          "studentId": {
+            "description": "The student; empty for the caller's own report.",
+            "type": "string"
+          },
+          "yearId": {
+            "description": "The school year; empty for the one that began last.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.GetYearReportPdfResponse": {
+        "description": "The answer of GetYearReportPdf.",
+        "properties": {
+          "file": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.ExportFile",
+            "description": "The file."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.GetYearReportRequest": {
+        "description": "The request of GetYearReport.",
+        "properties": {
+          "studentId": {
+            "description": "The student; empty for the caller's own report.",
+            "type": "string"
+          },
+          "yearId": {
+            "description": "The school year; empty for the one that began last.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.GetYearReportResponse": {
+        "description": "The answer of GetYearReport.",
+        "properties": {
+          "report": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.YearReport",
+            "description": "The report."
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.GetYearSummaryRequest": {
         "description": "Asks for the year summary of a participant of an offering.",
         "properties": {
@@ -10117,7 +10594,7 @@
             "type": "string"
           },
           "mode": {
-            "description": "The evaluation.",
+            "description": "The evaluation; UNSPECIFIED in a request that holds shows_excluded_modules leaves it as it is.",
             "enum": [
               "LEVEL_EVALUATION_MODE_UNSPECIFIED",
               "LEVEL_EVALUATION_MODE_COMPLETION_SHEET",
@@ -10129,6 +10606,10 @@
           "name": {
             "description": "The name of the level; ignored in a request.",
             "type": "string"
+          },
+          "showsExcludedModules": {
+            "description": "The reports of the level list the modules that do not count (under *Nicht gezählt*); unset in a request leaves it as it is.",
+            "type": "boolean"
           }
         },
         "type": "object"
@@ -10705,6 +11186,39 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.ListTeacherYearRequest": {
+        "description": "The request of ListTeacherYear.",
+        "properties": {
+          "epochId": {
+            "description": "One epoch of the year; empty for the whole year.",
+            "type": "string"
+          },
+          "offset": {
+            "description": "How many students to pass over: 0, or the next of the call before.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "teacherUserId": {
+            "description": "The teacher; empty for the caller, or for a school admin who teaches nothing the first teacher.",
+            "type": "string"
+          },
+          "yearId": {
+            "description": "The school year; empty for the one that began last.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.ListTeacherYearResponse": {
+        "description": "The answer of ListTeacherYear.",
+        "properties": {
+          "year": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.TeacherYear",
+            "description": "The list."
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.ListTimetableParticipantsRequest": {
         "description": "Asks for the participants of one offering.",
         "properties": {
@@ -10757,6 +11271,10 @@
           },
           "everOffered": {
             "description": "At least one of its offerings was released once (also one cancelled since): it can only be archived, not deleted.",
+            "type": "boolean"
+          },
+          "excludedFromEvaluation": {
+            "description": "The module does not count in the evaluation (*Zählt nicht in der Auswertung*): it is in no sum of a plan, a report or a statistics.",
             "type": "boolean"
           },
           "id": {
@@ -10854,6 +11372,10 @@
           "description": {
             "description": "The overview the families read, required, at most 4000 characters.",
             "type": "string"
+          },
+          "excludedFromEvaluation": {
+            "description": "The module does not count in the evaluation; unset leaves it as it is (a new module counts). A change writes one audit row and tells nobody.",
+            "type": "boolean"
           },
           "kind": {
             "description": "The kind of the module, required (not MODULE_KIND_UNSPECIFIED).",
@@ -11068,6 +11590,10 @@
           "enrolmentId": {
             "description": "The enrolment; empty for a self module.",
             "type": "string"
+          },
+          "excluded": {
+            "description": "The module does not count in the evaluation: the totals leave it out.",
+            "type": "boolean"
           },
           "goals": {
             "description": "The learning goals in the module's order with the teacher's rating (set once the completion is recorded) and the student's own (`self_level`); none for a module without goals and for a self module.",
@@ -11340,6 +11866,10 @@
             "description": "The epoch's number in its school year.",
             "format": "int32",
             "type": "integer"
+          },
+          "excludedFromEvaluation": {
+            "description": "Its module does not count in the evaluation: it keeps its place in the plan and is in no sum.",
+            "type": "boolean"
           },
           "fields": {
             "$ref": "#/components/schemas/schulkern.epochs.v1.OfferingFields",
@@ -11840,6 +12370,20 @@
           "wholeYear": {
             "description": "*Nur für alle Epochen*: an enrolment covers every offering of the series whose epoch has not ended, and the family cannot remove single epochs.",
             "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.OfferingText": {
+        "description": "The general part of the feedback of an offering.",
+        "properties": {
+          "offeringId": {
+            "description": "The offering.",
+            "type": "string"
+          },
+          "text": {
+            "description": "The text.",
+            "type": "string"
           }
         },
         "type": "object"
@@ -12969,6 +13513,167 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.ReportFigures": {
+        "description": "The sums of some modules. Study time, trials and withdrawn modules are in none of them.",
+        "properties": {
+          "byModules": {
+            "description": "There are modules and none has weekly hours: the report counts modules, and there is no target.",
+            "type": "boolean"
+          },
+          "completedModules": {
+            "description": "The modules completed (*Abgeschlossen*, *Abgeschlossen mit Upgrade*, *Besucht*).",
+            "format": "int32",
+            "type": "integer"
+          },
+          "completedTenths": {
+            "description": "The weekly hours of the modules completed, in tenths.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "enrolledTenths": {
+            "description": "The weekly hours enrolled, in tenths.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "modules": {
+            "description": "The number of modules.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "notCompletedModules": {
+            "description": "The modules *Nicht abgeschlossen* or *LK oder Produkt fehlt*.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "notCompletedTenths": {
+            "description": "The weekly hours of the modules not completed, in tenths.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "openModules": {
+            "description": "The modules without a status (or waiting for the removal after *Bitte abmelden*).",
+            "format": "int32",
+            "type": "integer"
+          },
+          "openTenths": {
+            "description": "The weekly hours of the open modules, in tenths.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "percent": {
+            "description": "The share completed as a whole percent, rounded half up: of the weekly hours, or of the modules when by_modules is set.",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.ReportModule": {
+        "description": "One module of a report.",
+        "properties": {
+          "assignmentsPercent": {
+            "description": "The percent achieved in the assignments.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "comment": {
+            "description": "The teacher's comment.",
+            "type": "string"
+          },
+          "enrolmentId": {
+            "description": "The enrolment; empty for a self module.",
+            "type": "string"
+          },
+          "kind": {
+            "description": "The kind (*Modulform*).",
+            "enum": [
+              "MODULE_KIND_UNSPECIFIED",
+              "MODULE_KIND_GUIDED",
+              "MODULE_KIND_GUIDED_TASKS",
+              "MODULE_KIND_TASKS",
+              "MODULE_KIND_SELF",
+              "MODULE_KIND_STUDY_TIME",
+              "MODULE_KIND_OFFER"
+            ],
+            "type": "string"
+          },
+          "selfModuleId": {
+            "description": "The self module; empty for an enrolment.",
+            "type": "string"
+          },
+          "status": {
+            "description": "The status; UNSPECIFIED for an open one.",
+            "enum": [
+              "COMPLETION_STATUS_UNSPECIFIED",
+              "COMPLETION_STATUS_COMPLETED",
+              "COMPLETION_STATUS_NOT_COMPLETED",
+              "COMPLETION_STATUS_COMPLETED_UPGRADE",
+              "COMPLETION_STATUS_ATTENDED",
+              "COMPLETION_STATUS_WORK_MISSING",
+              "COMPLETION_STATUS_REMOVAL_REQUESTED"
+            ],
+            "type": "string"
+          },
+          "subjectName": {
+            "description": "The subject; empty for a module without one and for a self module.",
+            "type": "string"
+          },
+          "teachers": {
+            "description": "The offering's teachers; for a self module who approved it.",
+            "type": "string"
+          },
+          "testsPercent": {
+            "description": "The percent achieved in the tests.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "title": {
+            "description": "The module's title with its group (\"Naturlehre: Wasser · G1\"), or the self module's.",
+            "type": "string"
+          },
+          "workloadTenths": {
+            "description": "The weekly hours in tenths; 0 for a module without weekly hours.",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.ReportTarget": {
+        "description": "The target of an epoch and where the student stands.",
+        "properties": {
+          "individual": {
+            "description": "The coach set it for this student (*Eigene Vorgabe*).",
+            "type": "boolean"
+          },
+          "maxTenths": {
+            "description": "The highest value of the target, in tenths of a WS.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "minTenths": {
+            "description": "The lowest value of the target, in tenths of a WS.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "missingTenths": {
+            "description": "How much is missing to the lowest value, in tenths of a WS (0 unless the standing is UNDER).",
+            "format": "int32",
+            "type": "integer"
+          },
+          "standing": {
+            "description": "Reached, below, or not judged yet.",
+            "enum": [
+              "TARGET_STANDING_UNSPECIFIED",
+              "TARGET_STANDING_OPEN",
+              "TARGET_STANDING_REACHED",
+              "TARGET_STANDING_UNDER"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.RestoreEnrolmentsRequest": {
         "description": "Undoes a removal or a swap.",
         "properties": {
@@ -13413,7 +14118,7 @@
             "type": "array"
           },
           "opened": {
-            "description": "The levels of `levels` as they were when each was chosen. When one of them has another evaluation by now, nothing is saved: ABORTED \"stale\". A level that is missing here is not compared.",
+            "description": "The levels of `levels` as they were when each was chosen. Only what the request changes is compared: the evaluation, or shows_excluded_modules where it is set here. When it is another by now, nothing is saved: ABORTED \"stale\". A level that is missing here is not compared.",
             "items": {
               "$ref": "#/components/schemas/schulkern.epochs.v1.LevelEvaluation"
             },
@@ -14045,6 +14750,35 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.SchoolStatistics": {
+        "description": "The statistics of the whole school.",
+        "properties": {
+          "grades": {
+            "description": "The grades with a student in the period, 0 to 12.",
+            "items": {
+              "format": "int32",
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "period": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.StatisticsPeriod",
+            "description": "What the figures cover."
+          },
+          "statistics": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.Statistics",
+            "description": "The students of the grades asked for."
+          },
+          "subjects": {
+            "description": "The same enrolments by subject.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.SubjectStatistics"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.SearchHit": {
         "description": "An offering of the search list with the choices of the plan that hold one of its windows (the offering itself aside).",
         "properties": {
@@ -14610,6 +15344,46 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.SetCoachRemarkRequest": {
+        "description": "The remark on the report of a student's epoch.",
+        "properties": {
+          "epochId": {
+            "description": "The epoch.",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "Client-made UUID of the command: the same key is executed once.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The student.",
+            "type": "string"
+          },
+          "text": {
+            "description": "The text, at most 500 characters; empty removes the remark.",
+            "type": "string"
+          },
+          "version": {
+            "description": "The version of the remark the writer saw (CoachRemark.version); 0 when there was none.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SetCoachRemarkResponse": {
+        "description": "The answer of SetCoachRemark.",
+        "properties": {
+          "remark": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.CoachRemark",
+            "description": "The remark as saved; unset when it was removed."
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.SetGridUnlockRequest": {
         "description": "Unlocks the offerings of another time grid for a student, or takes that back.",
         "properties": {
@@ -14833,6 +15607,250 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.Statistics": {
+        "description": "The figures of a group of students in a period.",
+        "properties": {
+          "asOf": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day of the figures, by the server's clock."
+          },
+          "feedback": {
+            "description": "The students whose level has feedback, by name.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.FeedbackStatistics"
+            },
+            "type": "array"
+          },
+          "rows": {
+            "description": "The students with a report, by name.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.StatisticsRow"
+            },
+            "type": "array"
+          },
+          "state": {
+            "description": "How far the period is; a year runs until its last epoch is over.",
+            "enum": [
+              "REPORT_STATE_UNSPECIFIED",
+              "REPORT_STATE_EMPTY",
+              "REPORT_STATE_PLANNED",
+              "REPORT_STATE_RUNNING",
+              "REPORT_STATE_ENDED"
+            ],
+            "type": "string"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.StatisticsSummary",
+            "description": "The sums of the rows."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.StatisticsCoach": {
+        "description": "A coach whose statistics the caller reads.",
+        "properties": {
+          "coachees": {
+            "description": "Her coachees of today.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "deputyUntil": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The last day the caller stands in for her; unset when she does not."
+          },
+          "name": {
+            "description": "Her name.",
+            "type": "string"
+          },
+          "own": {
+            "description": "The caller herself.",
+            "type": "boolean"
+          },
+          "userId": {
+            "description": "The coach's account.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.StatisticsEpoch": {
+        "description": "One epoch in a student's year.",
+        "properties": {
+          "figures": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.ReportFigures",
+            "description": "The sums of her modules; unset without a report."
+          },
+          "hasReport": {
+            "description": "The student was at the school in it and had completion sheets.",
+            "type": "boolean"
+          },
+          "number": {
+            "description": "Its number in the school year.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "state": {
+            "description": "How far it is.",
+            "enum": [
+              "REPORT_STATE_UNSPECIFIED",
+              "REPORT_STATE_EMPTY",
+              "REPORT_STATE_PLANNED",
+              "REPORT_STATE_RUNNING",
+              "REPORT_STATE_ENDED"
+            ],
+            "type": "string"
+          },
+          "target": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.ReportTarget",
+            "description": "Her target and where she stands."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.StatisticsPeriod": {
+        "description": "What a statistics covers.",
+        "properties": {
+          "epochId": {
+            "description": "The epoch shown; empty for the whole year.",
+            "type": "string"
+          },
+          "epochs": {
+            "description": "The epochs of the year.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.Epoch"
+            },
+            "type": "array"
+          },
+          "yearFirst": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "Its first day."
+          },
+          "yearId": {
+            "description": "The school year (UUID).",
+            "type": "string"
+          },
+          "yearLast": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "Its last day."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.StatisticsRow": {
+        "description": "One student of a statistics, with the figures of her own report.",
+        "properties": {
+          "averageCompletedTenths": {
+            "description": "The weekly hours completed, in tenths: of the epoch, or per epoch on average of the epochs of the year that are over.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "averageEnrolledTenths": {
+            "description": "The weekly hours enrolled, in the same way.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "averagedEpochs": {
+            "description": "How many epochs that are over the two averages run over; 0 while there is no average to show.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "className": {
+            "description": "Her class.",
+            "type": "string"
+          },
+          "coachName": {
+            "description": "Her coach.",
+            "type": "string"
+          },
+          "epochs": {
+            "description": "The epochs of the year; empty for one epoch.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.StatisticsEpoch"
+            },
+            "type": "array"
+          },
+          "figures": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.ReportFigures",
+            "description": "The sums of the period: of the epoch, or of the epochs of the year that have started."
+          },
+          "name": {
+            "description": "Her full name.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The student.",
+            "type": "string"
+          },
+          "target": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.ReportTarget",
+            "description": "Her target and where she stands; unset without weekly hours."
+          },
+          "withdrawn": {
+            "description": "The modules withdrawn after their epoch started.",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.StatisticsSummary": {
+        "description": "The sums of a group.",
+        "properties": {
+          "averageCompletedTenths": {
+            "description": "The average weekly hours completed (per epoch), in tenths.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "averageEnrolledTenths": {
+            "description": "The average weekly hours enrolled (per epoch), in tenths, over the same students.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "averaged": {
+            "description": "How many students the average completed runs over: of an epoch those with weekly hours, of a year those with an epoch in their average. 0 while there is no average to show: before the first epoch of the year is over, and in an epoch without a recorded completion.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "belowTarget": {
+            "description": "The names of those below their target.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "judged": {
+            "description": "The students whose target is judged; 0 while the epoch runs or is planned.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "notCompletedModules": {
+            "description": "The modules not completed.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "notCompletedStudents": {
+            "description": "How many students they belong to.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "openModules": {
+            "description": "The modules that are still open.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "students": {
+            "description": "The students with a report.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "withHours": {
+            "description": "Those with weekly hours.",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.StudentEnrolResult": {
         "description": "What a student's enrolment in the run meets.",
         "properties": {
@@ -14957,6 +15975,59 @@
           "studentId": {
             "description": "The ID of the student (UUID).",
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SubjectFigures": {
+        "description": "The sums of one subject.",
+        "properties": {
+          "figures": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.ReportFigures",
+            "description": "The sums of its modules."
+          },
+          "group": {
+            "description": "The group of the line.",
+            "enum": [
+              "SUBJECT_GROUP_UNSPECIFIED",
+              "SUBJECT_GROUP_SUBJECT",
+              "SUBJECT_GROUP_NONE",
+              "SUBJECT_GROUP_SELF"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "description": "The subject's name; empty for the two other groups.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SubjectStatistics": {
+        "description": "The sums of one subject in the statistics of the school.",
+        "properties": {
+          "figures": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.ReportFigures",
+            "description": "The enrolments (as modules) and their hours."
+          },
+          "group": {
+            "description": "Which group the line is.",
+            "enum": [
+              "SUBJECT_GROUP_UNSPECIFIED",
+              "SUBJECT_GROUP_SUBJECT",
+              "SUBJECT_GROUP_NONE",
+              "SUBJECT_GROUP_SELF"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "description": "The subject; empty for the modules without one and the self modules.",
+            "type": "string"
+          },
+          "offerings": {
+            "description": "The offerings with an enrolment that counts; 0 for the self modules.",
+            "format": "int32",
+            "type": "integer"
           }
         },
         "type": "object"
@@ -15329,6 +16400,66 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.TeacherYear": {
+        "description": "The students of a teacher in a school year.",
+        "properties": {
+          "epochs": {
+            "description": "The epochs of the year.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.Epoch"
+            },
+            "type": "array"
+          },
+          "generalTexts": {
+            "description": "The general parts of the feedback of the offerings of these students, each once.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.OfferingText"
+            },
+            "type": "array"
+          },
+          "next": {
+            "description": "The offset of the call that reads on; 0 when the list is complete.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "students": {
+            "description": "The students by class and name; one call answers as many as fit (next).",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.YearStudent"
+            },
+            "type": "array"
+          },
+          "teacher": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.YearTeacher",
+            "description": "The teacher shown; unset for a caller who teaches nothing in the year."
+          },
+          "teachers": {
+            "description": "Everybody who teaches in the year.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.YearTeacher"
+            },
+            "type": "array"
+          },
+          "total": {
+            "description": "How many students the whole list has.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "yearFirst": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "Its first day."
+          },
+          "yearId": {
+            "description": "The school year (UUID).",
+            "type": "string"
+          },
+          "yearLast": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "Its last day."
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.TimeEntry": {
         "description": "One entry of a time log.",
         "properties": {
@@ -15461,6 +16592,57 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.UncountedModule": {
+        "description": "A module that is listed under *Nicht gezählt*.",
+        "properties": {
+          "approvedByName": {
+            "description": "Who approved the request to withdraw; empty when there was none.",
+            "type": "string"
+          },
+          "endedOn": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day a withdrawn module ended."
+          },
+          "reason": {
+            "description": "Why it is not counted.",
+            "enum": [
+              "UNCOUNTED_REASON_UNSPECIFIED",
+              "UNCOUNTED_REASON_STUDY_TIME",
+              "UNCOUNTED_REASON_WITHDRAWN",
+              "UNCOUNTED_REASON_TRIAL",
+              "UNCOUNTED_REASON_EXCLUDED"
+            ],
+            "type": "string"
+          },
+          "status": {
+            "description": "The completion of a module that does not count (reason EXCLUDED); UNSPECIFIED while it is open. A module that does not count and was withdrawn, is a trial or study time has that reason.",
+            "enum": [
+              "COMPLETION_STATUS_UNSPECIFIED",
+              "COMPLETION_STATUS_COMPLETED",
+              "COMPLETION_STATUS_NOT_COMPLETED",
+              "COMPLETION_STATUS_COMPLETED_UPGRADE",
+              "COMPLETION_STATUS_ATTENDED",
+              "COMPLETION_STATUS_WORK_MISSING",
+              "COMPLETION_STATUS_REMOVAL_REQUESTED"
+            ],
+            "type": "string"
+          },
+          "teachers": {
+            "description": "The offering's teachers.",
+            "type": "string"
+          },
+          "title": {
+            "description": "The module's title with its group.",
+            "type": "string"
+          },
+          "workloadTenths": {
+            "description": "The weekly hours of a withdrawn module, in tenths; 0 for the others.",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.UnlockGridForStudentsRequest": {
         "description": "Unlocks the offerings of one time grid for several students, or previews that.",
         "properties": {
@@ -15554,7 +16736,7 @@
             "description": "The module after the change; as it was while a warning holds the change back."
           },
           "warnings": {
-            "description": "\"WORKLOAD_LOSS\": the new kind counts no weekly hours, and confirmed plans of an epoch that has not ended count the module's. Nothing was saved; the same request with an override_reason saves it.",
+            "description": "\"WORKLOAD_LOSS\": the new kind counts no weekly hours, and confirmed plans of an epoch that has not ended count the module's; never for a module that does not count in the evaluation, whose hours are in no total. Nothing was saved; the same request with an override_reason saves it.",
             "items": {
               "type": "string"
             },
@@ -15755,6 +16937,202 @@
         "properties": {},
         "type": "object"
       },
+      "schulkern.epochs.v1.YearEpoch": {
+        "description": "One epoch of a school year.",
+        "properties": {
+          "epoch": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.Epoch",
+            "description": "The epoch."
+          },
+          "figures": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.ReportFigures",
+            "description": "The sums of its counted modules."
+          },
+          "hasReport": {
+            "description": "The student was at the school in it and had completion sheets; false leaves everything below empty.",
+            "type": "boolean"
+          },
+          "modules": {
+            "description": "The counted modules in the order of the week, then the self modules.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.ReportModule"
+            },
+            "type": "array"
+          },
+          "state": {
+            "description": "How far it is.",
+            "enum": [
+              "REPORT_STATE_UNSPECIFIED",
+              "REPORT_STATE_EMPTY",
+              "REPORT_STATE_PLANNED",
+              "REPORT_STATE_RUNNING",
+              "REPORT_STATE_ENDED"
+            ],
+            "type": "string"
+          },
+          "target": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.ReportTarget",
+            "description": "The target of its plan and where the student stands."
+          },
+          "uncounted": {
+            "description": "The modules that are listed and not counted.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.UncountedModule"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.YearModule": {
+        "description": "One module of a student in the list of a teacher.",
+        "properties": {
+          "code": {
+            "description": "The code of the module.",
+            "type": "string"
+          },
+          "comment": {
+            "description": "The teacher's comment, or the personal sentences of the feedback.",
+            "type": "string"
+          },
+          "epochId": {
+            "description": "The epoch.",
+            "type": "string"
+          },
+          "feedback": {
+            "description": "The student's level has feedback in this epoch: there is no status.",
+            "type": "boolean"
+          },
+          "offeringId": {
+            "description": "The offering, whose general part of the feedback stands once in general_texts.",
+            "type": "string"
+          },
+          "status": {
+            "description": "The completion; UNSPECIFIED while it is open.",
+            "enum": [
+              "COMPLETION_STATUS_UNSPECIFIED",
+              "COMPLETION_STATUS_COMPLETED",
+              "COMPLETION_STATUS_NOT_COMPLETED",
+              "COMPLETION_STATUS_COMPLETED_UPGRADE",
+              "COMPLETION_STATUS_ATTENDED",
+              "COMPLETION_STATUS_WORK_MISSING",
+              "COMPLETION_STATUS_REMOVAL_REQUESTED"
+            ],
+            "type": "string"
+          },
+          "title": {
+            "description": "Its title with the group.",
+            "type": "string"
+          },
+          "withdrawn": {
+            "description": "Withdrawn after the epoch started.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.YearReport": {
+        "description": "The report of one school year of one student.",
+        "properties": {
+          "asOf": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day of the figures, by the server's clock."
+          },
+          "averageTenths": {
+            "description": "The average weekly hours completed per epoch, in tenths, of the epochs that are over: one in which her modules have no weekly hours is left out, one in which she held no module counts with 0. It means nothing (0) while the target is unset or its standing is OPEN.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "className": {
+            "description": "Her class in the year (today, while it runs).",
+            "type": "string"
+          },
+          "coachName": {
+            "description": "Her coach, as in EpochReport.",
+            "type": "string"
+          },
+          "complete": {
+            "description": "Every epoch of the year is over; false marks the figures as preliminary.",
+            "type": "boolean"
+          },
+          "epochs": {
+            "description": "The epochs in their order.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.YearEpoch"
+            },
+            "type": "array"
+          },
+          "figures": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.ReportFigures",
+            "description": "The sums of the epochs that have started."
+          },
+          "firstName": {
+            "description": "Her first name.",
+            "type": "string"
+          },
+          "name": {
+            "description": "Her full name.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The student.",
+            "type": "string"
+          },
+          "subjects": {
+            "description": "The sums by subject of the epochs that have started.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.SubjectFigures"
+            },
+            "type": "array"
+          },
+          "target": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.ReportTarget",
+            "description": "The average of the targets of those epochs and where the average stands; unset without one."
+          },
+          "yearFirst": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "Its first day."
+          },
+          "yearId": {
+            "description": "The school year (UUID).",
+            "type": "string"
+          },
+          "yearLast": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "Its last day."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.YearStudent": {
+        "description": "One student in the list of a teacher.",
+        "properties": {
+          "className": {
+            "description": "Her class.",
+            "type": "string"
+          },
+          "coachName": {
+            "description": "Her coach.",
+            "type": "string"
+          },
+          "modules": {
+            "description": "Her modules with the teacher, by epoch and title.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.YearModule"
+            },
+            "type": "array"
+          },
+          "name": {
+            "description": "Her full name.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The student.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.YearSummary": {
         "description": "The year summary of a module for one student.",
         "properties": {
@@ -15819,6 +17197,20 @@
           },
           "writtenByName": {
             "description": "The display name of the person who wrote it first; empty for none.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.YearTeacher": {
+        "description": "Somebody who teaches in a school year.",
+        "properties": {
+          "name": {
+            "description": "Her name.",
+            "type": "string"
+          },
+          "userId": {
+            "description": "Her account.",
             "type": "string"
           }
         },
@@ -25654,6 +27046,103 @@
         "x-schulkern-warnings": []
       }
     },
+    "/api/v1/schulkern.epochs.v1.CoachService/SetCoachRemark": {
+      "post": {
+        "description": "Writes, changes or (with an empty text) removes the coach's remark on the report of an epoch that has started (once per idempotency key): for the student's coach, the coach's deputy during her period and the school admin; in the summer her coach at the end of the school year. The student and her guardians with custody or academic view are told; the same text again tells nobody. Errors: INVALID_ARGUMENT \"idempotency_key\", \"student_id\", \"epoch_id\" or \"text\" (more than 500 characters after trimming spaces); NOT_FOUND \"epoch\"; PERMISSION_DENIED \"coachee\"; ABORTED \"stale\" when somebody else saved another remark since the version of the request; FAILED_PRECONDITION \"not_started\" for a planned epoch, \"not_enrolled\" for one in which she was not at the school, and \"feedback_level\" for a student whose level has no report.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Confirm an epoch plan, send it back, set the target band\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "CoachService_SetCoachRemark",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "\u003cid from a List... answer\u003e",
+                "epochId": "\u003cid from a List... answer\u003e",
+                "text": "\u003ctext\u003e",
+                "version": "\u003cnumber\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.SetCoachRemarkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.SetCoachRemarkResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Writes, changes or (with an empty text) removes the coach's remark on the report of an epoch that has started (once per idempotency key): for the student's coach, the coach's deputy during her period and the school admin; in the summer her coach at the end of the school year.",
+        "tags": [
+          "CoachService"
+        ],
+        "x-schulkern-action": "epochs.coach.plans",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND",
+          "PERMISSION_DENIED",
+          "ABORTED",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Confirm an epoch plan, send it back, set the target band",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "idempotency_key",
+          "student_id",
+          "epoch_id",
+          "text",
+          "epoch",
+          "coachee",
+          "stale",
+          "not_started",
+          "not_enrolled",
+          "feedback_level"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
     "/api/v1/schulkern.epochs.v1.CoachService/SetTargetBand": {
       "post": {
         "description": "Sets the target of a plan to one of the bands of the student's level (band 1–3) or to an individual target (target: from–to WS, *Eigene Vorgabe*). INVALID_ARGUMENT \"band\" for a band the level does not have, for neither or both of band and target; INVALID_ARGUMENT \"target\" for an individual target whose from is not above 0 or is above its to, or above 99.9 WS. The student, her guardians and her coach are told (old to new, never the caller), only when the target changes; a student without a plan for the epoch gets one with the target. INVALID_ARGUMENT \"idempotency_key\", \"student_id\" or \"epoch_id\" (no UUID, or a key used before by another person or for another call); PERMISSION_DENIED \"coachee\" for a student who is not the caller's coachee (the school admin passes for any enrolled student; her deputy of today, for the coach's coachees); NOT_FOUND \"epoch\" for an epoch outside the current school year.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Confirm an epoch plan, send it back, set the target band\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
@@ -29217,7 +30706,7 @@
     },
     "/api/v1/schulkern.epochs.v1.EvaluationService/SaveLevelEvaluation": {
       "post": {
-        "description": "Saves the evaluation of one or several levels in one step (the school admin; once per idempotency key). It is read when it is used, so it holds for every epoch at once; saved sheets and feedback are kept. A change is one audit row and a live event; nobody is told. Errors: INVALID_ARGUMENT \"idempotency_key\", \"level_id\" (none, malformed or twice) or \"mode\" (unset or unknown); NOT_FOUND \"level\"; ABORTED \"stale\" when a level has another evaluation by now than the one in opened and the wanted one (nothing is saved); PERMISSION_DENIED \"permission denied\".\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "Saves the evaluation of one or several levels in one step (the school admin; once per idempotency key). It is read when it is used, so it holds for every epoch at once; saved sheets and feedback are kept. A change is one audit row and a live event; nobody is told. Errors: INVALID_ARGUMENT \"idempotency_key\", \"level_id\" (none, malformed or twice) or \"mode\" (unset or unknown); NOT_FOUND \"level\"; ABORTED \"stale\" when what would change of a level (its evaluation, or the mark) is another by now than in opened (nothing is saved); PERMISSION_DENIED \"permission denied\".\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "EvaluationService_SaveLevelEvaluation",
         "parameters": [
           {
@@ -29239,14 +30728,16 @@
                   {
                     "levelId": "\u003cid from a List... answer\u003e",
                     "name": "\u003cname\u003e",
-                    "mode": "\u003cone of: LEVEL_EVALUATION_MODE_COMPLETION_SHEET, LEVEL_EVALUATION_MODE_FEEDBACK, LEVEL_EVALUATION_MODE_FEEDBACK_YEAR_REPORT\u003e"
+                    "mode": "\u003cone of: LEVEL_EVALUATION_MODE_COMPLETION_SHEET, LEVEL_EVALUATION_MODE_FEEDBACK, LEVEL_EVALUATION_MODE_FEEDBACK_YEAR_REPORT\u003e",
+                    "showsExcludedModules": "\u003ctrue or false: ask the person\u003e"
                   }
                 ],
                 "opened": [
                   {
                     "levelId": "\u003cid from a List... answer\u003e",
                     "name": "\u003cname\u003e",
-                    "mode": "\u003cone of: LEVEL_EVALUATION_MODE_COMPLETION_SHEET, LEVEL_EVALUATION_MODE_FEEDBACK, LEVEL_EVALUATION_MODE_FEEDBACK_YEAR_REPORT\u003e"
+                    "mode": "\u003cone of: LEVEL_EVALUATION_MODE_COMPLETION_SHEET, LEVEL_EVALUATION_MODE_FEEDBACK, LEVEL_EVALUATION_MODE_FEEDBACK_YEAR_REPORT\u003e",
+                    "showsExcludedModules": "\u003ctrue or false: ask the person\u003e"
                   }
                 ]
               },
@@ -29937,7 +31428,8 @@
                   "additionalInfo": "\u003cadditional info\u003e",
                   "code": "\u003ccode\u003e",
                   "typeLabel": "\u003ctype label\u003e",
-                  "typeBuiltin": "\u003ctrue or false: ask the person\u003e"
+                  "typeBuiltin": "\u003ctrue or false: ask the person\u003e",
+                  "excludedFromEvaluation": "\u003ctrue or false: ask the person\u003e"
                 }
               },
               "schema": {
@@ -30520,7 +32012,8 @@
                   "additionalInfo": "\u003cadditional info\u003e",
                   "code": "\u003ccode\u003e",
                   "typeLabel": "\u003ctype label\u003e",
-                  "typeBuiltin": "\u003ctrue or false: ask the person\u003e"
+                  "typeBuiltin": "\u003ctrue or false: ask the person\u003e",
+                  "excludedFromEvaluation": "\u003ctrue or false: ask the person\u003e"
                 }
               },
               "schema": {
@@ -32569,6 +34062,842 @@
           "item_key"
         ],
         "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.ReportService/ExportTeacherYear": {
+      "post": {
+        "description": "The same list as a CSV (UTF-8), one row per module: external_id, name, class, coach, epoch, module_code, status, comment, feedback, general_feedback. The general part of an offering's feedback stands once, in the first row of the offering. A long list comes in parts. The first part writes one row of the export history. Errors: those of ListTeacherYear, for example NOT_FOUND \"teacher\".\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"School statistics (whole school, per subject, grade filter); a teacher's students of the year\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ReportService_ExportTeacherYear",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "teacherUserId": "\u003cid from a List... answer\u003e",
+                "yearId": "\u003cid from a List... answer\u003e",
+                "epochId": "\u003cid from a List... answer\u003e",
+                "offset": "\u003cnumber\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.ExportTeacherYearRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.ExportTeacherYearResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The same list as a CSV (UTF-8), one row per module: external_id, name, class, coach, epoch, module_code, status, comment, feedback, general_feedback.",
+        "tags": [
+          "ReportService"
+        ],
+        "x-schulkern-action": "epochs.statistics.school",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "School statistics (whole school, per subject, grade filter); a teacher's students of the year",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "teacher"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.ReportService/GetCoachOverviewPdf": {
+      "post": {
+        "description": "The statistics of a coach as an A4 PDF, the overview of the group, in the reader's language, for whoever reads GetCoachStatistics. A file the school admin downloads writes an audit row. Errors: those of GetCoachStatistics, and FAILED_PRECONDITION \"not_started\" for a planned epoch, \"empty\" for a coach without coachees and \"too_large\" over the transport's limit.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Confirm an epoch plan, send it back, set the target band\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ReportService_GetCoachOverviewPdf",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "coachUserId": "\u003cid from a List... answer\u003e",
+                "epochId": "\u003cid from a List... answer\u003e",
+                "wholeYear": "\u003ctrue or false: ask the person\u003e",
+                "yearId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.GetCoachOverviewPdfRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.GetCoachOverviewPdfResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The statistics of a coach as an A4 PDF, the overview of the group, in the reader's language, for whoever reads GetCoachStatistics.",
+        "tags": [
+          "ReportService"
+        ],
+        "x-schulkern-action": "epochs.coach.plans",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Confirm an epoch plan, send it back, set the target band",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "not_started",
+          "empty",
+          "too_large"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.ReportService/GetCoachReportsPdf": {
+      "post": {
+        "description": "The reports of all coachees with a report in one A4 PDF, each on its own pages with its own page numbers, for whoever reads GetCoachStatistics. A file the school admin downloads writes an audit row. Errors: those of GetCoachOverviewPdf; FAILED_PRECONDITION \"empty\" also when no coachee has a report.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Confirm an epoch plan, send it back, set the target band\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ReportService_GetCoachReportsPdf",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "coachUserId": "\u003cid from a List... answer\u003e",
+                "epochId": "\u003cid from a List... answer\u003e",
+                "wholeYear": "\u003ctrue or false: ask the person\u003e",
+                "yearId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.GetCoachReportsPdfRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.GetCoachReportsPdfResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The reports of all coachees with a report in one A4 PDF, each on its own pages with its own page numbers, for whoever reads GetCoachStatistics.",
+        "tags": [
+          "ReportService"
+        ],
+        "x-schulkern-action": "epochs.coach.plans",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Confirm an epoch plan, send it back, set the target band",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "empty"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.ReportService/GetCoachStatistics": {
+      "post": {
+        "description": "The statistics of a coach's coachees of today for an epoch or a school year: one row per coachee with a report (a coachee who was not at the school in the epoch has none), the coachees whose level has feedback apart from them, and the summary of the group. In the summer the coachees are those of the last school day. A coach reads her own, a deputy during her own period also the coach's she stands in for, the school admin any coach's. Errors: INVALID_ARGUMENT \"coach_user_id\", \"epoch_id\" or \"year_id\"; NOT_FOUND \"epoch\" or \"year\"; PERMISSION_DENIED \"coach\" for a coach the caller does not act for.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Confirm an epoch plan, send it back, set the target band\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ReportService_GetCoachStatistics",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "coachUserId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "wholeYear": false,
+                "yearId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.GetCoachStatisticsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.GetCoachStatisticsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The statistics of a coach's coachees of today for an epoch or a school year: one row per coachee with a report (a coachee who was not at the school in the epoch has none), the coachees whose level has feedback apart from them, and the summary of the group.",
+        "tags": [
+          "ReportService"
+        ],
+        "x-schulkern-action": "epochs.coach.plans",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND",
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Confirm an epoch plan, send it back, set the target band",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "coach_user_id",
+          "epoch_id",
+          "year_id",
+          "epoch",
+          "year",
+          "coach"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.ReportService/GetEpochReport": {
+      "post": {
+        "description": "The report of one epoch: for the student herself (student_id empty), her guardians with custody or academic view, every teacher and the school admin. Without an epoch it is the last epoch of the school year that has started and has a report for her, else the first of the year. Errors: INVALID_ARGUMENT \"student_id\" or \"epoch_id\"; NOT_FOUND \"epoch\" or, for staff, \"student\"; PERMISSION_DENIED \"student\" for an information-only guardian, another student and a secretary; FAILED_PRECONDITION \"feedback_level\" for a student whose level has no completion sheets in the epoch, and \"not_enrolled\" for an epoch in which she was not at the school (she joined later or left before).\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SCHOOL_ADMIN (row \"Epoch and year reports\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ReportService_GetEpochReport",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.GetEpochReportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.GetEpochReportResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The report of one epoch: for the student herself (student_id empty), her guardians with custody or academic view, every teacher and the school admin.",
+        "tags": [
+          "ReportService"
+        ],
+        "x-schulkern-action": "epochs.reports.read",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND",
+          "PERMISSION_DENIED",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Epoch and year reports",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "student_id",
+          "epoch_id",
+          "epoch",
+          "student",
+          "feedback_level",
+          "not_enrolled"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "STUDENT_OS",
+          "TEACHER",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.ReportService/GetEpochReportPdf": {
+      "post": {
+        "description": "The report of an epoch that has started as an A4 PDF in the caller's language, with the figures of GetEpochReport; preliminary ones are marked. A download by the school admin is one audit row. Errors: as GetEpochReport, and FAILED_PRECONDITION \"not_started\" for an epoch that has not started.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SCHOOL_ADMIN (row \"Epoch and year reports\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ReportService_GetEpochReportPdf",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "\u003cid from a List... answer\u003e",
+                "epochId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.GetEpochReportPdfRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.GetEpochReportPdfResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The report of an epoch that has started as an A4 PDF in the caller's language, with the figures of GetEpochReport; preliminary ones are marked.",
+        "tags": [
+          "ReportService"
+        ],
+        "x-schulkern-action": "epochs.reports.read",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Epoch and year reports",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "not_started"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "STUDENT_OS",
+          "TEACHER",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.ReportService/GetSchoolStatistics": {
+      "post": {
+        "description": "The statistics of the whole school for an epoch or a school year, per student and per subject, for some grades or all, for every teacher and the school admin. The figures are those of the students' reports; the students whose level has feedback stand apart. Errors: INVALID_ARGUMENT \"epoch_id\", \"year_id\" or \"grades\"; NOT_FOUND \"epoch\" or \"year\"; PERMISSION_DENIED \"permission denied\".\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"School statistics (whole school, per subject, grade filter); a teacher's students of the year\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ReportService_GetSchoolStatistics",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "wholeYear": false,
+                "yearId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "grades": [
+                  1
+                ]
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.GetSchoolStatisticsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.GetSchoolStatisticsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The statistics of the whole school for an epoch or a school year, per student and per subject, for some grades or all, for every teacher and the school admin.",
+        "tags": [
+          "ReportService"
+        ],
+        "x-schulkern-action": "epochs.statistics.school",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND",
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "School statistics (whole school, per subject, grade filter); a teacher's students of the year",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "epoch_id",
+          "year_id",
+          "grades",
+          "epoch",
+          "year"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.ReportService/GetSchoolStatisticsPdf": {
+      "post": {
+        "description": "One view of these statistics as an A4 PDF in the reader's language. A file the school admin downloads writes an audit row. Errors: those of GetSchoolStatistics, and FAILED_PRECONDITION \"not_started\" and \"too_large\".\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"School statistics (whole school, per subject, grade filter); a teacher's students of the year\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ReportService_GetSchoolStatisticsPdf",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "epochId": "\u003cid from a List... answer\u003e",
+                "wholeYear": "\u003ctrue or false: ask the person\u003e",
+                "yearId": "\u003cid from a List... answer\u003e",
+                "grades": [
+                  "\u003cnumber\u003e"
+                ],
+                "bySubject": "\u003ctrue or false: ask the person\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.GetSchoolStatisticsPdfRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.GetSchoolStatisticsPdfResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "One view of these statistics as an A4 PDF in the reader's language.",
+        "tags": [
+          "ReportService"
+        ],
+        "x-schulkern-action": "epochs.statistics.school",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "School statistics (whole school, per subject, grade filter); a teacher's students of the year",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "not_started",
+          "too_large"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.ReportService/GetYearReport": {
+      "post": {
+        "description": "The report of a school year, for the same people: every epoch of the year with its figures and modules, the sums of the epochs that have started and the average of those that are over. An epoch in which the student had no completion sheets is listed without a report. Errors: INVALID_ARGUMENT \"student_id\" or \"year_id\"; NOT_FOUND \"year\" or, for staff, \"student\"; PERMISSION_DENIED \"student\"; FAILED_PRECONDITION \"feedback_level\" or \"not_enrolled\" when no epoch of the year has a report.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SCHOOL_ADMIN (row \"Epoch and year reports\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ReportService_GetYearReport",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "yearId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.GetYearReportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.GetYearReportResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The report of a school year, for the same people: every epoch of the year with its figures and modules, the sums of the epochs that have started and the average of those that are over.",
+        "tags": [
+          "ReportService"
+        ],
+        "x-schulkern-action": "epochs.reports.read",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND",
+          "PERMISSION_DENIED",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Epoch and year reports",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "student_id",
+          "year_id",
+          "year",
+          "student",
+          "feedback_level",
+          "not_enrolled"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "STUDENT_OS",
+          "TEACHER",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.ReportService/GetYearReportPdf": {
+      "post": {
+        "description": "The report of a school year as an A4 PDF, as GetYearReport and GetEpochReportPdf. Errors: as GetYearReport, and FAILED_PRECONDITION \"not_started\" before the first epoch.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SCHOOL_ADMIN (row \"Epoch and year reports\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ReportService_GetYearReportPdf",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "\u003cid from a List... answer\u003e",
+                "yearId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.GetYearReportPdfRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.GetYearReportPdfResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The report of a school year as an A4 PDF, as GetYearReport and GetEpochReportPdf.",
+        "tags": [
+          "ReportService"
+        ],
+        "x-schulkern-action": "epochs.reports.read",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Epoch and year reports",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "not_started"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "STUDENT_OS",
+          "TEACHER",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.ReportService/ListTeacherYear": {
+      "post": {
+        "description": "The students of a teacher in a school year: one row per student with an enrolment in one of her offerings, by class and name, with the modules of the year or of one epoch, their status and comment, or the feedback on a level that has feedback; trials and study time are left out. One call answers as many students as fit into a message and says where the next one goes on. For every teacher and the school admin. Errors: INVALID_ARGUMENT \"teacher_user_id\", \"year_id\", \"epoch_id\" or \"offset\"; NOT_FOUND \"teacher\" for somebody who teaches nothing in the year, \"year\", and \"epoch\" for one of another year; PERMISSION_DENIED \"permission denied\".\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"School statistics (whole school, per subject, grade filter); a teacher's students of the year\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ReportService_ListTeacherYear",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "teacherUserId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "yearId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.ListTeacherYearRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.ListTeacherYearResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The students of a teacher in a school year: one row per student with an enrolment in one of her offerings, by class and name, with the modules of the year or of one epoch, their status and comment, or the feedback on a level that has feedback; trials and study time are left out.",
+        "tags": [
+          "ReportService"
+        ],
+        "x-schulkern-action": "epochs.statistics.school",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND",
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "School statistics (whole school, per subject, grade filter); a teacher's students of the year",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "teacher_user_id",
+          "year_id",
+          "epoch_id",
+          "offset",
+          "teacher",
+          "year",
+          "epoch"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
@@ -35509,6 +37838,10 @@
     {
       "description": "The RPCs of schulkern.epochs.v1.ReflectionCatalogService.",
       "name": "ReflectionCatalogService"
+    },
+    {
+      "description": "The RPCs of schulkern.epochs.v1.ReportService.",
+      "name": "ReportService"
     },
     {
       "description": "The RPCs of schulkern.schedules.v1.ScheduleService.",

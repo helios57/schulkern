@@ -137,9 +137,13 @@ export async function drawn(server: Server, office: Page): Promise<void> {
   await server.quiesce();
 }
 
-/** The picks are drawn, and it is the first day of the closing week of Epoch 2. */
-export async function closingWeek(server: Server, office: Page): Promise<void> {
+/**
+ * The picks are drawn, and it is the first day of the closing week of Epoch 2. `between` runs after the draw and may set the clock to a
+ * day of the running epoch.
+ */
+export async function closingWeek(server: Server, office: Page, between?: () => Promise<void>): Promise<void> {
   await drawn(server, office);
+  await between?.();
   await server.clock.set(CLOSING_DAY);
   await server.quiesce();
 }

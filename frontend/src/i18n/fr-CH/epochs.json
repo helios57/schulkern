@@ -199,6 +199,9 @@
   "enrol.without.line.nocoach": "{class}",
   "enrol.plans.meter": "{n} plans confirmés sur {of}",
   "coach.title": "Mes coachés",
+  "coach.nav": "Coachés",
+  "coach.nav.plans": "Plans",
+  "coach.nav.reports": "Bilans",
   "coach.overview.pdf": "Aperçu des semaines en PDF",
   "coach.week.pdf": "Plan de la semaine en PDF",
   "print.failed": "Le fichier n’a pas pu être créé. Veuillez réessayer.",
@@ -527,6 +530,8 @@
   "exp.what.participantsCsv": "Liste des participants CSV · {subject}",
   "exp.what.participantsPdf": "Liste des participants PDF · {subject}",
   "exp.what.enrolments": "Inscriptions CSV · Époque {subject}",
+  "exp.what.teacherYear": "Élèves de {teacher} CSV · {subject}",
+  "exp.what.teacherYear.gone": "Élèves d’un enseignant CSV · {subject}",
   "exp.history.rows": "{n} lignes",
   "exp.history.participants": "{n} participants",
   "od.code": "Code du module",
@@ -983,5 +988,11 @@
   "coach.row.nocoaching": "Coaching non saisi",
   "coach.filter.nocoaching": "sans coaching ({n})",
   "coach.select.coaching": "Saisir un coaching ({n})",
-  "coach.filter.empty": "Tous les coachés ont un coaching."
+  "coach.filter.empty": "Tous les coachés ont un coaching.",
+  "ex.title": "Modules qui ne comptent pas",
+  "ex.lead": "Un module marqué « Ne compte pas dans le bilan » n’entre dans aucune somme. Ici, on règle par niveau s’il figure quand même sur le bilan de l’époque et de l’année.",
+  "ex.shown": "Affiché sur le bilan, sans HS",
+  "ex.hidden": "Pas sur le bilan",
+  "ex.feedback": "Retour, pas de bilan",
+  "tm.excluded": "Ne compte pas dans le bilan"
 }

@@ -198,8 +198,10 @@ export interface LevelEvaluation {
   levelId: string;
   /** The name of the level; ignored in a request. */
   name: string;
-  /** The evaluation. */
+  /** The evaluation; UNSPECIFIED in a request that holds shows_excluded_modules leaves it as it is. */
   mode: LevelEvaluationMode;
+  /** The reports of the level list the modules that do not count (under *Nicht gezählt*); unset in a request leaves it as it is. */
+  showsExcludedModules?: boolean | undefined;
 }
 
 /** Asks for the evaluation of every level. */
@@ -219,7 +221,8 @@ export interface SaveLevelEvaluationRequest {
   /** The levels to change, each once; the others stay as they are. */
   levels: LevelEvaluation[];
   /**
-   * The levels of `levels` as they were when each was chosen. When one of them has another evaluation by now, nothing is saved:
+   * The levels of `levels` as they were when each was chosen. Only what the request changes is compared: the evaluation, or
+   * shows_excluded_modules where it is set here. When it is another by now, nothing is saved:
    * ABORTED "stale". A level that is missing here is not compared.
    */
   opened: LevelEvaluation[];
@@ -1714,7 +1717,7 @@ export const CompletionProgressChanged: MessageFns<CompletionProgressChanged> = 
 };
 
 function createBaseLevelEvaluation(): LevelEvaluation {
-  return { levelId: "", name: "", mode: 0 };
+  return { levelId: "", name: "", mode: 0, showsExcludedModules: undefined };
 }
 
 export const LevelEvaluation: MessageFns<LevelEvaluation> = {
@@ -1727,6 +1730,9 @@ export const LevelEvaluation: MessageFns<LevelEvaluation> = {
     }
     if (message.mode !== 0) {
       writer.uint32(24).int32(message.mode);
+    }
+    if (message.showsExcludedModules !== undefined) {
+      writer.uint32(32).bool(message.showsExcludedModules);
     }
     return writer;
   },
@@ -1768,6 +1774,14 @@ export const LevelEvaluation: MessageFns<LevelEvaluation> = {
             message.mode = reader.int32() as any;
             continue;
           }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.showsExcludedModules = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1789,6 +1803,11 @@ export const LevelEvaluation: MessageFns<LevelEvaluation> = {
         : "",
       name: isSet(object.name) ? globalThis.String(object.name) : "",
       mode: isSet(object.mode) ? levelEvaluationModeFromJSON(object.mode) : 0,
+      showsExcludedModules: isSet(object.showsExcludedModules)
+        ? globalThis.Boolean(object.showsExcludedModules)
+        : isSet(object.shows_excluded_modules)
+        ? globalThis.Boolean(object.shows_excluded_modules)
+        : undefined,
     };
   },
 
@@ -1803,6 +1822,9 @@ export const LevelEvaluation: MessageFns<LevelEvaluation> = {
     if (message.mode !== 0) {
       obj.mode = levelEvaluationModeToJSON(message.mode);
     }
+    if (message.showsExcludedModules !== undefined) {
+      obj.showsExcludedModules = message.showsExcludedModules;
+    }
     return obj;
   },
 
@@ -1814,6 +1836,7 @@ export const LevelEvaluation: MessageFns<LevelEvaluation> = {
     message.levelId = object.levelId ?? "";
     message.name = object.name ?? "";
     message.mode = object.mode ?? 0;
+    message.showsExcludedModules = object.showsExcludedModules ?? undefined;
     return message;
   },
 };
@@ -4738,7 +4761,7 @@ export const EvaluationServiceDefinition = {
      * Saves the evaluation of one or several levels in one step (the school admin; once per idempotency key). It is read when it is used,
      * so it holds for every epoch at once; saved sheets and feedback are kept. A change is one audit row and a live event; nobody is
      * told. Errors: INVALID_ARGUMENT "idempotency_key", "level_id" (none, malformed or twice) or "mode" (unset or unknown); NOT_FOUND
-     * "level"; ABORTED "stale" when a level has another evaluation by now than the one in opened and the wanted one (nothing is saved);
+     * "level"; ABORTED "stale" when what would change of a level (its evaluation, or the mark) is another by now than in opened (nothing is saved);
      * PERMISSION_DENIED "permission denied".
      */
     saveLevelEvaluation: {

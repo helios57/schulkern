@@ -3,6 +3,7 @@ import { CanActivateFn, Router, Routes } from '@angular/router';
 import epochsCss from '../../../styles/epochs.css' with { loader: 'file' };
 import modulesCss from '../../../styles/modules.css' with { loader: 'file' };
 import planCss from '../../../styles/plan.css' with { loader: 'file' };
+import reportsCss from '../../../styles/reports.css' with { loader: 'file' };
 import requestsCss from '../../../styles/requests.css' with { loader: 'file' };
 import rosterImportCss from '../../../styles/roster-import.css' with { loader: 'file' };
 import subjectColoursCss from '../../../styles/subject-colours.css' with { loader: 'file' };
@@ -24,6 +25,7 @@ import { KindsApi } from './office/kinds.api';
 import { planDictionary } from './plan/plan.i18n';
 import { ModulesApi } from './teacher/modules.api';
 import { TeacherApi } from './teacher/teacher.api';
+import { reportsDictionary } from './reports/reports.i18n';
 import { modulesDictionary } from './teacher/modules.i18n';
 
 /**
@@ -45,7 +47,8 @@ const officeToCatalog: CanActivateFn = (route) =>
  * the school admin's offering for a teacher at /modules/offer (board OfferingEdit, office state), and
  * the enrolments of an epoch at /modules/enrolments (board Enrolments; slice 2B.6), and the school admin's one-time
  * import of modules and offerings at /modules/import (board ModuleImport; slice 2E.4), and *Blockzeiten* of the office and the teachers at
- * /modules/daysheet (board DaySheet; slice 2E.6).
+ * /modules/daysheet (board DaySheet; slice 2E.6), and the students of a teacher in the school year at /modules/students (board Modules; slice
+ * 2G.6).
  */
 export const epochsRoutes: Routes = [
   {
@@ -117,6 +120,16 @@ export const epochsRoutes: Routes = [
         path: 'offer',
         canMatch: [adminOnly],
         loadComponent: () => import('./teacher/offering-edit.page').then((m) => m.OfferingEditPage),
+      },
+      // The students of a teacher in the school year (slice 2G.6): from *Meine Module*, and for the school admin from *Auswertungen*.
+      {
+        path: 'students',
+        canMatch: [teacherOrAdmin],
+        resolve: {
+          reports: () => inject(I18n).register('reports', reportsDictionary),
+          reportStyles: () => loadStyles(reportsCss),
+        },
+        loadComponent: () => import('./reports/teacher-year.page').then((m) => m.TeacherYearPage),
       },
       { path: 'new', loadComponent: () => import('./teacher/module-edit.page').then((m) => m.ModuleEditPage) },
       {

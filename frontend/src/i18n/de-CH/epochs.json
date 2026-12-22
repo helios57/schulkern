@@ -199,6 +199,9 @@
   "enrol.without.line.nocoach": "{class}",
   "enrol.plans.meter": "{n} von {of} Plänen bestätigt",
   "coach.title": "Meine Coachees",
+  "coach.nav": "Coachees",
+  "coach.nav.plans": "Pläne",
+  "coach.nav.reports": "Auswertungen",
   "coach.overview.pdf": "Wochenübersicht als PDF",
   "coach.week.pdf": "Wochenplan als PDF",
   "print.failed": "Die Datei konnte nicht erstellt werden. Bitte noch einmal versuchen.",
@@ -527,6 +530,8 @@
   "exp.what.participantsCsv": "Teilnehmerliste CSV · {subject}",
   "exp.what.participantsPdf": "Teilnehmerliste PDF · {subject}",
   "exp.what.enrolments": "Einschreibungen CSV · Epoche {subject}",
+  "exp.what.teacherYear": "Schülerinnen und Schüler von {teacher} CSV · {subject}",
+  "exp.what.teacherYear.gone": "Schülerinnen und Schüler einer Lehrperson CSV · {subject}",
   "exp.history.rows": "{n} Zeilen",
   "exp.history.participants": "{n} Teilnehmende",
   "od.code": "Modulcode",
@@ -983,5 +988,11 @@
   "coach.row.nocoaching": "Coaching nicht eingetragen",
   "coach.filter.nocoaching": "ohne Coaching ({n})",
   "coach.select.coaching": "Coaching eintragen ({n})",
-  "coach.filter.empty": "Alle Coachees haben ein Coaching."
+  "coach.filter.empty": "Alle Coachees haben ein Coaching.",
+  "ex.title": "Module, die nicht zählen",
+  "ex.lead": "Ein Modul mit «Zählt nicht in der Auswertung» zählt nie in einer Summe. Hier steht pro Stufe, ob es auf der Epochen- und Jahresauswertung trotzdem aufgeführt wird.",
+  "ex.shown": "Auf der Auswertung gezeigt, ohne WS",
+  "ex.hidden": "Nicht auf der Auswertung",
+  "ex.feedback": "Rückmeldung, keine Auswertung",
+  "tm.excluded": "Zählt nicht in der Auswertung"
 }

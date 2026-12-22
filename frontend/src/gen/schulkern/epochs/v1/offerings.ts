@@ -272,6 +272,8 @@ export interface Offering {
    * plan); false elsewhere.
    */
   otherGrid: boolean;
+  /** Its module does not count in the evaluation: it keeps its place in the plan and is in no sum. */
+  excludedFromEvaluation: boolean;
 }
 
 /**
@@ -875,6 +877,7 @@ function createBaseOffering(): Offering {
     keepsPast: false,
     typeFromModule: false,
     otherGrid: false,
+    excludedFromEvaluation: false,
   };
 }
 
@@ -984,6 +987,9 @@ export const Offering: MessageFns<Offering> = {
     }
     if (message.otherGrid !== false) {
       writer.uint32(272).bool(message.otherGrid);
+    }
+    if (message.excludedFromEvaluation !== false) {
+      writer.uint32(280).bool(message.excludedFromEvaluation);
     }
     return writer;
   },
@@ -1273,6 +1279,14 @@ export const Offering: MessageFns<Offering> = {
             message.otherGrid = reader.bool();
             continue;
           }
+          case 35: {
+            if (tag !== 280) {
+              break;
+            }
+
+            message.excludedFromEvaluation = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1413,6 +1427,11 @@ export const Offering: MessageFns<Offering> = {
         : isSet(object.other_grid)
         ? globalThis.Boolean(object.other_grid)
         : false,
+      excludedFromEvaluation: isSet(object.excludedFromEvaluation)
+        ? globalThis.Boolean(object.excludedFromEvaluation)
+        : isSet(object.excluded_from_evaluation)
+        ? globalThis.Boolean(object.excluded_from_evaluation)
+        : false,
     };
   },
 
@@ -1520,6 +1539,9 @@ export const Offering: MessageFns<Offering> = {
     if (message.otherGrid !== false) {
       obj.otherGrid = message.otherGrid;
     }
+    if (message.excludedFromEvaluation !== false) {
+      obj.excludedFromEvaluation = message.excludedFromEvaluation;
+    }
     return obj;
   },
 
@@ -1568,6 +1590,7 @@ export const Offering: MessageFns<Offering> = {
     message.keepsPast = object.keepsPast ?? false;
     message.typeFromModule = object.typeFromModule ?? false;
     message.otherGrid = object.otherGrid ?? false;
+    message.excludedFromEvaluation = object.excludedFromEvaluation ?? false;
     return message;
   },
 };

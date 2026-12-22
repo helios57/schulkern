@@ -26,6 +26,7 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/session"
@@ -91,6 +92,8 @@ type Fields struct {
 	CompletionCriteria string
 	LearningGoals      []string
 	AdditionalInfo     string
+	// Excluded: *Zählt nicht in der Auswertung* (slice 2G.6); nil leaves it as it is.
+	Excluded *bool
 	// Code is the code the form shows (UpdateModule only): it must be the module's own.
 	Code string
 	// TypeLabel is the label of the Art its offerings take over ("" for none); TypeBuiltin names the one with the built-in label
@@ -175,11 +178,11 @@ func Create(ctx context.Context, tx pgx.Tx, now time.Time, ownerID string, f Fie
 	var id string
 	err = tx.QueryRow(ctx, `
 		INSERT INTO modules (code, title, subject_id, kind, workload_ws, description, owner_user_id, created_at, updated_at,
-		                     completion_criteria, learning_goals, additional_info, type_label, type_builtin)
-		VALUES ($1, $2, NULLIF($3, '')::uuid, $4, $5::numeric, $6, $7::uuid, $8, $8, $9, $10, $11, NULLIF($12, ''), $13)
+		                     completion_criteria, learning_goals, additional_info, type_label, type_builtin, excluded_from_evaluation)
+		VALUES ($1, $2, NULLIF($3, '')::uuid, $4, $5::numeric, $6, $7::uuid, $8, $8, $9, $10, $11, NULLIF($12, ''), $13, $14)
 		RETURNING module_id::text`,
 		fmt.Sprintf("%s-%03d", prefix, number), f.Title, f.SubjectID, Kinds[f.Kind], workload(f.Workload), f.Description, ownerID, now,
-		f.CompletionCriteria, f.LearningGoals, f.AdditionalInfo, f.TypeLabel, f.TypeBuiltin).Scan(&id)
+		f.CompletionCriteria, f.LearningGoals, f.AdditionalInfo, f.TypeLabel, f.TypeBuiltin, f.Excluded != nil && *f.Excluded).Scan(&id)
 	return id, err
 }
 
@@ -258,7 +261,7 @@ const selectModules = `
 	       (SELECT count(DISTINCT o.epoch_id) FROM module_offerings o WHERE o.module_id = m.module_id AND o.status = 'RELEASED')::integer,
 	       m.completion_criteria, m.learning_goals, m.additional_info, m.archived_at IS NOT NULL,
 	       EXISTS (SELECT 1 FROM module_offerings o WHERE o.module_id = m.module_id AND o.released_at IS NOT NULL),
-	       coalesce(s.colour, 0), coalesce(m.type_label, ''), m.type_builtin
+	       coalesce(s.colour, 0), coalesce(m.type_label, ''), m.type_builtin, m.excluded_from_evaluation
 	FROM modules m
 	LEFT JOIN subjects s ON s.subject_id = m.subject_id
 	LEFT JOIN users u ON u.user_id = m.owner_user_id`
@@ -274,7 +277,7 @@ func list(ctx context.Context, db Querier, p session.Principal, where string, ar
 		var kind, owner string
 		var tenths int32
 		if err := row.Scan(&m.Id, &m.Code, &m.Title, &m.SubjectId, &m.SubjectName, &kind, &tenths, &m.Description, &m.OwnerName, &owner, &m.TimesOffered,
-			&m.CompletionCriteria, &m.LearningGoals, &m.AdditionalInfo, &m.Archived, &m.EverOffered, &m.SubjectColour, &m.TypeLabel, &m.TypeBuiltin); err != nil {
+			&m.CompletionCriteria, &m.LearningGoals, &m.AdditionalInfo, &m.Archived, &m.EverOffered, &m.SubjectColour, &m.TypeLabel, &m.TypeBuiltin, &m.ExcludedFromEvaluation); err != nil {
 			return nil, err
 		}
 		m.Kind, m.WorkloadTenths, m.OwnerUserId = kindOf(kind), tenths, owner
@@ -402,7 +405,7 @@ func (s *Service) GetModule(ctx context.Context, req *epochsv1.GetModuleRequest)
 func fieldsOf(f *epochsv1.ModuleFields) Fields {
 	return Fields{Title: f.GetTitle(), SubjectID: f.GetSubjectId(), Kind: f.GetKind(), Workload: int(f.GetWorkloadTenths()), Description: f.GetDescription(),
 		CompletionCriteria: f.GetCompletionCriteria(), LearningGoals: f.GetLearningGoals(), AdditionalInfo: f.GetAdditionalInfo(), Code: f.GetCode(),
-		TypeLabel: f.GetTypeLabel(), TypeBuiltin: f.GetTypeBuiltin()}
+		TypeLabel: f.GetTypeLabel(), TypeBuiltin: f.GetTypeBuiltin(), Excluded: f.ExcludedFromEvaluation}
 }
 
 // command runs a change once per idempotency key (PROTO-CONTRACTS §4): the answer is stored in
@@ -500,8 +503,10 @@ func (s *Service) UpdateModule(ctx context.Context, req *epochsv1.UpdateModuleRe
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "UpdateModule", out, func(tx pgx.Tx, now time.Time) error {
 		var owner, code, title, wasKind, wasLabel string
 		var wasBuiltin bool
-		err := tx.QueryRow(ctx, `SELECT coalesce(owner_user_id::text, ''), code, title, kind, coalesce(type_label, ''), type_builtin FROM modules
-			WHERE module_id = $1::uuid FOR UPDATE`, req.GetModuleId()).Scan(&owner, &code, &title, &wasKind, &wasLabel, &wasBuiltin)
+		var excluded bool
+		err := tx.QueryRow(ctx, `SELECT coalesce(owner_user_id::text, ''), code, title, kind, coalesce(type_label, ''), type_builtin, excluded_from_evaluation FROM modules
+			WHERE module_id = $1::uuid FOR UPDATE`,
+			req.GetModuleId()).Scan(&owner, &code, &title, &wasKind, &wasLabel, &wasBuiltin, &excluded)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return status.Error(codes.NotFound, "module")
 		}
@@ -555,11 +560,22 @@ func (s *Service) UpdateModule(ctx context.Context, req *epochsv1.UpdateModuleRe
 		if _, err := tx.Exec(ctx, `
 			UPDATE modules SET title = $2, subject_id = NULLIF($3, '')::uuid, kind = $4, workload_ws = $5::numeric,
 			       description = $6, updated_at = $7, row_version = row_version + 1,
-			       completion_criteria = $8, learning_goals = $9, additional_info = $10, type_label = NULLIF($11, ''), type_builtin = $12
+			       completion_criteria = $8, learning_goals = $9, additional_info = $10, type_label = NULLIF($11, ''), type_builtin = $12,
+			       excluded_from_evaluation = coalesce($13::boolean, excluded_from_evaluation)
 			WHERE module_id = $1::uuid`,
 			req.GetModuleId(), f.Title, f.SubjectID, Kinds[f.Kind], workload(f.Workload), f.Description, now,
-			f.CompletionCriteria, f.LearningGoals, f.AdditionalInfo, label, f.TypeBuiltin); err != nil {
+			f.CompletionCriteria, f.LearningGoals, f.AdditionalInfo, label, f.TypeBuiltin, f.Excluded); err != nil {
 			return err
+		}
+		// Whether a module counts changes the figures of every report: one audit row, and nobody is told (slice 2G.6).
+		if f.Excluded != nil && excluded != *f.Excluded {
+			action := audit.ModuleCounted
+			if *f.Excluded {
+				action = audit.ModuleNotCounted
+			}
+			if err := auditModule(ctx, tx, p, now, action, req.GetModuleId(), code, f.Title); err != nil {
+				return err
+			}
 		}
 		// An Art belongs to a kind: a changed kind leaves the offerings without a chosen Art (slice 2D.11).
 		if _, err := tx.Exec(ctx, `

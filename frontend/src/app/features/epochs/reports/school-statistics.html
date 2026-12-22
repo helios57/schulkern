@@ -1,0 +1,195 @@
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="cr.failed"><sk-icon name="alert" />{{ i18n.t('reports.stat.failed') }}</p>
+}
+
+@if (data(); as d) {
+  <sk-period-bar
+    [data]="d.period"
+    [state]="statistics()?.state"
+    [asOf]="statistics()?.asOf"
+    [year]="year()"
+    [open]="statistics()?.summary?.openModules ?? 0"
+    (yearPick)="showYear($event)"
+    (epochPick)="pickEpoch($event)"
+  />
+
+  @if (tiles().length > 0) {
+    <sk-report-tiles [tiles]="tiles()" />
+  }
+
+  <div class="sk-rp-switch">
+    <div class="sk-seg" role="group" [attr.aria-label]="i18n.t('reports.school.view')">
+      <button
+        type="button"
+        [attr.aria-pressed]="!bySubject()"
+        (click)="bySubject.set(false)"
+        data-e2e="cr.school.person"
+      >
+        {{ i18n.t('reports.school.person') }}
+      </button>
+      <button
+        type="button"
+        [attr.aria-pressed]="bySubject()"
+        (click)="bySubject.set(true)"
+        data-e2e="cr.school.subject"
+      >
+        {{ i18n.t('reports.school.subject') }}
+      </button>
+    </div>
+    @if (printable()) {
+      <sk-print-button
+        e2e="cr.school.pdf"
+        [label]="i18n.t('reports.school.pdf')"
+        [failure]="i18n.t('reports.pdf.failed')"
+        [make]="pdf"
+      />
+    }
+  </div>
+
+  <div role="group" aria-labelledby="cr-grades" class="sk-field">
+    <span class="sk-label" id="cr-grades">{{ i18n.t('reports.school.grades') }}</span>
+    <div class="sk-cluster">
+      <button
+        type="button"
+        class="sk-btn sk-br-pill"
+        [attr.aria-pressed]="wantGrades().length === 0"
+        (click)="allGrades()"
+        data-e2e="cr.grade.all"
+      >
+        {{ i18n.t('reports.school.all') }}
+      </button>
+      @for (c of chips(); track c.g) {
+        <button
+          type="button"
+          class="sk-btn sk-br-pill"
+          [attr.aria-pressed]="c.on"
+          (click)="pickGrade(c.g)"
+          [attr.data-e2e]="`cr.grade.${c.g}`"
+        >
+          {{ c.label }}
+        </button>
+      }
+    </div>
+  </div>
+
+  <section class="sk-vstack" aria-labelledby="cr-school">
+    <div>
+      <h3 class="sk-h3" id="cr-school">
+        {{ i18n.t(bySubject() ? 'reports.school.subject' : 'reports.school.person') }}
+      </h3>
+      <div class="sk-sm sk-muted" role="status" data-e2e="cr.school.count">{{ count() }}</div>
+    </div>
+    @if (bySubject() ? subjects().length === 0 : rows().length === 0) {
+      <div class="sk-empty sk-rp-empty" data-e2e="cr.school.empty">
+        <div class="sk-strong">{{ i18n.t('reports.school.empty') }}</div>
+      </div>
+    } @else if (bySubject()) {
+      <table class="sk-table sk-table--cards" data-e2e="cr.subjects">
+        <thead>
+          <tr>
+            <th scope="col">{{ i18n.t('reports.school.col.subject') }}</th>
+            <th scope="col">{{ i18n.t('reports.fb.offerings') }}</th>
+            <th scope="col">{{ i18n.t('reports.school.col.enrolments') }}</th>
+            <th scope="col">{{ i18n.t('reports.tile.completed') }}</th>
+            <th scope="col">{{ i18n.t('reports.stat.col.not') }}</th>
+            <th scope="col">{{ i18n.t('reports.stat.col.completed') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (s of subjects(); track s.name) {
+            <tr data-e2e="cr.subject">
+              <td [attr.data-label]="i18n.t('reports.school.col.subject')" data-e2e="cr.subject.name">{{ s.name }}</td>
+              <td [attr.data-label]="i18n.t('reports.fb.offerings')" class="sk-num" data-e2e="cr.subject.offerings">
+                {{ s.offerings }}
+              </td>
+              <td
+                [attr.data-label]="i18n.t('reports.school.col.enrolments')"
+                class="sk-num"
+                data-e2e="cr.subject.enrolments"
+              >
+                {{ s.enrolments }}
+              </td>
+              <td [attr.data-label]="i18n.t('reports.tile.completed')" class="sk-num" data-e2e="cr.subject.completed">
+                {{ s.completed }}
+              </td>
+              <td [attr.data-label]="i18n.t('reports.stat.col.not')" class="sk-num" data-e2e="cr.subject.not">
+                {{ s.not }}
+              </td>
+              <td [attr.data-label]="i18n.t('reports.stat.col.completed')" class="sk-num" data-e2e="cr.subject.ws">
+                {{ s.ws }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    } @else {
+      <table class="sk-table sk-table--cards sk-table--compact" data-e2e="cr.people">
+        <thead>
+          <tr>
+            <th scope="col">{{ i18n.t('reports.stat.col.name') }}</th>
+            <th scope="col">{{ i18n.t('reports.stat.col.class') }}</th>
+            <th scope="col">{{ i18n.t('reports.stat.col.coach') }}</th>
+            <th scope="col">{{ i18n.t('reports.tile.target') }}</th>
+            <th scope="col">{{ i18n.t('reports.stat.col.enrolled') }}</th>
+            <th scope="col">{{ i18n.t('reports.stat.col.completed') }}</th>
+            <th scope="col">{{ i18n.t('reports.stat.col.not') }}</th>
+            <th scope="col">{{ i18n.t('reports.school.col.withdrawn') }}</th>
+            <th scope="col">{{ i18n.t('reports.stat.col.stand') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of rows(); track r.id) {
+            <tr data-e2e="cr.person">
+              <td [attr.data-label]="i18n.t('reports.stat.col.name')">
+                <a
+                  class="sk-btn sk-btn--ghost sk-cr-name"
+                  [routerLink]="['/reports', r.id]"
+                  [queryParams]="year() ? { view: 'year' } : { epoch: epochId() }"
+                  [attr.aria-label]="i18n.t('reports.school.open', { name: r.name })"
+                  data-e2e="cr.person.name"
+                  >{{ r.name }}</a
+                >
+              </td>
+              <td [attr.data-label]="i18n.t('reports.stat.col.class')" data-e2e="cr.person.class">{{ r.className }}</td>
+              <td [attr.data-label]="i18n.t('reports.stat.col.coach')" data-e2e="cr.person.coach">{{ r.coach }}</td>
+              <td [attr.data-label]="i18n.t('reports.tile.target')" class="sk-num" data-e2e="cr.person.target">
+                {{ r.target }}
+              </td>
+              <td [attr.data-label]="i18n.t('reports.stat.col.enrolled')" class="sk-num" data-e2e="cr.person.enrolled">
+                {{ r.enrolled }}
+              </td>
+              <td [attr.data-label]="i18n.t('reports.stat.col.completed')" class="sk-num">
+                <span>
+                  <span class="sk-strong" data-e2e="cr.person.completed">{{ r.completed }}</span>
+                  <span class="sk-xs sk-muted" data-e2e="cr.person.beside">{{ r.beside }}</span>
+                </span>
+              </td>
+              <td [attr.data-label]="i18n.t('reports.stat.col.not')" class="sk-num" data-e2e="cr.person.not">
+                {{ r.not }}
+              </td>
+              <td
+                [attr.data-label]="i18n.t('reports.school.col.withdrawn')"
+                class="sk-num"
+                data-e2e="cr.person.withdrawn"
+              >
+                {{ r.withdrawn }}
+              </td>
+              <td [attr.data-label]="i18n.t('reports.stat.col.stand')">
+                <span skChip [tone]="r.stand.tone" data-e2e="cr.person.stand"
+                  ><sk-icon [name]="r.stand.icon" />{{ i18n.t(r.stand.key) }}</span
+                >
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+    <p class="sk-xs sk-muted sk-m0">
+      {{ i18n.t(bySubject() ? 'reports.school.note.subject' : 'reports.school.note.person') }}
+    </p>
+  </section>
+
+  @if (!bySubject() && feedback().length > 0) {
+    <sk-feedback-table [rows]="feedback()" [epochId]="epochId()" [coach]="true" />
+  }
+}

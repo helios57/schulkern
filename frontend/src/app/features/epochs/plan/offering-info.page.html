@@ -33,6 +33,9 @@
         >
         <span class="sk-chip" data-e2e="info.kind">{{ kind() }}</span>
         <span class="sk-chip sk-chip--primary sk-num" data-e2e="info.ws">{{ ws() }}</span>
+        @if (offering()?.excludedFromEvaluation) {
+          <span class="sk-chip" data-e2e="info.excluded"><sk-icon name="minus" />{{ i18n.t('plan.excluded') }}</span>
+        }
         @if (ownTime()) {
           <span class="sk-chip" data-e2e="info.own"><sk-icon name="clock" />{{ i18n.t('plan.search.ownTime') }}</span>
         }

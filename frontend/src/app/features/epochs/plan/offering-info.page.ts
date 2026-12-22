@@ -157,6 +157,7 @@ export class OfferingInfoPage {
   });
   protected readonly wsLine = computed(() => {
     const p = this.info()?.plan;
+    if (this.offering()?.excludedFromEvaluation) return `${this.ws()} · ${this.i18n.t('plan.excluded.long')}`;
     if (!p || noHours(this.offering()?.moduleKind)) return this.ws();
     return this.i18n.t('plan.info.ws.target', {
       ws: this.ws(),

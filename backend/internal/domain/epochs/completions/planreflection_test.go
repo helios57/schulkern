@@ -40,6 +40,31 @@ func (s *site) rate(ctx context.Context, student string, week *commonv1.LocalDat
 	return r.GetReflections(), err
 }
 
+// UJ-14.S22, UJ-15.S32: a module that does not count in the evaluation stays in the list, without hours, and the total leaves it out as the
+// plan does.
+func TestReflectionModules_doesNotCount(t *testing.T) {
+	s := newSite(t)
+	tim := s.student("Tim", "Aebi")
+	s.exec(`INSERT INTO modules (code, title, kind, workload_ws, owner_user_id, description, created_at, updated_at)
+		SELECT 'KLA-900', 'Klassenrat', kind, 1, owner_user_id, description, created_at, updated_at FROM modules WHERE title = 'Holzwerkstatt III'`)
+	s.offering("Holzwerkstatt III", 4, 1, 2, tim)
+	s.offering("Klassenrat", 5, 1, 1, tim)
+	s.at(2026, 11, 13)
+	me := s.studentCtx(tim)
+	before, err := s.reflections(me, "")
+	if err != nil || len(before.Modules) != 2 || before.Modules[1].WorkloadTenths == nil {
+		t.Fatalf("while it counts: %v %v", before.GetModules(), err)
+	}
+	s.exec(`UPDATE modules SET excluded_from_evaluation = true WHERE title = 'Klassenrat'`)
+	got, err := s.reflections(me, "")
+	if err != nil || len(got.Modules) != 2 || got.Modules[1].Title != "Klassenrat" || got.Modules[1].WorkloadTenths != nil {
+		t.Errorf("the module: %v %v", got.GetModules(), err)
+	}
+	if got.TotalTenths != before.Modules[0].GetWorkloadTenths() || before.TotalTenths != got.TotalTenths+before.Modules[1].GetWorkloadTenths() {
+		t.Errorf("total %d, before %d", got.TotalTenths, before.TotalTenths)
+	}
+}
+
 // UJ-15.S32, UJ-15.E33: part 1 lists the confirmed enrolments, one the student withdrew from with its mark, and the approved self
 // module, with the total of the plan; no trial and no removed one.
 func TestReflectionModules(t *testing.T) {

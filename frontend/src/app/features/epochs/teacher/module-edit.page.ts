@@ -37,6 +37,7 @@ interface Entries {
   goals: readonly string[];
   info: string;
   rules: readonly ModuleRule[];
+  excluded: boolean;
 }
 
 /** The fields of the form that need a correction (UJ-14.E1, E10). */
@@ -107,6 +108,8 @@ export class ModuleEditPage {
   protected readonly criteria = signal('');
   protected readonly goals = signal<readonly string[]>([]);
   protected readonly info = signal('');
+  /** *Zählt nicht in der Auswertung* (slice 2G.6). */
+  protected readonly excluded = signal(false);
   /** *Mehr zum Modul* open. */
   protected readonly about = signal(false);
   protected readonly maxGoals = MAX_GOALS;
@@ -125,6 +128,7 @@ export class ModuleEditPage {
     criteria: this.criteria(),
     goals: this.goals(),
     info: this.info(),
+    excluded: this.excluded(),
     rules: this.rules(),
   }));
   /** What was typed on /modules/new while the module was being created: this page goes on with it. */
@@ -290,6 +294,7 @@ export class ModuleEditPage {
       criteria: m.completionCriteria,
       goals: m.learningGoals,
       info: m.additionalInfo,
+      excluded: m.excludedFromEvaluation,
       rules: m.rules,
     });
   }
@@ -304,6 +309,7 @@ export class ModuleEditPage {
     this.criteria.set(e.criteria);
     this.goals.set(e.goals);
     this.info.set(e.info);
+    this.excluded.set(e.excluded);
     this.rules.set(e.rules);
   }
 
@@ -451,6 +457,7 @@ export class ModuleEditPage {
         .map((g) => g.trim())
         .filter((g) => g),
       additionalInfo: this.info().trim(),
+      excludedFromEvaluation: this.excluded(),
       code: this.module()?.code ?? '',
       ...artFields(this.art()),
     };

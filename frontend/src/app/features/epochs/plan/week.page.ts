@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Epoch } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { PlanState } from '../../../../gen/schulkern/epochs/v1/plans';
@@ -241,6 +241,9 @@ export class MyWeekPage {
   protected readonly hasCompletions = signal(true);
 
   constructor() {
+    // A link to the week of a child (*Zur Woche von Leo*) opens with that child.
+    const student = inject(ActivatedRoute).snapshot.queryParamMap.get('student') ?? '';
+    if (student) this.api.child.set(student);
     effect(() => {
       this.api.changes();
       // An appointment may need, or leave, an extra window of the week.

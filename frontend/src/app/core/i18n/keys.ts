@@ -10,6 +10,7 @@ import type notifications from '../../../i18n/de-CH/notifications.json';
 import type plan from '../../../i18n/de-CH/plan.json';
 import type people from '../../../i18n/de-CH/people.json';
 import type reflection from '../../../i18n/de-CH/reflection.json';
+import type reports from '../../../i18n/de-CH/reports.json';
 import type requests from '../../../i18n/de-CH/requests.json';
 import type schedules from '../../../i18n/de-CH/schedules.json';
 import type settings from '../../../i18n/de-CH/settings.json';
@@ -26,6 +27,7 @@ interface Dictionaries {
   people: typeof people;
   plan: typeof plan;
   reflection: typeof reflection;
+  reports: typeof reports;
   requests: typeof requests;
   schedules: typeof schedules;
   settings: typeof settings;

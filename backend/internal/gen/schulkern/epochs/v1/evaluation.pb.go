@@ -818,10 +818,12 @@ type LevelEvaluation struct {
 	LevelId string `protobuf:"bytes,1,opt,name=level_id,json=levelId,proto3" json:"level_id,omitempty"`
 	// The name of the level; ignored in a request.
 	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	// The evaluation.
-	Mode          LevelEvaluationMode `protobuf:"varint,3,opt,name=mode,proto3,enum=schulkern.epochs.v1.LevelEvaluationMode" json:"mode,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	// The evaluation; UNSPECIFIED in a request that holds shows_excluded_modules leaves it as it is.
+	Mode LevelEvaluationMode `protobuf:"varint,3,opt,name=mode,proto3,enum=schulkern.epochs.v1.LevelEvaluationMode" json:"mode,omitempty"`
+	// The reports of the level list the modules that do not count (under *Nicht gezählt*); unset in a request leaves it as it is.
+	ShowsExcludedModules *bool `protobuf:"varint,4,opt,name=shows_excluded_modules,json=showsExcludedModules,proto3,oneof" json:"shows_excluded_modules,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
 }
 
 func (x *LevelEvaluation) Reset() {
@@ -873,6 +875,13 @@ func (x *LevelEvaluation) GetMode() LevelEvaluationMode {
 		return x.Mode
 	}
 	return LevelEvaluationMode_LEVEL_EVALUATION_MODE_UNSPECIFIED
+}
+
+func (x *LevelEvaluation) GetShowsExcludedModules() bool {
+	if x != nil && x.ShowsExcludedModules != nil {
+		return *x.ShowsExcludedModules
+	}
+	return false
 }
 
 // Asks for the evaluation of every level.
@@ -965,7 +974,8 @@ type SaveLevelEvaluationRequest struct {
 	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
 	// The levels to change, each once; the others stay as they are.
 	Levels []*LevelEvaluation `protobuf:"bytes,2,rep,name=levels,proto3" json:"levels,omitempty"`
-	// The levels of `levels` as they were when each was chosen. When one of them has another evaluation by now, nothing is saved:
+	// The levels of `levels` as they were when each was chosen. Only what the request changes is compared: the evaluation, or
+	// shows_excluded_modules where it is set here. When it is another by now, nothing is saved:
 	// ABORTED "stale". A level that is missing here is not compared.
 	Opened        []*LevelEvaluation `protobuf:"bytes,3,rep,name=opened,proto3" json:"opened,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -2559,11 +2569,13 @@ const file_schulkern_epochs_v1_evaluation_proto_rawDesc = "" +
 	"\x19CompletionProgressChanged\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x19\n" +
-	"\bepoch_id\x18\x02 \x01(\tR\aepochId\"~\n" +
+	"\bepoch_id\x18\x02 \x01(\tR\aepochId\"\xd4\x01\n" +
 	"\x0fLevelEvaluation\x12\x19\n" +
 	"\blevel_id\x18\x01 \x01(\tR\alevelId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12<\n" +
-	"\x04mode\x18\x03 \x01(\x0e2(.schulkern.epochs.v1.LevelEvaluationModeR\x04mode\"\x1d\n" +
+	"\x04mode\x18\x03 \x01(\x0e2(.schulkern.epochs.v1.LevelEvaluationModeR\x04mode\x129\n" +
+	"\x16shows_excluded_modules\x18\x04 \x01(\bH\x00R\x14showsExcludedModules\x88\x01\x01B\x19\n" +
+	"\x17_shows_excluded_modules\"\x1d\n" +
 	"\x1bListLevelEvaluationsRequest\"\\\n" +
 	"\x1cListLevelEvaluationsResponse\x12<\n" +
 	"\x06levels\x18\x01 \x03(\v2$.schulkern.epochs.v1.LevelEvaluationR\x06levels\"\xc1\x01\n" +
@@ -2835,6 +2847,7 @@ func file_schulkern_epochs_v1_evaluation_proto_init() {
 		return
 	}
 	file_schulkern_epochs_v1_catalog_proto_init()
+	file_schulkern_epochs_v1_evaluation_proto_msgTypes[12].OneofWrappers = []any{}
 	file_schulkern_epochs_v1_evaluation_proto_msgTypes[25].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{

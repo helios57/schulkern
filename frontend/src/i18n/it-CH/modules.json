@@ -3,6 +3,8 @@
   "all": "Tutti i moduli della scuola",
   "allShort": "Tutti i moduli",
   "allSuffix": "della scuola",
+  "year": "Anno scolastico",
+  "year.label": "Anno scolastico: le mie allieve e i miei allievi nell’anno scolastico",
   "views": "Vista",
   "surveys": "Risultati dei sondaggi",
   "create": "Crea modulo",
@@ -345,5 +347,7 @@
   "series.keepHint.one": "1 persona iscritta resta iscritta a tutte le epoche e potrà di nuovo togliere da sola singole epoche.",
   "series.keepHint.other": "{n} persone iscritte restano iscritte a tutte le epoche e potranno di nuovo togliere da sole singole epoche.",
   "series.maxHelp": "Il numero massimo vale per tutte le offerte della serie.",
-  "catalog": "Offerte dell'epoca"
+  "catalog": "Offerte dell'epoca",
+  "form.excluded": "Non conta nella valutazione",
+  "form.excluded.help": "Ad esempio per il consiglio di classe o gli orari a blocco. Il modulo resta nel piano, negli elenchi e sul foglio di conclusione, ma non conta in nessuna somma e non figura nella valutazione. La direzione imposta se un livello mostra comunque questi moduli."
 }

@@ -1,0 +1,202 @@
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { describe, expect, it } from 'vitest';
+import { Role } from '../../../../gen/schulkern/core/v1/session';
+import {
+  GetCoachStatisticsResponse,
+  GetEpochReportResponse,
+  ReportState,
+} from '../../../../gen/schulkern/epochs/v1/reports';
+import { I18n } from '../../../core/i18n/i18n';
+import { SessionStore } from '../../../core/rpc/session.store';
+import { epochsDictionary } from '../epochs.i18n';
+import { CoachReportsPage } from './coach-reports.page';
+import { ReportsApi } from './reports.api';
+import { reportsDictionary } from './reports.i18n';
+
+// *Auswertungen* of a coach (board CoachReports): an unsaved remark is asked for, the focus follows the panel, and the words are true.
+
+const ENDED = ReportState.REPORT_STATE_ENDED;
+
+async function page(coachees = 2) {
+  let hold: Promise<void> | undefined;
+  const asked: string[] = [];
+  let fails = false;
+  const api = {
+    changes: signal(0),
+    coach: async (_coach: string, epoch: string, year: boolean) => {
+      asked.push(year ? 'year' : epoch);
+      if (fails) throw new Error('offline');
+      await hold;
+      return GetCoachStatisticsResponse.fromPartial({
+        coach: { userId: 'lukas', name: 'Lukas Meier', coachees },
+        coaches: [
+          { userId: 'lukas', name: 'Lukas Meier', coachees, own: true },
+          { userId: 'petra', name: 'Petra Lang', coachees: 11 },
+        ],
+        period: {
+          yearId: 'y',
+          epochId: year ? '' : epoch || 'e2',
+          epochs: [
+            { id: 'e1', number: 1 },
+            { id: 'e2', number: 2 },
+          ],
+        },
+        statistics: {
+          state: ENDED,
+          rows: ['Nora Keller', 'Jonas Flury'].slice(0, coachees).map((name, i) => ({
+            studentId: `s${i}`,
+            name,
+            figures: { modules: 14, completedModules: 14, enrolledTenths: 205, completedTenths: 190 },
+          })),
+          summary: { students: coachees, withHours: coachees, averaged: coachees, averageCompletedTenths: 190 },
+        },
+      });
+    },
+    epoch: () => Promise.resolve(GetEpochReportResponse.fromPartial({ report: { state: ENDED } })),
+    year: () => Promise.resolve(undefined),
+  };
+  TestBed.configureTestingModule({
+    providers: [
+      provideRouter([]),
+      { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({}) } } },
+      { provide: SessionStore, useValue: { view: signal(Role.ROLE_TEACHER) } },
+    ],
+  });
+  TestBed.overrideComponent(CoachReportsPage, { set: { providers: [{ provide: ReportsApi, useValue: api }] } });
+  const i18n = TestBed.inject(I18n);
+  await i18n.use('de-CH');
+  await i18n.register('epochs', epochsDictionary);
+  await i18n.register('reports', reportsDictionary);
+  const fixture = TestBed.createComponent(CoachReportsPage);
+  document.body.append(fixture.nativeElement as HTMLElement);
+  const settle = async () => {
+    for (let round = 0; round < 8; round++) {
+      fixture.detectChanges();
+      await fixture.whenStable();
+      for (let tick = 0; tick < 5; tick++) await Promise.resolve();
+    }
+    fixture.detectChanges();
+  };
+  await settle();
+  const root = fixture.nativeElement as HTMLElement;
+  const all = (id: string) => [...root.querySelectorAll<HTMLElement>(`[data-e2e="${id}"]`)];
+  const at = (id: string) => all(id)[0];
+  return {
+    all,
+    at,
+    settle,
+    reload: () => api.changes.update((n) => n + 1),
+    leave: () => fixture.componentInstance.mayLeave(),
+    hold: (p: Promise<void> | undefined) => (hold = p),
+    asked,
+    fail: (now: boolean) => (fails = now),
+    text: (id: string) => at(id)?.textContent?.replace(/\s+/g, ' ').trim(),
+    click: async (id: string, n = 0) => (all(id)[n]!.click(), await settle()),
+    type: async (text: string) => {
+      const field = at('cr.remark') as HTMLTextAreaElement;
+      field.value = text;
+      field.dispatchEvent(new Event('input'));
+      await settle();
+    },
+  };
+}
+
+describe('the statistics of a coach', () => {
+  it('moves the focus into the opened panel and back to the name', async () => {
+    const p = await page();
+    await p.click('cr.row.name', 1);
+    expect(document.activeElement).toBe(p.at('cr.detail.name'));
+    expect(p.text('cr.detail.name')).toBe('Jonas Flury');
+    await p.click('cr.back');
+    expect(document.activeElement).toBe(p.all('cr.row.name')[1]);
+  });
+
+  it('asks before a typed remark goes: another coachee, a period, the school and another page', async () => {
+    const p = await page();
+    await p.click('cr.row.name');
+    expect(await p.leave()).toBe(true);
+    await p.type('Ein Satz');
+    for (const [id, n] of [
+      ['cr.row.name', 1],
+      ['cr.back', 0],
+      ['cr.view.year', 0],
+      ['cr.epoch.1', 0],
+      ['cr.scope.school', 0],
+    ] as const) {
+      await p.click(id, n);
+      expect(p.text('cr.ask'), id).toContain('Die Bemerkung zu Nora Keller ist noch nicht gespeichert.');
+      expect(document.activeElement, id).toBe(p.at('cr.ask.stay'));
+      await p.click('cr.ask.stay');
+      expect(p.at('cr.ask'), id).toBeUndefined();
+      expect((p.at('cr.remark') as HTMLTextAreaElement).value, id).toBe('Ein Satz');
+    }
+    const leaving = p.leave();
+    await p.settle();
+    await p.click('cr.ask.leave');
+    expect(await leaving).toBe(true);
+    await p.click('cr.row.name', 1);
+    await p.click('cr.ask.leave');
+    expect(p.text('cr.detail.name')).toBe('Jonas Flury');
+    expect((p.at('cr.remark') as HTMLTextAreaElement).value).toBe('');
+  });
+
+  it('changes the view together with the figures', async () => {
+    const p = await page();
+    let release: () => void = () => undefined;
+    p.hold(new Promise<void>((r) => (release = r)));
+    await p.click('cr.view.year');
+    expect(p.text('cr.period')).toContain('Epoche 2');
+    expect(p.at('rp.tile.average')!.textContent).not.toContain('pro Epoche');
+    release();
+    await p.settle();
+    expect(p.at('rp.tile.average')!.textContent).toContain('pro Epoche');
+  });
+
+  it('takes the last click, also back to what still stands on the screen', async () => {
+    const p = await page();
+    let release: () => void = () => undefined;
+    p.hold(new Promise<void>((r) => (release = r)));
+    await p.click('cr.epoch.1');
+    await p.click('cr.epoch.2');
+    release();
+    await p.settle();
+    expect(p.asked).toEqual(['', 'e1', 'e2']);
+    expect(p.text('cr.period')).toContain('Epoche 2');
+    p.hold(new Promise<void>((r) => (release = r)));
+    await p.click('cr.view.year');
+    await p.click('cr.view.epoch');
+    release();
+    await p.settle();
+    expect(p.text('cr.period')).toContain('Epoche 2');
+    expect(p.at('cr.view.epoch')!.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('goes back to the coach and the epoch on the screen when the figures did not load', async () => {
+    const p = await page();
+    const select = p.at('cr.coach') as HTMLSelectElement;
+    p.fail(true);
+    select.value = 'petra';
+    select.dispatchEvent(new Event('change'));
+    await p.settle();
+    expect(p.at('cr.failed')).toBeDefined();
+    expect(select.value).toBe('lukas');
+    expect(p.text('cr.over')).toContain('Lukas Meier');
+    // The epoch chosen before the view of the year stays, also over a year that did not load again.
+    p.fail(false);
+    await p.click('cr.epoch.1');
+    await p.click('cr.view.year');
+    p.fail(true);
+    p.reload();
+    await p.settle();
+    p.fail(false);
+    await p.click('cr.view.epoch');
+    expect(p.text('cr.period')).toContain('Epoche 1');
+  });
+
+  it('writes one coachee in the singular', async () => {
+    const p = await page(1);
+    expect(p.text('cr.over')).toContain('1 Coachee von Lukas Meier');
+  });
+});

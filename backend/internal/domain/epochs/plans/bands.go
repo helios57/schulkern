@@ -118,20 +118,75 @@ func newTarget(ctx context.Context, db reader, now time.Time, student, epoch str
 		SELECT (target_min_ws * 10)::integer, (target_max_ws * 10)::integer, target_individual, target_level_id::text FROM epoch_plans
 		WHERE student_id = $1::uuid ORDER BY created_at DESC, plan_id DESC LIMIT 1`, student).Scan(&last.lo, &last.hi, &last.individual, &lastLevel)
 	if errors.Is(err, pgx.ErrNoRows) {
-		low := lowestBand(bands)
-		return target{lo: low.From, hi: low.To, level: level}, nil
+		return nextTarget(bands, level, nil), nil
 	}
 	if err != nil {
 		return target{}, err
 	}
-	for _, b := range bands {
-		if b.From == last.lo && b.To == last.hi {
-			return target{lo: b.From, hi: b.To, level: level}, nil
+	if lastLevel != nil {
+		last.level = *lastLevel
+	}
+	return nextTarget(bands, level, &last), nil
+}
+
+// nextTarget is the target that follows the student's latest one (nil for none) with the bands of her level.
+func nextTarget(bands []settings.Band, level string, last *target) target {
+	if last != nil {
+		for _, b := range bands {
+			if b.From == last.lo && b.To == last.hi {
+				return target{lo: b.From, hi: b.To, level: level}
+			}
+		}
+		if last.individual && last.level != "" && last.level == level {
+			return target{lo: last.lo, hi: last.hi, individual: true, level: level}
 		}
 	}
-	if last.individual && lastLevel != nil && *lastLevel == level {
-		return target{lo: last.lo, hi: last.hi, individual: true, level: level}, nil
-	}
 	low := lowestBand(bands)
-	return target{lo: low.From, hi: low.To, level: level}, nil
+	return target{lo: low.From, hi: low.To, level: level}
+}
+
+// Target is the target of a plan for the reports (slice 2G.1), in tenths of a WS.
+type Target struct {
+	Min, Max   int32
+	Individual bool
+}
+
+// TargetsWithoutPlan are the targets a new plan of each student would get (newTarget), for students who have no plan in an epoch: levels
+// holds the level of each. Two queries for any number of students.
+func TargetsWithoutPlan(ctx context.Context, db reader, levels map[string]string) (map[string]Target, error) {
+	own, err := catalog.AllLevelBands(ctx, db)
+	if err != nil {
+		return nil, err
+	}
+	ids := make([]string, 0, len(levels))
+	for id := range levels {
+		ids = append(ids, id)
+	}
+	rows, err := db.Query(ctx, `
+		SELECT DISTINCT ON (student_id) student_id::text, (target_min_ws * 10)::integer, (target_max_ws * 10)::integer, target_individual,
+		       coalesce(target_level_id::text, '')
+		FROM epoch_plans WHERE student_id = ANY($1::uuid[]) ORDER BY student_id, created_at DESC, plan_id DESC`, ids)
+	if err != nil {
+		return nil, err
+	}
+	last := map[string]target{}
+	var id string
+	var t target
+	if _, err := pgx.ForEachRow(rows, []any{&id, &t.lo, &t.hi, &t.individual, &t.level}, func() error { last[id] = t; return nil }); err != nil {
+		return nil, err
+	}
+	out := map[string]Target{}
+	for id, level := range levels {
+		bands := own[level]
+		if len(bands) == 0 {
+			bands = catalog.DefaultBands()
+		}
+		var prev *target
+		if l, ok := last[id]; ok {
+			prev = &l
+		}
+		n := nextTarget(bands, level, prev)
+		out[id] = Target{Min: int32(n.lo), Max: int32(n.hi), Individual: n.individual}
+	}
+	return out, nil
 }

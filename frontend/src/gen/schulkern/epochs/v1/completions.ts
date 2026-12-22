@@ -568,6 +568,8 @@ export interface MyCompletion {
   moduleKind: ModuleKind;
   /** True for study time (*Lernzeit*), which has no completion sheet and is never open (slice 2F.10). */
   noSheet: boolean;
+  /** The module does not count in the evaluation: the totals leave it out. */
+  excluded: boolean;
 }
 
 /** One epoch with its modules and tiles. */
@@ -3734,6 +3736,7 @@ function createBaseMyCompletion(): MyCompletion {
     upgrades: [],
     moduleKind: 0,
     noSheet: false,
+    excluded: false,
   };
 }
 
@@ -3789,6 +3792,9 @@ export const MyCompletion: MessageFns<MyCompletion> = {
     }
     if (message.noSheet !== false) {
       writer.uint32(144).bool(message.noSheet);
+    }
+    if (message.excluded !== false) {
+      writer.uint32(152).bool(message.excluded);
     }
     return writer;
   },
@@ -3942,6 +3948,14 @@ export const MyCompletion: MessageFns<MyCompletion> = {
             message.noSheet = reader.bool();
             continue;
           }
+          case 19: {
+            if (tag !== 152) {
+              break;
+            }
+
+            message.excluded = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4021,6 +4035,7 @@ export const MyCompletion: MessageFns<MyCompletion> = {
         : isSet(object.no_sheet)
         ? globalThis.Boolean(object.no_sheet)
         : false,
+      excluded: isSet(object.excluded) ? globalThis.Boolean(object.excluded) : false,
     };
   },
 
@@ -4077,6 +4092,9 @@ export const MyCompletion: MessageFns<MyCompletion> = {
     if (message.noSheet !== false) {
       obj.noSheet = message.noSheet;
     }
+    if (message.excluded !== false) {
+      obj.excluded = message.excluded;
+    }
     return obj;
   },
 
@@ -4106,6 +4124,7 @@ export const MyCompletion: MessageFns<MyCompletion> = {
     message.upgrades = object.upgrades?.map((e) => Upgrade.fromPartial(e)) || [];
     message.moduleKind = object.moduleKind ?? 0;
     message.noSheet = object.noSheet ?? false;
+    message.excluded = object.excluded ?? false;
     return message;
   },
 };

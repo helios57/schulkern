@@ -1,0 +1,146 @@
+<section class="sk-sheet sk-vstack" aria-labelledby="cr-detail" data-e2e="cr.detail">
+  <div class="sk-cluster">
+    <span class="sk-avatar" aria-hidden="true">{{ initials() }}</span>
+    <div class="sk-grow">
+      <h2 class="sk-h2 sk-m0" id="cr-detail" #heading tabindex="-1" data-e2e="cr.detail.name">{{ row().name }}</h2>
+      <div class="sk-sm sk-muted">{{ row().className }}</div>
+    </div>
+    <span skChip [tone]="row().stand.tone" data-e2e="cr.detail.stand"
+      ><sk-icon [name]="row().stand.icon" />{{ i18n.t(row().stand.key) }}</span
+    >
+  </div>
+
+  @if (failed()) {
+    <p class="sk-error" role="alert"><sk-icon name="alert" />{{ i18n.t('reports.failed') }}</p>
+  }
+
+  <div class="sk-rp-cols">
+    <div class="sk-rp-half">
+      <dl class="sk-kv">
+        @for (f of facts(); track f.key) {
+          <dt>{{ f.label }}</dt>
+          <dd class="sk-num" [attr.data-e2e]="`cr.detail.${f.key}`">{{ f.value }}</dd>
+        }
+      </dl>
+      <div class="sk-vstack sk-vstack--tight">
+        <h3 class="sk-h3">{{ i18n.t('reports.stat.col.not') }}</h3>
+        @if (missed().length > 0) {
+          <ul class="sk-rp-selves">
+            @for (m of missed(); track m.id) {
+              <li data-e2e="cr.detail.not">
+                <span class="sk-grow">
+                  <span class="sk-sm sk-strong sk-num sk-block" data-e2e="cr.detail.not.title">{{ m.title }}</span>
+                  @if (m.comment) {
+                    <span class="sk-sm sk-muted sk-block" data-e2e="cr.detail.not.comment">{{ m.comment }}</span>
+                  }
+                </span>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="sk-sm sk-muted sk-m0" data-e2e="cr.detail.not.none">{{ i18n.t('reports.stat.nothing') }}</p>
+        }
+      </div>
+    </div>
+
+    <div class="sk-rp-half">
+      @if (year()) {
+        <div class="sk-vstack">
+          <h3 class="sk-h3">{{ i18n.t('reports.year.epochs.ws') }}</h3>
+          <ul class="sk-rp-bars">
+            @for (b of bars(); track b.n) {
+              <li [attr.data-e2e]="`cr.detail.epoch.${b.n}`">
+                <span class="sk-rp-bar-name">
+                  <span class="sk-sm sk-strong sk-block">{{ b.name }}</span>
+                  <span class="sk-xs sk-muted sk-num sk-block">{{ b.sub }}</span>
+                </span>
+                <span class="sk-sm sk-num sk-rp-bar-value" data-e2e="cr.detail.epoch.value">{{ b.value }}</span>
+                <span class="sk-bar sk-bar--sm" aria-hidden="true">
+                  @if (b.hasBar) {
+                    <span class="sk-bar-track" [style.width.%]="b.track"
+                      ><span class="sk-bar-fill" [style.width.%]="b.fill"></span
+                    ></span>
+                  }
+                  @if (b.tick !== undefined) {
+                    <span class="sk-bar-tick" [style.left.%]="b.tick"></span>
+                  }
+                </span>
+              </li>
+            }
+          </ul>
+        </div>
+      } @else if (started()) {
+        <div class="sk-field">
+          <label class="sk-label" for="cr-remark">{{ i18n.t('reports.remark') }}</label>
+          <textarea
+            #remark
+            class="sk-input"
+            id="cr-remark"
+            rows="4"
+            [value]="text()"
+            (input)="type($event)"
+            [attr.aria-invalid]="outcome() === 'long' ? 'true' : null"
+            [attr.aria-describedby]="outcome() === 'long' ? 'cr-remark-err cr-remark-help' : 'cr-remark-help'"
+            data-e2e="cr.remark"
+          ></textarea>
+          @if (outcome() === 'long') {
+            <p class="sk-error sk-m0" id="cr-remark-err" role="alert" data-e2e="cr.remark.error">
+              <sk-icon name="alert" />{{ i18n.t('reports.remark.long') }}
+            </p>
+          }
+          <sk-draft-conflict [field]="conflict" />
+          <div class="sk-help" id="cr-remark-help">
+            <span class="sk-num" data-e2e="cr.remark.count">{{
+              i18n.t('reports.remark.count', { n: count(), max: max })
+            }}</span>
+            @if (savedBy()) {
+              · <span data-e2e="cr.remark.by">{{ savedBy() }}</span>
+            }
+          </div>
+        </div>
+        <div class="sk-notice-line" role="note" data-e2e="cr.remark.tells">
+          <sk-icon name="bell" /><span>{{ i18n.t('reports.remark.tells') }}</span>
+        </div>
+      } @else if (epochId()) {
+        <p class="sk-sm sk-muted sk-m0" data-e2e="cr.remark.later">{{ i18n.t('reports.remark.later') }}</p>
+      }
+      <div class="sk-actions">
+        @if (!year() && started()) {
+          <button
+            type="button"
+            class="sk-btn sk-btn--primary"
+            [disabled]="busy() || !!other()"
+            (click)="save()"
+            data-e2e="cr.remark.save"
+          >
+            {{ i18n.t('reports.remark.save') }}
+          </button>
+        }
+        <a
+          class="sk-btn"
+          [routerLink]="['/reports', row().id]"
+          [queryParams]="year() ? { view: 'year' } : { epoch: epochId() }"
+          data-e2e="cr.detail.open"
+          >{{ i18n.t('reports.stat.report') }}</a
+        >
+        @if (printable()) {
+          <sk-print-button
+            e2e="cr.detail.pdf"
+            [label]="i18n.t('reports.stat.pdf')"
+            [failure]="i18n.t('reports.pdf.failed')"
+            [make]="pdf"
+          />
+        }
+      </div>
+      <p class="sk-sm sk-m0" role="status" data-e2e="cr.remark.status">
+        @if (outcome() === 'saved') {
+          {{ i18n.t('reports.remark.saved') }}
+        } @else if (outcome() === 'failed') {
+          {{ i18n.t('reports.remark.failed') }}
+        } @else if (outcome() === 'more') {
+          {{ i18n.t('reports.remark.more') }}
+        }
+      </p>
+    </div>
+  </div>
+</section>

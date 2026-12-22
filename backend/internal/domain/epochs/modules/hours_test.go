@@ -145,6 +145,18 @@ func TestModules_confirmedPlansLoseHours(t *testing.T) {
 	if _, err := update(k, strings.Repeat("ü", modules.MaxReason+1), offer, 0); code(err) != codes.InvalidArgument || message(err) != "override_reason" {
 		t.Errorf("a reason too long: %v", err)
 	}
+	// A module that does not count is in no total: nothing is lost, nobody is asked for a reason and nobody is told.
+	s.exec(`UPDATE modules SET excluded_from_evaluation = true WHERE module_id = $1::uuid`, holz)
+	if free, err := update(key(), "", offer, 0); err != nil || len(free.Warnings) != 0 || free.Module.Kind != offer {
+		t.Errorf("a module that does not count: %v %v", free, err)
+	}
+	if n := s.count(`SELECT count(*) FROM notifications WHERE kind = $1`, modules.KindHoursGone); n != 0 {
+		t.Errorf("%d people told of nothing", n)
+	}
+	if _, err := update(key(), "", guided, 15); err != nil {
+		t.Fatal(err)
+	}
+	s.exec(`UPDATE modules SET excluded_from_evaluation = false, title = 'Holzwerkstatt I' WHERE module_id = $1::uuid`, holz)
 	saved, err := update(k, " Tanzen zählt nicht mehr. ", offer, 0)
 	if err != nil || len(saved.Warnings) != 0 || saved.Module.Title != "Holzwerkstatt neu" || saved.Module.Kind != offer {
 		t.Fatalf("with a reason: %v %v", saved, err)

@@ -1,0 +1,316 @@
+@if (children().length > 0) {
+  <div class="sk-seg sk-wk-kids" role="group" [attr.aria-label]="i18n.t('plan.child.label')" data-e2e="rp.children">
+    @for (c of children(); track c.studentId) {
+      <button
+        type="button"
+        [attr.aria-pressed]="c.studentId === student()"
+        (click)="selectChild(c.studentId)"
+        data-e2e="rp.child"
+      >
+        {{ c.firstName }}
+      </button>
+    }
+  </div>
+}
+
+@if (staffOf) {
+  <a
+    [routerLink]="office() ? ['/people', staffOf] : ['/student', staffOf]"
+    class="sk-btn sk-btn--ghost sk-rp-back"
+    data-e2e="rp.back"
+    ><sk-icon name="back" />{{ i18n.t('reports.staff.back', { name: name() }) }}</a
+  >
+} @else if (none() !== 'student') {
+  <nav class="sk-seg sk-wk-tabs" [attr.aria-label]="i18n.t('plan.week.tabs')" data-e2e="rp.tabs">
+    <a routerLink="/" data-e2e="rp.tab.week">{{ i18n.t('plan.week.tab.week') }}</a>
+    <a routerLink="/plan/completions" [queryParams]="{ student: student() || null }" data-e2e="rp.tab.completions">{{
+      i18n.t('plan.week.tab.completions')
+    }}</a>
+    <a routerLink="/plan/report" aria-current="page" data-e2e="rp.tab.report">{{ i18n.t('plan.week.tab.reports') }}</a>
+  </nav>
+}
+
+<header class="sk-pagehead">
+  <div>
+    <div class="sk-over" data-e2e="rp.over">{{ over() }}</div>
+    <h1 class="sk-h1" data-e2e="rp.title">{{ title() }}</h1>
+  </div>
+  @if (printable()) {
+    <div class="sk-actions">
+      <sk-print-button
+        e2e="rp.pdf"
+        [label]="i18n.t('reports.pdf')"
+        [failure]="i18n.t('reports.pdf.failed')"
+        [make]="pdf"
+      />
+    </div>
+  }
+</header>
+
+@if (office()) {
+  <p class="sk-xs sk-muted sk-m0" data-e2e="rp.staff">{{ i18n.t('reports.staff.note') }}</p>
+}
+
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="rp.failed"><sk-icon name="alert" />{{ i18n.t('reports.failed') }}</p>
+}
+
+@if (none() === 'student') {
+  <div class="sk-empty sk-rp-empty" data-e2e="rp.none">
+    @if (child(); as c) {
+      <div class="sk-strong" data-e2e="rp.none.title">{{ i18n.t('reports.none.child', { first: c.firstName }) }}</div>
+      <div data-e2e="rp.none.text">
+        {{ i18n.t(away() ? 'reports.none.away.child' : 'reports.none.child.text', { first: c.firstName }) }}
+      </div>
+      <a routerLink="/" [queryParams]="{ student: c.studentId }" class="sk-btn" data-e2e="rp.none.week">{{
+        i18n.t('reports.none.child.week', { first: c.firstName })
+      }}</a>
+    } @else if (staffOf) {
+      <div class="sk-strong" data-e2e="rp.none.title">{{ i18n.t('reports.none.child', { first: name() }) }}</div>
+      <div data-e2e="rp.none.text">
+        {{ i18n.t(away() ? 'reports.none.away.child' : 'reports.none.staff.text', { first: first() }) }}
+      </div>
+    } @else {
+      <div class="sk-strong" data-e2e="rp.none.title">{{ i18n.t('reports.none.own') }}</div>
+      <div data-e2e="rp.none.text">{{ i18n.t(away() ? 'reports.none.away.own' : 'reports.none.own.text') }}</div>
+      <a routerLink="/" class="sk-btn" data-e2e="rp.none.week">{{ i18n.t('reports.none.own.week') }}</a>
+    }
+  </div>
+}
+
+@if (none() !== 'student' && (data() || year())) {
+  <div class="sk-rp-switch">
+    <div class="sk-seg" role="group" [attr.aria-label]="i18n.t('reports.view')">
+      <button type="button" [attr.aria-pressed]="wanted() === 'epoch'" (click)="show('epoch')" data-e2e="rp.view.epoch">
+        {{ i18n.t('reports.view.epoch') }}
+      </button>
+      <button type="button" [attr.aria-pressed]="wanted() === 'year'" (click)="show('year')" data-e2e="rp.view.year">
+        {{ i18n.t('reports.view.year') }}
+      </button>
+    </div>
+    @if (view() === 'epoch') {
+      <div class="sk-seg sk-rp-epochs" role="group" [attr.aria-label]="i18n.t('reports.epochs')" data-e2e="rp.epochs">
+        @for (e of epochs(); track e.id) {
+          <button
+            type="button"
+            [attr.aria-pressed]="e.id === (picked() || shown())"
+            [attr.aria-label]="i18n.t('reports.epoch', { n: e.number })"
+            (click)="pickEpoch(e.id)"
+            [attr.data-e2e]="`rp.epoch.${e.number}`"
+          >
+            <span class="sk-only-desk">{{ i18n.t('reports.epoch', { n: e.number }) }}</span>
+            <span class="sk-only-phone">{{ e.number }}</span>
+          </button>
+        }
+      </div>
+    }
+  </div>
+
+  <div class="sk-cluster">
+    <h2 class="sk-h2 sk-m0" data-e2e="rp.period">{{ period() }}</h2>
+    @if (preliminary()) {
+      <span skChip tone="warn" data-e2e="rp.state"
+        ><sk-icon name="clock" />{{ i18n.t('reports.state.preliminary', { day: preliminary() }) }}</span
+      >
+    } @else if (isPlanned()) {
+      <span skChip tone="primary" data-e2e="rp.state"
+        ><sk-icon name="calendar" />{{ i18n.t('reports.state.planned') }}</span
+      >
+    } @else if (isEmpty()) {
+      <span skChip data-e2e="rp.state">{{ i18n.t(notOpen() ? 'reports.state.empty' : 'reports.year.empty') }}</span>
+    } @else if (ended()) {
+      <span skChip tone="ok" data-e2e="rp.state"
+        ><sk-icon name="check" />{{ i18n.t(view() === 'year' ? 'reports.state.year' : 'reports.state.ended') }}</span
+      >
+    }
+  </div>
+
+  @if (preliminary()) {
+    <div class="sk-banner" role="note" data-e2e="rp.prelim">
+      <sk-icon name="clock" />
+      <div class="sk-grow">
+        <span class="sk-strong">{{ i18n.t('reports.prelim.lead') }}</span>
+        {{ preliminaryText() }} {{ i18n.t('reports.prelim.pdf') }}
+      </div>
+    </div>
+  } @else if (isPlanned()) {
+    <div class="sk-row sk-row--info" role="note" data-e2e="rp.planned">
+      <sk-icon name="calendar" /><span class="sk-grow">{{ plannedText() }}</span>
+    </div>
+  }
+}
+
+@if (none() === 'epoch' || isEmpty()) {
+  <div class="sk-empty sk-rp-empty" data-e2e="rp.empty">
+    <div class="sk-strong">{{ i18n.t(isEmpty() ? 'reports.empty' : 'reports.none.epoch') }}</div>
+    @if (none() === 'epoch' && away()) {
+      <div data-e2e="rp.empty.away">
+        {{ i18n.t(first() ? 'reports.none.away.child' : 'reports.none.away.own', { first: first() }) }}
+      </div>
+    }
+    @if (isEmpty() && emptyFrom()) {
+      <div data-e2e="rp.empty.from">{{ i18n.t('reports.empty.from', { day: emptyFrom() }) }}</div>
+    }
+    @if (isEmpty() && !staffOf) {
+      <a routerLink="/plan" [queryParams]="{ epoch: shown() }" class="sk-btn" data-e2e="rp.empty.plan">{{
+        i18n.t('reports.empty.plan')
+      }}</a>
+    }
+  </div>
+}
+
+@if (report(); as r) {
+  @if (!isEmpty()) {
+    <sk-report-tiles [tiles]="tiles()" />
+
+    <div class="sk-rp-cols">
+      <section class="sk-card sk-rp-main" aria-labelledby="rp-subjects">
+        <div>
+          <h3 class="sk-h3" id="rp-subjects">
+            {{ i18n.t(byModules() ? 'reports.subjects.modules' : 'reports.subjects.ws') }}
+          </h3>
+          <div class="sk-xs sk-muted">
+            {{ i18n.t(isPlanned() ? 'reports.subjects.planned' : 'reports.subjects.hint') }}
+          </div>
+        </div>
+        <ul class="sk-rp-bars" data-e2e="rp.subjects">
+          @for (b of subjects(); track b.name) {
+            <li data-e2e="rp.subject">
+              <span class="sk-sm sk-strong sk-rp-bar-name" data-e2e="rp.subject.name">{{ b.name }}</span>
+              <span class="sk-sm sk-num sk-rp-bar-value" data-e2e="rp.subject.value">{{ b.value }}</span>
+              <span class="sk-bar" aria-hidden="true">
+                <span class="sk-bar-track" [style.width.%]="b.track"
+                  ><span class="sk-bar-fill" [style.width.%]="b.fill"></span
+                ></span>
+              </span>
+            </li>
+          }
+        </ul>
+        <div class="sk-legend">
+          <span><span class="sk-key" aria-hidden="true"></span>{{ i18n.t('reports.legend.done') }}</span>
+          <span
+            ><span class="sk-key sk-key--track" aria-hidden="true"></span>{{ i18n.t('reports.legend.enrolled') }}</span
+          >
+        </div>
+      </section>
+
+      <div class="sk-rp-side">
+        @if (started()) {
+          <section class="sk-card sk-vstack sk-vstack--tight" aria-labelledby="rp-remark">
+            <h3 class="sk-h3" id="rp-remark">{{ i18n.t(first() ? 'reports.remark' : 'reports.remark.own') }}</h3>
+            @if (r.remark; as m) {
+              <p class="sk-m0 sk-wrap-anywhere" data-e2e="rp.remark">{{ m.text }}</p>
+              <div class="sk-xs sk-muted" data-e2e="rp.remark.by">{{ remarkBy() }}</div>
+            } @else {
+              <p class="sk-sm sk-muted sk-m0" data-e2e="rp.remark.none">{{ i18n.t('reports.remark.none') }}</p>
+            }
+          </section>
+        }
+        <section class="sk-card sk-rp-self" aria-labelledby="rp-self">
+          <h3 class="sk-h3" id="rp-self">{{ i18n.t('reports.subject.self') }}</h3>
+          @if (selves().length > 0) {
+            <ul class="sk-rp-selves">
+              @for (m of selves(); track m.id) {
+                <li data-e2e="rp.self">
+                  <span class="sk-grow">
+                    <span class="sk-sm sk-strong sk-block" data-e2e="rp.self.title">{{ m.title }}</span>
+                    <span class="sk-xs sk-muted sk-num sk-block" data-e2e="rp.self.meta">{{
+                      m.teachers ? i18n.t('reports.self.with', { ws: m.wsLong, name: m.teachers }) : m.wsLong
+                    }}</span>
+                  </span>
+                  <span skChip [tone]="m.look.tone" data-e2e="rp.self.status"
+                    ><sk-icon [name]="m.look.icon" />{{ i18n.t(m.look.key) }}</span
+                  >
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="sk-sm sk-muted sk-m0" data-e2e="rp.self.none">{{ i18n.t('reports.self.none') }}</p>
+          }
+        </section>
+      </div>
+    </div>
+
+    <section class="sk-vstack" aria-labelledby="rp-mods">
+      <h3 class="sk-h3" id="rp-mods">
+        {{ i18n.t(isPlanned() ? 'reports.list.planned' : 'reports.list', { n: r.epoch?.number ?? 0 }) }}
+      </h3>
+      @if (rows().length > 0) {
+        <table class="sk-table sk-table--cards sk-table--compact" data-e2e="rp.table">
+          <thead>
+            <tr>
+              <th scope="col">{{ i18n.t('reports.col.module') }}</th>
+              <th scope="col">{{ i18n.t('reports.col.subject') }}</th>
+              @if (!byModules()) {
+                <th scope="col">{{ i18n.t('reports.col.ws') }}</th>
+              }
+              <th scope="col">{{ i18n.t('reports.col.status') }}</th>
+              <th scope="col">{{ i18n.t('reports.col.tests') }}</th>
+              <th scope="col">{{ i18n.t('reports.col.tasks') }}</th>
+              <th scope="col">{{ i18n.t('reports.col.comment') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (m of rows(); track m.id) {
+              <tr data-e2e="rp.row">
+                <td [attr.data-label]="i18n.t('reports.col.module')">
+                  <span>
+                    <span class="sk-block" data-e2e="rp.row.title">{{ m.title }}</span>
+                    <span class="sk-block sk-xs sk-muted" data-e2e="rp.row.teachers">{{ m.teachers }}</span>
+                  </span>
+                </td>
+                <td [attr.data-label]="i18n.t('reports.col.subject')">
+                  <span>
+                    <span class="sk-block" data-e2e="rp.row.subject">{{ m.subject }}</span>
+                    @if (!m.self) {
+                      <span class="sk-block sk-xs sk-muted" data-e2e="rp.row.kind">{{ m.kind }}</span>
+                    }
+                  </span>
+                </td>
+                @if (!byModules()) {
+                  <td [attr.data-label]="i18n.t('reports.col.ws')" class="sk-num" data-e2e="rp.row.ws">{{ m.ws }}</td>
+                }
+                <td [attr.data-label]="i18n.t('reports.col.status')">
+                  <span skChip [tone]="m.look.tone" data-e2e="rp.row.status"
+                    ><sk-icon [name]="m.look.icon" />{{ i18n.t(m.look.key) }}</span
+                  >
+                </td>
+                <td [attr.data-label]="i18n.t('reports.col.tests')" class="sk-num" data-e2e="rp.row.tests">
+                  {{ m.tests }}
+                </td>
+                <td [attr.data-label]="i18n.t('reports.col.tasks')" class="sk-num" data-e2e="rp.row.tasks">
+                  {{ m.tasks }}
+                </td>
+                <td [attr.data-label]="i18n.t('reports.col.comment')" data-e2e="rp.row.comment">{{ m.comment }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      } @else {
+        <p class="sk-sm sk-muted sk-m0" data-e2e="rp.rows.none">{{ i18n.t('reports.list.none') }}</p>
+      }
+
+      @if (uncounted().length > 0) {
+        <div class="sk-vstack" data-e2e="rp.uncounted">
+          <h4 class="sk-over sk-m0">{{ i18n.t('reports.uncounted') }}</h4>
+          <ul class="sk-rp-uncounted">
+            @for (u of uncounted(); track $index) {
+              <li class="sk-row" data-e2e="rp.uncounted.row">
+                <span class="sk-strong sk-rp-uncounted-title" data-e2e="rp.uncounted.title">{{ u.title }}</span>
+                <span skChip data-e2e="rp.uncounted.chip"><sk-icon [name]="u.icon" />{{ u.chip }}</span>
+                <span class="sk-sm sk-muted sk-rp-uncounted-text" data-e2e="rp.uncounted.text">{{ u.text }}</span>
+              </li>
+            }
+          </ul>
+        </div>
+      }
+    </section>
+
+    <p class="sk-xs sk-muted sk-m0" data-e2e="rp.hint">{{ i18n.t('reports.hint') }}</p>
+  }
+}
+
+@if (yearShown(); as y) {
+  <sk-report-year [report]="y" />
+  <p class="sk-xs sk-muted sk-m0">{{ i18n.t('reports.hint.year') }}</p>
+}

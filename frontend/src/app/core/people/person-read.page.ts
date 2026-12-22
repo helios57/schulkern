@@ -1,13 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Location } from '@angular/common';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { Address, Person, Phone, StudentStatistics } from '../../../gen/schulkern/core/v1/people';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
 import { I18n, I18nKey } from '../i18n/i18n';
+import { SessionStore } from '../rpc/session.store';
 import { CURRICULA, SEXES, addressLine, countryName, formatPhone, languageName, phoneKey } from './contact';
 import { gradeText, numericDate } from './labels';
 import { PeopleApi } from './people.api';
@@ -16,12 +17,12 @@ import { levelLine, nextLine } from './student-level';
 /**
  * A student's page for a teacher, read-only (board PersonDetail, slice 2D.16, UJ-17.S78; PersonDetailPhone): the master
  * data, the class and coach, the parents with address, phone numbers and email, and the data for the statistics, in
- * cards in one column (phone first). No action, no link to a parent's page, and nothing the server leaves out of her
+ * cards in one column (phone first), with the way to her report. No action, no link to a parent's page, and nothing the server leaves out of her
  * answer (AHV number, external ID, corrections, account, rights).
  */
 @Component({
   selector: 'sk-person-read-page',
-  imports: [Button, Chip, Icon],
+  imports: [Button, Chip, Icon, RouterLink],
   templateUrl: './person-read.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -30,6 +31,9 @@ export class PersonReadPage {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(PeopleApi);
   private readonly location = inject(Location);
+  private readonly session = inject(SessionStore);
+  /** The school has the epochs feature: the page leads to the student's report (slice 2G.2). */
+  protected readonly epochs = computed(() => this.session.features().includes('epochs'));
   private readonly id = toSignal(inject(ActivatedRoute).paramMap.pipe(map((p) => p.get('id') ?? '')), {
     initialValue: '',
   });

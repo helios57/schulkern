@@ -28,6 +28,7 @@ const totals = (p: Partial<CompletionTotals>): CompletionTotals => ({
 const row = (p: Partial<MyCompletion>): MyCompletion => ({
   enrolmentId: 'e',
   noSheet: false,
+  excluded: false,
   selfModuleId: '',
   title: 'Holzwerkstatt II',
   teachers: 'Lukas Meier',

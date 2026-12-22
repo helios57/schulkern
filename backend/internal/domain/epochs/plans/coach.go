@@ -171,6 +171,7 @@ func (c *CoachService) coacheesOf(ctx context.Context, coach, epoch string, now 
 		SELECT st.student_id::text, st.first_name || ' ' || st.last_name, c.name, coalesce(pl.state, 'DRAFT'),
 		       coalesce((SELECT count(*) FROM enrolments en WHERE en.plan_id = pl.plan_id AND en.status NOT IN ('CANCELLED', 'REJECTED')), 0)::integer,
 		       coalesce((SELECT sum((o.workload_ws * 10)::integer) FROM enrolments en JOIN module_offerings o ON o.offering_id = en.offering_id
+		                 JOIN modules m ON m.module_id = o.module_id AND NOT m.excluded_from_evaluation
 		                 WHERE en.plan_id = pl.plan_id AND en.status IN ('REQUESTED', 'CONFIRMED') AND NOT en.trial), 0)::integer
 		       + coalesce((SELECT sum((sm.workload_ws * 10)::integer) FROM self_modules sm
 		                   WHERE sm.student_id = st.student_id AND sm.epoch_id = $2::uuid AND sm.state = 'APPROVED'), 0)::integer,

@@ -99,11 +99,14 @@ const ACTIONS: Readonly<Record<string, I18nKey>> = {
   CALENDAR_EXPORTED: 'people.trail.action.CALENDAR_EXPORTED',
   CALENDAR_LINK_CREATED: 'people.trail.action.CALENDAR_LINK_CREATED',
   CALENDAR_LINK_RENEWED: 'people.trail.action.CALENDAR_LINK_RENEWED',
+  REPORT_EXPORTED: 'people.trail.action.REPORT_EXPORTED',
   OFFERING_RELEASED: 'people.trail.action.OFFERING_RELEASED',
   OFFERING_CANCELLED: 'people.trail.action.OFFERING_CANCELLED',
   OFFERING_CHANGED: 'people.trail.action.OFFERING_CHANGED',
   MODULE_DELETED: 'people.trail.action.MODULE_DELETED',
   MODULE_ARCHIVED: 'people.trail.action.MODULE_ARCHIVED',
+  MODULE_NOT_COUNTED: 'people.trail.action.MODULE_NOT_COUNTED',
+  MODULE_COUNTED: 'people.trail.action.MODULE_COUNTED',
   MODULE_RESTORED: 'people.trail.action.MODULE_RESTORED',
   DRAW_RUN: 'people.trail.action.DRAW_RUN',
   ENROLLED_OVER_MAXIMUM: 'people.trail.action.ENROLLED_OVER_MAXIMUM',
@@ -174,6 +177,7 @@ export const ACTION_GROUPS: readonly ActionGroup[] = [
       'CALENDAR_EXPORTED',
       'CALENDAR_LINK_CREATED',
       'CALENDAR_LINK_RENEWED',
+      'REPORT_EXPORTED',
     ],
     overrides: false,
   },
@@ -449,6 +453,20 @@ export class AuditText {
     const n = f.rows ?? 0;
     parts.push(this.i18n.t(n === 1 ? 'people.export.audit.rows.one' : 'people.export.audit.rows.other', { n }));
     return parts.join(' · ');
+  }
+
+  /** The report a school admin downloaded, stored as "epoch=2" or "year=2026-27", or of a coach's group as "group-epoch=2" (slices 2G.2, 2G.4). */
+  private reportExport(stored: string): string {
+    const [what, value = ''] = stored.split('=');
+    if (what === 'school-epoch') return this.i18n.t('people.trail.change.reportExported.school', { epoch: value });
+    if (what === 'school-year')
+      return this.i18n.t('people.trail.change.reportExported.schoolYear', { year: value.replace('-', '/') });
+    if (what === 'group-epoch') return this.i18n.t('people.trail.change.reportExported.group', { epoch: value });
+    if (what === 'group-year')
+      return this.i18n.t('people.trail.change.reportExported.groupYear', { year: value.replace('-', '/') });
+    return what === 'year'
+      ? this.i18n.t('people.trail.change.reportExported.year', { year: value.replace('-', '/') })
+      : this.i18n.t('people.trail.change.reportExported', { epoch: value });
   }
 
   /** The epoch, rows and people without an external ID of an enrolments export: "epoch=2; rows=671; missing=2". */
@@ -843,6 +861,8 @@ export class AuditText {
         return this.i18n.t('people.trail.change.calendarRenewed');
       case 'ENROLMENTS_EXPORTED':
         return this.i18n.t('people.trail.change.enrolmentsExported', this.enrolmentsExport(entry.after));
+      case 'REPORT_EXPORTED':
+        return this.reportExport(entry.after);
       case 'OFFERING_RELEASED':
         return this.i18n.t('people.trail.change.offeringReleased', { module: entry.after });
       case 'OFFERING_CANCELLED':
@@ -855,6 +875,10 @@ export class AuditText {
         });
       case 'MODULE_DELETED':
         return this.i18n.t('people.trail.change.moduleDeleted', { module: entry.after });
+      case 'MODULE_NOT_COUNTED':
+        return this.i18n.t('people.trail.change.moduleNotCounted', { module: entry.after });
+      case 'MODULE_COUNTED':
+        return this.i18n.t('people.trail.change.moduleCounted', { module: entry.after });
       case 'MODULE_ARCHIVED':
         return this.i18n.t('people.trail.change.moduleArchived', { module: entry.after });
       case 'MODULE_RESTORED':

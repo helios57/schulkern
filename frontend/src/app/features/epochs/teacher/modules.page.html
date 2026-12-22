@@ -20,6 +20,11 @@
   <button type="button" [attr.aria-pressed]="view() === 'all'" (click)="view.set('all')" data-e2e="modules.view.all">
     {{ i18n.t('modules.allShort') }}<span class="sk-only-desk"> {{ i18n.t('modules.allSuffix') }}</span>
   </button>
+  @if (teaches()) {
+    <a routerLink="/modules/students" [attr.aria-label]="i18n.t('modules.year.label')" data-e2e="modules.view.year">{{
+      i18n.t('modules.year')
+    }}</a>
+  }
 </div>
 
 <div class="sk-cluster">

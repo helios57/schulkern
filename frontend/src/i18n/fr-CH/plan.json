@@ -631,5 +631,7 @@
   "coaching.delete.only": "Supprimer pour {name} seulement",
   "coaching.delete.all": "Supprimer pour tous",
   "coaching.form.marked": "Fenêtres de coaching : {list}",
-  "coaching.until": "jusqu’au {day}"
+  "coaching.until": "jusqu’au {day}",
+  "excluded": "Ne compte pas",
+  "excluded.long": "Ne compte pas dans le bilan"
 }

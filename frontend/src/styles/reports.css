@@ -1,0 +1,270 @@
+/* The reports and statistics (milestone 2G, feature epochs): boards Reports and CoachReports. */
+.sk-rp-tiles,
+.sk-rp-bars,
+.sk-rp-selves,
+.sk-rp-uncounted {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.sk-rp-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 132px), 1fr));
+  gap: 12px;
+}
+
+.sk-rp-chip {
+  align-self: flex-start;
+}
+
+.sk-rp-epochs {
+  display: flex;
+  max-width: 520px;
+}
+
+.sk-rp-epochs > button {
+  padding: 0 4px;
+}
+
+.sk-rp-empty {
+  border: 1px dashed var(--sk-border-strong);
+  border-radius: var(--sk-r);
+}
+
+.sk-rp-cols {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 14px;
+}
+
+.sk-rp-main,
+.sk-rp-side {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sk-rp-main {
+  flex: 3 1 280px;
+}
+
+.sk-rp-side {
+  flex: 2 1 280px;
+}
+
+.sk-rp-self {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sk-rp-main > .sk-legend {
+  margin-top: auto;
+}
+
+.sk-rp-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sk-rp-bars > li,
+.sk-rp-selves > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.sk-rp-bar-name {
+  flex: 1 1 100px;
+  min-width: 0;
+}
+
+.sk-rp-bar-value {
+  flex: 0 0 132px;
+  text-align: right;
+}
+
+.sk-rp-bars .sk-bar {
+  flex: 1000 1 220px;
+}
+
+.sk-rp-selves,
+.sk-rp-uncounted {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sk-rp-selves .sk-grow {
+  flex-basis: 160px;
+}
+
+.sk-rp-uncounted > .sk-row {
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+
+.sk-rp-uncounted-title {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+.sk-rp-uncounted-text {
+  flex: 1 1 100%;
+}
+
+/* *Epoche* or *Schuljahr*, and beside it the epoch. */
+.sk-rp-switch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 16px;
+}
+
+.sk-rp-switch > .sk-seg:first-child {
+  flex: 0 1 260px;
+}
+
+.sk-rp-switch > .sk-rp-epochs {
+  flex: 1 1 260px;
+}
+
+.sk-rp-back {
+  align-self: flex-start;
+}
+
+/* The list of an epoch in the year folds. */
+.sk-rp-fold {
+  padding: 4px 12px;
+}
+
+.sk-rp-fold-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--sk-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sk-rp-fold-head > .sk-grow {
+  flex-basis: 160px;
+}
+
+.sk-rp-fold-body {
+  padding-bottom: 10px;
+}
+
+.sk-rp-share {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+}
+
+.sk-rp-share > strong {
+  font-size: var(--sk-fs-lg);
+}
+
+.sk-rp-whole {
+  padding: 12px;
+}
+
+/* The statistics of a coach: the list, and on the phone the coachee in its place. */
+.sk-cr-list {
+  gap: 16px;
+}
+
+.sk-cr-coach {
+  max-width: 420px;
+}
+
+.sk-cr-name {
+  justify-content: flex-start;
+  padding: 0 4px;
+  text-align: left;
+}
+
+.sk-cr-on > td {
+  background: var(--sk-primary-soft);
+}
+
+.sk-cr-done {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 120px;
+}
+
+.sk-rp-half {
+  flex: 1 1 280px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+@media (max-width: 899.98px) {
+  .sk-cr-hidden {
+    display: none;
+  }
+}
+
+/* The way back to the list stands as long as the open coachee takes its place. */
+@media (min-width: 900px) {
+  .sk-cr-back {
+    display: none;
+  }
+}
+
+/* The students of a teacher in the school year. */
+.sk-ty-list,
+.sk-ty-modules {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sk-ty-modules > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.sk-ty-title {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+
+.sk-ty-text {
+  flex: 1000 1 260px;
+  min-width: 0;
+}
+
+@media (min-width: 700px) {
+  .sk-ty-modules > li {
+    display: grid;
+    grid-template-columns: 2fr 210px 3fr;
+  }
+
+  .sk-ty-modules > li > .sk-chip {
+    justify-self: start;
+  }
+}

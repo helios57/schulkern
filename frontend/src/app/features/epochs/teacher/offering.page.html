@@ -16,6 +16,9 @@
             ><sk-icon name="check" />{{ i18n.t('epochs.tm.minReached') }}</span
           >
         }
+        @if (o.excludedFromEvaluation) {
+          <span skChip data-e2e="tm.excluded"><sk-icon name="minus" />{{ i18n.t('epochs.tm.excluded') }}</span>
+        }
         @if (o.overridden) {
           <span skChip tone="warn" data-e2e="tm.override"
             ><sk-icon name="alert" />{{ i18n.t('epochs.tm.override') }}</span

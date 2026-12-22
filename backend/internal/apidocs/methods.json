@@ -9792,6 +9792,109 @@
   {
    "service": "CoachService",
    "package": "schulkern.epochs.v1",
+   "name": "SetCoachRemark",
+   "path": "/api/v1/schulkern.epochs.v1.CoachService/SetCoachRemark",
+   "feature": "epochs",
+   "summary": "Writes, changes or (with an empty text) removes the coach's remark on the report of an epoch that has started (once per idempotency key): for the student's coach, the coach's deputy during her period and the school admin; in the summer her coach at the end of the school year.",
+   "description": "Writes, changes or (with an empty text) removes the coach's remark on the report of an epoch that has started (once per idempotency key): for the student's coach, the coach's deputy during her period and the school admin; in the summer her coach at the end of the school year. The student and her guardians with custody or academic view are told; the same text again tells nobody. Errors: INVALID_ARGUMENT \"idempotency_key\", \"student_id\", \"epoch_id\" or \"text\" (more than 500 characters after trimming spaces); NOT_FOUND \"epoch\"; PERMISSION_DENIED \"coachee\"; ABORTED \"stale\" when somebody else saved another remark since the version of the request; FAILED_PRECONDITION \"not_started\" for a planned epoch, \"not_enrolled\" for one in which she was not at the school, and \"feedback_level\" for a student whose level has no report.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "epochs.coach.plans",
+    "row": "Confirm an epoch plan, send it back, set the target band",
+    "roles": [
+     "TEACHER",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "NOT_FOUND",
+    "PERMISSION_DENIED",
+    "ABORTED",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "idempotency_key",
+    "student_id",
+    "epoch_id",
+    "text",
+    "epoch",
+    "coachee",
+    "stale",
+    "not_started",
+    "not_enrolled",
+    "feedback_level"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SetCoachRemarkRequest",
+    "fullName": "schulkern.epochs.v1.SetCoachRemarkRequest",
+    "description": "The remark on the report of a student's epoch.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "Client-made UUID of the command: the same key is executed once."
+     },
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "The student."
+     },
+     {
+      "name": "epoch_id",
+      "json": "epochId",
+      "type": "string",
+      "description": "The epoch."
+     },
+     {
+      "name": "text",
+      "json": "text",
+      "type": "string",
+      "description": "The text, at most 500 characters; empty removes the remark."
+     },
+     {
+      "name": "version",
+      "json": "version",
+      "type": "int64 (as a string)",
+      "description": "The version of the remark the writer saw (CoachRemark.version); 0 when there was none."
+     }
+    ]
+   },
+   "response": {
+    "name": "SetCoachRemarkResponse",
+    "fullName": "schulkern.epochs.v1.SetCoachRemarkResponse",
+    "description": "The answer of SetCoachRemark.",
+    "fields": [
+     {
+      "name": "remark",
+      "json": "remark",
+      "type": "CoachRemark",
+      "description": "The remark as saved; unset when it was removed."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "studentId": "\u003cid from a List... answer\u003e",
+    "epochId": "\u003cid from a List... answer\u003e",
+    "text": "\u003ctext\u003e",
+    "version": "\u003cnumber\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"epochId\":\"\u003cid from a List... answer\u003e\",\"text\":\"\u003ctext\u003e\",\"version\":\"\u003cnumber\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CoachService/SetCoachRemark"
+  },
+  {
+   "service": "CoachService",
+   "package": "schulkern.epochs.v1",
    "name": "SetTargetBand",
    "path": "/api/v1/schulkern.epochs.v1.CoachService/SetTargetBand",
    "feature": "epochs",
@@ -13665,7 +13768,7 @@
    "path": "/api/v1/schulkern.epochs.v1.EvaluationService/SaveLevelEvaluation",
    "feature": "epochs",
    "summary": "Saves the evaluation of one or several levels in one step (the school admin; once per idempotency key).",
-   "description": "Saves the evaluation of one or several levels in one step (the school admin; once per idempotency key). It is read when it is used, so it holds for every epoch at once; saved sheets and feedback are kept. A change is one audit row and a live event; nobody is told. Errors: INVALID_ARGUMENT \"idempotency_key\", \"level_id\" (none, malformed or twice) or \"mode\" (unset or unknown); NOT_FOUND \"level\"; ABORTED \"stale\" when a level has another evaluation by now than the one in opened and the wanted one (nothing is saved); PERMISSION_DENIED \"permission denied\".",
+   "description": "Saves the evaluation of one or several levels in one step (the school admin; once per idempotency key). It is read when it is used, so it holds for every epoch at once; saved sheets and feedback are kept. A change is one audit row and a live event; nobody is told. Errors: INVALID_ARGUMENT \"idempotency_key\", \"level_id\" (none, malformed or twice) or \"mode\" (unset or unknown); NOT_FOUND \"level\"; ABORTED \"stale\" when what would change of a level (its evaluation, or the mark) is another by now than in opened (nothing is saved); PERMISSION_DENIED \"permission denied\".",
    "command": true,
    "template": true,
    "notes": [],
@@ -13716,7 +13819,7 @@
       "name": "opened",
       "json": "opened",
       "type": "LevelEvaluation[]",
-      "description": "The levels of `levels` as they were when each was chosen. When one of them has another evaluation by now, nothing is saved: ABORTED \"stale\". A level that is missing here is not compared."
+      "description": "The levels of `levels` as they were when each was chosen. Only what the request changes is compared: the evaluation, or shows_excluded_modules where it is set here. When it is another by now, nothing is saved: ABORTED \"stale\". A level that is missing here is not compared."
      }
     ]
    },
@@ -13745,18 +13848,20 @@
      {
       "levelId": "\u003cid from a List... answer\u003e",
       "name": "\u003cname\u003e",
-      "mode": "\u003cone of: LEVEL_EVALUATION_MODE_COMPLETION_SHEET, LEVEL_EVALUATION_MODE_FEEDBACK, LEVEL_EVALUATION_MODE_FEEDBACK_YEAR_REPORT\u003e"
+      "mode": "\u003cone of: LEVEL_EVALUATION_MODE_COMPLETION_SHEET, LEVEL_EVALUATION_MODE_FEEDBACK, LEVEL_EVALUATION_MODE_FEEDBACK_YEAR_REPORT\u003e",
+      "showsExcludedModules": "\u003ctrue or false: ask the person\u003e"
      }
     ],
     "opened": [
      {
       "levelId": "\u003cid from a List... answer\u003e",
       "name": "\u003cname\u003e",
-      "mode": "\u003cone of: LEVEL_EVALUATION_MODE_COMPLETION_SHEET, LEVEL_EVALUATION_MODE_FEEDBACK, LEVEL_EVALUATION_MODE_FEEDBACK_YEAR_REPORT\u003e"
+      "mode": "\u003cone of: LEVEL_EVALUATION_MODE_COMPLETION_SHEET, LEVEL_EVALUATION_MODE_FEEDBACK, LEVEL_EVALUATION_MODE_FEEDBACK_YEAR_REPORT\u003e",
+      "showsExcludedModules": "\u003ctrue or false: ask the person\u003e"
      }
     ]
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"levels\":[{\"levelId\":\"\u003cid from a List... answer\u003e\",\"name\":\"\u003cname\u003e\",\"mode\":\"\u003cone of: LEVEL_EVALUATION_MODE_COMPLETION_SHEET, LEVEL_EVALUATION_MODE_FEEDBACK, LEVEL_EVALUATION_MODE_FEEDBACK_YEAR_REPORT\u003e\"}],\"opened\":[{\"levelId\":\"\u003cid from a List... answer\u003e\",\"name\":\"\u003cname\u003e\",\"mode\":\"\u003cone of: LEVEL_EVALUATION_MODE_COMPLETION_SHEET, LEVEL_EVALUATION_MODE_FEEDBACK, LEVEL_EVALUATION_MODE_FEEDBACK_YEAR_REPORT\u003e\"}]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.EvaluationService/SaveLevelEvaluation"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"levels\":[{\"levelId\":\"\u003cid from a List... answer\u003e\",\"name\":\"\u003cname\u003e\",\"mode\":\"\u003cone of: LEVEL_EVALUATION_MODE_COMPLETION_SHEET, LEVEL_EVALUATION_MODE_FEEDBACK, LEVEL_EVALUATION_MODE_FEEDBACK_YEAR_REPORT\u003e\",\"showsExcludedModules\":\"\u003ctrue or false: ask the person\u003e\"}],\"opened\":[{\"levelId\":\"\u003cid from a List... answer\u003e\",\"name\":\"\u003cname\u003e\",\"mode\":\"\u003cone of: LEVEL_EVALUATION_MODE_COMPLETION_SHEET, LEVEL_EVALUATION_MODE_FEEDBACK, LEVEL_EVALUATION_MODE_FEEDBACK_YEAR_REPORT\u003e\",\"showsExcludedModules\":\"\u003ctrue or false: ask the person\u003e\"}]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.EvaluationService/SaveLevelEvaluation"
   },
   {
    "service": "EvaluationService",
@@ -14459,10 +14564,11 @@
      "additionalInfo": "\u003cadditional info\u003e",
      "code": "\u003ccode\u003e",
      "typeLabel": "\u003ctype label\u003e",
-     "typeBuiltin": "\u003ctrue or false: ask the person\u003e"
+     "typeBuiltin": "\u003ctrue or false: ask the person\u003e",
+     "excludedFromEvaluation": "\u003ctrue or false: ask the person\u003e"
     }
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"fields\":{\"title\":\"\u003ctitle\u003e\",\"subjectId\":\"\u003cid from a List... answer\u003e\",\"kind\":\"\u003cone of: MODULE_KIND_GUIDED, MODULE_KIND_GUIDED_TASKS, MODULE_KIND_TASKS, MODULE_KIND_SELF, MODULE_KIND_STUDY_TIME, MODULE_KIND_OFFER\u003e\",\"workloadTenths\":\"\u003cnumber\u003e\",\"description\":\"\u003cdescription\u003e\",\"completionCriteria\":\"\u003ccompletion criteria\u003e\",\"learningGoals\":[\"\u003clearning goals\u003e\"],\"additionalInfo\":\"\u003cadditional info\u003e\",\"code\":\"\u003ccode\u003e\",\"typeLabel\":\"\u003ctype label\u003e\",\"typeBuiltin\":\"\u003ctrue or false: ask the person\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.ModuleService/CreateModule"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"fields\":{\"title\":\"\u003ctitle\u003e\",\"subjectId\":\"\u003cid from a List... answer\u003e\",\"kind\":\"\u003cone of: MODULE_KIND_GUIDED, MODULE_KIND_GUIDED_TASKS, MODULE_KIND_TASKS, MODULE_KIND_SELF, MODULE_KIND_STUDY_TIME, MODULE_KIND_OFFER\u003e\",\"workloadTenths\":\"\u003cnumber\u003e\",\"description\":\"\u003cdescription\u003e\",\"completionCriteria\":\"\u003ccompletion criteria\u003e\",\"learningGoals\":[\"\u003clearning goals\u003e\"],\"additionalInfo\":\"\u003cadditional info\u003e\",\"code\":\"\u003ccode\u003e\",\"typeLabel\":\"\u003ctype label\u003e\",\"typeBuiltin\":\"\u003ctrue or false: ask the person\u003e\",\"excludedFromEvaluation\":\"\u003ctrue or false: ask the person\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.ModuleService/CreateModule"
   },
   {
    "service": "ModuleService",
@@ -14986,7 +15092,7 @@
       "name": "warnings",
       "json": "warnings",
       "type": "string[]",
-      "description": "\"WORKLOAD_LOSS\": the new kind counts no weekly hours, and confirmed plans of an epoch that has not ended count the module's. Nothing was saved; the same request with an override_reason saves it."
+      "description": "\"WORKLOAD_LOSS\": the new kind counts no weekly hours, and confirmed plans of an epoch that has not ended count the module's; never for a module that does not count in the evaluation, whose hours are in no total. Nothing was saved; the same request with an override_reason saves it."
      },
      {
       "name": "affected_students",
@@ -15012,10 +15118,11 @@
      "additionalInfo": "\u003cadditional info\u003e",
      "code": "\u003ccode\u003e",
      "typeLabel": "\u003ctype label\u003e",
-     "typeBuiltin": "\u003ctrue or false: ask the person\u003e"
+     "typeBuiltin": "\u003ctrue or false: ask the person\u003e",
+     "excludedFromEvaluation": "\u003ctrue or false: ask the person\u003e"
     }
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"moduleId\":\"\u003cid from a List... answer\u003e\",\"fields\":{\"title\":\"\u003ctitle\u003e\",\"subjectId\":\"\u003cid from a List... answer\u003e\",\"kind\":\"\u003cone of: MODULE_KIND_GUIDED, MODULE_KIND_GUIDED_TASKS, MODULE_KIND_TASKS, MODULE_KIND_SELF, MODULE_KIND_STUDY_TIME, MODULE_KIND_OFFER\u003e\",\"workloadTenths\":\"\u003cnumber\u003e\",\"description\":\"\u003cdescription\u003e\",\"completionCriteria\":\"\u003ccompletion criteria\u003e\",\"learningGoals\":[\"\u003clearning goals\u003e\"],\"additionalInfo\":\"\u003cadditional info\u003e\",\"code\":\"\u003ccode\u003e\",\"typeLabel\":\"\u003ctype label\u003e\",\"typeBuiltin\":\"\u003ctrue or false: ask the person\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.ModuleService/UpdateModule"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"moduleId\":\"\u003cid from a List... answer\u003e\",\"fields\":{\"title\":\"\u003ctitle\u003e\",\"subjectId\":\"\u003cid from a List... answer\u003e\",\"kind\":\"\u003cone of: MODULE_KIND_GUIDED, MODULE_KIND_GUIDED_TASKS, MODULE_KIND_TASKS, MODULE_KIND_SELF, MODULE_KIND_STUDY_TIME, MODULE_KIND_OFFER\u003e\",\"workloadTenths\":\"\u003cnumber\u003e\",\"description\":\"\u003cdescription\u003e\",\"completionCriteria\":\"\u003ccompletion criteria\u003e\",\"learningGoals\":[\"\u003clearning goals\u003e\"],\"additionalInfo\":\"\u003cadditional info\u003e\",\"code\":\"\u003ccode\u003e\",\"typeLabel\":\"\u003ctype label\u003e\",\"typeBuiltin\":\"\u003ctrue or false: ask the person\u003e\",\"excludedFromEvaluation\":\"\u003ctrue or false: ask the person\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.ModuleService/UpdateModule"
   },
   {
    "service": "PlanService",
@@ -17446,6 +17553,963 @@
     "catalogId": "\u003cid from a List... answer\u003e"
    },
    "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"scale\":[{\"key\":\"\u003ckey\u003e\",\"text\":\"\u003ctext\u003e\"}],\"statements\":[{\"key\":\"\u003ckey\u003e\",\"text\":\"\u003ctext\u003e\"}],\"questions\":[{\"key\":\"\u003ckey\u003e\",\"text\":\"\u003ctext\u003e\"}],\"catalogId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.ReflectionCatalogService/SaveReflectionCatalog"
+  },
+  {
+   "service": "ReportService",
+   "package": "schulkern.epochs.v1",
+   "name": "ExportTeacherYear",
+   "path": "/api/v1/schulkern.epochs.v1.ReportService/ExportTeacherYear",
+   "feature": "epochs",
+   "summary": "The same list as a CSV (UTF-8), one row per module: external_id, name, class, coach, epoch, module_code, status, comment, feedback, general_feedback.",
+   "description": "The same list as a CSV (UTF-8), one row per module: external_id, name, class, coach, epoch, module_code, status, comment, feedback, general_feedback. The general part of an offering's feedback stands once, in the first row of the offering. A long list comes in parts. The first part writes one row of the export history. Errors: those of ListTeacherYear, for example NOT_FOUND \"teacher\".",
+   "command": false,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "epochs.statistics.school",
+    "row": "School statistics (whole school, per subject, grade filter); a teacher's students of the year",
+    "roles": [
+     "TEACHER",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "NOT_FOUND"
+   ],
+   "reasons": [
+    "teacher"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "ExportTeacherYearRequest",
+    "fullName": "schulkern.epochs.v1.ExportTeacherYearRequest",
+    "description": "The request of ExportTeacherYear.",
+    "fields": [
+     {
+      "name": "teacher_user_id",
+      "json": "teacherUserId",
+      "type": "string",
+      "description": "The teacher; empty as in ListTeacherYear."
+     },
+     {
+      "name": "year_id",
+      "json": "yearId",
+      "type": "string",
+      "description": "The school year; empty for the one that began last."
+     },
+     {
+      "name": "epoch_id",
+      "json": "epochId",
+      "type": "string",
+      "description": "One epoch of the year; empty for the whole year."
+     },
+     {
+      "name": "offset",
+      "json": "offset",
+      "type": "int32",
+      "description": "How many students to pass over: 0, or the next of the call before."
+     }
+    ]
+   },
+   "response": {
+    "name": "ExportTeacherYearResponse",
+    "fullName": "schulkern.epochs.v1.ExportTeacherYearResponse",
+    "description": "The answer of ExportTeacherYear.",
+    "fields": [
+     {
+      "name": "file",
+      "json": "file",
+      "type": "ExportFile",
+      "description": "The CSV, or its part: only the first one (offset 0) has the head of the columns, so the parts written one after the other are the file."
+     },
+     {
+      "name": "next",
+      "json": "next",
+      "type": "int32",
+      "description": "The offset of the call that reads the next part; 0 when the file is complete."
+     }
+    ]
+   },
+   "example": {
+    "teacherUserId": "\u003cid from a List... answer\u003e",
+    "yearId": "\u003cid from a List... answer\u003e",
+    "epochId": "\u003cid from a List... answer\u003e",
+    "offset": "\u003cnumber\u003e"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"teacherUserId\":\"\u003cid from a List... answer\u003e\",\"yearId\":\"\u003cid from a List... answer\u003e\",\"epochId\":\"\u003cid from a List... answer\u003e\",\"offset\":\"\u003cnumber\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.ReportService/ExportTeacherYear"
+  },
+  {
+   "service": "ReportService",
+   "package": "schulkern.epochs.v1",
+   "name": "GetCoachOverviewPdf",
+   "path": "/api/v1/schulkern.epochs.v1.ReportService/GetCoachOverviewPdf",
+   "feature": "epochs",
+   "summary": "The statistics of a coach as an A4 PDF, the overview of the group, in the reader's language, for whoever reads GetCoachStatistics.",
+   "description": "The statistics of a coach as an A4 PDF, the overview of the group, in the reader's language, for whoever reads GetCoachStatistics. A file the school admin downloads writes an audit row. Errors: those of GetCoachStatistics, and FAILED_PRECONDITION \"not_started\" for a planned epoch, \"empty\" for a coach without coachees and \"too_large\" over the transport's limit.",
+   "command": false,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "epochs.coach.plans",
+    "row": "Confirm an epoch plan, send it back, set the target band",
+    "roles": [
+     "TEACHER",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "not_started",
+    "empty",
+    "too_large"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "GetCoachOverviewPdfRequest",
+    "fullName": "schulkern.epochs.v1.GetCoachOverviewPdfRequest",
+    "description": "The request of GetCoachOverviewPdf: the fields of GetCoachStatisticsRequest.",
+    "fields": [
+     {
+      "name": "coach_user_id",
+      "json": "coachUserId",
+      "type": "string",
+      "description": "The coach; empty as in GetCoachStatistics."
+     },
+     {
+      "name": "epoch_id",
+      "json": "epochId",
+      "type": "string",
+      "description": "The epoch; empty for the last one that has started."
+     },
+     {
+      "name": "whole_year",
+      "json": "wholeYear",
+      "type": "bool",
+      "description": "The whole school year instead of an epoch."
+     },
+     {
+      "name": "year_id",
+      "json": "yearId",
+      "type": "string",
+      "description": "The school year for whole_year; empty for the one that began last."
+     }
+    ]
+   },
+   "response": {
+    "name": "GetCoachOverviewPdfResponse",
+    "fullName": "schulkern.epochs.v1.GetCoachOverviewPdfResponse",
+    "description": "The answer of GetCoachOverviewPdf.",
+    "fields": [
+     {
+      "name": "file",
+      "json": "file",
+      "type": "ExportFile",
+      "description": "The PDF."
+     }
+    ]
+   },
+   "example": {
+    "coachUserId": "\u003cid from a List... answer\u003e",
+    "epochId": "\u003cid from a List... answer\u003e",
+    "wholeYear": "\u003ctrue or false: ask the person\u003e",
+    "yearId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"coachUserId\":\"\u003cid from a List... answer\u003e\",\"epochId\":\"\u003cid from a List... answer\u003e\",\"wholeYear\":\"\u003ctrue or false: ask the person\u003e\",\"yearId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.ReportService/GetCoachOverviewPdf"
+  },
+  {
+   "service": "ReportService",
+   "package": "schulkern.epochs.v1",
+   "name": "GetCoachReportsPdf",
+   "path": "/api/v1/schulkern.epochs.v1.ReportService/GetCoachReportsPdf",
+   "feature": "epochs",
+   "summary": "The reports of all coachees with a report in one A4 PDF, each on its own pages with its own page numbers, for whoever reads GetCoachStatistics.",
+   "description": "The reports of all coachees with a report in one A4 PDF, each on its own pages with its own page numbers, for whoever reads GetCoachStatistics. A file the school admin downloads writes an audit row. Errors: those of GetCoachOverviewPdf; FAILED_PRECONDITION \"empty\" also when no coachee has a report.",
+   "command": false,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "epochs.coach.plans",
+    "row": "Confirm an epoch plan, send it back, set the target band",
+    "roles": [
+     "TEACHER",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "empty"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "GetCoachReportsPdfRequest",
+    "fullName": "schulkern.epochs.v1.GetCoachReportsPdfRequest",
+    "description": "The request of GetCoachReportsPdf: the fields of GetCoachStatisticsRequest.",
+    "fields": [
+     {
+      "name": "coach_user_id",
+      "json": "coachUserId",
+      "type": "string",
+      "description": "The coach; empty as in GetCoachStatistics."
+     },
+     {
+      "name": "epoch_id",
+      "json": "epochId",
+      "type": "string",
+      "description": "The epoch; empty for the last one that has started."
+     },
+     {
+      "name": "whole_year",
+      "json": "wholeYear",
+      "type": "bool",
+      "description": "The whole school year instead of an epoch."
+     },
+     {
+      "name": "year_id",
+      "json": "yearId",
+      "type": "string",
+      "description": "The school year for whole_year; empty for the one that began last."
+     }
+    ]
+   },
+   "response": {
+    "name": "GetCoachReportsPdfResponse",
+    "fullName": "schulkern.epochs.v1.GetCoachReportsPdfResponse",
+    "description": "The answer of GetCoachReportsPdf.",
+    "fields": [
+     {
+      "name": "file",
+      "json": "file",
+      "type": "ExportFile",
+      "description": "The PDF."
+     }
+    ]
+   },
+   "example": {
+    "coachUserId": "\u003cid from a List... answer\u003e",
+    "epochId": "\u003cid from a List... answer\u003e",
+    "wholeYear": "\u003ctrue or false: ask the person\u003e",
+    "yearId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"coachUserId\":\"\u003cid from a List... answer\u003e\",\"epochId\":\"\u003cid from a List... answer\u003e\",\"wholeYear\":\"\u003ctrue or false: ask the person\u003e\",\"yearId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.ReportService/GetCoachReportsPdf"
+  },
+  {
+   "service": "ReportService",
+   "package": "schulkern.epochs.v1",
+   "name": "GetCoachStatistics",
+   "path": "/api/v1/schulkern.epochs.v1.ReportService/GetCoachStatistics",
+   "feature": "epochs",
+   "summary": "The statistics of a coach's coachees of today for an epoch or a school year: one row per coachee with a report (a coachee who was not at the school in the epoch has none), the coachees whose level has feedback apart from them, and the summary of the group.",
+   "description": "The statistics of a coach's coachees of today for an epoch or a school year: one row per coachee with a report (a coachee who was not at the school in the epoch has none), the coachees whose level has feedback apart from them, and the summary of the group. In the summer the coachees are those of the last school day. A coach reads her own, a deputy during her own period also the coach's she stands in for, the school admin any coach's. Errors: INVALID_ARGUMENT \"coach_user_id\", \"epoch_id\" or \"year_id\"; NOT_FOUND \"epoch\" or \"year\"; PERMISSION_DENIED \"coach\" for a coach the caller does not act for.",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "epochs.coach.plans",
+    "row": "Confirm an epoch plan, send it back, set the target band",
+    "roles": [
+     "TEACHER",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "NOT_FOUND",
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [
+    "coach_user_id",
+    "epoch_id",
+    "year_id",
+    "epoch",
+    "year",
+    "coach"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "GetCoachStatisticsRequest",
+    "fullName": "schulkern.epochs.v1.GetCoachStatisticsRequest",
+    "description": "The request of GetCoachStatistics.",
+    "fields": [
+     {
+      "name": "coach_user_id",
+      "json": "coachUserId",
+      "type": "string",
+      "description": "The coach; empty for the caller, or for a school admin without coachees the first coach."
+     },
+     {
+      "name": "epoch_id",
+      "json": "epochId",
+      "type": "string",
+      "description": "The epoch; empty for the last one that has started."
+     },
+     {
+      "name": "whole_year",
+      "json": "wholeYear",
+      "type": "bool",
+      "description": "The whole school year instead of an epoch."
+     },
+     {
+      "name": "year_id",
+      "json": "yearId",
+      "type": "string",
+      "description": "The school year for whole_year; empty for the one that began last."
+     }
+    ]
+   },
+   "response": {
+    "name": "GetCoachStatisticsResponse",
+    "fullName": "schulkern.epochs.v1.GetCoachStatisticsResponse",
+    "description": "The answer of GetCoachStatistics.",
+    "fields": [
+     {
+      "name": "coach",
+      "json": "coach",
+      "type": "StatisticsCoach",
+      "description": "The coach shown; unset in a school without coachees."
+     },
+     {
+      "name": "coaches",
+      "json": "coaches",
+      "type": "StatisticsCoach[]",
+      "description": "The coaches the caller may choose, herself first."
+     },
+     {
+      "name": "period",
+      "json": "period",
+      "type": "StatisticsPeriod",
+      "description": "What the figures cover."
+     },
+     {
+      "name": "statistics",
+      "json": "statistics",
+      "type": "Statistics",
+      "description": "The figures."
+     }
+    ]
+   },
+   "example": {
+    "coachUserId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+    "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+    "wholeYear": false,
+    "yearId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"coachUserId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"epochId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"wholeYear\":false,\"yearId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.ReportService/GetCoachStatistics"
+  },
+  {
+   "service": "ReportService",
+   "package": "schulkern.epochs.v1",
+   "name": "GetEpochReport",
+   "path": "/api/v1/schulkern.epochs.v1.ReportService/GetEpochReport",
+   "feature": "epochs",
+   "summary": "The report of one epoch: for the student herself (student_id empty), her guardians with custody or academic view, every teacher and the school admin.",
+   "description": "The report of one epoch: for the student herself (student_id empty), her guardians with custody or academic view, every teacher and the school admin. Without an epoch it is the last epoch of the school year that has started and has a report for her, else the first of the year. Errors: INVALID_ARGUMENT \"student_id\" or \"epoch_id\"; NOT_FOUND \"epoch\" or, for staff, \"student\"; PERMISSION_DENIED \"student\" for an information-only guardian, another student and a secretary; FAILED_PRECONDITION \"feedback_level\" for a student whose level has no completion sheets in the epoch, and \"not_enrolled\" for an epoch in which she was not at the school (she joined later or left before).",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "epochs.reports.read",
+    "row": "Epoch and year reports",
+    "roles": [
+     "GUARDIAN",
+     "STUDENT_OS",
+     "TEACHER",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "NOT_FOUND",
+    "PERMISSION_DENIED",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "student_id",
+    "epoch_id",
+    "epoch",
+    "student",
+    "feedback_level",
+    "not_enrolled"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "GetEpochReportRequest",
+    "fullName": "schulkern.epochs.v1.GetEpochReportRequest",
+    "description": "The request of GetEpochReport.",
+    "fields": [
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "The student; empty for the caller's own report."
+     },
+     {
+      "name": "epoch_id",
+      "json": "epochId",
+      "type": "string",
+      "description": "The epoch; empty for the last one that has started."
+     }
+    ]
+   },
+   "response": {
+    "name": "GetEpochReportResponse",
+    "fullName": "schulkern.epochs.v1.GetEpochReportResponse",
+    "description": "The answer of GetEpochReport.",
+    "fields": [
+     {
+      "name": "report",
+      "json": "report",
+      "type": "EpochReport",
+      "description": "The report."
+     },
+     {
+      "name": "year_first",
+      "json": "yearFirst",
+      "type": "LocalDate",
+      "description": "The first day of the epoch's school year."
+     },
+     {
+      "name": "year_last",
+      "json": "yearLast",
+      "type": "LocalDate",
+      "description": "The last day of the epoch's school year."
+     },
+     {
+      "name": "epochs",
+      "json": "epochs",
+      "type": "Epoch[]",
+      "description": "The epochs of that school year, for the choice of an epoch."
+     }
+    ]
+   },
+   "example": {
+    "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+    "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"epochId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.ReportService/GetEpochReport"
+  },
+  {
+   "service": "ReportService",
+   "package": "schulkern.epochs.v1",
+   "name": "GetEpochReportPdf",
+   "path": "/api/v1/schulkern.epochs.v1.ReportService/GetEpochReportPdf",
+   "feature": "epochs",
+   "summary": "The report of an epoch that has started as an A4 PDF in the caller's language, with the figures of GetEpochReport; preliminary ones are marked.",
+   "description": "The report of an epoch that has started as an A4 PDF in the caller's language, with the figures of GetEpochReport; preliminary ones are marked. A download by the school admin is one audit row. Errors: as GetEpochReport, and FAILED_PRECONDITION \"not_started\" for an epoch that has not started.",
+   "command": false,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "epochs.reports.read",
+    "row": "Epoch and year reports",
+    "roles": [
+     "GUARDIAN",
+     "STUDENT_OS",
+     "TEACHER",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "not_started"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "GetEpochReportPdfRequest",
+    "fullName": "schulkern.epochs.v1.GetEpochReportPdfRequest",
+    "description": "The request of GetEpochReportPdf.",
+    "fields": [
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "The student; empty for the caller's own report."
+     },
+     {
+      "name": "epoch_id",
+      "json": "epochId",
+      "type": "string",
+      "description": "The epoch."
+     }
+    ]
+   },
+   "response": {
+    "name": "GetEpochReportPdfResponse",
+    "fullName": "schulkern.epochs.v1.GetEpochReportPdfResponse",
+    "description": "The answer of GetEpochReportPdf.",
+    "fields": [
+     {
+      "name": "file",
+      "json": "file",
+      "type": "ExportFile",
+      "description": "The file."
+     }
+    ]
+   },
+   "example": {
+    "studentId": "\u003cid from a List... answer\u003e",
+    "epochId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"epochId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.ReportService/GetEpochReportPdf"
+  },
+  {
+   "service": "ReportService",
+   "package": "schulkern.epochs.v1",
+   "name": "GetSchoolStatistics",
+   "path": "/api/v1/schulkern.epochs.v1.ReportService/GetSchoolStatistics",
+   "feature": "epochs",
+   "summary": "The statistics of the whole school for an epoch or a school year, per student and per subject, for some grades or all, for every teacher and the school admin.",
+   "description": "The statistics of the whole school for an epoch or a school year, per student and per subject, for some grades or all, for every teacher and the school admin. The figures are those of the students' reports; the students whose level has feedback stand apart. Errors: INVALID_ARGUMENT \"epoch_id\", \"year_id\" or \"grades\"; NOT_FOUND \"epoch\" or \"year\"; PERMISSION_DENIED \"permission denied\".",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "epochs.statistics.school",
+    "row": "School statistics (whole school, per subject, grade filter); a teacher's students of the year",
+    "roles": [
+     "TEACHER",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "NOT_FOUND",
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [
+    "epoch_id",
+    "year_id",
+    "grades",
+    "epoch",
+    "year"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "GetSchoolStatisticsRequest",
+    "fullName": "schulkern.epochs.v1.GetSchoolStatisticsRequest",
+    "description": "The request of GetSchoolStatistics.",
+    "fields": [
+     {
+      "name": "epoch_id",
+      "json": "epochId",
+      "type": "string",
+      "description": "The epoch; empty for the last one that has started."
+     },
+     {
+      "name": "whole_year",
+      "json": "wholeYear",
+      "type": "bool",
+      "description": "The whole school year instead of an epoch."
+     },
+     {
+      "name": "year_id",
+      "json": "yearId",
+      "type": "string",
+      "description": "The school year for whole_year; empty for the one that began last."
+     },
+     {
+      "name": "grades",
+      "json": "grades",
+      "type": "int32[]",
+      "description": "The grades 0 to 12; empty for all."
+     }
+    ]
+   },
+   "response": {
+    "name": "GetSchoolStatisticsResponse",
+    "fullName": "schulkern.epochs.v1.GetSchoolStatisticsResponse",
+    "description": "The answer of GetSchoolStatistics.",
+    "fields": [
+     {
+      "name": "statistics",
+      "json": "statistics",
+      "type": "SchoolStatistics",
+      "description": "The statistics."
+     }
+    ]
+   },
+   "example": {
+    "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+    "wholeYear": false,
+    "yearId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+    "grades": [
+     1
+    ]
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"epochId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"wholeYear\":false,\"yearId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"grades\":[1]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.ReportService/GetSchoolStatistics"
+  },
+  {
+   "service": "ReportService",
+   "package": "schulkern.epochs.v1",
+   "name": "GetSchoolStatisticsPdf",
+   "path": "/api/v1/schulkern.epochs.v1.ReportService/GetSchoolStatisticsPdf",
+   "feature": "epochs",
+   "summary": "One view of these statistics as an A4 PDF in the reader's language.",
+   "description": "One view of these statistics as an A4 PDF in the reader's language. A file the school admin downloads writes an audit row. Errors: those of GetSchoolStatistics, and FAILED_PRECONDITION \"not_started\" and \"too_large\".",
+   "command": false,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "epochs.statistics.school",
+    "row": "School statistics (whole school, per subject, grade filter); a teacher's students of the year",
+    "roles": [
+     "TEACHER",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "not_started",
+    "too_large"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "GetSchoolStatisticsPdfRequest",
+    "fullName": "schulkern.epochs.v1.GetSchoolStatisticsPdfRequest",
+    "description": "The request of GetSchoolStatisticsPdf.",
+    "fields": [
+     {
+      "name": "epoch_id",
+      "json": "epochId",
+      "type": "string",
+      "description": "The epoch; empty for the last one that has started."
+     },
+     {
+      "name": "whole_year",
+      "json": "wholeYear",
+      "type": "bool",
+      "description": "The whole school year instead of an epoch."
+     },
+     {
+      "name": "year_id",
+      "json": "yearId",
+      "type": "string",
+      "description": "The school year for whole_year; empty for the one that began last."
+     },
+     {
+      "name": "grades",
+      "json": "grades",
+      "type": "int32[]",
+      "description": "The grades 0 to 12; empty for all."
+     },
+     {
+      "name": "by_subject",
+      "json": "bySubject",
+      "type": "bool",
+      "description": "The view per subject instead of per student."
+     }
+    ]
+   },
+   "response": {
+    "name": "GetSchoolStatisticsPdfResponse",
+    "fullName": "schulkern.epochs.v1.GetSchoolStatisticsPdfResponse",
+    "description": "The answer of GetSchoolStatisticsPdf.",
+    "fields": [
+     {
+      "name": "file",
+      "json": "file",
+      "type": "ExportFile",
+      "description": "The PDF."
+     }
+    ]
+   },
+   "example": {
+    "epochId": "\u003cid from a List... answer\u003e",
+    "wholeYear": "\u003ctrue or false: ask the person\u003e",
+    "yearId": "\u003cid from a List... answer\u003e",
+    "grades": [
+     "\u003cnumber\u003e"
+    ],
+    "bySubject": "\u003ctrue or false: ask the person\u003e"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"epochId\":\"\u003cid from a List... answer\u003e\",\"wholeYear\":\"\u003ctrue or false: ask the person\u003e\",\"yearId\":\"\u003cid from a List... answer\u003e\",\"grades\":[\"\u003cnumber\u003e\"],\"bySubject\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.ReportService/GetSchoolStatisticsPdf"
+  },
+  {
+   "service": "ReportService",
+   "package": "schulkern.epochs.v1",
+   "name": "GetYearReport",
+   "path": "/api/v1/schulkern.epochs.v1.ReportService/GetYearReport",
+   "feature": "epochs",
+   "summary": "The report of a school year, for the same people: every epoch of the year with its figures and modules, the sums of the epochs that have started and the average of those that are over.",
+   "description": "The report of a school year, for the same people: every epoch of the year with its figures and modules, the sums of the epochs that have started and the average of those that are over. An epoch in which the student had no completion sheets is listed without a report. Errors: INVALID_ARGUMENT \"student_id\" or \"year_id\"; NOT_FOUND \"year\" or, for staff, \"student\"; PERMISSION_DENIED \"student\"; FAILED_PRECONDITION \"feedback_level\" or \"not_enrolled\" when no epoch of the year has a report.",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "epochs.reports.read",
+    "row": "Epoch and year reports",
+    "roles": [
+     "GUARDIAN",
+     "STUDENT_OS",
+     "TEACHER",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "NOT_FOUND",
+    "PERMISSION_DENIED",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "student_id",
+    "year_id",
+    "year",
+    "student",
+    "feedback_level",
+    "not_enrolled"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "GetYearReportRequest",
+    "fullName": "schulkern.epochs.v1.GetYearReportRequest",
+    "description": "The request of GetYearReport.",
+    "fields": [
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "The student; empty for the caller's own report."
+     },
+     {
+      "name": "year_id",
+      "json": "yearId",
+      "type": "string",
+      "description": "The school year; empty for the one that began last."
+     }
+    ]
+   },
+   "response": {
+    "name": "GetYearReportResponse",
+    "fullName": "schulkern.epochs.v1.GetYearReportResponse",
+    "description": "The answer of GetYearReport.",
+    "fields": [
+     {
+      "name": "report",
+      "json": "report",
+      "type": "YearReport",
+      "description": "The report."
+     }
+    ]
+   },
+   "example": {
+    "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+    "yearId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"yearId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.ReportService/GetYearReport"
+  },
+  {
+   "service": "ReportService",
+   "package": "schulkern.epochs.v1",
+   "name": "GetYearReportPdf",
+   "path": "/api/v1/schulkern.epochs.v1.ReportService/GetYearReportPdf",
+   "feature": "epochs",
+   "summary": "The report of a school year as an A4 PDF, as GetYearReport and GetEpochReportPdf.",
+   "description": "The report of a school year as an A4 PDF, as GetYearReport and GetEpochReportPdf. Errors: as GetYearReport, and FAILED_PRECONDITION \"not_started\" before the first epoch.",
+   "command": false,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "epochs.reports.read",
+    "row": "Epoch and year reports",
+    "roles": [
+     "GUARDIAN",
+     "STUDENT_OS",
+     "TEACHER",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "not_started"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "GetYearReportPdfRequest",
+    "fullName": "schulkern.epochs.v1.GetYearReportPdfRequest",
+    "description": "The request of GetYearReportPdf.",
+    "fields": [
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "The student; empty for the caller's own report."
+     },
+     {
+      "name": "year_id",
+      "json": "yearId",
+      "type": "string",
+      "description": "The school year; empty for the one that began last."
+     }
+    ]
+   },
+   "response": {
+    "name": "GetYearReportPdfResponse",
+    "fullName": "schulkern.epochs.v1.GetYearReportPdfResponse",
+    "description": "The answer of GetYearReportPdf.",
+    "fields": [
+     {
+      "name": "file",
+      "json": "file",
+      "type": "ExportFile",
+      "description": "The file."
+     }
+    ]
+   },
+   "example": {
+    "studentId": "\u003cid from a List... answer\u003e",
+    "yearId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"yearId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.ReportService/GetYearReportPdf"
+  },
+  {
+   "service": "ReportService",
+   "package": "schulkern.epochs.v1",
+   "name": "ListTeacherYear",
+   "path": "/api/v1/schulkern.epochs.v1.ReportService/ListTeacherYear",
+   "feature": "epochs",
+   "summary": "The students of a teacher in a school year: one row per student with an enrolment in one of her offerings, by class and name, with the modules of the year or of one epoch, their status and comment, or the feedback on a level that has feedback; trials and study time are left out.",
+   "description": "The students of a teacher in a school year: one row per student with an enrolment in one of her offerings, by class and name, with the modules of the year or of one epoch, their status and comment, or the feedback on a level that has feedback; trials and study time are left out. One call answers as many students as fit into a message and says where the next one goes on. For every teacher and the school admin. Errors: INVALID_ARGUMENT \"teacher_user_id\", \"year_id\", \"epoch_id\" or \"offset\"; NOT_FOUND \"teacher\" for somebody who teaches nothing in the year, \"year\", and \"epoch\" for one of another year; PERMISSION_DENIED \"permission denied\".",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "epochs.statistics.school",
+    "row": "School statistics (whole school, per subject, grade filter); a teacher's students of the year",
+    "roles": [
+     "TEACHER",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "NOT_FOUND",
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [
+    "teacher_user_id",
+    "year_id",
+    "epoch_id",
+    "offset",
+    "teacher",
+    "year",
+    "epoch"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "ListTeacherYearRequest",
+    "fullName": "schulkern.epochs.v1.ListTeacherYearRequest",
+    "description": "The request of ListTeacherYear.",
+    "fields": [
+     {
+      "name": "teacher_user_id",
+      "json": "teacherUserId",
+      "type": "string",
+      "description": "The teacher; empty for the caller, or for a school admin who teaches nothing the first teacher."
+     },
+     {
+      "name": "year_id",
+      "json": "yearId",
+      "type": "string",
+      "description": "The school year; empty for the one that began last."
+     },
+     {
+      "name": "epoch_id",
+      "json": "epochId",
+      "type": "string",
+      "description": "One epoch of the year; empty for the whole year."
+     },
+     {
+      "name": "offset",
+      "json": "offset",
+      "type": "int32",
+      "description": "How many students to pass over: 0, or the next of the call before."
+     }
+    ]
+   },
+   "response": {
+    "name": "ListTeacherYearResponse",
+    "fullName": "schulkern.epochs.v1.ListTeacherYearResponse",
+    "description": "The answer of ListTeacherYear.",
+    "fields": [
+     {
+      "name": "year",
+      "json": "year",
+      "type": "TeacherYear",
+      "description": "The list."
+     }
+    ]
+   },
+   "example": {
+    "teacherUserId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+    "yearId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+    "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"teacherUserId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"yearId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"epochId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.ReportService/ListTeacherYear"
   },
   {
    "service": "SelfModuleService",

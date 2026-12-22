@@ -104,6 +104,7 @@ export function answerOf(
 
 export const INVALID_ARGUMENT = 3;
 export const PERMISSION_DENIED = 7;
+export const ABORTED = 10;
 export const FAILED_PRECONDITION = 9;
 
 /** NotifyParents as the person of the page. */

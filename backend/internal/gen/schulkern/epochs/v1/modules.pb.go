@@ -208,9 +208,11 @@ type Module struct {
 	// Empty for none.
 	TypeLabel string `protobuf:"bytes,20,opt,name=type_label,json=typeLabel,proto3" json:"type_label,omitempty"`
 	// Its offerings take over the *Art* that keeps the built-in label of the kind; type_label is empty then.
-	TypeBuiltin   bool `protobuf:"varint,21,opt,name=type_builtin,json=typeBuiltin,proto3" json:"type_builtin,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	TypeBuiltin bool `protobuf:"varint,21,opt,name=type_builtin,json=typeBuiltin,proto3" json:"type_builtin,omitempty"`
+	// The module does not count in the evaluation (*Zählt nicht in der Auswertung*): it is in no sum of a plan, a report or a statistics.
+	ExcludedFromEvaluation bool `protobuf:"varint,22,opt,name=excluded_from_evaluation,json=excludedFromEvaluation,proto3" json:"excluded_from_evaluation,omitempty"`
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
 }
 
 func (x *Module) Reset() {
@@ -386,6 +388,13 @@ func (x *Module) GetTypeLabel() string {
 func (x *Module) GetTypeBuiltin() bool {
 	if x != nil {
 		return x.TypeBuiltin
+	}
+	return false
+}
+
+func (x *Module) GetExcludedFromEvaluation() bool {
+	if x != nil {
+		return x.ExcludedFromEvaluation
 	}
 	return false
 }
@@ -982,9 +991,12 @@ type ModuleFields struct {
 	TypeLabel string `protobuf:"bytes,10,opt,name=type_label,json=typeLabel,proto3" json:"type_label,omitempty"`
 	// Instead of type_label: the *Art* that keeps the built-in label of the kind, which one of the time grids has.
 	// Together with a type_label it is INVALID_ARGUMENT "type_label".
-	TypeBuiltin   bool `protobuf:"varint,11,opt,name=type_builtin,json=typeBuiltin,proto3" json:"type_builtin,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	TypeBuiltin bool `protobuf:"varint,11,opt,name=type_builtin,json=typeBuiltin,proto3" json:"type_builtin,omitempty"`
+	// The module does not count in the evaluation; unset leaves it as it is (a new module counts). A change writes one audit row and tells
+	// nobody.
+	ExcludedFromEvaluation *bool `protobuf:"varint,12,opt,name=excluded_from_evaluation,json=excludedFromEvaluation,proto3,oneof" json:"excluded_from_evaluation,omitempty"`
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
 }
 
 func (x *ModuleFields) Reset() {
@@ -1090,6 +1102,13 @@ func (x *ModuleFields) GetTypeLabel() string {
 func (x *ModuleFields) GetTypeBuiltin() bool {
 	if x != nil {
 		return x.TypeBuiltin
+	}
+	return false
+}
+
+func (x *ModuleFields) GetExcludedFromEvaluation() bool {
+	if x != nil && x.ExcludedFromEvaluation != nil {
+		return *x.ExcludedFromEvaluation
 	}
 	return false
 }
@@ -1277,7 +1296,7 @@ type UpdateModuleResponse struct {
 	// The module after the change; as it was while a warning holds the change back.
 	Module *Module `protobuf:"bytes,1,opt,name=module,proto3" json:"module,omitempty"`
 	// "WORKLOAD_LOSS": the new kind counts no weekly hours, and confirmed plans of an epoch that has not ended count the
-	// module's. Nothing was saved; the same request with an override_reason saves it.
+	// module's; never for a module that does not count in the evaluation, whose hours are in no total. Nothing was saved; the same request with an override_reason saves it.
 	Warnings []string `protobuf:"bytes,2,rep,name=warnings,proto3" json:"warnings,omitempty"`
 	// The students with such a plan, for the warning.
 	AffectedStudents int32 `protobuf:"varint,3,opt,name=affected_students,json=affectedStudents,proto3" json:"affected_students,omitempty"`
@@ -1749,7 +1768,7 @@ var File_schulkern_epochs_v1_modules_proto protoreflect.FileDescriptor
 
 const file_schulkern_epochs_v1_modules_proto_rawDesc = "" +
 	"\n" +
-	"!schulkern/epochs/v1/modules.proto\x12\x13schulkern.epochs.v1\"\xe8\x05\n" +
+	"!schulkern/epochs/v1/modules.proto\x12\x13schulkern.epochs.v1\"\xa2\x06\n" +
 	"\x06Module\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04code\x18\x02 \x01(\tR\x04code\x12\x14\n" +
@@ -1775,7 +1794,8 @@ const file_schulkern_epochs_v1_modules_proto_rawDesc = "" +
 	"\x0esubject_colour\x18\x13 \x01(\x05R\rsubjectColour\x12\x1d\n" +
 	"\n" +
 	"type_label\x18\x14 \x01(\tR\ttypeLabel\x12!\n" +
-	"\ftype_builtin\x18\x15 \x01(\bR\vtypeBuiltin\"\x8d\x02\n" +
+	"\ftype_builtin\x18\x15 \x01(\bR\vtypeBuiltin\x128\n" +
+	"\x18excluded_from_evaluation\x18\x16 \x01(\bR\x16excludedFromEvaluation\"\x8d\x02\n" +
 	"\n" +
 	"ModuleRule\x121\n" +
 	"\x04kind\x18\x01 \x01(\x0e2\x1d.schulkern.epochs.v1.RuleKindR\x04kind\x12\x1d\n" +
@@ -1814,7 +1834,7 @@ const file_schulkern_epochs_v1_modules_proto_rawDesc = "" +
 	"\x10GetModuleRequest\x12\x1b\n" +
 	"\tmodule_id\x18\x01 \x01(\tR\bmoduleId\"H\n" +
 	"\x11GetModuleResponse\x123\n" +
-	"\x06module\x18\x01 \x01(\v2\x1b.schulkern.epochs.v1.ModuleR\x06module\"\x9a\x03\n" +
+	"\x06module\x18\x01 \x01(\v2\x1b.schulkern.epochs.v1.ModuleR\x06module\"\xf6\x03\n" +
 	"\fModuleFields\x12\x14\n" +
 	"\x05title\x18\x01 \x01(\tR\x05title\x12\x1d\n" +
 	"\n" +
@@ -1829,7 +1849,9 @@ const file_schulkern_epochs_v1_modules_proto_rawDesc = "" +
 	"\n" +
 	"type_label\x18\n" +
 	" \x01(\tR\ttypeLabel\x12!\n" +
-	"\ftype_builtin\x18\v \x01(\bR\vtypeBuiltin\"y\n" +
+	"\ftype_builtin\x18\v \x01(\bR\vtypeBuiltin\x12=\n" +
+	"\x18excluded_from_evaluation\x18\f \x01(\bH\x00R\x16excludedFromEvaluation\x88\x01\x01B\x1b\n" +
+	"\x19_excluded_from_evaluation\"y\n" +
 	"\x13CreateModuleRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x129\n" +
 	"\x06fields\x18\x02 \x01(\v2!.schulkern.epochs.v1.ModuleFieldsR\x06fields\"K\n" +
@@ -1978,6 +2000,7 @@ func file_schulkern_epochs_v1_modules_proto_init() {
 	if File_schulkern_epochs_v1_modules_proto != nil {
 		return
 	}
+	file_schulkern_epochs_v1_modules_proto_msgTypes[10].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

@@ -11,6 +11,7 @@ import "schulkern/common/v1/types.proto";
 import "schulkern/epochs/v1/catalog.proto";
 import "schulkern/epochs/v1/exports.proto";
 import "schulkern/epochs/v1/plans.proto";
+import "schulkern/epochs/v1/reports.proto";
 
 option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1;epochsv1";
 
@@ -66,6 +67,14 @@ service CoachService {
   // PERMISSION_DENIED. INVALID_ARGUMENT "coach_user_id" or "epoch_id" (no UUID); NOT_FOUND "epoch" as for ListCoachees and "coach" for
   // an unknown user; FAILED_PRECONDITION "too_large" for a file over 240 KiB.
   rpc GetWeekOverviewPdf(GetWeekOverviewPdfRequest) returns (GetWeekOverviewPdfResponse);
+  // Writes, changes or (with an empty text) removes the coach's remark on the report of an epoch that has started (slice 2G.3;
+  // REQ-CUST-ACAD-019; UJ-16.S16, S76, E9; once per idempotency key): for the student's coach, the coach's deputy during her period and the
+  // school admin; in the summer her coach at the end of the school year. The student and her guardians with custody or academic view are told; the
+  // same text again tells nobody. Errors: INVALID_ARGUMENT "idempotency_key", "student_id", "epoch_id" or "text" (more than 500 characters
+  // after trimming spaces); NOT_FOUND "epoch"; PERMISSION_DENIED "coachee"; ABORTED "stale" when somebody else saved another remark since
+  // the version of the request; FAILED_PRECONDITION "not_started" for a planned epoch, "not_enrolled" for one in which she was not at the school, and "feedback_level" for a student whose level has no
+  // report.
+  rpc SetCoachRemark(SetCoachRemarkRequest) returns (SetCoachRemarkResponse);
 }
 
 // One of the workload bands of a level, in tenths of a WS (22–24 WS is 220 and 240).
@@ -310,4 +319,24 @@ message GetWeekOverviewPdfRequest {
 message GetWeekOverviewPdfResponse {
   // The generated PDF; rows is the number of coachees.
   ExportFile file = 1;
+}
+
+// The remark on the report of a student's epoch.
+message SetCoachRemarkRequest {
+  // Client-made UUID of the command: the same key is executed once.
+  string idempotency_key = 1;
+  // The student.
+  string student_id = 2;
+  // The epoch.
+  string epoch_id = 3;
+  // The text, at most 500 characters; empty removes the remark.
+  string text = 4;
+  // The version of the remark the writer saw (CoachRemark.version); 0 when there was none.
+  int64 version = 5;
+}
+
+// The answer of SetCoachRemark.
+message SetCoachRemarkResponse {
+  // The remark as saved; unset when it was removed.
+  CoachRemark remark = 1;
 }

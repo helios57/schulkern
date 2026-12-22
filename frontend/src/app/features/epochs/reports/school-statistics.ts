@@ -1,0 +1,127 @@
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { ExportFile } from '../../../../gen/schulkern/epochs/v1/exports';
+import { ReportState, SchoolStatistics } from '../../../../gen/schulkern/epochs/v1/reports';
+import { I18n } from '../../../core/i18n/i18n';
+import { gradeLabel } from '../../../core/people/labels';
+import { Chip } from '../../../ui/chip';
+import { Icon } from '../../../ui/icon';
+import { PrintButton } from '../exports/print-button';
+import { FeedbackTable } from './feedback-table';
+import { PeriodBar } from './period-bar';
+import { ReportTiles } from './report-tiles';
+import { ReportsApi } from './reports.api';
+import { feedbackRows, groupTiles, personRows, subjectRows } from './statistics';
+
+/**
+ * *Ganze Schule* (board CoachReports, slice 2G.6; REQ-CUST-ACAD-026; UJ-17.S56, S109): the students of the grades chosen, or the subjects, for an
+ * epoch or the school year, with the PDF of the view on the screen; the students whose level has feedback stand apart.
+ */
+@Component({
+  selector: 'sk-school-statistics',
+  imports: [Chip, FeedbackTable, Icon, PeriodBar, PrintButton, ReportTiles, RouterLink],
+  templateUrl: './school-statistics.html',
+  host: { class: 'sk-vstack sk-cr-list' },
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class SchoolStatisticsView {
+  protected readonly i18n = inject(I18n);
+  private readonly api = inject(ReportsApi);
+  protected readonly data = signal<SchoolStatistics | undefined>(undefined);
+  protected readonly failed = signal(false);
+  /** The view the person asked for last; `year` is the one on the screen, which changes together with the figures. */
+  private readonly wantYear = signal(false);
+  protected readonly year = computed(() => !!this.data()?.period && !this.data()?.period?.epochId);
+  protected readonly bySubject = signal(false);
+  /** The grades of the figures on the screen; empty for all. */
+  protected readonly grades = signal<readonly number[]>([]);
+  /** The grades chosen last. */
+  protected readonly wantGrades = signal<readonly number[]>([]);
+  private readonly epoch = signal('');
+  /** Counts the requests, so a slow answer never replaces a newer one. */
+  private turn = 0;
+
+  protected readonly statistics = computed(() => this.data()?.statistics);
+  protected readonly epochId = computed(() => this.data()?.period?.epochId ?? '');
+  protected readonly chips = computed(() =>
+    (this.data()?.grades ?? []).map((g) => ({ g, label: gradeLabel(this.i18n, g), on: this.wantGrades().includes(g) })),
+  );
+  protected readonly tiles = computed(() => {
+    const s = this.statistics();
+    return s ? groupTiles(this.i18n, s, this.year(), true) : [];
+  });
+  protected readonly rows = computed(() => {
+    const s = this.statistics();
+    return s ? personRows(this.i18n, s, this.year()) : [];
+  });
+  protected readonly subjects = computed(() => subjectRows(this.i18n, this.data()?.subjects ?? []));
+  protected readonly feedback = computed(() => feedbackRows(this.i18n, this.statistics()?.feedback ?? []));
+  /** "13 Schülerinnen und Schüler · OS 7, OS 8 · dazu 2 mit Rückmeldung". */
+  protected readonly count = computed(() => {
+    const n = this.rows().length;
+    return [
+      this.i18n.t(n === 1 ? 'reports.school.count.one' : 'reports.school.count', { n }),
+      this.grades()
+        .map((g) => gradeLabel(this.i18n, g))
+        .join(', '),
+      this.feedback().length ? this.i18n.t('reports.stat.feedback', { n: this.feedback().length }) : '',
+    ]
+      .filter((p) => p)
+      .join(' · ');
+  });
+  protected readonly printable = computed(() => {
+    const s = this.statistics();
+    return !!s && s.state !== ReportState.REPORT_STATE_PLANNED;
+  });
+  protected readonly pdf = (): Promise<ExportFile> =>
+    this.api.schoolPdf(this.epochId(), this.year(), [...this.grades()], this.bySubject());
+
+  constructor() {
+    effect(() => {
+      this.api.changes();
+      untracked(() => void this.load());
+    });
+  }
+
+  protected showYear(year: boolean): void {
+    this.wantYear.set(year);
+    void this.load();
+  }
+
+  protected pickEpoch(id: string): void {
+    this.epoch.set(id);
+    void this.load();
+  }
+
+  protected pickGrade(g: number): void {
+    this.wantGrades.update((list) =>
+      list.includes(g) ? list.filter((x) => x !== g) : [...list, g].sort((a, b) => a - b),
+    );
+    void this.load();
+  }
+
+  protected allGrades(): void {
+    this.wantGrades.set([]);
+    void this.load();
+  }
+
+  private async load(): Promise<void> {
+    const turn = ++this.turn;
+    const [epoch, year, grades] = [this.epoch(), this.wantYear(), this.wantGrades()];
+    try {
+      const answer = await this.api.school(year ? '' : epoch, year, [...grades]);
+      if (turn !== this.turn) return;
+      this.data.set(answer);
+      this.grades.set(grades);
+      this.failed.set(false);
+    } catch (e) {
+      if (turn !== this.turn) return;
+      console.warn('the statistics of the school did not load', e);
+      this.failed.set(true);
+      // The figures on the screen stay, and the choice goes back to them: the PDF is of what is shown.
+      this.wantGrades.set(this.grades());
+      this.wantYear.set(this.year());
+      this.epoch.set(this.epochId() || epoch);
+    }
+  }
+}

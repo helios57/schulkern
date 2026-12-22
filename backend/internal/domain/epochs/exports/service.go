@@ -157,11 +157,33 @@ func (s *Service) GetExports(ctx context.Context, req *epochsv1.GetExportsReques
 	if err != nil {
 		return nil, s.done("reading the history", err)
 	}
+	teachers, err := s.teacherNames(ctx, history)
+	if err != nil {
+		return nil, s.done("reading the teachers of the history", err)
+	}
 	for _, h := range history {
 		out.History = append(out.History, &epochsv1.ExportRun{Id: h.ID, Kind: kindProto(h.Kind), Subject: h.Label, ByName: h.ByName,
-			At: timestamppb.New(h.At), Rows: int32(h.Rows), Override: h.Override})
+			At: timestamppb.New(h.At), Rows: int32(h.Rows), Override: h.Override, TeacherName: teachers[h.Subject]})
 	}
 	return out, nil
+}
+
+// teacherNames are the names of today of the teachers whose lists stand in the history, by account.
+func (s *Service) teacherNames(ctx context.Context, history []adapters.ExportRun) (map[string]string, error) {
+	var ids []string
+	for _, h := range history {
+		if h.Kind == adapters.ExportTeacherYearCSV {
+			ids = append(ids, h.Subject)
+		}
+	}
+	rows, err := s.pool.Query(ctx, `SELECT user_id::text, first_name || ' ' || last_name FROM users WHERE user_id = ANY($1::uuid[])`, ids)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]string{}
+	var id, name string
+	_, err = pgx.ForEachRow(rows, []any{&id, &name}, func() error { out[id] = name; return nil })
+	return out, err
 }
 
 func kindProto(k string) epochsv1.ExportKind {
@@ -170,6 +192,8 @@ func kindProto(k string) epochsv1.ExportKind {
 		return epochsv1.ExportKind_EXPORT_KIND_PARTICIPANTS_CSV
 	case adapters.ExportParticipantsPDF:
 		return epochsv1.ExportKind_EXPORT_KIND_PARTICIPANTS_PDF
+	case adapters.ExportTeacherYearCSV:
+		return epochsv1.ExportKind_EXPORT_KIND_TEACHER_YEAR_CSV
 	default:
 		return epochsv1.ExportKind_EXPORT_KIND_ENROLMENTS_CSV
 	}

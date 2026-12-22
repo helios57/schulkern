@@ -3,6 +3,8 @@
   "all": "Tous les modules de l’école",
   "allShort": "Tous les modules",
   "allSuffix": "de l’école",
+  "year": "Année scolaire",
+  "year.label": "Année scolaire : mes élèves de l’année scolaire",
   "views": "Vue",
   "surveys": "Résultats des enquêtes",
   "create": "Créer un module",
@@ -345,5 +347,7 @@
   "series.keepHint.one": "1 personne inscrite reste inscrite à toutes les époques et pourra de nouveau retirer elle-même des époques une à une.",
   "series.keepHint.other": "{n} personnes inscrites restent inscrites à toutes les époques et pourront de nouveau retirer elles-mêmes des époques une à une.",
   "series.maxHelp": "Le nombre maximal vaut pour toutes les offres de la série.",
-  "catalog": "Offres de l'époque"
+  "catalog": "Offres de l'époque",
+  "form.excluded": "Ne compte pas dans le bilan",
+  "form.excluded.help": "Par exemple pour le conseil de classe ou les horaires blocs. Le module reste dans le plan, sur les listes et sur la feuille de validation, mais il n’entre dans aucune somme et ne figure pas sur le bilan. La direction règle si un niveau y montre quand même ces modules."
 }

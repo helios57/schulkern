@@ -294,7 +294,8 @@ export class PlanModel {
   get pendingTenths(): number {
     return this.plan.enrolments
       .filter((e) => e.status === EnrolmentStatus.ENROLMENT_STATUS_PENDING && !e.trial)
-      .reduce((sum, e) => sum + (this.byId.get(e.offeringId)?.workloadTenths ?? 0), 0);
+      .map((e) => this.byId.get(e.offeringId))
+      .reduce((sum, o) => sum + (o && !o.excludedFromEvaluation ? o.workloadTenths : 0), 0);
   }
 
   /** The WS still missing to the lowest value of the band, in tenths; 0 once it is reached. */

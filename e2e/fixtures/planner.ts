@@ -133,7 +133,13 @@ async function addOfferings(
 ): Promise<PlannerWorld> {
   const subjects = (await firstValueFrom(admin.transport.request(settings, settings.methods.getSchoolSettings, {})))
     .settings!.subjects;
-  for (const [title, subject, kind, workloadTenths] of newModules) {
+  const list = () =>
+    firstValueFrom(
+      admin.transport.request(modules, modules.methods.listAllModules, { archived: false, applyScope: false }),
+    );
+  // A module a test wrote before as its author stays hers.
+  const known = new Set((await list()).modules.map((m) => m.title));
+  for (const [title, subject, kind, workloadTenths] of newModules.filter(([t]) => !known.has(t))) {
     await firstValueFrom(
       admin.transport.request(modules, modules.methods.createModule, {
         idempotencyKey: crypto.randomUUID(),
@@ -153,11 +159,7 @@ async function addOfferings(
       }),
     );
   }
-  const all = (
-    await firstValueFrom(
-      admin.transport.request(modules, modules.methods.listAllModules, { archived: false, applyScope: false }),
-    )
-  ).modules;
+  const all = (await list()).modules;
   const mine = await firstValueFrom(admin.transport.request(catalog, catalog.methods.listMyOfferings, {}));
   const epoch = mine.epochs.find((e) => e.number === 2)!.id;
   const offerings: Record<string, string> = {};

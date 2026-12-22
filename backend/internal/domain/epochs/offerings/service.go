@@ -219,7 +219,7 @@ var selectOfferings = `
 	       coalesce(o.personal_for_student_id::text, ''), coalesce(ps.first_name || ' ' || ps.last_name, ''),
 	       -- the family of a personal offering: the student and her guardians (a guardian link that has an end is
 	       -- over); her coach and every other teacher read it as a teacher (question 11, slice 2D.9)
-	       o.grid_id::text, gr.name, o.kind IS NOT NULL, o.type_from_module,
+	       o.grid_id::text, gr.name, o.kind IS NOT NULL, o.type_from_module, m.excluded_from_evaluation,
 	       o.personal_for_student_id IS NOT NULL AND (ps.user_id = $1::uuid
 	         OR EXISTS (SELECT 1 FROM student_guardians sg JOIN guardians g ON g.guardian_id = sg.guardian_id
 	                    WHERE sg.student_id = ps.student_id AND g.user_id = $1::uuid AND upper_inf(sg.valid_period)
@@ -271,7 +271,7 @@ func read(ctx context.Context, db querier, p session.Principal, where string, ar
 			&f.Weekday, &f.FirstWindow, &f.LastWindow, &o.StartsAt, &o.EndsAt, &f.RoomId, &o.RoomName,
 			&f.MaxParticipants, &f.MinParticipants, &r.status, &o.WorkloadTenths, &o.RowVersion, &o.TeacherNames, &r.teaches,
 			&f.GroupLabel, &f.Topic, &f.PassPercent, &o.Overridden, &f.SecondTeacherId, &o.SubjectName, &kind, &f.OwnStart, &f.OwnEnd,
-			&o.PersonalStudentId, &o.PersonalStudentName, &f.GridId, &o.GridName, &o.KeepsPast, &o.TypeFromModule, &r.circle, &r.inSeries); err != nil {
+			&o.PersonalStudentId, &o.PersonalStudentName, &f.GridId, &o.GridName, &o.KeepsPast, &o.TypeFromModule, &o.ExcludedFromEvaluation, &r.circle, &r.inSeries); err != nil {
 			return r, err
 		}
 		o.ModuleKind = modules.KindOf(kind)

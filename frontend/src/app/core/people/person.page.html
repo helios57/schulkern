@@ -236,6 +236,15 @@
                 ·
                 <span data-e2e="people.person.plan.state">{{ i18n.t(planState(), { epoch: plan.epochNumber }) }}</span>
               </dd>
+              @if (admin()) {
+                <dt>{{ i18n.t('people.person.report') }}</dt>
+                <dd>
+                  <a class="sk-pd-link" [routerLink]="['/reports', p.id]" data-e2e="people.person.report.open">{{
+                    i18n.t('people.person.report.open')
+                  }}</a>
+                  · {{ i18n.t('people.person.report.what') }}
+                </dd>
+              }
             }
           }
           <dt>{{ i18n.t('people.field.email') }}</dt>

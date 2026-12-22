@@ -393,9 +393,11 @@ type Offering struct {
 	// The offering belongs to another time grid than the student's (#214; REQ-CUST-ACAD-065): grid_name then stands on it with a frame
 	// in the accent colour of the school's theme. Set only in the views of one student (her week grid, search list, offering page and
 	// plan); false elsewhere.
-	OtherGrid     bool `protobuf:"varint,34,opt,name=other_grid,json=otherGrid,proto3" json:"other_grid,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	OtherGrid bool `protobuf:"varint,34,opt,name=other_grid,json=otherGrid,proto3" json:"other_grid,omitempty"`
+	// Its module does not count in the evaluation: it keeps its place in the plan and is in no sum.
+	ExcludedFromEvaluation bool `protobuf:"varint,35,opt,name=excluded_from_evaluation,json=excludedFromEvaluation,proto3" json:"excluded_from_evaluation,omitempty"`
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
 }
 
 func (x *Offering) Reset() {
@@ -662,6 +664,13 @@ func (x *Offering) GetTypeFromModule() bool {
 func (x *Offering) GetOtherGrid() bool {
 	if x != nil {
 		return x.OtherGrid
+	}
+	return false
+}
+
+func (x *Offering) GetExcludedFromEvaluation() bool {
+	if x != nil {
+		return x.ExcludedFromEvaluation
 	}
 	return false
 }
@@ -1387,7 +1396,8 @@ const file_schulkern_epochs_v1_offerings_proto_rawDesc = "" +
 	"\aown_end\x18\x0f \x01(\tR\x06ownEnd\x125\n" +
 	"\x17personal_for_student_id\x18\x10 \x01(\tR\x14personalForStudentId\x12\x17\n" +
 	"\agrid_id\x18\x11 \x01(\tR\x06gridId\x12\x17\n" +
-	"\atype_id\x18\x12 \x01(\tR\x06typeId\"\xca\t\n" +
+	"\atype_id\x18\x12 \x01(\tR\x06typeId\"\x84\n" +
+	"\n" +
 	"\bOffering\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1b\n" +
 	"\tmodule_id\x18\x02 \x01(\tR\bmoduleId\x12!\n" +
@@ -1435,7 +1445,8 @@ const file_schulkern_epochs_v1_offerings_proto_rawDesc = "" +
 	"keeps_past\x18  \x01(\bR\tkeepsPast\x12(\n" +
 	"\x10type_from_module\x18! \x01(\bR\x0etypeFromModule\x12\x1d\n" +
 	"\n" +
-	"other_grid\x18\" \x01(\bR\totherGrid\"\xe7\x01\n" +
+	"other_grid\x18\" \x01(\bR\totherGrid\x128\n" +
+	"\x18excluded_from_evaluation\x18# \x01(\bR\x16excludedFromEvaluation\"\xe7\x01\n" +
 	"\x0eOfferingSeries\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1f\n" +
 	"\vfirst_epoch\x18\x02 \x01(\x05R\n" +

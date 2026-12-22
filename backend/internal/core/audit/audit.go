@@ -154,6 +154,9 @@ const (
 	ModuleArchived Action = "MODULE_ARCHIVED"
 	// ModuleRestored: an archived module brought back.
 	ModuleRestored Action = "MODULE_RESTORED"
+	// ModuleNotCounted and ModuleCounted: a module marked *Zählt nicht in der Auswertung*, and the mark taken away (slice 2G.6).
+	ModuleNotCounted Action = "MODULE_NOT_COUNTED"
+	ModuleCounted    Action = "MODULE_COUNTED"
 
 	// The actions of slice 2B.6.
 
@@ -223,6 +226,11 @@ const (
 	// "half_days", before the week "1111001010", after the new week and its first day "1111000000 2027-02-01"; reason and
 	// override when a rule of the school warned).
 	ScheduleChanged Action = "SCHEDULE_CHANGED"
+
+	// ReportExported: the school admin downloaded the report of a student as a PDF, for example for a guardian who is only informed (slice
+	// 2G.2, REQ-CUST-ACAD-019, UJ-02.E12; subject the student, related the epoch or the school year, field "report", after "epoch=2" or
+	// "year=2026-27"). A download by the family or a teacher writes no row.
+	ReportExported Action = "REPORT_EXPORTED"
 
 	// APICall: a command made with a personal API key whose service wrote no row of its own (slice 1D.20,
 	// REQ-TECH-SEC-014; subject the school, field the method, after the result code such as "OK" or

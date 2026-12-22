@@ -173,6 +173,8 @@ message Offering {
   // in the accent colour of the school's theme. Set only in the views of one student (her week grid, search list, offering page and
   // plan); false elsewhere.
   bool other_grid = 34;
+  // Its module does not count in the evaluation: it keeps its place in the plan and is in no sum.
+  bool excluded_from_evaluation = 35;
 }
 
 // The series (*Reihe*) of the offerings of one module in several epochs of one school year (slice 2D.22; REQ-CUST-ACAD-046;

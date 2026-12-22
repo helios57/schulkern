@@ -155,6 +155,11 @@ var reads = map[string]bool{
 	"/schulkern.schedules.v1.ScheduleService/PreviewScheduleChange":      true,
 	"/schulkern.schedules.v1.ScheduleService/ListScheduleRequests":       true,
 	"/schulkern.schedules.v1.ScheduleService/GetScheduleSettings":        true,
+	"/schulkern.epochs.v1.ReportService/GetEpochReport":                  true,
+	"/schulkern.epochs.v1.ReportService/GetYearReport":                   true,
+	"/schulkern.epochs.v1.ReportService/GetCoachStatistics":              true,
+	"/schulkern.epochs.v1.ReportService/GetSchoolStatistics":             true,
+	"/schulkern.epochs.v1.ReportService/ListTeacherYear":                 true,
 }
 
 // ReadOnlyRPC reports whether the RPC only reads.

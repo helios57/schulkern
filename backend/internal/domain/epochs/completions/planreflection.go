@@ -32,11 +32,12 @@ func answered(st *epochsv1.StoredPlanReflection) bool {
 }
 
 // planModules are the modules of the first part of the weekly reflection with the weekly hours of the plan: her confirmed enrolments
-// that are no trial and the ones she withdrew from, in the order of the week, then her approved self modules. The total is the one the plan shows (REQ-CUST-ACAD-009).
+// that are no trial and the ones she withdrew from, in the order of the week, then her approved self modules. The total is the one the plan shows
+// (REQ-CUST-ACAD-009); a module that does not count in the evaluation has no hours and is in no total (REQ-CUST-ACAD-028).
 func planModules(ctx context.Context, db catalog.DB, student, epoch string) ([]*epochsv1.ReflectionModule, int32, error) {
 	rows, err := db.Query(ctx, `
 		SELECT en.enrolment_id::text, m.title || coalesce(' · ' || o.group_label, ''), coalesce(sb.name, ''),
-		       (o.workload_ws * 10)::integer, en.status = 'CANCELLED'
+		       CASE WHEN NOT m.excluded_from_evaluation THEN (o.workload_ws * 10)::integer END, en.status = 'CANCELLED'
 		FROM epoch_plans pl
 		JOIN enrolments en ON en.plan_id = pl.plan_id
 		JOIN module_offerings o ON o.offering_id = en.offering_id
@@ -72,6 +73,7 @@ func planModules(ctx context.Context, db catalog.DB, student, epoch string) ([]*
 	err = db.QueryRow(ctx, `
 		SELECT coalesce((SELECT sum((o.workload_ws * 10)::integer) FROM epoch_plans pl JOIN enrolments en ON en.plan_id = pl.plan_id
 		                 JOIN module_offerings o ON o.offering_id = en.offering_id
+		                 JOIN modules m ON m.module_id = o.module_id AND NOT m.excluded_from_evaluation
 		                 WHERE pl.student_id = $1::uuid AND pl.epoch_id = $2::uuid AND en.status IN ('REQUESTED', 'CONFIRMED') AND NOT en.trial), 0)::integer
 		     + coalesce((SELECT sum((workload_ws * 10)::integer) FROM self_modules
 		                 WHERE student_id = $1::uuid AND epoch_id = $2::uuid AND state = 'APPROVED'), 0)::integer`, student, epoch).Scan(&total)

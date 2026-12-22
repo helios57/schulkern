@@ -120,13 +120,17 @@ export class ExportsPage {
         ? 'epochs.exp.what.enrolments'
         : run.kind === ExportKind.EXPORT_KIND_PARTICIPANTS_PDF
           ? 'epochs.exp.what.participantsPdf'
-          : 'epochs.exp.what.participantsCsv';
-    return this.i18n.t(key, { subject: run.subject });
+          : run.kind === ExportKind.EXPORT_KIND_TEACHER_YEAR_CSV
+            ? run.teacherName
+              ? 'epochs.exp.what.teacherYear'
+              : 'epochs.exp.what.teacherYear.gone'
+            : 'epochs.exp.what.participantsCsv';
+    return this.i18n.t(key, { subject: run.subject, teacher: run.teacherName });
   }
 
   protected detail(run: ExportRun): string {
     return this.i18n.t(
-      run.kind === ExportKind.EXPORT_KIND_ENROLMENTS_CSV
+      run.kind === ExportKind.EXPORT_KIND_ENROLMENTS_CSV || run.kind === ExportKind.EXPORT_KIND_TEACHER_YEAR_CSV
         ? 'epochs.exp.history.rows'
         : 'epochs.exp.history.participants',
       { n: run.rows },

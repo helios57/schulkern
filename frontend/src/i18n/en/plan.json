@@ -631,5 +631,7 @@
   "coaching.delete.only": "Remove {name} only",
   "coaching.delete.all": "Remove for everyone",
   "coaching.form.marked": "Coaching windows: {list}",
-  "coaching.until": "until {day}"
+  "coaching.until": "until {day}",
+  "excluded": "Does not count",
+  "excluded.long": "Does not count in the evaluation"
 }

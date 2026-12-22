@@ -1,0 +1,58 @@
+<form
+  class="sk-form"
+  novalidate
+  aria-labelledby="st-t-excluded"
+  (submit)="$event.preventDefault(); save()"
+  data-e2e="settings.excluded"
+>
+  <h3 class="sk-strong sk-m0" id="st-t-excluded">{{ i18n.t('epochs.ex.title') }}</h3>
+  <p class="sk-help sk-m0">{{ i18n.t('epochs.ex.lead') }}</p>
+  @for (r of rows(); track r.id) {
+    <div data-e2e="settings.excluded.level">
+      @if (r.sheet) {
+        <label class="sk-check"
+          ><input
+            type="checkbox"
+            [checked]="r.shown"
+            (change)="toggle(r.id, r.shown)"
+            data-e2e="settings.excluded.box"
+          />
+          <span>
+            <span class="sk-block" data-e2e="settings.excluded.name">{{ r.name }}</span>
+            <span class="sk-block sk-xs sk-muted" data-e2e="settings.excluded.state">{{
+              i18n.t(r.shown ? 'epochs.ex.shown' : 'epochs.ex.hidden')
+            }}</span>
+          </span>
+        </label>
+      } @else {
+        <span class="sk-block" data-e2e="settings.excluded.name">{{ r.name }}</span>
+        <span class="sk-block sk-xs sk-muted" data-e2e="settings.excluded.state">{{
+          i18n.t('epochs.ex.feedback')
+        }}</span>
+      }
+    </div>
+  }
+  @if (loadFailed()) {
+    <p class="sk-error sk-m0" role="alert" data-e2e="settings.excluded.loadFailed">
+      {{ i18n.t('epochs.ev.failed.load') }}
+    </p>
+  }
+  @if (changed().length > 0) {
+    <div class="sk-actions">
+      <button skButton type="button" (click)="cancel()" data-e2e="settings.excluded.cancel">
+        {{ i18n.t('settings.cancel') }}
+      </button>
+      <button skButton variant="primary" type="submit" [disabled]="saving()" data-e2e="settings.excluded.save">
+        {{ i18n.t('settings.save') }}
+      </button>
+    </div>
+  }
+  <sk-save-note
+    okId="settings.excluded.saved"
+    badId="settings.excluded.failed"
+    [saved]="savedAt() ? i18n.t('settings.saved', { time: savedAt() }) : ''"
+    [failed]="unsaved()"
+    [stale]="stale.is()"
+    (reload)="reload()"
+  />
+</form>

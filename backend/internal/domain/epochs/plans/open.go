@@ -31,6 +31,8 @@ func Renderer() notify.Renderer {
 
 // RegisterTopic names the topic of the neutral email of the notice.
 func RegisterTopic() {
+	notify.RegisterTopic(KindCoachRemark, i18n.NoticeTopicReport)
+	notify.RegisterTopic(KindCoachRemarkGone, i18n.NoticeTopicReport)
 	notify.RegisterTopic(KindEnrolmentOpen, i18n.NoticeTopicEnrolmentOpen)
 	for _, kind := range []string{KindEnrolmentAccepted, KindEnrolmentWaitlisted, KindEnrolmentRejected} {
 		notify.RegisterTopic(kind, i18n.NoticeTopicEnrolmentDecision)

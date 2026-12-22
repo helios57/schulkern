@@ -302,6 +302,11 @@
                         }}</span
                       >
                     }
+                    @if (o.offering.excludedFromEvaluation) {
+                      <span skChip class="sk-pl-chip" data-e2e="plan.option.excluded"
+                        ><sk-icon name="minus" />{{ i18n.t('plan.excluded') }}</span
+                      >
+                    }
                     @if (o.entered) {
                       <span class="sk-xs sk-muted" data-e2e="plan.option.entered">{{ o.entered }}</span>
                     }

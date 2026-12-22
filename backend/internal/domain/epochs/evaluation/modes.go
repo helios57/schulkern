@@ -53,19 +53,38 @@ func within(day, first, last time.Time) time.Time {
 	return day
 }
 
-// modesOn reads the evaluation of students on a day, in one query. A student who is not enrolled that day has that of her last level in the
-// stretch from first to the day (she left before its end), else that of her level of today. Her level is the one the school settings
-// and its change by hand give (student_level_id): one by hand counts when it held on the day since, so an epoch keeps the level it began with.
-func modesOn(ctx context.Context, db catalog.DB, first, since, day, today time.Time, students ...string) (Modes, error) {
-	rows, err := db.Query(ctx, `
-		SELECT x.id::text, ev.mode
+// levelDays are the students $1 with the day and the since of student_level_id (0162) that give the level of each in the stretch from $2 to
+// the day $4, begun on $3, with today $5: as student_level_in_epoch (0163) for one who is enrolled on that day; one who left before it keeps
+// the last level she had in the stretch, and one who was never there has that of today.
+const levelDays = `
 		FROM (SELECT DISTINCT unnest($1::uuid[]) AS id) x
 		CROSS JOIN LATERAL (
 		    SELECT CASE WHEN r.inside THEN least($4::date, upper(se.active_period) - 1) ELSE $5::date END AS day,
 		           CASE WHEN r.inside THEN $3::date ELSE $5::date END AS since
 		    FROM student_enrollments se CROSS JOIN LATERAL (SELECT se.active_period && daterange($2::date, $4::date, '[]') AS inside) r
 		    WHERE se.student_id = x.id AND (r.inside OR se.active_period @> $5::date)
-		    ORDER BY r.inside DESC, lower(se.active_period) DESC LIMIT 1) en
+		    ORDER BY r.inside DESC, lower(se.active_period) DESC LIMIT 1) en`
+
+// LevelsIn reads the level each of the students has in an epoch, by student ("" when no level holds her grade), by the rule of ModesIn: an
+// epoch keeps the level it began with, so a level set by hand later never changes an epoch that is over.
+func LevelsIn(ctx context.Context, db catalog.DB, now time.Time, e catalog.Epoch, students []string) (map[string]string, error) {
+	rows, err := db.Query(ctx, `SELECT x.id::text, coalesce(student_level_id(x.id, en.day, en.since)::text, '') `+levelDays,
+		students, dayText(e.First), dayText(e.First), dayText(DayIn(e, now)), dayText(catalog.Day(now)))
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]string{}
+	var id, level string
+	_, err = pgx.ForEachRow(rows, []any{&id, &level}, func() error { out[id] = level; return nil })
+	return out, err
+}
+
+// modesOn reads the evaluation of students on a day, in one query. A student who is not enrolled that day has that of her last level in the
+// stretch from first to the day (she left before its end), else that of her level of today. Her level is the one the school settings
+// and its change by hand give (student_level_id): one by hand counts when it held on the day since, so an epoch keeps the level it began with.
+func modesOn(ctx context.Context, db catalog.DB, first, since, day, today time.Time, students ...string) (Modes, error) {
+	rows, err := db.Query(ctx, `
+		SELECT x.id::text, ev.mode `+levelDays+`
 		JOIN level_evaluations ev ON ev.level_id = student_level_id(x.id, en.day, en.since)`,
 		students, dayText(first), dayText(since), dayText(day), dayText(today))
 	if err != nil {

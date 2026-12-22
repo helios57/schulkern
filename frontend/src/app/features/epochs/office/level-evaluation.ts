@@ -113,7 +113,7 @@ export class LevelEvaluationPanel {
     try {
       const saved = await this.api.saveLevels(
         this.key,
-        this.changed().map((l) => ({ ...l, mode: this.modeOf(l) })),
+        this.changed().map((l) => ({ ...l, mode: this.modeOf(l), showsExcludedModules: undefined })),
         this.changed().flatMap((l) => this.opened.get(l.levelId) ?? []),
       );
       this.levels.set(saved.levels);

@@ -43,6 +43,15 @@
           <dt>{{ i18n.t('people.level.label') }}</dt>
           <dd data-e2e="people.read.level">{{ levelText() }}</dd>
         }
+        @if (epochs()) {
+          <dt>{{ i18n.t('people.person.report') }}</dt>
+          <dd>
+            <a class="sk-pd-link" [routerLink]="['/reports', p.id]" data-e2e="people.read.report.open">{{
+              i18n.t('people.person.report.open')
+            }}</a>
+            · {{ i18n.t('people.person.report.what') }}
+          </dd>
+        }
         <dt>{{ i18n.t('people.field.email') }}</dt>
         <dd class="sk-wrap-anywhere" data-e2e="people.read.email">
           @if (p.email) {

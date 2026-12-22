@@ -206,6 +206,7 @@ var rpcRules = map[string]Action{
 	"/schulkern.epochs.v1.CoachService/ConfirmPlan":                  ActionCoachPlans,
 	"/schulkern.epochs.v1.CoachService/ReturnPlan":                   ActionCoachPlans,
 	"/schulkern.epochs.v1.CoachService/SetTargetBand":                ActionCoachPlans,
+	"/schulkern.epochs.v1.CoachService/SetCoachRemark":               ActionCoachPlans,
 	// The offerings of another level for one student (slice 2D.13): her coach, the secretary and the school admin.
 	"/schulkern.epochs.v1.PlanService/SetGridUnlock":         ActionGridUnlock,
 	"/schulkern.epochs.v1.PlanService/UnlockGridForStudents": ActionGridUnlock,
@@ -338,6 +339,19 @@ var rpcRules = map[string]Action{
 	"/schulkern.schedules.v1.ScheduleService/WithdrawScheduleChange": ActionScheduleRequest,
 	"/schulkern.schedules.v1.ScheduleService/GetScheduleSettings":    ActionSettings,
 	"/schulkern.schedules.v1.ScheduleService/SaveScheduleSettings":   ActionSettings,
+	// The reports of a student (slice 2G.1): the family, every teacher and the school admin; the service decides whose.
+	"/schulkern.epochs.v1.ReportService/GetCoachOverviewPdf":    ActionCoachPlans,
+	"/schulkern.epochs.v1.ReportService/GetCoachReportsPdf":     ActionCoachPlans,
+	"/schulkern.epochs.v1.ReportService/GetSchoolStatistics":    ActionSchoolStatistics,
+	"/schulkern.epochs.v1.ReportService/GetSchoolStatisticsPdf": ActionSchoolStatistics,
+	"/schulkern.epochs.v1.ReportService/ListTeacherYear":        ActionSchoolStatistics,
+	"/schulkern.epochs.v1.ReportService/ExportTeacherYear":      ActionSchoolStatistics,
+	"/schulkern.epochs.v1.ReportService/GetCoachStatistics":     ActionCoachPlans,
+	"/schulkern.epochs.v1.ReportService/GetEpochReport":         ActionReportsRead,
+	// The year report and the two as PDFs (slice 2G.2): as the epoch report.
+	"/schulkern.epochs.v1.ReportService/GetYearReport":     ActionReportsRead,
+	"/schulkern.epochs.v1.ReportService/GetEpochReportPdf": ActionReportsRead,
+	"/schulkern.epochs.v1.ReportService/GetYearReportPdf":  ActionReportsRead,
 }
 
 // RPCAction returns the action of an RPC; ok is false for an RPC without a rule.

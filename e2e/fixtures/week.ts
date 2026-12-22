@@ -63,15 +63,16 @@ export async function enrolAllFor(admin: RawRpc, pairs: readonly (readonly [stri
   }
 }
 
-/** The office invites a guardian from the people list; she accepts the invitation on `page` and has an active account. */
+/** The office invites a guardian (of the status given) from the people list; she accepts the invitation on `page` and has an active account. */
 export async function guardianAccepts(
   office: Page,
   page: Page,
   server: Server,
   mail: Mail,
   who: { name: string; email: string },
+  status = 'Eingeladen',
 ): Promise<void> {
-  await sendInvitation(office, who.name, 'Eingeladen');
+  await sendInvitation(office, who.name, status);
   await page.goto(inviteLinkIn(await newestInvitation(server, mail, who.email, 1)));
   await page.getByTestId('auth.invite.accept').click();
   await page.getByTestId('auth.invite.finish').click();

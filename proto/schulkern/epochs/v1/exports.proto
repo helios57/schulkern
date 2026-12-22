@@ -69,6 +69,8 @@ enum ExportKind {
   EXPORT_KIND_PARTICIPANTS_PDF = 2;
   // The enrolments of an epoch as CSV.
   EXPORT_KIND_ENROLMENTS_CSV = 3;
+  // The students of a teacher in a school year or an epoch as CSV (ReportService.ExportTeacherYear).
+  EXPORT_KIND_TEACHER_YEAR_CSV = 4;
 }
 
 // Asks for the export overview of one epoch.
@@ -91,7 +93,8 @@ message ExportRun {
   string id = 1;
   // What the download contained.
   ExportKind kind = 2;
-  // The title of the offering (with its group) or "Epoche n", as it was when exported.
+  // The title of the offering (with its group) or the number of the epoch, as it was when exported; for the list of a teacher the school year
+  // or its epoch ("2026/27", "2026/27, E2").
   string subject = 3;
   // "" when the account no longer exists.
   string by_name = 4;
@@ -101,6 +104,8 @@ message ExportRun {
   int32 rows = 6;
   // True when the enrolments were exported with a reason although people lacked an external ID.
   bool override = 7;
+  // The teacher of a list of her students (EXPORT_KIND_TEACHER_YEAR_CSV), by the name she has now; "" when the account no longer exists.
+  string teacher_name = 8;
 }
 
 // The export overview of one epoch: its offerings, the size of the enrolments file and the download history.
