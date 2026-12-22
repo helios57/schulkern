@@ -32,6 +32,7 @@ import { NotificationStore } from '../notifications/notifications.store';
 import { numericDate } from '../people/labels';
 import { mealExportOn } from './features';
 import { StepUp } from '../auth/step-up';
+import { SessionEnd } from '../session-end';
 import { Unsaved } from '../unsaved';
 import { StepUpSheet } from './step-up.sheet';
 
@@ -102,6 +103,7 @@ export class Shell {
   private path: string | null = null;
   private readonly bar = viewChild<ElementRef<HTMLElement>>('bar');
   private readonly unsaved = inject(Unsaved);
+  private readonly sessionEnd = inject(SessionEnd);
   private readonly moreButton = viewChild<ElementRef<HTMLButtonElement>>('moreButton');
   /** The address of the open page without its query, for *Mehr*. */
   private readonly address = signal('');
@@ -366,8 +368,10 @@ export class Shell {
    * its demo start page, every other installation to the login page.
    */
   protected async signOut(): Promise<void> {
+    // The page may ask about typed text: the menu would stand over the question.
+    this.closeMenu();
     if (this.leaving() || !(await this.unsaved.mayLeave())) return;
-    this.unsaved.release();
+    this.sessionEnd.end();
     this.leaving.set(true);
     let tablet = false;
     try {

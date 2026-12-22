@@ -50,4 +50,4 @@ Changes to guardian links, roles, substitutions, a coach's deputy or device pair
 - `provideNgGoRpcMultiTab({ pingInterval: 20000 }, { channelName: 'schulkern-rpc' })`: one leader tab holds the socket; others proxy via `BroadcastChannel`.
 - Stores are `@Injectable` classes with `signal`/`computed`, `rpcSignal()` and `injectConnection()`, one per feature, created only when its lazy route loads.
 - `SchoolThemeChanged` makes every tab swap its `/theme.css` link ([FRONTEND §3](FRONTEND-AND-UX.md)).
-- `1008` → every tab enters `auth_failed`, clears its stores and goes to `/login` (no reconnect storm).
+- `1008` → every tab enters `auth_failed`, clears its stores and goes to `/login` (no reconnect storm). What waits for the person ends with her session (`SessionEnd`): the question for the second factor with the command behind it. When another person signs in in the same tab, the page is loaded anew, so nothing the one before her typed, read or asked for is left in it.

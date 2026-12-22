@@ -1,7 +1,7 @@
 import { DOCUMENT, DestroyRef, inject } from '@angular/core';
 import { exhaustMap, fromEvent, merge, throttleTime } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
-import { Unsaved } from '../unsaved';
+import { SessionEnd } from '../session-end';
 
 /** How often a person's use of a shared tablet moves the end of her session. */
 export const USED_EVERY_MS = 30_000;
@@ -15,9 +15,9 @@ export function watchSharedTablet(): (() => void) | undefined {
   const auth = inject(AuthService);
   if (!auth.person()?.idle_minutes) return undefined;
   const document = inject(DOCUMENT);
-  const unsaved = inject(Unsaved);
+  const sessionEnd = inject(SessionEnd);
   const leave = () => {
-    unsaved.release();
+    sessionEnd.end();
     document.location.assign('/');
   };
   const used = merge(fromEvent(document, 'pointerdown'), fromEvent(document, 'keydown'))

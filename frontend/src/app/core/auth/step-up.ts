@@ -39,14 +39,24 @@ export interface StepUpPrompt {
 export class StepUp {
   /** The prompt the shell shows; null while none is open. */
   readonly prompt = signal<StepUpPrompt | null>(null);
+  /** Moves when a session ends: an answer that comes later belongs to nobody. */
+  private session = 0;
+
+  /** The session ended: the open prompt closes, and the command behind it is never sent. */
+  end(): void {
+    this.session++;
+    this.prompt()?.cancelled();
+  }
 
   /** Runs the command; asks for the second factor and runs it once more when the server wants it. */
   async run<T>(command: () => Promise<T>, action: I18nKey): Promise<T> {
+    const session = this.session;
     try {
       return await command();
     } catch (error) {
       if (!needsStepUp(error)) throw error;
     }
+    if (session !== this.session) throw new StepUpCancelled();
     await this.ask(action);
     return command();
   }
@@ -54,17 +64,22 @@ export class StepUp {
   private ask(action: I18nKey): Promise<void> {
     return new Promise<void>((resolve, reject) => {
       this.prompt()?.cancelled();
-      this.prompt.set({
+      // A late answer to a prompt that is closed closes no other one.
+      const close = () => {
+        if (this.prompt() === prompt) this.prompt.set(null);
+      };
+      const prompt: StepUpPrompt = {
         action,
         confirmed: () => {
-          this.prompt.set(null);
+          close();
           resolve();
         },
         cancelled: () => {
-          this.prompt.set(null);
+          close();
           reject(new StepUpCancelled());
         },
-      });
+      };
+      this.prompt.set(prompt);
     });
   }
 }

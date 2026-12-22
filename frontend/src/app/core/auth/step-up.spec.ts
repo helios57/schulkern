@@ -45,6 +45,48 @@ describe('StepUp', () => {
     expect(stepUp.prompt()).toBeNull();
   });
 
+  it('ends with the session: the waiting command of one person is never sent in the name of the next', async () => {
+    const stepUp = new StepUp();
+    let karins = 0;
+    const karin = stepUp.run(async () => {
+      karins++;
+      throw required();
+    }, 'shell.stepUp.action.roles');
+    await settle();
+    const herPrompt = stepUp.prompt()!;
+    stepUp.end();
+    await expect(karin).rejects.toBeInstanceOf(StepUpCancelled);
+    expect(stepUp.prompt()).toBeNull();
+
+    // Petra signs in and is asked for her own command; the late answer to Karin's prompt neither closes it nor sends anything.
+    let petras = 0;
+    const petra = stepUp.run(async () => {
+      if (++petras === 1) throw required();
+      return 'petra';
+    }, 'shell.stepUp.action.apiKey');
+    await settle();
+    herPrompt.confirmed();
+    await settle();
+    expect(stepUp.prompt()?.action).toBe('shell.stepUp.action.apiKey');
+    expect(karins).toBe(1);
+    stepUp.prompt()!.confirmed();
+    await expect(petra).resolves.toBe('petra');
+    expect([karins, petras]).toEqual([1, 2]);
+  });
+
+  it('opens no prompt for an answer that comes after the end of the session', async () => {
+    const stepUp = new StepUp();
+    let refuse = (): void => undefined;
+    const late = stepUp.run(
+      () => new Promise<void>((_, reject) => (refuse = () => reject(required()))),
+      'shell.stepUp.action.roles',
+    );
+    stepUp.end();
+    refuse();
+    await expect(late).rejects.toBeInstanceOf(StepUpCancelled);
+    expect(stepUp.prompt()).toBeNull();
+  });
+
   it('Abbrechen rejects with StepUpCancelled and sends nothing more (UJ-11.E12)', async () => {
     const stepUp = new StepUp();
     let sent = 0;
