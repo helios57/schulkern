@@ -343,7 +343,7 @@ func (v *view) load(ctx context.Context, db catalog.DB, now time.Time) error {
 		FROM student_enrollments se
 		JOIN students st ON st.student_id = se.student_id
 		JOIN classes c ON c.class_id = se.class_id
-		WHERE se.active_period @> $1::date AND student_grid_id(st.student_id, $1::date) = $2::uuid
+		WHERE se.active_period @> $1::date AND student_week_grid_id(st.student_id, $1::date) = $2::uuid
 		ORDER BY c.name COLLATE "und-x-icu", st.last_name COLLATE "und-x-icu", st.first_name COLLATE "und-x-icu", st.student_id`,
 		func(row pgx.CollectableRow) (p person, err error) { return p, row.Scan(&p.ID, &p.Name, &p.Class) }, ref, v.grid.ID)
 	offerings := rows(r, `

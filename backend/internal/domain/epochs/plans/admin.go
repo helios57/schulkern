@@ -423,7 +423,7 @@ func refuseOtherGrid(ctx context.Context, tx pgx.Tx, now time.Time, offeringID, 
 
 // planFor makes or finds the student's plan for the epoch (a new one takes the target of her latest plan or the lowest band of her level, newTarget).
 func planFor(ctx context.Context, tx pgx.Tx, now time.Time, studentID, epochID string) (string, error) {
-	t, err := newTarget(ctx, tx, now, studentID)
+	t, err := newTarget(ctx, tx, now, studentID, epochID)
 	if err != nil {
 		return "", err
 	}

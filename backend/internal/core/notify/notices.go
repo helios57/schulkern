@@ -82,10 +82,11 @@ const NotificationsPath = "/notifications"
 
 // Params are the parameters of a notice: before → after and the optional message of the person
 // who made the change. Stored in Protobuf wire format:
-// message NoticeParams { string before = 1; string after = 2; string message = 3; string subject = 4; }.
-// Subject names what the notice is about where the subject record is no student (a class, slice 1D.17).
+// message NoticeParams { string before = 1; string after = 2; string message = 3; string subject = 4; string from = 5; }.
+// Subject names what the notice is about where the subject record is no student (a class, slice 1D.17). From is the first
+// day of a change that holds from a day on, as DD.MM.YYYY (issue #361).
 type Params struct {
-	Before, After, Message, Subject string
+	Before, After, Message, Subject, From string
 }
 
 const (
@@ -93,6 +94,7 @@ const (
 	paramAfter   protowire.Number = 2
 	paramMessage protowire.Number = 3
 	paramSubject protowire.Number = 4
+	paramFrom    protowire.Number = 5
 )
 
 // Marshal returns the parameters in wire format.
@@ -101,7 +103,7 @@ func (p Params) Marshal() []byte {
 	for _, f := range []struct {
 		n protowire.Number
 		v string
-	}{{paramBefore, p.Before}, {paramAfter, p.After}, {paramMessage, p.Message}, {paramSubject, p.Subject}} {
+	}{{paramBefore, p.Before}, {paramAfter, p.After}, {paramMessage, p.Message}, {paramSubject, p.Subject}, {paramFrom, p.From}} {
 		if f.v != "" {
 			b = protowire.AppendString(protowire.AppendTag(b, f.n, protowire.BytesType), f.v)
 		}
@@ -121,7 +123,7 @@ func ParseParams(b []byte) (Params, error) {
 			return p, protowire.ParseError(n)
 		}
 		b = b[n:]
-		if kind == protowire.BytesType && number >= paramBefore && number <= paramSubject {
+		if kind == protowire.BytesType && number >= paramBefore && number <= paramFrom {
 			v, n := protowire.ConsumeString(b)
 			if n < 0 {
 				return p, protowire.ParseError(n)
@@ -133,8 +135,10 @@ func ParseParams(b []byte) (Params, error) {
 				p.After = v
 			case paramMessage:
 				p.Message = v
-			default:
+			case paramSubject:
 				p.Subject = v
+			default:
+				p.From = v
 			}
 			b = b[n:]
 			continue

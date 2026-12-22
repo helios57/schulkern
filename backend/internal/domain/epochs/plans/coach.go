@@ -161,9 +161,8 @@ func (c *CoachService) coacheesOf(ctx context.Context, coach, epoch string, now 
 		       pl.target_min_ws * 10, pl.target_max_ws * 10, coalesce(pl.returned_at IS NOT NULL AND pl.state = 'DRAFT', false),
 		       coalesce((SELECT count(*) FROM enrolments en WHERE en.plan_id = pl.plan_id AND en.status = 'PENDING'), 0)::integer,
 		       coalesce(pl.override_reason IS NOT NULL, false), coalesce(pl.target_individual, false),
-		       coalesce(sl.level_id, (SELECT lv.level_id FROM school_levels lv WHERE se.grade BETWEEN lv.grade_from AND lv.grade_to))::text
+		       student_level_in_epoch(st.student_id, $2::uuid, $3::date)::text
 		FROM student_enrollments se JOIN students st ON st.student_id = se.student_id JOIN classes c ON c.class_id = se.class_id
-		LEFT JOIN student_levels sl ON sl.student_id = st.student_id AND sl.academic_year_id = c.academic_year_id
 		LEFT JOIN epoch_plans pl ON pl.student_id = st.student_id AND pl.epoch_id = $2::uuid
 		WHERE se.active_period @> $3::date AND coalesce(se.coach_user_id, c.class_teacher_user_id) = $1::uuid
 		ORDER BY st.last_name, st.first_name, st.student_id`, coach, epoch, catalog.Day(now).Format(time.DateOnly))
@@ -197,7 +196,7 @@ func (c *CoachService) coacheesOf(ctx context.Context, coach, epoch string, now 
 			x.TargetIndividual = x.TargetIndividual && bandIndexOf(x.Bands, *lo, *hi) == 0
 		} else {
 			// The one query per coachee without a plan reads the target a new plan would get.
-			t, err := newTarget(ctx, c.s.pool, now, x.StudentId)
+			t, err := newTarget(ctx, c.s.pool, now, x.StudentId, epoch)
 			if err != nil {
 				return nil, err
 			}
@@ -229,7 +228,7 @@ func (c *CoachService) coachingOf(ctx context.Context, now time.Time, list []*ep
 	today := catalog.Day(now)
 	rows, err := c.s.pool.Query(ctx, `
 		SELECT s.student_id::text, g::text, coalesce((SELECT enabled FROM coaching_grid_settings WHERE grid_id = g), false)
-		FROM students s CROSS JOIN LATERAL (SELECT student_grid_id(s.student_id, $2::date) AS g) x WHERE s.student_id = ANY($1::uuid[])`,
+		FROM students s CROSS JOIN LATERAL (SELECT student_week_grid_id(s.student_id, $2::date) AS g) x WHERE s.student_id = ANY($1::uuid[])`,
 		ids, today.Format(time.DateOnly))
 	if err != nil {
 		return err
@@ -333,12 +332,10 @@ func planView(ctx context.Context, db catalog.DB, now time.Time, student string,
 		return nil, err
 	}
 	out.ReadOnly = !ok || year.ID != e.YearID
-	// Her level of today and how she has it (slice 2D.15); nil while she is not enrolled.
-	level, err := people.ReadStudentLevel(ctx, db, catalog.Day(now), student)
-	if err != nil {
+	// Her level of today and how she has it (slice 2D.15), and the one of this epoch when it differs; nil while she is not enrolled.
+	if out.Level, err = levelIn(ctx, db, now, student, e.ID); err != nil {
 		return nil, err
 	}
-	out.Level = people.LevelProto(level)
 	// The grids unlocked for her in the school year of the epoch (slice 2D.13); the choice is added for the coach and the school admin.
 	if out.GridUnlocks, err = gridUnlocksOf(ctx, db, now, student, e, false); err != nil {
 		return nil, err
@@ -350,7 +347,7 @@ func planView(ctx context.Context, db catalog.DB, now time.Time, student string,
 		return nil, err
 	}
 	var lowest int32
-	if out.Bands, lowest, err = bandsOf(ctx, db, now, student); err != nil {
+	if out.Bands, lowest, err = bandsOf(ctx, db, now, student, e.ID); err != nil {
 		return nil, err
 	}
 	out.MinimumTenths = minimumOf(out.Plan, lowest)
@@ -459,7 +456,7 @@ func (c *CoachService) ConfirmPlan(ctx context.Context, req *epochsv1.ConfirmPla
 		if err != nil {
 			return err
 		}
-		_, lowest, err := bandsOf(ctx, tx, now, req.GetStudentId())
+		_, lowest, err := bandsOf(ctx, tx, now, req.GetStudentId(), e.ID)
 		if err != nil {
 			return err
 		}
@@ -572,7 +569,7 @@ func (c *CoachService) SetTargetBand(ctx context.Context, req *epochsv1.SetTarge
 		if err != nil {
 			return err
 		}
-		level, err := levelOf(ctx, tx, now, req.GetStudentId())
+		level, err := levelOf(ctx, tx, now, req.GetStudentId(), e.ID)
 		if err != nil {
 			return err
 		}

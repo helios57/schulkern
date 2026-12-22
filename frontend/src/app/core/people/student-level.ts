@@ -2,19 +2,36 @@ import { ChangeDetectionStrategy, Component, Injectable, computed, inject, input
 import { RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus, NG_GO_RPC_CLIENT } from 'nggorpc';
 import { firstValueFrom } from 'rxjs';
-import { StudentLevel } from '../../../gen/schulkern/common/v1/types';
+import { LocalDate, StudentLevel } from '../../../gen/schulkern/common/v1/types';
 import { MasterDataServiceDefinition } from '../../../gen/schulkern/core/v1/people';
 import { Level, SettingsServiceDefinition } from '../../../gen/schulkern/core/v1/settings';
 import { Button } from '../../ui/button';
+import { DateDots } from '../../ui/date-input';
+import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
 import { I18n, I18nKey } from '../i18n/i18n';
+import { SessionStore } from '../rpc/session.store';
+import { numericDate, parseDate, value } from './labels';
 
-/** A student's level and how she has it: "Mittelstufe · von Hand, bis Ende Schuljahr 2026/27" or "Unterstufe · nach Klassenstufe". */
+/**
+ * A student's level today and how she has it: "Mittelstufe · von Hand ab 08.12.2026, bis Ende Schuljahr 2026/27" or
+ * "Unterstufe · nach Klassenstufe". When a change is set for a later day, the end of the school year is not its end.
+ */
 export function levelLine(i18n: I18n, level: StudentLevel | undefined): string {
   if (!level || level.name === '') return i18n.t('people.level.none');
-  return level.byHand
-    ? i18n.t('people.level.byHand', { level: level.name, year: level.yearName })
-    : i18n.t('people.level.byGrade', { level: level.name });
+  if (!level.byHand) return i18n.t('people.level.byGrade', { level: level.name });
+  const from = numericDate(level.fromDay);
+  return level.nextDay
+    ? i18n.t('people.level.byHandUntil', { level: level.name, from })
+    : i18n.t('people.level.byHand', { level: level.name, from, year: level.yearName });
+}
+
+/** The change that is set for a later day: "Ab 11.01.2027: Mittelstufe (von Hand)", empty for none. */
+export function nextLine(i18n: I18n, level: StudentLevel | undefined): string {
+  if (!level?.nextDay) return '';
+  const from = numericDate(level.nextDay);
+  if (level.nextName === '') return i18n.t('people.level.nextNone', { from });
+  return i18n.t(level.nextByHand ? 'people.level.next' : 'people.level.nextGrade', { from, level: level.nextName });
 }
 
 /** The levels of the school and the command of a level by hand (slice 2D.15; REQ-CUST-GOV-028). */
@@ -29,14 +46,15 @@ export class StudentLevelApi {
     return answer.settings?.levels ?? [];
   }
 
-  /** Sets the level by hand for the school year; an empty level resets it to the level of her grade. */
-  async set(studentId: string, levelId: string): Promise<StudentLevel | undefined> {
+  /** Sets the level by hand from a day of the school year on; an empty level resets it to the level of her grade. */
+  async set(studentId: string, levelId: string, fromDay: LocalDate): Promise<StudentLevel | undefined> {
     const service = MasterDataServiceDefinition;
     const answer = await firstValueFrom(
       this.transport.request(service, service.methods.setStudentLevel, {
         idempotencyKey: crypto.randomUUID(),
         studentId,
         levelId,
+        fromDay,
       }),
     );
     return answer.level;
@@ -44,14 +62,15 @@ export class StudentLevelApi {
 }
 
 /**
- * A student's level with how she has it, and for whoever may change it *Stufe ändern* (a choice of the school's levels,
- * the level of her grade first) and *Auf Klassenstufe zurücksetzen* (boards PersonDetail, PersonEdit, CoachPlans;
- * slice 2D.15; UJ-17.S76, E54). `changeLink` makes *Stufe ändern* a link to the page that holds the choice; without one
- * the choice opens in place. One column of 44 px targets on a phone.
+ * A student's level with how she has it and what is set for a later day, and for whoever may change it a sentence that
+ * says what *Stufe ändern* is for, *Stufe ändern* (a choice of the school's levels, the level of her grade first) and *Auf
+ * Klassenstufe zurücksetzen*, both from a day on, today by default (boards PersonDetail, PersonEdit, CoachPlans; slice
+ * 2D.15, issue 361; UJ-17.S76, S101, E54, E102). `changeLink` makes *Stufe ändern* a link to the page that holds the
+ * choice; without one the choice opens in place. One column of 44 px targets on a phone.
  */
 @Component({
   selector: 'sk-student-level',
-  imports: [RouterLink, Button, Icon],
+  imports: [RouterLink, Button, DateDots, Field, Icon, Input],
   providers: [StudentLevelApi],
   template: `
     <div class="sk-vstack sk-vstack--tight" data-e2e="level">
@@ -59,64 +78,82 @@ export class StudentLevelApi {
         <span class="sk-label">{{ i18n.t('people.level.label') }}</span>
         {{ line() }}
       </div>
-      @if (canAct() && !open()) {
+      @if (next(); as text) {
+        <p class="sk-sm sk-m0" data-e2e="level.next">{{ text }}</p>
+      }
+      @if (level()?.epochLevelName; as name) {
+        <p class="sk-sm sk-m0" data-e2e="level.epoch">{{ i18n.t('people.level.inEpoch', { level: name }) }}</p>
+      }
+      @if (canAct() && open() === null) {
+        <p class="sk-notice-line sk-m0" data-e2e="level.hint">
+          <sk-icon name="people" /><span>{{ i18n.t('people.level.hint') }}</span>
+        </p>
         <div class="sk-actions">
           @if (changeLink(); as link) {
             <a skButton [routerLink]="link" [queryParams]="{ stufe: 1 }" data-e2e="level.change">{{
               i18n.t('people.level.change')
             }}</a>
           } @else {
-            <button skButton type="button" (click)="open.set(true)" data-e2e="level.change">
+            <button skButton type="button" (click)="show('change')" data-e2e="level.change">
               {{ i18n.t('people.level.change') }}
             </button>
           }
-          @if (level()?.byHand) {
-            <button
-              skButton
-              variant="ghost"
-              type="button"
-              [disabled]="busy()"
-              (click)="save('')"
-              data-e2e="level.reset"
-            >
+          @if (level()?.byHand || level()?.nextByHand) {
+            <button skButton variant="ghost" type="button" (click)="show('reset')" data-e2e="level.reset">
               {{ i18n.t('people.level.reset') }}
             </button>
           }
         </div>
       }
-      @if (canAct() && open()) {
-        <form class="sk-vstack" (submit)="$event.preventDefault(); save(choice())" data-e2e="level.form">
-          <fieldset class="sk-vstack sk-vstack--tight">
-            <legend class="sk-label">{{ i18n.t('people.level.choose') }}</legend>
-            @for (o of options(); track o.id) {
-              <label class="sk-check">
-                <input
-                  type="radio"
-                  name="student-level"
-                  [value]="o.id"
-                  [checked]="choice() === o.id"
-                  [disabled]="busy()"
-                  (change)="choice.set(o.id)"
-                  data-e2e="level.option"
-                />
-                <span
-                  >{{ o.name }}
-                  @if (o.byGrade) {
-                    <span class="sk-muted"> ({{ i18n.t('people.level.byGradeShort') }})</span>
-                  }
-                </span>
-              </label>
-            }
-          </fieldset>
+      @if (canAct() && open(); as what) {
+        <form
+          class="sk-vstack"
+          novalidate
+          (submit)="$event.preventDefault(); save(what === 'reset' ? '' : choice())"
+          data-e2e="level.form"
+        >
+          @if (what === 'reset') {
+            <p class="sk-strong sk-m0">{{ i18n.t('people.level.resetLead') }}</p>
+          } @else {
+            <fieldset class="sk-vstack sk-vstack--tight">
+              <legend class="sk-label">{{ i18n.t('people.level.choose') }}</legend>
+              @for (o of options(); track o.id) {
+                <label class="sk-check">
+                  <input
+                    type="radio"
+                    name="student-level"
+                    [value]="o.id"
+                    [checked]="choice() === o.id"
+                    [disabled]="busy()"
+                    (change)="choice.set(o.id)"
+                    data-e2e="level.option"
+                  />
+                  <span
+                    >{{ o.name }}
+                    @if (o.byGrade) {
+                      <span class="sk-muted"> ({{ i18n.t('people.level.byGradeShort') }})</span>
+                    }
+                  </span>
+                </label>
+              }
+            </fieldset>
+          }
+          <sk-field [label]="i18n.t('people.level.from')" [help]="fromHelp()" [error]="fromError()">
+            <input
+              skInput
+              skDate
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              [placeholder]="i18n.t('people.new.datePlaceholder')"
+              [value]="from()"
+              (input)="from.set(value($event)); fromError.set('')"
+              data-e2e="level.from"
+            />
+          </sk-field>
           <div class="sk-actions">
-            <button
-              skButton
-              variant="primary"
-              type="submit"
-              [disabled]="busy() || choice() === current()"
-              data-e2e="level.save"
-            >
-              {{ i18n.t('people.level.save') }}
+            <button skButton variant="primary" type="submit" [disabled]="busy()" data-e2e="level.save">
+              {{ i18n.t(what === 'reset' ? 'people.level.resetSave' : 'people.level.save') }}
             </button>
             <button
               skButton
@@ -141,6 +178,8 @@ export class StudentLevelApi {
 export class StudentLevelPanel {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(StudentLevelApi);
+  private readonly session = inject(SessionStore);
+  protected readonly value = value;
 
   readonly studentId = input.required<string>();
   readonly level = input<StudentLevel | undefined>(undefined);
@@ -154,12 +193,21 @@ export class StudentLevelPanel {
   readonly saved = output<StudentLevel | undefined>();
   readonly cancelled = output<void>();
 
-  protected readonly open = signal(false);
+  /** The open form: the choice of a level, or the reset; null for none. */
+  protected readonly open = signal<'change' | 'reset' | null>(null);
+  /** The first day of the change as typed. */
+  protected readonly from = signal('');
+  protected readonly fromError = signal('');
+  /** Schools with epochs read that a running epoch keeps its level. */
+  protected readonly fromHelp = computed(() =>
+    this.i18n.t(this.session.features().includes('epochs') ? 'people.level.fromHelpEpochs' : 'people.level.fromHelp'),
+  );
   protected readonly busy = signal(false);
   protected readonly failed = signal<I18nKey | null>(null);
   private readonly levels = signal<Level[]>([]);
   protected readonly choice = signal('');
   protected readonly line = computed(() => levelLine(this.i18n, this.level()));
+  protected readonly next = computed(() => nextLine(this.i18n, this.level()));
   protected readonly current = computed(() => this.level()?.levelId ?? '');
   /** The level of her grade first (*nach Klassenstufe*), then the others in the order of their grades. */
   protected readonly options = computed(() => {
@@ -173,7 +221,7 @@ export class StudentLevelPanel {
   }
 
   private async prepare(): Promise<void> {
-    if (this.startOpen()) this.open.set(true);
+    if (this.startOpen()) this.show('change');
     this.choice.set(this.current());
     try {
       this.levels.set(await this.api.levels());
@@ -182,26 +230,44 @@ export class StudentLevelPanel {
     }
   }
 
+  /** Opens a form; the change begins today unless another day is typed. */
+  protected show(what: 'change' | 'reset'): void {
+    this.from.set(numericDate(this.session.me()?.today));
+    this.fromError.set('');
+    this.failed.set(null);
+    this.open.set(what);
+  }
+
   protected cancel(): void {
-    this.open.set(false);
+    this.open.set(null);
     this.choice.set(this.current());
     this.cancelled.emit();
   }
 
   protected async save(levelId: string): Promise<void> {
+    if (this.busy()) return;
+    const from = parseDate(this.from());
+    if (!from) {
+      this.fromError.set(this.i18n.t('people.level.fromError'));
+      return;
+    }
     this.busy.set(true);
     this.failed.set(null);
     try {
-      const level = await this.api.set(this.studentId(), levelId);
-      this.open.set(false);
+      const level = await this.api.set(this.studentId(), levelId, from);
+      this.open.set(null);
       this.choice.set(level?.levelId ?? '');
       this.saved.emit(level);
     } catch (error) {
-      this.failed.set(
-        error instanceof GrpcError && error.code === GrpcStatus.FAILED_PRECONDITION
-          ? 'people.level.same'
-          : 'people.level.failed',
-      );
+      if (error instanceof GrpcError && error.message === 'from_day') {
+        this.fromError.set(this.i18n.t('people.level.fromError'));
+      } else {
+        this.failed.set(
+          error instanceof GrpcError && error.code === GrpcStatus.FAILED_PRECONDITION
+            ? 'people.level.same'
+            : 'people.level.failed',
+        );
+      }
     } finally {
       this.busy.set(false);
     }

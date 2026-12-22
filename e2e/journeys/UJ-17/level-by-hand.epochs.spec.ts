@@ -5,6 +5,7 @@ import { GovernanceServiceDefinition } from '../../../frontend/src/gen/schulkern
 import { MasterDataServiceDefinition } from '../../../frontend/src/gen/schulkern/core/v1/people';
 import { SettingsServiceDefinition } from '../../../frontend/src/gen/schulkern/core/v1/settings';
 import { CatalogServiceDefinition } from '../../../frontend/src/gen/schulkern/epochs/v1/catalog';
+import { CoachServiceDefinition } from '../../../frontend/src/gen/schulkern/epochs/v1/coach';
 import { ModuleKind } from '../../../frontend/src/gen/schulkern/epochs/v1/modules';
 import { expect, test } from '../../fixtures';
 import { withRpc } from '../../fixtures/catalog';
@@ -17,8 +18,9 @@ import { type RawRpc, rawRpc } from '../../fixtures/rpc';
 import { seed } from '../../fixtures/seed';
 import { createModule, moduleId, moveWindow, offer } from '../../fixtures/warnings';
 import { clickIfNarrow } from '../../fixtures/viewport';
+import { studentIds } from '../../fixtures/week';
 
-// UJ-17.S76, E54: a child moves to the next level during the year (slice 2D.15, feature epochs, boards PersonDetail,
+// UJ-17.S76, S101, E54, E102 (issue #361): a child moves to the next level during the year (slice 2D.15, feature epochs, boards PersonDetail,
 // PersonEdit, CoachPlans and Planner; REQ-CUST-GOV-028, REQ-CUST-ACAD-038, ADR-24). The levels are those of UJ-17.S71,
 // the grids those of UJ-17.S69; the school admin writes them, the Epoch 3 offerings and Timo Brun (3 · 1. Klasse, class
 // Basisstufe at Spielhausen, coach Lukas Meier, mother Claire Brun) through the domain services. The day is 2026-12-08,
@@ -29,6 +31,8 @@ const catalog = CatalogServiceDefinition;
 const settings = SettingsServiceDefinition;
 const spielhausen = seed.grids.grids[0]!;
 const DAY = '2026-12-08T09:00:00+01:00';
+/** The day of the change as the screens write it. */
+const FROM = '08.12.2026';
 const CLAIRE = { first: 'Claire', last: 'Brun', email: 'claire.brun@example.ch' };
 const YEAR = seed.roster.schoolYear;
 const lukasMail = seed.people.lukas.email;
@@ -158,6 +162,7 @@ test.describe('UJ-17 a child moves to the next level during the year', () => {
     await page.goto(`/people/${timo}`);
     await expect(page.getByTestId('people.person.grade')).toHaveText('1. Klasse');
     await expect(page.getByTestId('level.line')).toContainText('Stufe Unterstufe · nach Klassenstufe');
+    await expect(page.getByTestId('level.hint')).toContainText('Mit «Stufe ändern» gilt sie ab einem gewählten Tag.');
     await shot('UJ-17.S76', 'PersonDetail');
 
     // Stufe ändern: the choice lists the level of his grade first, then the others in the order of their grades.
@@ -165,7 +170,7 @@ test.describe('UJ-17 a child moves to the next level during the year', () => {
     await expect(page).toHaveURL(`/people/${timo}/edit?stufe=1`);
     const choice = page.getByTestId('level.option');
     await expect(choice).toHaveCount(5);
-    await expect(page.getByTestId('level.form').locator('label')).toHaveText([
+    await expect(page.getByTestId('level.form').locator('fieldset label')).toHaveText([
       'Unterstufe (nach Klassenstufe)',
       'Spielgruppe',
       'Kindergarten',
@@ -174,12 +179,13 @@ test.describe('UJ-17 a child moves to the next level during the year', () => {
     ]);
     await shot('UJ-17.S76', 'PersonEdit');
     await page.getByTestId('level.form').getByLabel('Mittelstufe').check();
+    await expect(page.getByTestId('level.from')).toHaveValue(FROM);
     await page.getByTestId('level.save').click();
 
     // Back on his page: the level by hand until the end of the school year, the grade unchanged.
     await expect(page).toHaveURL(`/people/${timo}`);
     await expect(page.getByTestId('level.line')).toContainText(
-      `Stufe Mittelstufe · von Hand, bis Ende Schuljahr ${YEAR}`,
+      `Stufe Mittelstufe · von Hand ab ${FROM}, bis Ende Schuljahr ${YEAR}`,
     );
     await expect(page.getByTestId('level.reset')).toHaveText('Auf Klassenstufe zurücksetzen');
     await expect(page.getByTestId('people.person.grade')).toHaveText('1. Klasse');
@@ -200,7 +206,7 @@ test.describe('UJ-17 a child moves to the next level during the year', () => {
     await shot('UJ-17.S76', 'Planner', claire);
 
     // Claire and his coach read the notice, by Karin Tobler; the school admin who did it is not told; one audit row.
-    const text = `Timo hat jetzt die Stufe Mittelstufe (bis Ende Schuljahr ${YEAR}).`;
+    const text = `Timo hat ab ${FROM} die Stufe Mittelstufe (bis Ende Schuljahr ${YEAR}).`;
     expect(await notices(claire)).toContain(text);
     await expect(claire.getByTestId('notifications.entry.by').first()).toContainText('Karin Tobler');
     const lukas = await newPage();
@@ -211,7 +217,7 @@ test.describe('UJ-17 a child moves to the next level during the year', () => {
     await expect(page.getByTestId('notifications.entry.what').filter({ hasText: text })).toHaveCount(0);
     expect(await noticeMails(server, mail, CLAIRE.email)).toBe(claireBefore + 1);
     expect(await noticeMails(server, mail, lukasMail)).toBe(lukasBefore + 1);
-    expect(await levelAudit(page, server)).toEqual(['Unterstufe → Mittelstufe']);
+    expect(await levelAudit(page, server)).toEqual([`Unterstufe → Mittelstufe (${FROM})`]);
   });
 
   test('the secretary reads only; three raw calls are refused; the coach resets the level in Coachees @UJ-17.E54 @phone', async ({
@@ -229,6 +235,7 @@ test.describe('UJ-17 a child moves to the next level during the year', () => {
           idempotencyKey: crypto.randomUUID(),
           studentId: timo,
           levelId: level,
+          fromDay: undefined,
         }),
       );
       return level;
@@ -241,7 +248,7 @@ test.describe('UJ-17 a child moves to the next level during the year', () => {
     await useSession(andrea, 'andrea');
     await andrea.goto(`/people/${timo}`);
     await expect(andrea.getByTestId('level.line')).toContainText(
-      `Stufe Mittelstufe · von Hand, bis Ende Schuljahr ${YEAR}`,
+      `Stufe Mittelstufe · von Hand ab ${FROM}, bis Ende Schuljahr ${YEAR}`,
     );
     await expect(andrea.getByTestId('level.change')).toHaveCount(0);
     await expect(andrea.getByTestId('level.reset')).toHaveCount(0);
@@ -258,6 +265,7 @@ test.describe('UJ-17 a child moves to the next level during the year', () => {
             idempotencyKey: crypto.randomUUID(),
             studentId: timo,
             levelId: await levelIdOf(rpc, 'Unterstufe'),
+            fromDay: undefined,
           }),
         );
         return undefined;
@@ -271,8 +279,10 @@ test.describe('UJ-17 a child moves to the next level during the year', () => {
       expect(await refused(who)).toBe(GrpcStatus.PERMISSION_DENIED);
     }
     await andrea.reload();
-    await expect(andrea.getByTestId('level.line')).toContainText(`Mittelstufe · von Hand, bis Ende Schuljahr ${YEAR}`);
-    expect(await levelAudit(page, server)).toEqual(['Unterstufe → Mittelstufe']);
+    await expect(andrea.getByTestId('level.line')).toContainText(
+      `Mittelstufe · von Hand ab ${FROM}, bis Ende Schuljahr ${YEAR}`,
+    );
+    expect(await levelAudit(page, server)).toEqual([`Unterstufe → Mittelstufe (${FROM})`]);
     const lukas = await newPage();
     await useSession(lukas, 'lukas');
     const lukasBefore = await notices(lukas);
@@ -282,18 +292,156 @@ test.describe('UJ-17 a child moves to the next level during the year', () => {
     await lukas.getByTestId('coach.row').filter({ hasText: 'Timo Brun' }).click();
     await expect(lukas.getByTestId('coach.detail')).toBeVisible();
     await expect(lukas.getByTestId('coach.detail.level')).toContainText(
-      `Stufe Mittelstufe · von Hand, bis Ende Schuljahr ${YEAR}`,
+      `Stufe Mittelstufe · von Hand ab ${FROM}, bis Ende Schuljahr ${YEAR}`,
     );
     await shot('UJ-17.E54', 'CoachPlans', lukas);
     await lukas.getByTestId('level.reset').click();
+    await expect(lukas.getByTestId('level.from')).toHaveValue(FROM);
+    await lukas.getByTestId('level.save').click();
     await expect(lukas.getByTestId('coach.detail.level')).toContainText('Stufe Unterstufe · nach Klassenstufe');
     await expect(lukas.getByTestId('level.reset')).toHaveCount(0);
     await shot('UJ-17.E54', 'CoachPlans', lukas);
 
     // His planner draws the Standardraster again; Claire is told, the coach who reset it is not.
     await expect(claire.getByTestId('planner.grid')).toHaveText('Zeitraster: Standardraster');
-    expect(await notices(claire)).toContain('Timo hat wieder die Stufe Unterstufe.');
+    expect(await notices(claire)).toContain(`Timo hat ab ${FROM} wieder die Stufe Unterstufe.`);
     expect(await notices(lukas)).toEqual(lukasBefore);
-    expect(await levelAudit(page, server)).toEqual(['Unterstufe → Mittelstufe', 'Mittelstufe → Unterstufe']);
+    expect(await levelAudit(page, server)).toEqual([
+      `Unterstufe → Mittelstufe (${FROM})`,
+      `Mittelstufe → Unterstufe (${FROM})`,
+    ]);
+  });
+
+  test('the coach sets the level from today on: the running epoch keeps its level and grid, the next one has the new, also once the epoch is over @UJ-17.S101 @phone', async ({
+    page,
+    newPage,
+    server,
+    mail,
+    shot,
+  }) => {
+    await setUp({ page, server, mail, newPage });
+    const lukas = await newPage();
+    await useSession(lukas, 'lukas');
+    const open = async (epoch: number) => {
+      await lukas.goto('/coachees');
+      await lukas.getByTestId('coach.epoch').selectOption({ label: `Epoche ${epoch} · ${YEAR}` });
+      await lukas.getByTestId('coach.row').filter({ hasText: 'Timo Brun' }).click();
+      await expect(lukas.getByTestId('coach.detail')).toBeVisible();
+    };
+    const line = lukas.getByTestId('level.line');
+    const inEpoch = lukas.getByTestId('level.epoch');
+    const grid = lukas.getByTestId('coach.gridName');
+
+    // Epoch 2 runs since 26.10.: the hint says what Stufe ändern is for, the day is today.
+    await open(2);
+    await expect(grid).toContainText('Standardraster');
+    await expect(lukas.getByTestId('level.hint')).toContainText('Klasse und Klassenstufe bleiben.');
+    await lukas.getByTestId('level.change').click();
+    await lukas.getByTestId('level.form').getByLabel('Mittelstufe').check();
+    await expect(lukas.getByTestId('level.from')).toHaveValue(FROM);
+    await expect(lukas.getByTestId('level.form')).toContainText(
+      'Eine Epoche, die vor diesem Tag begonnen hat, behält die bisherige Stufe.',
+    );
+    await shot('UJ-17.S101', 'CoachPlans', lukas);
+    await lukas.getByTestId('level.save').click();
+    await expect(line).toContainText(`Stufe Mittelstufe · von Hand ab ${FROM}, bis Ende Schuljahr ${YEAR}`);
+    await expect(inEpoch).toHaveText('In dieser Epoche gilt die Stufe Unterstufe.');
+    await expect(grid).toContainText('Standardraster');
+    await shot('UJ-17.S101', 'CoachPlans', lukas);
+
+    // Epoch 3 begins on 04.01.2027: the new level and its grid.
+    await open(3);
+    await expect(grid).toContainText(spielhausen.name);
+    await expect(line).toContainText('Stufe Mittelstufe');
+    await expect(inEpoch).toHaveCount(0);
+
+    // On 06.01.2027 Epoch 2 is over; its plan stands as it was.
+    await server.clock.set('2027-01-06T09:00:00+01:00');
+    await server.quiesce();
+    const later = await newPage();
+    await useSession(later, 'karin');
+    await withRpc(later, server, async (admin) => {
+      const plan = async (number: number) => {
+        const { epochs } = await firstValueFrom(
+          admin.transport.request(catalog, catalog.methods.listEpochs, { yearId: '' }),
+        );
+        return firstValueFrom(
+          admin.transport.request(CoachServiceDefinition, CoachServiceDefinition.methods.getCoacheePlan, {
+            studentId: (await studentIds(admin)).get('Timo Brun')!,
+            epochId: epochs.find((e) => e.number === number)!.id,
+          }),
+        );
+      };
+      expect((await plan(2)).grid?.gridName).toBe('Standardraster');
+      expect((await plan(3)).grid?.gridName).toBe(spielhausen.name);
+    });
+  });
+
+  test('a day outside the school year is refused; a later day is named and counts from the epoch that begins on it; a reset takes it back @UJ-17.E102 @phone', async ({
+    page,
+    newPage,
+    server,
+    mail,
+    shot,
+  }) => {
+    const { timo, claire } = await setUp({ page, server, mail, newPage });
+    await page.goto(`/people/${timo}`);
+    await page.getByTestId('level.change').click();
+    const form = page.getByTestId('level.form');
+    const from = page.getByTestId('level.from');
+    const save = page.getByTestId('level.save');
+    await form.getByLabel('Mittelstufe').check();
+    for (const day of ['30022027', '30062026']) {
+      await from.fill('');
+      await from.pressSequentially(day);
+      await save.click();
+      await expect(form.getByRole('alert')).toHaveText(
+        'Bitte einen Tag im laufenden Schuljahr eingeben, zum Beispiel 08.12.2026.',
+      );
+    }
+    await shot('UJ-17.E102', 'PersonEdit');
+
+    // From 01.03.2027 on, the first day of Epoch 4: today nothing changes, the change is named.
+    await from.fill('');
+    await from.pressSequentially('01032027');
+    await save.click();
+    await expect(page).toHaveURL(`/people/${timo}`);
+    const line = page.getByTestId('level.line');
+    await expect(line).toContainText('Stufe Unterstufe · nach Klassenstufe');
+    await expect(page.getByTestId('level.next')).toHaveText('Ab 01.03.2027: Mittelstufe (von Hand)');
+    await shot('UJ-17.E102', 'PersonDetail');
+    expect((await planner(claire)).grid).toBe('Zeitraster: Standardraster');
+    await withRpc(page, server, async (admin) => {
+      const { epochs } = await firstValueFrom(
+        admin.transport.request(catalog, catalog.methods.listEpochs, { yearId: '' }),
+      );
+      for (const [number, grid] of [
+        [3, 'Standardraster'],
+        [4, spielhausen.name],
+      ] as const) {
+        const plan = await firstValueFrom(
+          admin.transport.request(CoachServiceDefinition, CoachServiceDefinition.methods.getCoacheePlan, {
+            studentId: timo,
+            epochId: epochs.find((e) => e.number === number)!.id,
+          }),
+        );
+        expect(plan.grid?.gridName, `Epoche ${number}`).toBe(grid);
+      }
+    });
+
+    // The reset from today on takes the planned change back; a second one would change nothing.
+    await page.getByTestId('level.reset').click();
+    await expect(from).toHaveValue(FROM);
+    await save.click();
+    await expect(page.getByTestId('level.next')).toHaveCount(0);
+    await expect(page.getByTestId('level.reset')).toHaveCount(0);
+    await expect(line).toContainText('Stufe Unterstufe · nach Klassenstufe');
+    expect(await levelAudit(page, server)).toEqual([
+      'Unterstufe → Mittelstufe (01.03.2027)',
+      `Mittelstufe → Unterstufe (${FROM})`,
+    ]);
+    expect(await notices(claire)).toContain(
+      `Timo hat ab 01.03.2027 die Stufe Mittelstufe (bis Ende Schuljahr ${YEAR}).`,
+    );
   });
 });

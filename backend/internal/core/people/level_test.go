@@ -4,6 +4,7 @@ import (
 	"context"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 
 	"google.golang.org/grpc/codes"
@@ -12,6 +13,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
+	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 )
 
@@ -59,8 +61,8 @@ func TestSetStudentLevel_setAndReset(t *testing.T) {
 	if got := s.notices(notify.KindStudentLevel); !slices.Equal(got, want) {
 		t.Fatalf("notices %v", got)
 	}
-	if n := s.count(`SELECT count(*) FROM admin_audit_log WHERE action = 'STUDENT_LEVEL_SET' AND field = 'level' AND before_value = 'Orientierungsschule' AND after_value = 'Kindergarten'
-		AND subject_id = $1::uuid`, tim); n != 1 {
+	if n := s.count(`SELECT count(*) FROM admin_audit_log WHERE action = 'STUDENT_LEVEL_SET' AND field = 'level' AND before_value = 'Orientierungsschule' AND after_value = 'Kindergarten (' || to_char($2::date, 'DD.MM.YYYY') || ')'
+		AND subject_id = $1::uuid`, tim, s.clock.Now()); n != 1 {
 		t.Fatalf("%d audit rows", n)
 	}
 	if len(gotFacts) != 3 || f.levelFor != tim || len(f.circle) != 3 {
@@ -234,5 +236,187 @@ func TestSetStudentLevel_noticeTexts(t *testing.T) {
 		if strings.HasPrefix(n, "Ursula Aebi") {
 			t.Fatalf("the info-only guardian was told: %s", n)
 		}
+	}
+}
+
+// setLevelFrom sets a level by hand from a day on ("" resets).
+func (s *site) setLevelFrom(ctx context.Context, n int, student, level string, from *commonv1.LocalDate) (*corev1.SetStudentLevelResponse, error) {
+	return s.svc.SetStudentLevel(ctx, &corev1.SetStudentLevelRequest{IdempotencyKey: key(n), StudentId: student, LevelId: level, FromDay: from})
+}
+
+// levelOn is the name of the student's level on a day, for the span that began on since (student_level_id).
+func (s *site) levelOn(student, day, since string) string {
+	return s.id(`SELECT coalesce((SELECT name FROM school_levels WHERE level_id = student_level_id($1::uuid, $2::date, $3::date)), '')`, student, day, since)
+}
+
+// UJ-17.S101, E102 (Go): a level by hand holds from a day on: the days before keep the level they had, a span that had begun
+// keeps it too, a later change ends it, and a change for an earlier day takes the place of everything after it.
+func TestSetStudentLevel_fromADay(t *testing.T) {
+	s := newSite(t)
+	ctx, tim := s.as("UP-09"), s.student("Tim", "Aebi")
+	primar, kinder := s.levelID("Primarschule"), s.levelID("Kindergarten")
+	grade := "Orientierungsschule"
+	set := func(n int, level string, y, m, d int) *commonv1.StudentLevel {
+		t.Helper()
+		got, err := s.setLevelFrom(ctx, n, tim, level, day(y, m, d))
+		if err != nil {
+			t.Fatalf("%s from %d-%d-%d: %v", level, y, m, d, err)
+		}
+		return got.GetLevel()
+	}
+	want := func(when, since, level string) {
+		t.Helper()
+		if got := s.levelOn(tim, when, since); got != level {
+			t.Fatalf("on %s (since %s): %q, want %q", when, since, got, level)
+		}
+	}
+	// Today is Monday 2027-01-11. From 1 March on: today nothing changes, the change is named.
+	lv := set(1, primar, 2027, 3, 1)
+	if lv.GetName() != grade || lv.GetByHand() || lv.GetNextName() != "Primarschule" || !lv.GetNextByHand() || lv.GetNextDay().GetMonth() != 3 {
+		t.Fatalf("a later change: %v", lv)
+	}
+	want("2027-02-28", "2027-02-28", grade)
+	want("2027-03-01", "2027-03-01", "Primarschule")
+	// An epoch that began on 22 February keeps the level it began with, also on a day after the change.
+	want("2027-03-10", "2027-02-22", grade)
+	want("2027-04-12", "2027-04-12", "Primarschule")
+	// Reset from 1 May on: the days in between stay as they were.
+	set(2, "", 2027, 5, 1)
+	want("2027-04-30", "2027-04-30", "Primarschule")
+	want("2027-05-01", "2027-05-01", grade)
+	want("2027-05-20", "2027-04-20", "Primarschule")
+	if s.count(`SELECT count(*) FROM student_levels`) != 0 || s.count(`SELECT count(*) FROM student_level_history`) != 1 {
+		t.Fatal("the ended level stands in the history alone")
+	}
+	// A second level within the first: it ends the first, and what came after gives way.
+	set(3, kinder, 2027, 4, 1)
+	want("2027-03-31", "2027-03-31", "Primarschule")
+	want("2027-05-20", "2027-05-20", "Kindergarten")
+	// Today's page names the first change only.
+	if p := s.person(tim).GetLevel(); p.GetNextName() != "Primarschule" || p.GetByHand() {
+		t.Fatalf("the page: %v", p)
+	}
+	// From an earlier day on, also one in the past, everything after it goes.
+	lv = set(4, kinder, 2026, 11, 2)
+	if !lv.GetByHand() || lv.GetName() != "Kindergarten" || lv.GetFromDay().GetMonth() != 11 || lv.GetNextDay() != nil {
+		t.Fatalf("from November on: %v", lv)
+	}
+	want("2026-11-01", "2026-11-01", grade)
+	want("2027-03-15", "2027-03-15", "Kindergarten")
+	if s.count(`SELECT count(*) FROM student_level_history`) != 0 {
+		t.Fatal("a history row is left")
+	}
+	// The end of a level that holds today, for a later day.
+	if lv = set(5, "", 2027, 2, 1); !lv.GetByHand() || lv.GetNextName() != grade || lv.GetNextByHand() {
+		t.Fatalf("an end in February: %v", lv)
+	}
+	// Nothing would change, a day outside the school year, no day at all.
+	if _, err := s.setLevelFrom(ctx, 6, tim, "", day(2027, 3, 1)); code(err) != codes.FailedPrecondition {
+		t.Fatalf("the same again: %v", err)
+	}
+	for n, d := range []*commonv1.LocalDate{day(2026, 6, 30), day(2027, 9, 1), day(2027, 2, 30)} {
+		if _, err := s.setLevelFrom(ctx, 7+n, tim, kinder, d); code(err) != codes.InvalidArgument || !strings.Contains(err.Error(), "from_day") {
+			t.Fatalf("%v: %v", d, err)
+		}
+	}
+	// A level held at any time cannot be removed from the levels (the history counts as well).
+	if s.count(`SELECT count(*) FROM student_level_history WHERE level_id = $1::uuid`, kinder) != 1 {
+		t.Fatal("the ended level is kept")
+	}
+	// The notices name the day.
+	if n := s.count(`SELECT count(*) FROM notifications WHERE kind = $1 AND position(convert_to('01.02.2027', 'UTF8') IN payload) > 0`, notify.KindStudentLevel); n != 4 {
+		t.Fatalf("%d notices name 1 February", n)
+	}
+}
+
+// Issue #361 (Go): the rows of the previous binary. A row without a first day holds for the whole school year, and its write
+// and its reset work beside a history; the history keeps the days before.
+func TestStudentLevel_previousBinary(t *testing.T) {
+	s := newSite(t)
+	ctx, tim := context.Background(), s.student("Tim", "Aebi")
+	kinder := s.levelID("Kindergarten")
+	old := `INSERT INTO student_levels (student_id, academic_year_id, level_id, set_at)
+		SELECT $1::uuid, academic_year_id, $2::uuid, $3 FROM academic_years WHERE period @> $3::timestamptz::date
+		ON CONFLICT (student_id, academic_year_id) DO UPDATE SET level_id = EXCLUDED.level_id, set_by = EXCLUDED.set_by, set_at = EXCLUDED.set_at`
+	if _, err := s.pool.Exec(ctx, old, tim, kinder, s.clock.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if lv := s.person(tim).GetLevel(); lv.GetName() != "Kindergarten" || !lv.GetByHand() || lv.GetFromDay().GetMonth() != 8 {
+		t.Fatalf("a row for the whole year: %v", lv)
+	}
+	if got := s.levelOn(tim, "2026-09-01", "2026-09-01"); got != "Kindergarten" {
+		t.Fatalf("in September: %q", got)
+	}
+	// The new binary changes it from March on; then the previous one resets and sets again.
+	if _, err := s.setLevelFrom(s.as("UP-09"), 1, tim, s.levelID("Primarschule"), day(2027, 3, 1)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.pool.Exec(ctx, `DELETE FROM student_levels WHERE student_id = $1::uuid`, tim); err != nil {
+		t.Fatal(err)
+	}
+	if a, b := s.levelOn(tim, "2027-02-01", "2027-02-01"), s.levelOn(tim, "2027-03-01", "2027-03-01"); a != "Kindergarten" || b != "Orientierungsschule" {
+		t.Fatalf("after its reset: %q, then %q", a, b)
+	}
+	if _, err := s.pool.Exec(ctx, old, tim, s.levelID("Spielgruppe"), s.clock.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if a, b := s.levelOn(tim, "2027-02-01", "2027-02-01"), s.levelOn(tim, "2027-03-01", "2027-03-01"); a != "Kindergarten" || b != "Spielgruppe" {
+		t.Fatalf("after its save: %q, then %q", a, b)
+	}
+}
+
+// Issue #361 (Go): a student who joined within a running epoch takes a level set from her first day on at once.
+func TestStudentLevel_joinsWithinTheSpan(t *testing.T) {
+	s := newSite(t)
+	tim := s.student("Tim", "Aebi")
+	if _, err := s.pool.Exec(context.Background(), `UPDATE student_enrollments SET active_period = daterange('2027-01-11', upper(active_period)) WHERE student_id = $1::uuid`, tim); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.setLevel(s.as("UP-09"), 1, tim, s.levelID("Kindergarten")); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.levelOn(tim, "2027-01-11", "2026-12-07"); got != "Kindergarten" {
+		t.Fatalf("in the epoch she joined: %q", got)
+	}
+}
+
+// Issue #361 (Go): the school admin and the coach change one student's level at the same moment, for different days. The
+// enrolment is locked first, so one runs after the other: the days never overlap and one level at most is open.
+func TestSetStudentLevel_atOnce(t *testing.T) {
+	s := newSite(t)
+	hooks := &people.Hooks{}
+	hooks.AddPlans(&facts{})
+	s.svc.WithHooks(hooks)
+	tim, admin, coach := s.student("Tim", "Aebi"), s.as("UP-09"), s.asTeacher(s.user("Lukas", "Meier"))
+	levels := []string{s.levelID("Primarschule"), s.levelID("Kindergarten"), ""}
+	var wg sync.WaitGroup
+	for i := range 12 {
+		ctx := admin
+		if i%2 == 1 {
+			ctx = coach
+		}
+		wg.Go(func() {
+			_, err := s.setLevelFrom(ctx, 100+i, tim, levels[i%3], day(2027, 2, 1+i))
+			if err != nil && code(err) != codes.FailedPrecondition { // nothing would change
+				t.Errorf("call %d: %v", i, err)
+			}
+		})
+	}
+	wg.Wait()
+	if n := s.count(`SELECT count(*) FROM student_levels l JOIN student_level_history h USING (student_id, academic_year_id) WHERE upper(h.period) > l.from_day`); n != 0 {
+		t.Fatalf("%d levels overlap", n)
+	}
+}
+
+// A broken connection is an error, never a student without a level.
+func TestReadStudentLevel_error(t *testing.T) {
+	s := newSite(t)
+	gone, cancel := context.WithCancel(context.Background())
+	cancel()
+	if l, err := people.ReadStudentLevel(gone, s.pool, s.clock.Now(), s.student("Tim", "Aebi")); err == nil || l != nil {
+		t.Fatalf("a cancelled read: %v %v", l, err)
+	}
+	if ok, err := people.LockCoachOf(gone, s.pool, s.clock.Now(), s.student("Tim", "Aebi"), s.user("Lukas", "Meier")); err == nil || ok {
+		t.Fatalf("a cancelled check of the coach: %v %v", ok, err)
 	}
 }

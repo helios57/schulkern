@@ -700,11 +700,19 @@
         "type": "object"
       },
       "schulkern.common.v1.StudentLevel": {
-        "description": "A student's level and how she has it: the level that holds her grade, or the level her coach or the school admin set by hand for the school year. A student without a level (her grade is in none) has an empty level_id.",
+        "description": "A student's level and how she has it: the level that holds her grade, or the level her coach or the school admin set by hand from a day of the school year on (issue #361). A student without a level (her grade is in none) has an empty level_id.",
         "properties": {
           "byHand": {
             "description": "Set by hand: valid until the end of the school year year_name.",
             "type": "boolean"
+          },
+          "epochLevelName": {
+            "description": "In a plan only: the display name of the level that counts in the plan's epoch when it is not the one above, because an epoch keeps the level it began with; else empty.",
+            "type": "string"
+          },
+          "fromDay": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "With by_hand: the first day of the level by hand."
           },
           "gradeLevelId": {
             "description": "The level her grade gives (the target of the reset), empty when no level holds it.",
@@ -720,6 +728,18 @@
           },
           "name": {
             "description": "The display name of the level, empty when she has none.",
+            "type": "string"
+          },
+          "nextByHand": {
+            "description": "The level from next_day on is set by hand; false when it is the level of her grade again.",
+            "type": "boolean"
+          },
+          "nextDay": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The first day of the next change that is set already, unset for none."
+          },
+          "nextName": {
+            "description": "The display name of the level from next_day on, empty when she has none then.",
             "type": "string"
           },
           "yearName": {
@@ -4376,8 +4396,12 @@
         "type": "object"
       },
       "schulkern.core.v1.SetStudentLevelRequest": {
-        "description": "Asks to set a student's level by hand for the current school year, or to reset it to the level of her grade.",
+        "description": "Asks to set a student's level by hand from a day of the current school year on, or to reset it to the level of her grade.",
         "properties": {
+          "fromDay": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The first day of the change, a day of the current school year; unset is today."
+          },
           "idempotencyKey": {
             "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.",
             "type": "string"
@@ -4394,7 +4418,7 @@
         "type": "object"
       },
       "schulkern.core.v1.SetStudentLevelResponse": {
-        "description": "The level the student holds after the change.",
+        "description": "The level the student holds today after the change.",
         "properties": {
           "level": {
             "$ref": "#/components/schemas/schulkern.common.v1.StudentLevel",
@@ -12659,7 +12683,7 @@
             "type": "boolean"
           },
           "skipped": {
-            "description": "Why she is left out: \"enrolled\" (a confirmed place here already), \"other_grid\" (her time grid does not show the offering and is not unlocked for her), \"not_enrolled\" (no school enrolment today); empty when she is enrolled.",
+            "description": "Why she is left out: \"enrolled\" (a confirmed place here already), \"other_grid\" (her time grid does not show the offering; its grid can be unlocked for her), \"locked_grid\" (the same, but its grid cannot be unlocked for her: the default grid or a grid of another site), \"not_enrolled\" (no school enrolment today); empty when she is enrolled.",
             "type": "string"
           },
           "studentId": {
@@ -17635,7 +17659,7 @@
     },
     "/api/v1/schulkern.core.v1.MasterDataService/SetStudentLevel": {
       "post": {
-        "description": "Sets a student's level by hand for the current school year, or, with an empty level_id, resets it to the level of her grade. Her coach (with `epochs` on) and the school admin; everyone else, a teacher who is not her coach and the coach with `epochs` off get PERMISSION_DENIED. NOT_FOUND for a student not enrolled today, INVALID_ARGUMENT \"level_id\" for an unknown level, FAILED_PRECONDITION \"same_level\" when nothing would change; the reasons of PERMISSION_DENIED are \"not allowed\", \"only the school admin\" (a coach while `epochs` is off) and \"not her coachee\". One audit row; the family is told, and the coach when someone else acted; her grid, and with it her live scopes, follow.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"A student's level by hand for the school year\" of PROFILES §3).",
+        "description": "Sets a student's level by hand from from_day on until the end of the current school year, or, with an empty level_id, resets it from that day on to the level of her grade (issue #361). It takes the place of everything set for that day or later; what held before stays, and an epoch that began before the day keeps its level. Her coach (with `epochs` on) and the school admin; everyone else, a teacher who is not her coach and the coach with `epochs` off get PERMISSION_DENIED. NOT_FOUND for a student not enrolled today, INVALID_ARGUMENT \"level_id\" for an unknown level and \"from_day\" for a day outside the current school year, FAILED_PRECONDITION \"same_level\" when nothing would change; the reasons of PERMISSION_DENIED are \"not allowed\", \"only the school admin\" (a coach while `epochs` is off) and \"not her coachee\". One audit row; the family is told, and the coach when someone else acted; her grid, and with it her live scopes, follow.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"A student's level by hand for the school year\" of PROFILES §3).",
         "operationId": "MasterDataService_SetStudentLevel",
         "parameters": [
           {
@@ -17654,7 +17678,12 @@
             "application/json": {
               "example": {
                 "studentId": "\u003cid from a List... answer\u003e",
-                "levelId": "\u003cid from a List... answer\u003e"
+                "levelId": "\u003cid from a List... answer\u003e",
+                "fromDay": {
+                  "year": "\u003cnumber\u003e",
+                  "month": "\u003cnumber\u003e",
+                  "day": "\u003cnumber\u003e"
+                }
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.SetStudentLevelRequest"
@@ -17690,7 +17719,7 @@
             "bearerKey": []
           }
         ],
-        "summary": "Sets a student's level by hand for the current school year, or, with an empty level_id, resets it to the level of her grade.",
+        "summary": "Sets a student's level by hand from from_day on until the end of the current school year, or, with an empty level_id, resets it from that day on to the level of her grade (issue #361).",
         "tags": [
           "MasterDataService"
         ],
@@ -17707,6 +17736,7 @@
         "x-schulkern-read-only": false,
         "x-schulkern-reasons": [
           "level_id",
+          "from_day",
           "same_level"
         ],
         "x-schulkern-roles": [

@@ -301,7 +301,8 @@ func levelInUse(ctx context.Context, db Querier, before []Level, keep map[string
 		var grids, students int
 		if err := db.QueryRow(ctx, `
 			SELECT (SELECT count(*) FROM time_grids WHERE level_id = $1::uuid),
-			       (SELECT count(*) FROM student_levels WHERE level_id = $1::uuid)`, l.ID).Scan(&grids, &students); err != nil {
+			       (SELECT count(*) FROM (SELECT student_id, academic_year_id FROM student_levels WHERE level_id = $1::uuid
+			                              UNION SELECT student_id, academic_year_id FROM student_level_history WHERE level_id = $1::uuid) h)`, l.ID).Scan(&grids, &students); err != nil {
 			return fmt.Errorf("settings: checking a level: %w", err)
 		}
 		if grids+students > 0 {

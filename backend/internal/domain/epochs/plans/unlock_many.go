@@ -36,9 +36,9 @@ const (
 	SkipAlreadyVisible = "already_visible"
 )
 
-// skipSQL is the reason a grid g cannot be unlocked for the student $1 in the school year $2 on the day $3 (empty: it can).
+// skipSQL is the reason a grid g cannot be unlocked for the student $1 in the school year $2 on the day $3 of the epoch $4 (empty: it can).
 const skipSQL = `CASE
-	WHEN g.time_grid_id = student_grid_id($1::uuid, $3::date) THEN '` + SkipOwnGrid + `'
+	WHEN g.time_grid_id = student_grid_in_epoch($1::uuid, $4::uuid, $3::date) THEN '` + SkipOwnGrid + `'
 	WHEN student_site_id($1::uuid, $3::date) IS NULL
 	     OR (g.site_id IS NOT NULL AND g.site_id <> student_site_id($1::uuid, $3::date)) THEN '` + SkipOtherSite + `'
 	WHEN student_grid_by_rule($1::uuid, g.time_grid_id, $3::date)
@@ -144,7 +144,7 @@ func (s *Service) unlockRun(ctx context.Context, tx pgx.Tx, p session.Principal,
 			FROM students st WHERE st.student_id = $1::uuid`, id, catalog.Day(now).Format(time.DateOnly)).Scan(&r.Name, &r.ClassName); err != nil {
 			return nil, err
 		}
-		if err := tx.QueryRow(ctx, `SELECT `+skipSQL+` FROM time_grids g WHERE g.time_grid_id = $4::uuid`, id, e.YearID, day, gridID).Scan(&r.Skipped); err != nil {
+		if err := tx.QueryRow(ctx, `SELECT `+skipSQL+` FROM time_grids g WHERE g.time_grid_id = $5::uuid`, id, e.YearID, day, e.ID, gridID).Scan(&r.Skipped); err != nil {
 			return nil, err
 		}
 		out.Results = append(out.Results, r)
@@ -185,7 +185,7 @@ func (s *Service) choices(ctx context.Context, tx pgx.Tx, e catalog.Epoch, day s
 	seen := map[string]bool{}
 	var list []*epochsv1.GridOption
 	for _, id := range ids {
-		rows, err := tx.Query(ctx, `SELECT g.time_grid_id::text, g.name FROM time_grids g WHERE NOT g.is_default AND `+skipSQL+` = '' ORDER BY g.name COLLATE "und-x-icu", g.time_grid_id`, id, e.YearID, day)
+		rows, err := tx.Query(ctx, `SELECT g.time_grid_id::text, g.name FROM time_grids g WHERE NOT g.is_default AND `+skipSQL+` = '' ORDER BY g.name COLLATE "und-x-icu", g.time_grid_id`, id, e.YearID, day, e.ID)
 		if err != nil {
 			return err
 		}

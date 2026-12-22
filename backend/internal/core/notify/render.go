@@ -180,7 +180,10 @@ func renderLevel(l i18n.Locale, v View) Text {
 	case own:
 		key = i18n.NoticeLevelOwn
 	}
-	t.What = i18n.T(l, key, map[string]string{"student": name, "level": v.Params.After, "year": v.Params.Subject})
+	if v.Params.From != "" { // a notice written before issue #361 has no first day
+		key += i18n.NoticeLevelFrom
+	}
+	t.What = i18n.T(l, key, map[string]string{"student": name, "level": v.Params.After, "year": v.Params.Subject, "from": v.Params.From})
 	return t
 }
 

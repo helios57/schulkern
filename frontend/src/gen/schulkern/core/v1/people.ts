@@ -299,7 +299,7 @@ export function invitationGroupToJSON(object: InvitationGroup): string {
   }
 }
 
-/** Asks to set a student's level by hand for the current school year, or to reset it to the level of her grade. */
+/** Asks to set a student's level by hand from a day of the current school year on, or to reset it to the level of her grade. */
 export interface SetStudentLevelRequest {
   /** A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice. */
   idempotencyKey: string;
@@ -307,9 +307,11 @@ export interface SetStudentLevelRequest {
   studentId: string;
   /** A level of the school; empty resets to the level of her grade. */
   levelId: string;
+  /** The first day of the change, a day of the current school year; unset is today. */
+  fromDay: LocalDate | undefined;
 }
 
-/** The level the student holds after the change. */
+/** The level the student holds today after the change. */
 export interface SetStudentLevelResponse {
   /** The student's level and how she has it (by grade or set by hand). */
   level: StudentLevel | undefined;
@@ -1495,7 +1497,7 @@ export interface CorrectEmailResponse {
 }
 
 function createBaseSetStudentLevelRequest(): SetStudentLevelRequest {
-  return { idempotencyKey: "", studentId: "", levelId: "" };
+  return { idempotencyKey: "", studentId: "", levelId: "", fromDay: undefined };
 }
 
 export const SetStudentLevelRequest: MessageFns<SetStudentLevelRequest> = {
@@ -1508,6 +1510,9 @@ export const SetStudentLevelRequest: MessageFns<SetStudentLevelRequest> = {
     }
     if (message.levelId !== "") {
       writer.uint32(26).string(message.levelId);
+    }
+    if (message.fromDay !== undefined) {
+      LocalDate.encode(message.fromDay, writer.uint32(34).fork()).join();
     }
     return writer;
   },
@@ -1549,6 +1554,14 @@ export const SetStudentLevelRequest: MessageFns<SetStudentLevelRequest> = {
             message.levelId = reader.string();
             continue;
           }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.fromDay = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1578,6 +1591,11 @@ export const SetStudentLevelRequest: MessageFns<SetStudentLevelRequest> = {
         : isSet(object.level_id)
         ? globalThis.String(object.level_id)
         : "",
+      fromDay: isSet(object.fromDay)
+        ? LocalDate.fromJSON(object.fromDay)
+        : isSet(object.from_day)
+        ? LocalDate.fromJSON(object.from_day)
+        : undefined,
     };
   },
 
@@ -1592,6 +1610,9 @@ export const SetStudentLevelRequest: MessageFns<SetStudentLevelRequest> = {
     if (message.levelId !== "") {
       obj.levelId = message.levelId;
     }
+    if (message.fromDay !== undefined) {
+      obj.fromDay = LocalDate.toJSON(message.fromDay);
+    }
     return obj;
   },
 
@@ -1603,6 +1624,9 @@ export const SetStudentLevelRequest: MessageFns<SetStudentLevelRequest> = {
     message.idempotencyKey = object.idempotencyKey ?? "";
     message.studentId = object.studentId ?? "";
     message.levelId = object.levelId ?? "";
+    message.fromDay = (object.fromDay !== undefined && object.fromDay !== null)
+      ? LocalDate.fromPartial(object.fromDay)
+      : undefined;
     return message;
   },
 };
@@ -13169,10 +13193,13 @@ export const MasterDataServiceDefinition = {
       options: {},
     },
     /**
-     * Sets a student's level by hand for the current school year, or, with an empty level_id, resets it to the level
-     * of her grade (slice 2D.15, REQ-CUST-GOV-028, UJ-17.S76, E54). Her coach (with `epochs` on) and the school admin;
+     * Sets a student's level by hand from from_day on until the end of the current school year, or, with an empty
+     * level_id, resets it from that day on to the level of her grade (slice 2D.15, issue #361, REQ-CUST-GOV-028, UJ-17.S76,
+     * S101, E54, E102). It takes the place of everything set for that day or later; what held before stays, and an epoch
+     * that began before the day keeps its level. Her coach (with `epochs` on) and the school admin;
      * everyone else, a teacher who is not her coach and the coach with `epochs` off get PERMISSION_DENIED. NOT_FOUND
-     * for a student not enrolled today, INVALID_ARGUMENT "level_id" for an unknown level, FAILED_PRECONDITION
+     * for a student not enrolled today, INVALID_ARGUMENT "level_id" for an unknown level and "from_day" for a day outside
+     * the current school year, FAILED_PRECONDITION
      * "same_level" when nothing would change; the reasons of PERMISSION_DENIED are "not allowed", "only the school
      * admin" (a coach while `epochs` is off) and "not her coachee". One audit row; the family is told, and the coach when someone else
      * acted; her grid, and with it her live scopes, follow.

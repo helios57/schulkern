@@ -16,8 +16,8 @@ message LocalDate {
 }
 
 // A student's level and how she has it (slice 2D.15; REQ-CUST-GOV-028): the level that holds her grade, or the level
-// her coach or the school admin set by hand for the school year. A student without a level (her grade is in none)
-// has an empty level_id.
+// her coach or the school admin set by hand from a day of the school year on (issue #361). A student without a level
+// (her grade is in none) has an empty level_id.
 message StudentLevel {
   // The id of the level, empty when she has none.
   string level_id = 1;
@@ -31,4 +31,15 @@ message StudentLevel {
   string grade_level_id = 5;
   // The display name of the level her grade gives, empty when no level holds it.
   string grade_level_name = 6;
+  // With by_hand: the first day of the level by hand.
+  LocalDate from_day = 7;
+  // The first day of the next change that is set already, unset for none.
+  LocalDate next_day = 8;
+  // The display name of the level from next_day on, empty when she has none then.
+  string next_name = 9;
+  // The level from next_day on is set by hand; false when it is the level of her grade again.
+  bool next_by_hand = 10;
+  // In a plan only: the display name of the level that counts in the plan's epoch when it is not the one above, because an
+  // epoch keeps the level it began with; else empty.
+  string epoch_level_name = 11;
 }

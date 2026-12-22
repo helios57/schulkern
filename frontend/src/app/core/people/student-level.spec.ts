@@ -1,6 +1,6 @@
 import { StudentLevel } from '../../../gen/schulkern/common/v1/types';
 import { I18n } from '../i18n/i18n';
-import { levelLine } from './student-level';
+import { levelLine, nextLine } from './student-level';
 
 /** The key and its parameters, so a test sees which text a level gets. */
 const keys = {
@@ -15,15 +15,35 @@ const level = (extra: Partial<StudentLevel>): StudentLevel => ({
   yearName: '',
   gradeLevelId: 'l1',
   gradeLevelName: 'Mittelstufe',
+  fromDay: undefined,
+  nextDay: undefined,
+  nextName: '',
+  nextByHand: false,
+  epochLevelName: '',
   ...extra,
 });
 
 describe('a student level line (UJ-17.S76)', () => {
   it('says the level by grade, or by hand until the end of the school year', () => {
     expect(levelLine(keys, level({}))).toBe('people.level.byGrade{"level":"Mittelstufe"}');
-    expect(levelLine(keys, level({ byHand: true, yearName: '2026/27' }))).toBe(
-      'people.level.byHand{"level":"Mittelstufe","year":"2026/27"}',
+    const byHand = level({ byHand: true, yearName: '2026/27', fromDay: { year: 2026, month: 12, day: 8 } });
+    expect(levelLine(keys, byHand)).toBe(
+      'people.level.byHand{"level":"Mittelstufe","from":"08.12.2026","year":"2026/27"}',
     );
+    expect(nextLine(keys, byHand)).toBe('');
+  });
+  it('names a change that is set for a later day (UJ-17.S101)', () => {
+    const nextDay = { year: 2027, month: 1, day: 11 };
+    const until = level({ byHand: true, yearName: '2026/27', fromDay: { year: 2026, month: 12, day: 8 }, nextDay });
+    expect(levelLine(keys, until)).toBe('people.level.byHandUntil{"level":"Mittelstufe","from":"08.12.2026"}');
+    expect(nextLine(keys, until)).toBe('people.level.nextNone{"from":"11.01.2027"}');
+    expect(nextLine(keys, level({ nextDay, nextName: 'Oberstufe', nextByHand: true }))).toBe(
+      'people.level.next{"from":"11.01.2027","level":"Oberstufe"}',
+    );
+    expect(nextLine(keys, level({ nextDay, nextName: 'Unterstufe' }))).toBe(
+      'people.level.nextGrade{"from":"11.01.2027","level":"Unterstufe"}',
+    );
+    expect(nextLine(keys, undefined)).toBe('');
   });
   it('says there is none for a grade no level holds', () => {
     expect(levelLine(keys, level({ levelId: '', name: '' }))).toBe('people.level.none');

@@ -272,7 +272,7 @@ func SaveGradeLabels(ctx context.Context, tx Querier, labels []GradeLabel) ([]Ch
 }
 
 // GradesWithoutLevel counts the current students (enrolled on day) of each grade that no level holds, a student
-// whose level was set by hand for the school year of day left out; grades without students are left out. It is the
+// who holds a level by hand on day left out; grades without students are left out. It is the
 // warning of a save, never a refusal.
 func GradesWithoutLevel(ctx context.Context, db Reader, day time.Time, levels []Level) ([]GradeCount, error) {
 	var open []int32
@@ -287,8 +287,7 @@ func GradesWithoutLevel(ctx context.Context, db Reader, day time.Time, levels []
 	rows, err := db.Query(ctx, `
 		SELECT se.grade::int, count(*)::int FROM student_enrollments se
 		WHERE se.active_period @> $1::date AND se.grade::int = ANY($2::int[])
-		  AND NOT EXISTS (SELECT 1 FROM student_levels sl JOIN academic_years y ON y.academic_year_id = sl.academic_year_id
-		                  WHERE sl.student_id = se.student_id AND y.period @> $1::date)
+		  AND student_hand_level_id(se.student_id, $1::date, $1::date) IS NULL
 		GROUP BY se.grade ORDER BY se.grade`,
 		day.Format(time.DateOnly), open)
 	if err != nil {
@@ -320,7 +319,7 @@ func LevelNames(levels []Level, grades []int32) []string {
 }
 
 // ClassHand is what a class holds of levels set by hand (slice 2D.15; REQ-CUST-GOV-028): the grades of its current
-// students without a level of their own and the levels the others hold by hand for the school year of the class.
+// students without a level of their own and the levels the others hold by hand on the day.
 type ClassHand struct {
 	Grades []int32
 	Levels []string
@@ -331,12 +330,12 @@ type ClassHand struct {
 func HandOfClasses(ctx context.Context, db Reader, day time.Time) (map[string]ClassHand, error) {
 	rows, err := db.Query(ctx, `
 		SELECT c.class_id::text,
-		       coalesce(array_agg(DISTINCT e.grade::int ORDER BY e.grade::int) FILTER (WHERE sl.level_id IS NULL), '{}'),
-		       array_agg(DISTINCT sl.level_id::text) FILTER (WHERE sl.level_id IS NOT NULL)
+		       coalesce(array_agg(DISTINCT e.grade::int ORDER BY e.grade::int) FILTER (WHERE h.level_id IS NULL), '{}'),
+		       array_agg(DISTINCT h.level_id::text) FILTER (WHERE h.level_id IS NOT NULL)
 		FROM classes c
 		JOIN student_enrollments e ON e.class_id = c.class_id AND e.active_period @> $1::date
-		LEFT JOIN student_levels sl ON sl.student_id = e.student_id AND sl.academic_year_id = c.academic_year_id
-		GROUP BY c.class_id HAVING bool_or(sl.level_id IS NOT NULL)`, day.Format(time.DateOnly))
+		CROSS JOIN LATERAL (SELECT student_hand_level_id(e.student_id, $1::date, $1::date) AS level_id) h
+		GROUP BY c.class_id HAVING bool_or(h.level_id IS NOT NULL)`, day.Format(time.DateOnly))
 	if err != nil {
 		return nil, fmt.Errorf("settings: reading the levels set by hand: %w", err)
 	}

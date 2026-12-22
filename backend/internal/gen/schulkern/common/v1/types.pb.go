@@ -88,8 +88,8 @@ func (x *LocalDate) GetDay() int32 {
 }
 
 // A student's level and how she has it (slice 2D.15; REQ-CUST-GOV-028): the level that holds her grade, or the level
-// her coach or the school admin set by hand for the school year. A student without a level (her grade is in none)
-// has an empty level_id.
+// her coach or the school admin set by hand from a day of the school year on (issue #361). A student without a level
+// (her grade is in none) has an empty level_id.
 type StudentLevel struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The id of the level, empty when she has none.
@@ -104,6 +104,17 @@ type StudentLevel struct {
 	GradeLevelId string `protobuf:"bytes,5,opt,name=grade_level_id,json=gradeLevelId,proto3" json:"grade_level_id,omitempty"`
 	// The display name of the level her grade gives, empty when no level holds it.
 	GradeLevelName string `protobuf:"bytes,6,opt,name=grade_level_name,json=gradeLevelName,proto3" json:"grade_level_name,omitempty"`
+	// With by_hand: the first day of the level by hand.
+	FromDay *LocalDate `protobuf:"bytes,7,opt,name=from_day,json=fromDay,proto3" json:"from_day,omitempty"`
+	// The first day of the next change that is set already, unset for none.
+	NextDay *LocalDate `protobuf:"bytes,8,opt,name=next_day,json=nextDay,proto3" json:"next_day,omitempty"`
+	// The display name of the level from next_day on, empty when she has none then.
+	NextName string `protobuf:"bytes,9,opt,name=next_name,json=nextName,proto3" json:"next_name,omitempty"`
+	// The level from next_day on is set by hand; false when it is the level of her grade again.
+	NextByHand bool `protobuf:"varint,10,opt,name=next_by_hand,json=nextByHand,proto3" json:"next_by_hand,omitempty"`
+	// In a plan only: the display name of the level that counts in the plan's epoch when it is not the one above, because an
+	// epoch keeps the level it began with; else empty.
+	EpochLevelName string `protobuf:"bytes,11,opt,name=epoch_level_name,json=epochLevelName,proto3" json:"epoch_level_name,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -180,6 +191,41 @@ func (x *StudentLevel) GetGradeLevelName() string {
 	return ""
 }
 
+func (x *StudentLevel) GetFromDay() *LocalDate {
+	if x != nil {
+		return x.FromDay
+	}
+	return nil
+}
+
+func (x *StudentLevel) GetNextDay() *LocalDate {
+	if x != nil {
+		return x.NextDay
+	}
+	return nil
+}
+
+func (x *StudentLevel) GetNextName() string {
+	if x != nil {
+		return x.NextName
+	}
+	return ""
+}
+
+func (x *StudentLevel) GetNextByHand() bool {
+	if x != nil {
+		return x.NextByHand
+	}
+	return false
+}
+
+func (x *StudentLevel) GetEpochLevelName() string {
+	if x != nil {
+		return x.EpochLevelName
+	}
+	return ""
+}
+
 var File_schulkern_common_v1_types_proto protoreflect.FileDescriptor
 
 const file_schulkern_common_v1_types_proto_rawDesc = "" +
@@ -188,14 +234,21 @@ const file_schulkern_common_v1_types_proto_rawDesc = "" +
 	"\tLocalDate\x12\x12\n" +
 	"\x04year\x18\x01 \x01(\x05R\x04year\x12\x14\n" +
 	"\x05month\x18\x02 \x01(\x05R\x05month\x12\x10\n" +
-	"\x03day\x18\x03 \x01(\x05R\x03day\"\xc3\x01\n" +
+	"\x03day\x18\x03 \x01(\x05R\x03day\"\xa2\x03\n" +
 	"\fStudentLevel\x12\x19\n" +
 	"\blevel_id\x18\x01 \x01(\tR\alevelId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x17\n" +
 	"\aby_hand\x18\x03 \x01(\bR\x06byHand\x12\x1b\n" +
 	"\tyear_name\x18\x04 \x01(\tR\byearName\x12$\n" +
 	"\x0egrade_level_id\x18\x05 \x01(\tR\fgradeLevelId\x12(\n" +
-	"\x10grade_level_name\x18\x06 \x01(\tR\x0egradeLevelNameBQZOgithub.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1;commonv1b\x06proto3"
+	"\x10grade_level_name\x18\x06 \x01(\tR\x0egradeLevelName\x129\n" +
+	"\bfrom_day\x18\a \x01(\v2\x1e.schulkern.common.v1.LocalDateR\afromDay\x129\n" +
+	"\bnext_day\x18\b \x01(\v2\x1e.schulkern.common.v1.LocalDateR\anextDay\x12\x1b\n" +
+	"\tnext_name\x18\t \x01(\tR\bnextName\x12 \n" +
+	"\fnext_by_hand\x18\n" +
+	" \x01(\bR\n" +
+	"nextByHand\x12(\n" +
+	"\x10epoch_level_name\x18\v \x01(\tR\x0eepochLevelNameBQZOgithub.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1;commonv1b\x06proto3"
 
 var (
 	file_schulkern_common_v1_types_proto_rawDescOnce sync.Once
@@ -215,11 +268,13 @@ var file_schulkern_common_v1_types_proto_goTypes = []any{
 	(*StudentLevel)(nil), // 1: schulkern.common.v1.StudentLevel
 }
 var file_schulkern_common_v1_types_proto_depIdxs = []int32{
-	0, // [0:0] is the sub-list for method output_type
-	0, // [0:0] is the sub-list for method input_type
-	0, // [0:0] is the sub-list for extension type_name
-	0, // [0:0] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	0, // 0: schulkern.common.v1.StudentLevel.from_day:type_name -> schulkern.common.v1.LocalDate
+	0, // 1: schulkern.common.v1.StudentLevel.next_day:type_name -> schulkern.common.v1.LocalDate
+	2, // [2:2] is the sub-list for method output_type
+	2, // [2:2] is the sub-list for method input_type
+	2, // [2:2] is the sub-list for extension type_name
+	2, // [2:2] is the sub-list for extension extendee
+	0, // [0:2] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_common_v1_types_proto_init() }

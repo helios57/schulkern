@@ -291,7 +291,7 @@ func (c *CoachingService) oneCoach(ctx context.Context, tx querier, now time.Tim
 func (c *CoachingService) place(ctx context.Context, tx querier, now time.Time, r *resolved) error {
 	next := r.next
 	rows, err := tx.Query(ctx, `
-		SELECT student_grid_id(s.student_id, $2::date)::text, EXISTS (SELECT 1 FROM student_enrollments se WHERE se.student_id = s.student_id
+		SELECT student_week_grid_id(s.student_id, $2::date)::text, EXISTS (SELECT 1 FROM student_enrollments se WHERE se.student_id = s.student_id
 		       AND se.active_period @> $3::date)
 		FROM students s WHERE s.student_id = ANY($1::uuid[])`, next.students, next.first.Format(time.DateOnly), catalog.Day(now).Format(time.DateOnly))
 	if err != nil {

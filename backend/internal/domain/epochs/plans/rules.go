@@ -118,7 +118,7 @@ func reached(ctx context.Context, db catalog.DB, now time.Time, grid string, r r
 		WHERE se.active_period @> $1::date AND se.grade = $2::int
 		  AND ($3 = '' OR student_site_id(se.student_id, $1::date) = nullif($3, '')::uuid)
 		  AND (SELECT g.site_id IS NULL OR g.site_id = student_site_id(se.student_id, $1::date) FROM time_grids g WHERE g.time_grid_id = $4::uuid)
-		  AND student_grid_id(se.student_id, $1::date) <> $4::uuid
+		  AND student_week_grid_id(se.student_id, $1::date) <> $4::uuid
 		ORDER BY s.first_name COLLATE "und-x-icu", s.last_name COLLATE "und-x-icu", s.student_id`,
 		day, r.grade, r.site, grid)
 	if err != nil {
@@ -179,27 +179,27 @@ type sight struct {
 func sightOf(ctx context.Context, db catalog.DB, now time.Time, grid string) (map[string]map[string]sight, error) {
 	today := catalog.Day(now).Format(time.DateOnly)
 	rows, err := db.Query(ctx, `
-		SELECT DISTINCT e.academic_year_id::text, least(greatest($1::date, lower(e.active_period)), upper(e.active_period) - 1)::text
+		SELECT DISTINCT e.academic_year_id::text, least(greatest($1::date, lower(e.active_period)), upper(e.active_period) - 1)::text, lower(e.active_period)::text
 		FROM epochs e WHERE upper(e.active_period) > $1::date ORDER BY 2, 1`, today)
 	if err != nil {
 		return nil, err
 	}
-	type pair struct{ year, day string }
+	type pair struct{ year, day, begins string }
 	pairs, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (pair, error) {
 		var p pair
-		return p, r.Scan(&p.year, &p.day)
+		return p, r.Scan(&p.year, &p.day, &p.begins)
 	})
 	if err != nil {
 		return nil, err
 	}
 	if len(pairs) == 0 { // no epoch ahead: the day of today in no year, as an unlock needs one
-		pairs = []pair{{noYear, today}}
+		pairs = []pair{{noYear, today, today}}
 	}
 	out := map[string]map[string]sight{} // student → school year → sight
 	for _, p := range pairs {
 		rows, err := db.Query(ctx, `
-			SELECT se.student_id::text, student_sees_grid(se.student_id, $1::uuid, $2::uuid, $3::date)
-			FROM student_enrollments se WHERE se.active_period @> $3::date`, grid, p.year, p.day)
+			SELECT se.student_id::text, student_sees_grid(se.student_id, $1::uuid, $2::uuid, $3::date, $4::date)
+			FROM student_enrollments se WHERE se.active_period @> $3::date`, grid, p.year, p.day, p.begins)
 		if err != nil {
 			return nil, err
 		}

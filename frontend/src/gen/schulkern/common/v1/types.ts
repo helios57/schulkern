@@ -25,8 +25,8 @@ export interface LocalDate {
 
 /**
  * A student's level and how she has it (slice 2D.15; REQ-CUST-GOV-028): the level that holds her grade, or the level
- * her coach or the school admin set by hand for the school year. A student without a level (her grade is in none)
- * has an empty level_id.
+ * her coach or the school admin set by hand from a day of the school year on (issue #361). A student without a level
+ * (her grade is in none) has an empty level_id.
  */
 export interface StudentLevel {
   /** The id of the level, empty when she has none. */
@@ -41,6 +41,23 @@ export interface StudentLevel {
   gradeLevelId: string;
   /** The display name of the level her grade gives, empty when no level holds it. */
   gradeLevelName: string;
+  /** With by_hand: the first day of the level by hand. */
+  fromDay:
+    | LocalDate
+    | undefined;
+  /** The first day of the next change that is set already, unset for none. */
+  nextDay:
+    | LocalDate
+    | undefined;
+  /** The display name of the level from next_day on, empty when she has none then. */
+  nextName: string;
+  /** The level from next_day on is set by hand; false when it is the level of her grade again. */
+  nextByHand: boolean;
+  /**
+   * In a plan only: the display name of the level that counts in the plan's epoch when it is not the one above, because an
+   * epoch keeps the level it began with; else empty.
+   */
+  epochLevelName: string;
 }
 
 function createBaseLocalDate(): LocalDate {
@@ -145,7 +162,19 @@ export const LocalDate: MessageFns<LocalDate> = {
 };
 
 function createBaseStudentLevel(): StudentLevel {
-  return { levelId: "", name: "", byHand: false, yearName: "", gradeLevelId: "", gradeLevelName: "" };
+  return {
+    levelId: "",
+    name: "",
+    byHand: false,
+    yearName: "",
+    gradeLevelId: "",
+    gradeLevelName: "",
+    fromDay: undefined,
+    nextDay: undefined,
+    nextName: "",
+    nextByHand: false,
+    epochLevelName: "",
+  };
 }
 
 export const StudentLevel: MessageFns<StudentLevel> = {
@@ -167,6 +196,21 @@ export const StudentLevel: MessageFns<StudentLevel> = {
     }
     if (message.gradeLevelName !== "") {
       writer.uint32(50).string(message.gradeLevelName);
+    }
+    if (message.fromDay !== undefined) {
+      LocalDate.encode(message.fromDay, writer.uint32(58).fork()).join();
+    }
+    if (message.nextDay !== undefined) {
+      LocalDate.encode(message.nextDay, writer.uint32(66).fork()).join();
+    }
+    if (message.nextName !== "") {
+      writer.uint32(74).string(message.nextName);
+    }
+    if (message.nextByHand !== false) {
+      writer.uint32(80).bool(message.nextByHand);
+    }
+    if (message.epochLevelName !== "") {
+      writer.uint32(90).string(message.epochLevelName);
     }
     return writer;
   },
@@ -232,6 +276,46 @@ export const StudentLevel: MessageFns<StudentLevel> = {
             message.gradeLevelName = reader.string();
             continue;
           }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.fromDay = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.nextDay = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 9: {
+            if (tag !== 74) {
+              break;
+            }
+
+            message.nextName = reader.string();
+            continue;
+          }
+          case 10: {
+            if (tag !== 80) {
+              break;
+            }
+
+            message.nextByHand = reader.bool();
+            continue;
+          }
+          case 11: {
+            if (tag !== 90) {
+              break;
+            }
+
+            message.epochLevelName = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -272,6 +356,31 @@ export const StudentLevel: MessageFns<StudentLevel> = {
         : isSet(object.grade_level_name)
         ? globalThis.String(object.grade_level_name)
         : "",
+      fromDay: isSet(object.fromDay)
+        ? LocalDate.fromJSON(object.fromDay)
+        : isSet(object.from_day)
+        ? LocalDate.fromJSON(object.from_day)
+        : undefined,
+      nextDay: isSet(object.nextDay)
+        ? LocalDate.fromJSON(object.nextDay)
+        : isSet(object.next_day)
+        ? LocalDate.fromJSON(object.next_day)
+        : undefined,
+      nextName: isSet(object.nextName)
+        ? globalThis.String(object.nextName)
+        : isSet(object.next_name)
+        ? globalThis.String(object.next_name)
+        : "",
+      nextByHand: isSet(object.nextByHand)
+        ? globalThis.Boolean(object.nextByHand)
+        : isSet(object.next_by_hand)
+        ? globalThis.Boolean(object.next_by_hand)
+        : false,
+      epochLevelName: isSet(object.epochLevelName)
+        ? globalThis.String(object.epochLevelName)
+        : isSet(object.epoch_level_name)
+        ? globalThis.String(object.epoch_level_name)
+        : "",
     };
   },
 
@@ -295,6 +404,21 @@ export const StudentLevel: MessageFns<StudentLevel> = {
     if (message.gradeLevelName !== "") {
       obj.gradeLevelName = message.gradeLevelName;
     }
+    if (message.fromDay !== undefined) {
+      obj.fromDay = LocalDate.toJSON(message.fromDay);
+    }
+    if (message.nextDay !== undefined) {
+      obj.nextDay = LocalDate.toJSON(message.nextDay);
+    }
+    if (message.nextName !== "") {
+      obj.nextName = message.nextName;
+    }
+    if (message.nextByHand !== false) {
+      obj.nextByHand = message.nextByHand;
+    }
+    if (message.epochLevelName !== "") {
+      obj.epochLevelName = message.epochLevelName;
+    }
     return obj;
   },
 
@@ -309,6 +433,15 @@ export const StudentLevel: MessageFns<StudentLevel> = {
     message.yearName = object.yearName ?? "";
     message.gradeLevelId = object.gradeLevelId ?? "";
     message.gradeLevelName = object.gradeLevelName ?? "";
+    message.fromDay = (object.fromDay !== undefined && object.fromDay !== null)
+      ? LocalDate.fromPartial(object.fromDay)
+      : undefined;
+    message.nextDay = (object.nextDay !== undefined && object.nextDay !== null)
+      ? LocalDate.fromPartial(object.nextDay)
+      : undefined;
+    message.nextName = object.nextName ?? "";
+    message.nextByHand = object.nextByHand ?? false;
+    message.epochLevelName = object.epochLevelName ?? "";
     return message;
   },
 };

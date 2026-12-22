@@ -592,7 +592,7 @@ func (c *SelfModuleService) GetSelfModule(ctx context.Context, req *epochsv1.Get
 		return nil, s.done("reading the plan", err)
 	}
 	out.TotalTenths, out.TargetMinTenths, out.TargetMaxTenths = plan.TotalTenths, plan.TargetMinTenths, plan.TargetMaxTenths
-	_, lowest, err := bandsOf(ctx, s.pool, now, m.StudentId)
+	_, lowest, err := bandsOf(ctx, s.pool, now, m.StudentId, m.EpochId)
 	if err != nil {
 		return nil, s.done("reading the bands", err)
 	}

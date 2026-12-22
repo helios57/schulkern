@@ -234,10 +234,13 @@ type MasterDataServiceClient interface {
 	// the statistics data. One audit row with the filter and the number of rows; the page writes the
 	// CSV file. INVALID_ARGUMENT "class_id" or "site_id" (no UUID); an unknown ID selects nobody.
 	ExportClassList(ctx context.Context, in *ExportClassListRequest, opts ...grpc.CallOption) (*ExportClassListResponse, error)
-	// Sets a student's level by hand for the current school year, or, with an empty level_id, resets it to the level
-	// of her grade (slice 2D.15, REQ-CUST-GOV-028, UJ-17.S76, E54). Her coach (with `epochs` on) and the school admin;
+	// Sets a student's level by hand from from_day on until the end of the current school year, or, with an empty
+	// level_id, resets it from that day on to the level of her grade (slice 2D.15, issue #361, REQ-CUST-GOV-028, UJ-17.S76,
+	// S101, E54, E102). It takes the place of everything set for that day or later; what held before stays, and an epoch
+	// that began before the day keeps its level. Her coach (with `epochs` on) and the school admin;
 	// everyone else, a teacher who is not her coach and the coach with `epochs` off get PERMISSION_DENIED. NOT_FOUND
-	// for a student not enrolled today, INVALID_ARGUMENT "level_id" for an unknown level, FAILED_PRECONDITION
+	// for a student not enrolled today, INVALID_ARGUMENT "level_id" for an unknown level and "from_day" for a day outside
+	// the current school year, FAILED_PRECONDITION
 	// "same_level" when nothing would change; the reasons of PERMISSION_DENIED are "not allowed", "only the school
 	// admin" (a coach while `epochs` is off) and "not her coachee". One audit row; the family is told, and the coach when someone else
 	// acted; her grid, and with it her live scopes, follow.
@@ -713,10 +716,13 @@ type MasterDataServiceServer interface {
 	// the statistics data. One audit row with the filter and the number of rows; the page writes the
 	// CSV file. INVALID_ARGUMENT "class_id" or "site_id" (no UUID); an unknown ID selects nobody.
 	ExportClassList(context.Context, *ExportClassListRequest) (*ExportClassListResponse, error)
-	// Sets a student's level by hand for the current school year, or, with an empty level_id, resets it to the level
-	// of her grade (slice 2D.15, REQ-CUST-GOV-028, UJ-17.S76, E54). Her coach (with `epochs` on) and the school admin;
+	// Sets a student's level by hand from from_day on until the end of the current school year, or, with an empty
+	// level_id, resets it from that day on to the level of her grade (slice 2D.15, issue #361, REQ-CUST-GOV-028, UJ-17.S76,
+	// S101, E54, E102). It takes the place of everything set for that day or later; what held before stays, and an epoch
+	// that began before the day keeps its level. Her coach (with `epochs` on) and the school admin;
 	// everyone else, a teacher who is not her coach and the coach with `epochs` off get PERMISSION_DENIED. NOT_FOUND
-	// for a student not enrolled today, INVALID_ARGUMENT "level_id" for an unknown level, FAILED_PRECONDITION
+	// for a student not enrolled today, INVALID_ARGUMENT "level_id" for an unknown level and "from_day" for a day outside
+	// the current school year, FAILED_PRECONDITION
 	// "same_level" when nothing would change; the reasons of PERMISSION_DENIED are "not allowed", "only the school
 	// admin" (a coach while `epochs` is off) and "not her coachee". One audit row; the family is told, and the coach when someone else
 	// acted; her grid, and with it her live scopes, follow.

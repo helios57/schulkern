@@ -428,11 +428,9 @@ func (s *Service) GetPlan(ctx context.Context, req *epochsv1.GetPlanRequest) (*e
 	if !e.YearPlanningFrom.IsZero() {
 		out.YearPlanningFrom = catalog.DateProto(e.YearPlanningFrom)
 	}
-	level, err := people.ReadStudentLevel(ctx, s.pool, catalog.Day(now), student)
-	if err != nil {
+	if out.Level, err = levelIn(ctx, s.pool, now, student, e.ID); err != nil {
 		return nil, s.done("reading the level", err)
 	}
-	out.Level = people.LevelProto(level)
 	if staff {
 		// The grids shown to her besides her own, and for staff who act for her the choice to show another (slice 2D.13).
 		current, err := inCurrentYear(ctx, s.pool, now, e)
@@ -482,7 +480,7 @@ func planOf(ctx context.Context, db interface {
 			&plan.ConfirmedByName)
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
-		t, err := newTarget(ctx, db, now, studentID)
+		t, err := newTarget(ctx, db, now, studentID, epochID)
 		if err != nil {
 			return nil, err
 		}
@@ -494,7 +492,7 @@ func planOf(ctx context.Context, db interface {
 	if plan.TargetIndividual {
 		// A target that equals a band of her level by value is that band: the flag is stale (a plan set through the previous
 		// binary, or bands changed since).
-		bands, _, err := bandsOf(ctx, db, now, studentID)
+		bands, _, err := bandsOf(ctx, db, now, studentID, epochID)
 		if err != nil {
 			return nil, err
 		}
@@ -1411,7 +1409,7 @@ func (s *Service) leavesLow(ctx context.Context, tx pgx.Tx, now time.Time, stude
 	if err != nil {
 		return false, err
 	}
-	_, lowest, err := bandsOf(ctx, tx, now, student)
+	_, lowest, err := bandsOf(ctx, tx, now, student, epochID)
 	if err != nil {
 		return false, err
 	}

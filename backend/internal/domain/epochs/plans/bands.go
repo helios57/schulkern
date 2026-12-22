@@ -10,6 +10,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
+	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
 
@@ -23,14 +24,27 @@ type reader interface {
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
 
-// levelOf is the ID of the student's level today (her own by hand or the one of her grade); "" for a student without a level or
-// who is not enrolled today, whose bands are the defaults.
-func levelOf(ctx context.Context, db reader, now time.Time, student string) (string, error) {
+// levelOf is the ID of the student's level in an epoch (her own by hand or the one of her grade; the epoch keeps the level it
+// began with, issue #361); "" for a student without a level or who is not enrolled then, whose bands are the defaults.
+func levelOf(ctx context.Context, db reader, now time.Time, student, epoch string) (string, error) {
+	var id string
+	err := db.QueryRow(ctx, `SELECT coalesce(student_level_in_epoch($1::uuid, $2::uuid, $3::date)::text, '')`,
+		student, epoch, catalog.Day(now).Format(time.DateOnly)).Scan(&id)
+	return id, err
+}
+
+// levelIn is the student's level today as a plan shows it, with the name of the level that counts in the plan's epoch when that
+// is another one; nil while she is not enrolled today.
+func levelIn(ctx context.Context, db reader, now time.Time, student, epoch string) (*commonv1.StudentLevel, error) {
 	l, err := people.ReadStudentLevel(ctx, db, catalog.Day(now), student)
 	if err != nil || l == nil {
-		return "", err
+		return nil, err
 	}
-	return l.LevelID, nil
+	out := people.LevelProto(l)
+	err = db.QueryRow(ctx, `
+		SELECT coalesce((SELECT name FROM school_levels WHERE level_id = student_level_in_epoch($1::uuid, $2::uuid, $3::date) AND level_id::text <> $4), '')`,
+		student, epoch, catalog.Day(now).Format(time.DateOnly), l.LevelID).Scan(&out.EpochLevelName)
+	return out, err
 }
 
 // bandProtos are the bands in order as the messages carry them.
@@ -53,10 +67,10 @@ func lowestBand(bands []settings.Band) settings.Band {
 	return low
 }
 
-// bandsOf reads the bands of the student's level and the lowest value of them (the minimum of a plan without an individual
+// bandsOf reads the bands of the student's level in the epoch and the lowest value of them (the minimum of a plan without an individual
 // target), in tenths of a WS.
-func bandsOf(ctx context.Context, db reader, now time.Time, student string) ([]*epochsv1.Band, int32, error) {
-	level, err := levelOf(ctx, db, now, student)
+func bandsOf(ctx context.Context, db reader, now time.Time, student, epoch string) ([]*epochsv1.Band, int32, error) {
+	level, err := levelOf(ctx, db, now, student, epoch)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -86,11 +100,11 @@ type target struct {
 	level      string
 }
 
-// newTarget is the target of a plan that is made now: the one of the student's latest plan when it is an individual target set
-// for her current level, or when its from and to equal one of the bands of her current level (by value); else the lowest band of
-// her level (DATA-MODEL §4, "Workload").
-func newTarget(ctx context.Context, db reader, now time.Time, student string) (target, error) {
-	level, err := levelOf(ctx, db, now, student)
+// newTarget is the target of a plan of the epoch that is made now: the one of the student's latest plan when it is an individual
+// target set for her level in the epoch, or when its from and to equal one of the bands of that level (by value); else the lowest
+// band of that level (DATA-MODEL §4, "Workload").
+func newTarget(ctx context.Context, db reader, now time.Time, student, epoch string) (target, error) {
+	level, err := levelOf(ctx, db, now, student, epoch)
 	if err != nil {
 		return target{}, err
 	}

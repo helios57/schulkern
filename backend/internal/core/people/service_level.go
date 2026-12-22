@@ -22,11 +22,18 @@ func LevelProto(l *StudentLevel) *commonv1.StudentLevel {
 	if l == nil {
 		return nil
 	}
-	return &commonv1.StudentLevel{LevelId: l.LevelID, Name: l.Name, ByHand: l.ByHand, YearName: l.YearName,
+	out := &commonv1.StudentLevel{LevelId: l.LevelID, Name: l.Name, ByHand: l.ByHand, YearName: l.YearName,
 		GradeLevelId: l.GradeLevelID, GradeLevelName: l.GradeLevelName}
+	if l.ByHand {
+		out.FromDay = dateProto(&l.From)
+	}
+	if l.Next != nil {
+		out.NextDay, out.NextName, out.NextByHand = dateProto(&l.Next.From), l.Next.Name, l.Next.ByHand
+	}
+	return out
 }
 
-// SetStudentLevel sets a student's level by hand for the school year, or resets it (REQ-CUST-GOV-028; UJ-17.S76, E54).
+// SetStudentLevel sets a student's level by hand from a day of the school year on, or resets it (REQ-CUST-GOV-028; UJ-17.S76, S101, E54, E102).
 // The school admin always; a teacher only for her own coachee and only while a feature with plans is on (without it
 // the coach has no plan of her coachee to do it in). Everyone concerned is told in the same transaction, the family's
 // live streams get their new grid scopes, and the open plan views draw the new grid.
@@ -43,6 +50,13 @@ func (s *Service) SetStudentLevel(ctx context.Context, req *corev1.SetStudentLev
 			return nil, status.Error(codes.PermissionDenied, "only the school admin")
 		}
 	}
+	var from time.Time
+	if req.GetFromDay() != nil {
+		var ok bool
+		if from, ok = localDate(req.GetFromDay()); !ok {
+			return nil, status.Error(codes.InvalidArgument, "from_day")
+		}
+	}
 	var set LevelSet
 	out := &corev1.SetStudentLevelResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "SetStudentLevel", out, func(tx pgx.Tx, now time.Time) error {
@@ -56,7 +70,7 @@ func (s *Service) SetStudentLevel(ctx context.Context, req *corev1.SetStudentLev
 			}
 		}
 		batch := notify.NewBatch(p.UserID, now)
-		r, err := SetStudentLevel(ctx, tx, now, s.today(), actorOf(p), req.GetStudentId(), req.GetLevelId(), batch)
+		r, err := SetStudentLevel(ctx, tx, now, s.today(), from, actorOf(p), req.GetStudentId(), req.GetLevelId(), batch)
 		if err != nil {
 			return err
 		}

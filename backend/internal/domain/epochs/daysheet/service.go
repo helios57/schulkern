@@ -301,7 +301,7 @@ func (s *Service) target(ctx context.Context, tx pgx.Tx, p session.Principal, st
 	var weekday int
 	var fixed, ownGrid bool
 	err = tx.QueryRow(ctx, `
-		SELECT weekday, kind = 'FIXED', grid_id = student_grid_id($2::uuid, $3::date) FROM time_windows WHERE time_window_id = $1::uuid`,
+		SELECT weekday, kind = 'FIXED', grid_id = student_week_grid_id($2::uuid, $3::date) FROM time_windows WHERE time_window_id = $1::uuid`,
 		windowID, studentID, dateText(day)).Scan(&weekday, &fixed, &ownGrid)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return day, "", status.Error(codes.NotFound, "window")

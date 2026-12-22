@@ -20,18 +20,13 @@ func sees(student, today string) string {
 	return `student_sees_offering(` + student + `, o.offering_id, ` + today + `)`
 }
 
-// studentGrid is the grid a student uses in an epoch: the one of her class's site and her level on the day
-// of the epoch nearest to today (the school year of a past epoch follows her enrolment of that year).
+// studentGrid is the grid a student uses in an epoch: the one of her class's site on the day of the epoch nearest to
+// today (the school year of a past epoch follows her enrolment of that year) and of the level the epoch began with
+// (student_grid_in_epoch, issue #361).
 func studentGrid(ctx context.Context, db catalog.DB, student string, e catalog.Epoch, now time.Time) (id, name string, err error) {
-	day := catalog.Day(now)
-	if day.Before(e.First) {
-		day = e.First
-	} else if day.After(e.Last) {
-		day = e.Last
-	}
 	err = db.QueryRow(ctx, `
-		SELECT g.time_grid_id::text, g.name FROM time_grids g WHERE g.time_grid_id = student_grid_id($1::uuid, $2::date)`,
-		student, day.Format(time.DateOnly)).Scan(&id, &name)
+		SELECT g.time_grid_id::text, g.name FROM time_grids g WHERE g.time_grid_id = student_grid_in_epoch($1::uuid, $2::uuid, $3::date)`,
+		student, e.ID, catalog.Day(now).Format(time.DateOnly)).Scan(&id, &name)
 	return id, name, err
 }
 

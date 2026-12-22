@@ -11,7 +11,7 @@ import { I18n, I18nKey } from '../i18n/i18n';
 import { CURRICULA, SEXES, addressLine, countryName, formatPhone, languageName, phoneKey } from './contact';
 import { gradeText, numericDate } from './labels';
 import { PeopleApi } from './people.api';
-import { levelLine } from './student-level';
+import { levelLine, nextLine } from './student-level';
 
 /**
  * A student's page for a teacher, read-only (board PersonDetail, slice 2D.16, UJ-17.S78; PersonDetailPhone): the master
@@ -75,7 +75,8 @@ export class PersonReadPage {
 
   /** Her level and how she has it (slice 2D.15). */
   protected levelText(): string {
-    return levelLine(this.i18n, this.person()?.level);
+    const level = this.person()?.level;
+    return [levelLine(this.i18n, level), nextLine(this.i18n, level)].filter((x) => x !== '').join('. ');
   }
 
   protected back(): void {
