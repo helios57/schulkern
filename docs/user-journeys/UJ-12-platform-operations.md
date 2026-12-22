@@ -27,7 +27,7 @@
 
 ### `UJ-12.S5` — Field Key Rotation Without Downtime
 1. **Action:** `UP-15` prepends `v2:` to `SCHULKERN_FIELD_KEYS` in the secret store, restarts the pod, runs `schulkern rotate-keys` as a one-off Job.
-2. **Expected:** New writes use `key_version = 2`; all rows are re-encrypted with their AAD while reads work, also those of disabled features; a second run changes nothing and an aborted one continues; `v1` can then be removed. The output holds no personal data and no key.
+2. **Expected:** New writes use `key_version = 2`; all rows are re-encrypted with their AAD while reads work, also those of disabled features; what somebody saves meanwhile stays; a second run changes nothing and an aborted one continues; `v1` can then be removed, and a teacher signs in with her second factor before, during and after. Run without `v1` it changes nothing it cannot read, names how many values of which column, and fails. The output holds no personal data and no key.
 
 ### `UJ-12.S6` — Suspected Breach: Revoke Everything
 1. **Action:** The watchdog emails a `CiphertextAADFailure` alert to the operator and `UP-10`. `UP-10` opens *Vorfall*, ends all sessions with step-up, signs in again, exports both audit trails for `2027-01-04` to `2027-01-11` and opens the template for the authority (screens: `Incident`). *(Go)* `UP-15` does the same with `schulkern revoke-all-sessions`.

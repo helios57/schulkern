@@ -20,6 +20,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/people"
+	"github.com/helios57/schulkern/backend/internal/core/sealed"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 	"github.com/helios57/schulkern/backend/internal/crypto"
@@ -65,6 +66,9 @@ const FilesKept = 24 * time.Hour
 
 // fieldFiles is the field name of the stored files in the AAD of their seal.
 const fieldFiles = "roster_file"
+
+// Sealed is the column of the uploaded roster files, which wait for their commit (`schulkern rotate-keys`).
+var Sealed = sealed.Column{Table: "sync_runs", ID: "run_id", Column: "files", Field: fieldFiles}
 
 // Attach registers the job that removes the files of an uncommitted dry run after FilesKept; wake
 // starts the job runner after a commit. Call it before the first request.

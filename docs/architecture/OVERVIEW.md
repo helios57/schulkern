@@ -36,7 +36,7 @@ flowchart LR
 | React atomically to a fact (absence → meals, bus, care) | fact handlers `func(ctx, tx, ev)` run in the source transaction ([REALTIME §2](REALTIME-AND-TRANSPORT.md)) | not called |
 | Hand over money or a request | core tables `billable_lines`, `override_requests` | lines go to the `BillingSink` CSV |
 
-Data-maintenance hooks (period truncation, retention, DSAR, key rotation) of every feature always run, enabled or not, so no data is stranded.
+Data-maintenance hooks (period truncation, retention, DSAR, key rotation) of every feature always run, enabled or not, so no data is stranded: `feature.Feature` carries `Maintain` (every night) and `Sealed` (the columns `schulkern rotate-keys` re-encrypts).
 
 ## First Version (Core + `epochs`)
 

@@ -91,6 +91,8 @@ export interface HarnessOptions {
    * address, so such a test signs in itself.
    */
   host: '' | 'localhost';
+  /** Leo's health data is sealed with a field key the server does not have (feature health, UJ-06.E7). */
+  lostFieldKey: boolean;
 }
 
 /** What a test asks of its server besides the features. */
@@ -106,6 +108,7 @@ export type ServerOptions = Pick<
   | 'withoutLastEpoch'
   | 'refuseMail'
   | 'host'
+  | 'lostFieldKey'
 >;
 
 const NO_OPTIONS: ServerOptions = {
@@ -119,6 +122,7 @@ const NO_OPTIONS: ServerOptions = {
   withoutLastEpoch: false,
   refuseMail: [],
   host: '',
+  lostFieldKey: false,
 };
 
 /**
@@ -264,6 +268,7 @@ async function start(
       SCHULKERN_DEMO_VIDEOS_URL: options.videosUrl,
       SCHULKERN_DEMO_MAIL_DOMAIN: options.mailDomain,
       SCHULKERN_E2E_FRESH: options.fresh ? '1' : '',
+      SCHULKERN_E2E_LOST_FIELD_KEY: options.lostFieldKey ? '1' : '',
       SCHULKERN_E2E_WITHOUT_LAST_EPOCH: options.withoutLastEpoch ? '1' : '',
       ...sessionEnv(features, options),
       ...(smtpAddr ? { SCHULKERN_TEST_SMTP_ADDR: smtpAddr } : {}),
@@ -453,9 +458,23 @@ export const test = base.extend<
   withoutLastEpoch: [false, { option: true }],
   refuseMail: [[], { option: true }],
   host: ['', { option: true }],
+  lostFieldKey: [false, { option: true }],
 
   server: async (
-    { features, env, demo, videosUrl, mailDomain, sessions, saveSessions, fresh, withoutLastEpoch, refuseMail, host },
+    {
+      features,
+      env,
+      demo,
+      videosUrl,
+      mailDomain,
+      sessions,
+      saveSessions,
+      fresh,
+      withoutLastEpoch,
+      refuseMail,
+      host,
+      lostFieldKey,
+    },
     use,
     testInfo,
   ) => {
@@ -470,6 +489,7 @@ export const test = base.extend<
       withoutLastEpoch,
       refuseMail,
       host,
+      lostFieldKey,
     });
     try {
       await use(server);
@@ -481,7 +501,7 @@ export const test = base.extend<
   // A further server of the same kind for tests that need two (isolation, restarts). Each has its
   // own clone and clock and goes through the same leak check and shutdown as the test's server.
   launch: async (
-    { features, env, demo, videosUrl, mailDomain, sessions, fresh, withoutLastEpoch, refuseMail, host },
+    { features, env, demo, videosUrl, mailDomain, sessions, fresh, withoutLastEpoch, refuseMail, host, lostFieldKey },
     use,
     testInfo,
   ) => {
@@ -499,6 +519,7 @@ export const test = base.extend<
           withoutLastEpoch,
           refuseMail,
           host,
+          lostFieldKey,
           ...options,
         });
         extra.push(started);

@@ -87,6 +87,11 @@ func AAD(id, field string) []byte { return []byte(id + ":" + field) }
 // Version is the version of the key that seals.
 func (k *Keys) Version() uint16 { return k.current }
 
+// IsCurrent reports whether the key that seals now sealed this value; false for one of an older key (`schulkern rotate-keys`).
+func (k *Keys) IsCurrent(sealed []byte) bool {
+	return len(sealed) >= versionSize && binary.BigEndian.Uint16(sealed) == k.current
+}
+
 // Seal encrypts plaintext for the field aad names: version (2 bytes) || nonce || sealed text.
 func (k *Keys) Seal(plaintext, aad []byte) ([]byte, error) {
 	aead := k.aeads[k.current]

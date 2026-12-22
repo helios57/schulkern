@@ -34,6 +34,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/override"
 	"github.com/helios57/schulkern/backend/internal/core/people"
+	"github.com/helios57/schulkern/backend/internal/core/sealed"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 	"github.com/helios57/schulkern/backend/internal/crypto"
@@ -51,6 +52,8 @@ type Feature struct {
 	// Maintain is the feature's nightly maintenance (retention). It runs whether the feature is on or off, so no data is stranded (ADR-24,
 	// *Maintenance hooks always run*); nil for a feature without one.
 	Maintain func(ctx context.Context, pool *pgxpool.Pool, now time.Time) error
+	// Sealed are the feature's columns of values sealed by internal/crypto: `schulkern rotate-keys` rotates them whether the feature is on or off.
+	Sealed []sealed.Column
 }
 
 // Deps are the parts of core a feature receives.

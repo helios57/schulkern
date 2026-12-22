@@ -10,6 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/helios57/schulkern/backend/internal/core/sealed"
 	"github.com/helios57/schulkern/backend/internal/crypto"
 )
 
@@ -22,6 +23,9 @@ import (
 
 // FieldAHV is the field name of the sealed AHV number (its AAD).
 const FieldAHV = "ahv_number"
+
+// Sealed is the column of the students' AHV numbers (`schulkern rotate-keys`).
+var Sealed = sealed.Column{Table: "students", ID: "student_id", Column: "ahv_number_sealed", Field: FieldAHV}
 
 // The kinds of a phone number, in the order of the form.
 const (

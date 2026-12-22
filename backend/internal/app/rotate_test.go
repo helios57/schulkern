@@ -1,0 +1,52 @@
+package app
+
+import (
+	"context"
+	"testing"
+
+	"github.com/helios57/schulkern/backend/internal/testfx"
+)
+
+// Every bytea column of the database is either declared as sealed, so `schulkern rotate-keys` finds it, or named here with what it holds. A new
+// sealed column that nobody declares would stay under the old key and be lost with it.
+func TestSealedColumns_noneIsForgotten(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	pool := testfx.NewPool(t)
+	sealed := map[string]bool{}
+	for _, c := range SealedColumns() {
+		sealed[c.Name()] = true
+		// The ID stands in the AAD: it is the one uuid that names the row, with the field where the row holds its name.
+		var unique bool
+		if err := pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM pg_index i WHERE i.indrelid = $1::regclass AND i.indisunique AND i.indpred IS NULL
+			AND (SELECT array_agg(a.attname::text ORDER BY a.attname) FROM pg_attribute a WHERE a.attrelid = i.indrelid AND a.attnum = ANY (i.indkey)) =
+			    (SELECT array_agg(x ORDER BY x) FROM unnest(ARRAY[$2, NULLIF($3, '')]) AS x WHERE x IS NOT NULL))`, c.Table, c.ID, c.FieldColumn).Scan(&unique); err != nil || !unique {
+			t.Errorf("%s: %s names no row alone (%v)", c.Name(), c.ID, err)
+		}
+	}
+	plain := map[string]string{
+		"payload": "a Protobuf message", "response": "a Protobuf message", "report": "a Protobuf message", "goal_ratings": "a Protobuf message", "upgrades": "a Protobuf message",
+		"theme": "a Protobuf message", "appearance": "a Protobuf message", "demo_appearance": "a Protobuf message", "logo": "an image",
+		"session_hash": "a hash", "refresh_hash": "a hash", "token_hash": "a hash", "ticket_hash": "a hash", "state_hash": "a hash", "browser_hash": "a hash", "key_hash": "a hash", "last_hash": "a hash", "log_hash": "a hash",
+	}
+	rows, err := pool.Query(ctx, `SELECT table_name || '.' || column_name, column_name FROM information_schema.columns WHERE table_schema = 'public' AND data_type = 'bytea' ORDER BY 1`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	found := 0
+	for rows.Next() {
+		var name, column string
+		if err := rows.Scan(&name, &column); err != nil {
+			t.Fatal(err)
+		}
+		if sealed[name] {
+			found++
+		} else if plain[column] == "" {
+			t.Errorf("%s is a new bytea column: declare it as sealed where it is written (feature.Feature.Sealed) or name here what it holds", name)
+		}
+	}
+	if found != len(sealed) {
+		t.Errorf("%d of %d declared columns exist", found, len(sealed))
+	}
+}

@@ -15,6 +15,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/core/accesslog"
 	"github.com/helios57/schulkern/backend/internal/core/feature"
+	"github.com/helios57/schulkern/backend/internal/core/sealed"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 	healthv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/health/v1"
 )
@@ -28,6 +29,10 @@ func Feature() feature.Feature {
 		Name:     Name,
 		Services: []*grpc.ServiceDesc{&healthv1.HealthService_ServiceDesc, &healthv1.HealthAccessLogService_ServiceDesc},
 		Maintain: Retention,
+		Sealed: []sealed.Column{
+			{Table: "student_health_profiles", ID: "student_id", Column: "emergency_hint_sealed", Field: FieldHint, Health: true},
+			{Table: "student_health_profiles", ID: "student_id", Column: "parents_note_sealed", Field: FieldNote, Health: true},
+		},
 		Register: func(r *feature.Registrar) error {
 			// Without a key nothing could be sealed, without the access log nothing logged: the installation does not start.
 			if r.FieldKeys == nil || r.FieldKeys.Version() == 0 {

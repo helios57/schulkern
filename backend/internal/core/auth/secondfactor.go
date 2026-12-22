@@ -13,6 +13,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/auth/passwords"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
+	"github.com/helios57/schulkern/backend/internal/core/sealed"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 	"github.com/helios57/schulkern/backend/internal/crypto"
 	"github.com/helios57/schulkern/backend/internal/qr"
@@ -158,6 +159,9 @@ var (
 
 // totpField is the name of the field in the AAD of a TOTP secret: user_id ":" "totp_secret".
 const totpField = "totp_secret"
+
+// Sealed is the column of the TOTP secrets (`schulkern rotate-keys`).
+var Sealed = sealed.Column{Table: "auth_totp", ID: "user_id", Column: "secret", Field: totpField}
 
 // Setup is what the set-up page shows (board Totp, "Einrichten").
 type Setup struct {
