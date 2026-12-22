@@ -1,5 +1,5 @@
-import { DOCUMENT, DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
-import { ConnectionState, NG_GO_RPC_CLIENT } from 'nggorpc';
+import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
+import { NG_GO_RPC_CLIENT } from 'nggorpc';
 import { Observable, firstValueFrom, takeUntil } from 'rxjs';
 import {
   EmergencyContactServiceDefinition,
@@ -50,13 +50,11 @@ export interface Change {
 export class HealthApi {
   private readonly client = inject(NG_GO_RPC_CLIENT);
   private readonly transport = this.client.createTransport();
-  /** The device knows that it has no network, long before the client gives its silent socket up. */
-  private readonly online = signal(true);
+  private readonly session = inject(SessionStore, { optional: true });
   /** While this is false a call would wait and go out later, when nobody expects it any more. */
-  readonly connected = computed(() => this.online() && this.client.connectionState() === ConnectionState.Connected);
+  readonly connected = computed(() => this.session?.connected() ?? false);
   private readonly rpc = HealthServiceDefinition;
   private readonly people = EmergencyContactServiceDefinition;
-  private readonly session = inject(SessionStore, { optional: true });
   readonly health = signal<Change | null>(null);
   readonly contacts = signal<Change | null>(null);
 
@@ -76,19 +74,8 @@ export class HealthApi {
         this.contacts.set({ studentId: undefined });
       }),
     ];
-    const view = inject(DOCUMENT).defaultView;
-    const look = () => {
-      const on = view?.navigator.onLine !== false;
-      if (on && !this.online()) this.reconnect();
-      this.online.set(on);
-    };
-    look();
-    view?.addEventListener('online', look);
-    view?.addEventListener('offline', look);
     inject(DestroyRef).onDestroy(() => {
       subs.forEach((s) => s?.unsubscribe());
-      view?.removeEventListener('online', look);
-      view?.removeEventListener('offline', look);
     });
   }
 

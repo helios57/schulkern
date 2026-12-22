@@ -266,6 +266,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-TECH-RPC-015` | MUST | API documentation | `UJ-13.S14`, `UJ-13.E10` |
 | `REQ-TECH-RPC-016` | MUST | MCP server | `UJ-13.S15`, `UJ-13.E11` |
 | `REQ-TECH-RPC-017` | MUST | Dry run and imports through the API and MCP | `UJ-13.S16`, `UJ-13.E12` |
+| `REQ-TECH-RPC-018` | MUST | Moving between loaded pages without a network | `UJ-06.E65`, `UJ-06.E63` |
 | `REQ-TECH-DB-001` | MUST | Temporal keys | `UJ-02.E2`, `UJ-10.S4`, `UJ-07.S3` |
 | `REQ-TECH-DB-002` | MUST | Schema invariants | `UJ-02.E1`, `UJ-02.E3`, `UJ-04.E1`, `UJ-14.S8` |
 | `REQ-TECH-DB-003` | MUST | Commit-ordered outbox | `UJ-03.E4`, `UJ-12.E6` + Go concurrency test (50 writers) |

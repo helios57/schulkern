@@ -1,12 +1,13 @@
 import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { RouterLink, RouterOutlet } from '@angular/router';
-import { ConnectionState } from 'nggorpc';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject } from '@angular/core';
+import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { Button } from '../../ui/button';
 import { Icon } from '../../ui/icon';
 import { I18n } from '../i18n/i18n';
+import { NavigationNote } from '../navigation-note';
 import { SessionStore } from '../rpc/session.store';
 import { School } from '../school';
+import { OfflineReady } from '../shell/offline-ready';
 
 /**
  * The frame of a paired tablet (board Kitchen, *Gekoppeltes Tablet*; slice 3A.5, UJ-11.S6): its one view without navigation, its own
@@ -34,6 +35,13 @@ import { School } from '../school';
       @if (lost()) {
         <div class="sk-banner sk-dv-note" role="status" data-e2e="device.lost">
           <sk-icon name="alert" /><span>{{ i18n.t('shell.connection.lost') }}</span>
+        </div>
+      }
+      @if (notOpened(); as why) {
+        <div class="sk-banner sk-dv-note" role="alert" data-e2e="device.notOpened">
+          <sk-icon name="alert" /><span>{{
+            i18n.t(why === 'offline' ? 'shell.notOpened.offline' : 'shell.notOpened.failed')
+          }}</span>
         </div>
       }
       <main class="sk-main" data-e2e="shell.main">
@@ -64,5 +72,16 @@ export class DeviceFrame {
   protected again(): void {
     this.location.reload();
   }
-  protected readonly lost = computed(() => this.session.connection.state() === ConnectionState.Reconnecting);
+  protected readonly lost = this.session.lost;
+  /** Why the page of the tablet that was asked for did not open. */
+  protected readonly notOpened = inject(NavigationNote).note;
+
+  constructor() {
+    const ready = inject(OfflineReady);
+    const pages = inject(ActivatedRoute).routeConfig?.children ?? [];
+    const opened = inject(Router).events.subscribe((event) => {
+      if (event instanceof NavigationEnd) void ready.load(pages);
+    });
+    inject(DestroyRef).onDestroy(() => opened.unsubscribe());
+  }
 }

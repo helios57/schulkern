@@ -8,6 +8,7 @@ import { EventStream } from '../rpc/events';
 import { provideRpc } from '../rpc/rpc';
 import { SessionStore } from '../rpc/session.store';
 import { loadStyles } from '../styles';
+import { OFFLINE_READY, OfflineReady } from '../shell/offline-ready';
 import { shellDictionary } from '../shell/shell.i18n';
 import { DeviceFrame } from './device.frame';
 import { devicesDictionary } from './devices.i18n';
@@ -31,7 +32,7 @@ export const deviceRoutes: Routes = [
   {
     path: '',
     component: DeviceFrame,
-    providers: [provideRpc(true), SessionStore, EventStream],
+    providers: [provideRpc(true), SessionStore, EventStream, OfflineReady],
     resolve: {
       texts,
       // The pages outside the shell load the sheets of their classes themselves; Darstellung is a page of the account.
@@ -51,10 +52,15 @@ export const deviceRoutes: Routes = [
     children: [
       {
         path: 'appearance',
+        data: OFFLINE_READY,
         resolve: { account: () => inject(I18n).register('account', accountDictionary) },
         loadComponent: () => import('../account/appearance.page').then((m) => m.AppearancePage),
       },
-      { path: '', loadChildren: () => import('../../features/meals/meals.routes').then((m) => m.tabletRoutes) },
+      {
+        path: '',
+        data: OFFLINE_READY,
+        loadChildren: () => import('../../features/meals/meals.routes').then((m) => m.tabletRoutes),
+      },
       { path: '**', redirectTo: '' },
     ],
   },

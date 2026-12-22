@@ -13,8 +13,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
-import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { ConnectionState } from 'nggorpc';
+import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import feedbackCss from '../../../styles/feedback.css' with { loader: 'file' };
 import { Role } from '../../../gen/schulkern/core/v1/session';
 import { Button } from '../../ui/button';
@@ -31,7 +30,9 @@ import { ViewChosen, mealStaffView, officeView, staffMealView } from '../people/
 import { NotificationStore } from '../notifications/notifications.store';
 import { numericDate } from '../people/labels';
 import { mealExportOn } from './features';
+import { OfflineReady } from './offline-ready';
 import { StepUp } from '../auth/step-up';
+import { NavigationNote } from '../navigation-note';
 import { SessionEnd } from '../session-end';
 import { Unsaved } from '../unsaved';
 import { OtherAccount } from './other-account';
@@ -107,6 +108,8 @@ export class Shell {
   private readonly bar = viewChild<ElementRef<HTMLElement>>('bar');
   private readonly unsaved = inject(Unsaved);
   private readonly sessionEnd = inject(SessionEnd);
+  /** Why the page she asked for did not open; the one before it is still there. */
+  protected readonly notOpened = inject(NavigationNote).note;
   private readonly moreButton = viewChild<ElementRef<HTMLButtonElement>>('moreButton');
   /** The address of the open page without its query, for *Mehr*. */
   private readonly address = signal('');
@@ -115,8 +118,11 @@ export class Shell {
     // A new page starts at the top of the content and takes the keyboard focus (so the arrow and page
     // keys scroll it, also after a reload or a deep link: the first navigation counts); a change of query parameters only (search, filters) keeps scroll and focus, and a
     // list that needs its place restores .sk-main.scrollTop itself (FRONTEND-AND-UX).
+    const ready = inject(OfflineReady);
+    const pages = inject(ActivatedRoute).routeConfig?.children ?? [];
     const navigated = this.router.events.subscribe((event) => {
       if (!(event instanceof NavigationEnd)) return;
+      void ready.load(pages);
       const address = event.urlAfterRedirects.split(/[?#]/)[0];
       this.address.set(address);
       // The start page of another view is another page at the same address (UJ-11.S5).
@@ -322,7 +328,7 @@ export class Shell {
   }
 
   /** The socket is down and being restored: the system banner says so (live region). */
-  protected readonly lost = computed(() => this.session.connection.state() === ConnectionState.Reconnecting);
+  protected readonly lost = this.session.lost;
   /** Outside production every page has the Feedback button (ADR-25); production has no feedback. */
   protected readonly feedback = computed(() => {
     const env = this.session.me()?.env;

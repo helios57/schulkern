@@ -13,6 +13,7 @@ import {
   staffMealStart,
 } from '../../core/people/office';
 import { adminOnly } from '../../core/settings/admin';
+import { OFFLINE_READY } from '../../core/shell/offline-ready';
 import { loadStyles } from '../../core/styles';
 import { MealsApi } from './meals.api';
 import { MenuApi } from './menu.api';
@@ -74,11 +75,12 @@ export const mealsRoutes: Routes = [
 export const kitchenRoutes: Routes = [
   {
     path: '',
+    data: OFFLINE_READY,
     providers: [MealsApi, MenuApi],
     resolve: { texts, styles: () => loadStyles(mealsCss) },
     canMatch: [kitchenOnly],
     children: [
-      { path: '', loadComponent: () => import('./kitchen.page').then((m) => m.KitchenPage) },
+      { path: '', data: OFFLINE_READY, loadComponent: () => import('./kitchen.page').then((m) => m.KitchenPage) },
       {
         path: 'menu',
         // Typed dishes that are not saved hold the way until the kitchen has decided.
@@ -103,6 +105,7 @@ export const mealExportRoutes: Routes = [
 export const tabletRoutes: Routes = [
   {
     path: '',
+    data: OFFLINE_READY,
     providers: [MealsApi],
     resolve: { texts, styles: () => loadStyles(mealsCss) },
     loadComponent: () => import('./kitchen.page').then((m) => m.KitchenPage),

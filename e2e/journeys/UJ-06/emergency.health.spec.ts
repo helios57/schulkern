@@ -11,8 +11,9 @@ import {
   studentId,
   withRpc,
 } from '../../fixtures/health';
-import { signIn, simonEmail, useSession } from '../../fixtures/login';
+import { asPageOf, signIn, signInByLink, simonEmail, useSession } from '../../fixtures/login';
 import { seed } from '../../fixtures/seed';
+import { lostConnection } from '../../fixtures/slow-answers';
 
 // UJ-06.S27, S60, E60: the school admin reads in a single case with a reason, and *Notfall* for any child of the school
 // without a second factor (slice 6A.1, feature health, boards PersonDetail, EmergencyCard, HealthAccessLog, Notifications).
@@ -203,7 +204,86 @@ test.describe('UJ-06 a single case and an emergency', () => {
     // The card is open and stays open without a connection.
     await page.context().setOffline(true);
     await expect(page.getByTestId('card.hint.text')).toHaveText(HEALTH.hint);
+    // Whoever goes elsewhere takes his tap back, also without a connection: no card opens later and Mirjam hears nothing.
+    await page.getByTestId('emergency.another').click();
+    await page.getByTestId('emergency.search').fill('norah k');
+    await page.getByTestId('emergency.student').click();
+    await expect(offline).toContainText('Die Karte von Norah Keller öffnet sich');
+    await page.getByTestId('emergency.back').click();
+    await expect(page).toHaveURL(/\/health\/cards$/);
     await page.context().setOffline(false);
-    await expect(page.getByTestId('card.contact.phone')).toContainText(MIRJAM_PHONE);
+    await expect(page.getByTestId('cards.search')).toBeVisible();
+    await server.quiesce();
+    await expect(parent.getByTestId('shell.bell.count')).toHaveText('1');
+  });
+
+  test('without a connection Simon goes on between the pages he has; another says that it needs one, and his session is checked before anything goes on @UJ-06.E65 @phone', async ({
+    page,
+    server,
+    mail,
+    shot,
+  }) => {
+    // Without a network the open socket is gone too: setOffline alone leaves it as it is (E63 covers one that survives).
+    const socket = await lostConnection(page);
+    const lost = page.getByTestId('shell.connection.lost');
+    const network = async (on: boolean) => {
+      if (on) socket.restore();
+      await page.context().setOffline(!on);
+      if (!on) await socket.drop();
+      await expect(lost).toHaveCount(on ? 0 : 1);
+    };
+    // *Notfall* is loaded ahead: its code arrives although he has not opened it.
+    const ahead = page.waitForResponse(
+      async (r) => new URL(r.url()).pathname.endsWith('.js') && (await r.text()).includes('emergency.search'),
+    );
+    await signIn(page, server, mail, simonEmail());
+    await ahead;
+    const notOpened = page.getByTestId('shell.notOpened');
+    await network(false);
+    await page.getByTestId('shell.nav.emergency').click();
+    await page.getByTestId('cards.emergency').click();
+    await expect(page).toHaveURL(/\/health\/emergency$/);
+    await expect(page.getByTestId('emergency.ambulance')).toBeVisible();
+    await expect(page.getByTestId('emergency.offline')).toContainText('Keine Verbindung.');
+
+    // His notifications are not on the phone yet: the page says so, and he stays where he is.
+    await page.getByTestId('shell.bell').click();
+    await expect(notOpened).toHaveText(
+      'Diese Seite braucht eine Verbindung. Du bleibst hier. Versuch es noch einmal, sobald sie wieder da ist.',
+    );
+    await expect(page).toHaveURL(/\/health\/emergency$/);
+    await expect(page.getByTestId('emergency.ambulance')).toBeVisible();
+    await shot('UJ-06.E65', 'EmergencyCard');
+
+    // The connection is back: his session still holds, the page loads its children, and the other page opens.
+    await network(true);
+    await expect(notOpened).toHaveCount(0);
+    await page.getByTestId('emergency.search').fill('leo k');
+    await expect(page.getByTestId('emergency.student')).toHaveCount(1);
+    await page.getByTestId('shell.bell').click();
+    await expect(page).toHaveURL(/\/notifications$/);
+
+    // His session ends while he has no connection: he still moves, and is signed out as soon as the server answers.
+    await network(false);
+    const left = await page.request.post('/auth/logout', { headers: await asPageOf(page) });
+    expect(left.ok()).toBe(true);
+    await page.getByTestId('shell.nav.emergency').click();
+    await expect(page).toHaveURL(/\/health\/cards$/);
+    socket.restore();
+    await page.context().setOffline(false);
+    await expect(page).toHaveURL(/\/login$/);
+
+    // The same with somebody else signed in in his browser meanwhile: the page is loaded anew, for her.
+    await signIn(page, server, mail, simonEmail());
+    await page.getByTestId('shell.nav.emergency').click();
+    await expect(page.getByTestId('cards.emergency')).toBeVisible();
+    await network(false);
+    await signInByLink(page, server, mail, mirjam.email);
+    await page.getByTestId('cards.emergency').click();
+    await expect(page).toHaveURL(/\/health\/emergency$/);
+    socket.restore();
+    await page.context().setOffline(false);
+    await expect(page.getByTestId('shell.account.name')).toHaveText('Mirjam Keller');
+    await expect(page.getByTestId('emergency.search')).toHaveCount(0);
   });
 });

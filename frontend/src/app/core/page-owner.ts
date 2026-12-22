@@ -58,11 +58,23 @@ export class PageOwner {
     if (account && this.owner !== '' && account !== this.owner) await this.leave(to, account);
   }
 
-  /** The one way to ask the server over HTTP. An answer that the cookies are another person's by now ends the page like mine(). */
-  async fetch(path: string, init: RequestInit = {}): Promise<Response> {
+  /**
+   * The one way to ask the server over HTTP. An answer that the cookies are another person's by now ends the page like mine(). `limitMs` is how
+   * long it waits for the server to begin its answer; once it has begun, nothing is cut off: the silence after "another person" is no missing answer.
+   */
+  async fetch(path: string, init: RequestInit = {}, limitMs?: number): Promise<Response> {
     const headers = new Headers(init.headers);
     if (this.owner) headers.set(ACCOUNT_HEADER, this.owner);
-    const response = await fetch(path, { credentials: 'same-origin', cache: 'no-store', ...init, headers });
+    const limit = new AbortController();
+    const timer = limitMs === undefined ? undefined : setTimeout(() => limit.abort(), limitMs);
+    const signal = limitMs === undefined ? init.signal : limit.signal;
+    const response = await fetch(path, {
+      credentials: 'same-origin',
+      cache: 'no-store',
+      ...init,
+      signal,
+      headers,
+    }).finally(() => clearTimeout(timer));
     if (response.status === 409) {
       const { error } = (await response
         .clone()

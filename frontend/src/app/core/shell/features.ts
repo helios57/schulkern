@@ -2,6 +2,7 @@ import { inject } from '@angular/core';
 import { CanMatchFn, Routes } from '@angular/router';
 import { familyOrBehalf, familyStart, kitchenStart, officeStart, teacherStart } from '../people/office';
 import { SessionStore } from '../rpc/session.store';
+import { OFFLINE_READY } from './offline-ready';
 
 /** A feature's lazy route tree under a path of the signed-in shell. */
 export interface FeatureEntry {
@@ -12,6 +13,8 @@ export interface FeatureEntry {
   path?: string;
   /** The view its pages belong to, when it is one alone, or where another entry with the same path serves another view. */
   view?: CanMatchFn;
+  /** One of its pages opens without a network: its route carries the mark too (OFFLINE_READY). */
+  offlineReady?: boolean;
 }
 
 /** The lunch lines leave as a CSV (slice 3A.6): the lunch is on, and no feature turns the lines into invoices. */
@@ -63,6 +66,7 @@ export const featureCatalog: Readonly<Record<string, FeatureEntry>> = {
   // The health data, the emergency cards and the access log of the feature health (milestone 6A).
   health: {
     feature: 'health',
+    offlineReady: true, // *Notfall*
     loadChildren: () => import('../../features/health/health.routes').then((m) => m.healthRoutes),
   },
   // The office's exports of the epochs feature (slice 2E.1): the enrolments CSV, the participant lists and the history.
@@ -95,6 +99,7 @@ export const featureCatalog: Readonly<Record<string, FeatureEntry>> = {
   // The kitchen list of the meals feature (slice 3A.1): the kitchen's view.
   kitchen: {
     feature: 'meals',
+    offlineReady: true,
     loadChildren: () => import('../../features/meals/meals.routes').then((m) => m.kitchenRoutes),
   },
 };
@@ -130,6 +135,7 @@ export function featureRoutes(catalog: Readonly<Record<string, FeatureEntry>> = 
     path: entry.path ?? key,
     canMatch: [featureOn(entry.feature), ...(entry.view ? [entry.view] : [])],
     loadChildren: async () => withEnd(await entry.loadChildren()),
+    ...(entry.offlineReady ? { data: OFFLINE_READY } : {}),
   }));
 }
 

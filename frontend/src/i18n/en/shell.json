@@ -19,6 +19,8 @@
   "account.viewNow": "{view} view",
   "account.signout": "Sign out",
   "connection.lost": "Connection lost. It is being restored …",
+  "notOpened.offline": "This page needs a connection. You stay here. Try again as soon as it is back.",
+  "notOpened.failed": "The page did not open. You stay here. Try again.",
   "role.GUARDIAN": "Parent",
   "role.STUDENT_OS": "Student",
   "role.TEACHER": "Teacher",

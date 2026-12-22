@@ -8,6 +8,7 @@ import { familyOnly, teacherOnly, viewFor } from '../../core/people/office';
 import { peopleDictionary } from '../../core/people/people.i18n';
 import { adminOnly } from '../../core/settings/admin';
 import { settingsDictionary } from '../../core/settings/settings.i18n';
+import { OFFLINE_READY } from '../../core/shell/offline-ready';
 import { loadStyles } from '../../core/styles';
 import { HealthApi } from './health.api';
 import { healthDictionary } from './health.i18n';
@@ -20,6 +21,7 @@ const dpoOnly = viewFor((role) => role === Role.ROLE_DPO_AUDITOR);
 export const healthRoutes: Routes = [
   {
     path: '',
+    data: OFFLINE_READY,
     providers: [HealthApi],
     resolve: {
       texts: () => inject(I18n).register('health', healthDictionary),
@@ -38,14 +40,20 @@ export const healthRoutes: Routes = [
       },
       {
         path: 'cards',
+        data: OFFLINE_READY,
         canMatch: [teacherOnly],
         children: [
-          { path: '', loadComponent: () => import('./cards.page').then((m) => m.EmergencyCardsPage) },
+          {
+            path: '',
+            data: OFFLINE_READY,
+            loadComponent: () => import('./cards.page').then((m) => m.EmergencyCardsPage),
+          },
           { path: ':id', loadComponent: () => import('./card.page').then((m) => m.EmergencyCardPage) },
         ],
       },
       {
         path: 'emergency',
+        data: OFFLINE_READY,
         canMatch: [teacherOnly],
         loadComponent: () => import('./emergency.page').then((m) => m.EmergencyPage),
       },

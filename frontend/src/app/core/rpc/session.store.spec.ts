@@ -1,12 +1,21 @@
-import { DOCUMENT } from '@angular/core';
+import { DOCUMENT, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
-import { AuthenticationError, ConnectionState, NG_GO_RPC_CLIENT, NgGoRpcClient, provideNgGoRpc } from 'nggorpc';
-import { Subject, of } from 'rxjs';
+import {
+  AuthenticationError,
+  ConnectionState,
+  GrpcError,
+  GrpcStatus,
+  NG_GO_RPC_CLIENT,
+  NgGoRpcClient,
+  provideNgGoRpc,
+} from 'nggorpc';
+import { MultiTabRpcClient } from 'nggorpc/multi-tab';
+import { NEVER, Observable, Subject, of, throwError } from 'rxjs';
 import { Role, WhoAmIResponse } from '../../../gen/schulkern/core/v1/session';
 import { fakeDocument } from '../page-owner.testing';
 import { SessionEnd } from '../session-end';
-import { RECONNECT_WAIT_MS, SessionStore } from './session.store';
+import { PROBE_MS, RECONNECT_WAIT_MS, SessionStore } from './session.store';
 
 /**
  * The NgGoRPC client of the app whose socket failed for want of a session and is never revived:
@@ -15,8 +24,8 @@ import { RECONNECT_WAIT_MS, SessionStore } from './session.store';
  */
 class StuckClient extends NgGoRpcClient {
   asked = 0;
-  constructor(why: Error = new AuthenticationError('no session')) {
-    super({ subprotocols: () => Promise.reject(why) });
+  constructor() {
+    super({ subprotocols: () => Promise.reject(new AuthenticationError('no session')) });
   }
   fail(): void {
     super.connect('ws://localhost/rpc');
@@ -103,29 +112,90 @@ describe('SessionStore', () => {
     expect(store.name()).toBe('Mirjam Keller');
   });
 
-  it('connects at once when the device has its network back, and only while the socket is being restored', async () => {
-    vi.useFakeTimers();
-    try {
-      const ask = async (client: StuckClient) => {
-        TestBed.resetTestingModule();
-        TestBed.configureTestingModule({
-          providers: [
-            provideRouter([{ path: 'login', children: [] }]),
-            { provide: NG_GO_RPC_CLIENT, useValue: client },
-            SessionStore,
-          ],
-        });
-        TestBed.inject(SessionStore);
-        client.fail();
-        await vi.advanceTimersByTimeAsync(0);
-        window.dispatchEvent(new Event('online'));
-        return client.asked;
+  describe('when the network is back', () => {
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
+    /** A page whose socket is in a state, in a tab with a role; `answer` is what comes back over the socket, nothing at all by default. */
+    const page = (state: ConnectionState, role = 'leader', answer: Observable<unknown> = NEVER) => {
+      const asked = { reconnects: 0, probes: 0 };
+      const connectionState = signal(state);
+      const client = {
+        connectionState,
+        connectionState$: NEVER,
+        authFailure$: NEVER,
+        lastError: signal(null),
+        reconnectAttempt: signal(0),
+        isConnected: () => connectionState() === ConnectionState.Connected,
+        createTransport: () => ({ request: () => (asked.probes++, answer) }),
+        reconnect: () => {
+          asked.reconnects++;
+          connectionState.set(ConnectionState.Reconnecting);
+        },
       };
-      expect(await ask(new StuckClient(new Error('no network')))).toBe(1);
-      expect(await ask(new StuckClient())).toBe(0);
-    } finally {
-      vi.useRealTimers();
-    }
+      TestBed.configureTestingModule({
+        providers: [
+          provideRouter([]),
+          { provide: NG_GO_RPC_CLIENT, useValue: client },
+          { provide: MultiTabRpcClient, useValue: { role: () => role } },
+          SessionStore,
+        ],
+      });
+      return { store: TestBed.inject(SessionStore), asked };
+    };
+    const fire = (type: string) => window.dispatchEvent(new Event(type));
+
+    it('connects at once while the socket is being restored, and not when the server refused the session', async () => {
+      const { asked } = page(ConnectionState.Reconnecting);
+      fire('online');
+      expect(asked.reconnects).toBe(1);
+      TestBed.resetTestingModule();
+      const refused = page(ConnectionState.AuthFailed);
+      fire('online');
+      await vi.advanceTimersByTimeAsync(PROBE_MS);
+      expect(refused.asked).toEqual({ reconnects: 0, probes: 0 });
+    });
+
+    it('never cuts a socket that answers, not even with a refusal', async () => {
+      for (const answer of [of({}), throwError(() => new GrpcError(GrpcStatus.INTERNAL, 'no'))]) {
+        TestBed.resetTestingModule();
+        const { store, asked } = page(ConnectionState.Connected, 'leader', answer);
+        fire('offline');
+        expect([store.lost(), store.connected()]).toEqual([true, false]);
+        fire('online');
+        await vi.advanceTimersByTimeAsync(PROBE_MS);
+        expect(asked).toEqual({ reconnects: 0, probes: 1 });
+        expect([store.lost(), store.connected()]).toEqual([false, true]);
+      }
+    });
+
+    it('opens a socket anew that looks alive and says nothing, and sends nothing over it meanwhile', async () => {
+      const { store, asked } = page(ConnectionState.Connected);
+      fire('offline');
+      fire('online');
+      await vi.advanceTimersByTimeAsync(PROBE_MS - 1);
+      expect([asked.reconnects, store.connected()]).toEqual([0, false]);
+      await vi.advanceTimersByTimeAsync(1);
+      expect([asked.reconnects, store.connected(), store.lost()]).toEqual([1, false, true]);
+    });
+
+    it('leaves the socket to the tab that holds it', async () => {
+      for (const state of [ConnectionState.Reconnecting, ConnectionState.Connected]) {
+        TestBed.resetTestingModule();
+        const { asked } = page(state, 'follower');
+        fire('online');
+        await vi.advanceTimersByTimeAsync(PROBE_MS);
+        expect(asked.reconnects).toBe(0);
+      }
+    });
+
+    it('asks a silent socket as soon as the page is seen again, and does not say meanwhile that it is lost', async () => {
+      const { store, asked } = page(ConnectionState.Connected);
+      document.dispatchEvent(new Event('visibilitychange'));
+      expect([asked.probes, store.lost()]).toEqual([1, false]);
+      await vi.advanceTimersByTimeAsync(PROBE_MS);
+      expect(asked.reconnects).toBe(1);
+    });
   });
 
   it('gives up on a shared socket that stays in auth_failed after asking it to reconnect', async () => {

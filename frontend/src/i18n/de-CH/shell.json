@@ -19,6 +19,8 @@
   "account.viewNow": "Ansicht {view}",
   "account.signout": "Abmelden",
   "connection.lost": "Verbindung unterbrochen. Sie wird wiederhergestellt …",
+  "notOpened.offline": "Diese Seite braucht eine Verbindung. Du bleibst hier. Versuch es noch einmal, sobald sie wieder da ist.",
+  "notOpened.failed": "Die Seite hat sich nicht geöffnet. Du bleibst hier. Versuch es noch einmal.",
   "role.GUARDIAN": "Elternteil",
   "role.STUDENT_OS": "Schülerin oder Schüler",
   "role.TEACHER": "Lehrperson",

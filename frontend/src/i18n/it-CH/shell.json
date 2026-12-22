@@ -19,6 +19,8 @@
   "account.viewNow": "Vista {view}",
   "account.signout": "Esci",
   "connection.lost": "Connessione interrotta. È in corso il ripristino …",
+  "notOpened.offline": "Questa pagina ha bisogno di una connessione. Resti qui. Riprova appena è tornata.",
+  "notOpened.failed": "La pagina non si è aperta. Resti qui. Riprova.",
   "role.GUARDIAN": "Genitore",
   "role.STUDENT_OS": "Allieva o allievo",
   "role.TEACHER": "Docente",

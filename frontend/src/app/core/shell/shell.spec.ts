@@ -11,6 +11,7 @@ import { School } from '../school';
 import { SessionEnd } from '../session-end';
 import { Unsaved } from '../unsaved';
 import { featureCatalog } from './features';
+import { OfflineReady } from './offline-ready';
 import { Shell } from './shell';
 import { shellDictionary } from './shell.i18n';
 
@@ -43,6 +44,7 @@ describe('Shell', () => {
         provideNgGoRpc(),
         SessionStore,
         NotificationStore,
+        OfflineReady,
       ],
     });
     const i18n = TestBed.inject(I18n);

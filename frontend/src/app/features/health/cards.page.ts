@@ -28,15 +28,15 @@ import { HealthApi } from './health.api';
     @if (failed()) {
       <p class="sk-error" role="alert" data-e2e="cards.failed">{{ i18n.t('health.failed') }}</p>
     }
+    @if (toEmergency()) {
+      <section class="sk-hp-narrow sk-vstack sk-vstack--tight">
+        <a skButton variant="danger" class="sk-hp-big" routerLink="/health/emergency" data-e2e="cards.emergency"
+          ><sk-icon name="alert" />{{ i18n.t('health.cards.emergency') }}</a
+        >
+        <p class="sk-xs sk-muted sk-m0">{{ i18n.t('health.cards.emergencyHint') }}</p>
+      </section>
+    }
     @if (data(); as d) {
-      @if (d.onDuty) {
-        <section class="sk-hp-narrow sk-vstack sk-vstack--tight">
-          <a skButton variant="danger" class="sk-hp-big" routerLink="/health/emergency" data-e2e="cards.emergency"
-            ><sk-icon name="alert" />{{ i18n.t('health.cards.emergency') }}</a
-          >
-          <p class="sk-xs sk-muted sk-m0">{{ i18n.t('health.cards.emergencyHint') }}</p>
-        </section>
-      }
       @if (d.rows.length === 0) {
         <p class="sk-card sk-empty sk-hp-narrow" data-e2e="cards.empty">{{ i18n.t('health.cards.empty') }}</p>
       } @else {
@@ -84,6 +84,8 @@ export class EmergencyCardsPage {
   private readonly api = inject(HealthApi);
   protected readonly value = value;
   protected readonly data = signal<ListEmergencyCardsResponse | null>(null);
+  /** Whether she is on duty the server says; without a connection the way stands open, for 144 and what to do (#399). */
+  protected readonly toEmergency = computed(() => this.data()?.onDuty ?? !this.api.connected());
   protected readonly failed = signal(false);
   protected readonly search = signal('');
   protected readonly rows = computed(() =>

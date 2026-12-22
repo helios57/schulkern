@@ -135,6 +135,13 @@
         <sk-icon name="refresh" />{{ i18n.t('shell.connection.lost') }}
       </div>
     }
+    @if (notOpened(); as why) {
+      <div class="sk-banner" role="alert" data-e2e="shell.notOpened">
+        <sk-icon name="alert" /><span>{{
+          i18n.t(why === 'offline' ? 'shell.notOpened.offline' : 'shell.notOpened.failed')
+        }}</span>
+      </div>
+    }
     @if (school.testing(); as testing) {
       <div class="sk-testbar" data-e2e="shell.testbar">
         @if (testing.demo) {

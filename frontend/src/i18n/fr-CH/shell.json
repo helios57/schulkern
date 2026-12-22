@@ -19,6 +19,8 @@
   "account.viewNow": "Vue {view}",
   "account.signout": "Se déconnecter",
   "connection.lost": "Connexion interrompue. Elle est en cours de rétablissement …",
+  "notOpened.offline": "Cette page a besoin d’une connexion. Tu restes ici. Réessaie dès qu’elle est revenue.",
+  "notOpened.failed": "La page ne s’est pas ouverte. Tu restes ici. Réessaie.",
   "role.GUARDIAN": "Parent",
   "role.STUDENT_OS": "Élève",
   "role.TEACHER": "Enseignant·e",

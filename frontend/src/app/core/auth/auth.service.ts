@@ -1,6 +1,7 @@
 import { setOwnGradeLabels } from '../school';
 import { Injectable, inject, signal } from '@angular/core';
 import { PageOwner } from '../page-owner';
+import { SessionEnd } from '../session-end';
 
 /** The server's answer to a request for a sign-in link. It is the same for every address. */
 export interface LinkAnswer {
@@ -45,6 +46,9 @@ export function homeOf(person: Person): string {
   if (person.state === 'MFA_REQUIRED') return '/login/totp';
   return '/';
 }
+
+/** How long someone who can move on without the answer waits for the check of her session. */
+export const SESSION_WAIT_MS = 3000;
 
 /** A sign-in method step 2 of an invitation offers. */
 export type SignInMethod = 'LINK' | 'GOOGLE' | 'MICROSOFT' | 'PASSKEY' | 'PASSWORD';
@@ -139,6 +143,13 @@ export class AuthError extends Error {
   }
 }
 
+/** Nobody answered: no network, or a server that is away for the moment. It says nothing about the session. */
+export class NoAnswer extends AuthError {
+  constructor(path: string, options?: ErrorOptions) {
+    super('UNAVAILABLE', `The server did not answer ${path}`, options);
+  }
+}
+
 const JSON_HEADERS = { 'Content-Type': 'application/json; charset=utf-8', Accept: 'application/json' };
 
 /** The sign-in endpoints of the server (/auth/…). The session lives in two HttpOnly cookies the page never sees. */
@@ -151,6 +162,7 @@ export class AuthService {
   /** The signed-in person, once session() or confirmLink() has answered. */
   readonly person = signal<Person | null>(null);
   private readonly owner = inject(PageOwner);
+  private readonly sessionEnd = inject(SessionEnd);
 
   /** POST /auth/magic-link: the server mails a single-use link if an account has the address. */
   async requestLink(email: string): Promise<LinkAnswer> {
@@ -229,9 +241,10 @@ export class AuthService {
    * The signed-in person, or null. When the short-lived session cookie has run out, the refresh
    * cookie renews it once (POST /auth/refresh).
    */
-  async session(): Promise<Person | null> {
-    let response = await this.send('/auth/session', { method: 'GET' });
-    if (response.status === 401) response = await this.send('/auth/refresh', { method: 'POST' });
+  async session(limitMs?: number): Promise<Person | null> {
+    let response = await this.ask('/auth/session', 'GET', limitMs);
+    // The renewal has no limit: the browser would lose the new cookie with an answer that is given up.
+    if (response.status === 401) response = await this.ask('/auth/refresh', 'POST');
     const person = response.status === 401 ? null : await this.json<Person>(response);
     this.deviceEnded.set(person === null && (await this.problem(response)).startsWith('device_'));
     await this.owner.mine(person?.id);
@@ -469,12 +482,28 @@ export class AuthService {
     return this.send(path, { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify(body) });
   }
 
-  private async send(path: string, init: RequestInit): Promise<Response> {
+  private async send(path: string, init: RequestInit, limitMs?: number): Promise<Response> {
     try {
-      return await this.owner.fetch(path, init);
+      return await this.owner.fetch(path, init, limitMs);
     } catch (cause) {
-      throw new AuthError('UNAVAILABLE', `The server did not answer ${path}`, { cause });
+      throw new NoAnswer(path, { cause });
     }
+  }
+
+  /** Asks about the session. What the proxy says for a server that is away is no answer. */
+  private async ask(path: string, method: string, limitMs?: number): Promise<Response> {
+    const response = await this.send(path, { method }, limitMs);
+    if ([502, 503, 504].includes(response.status)) throw new NoAnswer(path);
+    return response;
+  }
+
+  /**
+   * Whether the person of this page moves on between its pages while the server cannot be asked (#399): the page was opened for her in this very
+   * state, and her session has not ended here. Whoever has a short session on a shared tablet waits: nobody would end it.
+   */
+  movesOn(state: SessionState): boolean {
+    const person = this.person();
+    return !!person && !this.sessionEnd.ended && !person.idle_minutes && (person.state ?? 'FULL') === state;
   }
 
   /** The JSON of a good answer; AuthError UNAVAILABLE for any other. */

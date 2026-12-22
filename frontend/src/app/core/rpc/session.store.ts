@@ -1,6 +1,7 @@
 import { DOCUMENT, DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { ConnectionState, NG_GO_RPC_CLIENT } from 'nggorpc';
+import { MultiTabRpcClient } from 'nggorpc/multi-tab';
 import { injectConnection } from 'nggorpc/signals';
 import { filter, firstValueFrom, map } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
@@ -20,6 +21,9 @@ import { SessionEnd } from '../session-end';
 /** How long start() waits for the shared socket to leave auth_failed after asking it to reconnect. */
 export const RECONNECT_WAIT_MS = 10_000;
 
+/** How long a socket that looks alive has for an answer once the network is back: what the client gives the answer to its ping. */
+export const PROBE_MS = 5000;
+
 /** The live change of the person's appearance and language (AccountService.SetAppearance). */
 export const APPEARANCE_CHANGED = 'schulkern.account.v1.AppearanceChanged';
 
@@ -38,14 +42,27 @@ export const THEME_CHANGED = 'schulkern.core.v1.SchoolThemeChanged';
 export class SessionStore {
   private readonly client = inject(NG_GO_RPC_CLIENT);
   private readonly transport = this.client.createTransport();
+  /** The same client where the tabs share it: it knows which of them holds the socket. */
+  private readonly tabs = inject(MultiTabRpcClient, { optional: true });
+  private readonly document = inject(DOCUMENT);
   private readonly router = inject(Router);
   private readonly auth = inject(AuthService);
-  private readonly location = inject(DOCUMENT).location;
+  private readonly location = this.document.location;
   private readonly school = inject(School);
   private readonly appearance = inject(Appearance);
 
   /** The connection state of the shared socket (connecting, connected, reconnecting, auth_failed …). */
   readonly connection = injectConnection(this.client);
+  /**
+   * False from the moment the device says that it has no network, long before the client gives its silent socket up, until the socket has
+   * answered again or a new one is opened.
+   */
+  private readonly reached = signal(true);
+  private looks = 0;
+  /** The connection is gone: what the page shows is what it last heard, and what it sends waits. */
+  readonly lost = computed(() => !this.reached() || this.client.connectionState() === ConnectionState.Reconnecting);
+  /** Whether a call goes out now; while it is false it would wait and go out later. */
+  readonly connected = computed(() => this.reached() && this.client.connectionState() === ConnectionState.Connected);
   /** The answer of WhoAmI; null until it arrived. */
   readonly me = signal<WhoAmIResponse | null>(null);
   /** The role whose view is shown, for a person with several (the role switcher). */
@@ -116,20 +133,60 @@ export class SessionStore {
     });
     // A child of hers was linked or unlinked: she may have the view of a guardian now, or none any more.
     const kids = stream?.of(CHILDREN_CHANGED).subscribe(() => void this.refresh());
-    // The device has its network back: the socket does not wait for its next attempt, which can be half a minute away.
-    const view = inject(DOCUMENT).defaultView;
-    const online = () => {
-      if (this.client.connectionState() === ConnectionState.Reconnecting) this.client.reconnect();
+    // The device has its network back, or wakes from standby: a socket that is being restored does not wait for its next attempt, which can be
+    // half a minute away, and one that looks alive has to prove it.
+    const document = this.document;
+    const view = document.defaultView;
+    const offline = () => this.reached.set(false);
+    const online = () => void this.look();
+    const visible = () => {
+      if (document.visibilityState === 'visible') void this.look();
     };
+    this.reached.set(view?.navigator.onLine !== false);
+    view?.addEventListener('offline', offline);
     view?.addEventListener('online', online);
+    document.addEventListener('visibilitychange', visible);
     inject(DestroyRef).onDestroy(() => {
+      view?.removeEventListener('offline', offline);
       view?.removeEventListener('online', online);
+      document.removeEventListener('visibilitychange', visible);
+      this.looks++;
       failures.unsubscribe();
       changes?.unsubscribe();
       school?.unsubscribe();
       theme?.unsubscribe();
       snapshots?.unsubscribe();
       kids?.unsubscribe();
+    });
+  }
+
+  /**
+   * Looks after the connection. Only the tab that holds the socket opens it anew: another one may wake up late, with an old picture of a socket
+   * that is long in use again. A socket that answers is kept, with every call that is on its way.
+   */
+  private async look(): Promise<void> {
+    const look = ++this.looks;
+    const silent = this.client.connectionState() === ConnectionState.Connected && !(await this.answers());
+    if (look !== this.looks) return; // the network went or came again meanwhile
+    const role = this.tabs?.role();
+    const gone = silent || this.client.connectionState() === ConnectionState.Reconnecting;
+    if (gone && role !== 'follower' && role !== 'pending') this.client.reconnect();
+    this.reached.set(this.document.defaultView?.navigator.onLine !== false);
+  }
+
+  /** False when nothing comes back over the socket in the time the client gives its own ping. A refusal is an answer too. */
+  private answers(): Promise<boolean> {
+    const session = SessionServiceDefinition;
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => {
+        call.unsubscribe();
+        resolve(false);
+      }, PROBE_MS);
+      const heard = () => {
+        clearTimeout(timer);
+        resolve(true);
+      };
+      const call = this.transport.request(session, session.methods.whoAmI, {}).subscribe({ next: heard, error: heard });
     });
   }
 

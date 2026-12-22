@@ -15,6 +15,7 @@ import { SessionStore } from '../rpc/session.store';
 import { School } from '../school';
 import { loadStyles } from '../styles';
 import { featureRoutes, startRoutes, withEnd } from './features';
+import { OfflineReady } from './offline-ready';
 import { Shell } from './shell';
 import { StartPage } from './start.page';
 
@@ -29,7 +30,7 @@ export const shellRoutes: Routes = [
   {
     path: '',
     component: Shell,
-    providers: [provideRpc(), SessionStore, EventStream, NotificationStore, RequestsApi, CalendarApi],
+    providers: [provideRpc(), SessionStore, EventStream, NotificationStore, RequestsApi, CalendarApi, OfflineReady],
     resolve: {
       me: async () => {
         const session = inject(SessionStore);
