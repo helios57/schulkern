@@ -26,7 +26,9 @@ test.describe('UJ-17 over the maximum and the waitlist', () => {
     newPage,
     shot,
   }) => {
-    const { world, asked } = await askedForRobotik(page, newPage, server, mail);
+    const { world, asked } = await askedForRobotik(page, newPage, server, mail, undefined, {
+      byLink: true,
+    });
     await windowCloses(server);
     await page.goto(`/modules/offerings/${world.offerings['robotik']!}`);
 
@@ -88,7 +90,9 @@ test.describe('UJ-17 over the maximum and the waitlist', () => {
     newPage,
     shot,
   }) => {
-    const { world, others } = await askedForRobotik(page, newPage, server, mail);
+    const { world, others } = await askedForRobotik(page, newPage, server, mail, undefined, {
+      byLink: true,
+    });
     // A student who did not ask has her planner open.
     const yara = others[0]!;
     const yaraPage = await newPage();

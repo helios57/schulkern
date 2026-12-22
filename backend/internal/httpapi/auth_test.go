@@ -144,7 +144,13 @@ func (s *site) token(p seed.Person) string {
 
 func (s *site) signIn(p seed.Person) []*http.Cookie {
 	s.t.Helper()
-	res := s.do("POST", "/auth/magic-link/confirm", `{"token":"`+s.token(p)+`"}`, nil)
+	return s.signInWith(p, nil)
+}
+
+// signInWith signs a person in in a browser that holds the cookies already.
+func (s *site) signInWith(p seed.Person, cookies []*http.Cookie) []*http.Cookie {
+	s.t.Helper()
+	res := s.do("POST", "/auth/magic-link/confirm", `{"token":"`+s.token(p)+`"}`, cookies)
 	if res.StatusCode != http.StatusOK {
 		s.t.Fatalf("confirm: %d %s", res.StatusCode, text(s.t, res))
 	}

@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../../fixtures';
 import type { Message } from '../../fixtures/mail';
+import { signInByLink } from '../../fixtures/login';
 import { seed } from '../../fixtures/seed';
 
 // An auth journey: its staff have no second factor yet and sign in inside the test, so its server
@@ -46,6 +47,7 @@ test.describe('UJ-01 sign-in link', () => {
   test('a sign-in link is sent, confirmed with a click and signs in the device that opened it @UJ-01.S6 @phone', async ({
     page,
     newPage,
+    newTab,
     server,
     mail,
     shot,
@@ -145,6 +147,18 @@ test.describe('UJ-01 sign-in link', () => {
     await expect(device).toHaveURL('/login');
     expect(await sessionCookies(device)).toEqual([]);
     expect(await sessionStatus(device)).toBe(401);
+
+    // Two people on one computer: Sandra signs in in a second tab of a browser in which Mirjam is signed in. The tab shows her own start
+    // page, and nothing of Mirjam stays in the other one.
+    await page.goto(await signInByLink(page, server, mail, mirjam.email));
+    await page.getByTestId('shell.account.open').click();
+    await expect(page.getByTestId('shell.account.name')).toHaveText(mirjam.name);
+    const sandra = seed.roster.guardians.find((g) => g.name === 'Sandra Wyss')!;
+    const second = await newTab();
+    await second.goto(await signInByLink(second, server, mail, sandra.email));
+    await second.getByTestId('shell.account.open').click();
+    await expect(second.getByTestId('shell.account.name')).toHaveText(sandra.name);
+    await expect(page.locator('body')).not.toContainText(mirjam.name);
   });
 
   test('a sign-in link opened after 11 minutes, or a second time, is no longer valid @UJ-01.E6', async ({

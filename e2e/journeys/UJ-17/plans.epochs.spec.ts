@@ -16,7 +16,9 @@ test.describe('UJ-17 the enrolment overview', () => {
     newPage,
     shot,
   }) => {
-    const { world, asked, others } = await askedForRobotik(page, newPage, server, mail);
+    const { world, asked, others } = await askedForRobotik(page, newPage, server, mail, undefined, {
+      byLink: true,
+    });
 
     // Catalog: the way in.
     await page.goto(`/modules/catalog?epoch=${world.epoch}`);

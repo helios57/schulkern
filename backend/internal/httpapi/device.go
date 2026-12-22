@@ -19,8 +19,12 @@ const DeviceCookie = "__Host-device"
 
 // setPerson hands a person's tokens to the browser. On a paired tablet the session is a short one: it ends after the school's minutes without
 // use, and so do its cookies. When that cannot be decided the refresh token is not handed out, and the session ends with its first cookie.
+// The session of another person in the same browser ends (auth.Service.EndOther).
 func (a *authAPI) setPerson(w http.ResponseWriter, r *http.Request, id *auth.Identity, t auth.Tokens) {
 	now := a.clock.Now()
+	if err := a.auth.EndOther(r.Context(), cookieValue(r, SessionCookie), cookieValue(r, RefreshCookie), id.UserID); err != nil {
+		a.log.Error("auth request failed", "what", "other-session", "class", "internal")
+	}
 	if device := cookieValue(r, DeviceCookie); device != "" && id.IdleMinutes == 0 {
 		minutes, ok, err := a.auth.ShortenOnDevice(r.Context(), id.SessionID, device)
 		if err != nil {
