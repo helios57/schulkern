@@ -119,5 +119,22 @@
   "settings.mandatory.of": "Obligatoires {level}",
   "settings.mandatory.none": "aucune",
   "settings.mandatory.help": "Tous les enfants du niveau viennent à ces demi-journées.",
-  "settings.help": "Si une demande s'en écarte, l'application avertit. La direction peut quand même accepter en donnant une raison."
+  "settings.help": "Si une demande s'en écarte, l'application avertit. La direction peut quand même accepter en donnant une raison.",
+  "withdraw": "Retirer la demande",
+  "withdraw.failed": "La demande n'a pas été retirée. Réessaie.",
+  "late": "{name} a accepté la demande à {time}.",
+  "late.more": "La retirer n'est plus possible. Le nouvel horaire est valable tel qu'accepté. Pour le modifier à nouveau, fais une nouvelle demande.",
+  "other": "Les deux ménages voient la demande et la décision. Seul·e {name} peut la retirer.",
+  "stays": "L'horaire reste tel quel.",
+  "decide.pulled": "{name} vient de retirer la demande pour {child}. Il n'y a rien à décider.",
+  "decide.stale": "Les demi-journées de {name} ont changé entre-temps.",
+  "decide.stale.by": "{name} a accepté la demande de {guardian} à {time}.",
+  "decide.stale.refused": "Ta décision n'a pas été enregistrée.",
+  "decide.stale.more": "L'aperçu est recalculé : vérifie-le et décide à nouveau.",
+  "decide.reject": "Refuser",
+  "decide.reject.reason": "Raison du refus",
+  "decide.reject.help": "Les parents la lisent.",
+  "decide.reject.back": "Retour",
+  "decide.reject.send": "Refuser la demande",
+  "decide.rejected": "Refusée. L'horaire de {name} reste le même."
 }

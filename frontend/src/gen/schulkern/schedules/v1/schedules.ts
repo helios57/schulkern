@@ -395,6 +395,36 @@ export interface ApproveScheduleChangeResponse {
   request: ScheduleRequest | undefined;
 }
 
+/** Rejects a request. */
+export interface RejectScheduleChangeRequest {
+  /** UUID chosen by the client; a repeated request gets the first answer. */
+  idempotencyKey: string;
+  /** UUID of the request. */
+  requestId: string;
+  /** Why, at most 500 characters: the family reads it. */
+  reason: string;
+}
+
+/** The rejected request. */
+export interface RejectScheduleChangeResponse {
+  /** The request. */
+  request: ScheduleRequest | undefined;
+}
+
+/** Withdraws an own request. */
+export interface WithdrawScheduleChangeRequest {
+  /** UUID chosen by the client; a repeated request gets the first answer. */
+  idempotencyKey: string;
+  /** UUID of the request. */
+  requestId: string;
+}
+
+/** The withdrawn request. */
+export interface WithdrawScheduleChangeResponse {
+  /** The request. */
+  request: ScheduleRequest | undefined;
+}
+
 /** The mandatory half-days of a level. */
 export interface LevelHalfDays {
   /** UUID of the level. */
@@ -2616,6 +2646,346 @@ export const ApproveScheduleChangeResponse: MessageFns<ApproveScheduleChangeResp
   },
 };
 
+function createBaseRejectScheduleChangeRequest(): RejectScheduleChangeRequest {
+  return { idempotencyKey: "", requestId: "", reason: "" };
+}
+
+export const RejectScheduleChangeRequest: MessageFns<RejectScheduleChangeRequest> = {
+  encode(message: RejectScheduleChangeRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.requestId !== "") {
+      writer.uint32(18).string(message.requestId);
+    }
+    if (message.reason !== "") {
+      writer.uint32(26).string(message.reason);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): RejectScheduleChangeRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseRejectScheduleChangeRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.requestId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.reason = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): RejectScheduleChangeRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      requestId: isSet(object.requestId)
+        ? globalThis.String(object.requestId)
+        : isSet(object.request_id)
+        ? globalThis.String(object.request_id)
+        : "",
+      reason: isSet(object.reason) ? globalThis.String(object.reason) : "",
+    };
+  },
+
+  toJSON(message: RejectScheduleChangeRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.requestId !== "") {
+      obj.requestId = message.requestId;
+    }
+    if (message.reason !== "") {
+      obj.reason = message.reason;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<RejectScheduleChangeRequest>): RejectScheduleChangeRequest {
+    return RejectScheduleChangeRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<RejectScheduleChangeRequest>): RejectScheduleChangeRequest {
+    const message = createBaseRejectScheduleChangeRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.requestId = object.requestId ?? "";
+    message.reason = object.reason ?? "";
+    return message;
+  },
+};
+
+function createBaseRejectScheduleChangeResponse(): RejectScheduleChangeResponse {
+  return { request: undefined };
+}
+
+export const RejectScheduleChangeResponse: MessageFns<RejectScheduleChangeResponse> = {
+  encode(message: RejectScheduleChangeResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.request !== undefined) {
+      ScheduleRequest.encode(message.request, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): RejectScheduleChangeResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseRejectScheduleChangeResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.request = ScheduleRequest.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): RejectScheduleChangeResponse {
+    return { request: isSet(object.request) ? ScheduleRequest.fromJSON(object.request) : undefined };
+  },
+
+  toJSON(message: RejectScheduleChangeResponse): unknown {
+    const obj: any = {};
+    if (message.request !== undefined) {
+      obj.request = ScheduleRequest.toJSON(message.request);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<RejectScheduleChangeResponse>): RejectScheduleChangeResponse {
+    return RejectScheduleChangeResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<RejectScheduleChangeResponse>): RejectScheduleChangeResponse {
+    const message = createBaseRejectScheduleChangeResponse();
+    message.request = (object.request !== undefined && object.request !== null)
+      ? ScheduleRequest.fromPartial(object.request)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseWithdrawScheduleChangeRequest(): WithdrawScheduleChangeRequest {
+  return { idempotencyKey: "", requestId: "" };
+}
+
+export const WithdrawScheduleChangeRequest: MessageFns<WithdrawScheduleChangeRequest> = {
+  encode(message: WithdrawScheduleChangeRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.requestId !== "") {
+      writer.uint32(18).string(message.requestId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): WithdrawScheduleChangeRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseWithdrawScheduleChangeRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.requestId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): WithdrawScheduleChangeRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      requestId: isSet(object.requestId)
+        ? globalThis.String(object.requestId)
+        : isSet(object.request_id)
+        ? globalThis.String(object.request_id)
+        : "",
+    };
+  },
+
+  toJSON(message: WithdrawScheduleChangeRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.requestId !== "") {
+      obj.requestId = message.requestId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<WithdrawScheduleChangeRequest>): WithdrawScheduleChangeRequest {
+    return WithdrawScheduleChangeRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<WithdrawScheduleChangeRequest>): WithdrawScheduleChangeRequest {
+    const message = createBaseWithdrawScheduleChangeRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.requestId = object.requestId ?? "";
+    return message;
+  },
+};
+
+function createBaseWithdrawScheduleChangeResponse(): WithdrawScheduleChangeResponse {
+  return { request: undefined };
+}
+
+export const WithdrawScheduleChangeResponse: MessageFns<WithdrawScheduleChangeResponse> = {
+  encode(message: WithdrawScheduleChangeResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.request !== undefined) {
+      ScheduleRequest.encode(message.request, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): WithdrawScheduleChangeResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseWithdrawScheduleChangeResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.request = ScheduleRequest.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): WithdrawScheduleChangeResponse {
+    return { request: isSet(object.request) ? ScheduleRequest.fromJSON(object.request) : undefined };
+  },
+
+  toJSON(message: WithdrawScheduleChangeResponse): unknown {
+    const obj: any = {};
+    if (message.request !== undefined) {
+      obj.request = ScheduleRequest.toJSON(message.request);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<WithdrawScheduleChangeResponse>): WithdrawScheduleChangeResponse {
+    return WithdrawScheduleChangeResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<WithdrawScheduleChangeResponse>): WithdrawScheduleChangeResponse {
+    const message = createBaseWithdrawScheduleChangeResponse();
+    message.request = (object.request !== undefined && object.request !== null)
+      ? ScheduleRequest.fromPartial(object.request)
+      : undefined;
+    return message;
+  },
+};
+
 function createBaseLevelHalfDays(): LevelHalfDays {
   return { levelId: "", name: "", mandatory: "" };
 }
@@ -3498,6 +3868,32 @@ export const ScheduleServiceDefinition = {
       requestType: ApproveScheduleChangeRequest as typeof ApproveScheduleChangeRequest,
       requestStream: false,
       responseType: ApproveScheduleChangeResponse as typeof ApproveScheduleChangeResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Rejects a request with a reason that the family reads; the timetable stays. The guardians with custody, the class teacher and
+     * the coach are told, the staff without the reason. INVALID_ARGUMENT "reason" (empty or more than 500 characters), "request_id" or
+     * "idempotency_key"; NOT_FOUND "request"; FAILED_PRECONDITION "decided" (someone decided or withdrew it).
+     */
+    rejectScheduleChange: {
+      name: "RejectScheduleChange",
+      requestType: RejectScheduleChangeRequest as typeof RejectScheduleChangeRequest,
+      requestStream: false,
+      responseType: RejectScheduleChangeResponse as typeof RejectScheduleChangeResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Withdraws an open request; the timetable stays and nobody gets a notice (the open pages follow live). INVALID_ARGUMENT
+     * "request_id" or "idempotency_key"; NOT_FOUND "request"; PERMISSION_DENIED "own_request" for anyone but the guardian who sent it,
+     * and for her when she no longer has custody; FAILED_PRECONDITION "decided" (it is decided already).
+     */
+    withdrawScheduleChange: {
+      name: "WithdrawScheduleChange",
+      requestType: WithdrawScheduleChangeRequest as typeof WithdrawScheduleChangeRequest,
+      requestStream: false,
+      responseType: WithdrawScheduleChangeResponse as typeof WithdrawScheduleChangeResponse,
       responseStream: false,
       options: {},
     },

@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect } from '@playwright/test';
 import { firstValueFrom } from 'rxjs';
+import { MasterDataServiceDefinition, PersonKind, PersonStatus } from '../../frontend/src/gen/schulkern/core/v1/people';
 import { ScheduleServiceDefinition } from '../../frontend/src/gen/schulkern/schedules/v1/schedules';
 import type { Server } from './harness';
 import type { RawRpc } from './rpc';
@@ -59,6 +60,22 @@ export async function fillChange(
 /** Switches one half-day of the form. */
 export const flip = (page: Page, index: number) =>
   page.getByTestId('schedule.form').locator(`[data-e2e="halfdays.toggle"][data-index="${index}"]`).click();
+
+/** The ID of a student of the roster as the office's client finds her. */
+export async function childId(admin: RawRpc, name: string): Promise<string> {
+  const people = MasterDataServiceDefinition;
+  const list = await firstValueFrom(
+    admin.transport.request(people, people.methods.listPeople, {
+      kind: PersonKind.PERSON_KIND_STUDENT,
+      query: name.split(' ')[1]!,
+      classId: '',
+      status: PersonStatus.PERSON_STATUS_UNSPECIFIED,
+      limit: 100,
+      siteId: '',
+    }),
+  );
+  return list.rows.find((r) => `${r.firstName} ${r.lastName}` === name)!.id;
+}
 
 /** The open requests as the school admin's client reads them. */
 export async function openRequests(admin: RawRpc) {

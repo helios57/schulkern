@@ -1388,6 +1388,217 @@ func (x *ApproveScheduleChangeResponse) GetRequest() *ScheduleRequest {
 	return nil
 }
 
+// Rejects a request.
+type RejectScheduleChangeRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// UUID chosen by the client; a repeated request gets the first answer.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// UUID of the request.
+	RequestId string `protobuf:"bytes,2,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	// Why, at most 500 characters: the family reads it.
+	Reason        string `protobuf:"bytes,3,opt,name=reason,proto3" json:"reason,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RejectScheduleChangeRequest) Reset() {
+	*x = RejectScheduleChangeRequest{}
+	mi := &file_schulkern_schedules_v1_schedules_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RejectScheduleChangeRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RejectScheduleChangeRequest) ProtoMessage() {}
+
+func (x *RejectScheduleChangeRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_schedules_v1_schedules_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RejectScheduleChangeRequest.ProtoReflect.Descriptor instead.
+func (*RejectScheduleChangeRequest) Descriptor() ([]byte, []int) {
+	return file_schulkern_schedules_v1_schedules_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *RejectScheduleChangeRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
+func (x *RejectScheduleChangeRequest) GetRequestId() string {
+	if x != nil {
+		return x.RequestId
+	}
+	return ""
+}
+
+func (x *RejectScheduleChangeRequest) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
+// The rejected request.
+type RejectScheduleChangeResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The request.
+	Request       *ScheduleRequest `protobuf:"bytes,1,opt,name=request,proto3" json:"request,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RejectScheduleChangeResponse) Reset() {
+	*x = RejectScheduleChangeResponse{}
+	mi := &file_schulkern_schedules_v1_schedules_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RejectScheduleChangeResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RejectScheduleChangeResponse) ProtoMessage() {}
+
+func (x *RejectScheduleChangeResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_schedules_v1_schedules_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RejectScheduleChangeResponse.ProtoReflect.Descriptor instead.
+func (*RejectScheduleChangeResponse) Descriptor() ([]byte, []int) {
+	return file_schulkern_schedules_v1_schedules_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *RejectScheduleChangeResponse) GetRequest() *ScheduleRequest {
+	if x != nil {
+		return x.Request
+	}
+	return nil
+}
+
+// Withdraws an own request.
+type WithdrawScheduleChangeRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// UUID chosen by the client; a repeated request gets the first answer.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// UUID of the request.
+	RequestId     string `protobuf:"bytes,2,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WithdrawScheduleChangeRequest) Reset() {
+	*x = WithdrawScheduleChangeRequest{}
+	mi := &file_schulkern_schedules_v1_schedules_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WithdrawScheduleChangeRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WithdrawScheduleChangeRequest) ProtoMessage() {}
+
+func (x *WithdrawScheduleChangeRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_schedules_v1_schedules_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WithdrawScheduleChangeRequest.ProtoReflect.Descriptor instead.
+func (*WithdrawScheduleChangeRequest) Descriptor() ([]byte, []int) {
+	return file_schulkern_schedules_v1_schedules_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *WithdrawScheduleChangeRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
+func (x *WithdrawScheduleChangeRequest) GetRequestId() string {
+	if x != nil {
+		return x.RequestId
+	}
+	return ""
+}
+
+// The withdrawn request.
+type WithdrawScheduleChangeResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The request.
+	Request       *ScheduleRequest `protobuf:"bytes,1,opt,name=request,proto3" json:"request,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WithdrawScheduleChangeResponse) Reset() {
+	*x = WithdrawScheduleChangeResponse{}
+	mi := &file_schulkern_schedules_v1_schedules_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WithdrawScheduleChangeResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WithdrawScheduleChangeResponse) ProtoMessage() {}
+
+func (x *WithdrawScheduleChangeResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_schedules_v1_schedules_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WithdrawScheduleChangeResponse.ProtoReflect.Descriptor instead.
+func (*WithdrawScheduleChangeResponse) Descriptor() ([]byte, []int) {
+	return file_schulkern_schedules_v1_schedules_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *WithdrawScheduleChangeResponse) GetRequest() *ScheduleRequest {
+	if x != nil {
+		return x.Request
+	}
+	return nil
+}
+
 // The mandatory half-days of a level.
 type LevelHalfDays struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -1403,7 +1614,7 @@ type LevelHalfDays struct {
 
 func (x *LevelHalfDays) Reset() {
 	*x = LevelHalfDays{}
-	mi := &file_schulkern_schedules_v1_schedules_proto_msgTypes[15]
+	mi := &file_schulkern_schedules_v1_schedules_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1415,7 +1626,7 @@ func (x *LevelHalfDays) String() string {
 func (*LevelHalfDays) ProtoMessage() {}
 
 func (x *LevelHalfDays) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_schedules_v1_schedules_proto_msgTypes[15]
+	mi := &file_schulkern_schedules_v1_schedules_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1428,7 +1639,7 @@ func (x *LevelHalfDays) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LevelHalfDays.ProtoReflect.Descriptor instead.
 func (*LevelHalfDays) Descriptor() ([]byte, []int) {
-	return file_schulkern_schedules_v1_schedules_proto_rawDescGZIP(), []int{15}
+	return file_schulkern_schedules_v1_schedules_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *LevelHalfDays) GetLevelId() string {
@@ -1473,7 +1684,7 @@ type ScheduleSettings struct {
 
 func (x *ScheduleSettings) Reset() {
 	*x = ScheduleSettings{}
-	mi := &file_schulkern_schedules_v1_schedules_proto_msgTypes[16]
+	mi := &file_schulkern_schedules_v1_schedules_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1485,7 +1696,7 @@ func (x *ScheduleSettings) String() string {
 func (*ScheduleSettings) ProtoMessage() {}
 
 func (x *ScheduleSettings) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_schedules_v1_schedules_proto_msgTypes[16]
+	mi := &file_schulkern_schedules_v1_schedules_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1498,7 +1709,7 @@ func (x *ScheduleSettings) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScheduleSettings.ProtoReflect.Descriptor instead.
 func (*ScheduleSettings) Descriptor() ([]byte, []int) {
-	return file_schulkern_schedules_v1_schedules_proto_rawDescGZIP(), []int{16}
+	return file_schulkern_schedules_v1_schedules_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *ScheduleSettings) GetMinHalfDays() int32 {
@@ -1552,7 +1763,7 @@ type GetScheduleSettingsRequest struct {
 
 func (x *GetScheduleSettingsRequest) Reset() {
 	*x = GetScheduleSettingsRequest{}
-	mi := &file_schulkern_schedules_v1_schedules_proto_msgTypes[17]
+	mi := &file_schulkern_schedules_v1_schedules_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1564,7 +1775,7 @@ func (x *GetScheduleSettingsRequest) String() string {
 func (*GetScheduleSettingsRequest) ProtoMessage() {}
 
 func (x *GetScheduleSettingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_schedules_v1_schedules_proto_msgTypes[17]
+	mi := &file_schulkern_schedules_v1_schedules_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1577,7 +1788,7 @@ func (x *GetScheduleSettingsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetScheduleSettingsRequest.ProtoReflect.Descriptor instead.
 func (*GetScheduleSettingsRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_schedules_v1_schedules_proto_rawDescGZIP(), []int{17}
+	return file_schulkern_schedules_v1_schedules_proto_rawDescGZIP(), []int{21}
 }
 
 // The rules of the school.
@@ -1591,7 +1802,7 @@ type GetScheduleSettingsResponse struct {
 
 func (x *GetScheduleSettingsResponse) Reset() {
 	*x = GetScheduleSettingsResponse{}
-	mi := &file_schulkern_schedules_v1_schedules_proto_msgTypes[18]
+	mi := &file_schulkern_schedules_v1_schedules_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1603,7 +1814,7 @@ func (x *GetScheduleSettingsResponse) String() string {
 func (*GetScheduleSettingsResponse) ProtoMessage() {}
 
 func (x *GetScheduleSettingsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_schedules_v1_schedules_proto_msgTypes[18]
+	mi := &file_schulkern_schedules_v1_schedules_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1616,7 +1827,7 @@ func (x *GetScheduleSettingsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetScheduleSettingsResponse.ProtoReflect.Descriptor instead.
 func (*GetScheduleSettingsResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_schedules_v1_schedules_proto_rawDescGZIP(), []int{18}
+	return file_schulkern_schedules_v1_schedules_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *GetScheduleSettingsResponse) GetSettings() *ScheduleSettings {
@@ -1647,7 +1858,7 @@ type SaveScheduleSettingsRequest struct {
 
 func (x *SaveScheduleSettingsRequest) Reset() {
 	*x = SaveScheduleSettingsRequest{}
-	mi := &file_schulkern_schedules_v1_schedules_proto_msgTypes[19]
+	mi := &file_schulkern_schedules_v1_schedules_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1659,7 +1870,7 @@ func (x *SaveScheduleSettingsRequest) String() string {
 func (*SaveScheduleSettingsRequest) ProtoMessage() {}
 
 func (x *SaveScheduleSettingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_schedules_v1_schedules_proto_msgTypes[19]
+	mi := &file_schulkern_schedules_v1_schedules_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1672,7 +1883,7 @@ func (x *SaveScheduleSettingsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveScheduleSettingsRequest.ProtoReflect.Descriptor instead.
 func (*SaveScheduleSettingsRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_schedules_v1_schedules_proto_rawDescGZIP(), []int{19}
+	return file_schulkern_schedules_v1_schedules_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *SaveScheduleSettingsRequest) GetIdempotencyKey() string {
@@ -1730,7 +1941,7 @@ type SaveScheduleSettingsResponse struct {
 
 func (x *SaveScheduleSettingsResponse) Reset() {
 	*x = SaveScheduleSettingsResponse{}
-	mi := &file_schulkern_schedules_v1_schedules_proto_msgTypes[20]
+	mi := &file_schulkern_schedules_v1_schedules_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1742,7 +1953,7 @@ func (x *SaveScheduleSettingsResponse) String() string {
 func (*SaveScheduleSettingsResponse) ProtoMessage() {}
 
 func (x *SaveScheduleSettingsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_schedules_v1_schedules_proto_msgTypes[20]
+	mi := &file_schulkern_schedules_v1_schedules_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1755,7 +1966,7 @@ func (x *SaveScheduleSettingsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveScheduleSettingsResponse.ProtoReflect.Descriptor instead.
 func (*SaveScheduleSettingsResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_schedules_v1_schedules_proto_rawDescGZIP(), []int{20}
+	return file_schulkern_schedules_v1_schedules_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *SaveScheduleSettingsResponse) GetSettings() *ScheduleSettings {
@@ -1785,7 +1996,7 @@ type ScheduleChanged struct {
 
 func (x *ScheduleChanged) Reset() {
 	*x = ScheduleChanged{}
-	mi := &file_schulkern_schedules_v1_schedules_proto_msgTypes[21]
+	mi := &file_schulkern_schedules_v1_schedules_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1797,7 +2008,7 @@ func (x *ScheduleChanged) String() string {
 func (*ScheduleChanged) ProtoMessage() {}
 
 func (x *ScheduleChanged) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_schedules_v1_schedules_proto_msgTypes[21]
+	mi := &file_schulkern_schedules_v1_schedules_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1810,7 +2021,7 @@ func (x *ScheduleChanged) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScheduleChanged.ProtoReflect.Descriptor instead.
 func (*ScheduleChanged) Descriptor() ([]byte, []int) {
-	return file_schulkern_schedules_v1_schedules_proto_rawDescGZIP(), []int{21}
+	return file_schulkern_schedules_v1_schedules_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *ScheduleChanged) GetStudentId() string {
@@ -1836,7 +2047,7 @@ type ScheduleSettingsChanged struct {
 
 func (x *ScheduleSettingsChanged) Reset() {
 	*x = ScheduleSettingsChanged{}
-	mi := &file_schulkern_schedules_v1_schedules_proto_msgTypes[22]
+	mi := &file_schulkern_schedules_v1_schedules_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1848,7 +2059,7 @@ func (x *ScheduleSettingsChanged) String() string {
 func (*ScheduleSettingsChanged) ProtoMessage() {}
 
 func (x *ScheduleSettingsChanged) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_schedules_v1_schedules_proto_msgTypes[22]
+	mi := &file_schulkern_schedules_v1_schedules_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1861,7 +2072,7 @@ func (x *ScheduleSettingsChanged) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScheduleSettingsChanged.ProtoReflect.Descriptor instead.
 func (*ScheduleSettingsChanged) Descriptor() ([]byte, []int) {
-	return file_schulkern_schedules_v1_schedules_proto_rawDescGZIP(), []int{22}
+	return file_schulkern_schedules_v1_schedules_proto_rawDescGZIP(), []int{26}
 }
 
 var File_schulkern_schedules_v1_schedules_proto protoreflect.FileDescriptor
@@ -1969,6 +2180,19 @@ const file_schulkern_schedules_v1_schedules_proto_rawDesc = "" +
 	"\x10schedule_version\x18\x03 \x01(\x03R\x0fscheduleVersion\x12'\n" +
 	"\x0foverride_reason\x18\x04 \x01(\tR\x0eoverrideReason\"b\n" +
 	"\x1dApproveScheduleChangeResponse\x12A\n" +
+	"\arequest\x18\x01 \x01(\v2'.schulkern.schedules.v1.ScheduleRequestR\arequest\"}\n" +
+	"\x1bRejectScheduleChangeRequest\x12'\n" +
+	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1d\n" +
+	"\n" +
+	"request_id\x18\x02 \x01(\tR\trequestId\x12\x16\n" +
+	"\x06reason\x18\x03 \x01(\tR\x06reason\"a\n" +
+	"\x1cRejectScheduleChangeResponse\x12A\n" +
+	"\arequest\x18\x01 \x01(\v2'.schulkern.schedules.v1.ScheduleRequestR\arequest\"g\n" +
+	"\x1dWithdrawScheduleChangeRequest\x12'\n" +
+	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1d\n" +
+	"\n" +
+	"request_id\x18\x02 \x01(\tR\trequestId\"c\n" +
+	"\x1eWithdrawScheduleChangeResponse\x12A\n" +
 	"\arequest\x18\x01 \x01(\v2'.schulkern.schedules.v1.ScheduleRequestR\arequest\"\\\n" +
 	"\rLevelHalfDays\x12\x19\n" +
 	"\blevel_id\x18\x01 \x01(\tR\alevelId\x12\x12\n" +
@@ -2018,13 +2242,15 @@ const file_schulkern_schedules_v1_schedules_proto_rawDesc = "" +
 	"\x0fScheduleProblem\x12 \n" +
 	"\x1cSCHEDULE_PROBLEM_UNSPECIFIED\x10\x00\x12!\n" +
 	"\x1dSCHEDULE_PROBLEM_NOT_ENROLLED\x10\x01\x12\x19\n" +
-	"\x15SCHEDULE_PROBLEM_PAST\x10\x022\x96\a\n" +
+	"\x15SCHEDULE_PROBLEM_PAST\x10\x022\xa4\t\n" +
 	"\x0fScheduleService\x12f\n" +
 	"\vGetSchedule\x12*.schulkern.schedules.v1.GetScheduleRequest\x1a+.schulkern.schedules.v1.GetScheduleResponse\x12\x84\x01\n" +
 	"\x15PreviewScheduleChange\x124.schulkern.schedules.v1.PreviewScheduleChangeRequest\x1a5.schulkern.schedules.v1.PreviewScheduleChangeResponse\x12\x84\x01\n" +
 	"\x15RequestScheduleChange\x124.schulkern.schedules.v1.RequestScheduleChangeRequest\x1a5.schulkern.schedules.v1.RequestScheduleChangeResponse\x12\x81\x01\n" +
 	"\x14ListScheduleRequests\x123.schulkern.schedules.v1.ListScheduleRequestsRequest\x1a4.schulkern.schedules.v1.ListScheduleRequestsResponse\x12\x84\x01\n" +
-	"\x15ApproveScheduleChange\x124.schulkern.schedules.v1.ApproveScheduleChangeRequest\x1a5.schulkern.schedules.v1.ApproveScheduleChangeResponse\x12~\n" +
+	"\x15ApproveScheduleChange\x124.schulkern.schedules.v1.ApproveScheduleChangeRequest\x1a5.schulkern.schedules.v1.ApproveScheduleChangeResponse\x12\x81\x01\n" +
+	"\x14RejectScheduleChange\x123.schulkern.schedules.v1.RejectScheduleChangeRequest\x1a4.schulkern.schedules.v1.RejectScheduleChangeResponse\x12\x87\x01\n" +
+	"\x16WithdrawScheduleChange\x125.schulkern.schedules.v1.WithdrawScheduleChangeRequest\x1a6.schulkern.schedules.v1.WithdrawScheduleChangeResponse\x12~\n" +
 	"\x13GetScheduleSettings\x122.schulkern.schedules.v1.GetScheduleSettingsRequest\x1a3.schulkern.schedules.v1.GetScheduleSettingsResponse\x12\x81\x01\n" +
 	"\x14SaveScheduleSettings\x123.schulkern.schedules.v1.SaveScheduleSettingsRequest\x1a4.schulkern.schedules.v1.SaveScheduleSettingsResponseBWZUgithub.com/helios57/schulkern/backend/internal/gen/schulkern/schedules/v1;schedulesv1b\x06proto3"
 
@@ -2041,87 +2267,97 @@ func file_schulkern_schedules_v1_schedules_proto_rawDescGZIP() []byte {
 }
 
 var file_schulkern_schedules_v1_schedules_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_schulkern_schedules_v1_schedules_proto_msgTypes = make([]protoimpl.MessageInfo, 23)
+var file_schulkern_schedules_v1_schedules_proto_msgTypes = make([]protoimpl.MessageInfo, 27)
 var file_schulkern_schedules_v1_schedules_proto_goTypes = []any{
-	(ScheduleRequestState)(0),             // 0: schulkern.schedules.v1.ScheduleRequestState
-	(ScheduleRule)(0),                     // 1: schulkern.schedules.v1.ScheduleRule
-	(ScheduleProblem)(0),                  // 2: schulkern.schedules.v1.ScheduleProblem
-	(*ScheduleWarning)(nil),               // 3: schulkern.schedules.v1.ScheduleWarning
-	(*ScheduleEffect)(nil),                // 4: schulkern.schedules.v1.ScheduleEffect
-	(*SchedulePreview)(nil),               // 5: schulkern.schedules.v1.SchedulePreview
-	(*SchedulePeriod)(nil),                // 6: schulkern.schedules.v1.SchedulePeriod
-	(*ScheduleRequest)(nil),               // 7: schulkern.schedules.v1.ScheduleRequest
-	(*GetScheduleRequest)(nil),            // 8: schulkern.schedules.v1.GetScheduleRequest
-	(*GetScheduleResponse)(nil),           // 9: schulkern.schedules.v1.GetScheduleResponse
-	(*PreviewScheduleChangeRequest)(nil),  // 10: schulkern.schedules.v1.PreviewScheduleChangeRequest
-	(*PreviewScheduleChangeResponse)(nil), // 11: schulkern.schedules.v1.PreviewScheduleChangeResponse
-	(*RequestScheduleChangeRequest)(nil),  // 12: schulkern.schedules.v1.RequestScheduleChangeRequest
-	(*RequestScheduleChangeResponse)(nil), // 13: schulkern.schedules.v1.RequestScheduleChangeResponse
-	(*ListScheduleRequestsRequest)(nil),   // 14: schulkern.schedules.v1.ListScheduleRequestsRequest
-	(*ListScheduleRequestsResponse)(nil),  // 15: schulkern.schedules.v1.ListScheduleRequestsResponse
-	(*ApproveScheduleChangeRequest)(nil),  // 16: schulkern.schedules.v1.ApproveScheduleChangeRequest
-	(*ApproveScheduleChangeResponse)(nil), // 17: schulkern.schedules.v1.ApproveScheduleChangeResponse
-	(*LevelHalfDays)(nil),                 // 18: schulkern.schedules.v1.LevelHalfDays
-	(*ScheduleSettings)(nil),              // 19: schulkern.schedules.v1.ScheduleSettings
-	(*GetScheduleSettingsRequest)(nil),    // 20: schulkern.schedules.v1.GetScheduleSettingsRequest
-	(*GetScheduleSettingsResponse)(nil),   // 21: schulkern.schedules.v1.GetScheduleSettingsResponse
-	(*SaveScheduleSettingsRequest)(nil),   // 22: schulkern.schedules.v1.SaveScheduleSettingsRequest
-	(*SaveScheduleSettingsResponse)(nil),  // 23: schulkern.schedules.v1.SaveScheduleSettingsResponse
-	(*ScheduleChanged)(nil),               // 24: schulkern.schedules.v1.ScheduleChanged
-	(*ScheduleSettingsChanged)(nil),       // 25: schulkern.schedules.v1.ScheduleSettingsChanged
-	(*v1.LocalDate)(nil),                  // 26: schulkern.common.v1.LocalDate
-	(*timestamppb.Timestamp)(nil),         // 27: google.protobuf.Timestamp
+	(ScheduleRequestState)(0),              // 0: schulkern.schedules.v1.ScheduleRequestState
+	(ScheduleRule)(0),                      // 1: schulkern.schedules.v1.ScheduleRule
+	(ScheduleProblem)(0),                   // 2: schulkern.schedules.v1.ScheduleProblem
+	(*ScheduleWarning)(nil),                // 3: schulkern.schedules.v1.ScheduleWarning
+	(*ScheduleEffect)(nil),                 // 4: schulkern.schedules.v1.ScheduleEffect
+	(*SchedulePreview)(nil),                // 5: schulkern.schedules.v1.SchedulePreview
+	(*SchedulePeriod)(nil),                 // 6: schulkern.schedules.v1.SchedulePeriod
+	(*ScheduleRequest)(nil),                // 7: schulkern.schedules.v1.ScheduleRequest
+	(*GetScheduleRequest)(nil),             // 8: schulkern.schedules.v1.GetScheduleRequest
+	(*GetScheduleResponse)(nil),            // 9: schulkern.schedules.v1.GetScheduleResponse
+	(*PreviewScheduleChangeRequest)(nil),   // 10: schulkern.schedules.v1.PreviewScheduleChangeRequest
+	(*PreviewScheduleChangeResponse)(nil),  // 11: schulkern.schedules.v1.PreviewScheduleChangeResponse
+	(*RequestScheduleChangeRequest)(nil),   // 12: schulkern.schedules.v1.RequestScheduleChangeRequest
+	(*RequestScheduleChangeResponse)(nil),  // 13: schulkern.schedules.v1.RequestScheduleChangeResponse
+	(*ListScheduleRequestsRequest)(nil),    // 14: schulkern.schedules.v1.ListScheduleRequestsRequest
+	(*ListScheduleRequestsResponse)(nil),   // 15: schulkern.schedules.v1.ListScheduleRequestsResponse
+	(*ApproveScheduleChangeRequest)(nil),   // 16: schulkern.schedules.v1.ApproveScheduleChangeRequest
+	(*ApproveScheduleChangeResponse)(nil),  // 17: schulkern.schedules.v1.ApproveScheduleChangeResponse
+	(*RejectScheduleChangeRequest)(nil),    // 18: schulkern.schedules.v1.RejectScheduleChangeRequest
+	(*RejectScheduleChangeResponse)(nil),   // 19: schulkern.schedules.v1.RejectScheduleChangeResponse
+	(*WithdrawScheduleChangeRequest)(nil),  // 20: schulkern.schedules.v1.WithdrawScheduleChangeRequest
+	(*WithdrawScheduleChangeResponse)(nil), // 21: schulkern.schedules.v1.WithdrawScheduleChangeResponse
+	(*LevelHalfDays)(nil),                  // 22: schulkern.schedules.v1.LevelHalfDays
+	(*ScheduleSettings)(nil),               // 23: schulkern.schedules.v1.ScheduleSettings
+	(*GetScheduleSettingsRequest)(nil),     // 24: schulkern.schedules.v1.GetScheduleSettingsRequest
+	(*GetScheduleSettingsResponse)(nil),    // 25: schulkern.schedules.v1.GetScheduleSettingsResponse
+	(*SaveScheduleSettingsRequest)(nil),    // 26: schulkern.schedules.v1.SaveScheduleSettingsRequest
+	(*SaveScheduleSettingsResponse)(nil),   // 27: schulkern.schedules.v1.SaveScheduleSettingsResponse
+	(*ScheduleChanged)(nil),                // 28: schulkern.schedules.v1.ScheduleChanged
+	(*ScheduleSettingsChanged)(nil),        // 29: schulkern.schedules.v1.ScheduleSettingsChanged
+	(*v1.LocalDate)(nil),                   // 30: schulkern.common.v1.LocalDate
+	(*timestamppb.Timestamp)(nil),          // 31: google.protobuf.Timestamp
 }
 var file_schulkern_schedules_v1_schedules_proto_depIdxs = []int32{
 	1,  // 0: schulkern.schedules.v1.ScheduleWarning.rule:type_name -> schulkern.schedules.v1.ScheduleRule
-	26, // 1: schulkern.schedules.v1.ScheduleWarning.earliest:type_name -> schulkern.common.v1.LocalDate
+	30, // 1: schulkern.schedules.v1.ScheduleWarning.earliest:type_name -> schulkern.common.v1.LocalDate
 	3,  // 2: schulkern.schedules.v1.SchedulePreview.warnings:type_name -> schulkern.schedules.v1.ScheduleWarning
 	4,  // 3: schulkern.schedules.v1.SchedulePreview.effects:type_name -> schulkern.schedules.v1.ScheduleEffect
 	2,  // 4: schulkern.schedules.v1.SchedulePreview.problem:type_name -> schulkern.schedules.v1.ScheduleProblem
-	26, // 5: schulkern.schedules.v1.SchedulePreview.enrolled_from:type_name -> schulkern.common.v1.LocalDate
-	26, // 6: schulkern.schedules.v1.SchedulePreview.enrolled_through:type_name -> schulkern.common.v1.LocalDate
-	26, // 7: schulkern.schedules.v1.SchedulePeriod.from:type_name -> schulkern.common.v1.LocalDate
-	26, // 8: schulkern.schedules.v1.SchedulePeriod.through:type_name -> schulkern.common.v1.LocalDate
+	30, // 5: schulkern.schedules.v1.SchedulePreview.enrolled_from:type_name -> schulkern.common.v1.LocalDate
+	30, // 6: schulkern.schedules.v1.SchedulePreview.enrolled_through:type_name -> schulkern.common.v1.LocalDate
+	30, // 7: schulkern.schedules.v1.SchedulePeriod.from:type_name -> schulkern.common.v1.LocalDate
+	30, // 8: schulkern.schedules.v1.SchedulePeriod.through:type_name -> schulkern.common.v1.LocalDate
 	0,  // 9: schulkern.schedules.v1.ScheduleRequest.state:type_name -> schulkern.schedules.v1.ScheduleRequestState
-	26, // 10: schulkern.schedules.v1.ScheduleRequest.effective_from:type_name -> schulkern.common.v1.LocalDate
-	27, // 11: schulkern.schedules.v1.ScheduleRequest.requested_at:type_name -> google.protobuf.Timestamp
-	27, // 12: schulkern.schedules.v1.ScheduleRequest.decided_at:type_name -> google.protobuf.Timestamp
+	30, // 10: schulkern.schedules.v1.ScheduleRequest.effective_from:type_name -> schulkern.common.v1.LocalDate
+	31, // 11: schulkern.schedules.v1.ScheduleRequest.requested_at:type_name -> google.protobuf.Timestamp
+	31, // 12: schulkern.schedules.v1.ScheduleRequest.decided_at:type_name -> google.protobuf.Timestamp
 	5,  // 13: schulkern.schedules.v1.ScheduleRequest.preview:type_name -> schulkern.schedules.v1.SchedulePreview
 	6,  // 14: schulkern.schedules.v1.GetScheduleResponse.current:type_name -> schulkern.schedules.v1.SchedulePeriod
 	6,  // 15: schulkern.schedules.v1.GetScheduleResponse.upcoming:type_name -> schulkern.schedules.v1.SchedulePeriod
 	7,  // 16: schulkern.schedules.v1.GetScheduleResponse.requests:type_name -> schulkern.schedules.v1.ScheduleRequest
-	26, // 17: schulkern.schedules.v1.GetScheduleResponse.enrolled_through:type_name -> schulkern.common.v1.LocalDate
-	26, // 18: schulkern.schedules.v1.PreviewScheduleChangeRequest.effective_from:type_name -> schulkern.common.v1.LocalDate
+	30, // 17: schulkern.schedules.v1.GetScheduleResponse.enrolled_through:type_name -> schulkern.common.v1.LocalDate
+	30, // 18: schulkern.schedules.v1.PreviewScheduleChangeRequest.effective_from:type_name -> schulkern.common.v1.LocalDate
 	5,  // 19: schulkern.schedules.v1.PreviewScheduleChangeResponse.preview:type_name -> schulkern.schedules.v1.SchedulePreview
-	26, // 20: schulkern.schedules.v1.RequestScheduleChangeRequest.effective_from:type_name -> schulkern.common.v1.LocalDate
+	30, // 20: schulkern.schedules.v1.RequestScheduleChangeRequest.effective_from:type_name -> schulkern.common.v1.LocalDate
 	7,  // 21: schulkern.schedules.v1.RequestScheduleChangeResponse.request:type_name -> schulkern.schedules.v1.ScheduleRequest
 	7,  // 22: schulkern.schedules.v1.ListScheduleRequestsResponse.open:type_name -> schulkern.schedules.v1.ScheduleRequest
 	7,  // 23: schulkern.schedules.v1.ListScheduleRequestsResponse.decided:type_name -> schulkern.schedules.v1.ScheduleRequest
 	7,  // 24: schulkern.schedules.v1.ApproveScheduleChangeResponse.request:type_name -> schulkern.schedules.v1.ScheduleRequest
-	18, // 25: schulkern.schedules.v1.ScheduleSettings.levels:type_name -> schulkern.schedules.v1.LevelHalfDays
-	19, // 26: schulkern.schedules.v1.GetScheduleSettingsResponse.settings:type_name -> schulkern.schedules.v1.ScheduleSettings
-	18, // 27: schulkern.schedules.v1.SaveScheduleSettingsRequest.levels:type_name -> schulkern.schedules.v1.LevelHalfDays
-	19, // 28: schulkern.schedules.v1.SaveScheduleSettingsResponse.settings:type_name -> schulkern.schedules.v1.ScheduleSettings
-	27, // 29: schulkern.schedules.v1.SaveScheduleSettingsResponse.saved_at:type_name -> google.protobuf.Timestamp
-	8,  // 30: schulkern.schedules.v1.ScheduleService.GetSchedule:input_type -> schulkern.schedules.v1.GetScheduleRequest
-	10, // 31: schulkern.schedules.v1.ScheduleService.PreviewScheduleChange:input_type -> schulkern.schedules.v1.PreviewScheduleChangeRequest
-	12, // 32: schulkern.schedules.v1.ScheduleService.RequestScheduleChange:input_type -> schulkern.schedules.v1.RequestScheduleChangeRequest
-	14, // 33: schulkern.schedules.v1.ScheduleService.ListScheduleRequests:input_type -> schulkern.schedules.v1.ListScheduleRequestsRequest
-	16, // 34: schulkern.schedules.v1.ScheduleService.ApproveScheduleChange:input_type -> schulkern.schedules.v1.ApproveScheduleChangeRequest
-	20, // 35: schulkern.schedules.v1.ScheduleService.GetScheduleSettings:input_type -> schulkern.schedules.v1.GetScheduleSettingsRequest
-	22, // 36: schulkern.schedules.v1.ScheduleService.SaveScheduleSettings:input_type -> schulkern.schedules.v1.SaveScheduleSettingsRequest
-	9,  // 37: schulkern.schedules.v1.ScheduleService.GetSchedule:output_type -> schulkern.schedules.v1.GetScheduleResponse
-	11, // 38: schulkern.schedules.v1.ScheduleService.PreviewScheduleChange:output_type -> schulkern.schedules.v1.PreviewScheduleChangeResponse
-	13, // 39: schulkern.schedules.v1.ScheduleService.RequestScheduleChange:output_type -> schulkern.schedules.v1.RequestScheduleChangeResponse
-	15, // 40: schulkern.schedules.v1.ScheduleService.ListScheduleRequests:output_type -> schulkern.schedules.v1.ListScheduleRequestsResponse
-	17, // 41: schulkern.schedules.v1.ScheduleService.ApproveScheduleChange:output_type -> schulkern.schedules.v1.ApproveScheduleChangeResponse
-	21, // 42: schulkern.schedules.v1.ScheduleService.GetScheduleSettings:output_type -> schulkern.schedules.v1.GetScheduleSettingsResponse
-	23, // 43: schulkern.schedules.v1.ScheduleService.SaveScheduleSettings:output_type -> schulkern.schedules.v1.SaveScheduleSettingsResponse
-	37, // [37:44] is the sub-list for method output_type
-	30, // [30:37] is the sub-list for method input_type
-	30, // [30:30] is the sub-list for extension type_name
-	30, // [30:30] is the sub-list for extension extendee
-	0,  // [0:30] is the sub-list for field type_name
+	7,  // 25: schulkern.schedules.v1.RejectScheduleChangeResponse.request:type_name -> schulkern.schedules.v1.ScheduleRequest
+	7,  // 26: schulkern.schedules.v1.WithdrawScheduleChangeResponse.request:type_name -> schulkern.schedules.v1.ScheduleRequest
+	22, // 27: schulkern.schedules.v1.ScheduleSettings.levels:type_name -> schulkern.schedules.v1.LevelHalfDays
+	23, // 28: schulkern.schedules.v1.GetScheduleSettingsResponse.settings:type_name -> schulkern.schedules.v1.ScheduleSettings
+	22, // 29: schulkern.schedules.v1.SaveScheduleSettingsRequest.levels:type_name -> schulkern.schedules.v1.LevelHalfDays
+	23, // 30: schulkern.schedules.v1.SaveScheduleSettingsResponse.settings:type_name -> schulkern.schedules.v1.ScheduleSettings
+	31, // 31: schulkern.schedules.v1.SaveScheduleSettingsResponse.saved_at:type_name -> google.protobuf.Timestamp
+	8,  // 32: schulkern.schedules.v1.ScheduleService.GetSchedule:input_type -> schulkern.schedules.v1.GetScheduleRequest
+	10, // 33: schulkern.schedules.v1.ScheduleService.PreviewScheduleChange:input_type -> schulkern.schedules.v1.PreviewScheduleChangeRequest
+	12, // 34: schulkern.schedules.v1.ScheduleService.RequestScheduleChange:input_type -> schulkern.schedules.v1.RequestScheduleChangeRequest
+	14, // 35: schulkern.schedules.v1.ScheduleService.ListScheduleRequests:input_type -> schulkern.schedules.v1.ListScheduleRequestsRequest
+	16, // 36: schulkern.schedules.v1.ScheduleService.ApproveScheduleChange:input_type -> schulkern.schedules.v1.ApproveScheduleChangeRequest
+	18, // 37: schulkern.schedules.v1.ScheduleService.RejectScheduleChange:input_type -> schulkern.schedules.v1.RejectScheduleChangeRequest
+	20, // 38: schulkern.schedules.v1.ScheduleService.WithdrawScheduleChange:input_type -> schulkern.schedules.v1.WithdrawScheduleChangeRequest
+	24, // 39: schulkern.schedules.v1.ScheduleService.GetScheduleSettings:input_type -> schulkern.schedules.v1.GetScheduleSettingsRequest
+	26, // 40: schulkern.schedules.v1.ScheduleService.SaveScheduleSettings:input_type -> schulkern.schedules.v1.SaveScheduleSettingsRequest
+	9,  // 41: schulkern.schedules.v1.ScheduleService.GetSchedule:output_type -> schulkern.schedules.v1.GetScheduleResponse
+	11, // 42: schulkern.schedules.v1.ScheduleService.PreviewScheduleChange:output_type -> schulkern.schedules.v1.PreviewScheduleChangeResponse
+	13, // 43: schulkern.schedules.v1.ScheduleService.RequestScheduleChange:output_type -> schulkern.schedules.v1.RequestScheduleChangeResponse
+	15, // 44: schulkern.schedules.v1.ScheduleService.ListScheduleRequests:output_type -> schulkern.schedules.v1.ListScheduleRequestsResponse
+	17, // 45: schulkern.schedules.v1.ScheduleService.ApproveScheduleChange:output_type -> schulkern.schedules.v1.ApproveScheduleChangeResponse
+	19, // 46: schulkern.schedules.v1.ScheduleService.RejectScheduleChange:output_type -> schulkern.schedules.v1.RejectScheduleChangeResponse
+	21, // 47: schulkern.schedules.v1.ScheduleService.WithdrawScheduleChange:output_type -> schulkern.schedules.v1.WithdrawScheduleChangeResponse
+	25, // 48: schulkern.schedules.v1.ScheduleService.GetScheduleSettings:output_type -> schulkern.schedules.v1.GetScheduleSettingsResponse
+	27, // 49: schulkern.schedules.v1.ScheduleService.SaveScheduleSettings:output_type -> schulkern.schedules.v1.SaveScheduleSettingsResponse
+	41, // [41:50] is the sub-list for method output_type
+	32, // [32:41] is the sub-list for method input_type
+	32, // [32:32] is the sub-list for extension type_name
+	32, // [32:32] is the sub-list for extension extendee
+	0,  // [0:32] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_schedules_v1_schedules_proto_init() }
@@ -2135,7 +2371,7 @@ func file_schulkern_schedules_v1_schedules_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_schulkern_schedules_v1_schedules_proto_rawDesc), len(file_schulkern_schedules_v1_schedules_proto_rawDesc)),
 			NumEnums:      3,
-			NumMessages:   23,
+			NumMessages:   27,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

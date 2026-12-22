@@ -338,13 +338,15 @@ var matrix = map[string]map[string]bool{
 	// The half-days (slice 5B.1): "View child schedule & calendar" ◐ guardian, ◐ own student, R teacher, ✓ office (the service decides
 	// which student); "Request a schedule change" ◐ custody, decided by the school admin alone (UP-12 is denied, UJ-02.E1); the rules
 	// are "School settings", the school admin (UP-04 and UP-12 are denied, UJ-02.E31).
-	"/schulkern.schedules.v1.ScheduleService/GetSchedule":           offeringReaders,
-	"/schulkern.schedules.v1.ScheduleService/PreviewScheduleChange": guardians,
-	"/schulkern.schedules.v1.ScheduleService/RequestScheduleChange": guardians,
-	"/schulkern.schedules.v1.ScheduleService/ListScheduleRequests":  schoolAdmin,
-	"/schulkern.schedules.v1.ScheduleService/ApproveScheduleChange": schoolAdmin,
-	"/schulkern.schedules.v1.ScheduleService/GetScheduleSettings":   schoolAdmin,
-	"/schulkern.schedules.v1.ScheduleService/SaveScheduleSettings":  schoolAdmin,
+	"/schulkern.schedules.v1.ScheduleService/GetSchedule":            offeringReaders,
+	"/schulkern.schedules.v1.ScheduleService/PreviewScheduleChange":  guardians,
+	"/schulkern.schedules.v1.ScheduleService/RequestScheduleChange":  guardians,
+	"/schulkern.schedules.v1.ScheduleService/ListScheduleRequests":   schoolAdmin,
+	"/schulkern.schedules.v1.ScheduleService/ApproveScheduleChange":  schoolAdmin,
+	"/schulkern.schedules.v1.ScheduleService/RejectScheduleChange":   schoolAdmin,
+	"/schulkern.schedules.v1.ScheduleService/WithdrawScheduleChange": guardians,
+	"/schulkern.schedules.v1.ScheduleService/GetScheduleSettings":    schoolAdmin,
+	"/schulkern.schedules.v1.ScheduleService/SaveScheduleSettings":   schoolAdmin,
 }
 
 // guardians is the row of what only a guardian does (the service checks custody of the child).

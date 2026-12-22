@@ -326,6 +326,8 @@
 - /api/v1/schulkern.schedules.v1.ScheduleService/GetScheduleSettings  [read only; roles SCHOOL_ADMIN]: Reads the rules of the school for half-days with its levels.
 - /api/v1/schulkern.schedules.v1.ScheduleService/ListScheduleRequests  [read only; roles SCHOOL_ADMIN]: Lists the open requests of the school, each with its preview on the timetable of now, and the ones decided last.
 - /api/v1/schulkern.schedules.v1.ScheduleService/PreviewScheduleChange  [read only; roles GUARDIAN]: Says what a wished week would change, before it is requested: the week before and after, the rules of the school it breaks (they warn, the request can be sent all the same) and what the other features have to say.
+- /api/v1/schulkern.schedules.v1.ScheduleService/RejectScheduleChange  [roles SCHOOL_ADMIN]: Rejects a request with a reason that the family reads; the timetable stays.
 - /api/v1/schulkern.schedules.v1.ScheduleService/RequestScheduleChange  [roles GUARDIAN]: A guardian with custody asks for another week from a day on; the school admins are told.
 - /api/v1/schulkern.schedules.v1.ScheduleService/SaveScheduleSettings  [roles SCHOOL_ADMIN]: Saves the rules (one audit row; nobody is told).
+- /api/v1/schulkern.schedules.v1.ScheduleService/WithdrawScheduleChange  [roles GUARDIAN]: Withdraws an open request; the timetable stays and nobody gets a notice (the open pages follow live).
 

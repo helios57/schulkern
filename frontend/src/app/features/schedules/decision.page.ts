@@ -1,6 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { ScheduleProblem, ScheduleRequest, ScheduleRequestState } from '../../../gen/schulkern/schedules/v1/schedules';
+import { GrpcError, GrpcStatus } from 'nggorpc';
+import {
+  ListScheduleRequestsResponse,
+  ScheduleProblem,
+  ScheduleRequest,
+  ScheduleRequestState,
+} from '../../../gen/schulkern/schedules/v1/schedules';
+import { zurichTime } from '../../core/format/zurich-time';
 import { I18n } from '../../core/i18n/i18n';
 import { numericDate, value, zurichDateTime } from '../../core/people/labels';
 import { Button } from '../../ui/button';
@@ -41,6 +48,14 @@ export class ScheduleDecisionPage {
   protected readonly reasonMissing = signal(false);
   protected readonly busy = signal(false);
   protected readonly sendFailed = signal(false);
+  /** *Ablehnen* was chosen: the page asks for the reason that the family reads. */
+  protected readonly rejecting = signal(false);
+  /** The guardian took back the request that was on the page. */
+  protected readonly pulled = signal('');
+  /** The timetable changed since the request came onto the page (UJ-02.E32): who approved what, and whether a decision was refused. */
+  protected readonly stale = signal('');
+  /** The request on the page and the version of the timetable its preview showed. */
+  private seen: { id: string; version: bigint } | undefined;
   /** What the last decision did. */
   protected readonly done = signal('');
 
@@ -73,6 +88,7 @@ export class ScheduleDecisionPage {
     try {
       const answer = await this.api.requests();
       if (call !== this.latest) return;
+      this.compare(answer);
       this.open.set(answer.open);
       this.decided.set(answer.decided);
       this.loaded.set(true);
@@ -83,7 +99,46 @@ export class ScheduleDecisionPage {
     }
   }
 
+  /** What happened to the request on the page since the last load: withdrawn, or its student's timetable changed. */
+  private compare(answer: ListScheduleRequestsResponse): void {
+    const seen = this.seen;
+    const now = answer.open.find((r) => r.id === seen?.id);
+    if (seen && !now) {
+      const gone = answer.decided.find((r) => r.id === seen.id);
+      if (gone?.state === ScheduleRequestState.SCHEDULE_REQUEST_STATE_WITHDRAWN) {
+        this.pulled.set(this.i18n.t('schedules.decide.pulled', { name: gone.decidedByName, child: gone.studentName }));
+        this.clear();
+      }
+    } else if (seen && now && now.preview?.scheduleVersion !== seen.version) {
+      this.stale.set(this.staleText(now, answer.decided, false));
+    }
+    const shown = answer.open.find((r) => r.id === this.picked()) ?? answer.open[0];
+    this.seen = shown && { id: shown.id, version: shown.preview?.scheduleVersion ?? 0n };
+  }
+
+  /** "Die Halbtage von Mael haben sich inzwischen geändert. Karin Tobler hat um 14:05 das Gesuch von Reto Wyss bewilligt. …". */
+  private staleText(r: ScheduleRequest, decided: readonly ScheduleRequest[], refused: boolean): string {
+    const last = decided.find(
+      (d) => d.studentId === r.studentId && d.state === ScheduleRequestState.SCHEDULE_REQUEST_STATE_APPROVED,
+    );
+    return [
+      this.i18n.t('schedules.decide.stale', { name: r.studentFirstName }),
+      last &&
+        this.i18n.t('schedules.decide.stale.by', {
+          name: last.decidedByName,
+          time: last.decidedAt ? zurichTime(last.decidedAt.toISOString()) : '',
+          guardian: last.requestedByName,
+        }),
+      refused && this.i18n.t('schedules.decide.stale.refused'),
+      this.i18n.t('schedules.decide.stale.more'),
+    ]
+      .filter(Boolean)
+      .join(' ');
+  }
+
   protected pick(r: ScheduleRequest): void {
+    this.seen = { id: r.id, version: r.preview?.scheduleVersion ?? 0n };
+    this.pulled.set('');
     this.picked.set(r.id);
     this.clear();
     this.done.set('');
@@ -93,6 +148,8 @@ export class ScheduleDecisionPage {
     this.reason.set('');
     this.reasonMissing.set(false);
     this.sendFailed.set(false);
+    this.rejecting.set(false);
+    this.stale.set('');
   }
 
   protected typed(event: Event): void {
@@ -117,23 +174,50 @@ export class ScheduleDecisionPage {
     });
   }
 
+  /** *Ablehnen* and *Zurück*: the reason of the one is not the reason of the other. */
+  protected askReject(on: boolean): void {
+    this.rejecting.set(on);
+    this.reason.set('');
+    this.reasonMissing.set(false);
+  }
+
+  protected async reject(r: ScheduleRequest): Promise<void> {
+    if (this.busy()) return;
+    if (!this.reason().trim()) {
+      this.reasonMissing.set(true);
+      return;
+    }
+    await this.decide(r, async () => {
+      await this.api.reject(crypto.randomUUID(), r.id, this.reason().trim());
+      return this.i18n.t('schedules.decide.rejected', { name: r.studentFirstName });
+    });
+  }
+
   /** Runs a decision: the lists load again, and the page says what was done and who was told. */
   private async decide(r: ScheduleRequest, run: () => Promise<string>): Promise<void> {
     const names = this.toldNames();
     this.busy.set(true);
     this.sendFailed.set(false);
+    this.stale.set('');
+    this.pulled.set('');
+    let refused = false;
     try {
       const text = await run();
+      this.seen = undefined;
       this.clear();
       this.picked.set('');
       this.done.set(names ? `${text} ${this.i18n.t('schedules.decide.informed', { names })}` : text);
     } catch (error) {
       console.warn('the decision was not stored', error);
-      this.sendFailed.set(true);
       this.picked.set(r.id);
+      // The timetable changed since the preview, or a rule did: nothing is stored, and the page shows the new preview.
+      refused = error instanceof GrpcError && error.code === GrpcStatus.ABORTED;
+      this.sendFailed.set(!refused);
     } finally {
       this.busy.set(false);
       await this.load();
+      const now = refused ? this.open().find((x) => x.id === r.id) : undefined;
+      if (now) this.stale.set(this.staleText(now, this.decided(), true));
     }
   }
 

@@ -314,13 +314,15 @@ var rpcRules = map[string]Action{
 	"/schulkern.epochs.v1.EvaluationService/SaveYearSummary": ActionCompletionRecord,
 	// The half-days (feature schedules, slice 5B.1): the readers of a student's timetable, a guardian with custody who asks for a change,
 	// the school admin who decides and sets the rules. The service decides about the student.
-	"/schulkern.schedules.v1.ScheduleService/GetSchedule":           ActionScheduleRead,
-	"/schulkern.schedules.v1.ScheduleService/PreviewScheduleChange": ActionScheduleRequest,
-	"/schulkern.schedules.v1.ScheduleService/RequestScheduleChange": ActionScheduleRequest,
-	"/schulkern.schedules.v1.ScheduleService/ListScheduleRequests":  ActionScheduleDecide,
-	"/schulkern.schedules.v1.ScheduleService/ApproveScheduleChange": ActionScheduleDecide,
-	"/schulkern.schedules.v1.ScheduleService/GetScheduleSettings":   ActionSettings,
-	"/schulkern.schedules.v1.ScheduleService/SaveScheduleSettings":  ActionSettings,
+	"/schulkern.schedules.v1.ScheduleService/GetSchedule":            ActionScheduleRead,
+	"/schulkern.schedules.v1.ScheduleService/PreviewScheduleChange":  ActionScheduleRequest,
+	"/schulkern.schedules.v1.ScheduleService/RequestScheduleChange":  ActionScheduleRequest,
+	"/schulkern.schedules.v1.ScheduleService/ListScheduleRequests":   ActionScheduleDecide,
+	"/schulkern.schedules.v1.ScheduleService/ApproveScheduleChange":  ActionScheduleDecide,
+	"/schulkern.schedules.v1.ScheduleService/RejectScheduleChange":   ActionScheduleDecide,
+	"/schulkern.schedules.v1.ScheduleService/WithdrawScheduleChange": ActionScheduleRequest,
+	"/schulkern.schedules.v1.ScheduleService/GetScheduleSettings":    ActionSettings,
+	"/schulkern.schedules.v1.ScheduleService/SaveScheduleSettings":   ActionSettings,
 }
 
 // RPCAction returns the action of an RPC; ok is false for an RPC without a rule.

@@ -26,6 +26,11 @@
       <sk-icon name="check" /><span class="sk-grow">{{ text }}</span>
     </div>
   }
+  @if (pulled(); as text) {
+    <div class="sk-row sk-row--info" data-e2e="decide.pulled">
+      <sk-icon name="back" /><span class="sk-grow">{{ text }}</span>
+    </div>
+  }
 </div>
 
 @if (loaded() && open().length === 0) {
@@ -62,6 +67,12 @@
         <div class="sk-over sk-num" data-e2e="decide.by">{{ over(r) }}</div>
         <h2 class="sk-h2 sk-m0" id="sx-t" data-e2e="decide.name">{{ title(r) }}</h2>
       </div>
+      @if (stale(); as text) {
+        <div class="sk-banner" role="alert" data-e2e="decide.stale">
+          <sk-icon name="alert" />
+          <div class="sk-grow sk-min0">{{ text }}</div>
+        </div>
+      }
       <sk-half-week [before]="r.preview?.before || r.before" [after]="r.preview?.after || r.after" />
       <dl class="sk-kv">
         <dt>{{ i18n.t('schedules.change') }}</dt>
@@ -94,7 +105,7 @@
             }}
           </div>
         </div>
-      } @else if (warnings().length > 0) {
+      } @else if (warnings().length > 0 && !rejecting()) {
         <div class="sk-banner" data-e2e="decide.warning">
           <sk-icon name="alert" />
           <div class="sk-vstack sk-vstack--tight sk-grow sk-min0">
@@ -130,6 +141,30 @@
           </div>
         </div>
       }
+      @if (rejecting()) {
+        <div class="sk-field">
+          <label class="sk-label" for="sx-no">{{ i18n.t('schedules.decide.reject.reason') }}</label>
+          <textarea
+            class="sk-input"
+            id="sx-no"
+            rows="2"
+            maxlength="500"
+            aria-describedby="sx-no-h"
+            [attr.aria-invalid]="reasonMissing() ? 'true' : null"
+            [value]="reason()"
+            (input)="typed($event)"
+            data-e2e="decide.reject.reason"
+          ></textarea>
+          <div id="sx-no-h">
+            @if (reasonMissing()) {
+              <div class="sk-error" role="alert" data-e2e="decide.reject.missing">
+                <sk-icon name="alert" />{{ i18n.t('schedules.reason.missing') }}
+              </div>
+            }
+            <div class="sk-help">{{ i18n.t('schedules.decide.reject.help') }}</div>
+          </div>
+        </div>
+      }
       @if (told(); as text) {
         <div class="sk-notice-line" role="note" data-e2e="decide.told">
           <sk-icon name="bell" /><span>{{ text }}</span>
@@ -141,7 +176,19 @@
         </p>
       }
       <div class="sk-actions sk-hd-actions">
-        @if (!gone()) {
+        @if (rejecting()) {
+          <button skButton (click)="askReject(false)" data-e2e="decide.reject.back">
+            {{ i18n.t('schedules.decide.reject.back') }}
+          </button>
+          <button skButton variant="danger" [disabled]="busy()" (click)="reject(r)" data-e2e="decide.reject.send">
+            {{ i18n.t('schedules.decide.reject.send') }}
+          </button>
+        } @else {
+          <button skButton (click)="askReject(true)" data-e2e="decide.reject">
+            {{ i18n.t('schedules.decide.reject') }}
+          </button>
+        }
+        @if (!gone() && !rejecting()) {
           <button skButton variant="primary" [disabled]="busy()" (click)="approve(r)" data-e2e="decide.approve">
             {{ i18n.t(warnings().length > 0 ? 'schedules.decide.approveAnyway' : 'schedules.decide.approve') }}
           </button>

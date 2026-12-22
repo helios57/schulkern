@@ -24,13 +24,15 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	ScheduleService_GetSchedule_FullMethodName           = "/schulkern.schedules.v1.ScheduleService/GetSchedule"
-	ScheduleService_PreviewScheduleChange_FullMethodName = "/schulkern.schedules.v1.ScheduleService/PreviewScheduleChange"
-	ScheduleService_RequestScheduleChange_FullMethodName = "/schulkern.schedules.v1.ScheduleService/RequestScheduleChange"
-	ScheduleService_ListScheduleRequests_FullMethodName  = "/schulkern.schedules.v1.ScheduleService/ListScheduleRequests"
-	ScheduleService_ApproveScheduleChange_FullMethodName = "/schulkern.schedules.v1.ScheduleService/ApproveScheduleChange"
-	ScheduleService_GetScheduleSettings_FullMethodName   = "/schulkern.schedules.v1.ScheduleService/GetScheduleSettings"
-	ScheduleService_SaveScheduleSettings_FullMethodName  = "/schulkern.schedules.v1.ScheduleService/SaveScheduleSettings"
+	ScheduleService_GetSchedule_FullMethodName            = "/schulkern.schedules.v1.ScheduleService/GetSchedule"
+	ScheduleService_PreviewScheduleChange_FullMethodName  = "/schulkern.schedules.v1.ScheduleService/PreviewScheduleChange"
+	ScheduleService_RequestScheduleChange_FullMethodName  = "/schulkern.schedules.v1.ScheduleService/RequestScheduleChange"
+	ScheduleService_ListScheduleRequests_FullMethodName   = "/schulkern.schedules.v1.ScheduleService/ListScheduleRequests"
+	ScheduleService_ApproveScheduleChange_FullMethodName  = "/schulkern.schedules.v1.ScheduleService/ApproveScheduleChange"
+	ScheduleService_RejectScheduleChange_FullMethodName   = "/schulkern.schedules.v1.ScheduleService/RejectScheduleChange"
+	ScheduleService_WithdrawScheduleChange_FullMethodName = "/schulkern.schedules.v1.ScheduleService/WithdrawScheduleChange"
+	ScheduleService_GetScheduleSettings_FullMethodName    = "/schulkern.schedules.v1.ScheduleService/GetScheduleSettings"
+	ScheduleService_SaveScheduleSettings_FullMethodName   = "/schulkern.schedules.v1.ScheduleService/SaveScheduleSettings"
 )
 
 // ScheduleServiceClient is the client API for ScheduleService service.
@@ -65,6 +67,14 @@ type ScheduleServiceClient interface {
 	// "not_enrolled" (the day lies outside the enrollment now) or "reason_required" (a rule warns and there is no
 	// override_reason); ABORTED "schedule_changed" when the student's timetable is no longer the one of the preview.
 	ApproveScheduleChange(ctx context.Context, in *ApproveScheduleChangeRequest, opts ...grpc.CallOption) (*ApproveScheduleChangeResponse, error)
+	// Rejects a request with a reason that the family reads; the timetable stays. The guardians with custody, the class teacher and
+	// the coach are told, the staff without the reason. INVALID_ARGUMENT "reason" (empty or more than 500 characters), "request_id" or
+	// "idempotency_key"; NOT_FOUND "request"; FAILED_PRECONDITION "decided" (someone decided or withdrew it).
+	RejectScheduleChange(ctx context.Context, in *RejectScheduleChangeRequest, opts ...grpc.CallOption) (*RejectScheduleChangeResponse, error)
+	// Withdraws an open request; the timetable stays and nobody gets a notice (the open pages follow live). INVALID_ARGUMENT
+	// "request_id" or "idempotency_key"; NOT_FOUND "request"; PERMISSION_DENIED "own_request" for anyone but the guardian who sent it,
+	// and for her when she no longer has custody; FAILED_PRECONDITION "decided" (it is decided already).
+	WithdrawScheduleChange(ctx context.Context, in *WithdrawScheduleChangeRequest, opts ...grpc.CallOption) (*WithdrawScheduleChangeResponse, error)
 	// Reads the rules of the school for half-days with its levels. The school admin alone; PERMISSION_DENIED for everyone else.
 	GetScheduleSettings(ctx context.Context, in *GetScheduleSettingsRequest, opts ...grpc.CallOption) (*GetScheduleSettingsResponse, error)
 	// Saves the rules (one audit row; nobody is told). They hold for new requests and decisions; approved timetables stay.
@@ -131,6 +141,26 @@ func (c *scheduleServiceClient) ApproveScheduleChange(ctx context.Context, in *A
 	return out, nil
 }
 
+func (c *scheduleServiceClient) RejectScheduleChange(ctx context.Context, in *RejectScheduleChangeRequest, opts ...grpc.CallOption) (*RejectScheduleChangeResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RejectScheduleChangeResponse)
+	err := c.cc.Invoke(ctx, ScheduleService_RejectScheduleChange_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *scheduleServiceClient) WithdrawScheduleChange(ctx context.Context, in *WithdrawScheduleChangeRequest, opts ...grpc.CallOption) (*WithdrawScheduleChangeResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(WithdrawScheduleChangeResponse)
+	err := c.cc.Invoke(ctx, ScheduleService_WithdrawScheduleChange_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *scheduleServiceClient) GetScheduleSettings(ctx context.Context, in *GetScheduleSettingsRequest, opts ...grpc.CallOption) (*GetScheduleSettingsResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(GetScheduleSettingsResponse)
@@ -183,6 +213,14 @@ type ScheduleServiceServer interface {
 	// "not_enrolled" (the day lies outside the enrollment now) or "reason_required" (a rule warns and there is no
 	// override_reason); ABORTED "schedule_changed" when the student's timetable is no longer the one of the preview.
 	ApproveScheduleChange(context.Context, *ApproveScheduleChangeRequest) (*ApproveScheduleChangeResponse, error)
+	// Rejects a request with a reason that the family reads; the timetable stays. The guardians with custody, the class teacher and
+	// the coach are told, the staff without the reason. INVALID_ARGUMENT "reason" (empty or more than 500 characters), "request_id" or
+	// "idempotency_key"; NOT_FOUND "request"; FAILED_PRECONDITION "decided" (someone decided or withdrew it).
+	RejectScheduleChange(context.Context, *RejectScheduleChangeRequest) (*RejectScheduleChangeResponse, error)
+	// Withdraws an open request; the timetable stays and nobody gets a notice (the open pages follow live). INVALID_ARGUMENT
+	// "request_id" or "idempotency_key"; NOT_FOUND "request"; PERMISSION_DENIED "own_request" for anyone but the guardian who sent it,
+	// and for her when she no longer has custody; FAILED_PRECONDITION "decided" (it is decided already).
+	WithdrawScheduleChange(context.Context, *WithdrawScheduleChangeRequest) (*WithdrawScheduleChangeResponse, error)
 	// Reads the rules of the school for half-days with its levels. The school admin alone; PERMISSION_DENIED for everyone else.
 	GetScheduleSettings(context.Context, *GetScheduleSettingsRequest) (*GetScheduleSettingsResponse, error)
 	// Saves the rules (one audit row; nobody is told). They hold for new requests and decisions; approved timetables stay.
@@ -213,6 +251,12 @@ func (UnimplementedScheduleServiceServer) ListScheduleRequests(context.Context, 
 }
 func (UnimplementedScheduleServiceServer) ApproveScheduleChange(context.Context, *ApproveScheduleChangeRequest) (*ApproveScheduleChangeResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ApproveScheduleChange not implemented")
+}
+func (UnimplementedScheduleServiceServer) RejectScheduleChange(context.Context, *RejectScheduleChangeRequest) (*RejectScheduleChangeResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method RejectScheduleChange not implemented")
+}
+func (UnimplementedScheduleServiceServer) WithdrawScheduleChange(context.Context, *WithdrawScheduleChangeRequest) (*WithdrawScheduleChangeResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method WithdrawScheduleChange not implemented")
 }
 func (UnimplementedScheduleServiceServer) GetScheduleSettings(context.Context, *GetScheduleSettingsRequest) (*GetScheduleSettingsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetScheduleSettings not implemented")
@@ -331,6 +375,42 @@ func _ScheduleService_ApproveScheduleChange_Handler(srv interface{}, ctx context
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ScheduleService_RejectScheduleChange_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RejectScheduleChangeRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ScheduleServiceServer).RejectScheduleChange(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ScheduleService_RejectScheduleChange_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ScheduleServiceServer).RejectScheduleChange(ctx, req.(*RejectScheduleChangeRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ScheduleService_WithdrawScheduleChange_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(WithdrawScheduleChangeRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ScheduleServiceServer).WithdrawScheduleChange(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ScheduleService_WithdrawScheduleChange_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ScheduleServiceServer).WithdrawScheduleChange(ctx, req.(*WithdrawScheduleChangeRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _ScheduleService_GetScheduleSettings_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(GetScheduleSettingsRequest)
 	if err := dec(in); err != nil {
@@ -393,6 +473,14 @@ var ScheduleService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ApproveScheduleChange",
 			Handler:    _ScheduleService_ApproveScheduleChange_Handler,
+		},
+		{
+			MethodName: "RejectScheduleChange",
+			Handler:    _ScheduleService_RejectScheduleChange_Handler,
+		},
+		{
+			MethodName: "WithdrawScheduleChange",
+			Handler:    _ScheduleService_WithdrawScheduleChange_Handler,
 		},
 		{
 			MethodName: "GetScheduleSettings",

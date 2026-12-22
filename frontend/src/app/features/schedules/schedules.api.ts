@@ -102,6 +102,24 @@ export class SchedulesApi {
     return answer.request;
   }
 
+  async reject(idempotencyKey: string, requestId: string, reason: string): Promise<ScheduleRequest | undefined> {
+    const answer = await firstValueFrom(
+      this.transport.request(this.service, this.service.methods.rejectScheduleChange, {
+        idempotencyKey,
+        requestId,
+        reason,
+      }),
+    );
+    return answer.request;
+  }
+
+  async withdraw(idempotencyKey: string, requestId: string): Promise<ScheduleRequest | undefined> {
+    const answer = await firstValueFrom(
+      this.transport.request(this.service, this.service.methods.withdrawScheduleChange, { idempotencyKey, requestId }),
+    );
+    return answer.request;
+  }
+
   async settings(): Promise<ScheduleSettings | undefined> {
     return (await firstValueFrom(this.transport.request(this.service, this.service.methods.getScheduleSettings, {})))
       .settings;

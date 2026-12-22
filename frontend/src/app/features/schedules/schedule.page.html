@@ -73,6 +73,14 @@
                 ><sk-icon [name]="chip(r).icon" />{{ i18n.t(chip(r).key) }}</span
               >
             </div>
+            @if (late() === r.id && r.state === state.SCHEDULE_REQUEST_STATE_APPROVED) {
+              <div class="sk-banner" role="status" data-e2e="schedule.late">
+                <sk-icon name="alert" />
+                <div class="sk-grow sk-min0">
+                  <span class="sk-strong">{{ lateText(r) }}</span> {{ i18n.t('schedules.late.more') }}
+                </div>
+              </div>
+            }
             @if (r.rejectReason) {
               <div class="sk-banner" data-e2e="schedule.request.rejected">
                 <sk-icon name="message" />
@@ -97,6 +105,26 @@
                 <dd class="sk-num" data-e2e="schedule.request.decided">{{ signed(r.decidedByName, r.decidedAt) }}</dd>
               }
             </dl>
+            @if (r.state === state.SCHEDULE_REQUEST_STATE_SUBMITTED) {
+              @if (r.own) {
+                @if (withdrawFailed()) {
+                  <p class="sk-error sk-m0" role="alert" data-e2e="schedule.withdraw.failed">
+                    <sk-icon name="alert" />{{ i18n.t('schedules.withdraw.failed') }}
+                  </p>
+                }
+                <div class="sk-actions sk-hd-actions">
+                  <button skButton [disabled]="busy()" (click)="withdraw(r)" data-e2e="schedule.withdraw">
+                    {{ i18n.t('schedules.withdraw') }}
+                  </button>
+                </div>
+              } @else {
+                <p class="sk-sm sk-muted sk-m0" data-e2e="schedule.request.other">
+                  {{ i18n.t('schedules.other', { name: r.requestedByName }) }}
+                </p>
+              }
+            } @else if (r.state !== state.SCHEDULE_REQUEST_STATE_APPROVED) {
+              <p class="sk-sm sk-muted sk-m0" data-e2e="schedule.request.stays">{{ i18n.t('schedules.stays') }}</p>
+            }
           </section>
         } @empty {
           <div class="sk-card sk-empty" data-e2e="schedule.noRequest">{{ i18n.t('schedules.noRequest') }}</div>

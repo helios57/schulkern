@@ -119,5 +119,22 @@
   "settings.mandatory.of": "Pflicht {level}",
   "settings.mandatory.none": "keine",
   "settings.mandatory.help": "An diesen Halbtagen kommen alle Kinder der Stufe.",
-  "settings.help": "Weicht ein Gesuch davon ab, warnt die App. Die Schulleitung kann mit einer Begründung trotzdem bewilligen."
+  "settings.help": "Weicht ein Gesuch davon ab, warnt die App. Die Schulleitung kann mit einer Begründung trotzdem bewilligen.",
+  "withdraw": "Gesuch zurückziehen",
+  "withdraw.failed": "Das Gesuch wurde nicht zurückgezogen. Bitte versuche es nochmals.",
+  "late": "{name} hat das Gesuch um {time} bewilligt.",
+  "late.more": "Zurückziehen geht nicht mehr. Der neue Stundenplan gilt wie bewilligt. Soll er wieder ändern, stelle ein neues Gesuch.",
+  "other": "Beide Haushalte sehen das Gesuch und den Entscheid. Zurückziehen kann es nur {name}.",
+  "stays": "Der Stundenplan bleibt, wie er ist.",
+  "decide.pulled": "{name} hat das Gesuch für {child} soeben zurückgezogen. Es ist nichts zu entscheiden.",
+  "decide.stale": "Die Halbtage von {name} haben sich inzwischen geändert.",
+  "decide.stale.by": "{name} hat um {time} das Gesuch von {guardian} bewilligt.",
+  "decide.stale.refused": "Dein Entscheid wurde nicht gespeichert.",
+  "decide.stale.more": "Die Vorschau ist neu berechnet: bitte prüfen und nochmals entscheiden.",
+  "decide.reject": "Ablehnen",
+  "decide.reject.reason": "Grund der Ablehnung",
+  "decide.reject.help": "Die Eltern lesen ihn.",
+  "decide.reject.back": "Zurück",
+  "decide.reject.send": "Gesuch ablehnen",
+  "decide.rejected": "Abgelehnt. Der Stundenplan von {name} bleibt."
 }

@@ -10,6 +10,7 @@ import {
   ScheduleRequestState,
 } from '../../../gen/schulkern/schedules/v1/schedules';
 import { Role } from '../../../gen/schulkern/core/v1/session';
+import { zurichTime } from '../../core/format/zurich-time';
 import { I18n, I18nKey } from '../../core/i18n/i18n';
 import { numericDate, value, zurichDateTime } from '../../core/people/labels';
 import { SessionStore } from '../../core/rpc/session.store';
@@ -66,6 +67,9 @@ export class SchedulePage {
   protected readonly sendFailed = signal(false);
   protected readonly preview = signal<SchedulePreview | undefined>(undefined);
   private key = '';
+  /** The request that was approved before the withdrawal arrived: the page says who and when. */
+  protected readonly late = signal('');
+  protected readonly withdrawFailed = signal(false);
 
   protected readonly meta = computed(() => {
     const d = this.data();
@@ -198,6 +202,7 @@ export class SchedulePage {
   }
 
   protected choose(id: string): void {
+    this.late.set('');
     // The child on the page stays: nothing would load again.
     if (id === this.studentId()) return;
     this.studentId.set(id);
@@ -206,7 +211,36 @@ export class SchedulePage {
     void this.router.navigate([], { queryParams: { student: id }, replaceUrl: true });
   }
 
+  /** Takes back the own open request. One that is decided already stays: the page loads again and says so (UJ-02.E14). */
+  protected async withdraw(r: ScheduleRequest): Promise<void> {
+    if (this.busy()) return;
+    this.busy.set(true);
+    this.withdrawFailed.set(false);
+    try {
+      await this.api.withdraw(crypto.randomUUID(), r.id);
+    } catch (error) {
+      console.warn('the request was not withdrawn', error);
+      if (error instanceof GrpcError && error.code === GrpcStatus.FAILED_PRECONDITION) this.late.set(r.id);
+      else this.withdrawFailed.set(true);
+    }
+    try {
+      this.data.set(await this.api.schedule(this.studentId()));
+    } catch (error) {
+      console.warn('the timetable did not load', error);
+      this.failed.set(true);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+  protected lateText(r: ScheduleRequest): string {
+    return this.i18n.t('schedules.late', {
+      name: r.decidedByName,
+      time: r.decidedAt ? zurichTime(r.decidedAt.toISOString()) : '',
+    });
+  }
+
   protected ask(): void {
+    this.late.set('');
     const today = this.session.me()?.today;
     this.week.set(this.data()?.upcoming.at(-1)?.halfDays ?? this.data()?.current?.halfDays ?? NONE);
     this.from.set(today ? isoDay(nextMonday(today)) : '');

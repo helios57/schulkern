@@ -119,5 +119,22 @@
   "settings.mandatory.of": "Mandatory {level}",
   "settings.mandatory.none": "none",
   "settings.mandatory.help": "All children of the level come on these half-days.",
-  "settings.help": "When a request differs from them, the app warns. The school head can approve all the same with a reason."
+  "settings.help": "When a request differs from them, the app warns. The school head can approve all the same with a reason.",
+  "withdraw": "Withdraw the request",
+  "withdraw.failed": "The request was not withdrawn. Please try again.",
+  "late": "{name} approved the request at {time}.",
+  "late.more": "It can no longer be withdrawn. The new timetable holds as approved. To change it again, make a new request.",
+  "other": "Both households see the request and the decision. Only {name} can withdraw it.",
+  "stays": "The timetable stays as it is.",
+  "decide.pulled": "{name} has just withdrawn the request for {child}. There is nothing to decide.",
+  "decide.stale": "The half-days of {name} have changed meanwhile.",
+  "decide.stale.by": "{name} approved the request by {guardian} at {time}.",
+  "decide.stale.refused": "Your decision was not saved.",
+  "decide.stale.more": "The preview is computed anew: please check it and decide again.",
+  "decide.reject": "Reject",
+  "decide.reject.reason": "Reason for the rejection",
+  "decide.reject.help": "The parents read it.",
+  "decide.reject.back": "Back",
+  "decide.reject.send": "Reject the request",
+  "decide.rejected": "Rejected. The timetable of {name} stays."
 }

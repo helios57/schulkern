@@ -119,5 +119,22 @@
   "settings.mandatory.of": "Obbligatorie {level}",
   "settings.mandatory.none": "nessuna",
   "settings.mandatory.help": "In queste mezze giornate vengono tutti i bambini del livello.",
-  "settings.help": "Se una richiesta se ne discosta, l'app avvisa. La direzione può comunque approvare con una motivazione."
+  "settings.help": "Se una richiesta se ne discosta, l'app avvisa. La direzione può comunque approvare con una motivazione.",
+  "withdraw": "Ritira la richiesta",
+  "withdraw.failed": "La richiesta non è stata ritirata. Riprova.",
+  "late": "{name} ha approvato la richiesta alle {time}.",
+  "late.more": "Ritirarla non è più possibile. Il nuovo orario vale come approvato. Per cambiarlo di nuovo, fai una nuova richiesta.",
+  "other": "Entrambe le famiglie vedono la richiesta e la decisione. Può ritirarla solo {name}.",
+  "stays": "L'orario resta com'è.",
+  "decide.pulled": "{name} ha appena ritirato la richiesta per {child}. Non c'è nulla da decidere.",
+  "decide.stale": "Le mezze giornate di {name} sono cambiate nel frattempo.",
+  "decide.stale.by": "{name} ha approvato alle {time} la richiesta di {guardian}.",
+  "decide.stale.refused": "La tua decisione non è stata salvata.",
+  "decide.stale.more": "L'anteprima è ricalcolata: controllala e decidi di nuovo.",
+  "decide.reject": "Respingi",
+  "decide.reject.reason": "Motivo del rifiuto",
+  "decide.reject.help": "I genitori lo leggono.",
+  "decide.reject.back": "Indietro",
+  "decide.reject.send": "Respingi la richiesta",
+  "decide.rejected": "Respinta. L'orario di {name} resta uguale."
 }
