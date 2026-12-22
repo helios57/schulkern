@@ -37,14 +37,25 @@ type Principal struct {
 func (p Principal) ViaAPIKey() bool { return p.APIKeyID != "" }
 
 // InView narrows a person with several roles to the one whose view she chose (UJ-11.S5): the lists, pages and forms show what belongs to
-// that view. It takes rights away and gives none, and a role she does not have changes nothing. Commands
-// carry the view where one person can act in two capacities.
+// that view. It takes rights away and gives none, and a role she does not have changes nothing. A command takes the view too where she
+// could make it in two capacities, for her own child as the coach or as a guardian.
 func (p Principal) InView(view corev1.Role) Principal {
 	name, known := strings.CutPrefix(corev1.Role_name[int32(view)], "ROLE_")
 	if role := authz.ParseRoles([]string{name}); known && role != 0 && p.Roles.Has(role) {
 		p.Roles = role
 	}
 	return p
+}
+
+// WithView returns ctx with its principal in the view the request names (a field view of Role); any other request leaves her all her
+// roles. The authorization of the call has been decided before, by every role she has.
+func WithView(ctx context.Context, req any) context.Context {
+	r, asks := req.(interface{ GetView() corev1.Role })
+	p, ok := ctx.Value(principalKey{}).(Principal)
+	if !asks || !ok {
+		return ctx
+	}
+	return WithPrincipal(ctx, p.InView(r.GetView()))
 }
 
 type principalKey struct{}

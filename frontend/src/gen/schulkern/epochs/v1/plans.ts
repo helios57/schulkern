@@ -7,6 +7,7 @@
 /* eslint-disable */
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { LocalDate, StudentLevel } from "../../common/v1/types";
+import { Role, roleFromJSON, roleToJSON } from "../../core/v1/session";
 import { Epoch } from "./catalog";
 import { ExportFile } from "./exports";
 import { ModuleKind, moduleKindFromJSON, moduleKindToJSON, ModuleRule } from "./modules";
@@ -239,6 +240,8 @@ export interface GetWeekGridRequest {
   studentId: string;
   /** Empty for the epoch to plan. */
   epochId: string;
+  /** The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles. */
+  view?: Role | undefined;
 }
 
 /** The week grid of a student for one epoch. */
@@ -379,6 +382,8 @@ export interface GetWeekPlanPdfRequest {
   studentId: string;
   /** The epoch; empty for the epoch being planned. */
   epochId: string;
+  /** The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles. */
+  view?: Role | undefined;
 }
 
 /** The week plan as a file. */
@@ -393,6 +398,8 @@ export interface GetCataloguePdfRequest {
   studentId: string;
   /** The epoch; empty for the epoch being planned. */
   epochId: string;
+  /** The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles. */
+  view?: Role | undefined;
 }
 
 /** The catalogue as a file. */
@@ -532,6 +539,8 @@ export interface GetPlanRequest {
   studentId: string;
   /** The epoch; empty for the epoch being planned. */
   epochId: string;
+  /** The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles. */
+  view?: Role | undefined;
 }
 
 /** The plan of a student with what the caller may do with it. */
@@ -709,6 +718,8 @@ export interface SubmitPlanRequest {
   studentId: string;
   /** Empty for the epoch to plan. */
   epochId: string;
+  /** The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles. */
+  view?: Role | undefined;
 }
 
 /** The answer to a submit. */
@@ -745,6 +756,8 @@ export interface EnrolRequest {
    * not set it (PERMISSION_DENIED "on_behalf").
    */
   trial: boolean;
+  /** The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles. */
+  view?: Role | undefined;
 }
 
 /** Enrols in the offerings of a series. */
@@ -757,6 +770,8 @@ export interface EnrolSeriesRequest {
   offeringId: string;
   /** The number of the first epoch to enrol in; the epochs before it are left out. */
   fromEpochNumber: number;
+  /** The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles. */
+  view?: Role | undefined;
 }
 
 /** The enrolments of a series action. */
@@ -804,6 +819,8 @@ export interface SetAlternativeRequest {
   enrolmentId: string;
   /** Empty for no alternative. */
   alternativeOfferingId: string;
+  /** The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles. */
+  view?: Role | undefined;
 }
 
 /** The answer to a change of the alternative. */
@@ -825,6 +842,8 @@ export interface ConvertTrialRequest {
   enrolmentId: string;
   /** An alternative to name when the conversion asks for a place in a limited offering; empty for none. */
   alternativeOfferingId: string;
+  /** The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles. */
+  view?: Role | undefined;
 }
 
 /** The answer to the conversion of a trial enrolment. */
@@ -863,6 +882,8 @@ export interface WithdrawRequest {
    * at most 500 characters.
    */
   overrideReason: string;
+  /** The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles. */
+  view?: Role | undefined;
 }
 
 /** The answer to a removal. */
@@ -917,6 +938,8 @@ export interface SearchOfferingsRequest {
   onlyFreeWindows: boolean;
   /** Noch Plätze frei*: not the offerings whose confirmed and requested students reach the maximum. */
   onlyWithPlaces: boolean;
+  /** The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles. */
+  view?: Role | undefined;
 }
 
 /** A choice of the plan that holds a window of an offering. */
@@ -989,6 +1012,8 @@ export interface GetOfferingInfoRequest {
   studentId: string;
   /** The ID of the offering. */
   offeringId: string;
+  /** The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles. */
+  view?: Role | undefined;
 }
 
 /** A rule of the module and whether the student meets it (a hint only: no rule blocks an enrolment). */
@@ -1397,7 +1422,7 @@ export const GridWindow: MessageFns<GridWindow> = {
 };
 
 function createBaseGetWeekGridRequest(): GetWeekGridRequest {
-  return { studentId: "", epochId: "" };
+  return { studentId: "", epochId: "", view: undefined };
 }
 
 export const GetWeekGridRequest: MessageFns<GetWeekGridRequest> = {
@@ -1407,6 +1432,9 @@ export const GetWeekGridRequest: MessageFns<GetWeekGridRequest> = {
     }
     if (message.epochId !== "") {
       writer.uint32(18).string(message.epochId);
+    }
+    if (message.view !== undefined) {
+      writer.uint32(24).int32(message.view);
     }
     return writer;
   },
@@ -1440,6 +1468,14 @@ export const GetWeekGridRequest: MessageFns<GetWeekGridRequest> = {
             message.epochId = reader.string();
             continue;
           }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.view = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1464,6 +1500,7 @@ export const GetWeekGridRequest: MessageFns<GetWeekGridRequest> = {
         : isSet(object.epoch_id)
         ? globalThis.String(object.epoch_id)
         : "",
+      view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
     };
   },
 
@@ -1475,6 +1512,9 @@ export const GetWeekGridRequest: MessageFns<GetWeekGridRequest> = {
     if (message.epochId !== "") {
       obj.epochId = message.epochId;
     }
+    if (message.view !== undefined) {
+      obj.view = roleToJSON(message.view);
+    }
     return obj;
   },
 
@@ -1485,6 +1525,7 @@ export const GetWeekGridRequest: MessageFns<GetWeekGridRequest> = {
     const message = createBaseGetWeekGridRequest();
     message.studentId = object.studentId ?? "";
     message.epochId = object.epochId ?? "";
+    message.view = object.view ?? undefined;
     return message;
   },
 };
@@ -2513,7 +2554,7 @@ export const RestoreEnrolmentsResponse: MessageFns<RestoreEnrolmentsResponse> = 
 };
 
 function createBaseGetWeekPlanPdfRequest(): GetWeekPlanPdfRequest {
-  return { studentId: "", epochId: "" };
+  return { studentId: "", epochId: "", view: undefined };
 }
 
 export const GetWeekPlanPdfRequest: MessageFns<GetWeekPlanPdfRequest> = {
@@ -2523,6 +2564,9 @@ export const GetWeekPlanPdfRequest: MessageFns<GetWeekPlanPdfRequest> = {
     }
     if (message.epochId !== "") {
       writer.uint32(18).string(message.epochId);
+    }
+    if (message.view !== undefined) {
+      writer.uint32(24).int32(message.view);
     }
     return writer;
   },
@@ -2556,6 +2600,14 @@ export const GetWeekPlanPdfRequest: MessageFns<GetWeekPlanPdfRequest> = {
             message.epochId = reader.string();
             continue;
           }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.view = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2580,6 +2632,7 @@ export const GetWeekPlanPdfRequest: MessageFns<GetWeekPlanPdfRequest> = {
         : isSet(object.epoch_id)
         ? globalThis.String(object.epoch_id)
         : "",
+      view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
     };
   },
 
@@ -2591,6 +2644,9 @@ export const GetWeekPlanPdfRequest: MessageFns<GetWeekPlanPdfRequest> = {
     if (message.epochId !== "") {
       obj.epochId = message.epochId;
     }
+    if (message.view !== undefined) {
+      obj.view = roleToJSON(message.view);
+    }
     return obj;
   },
 
@@ -2601,6 +2657,7 @@ export const GetWeekPlanPdfRequest: MessageFns<GetWeekPlanPdfRequest> = {
     const message = createBaseGetWeekPlanPdfRequest();
     message.studentId = object.studentId ?? "";
     message.epochId = object.epochId ?? "";
+    message.view = object.view ?? undefined;
     return message;
   },
 };
@@ -2675,7 +2732,7 @@ export const GetWeekPlanPdfResponse: MessageFns<GetWeekPlanPdfResponse> = {
 };
 
 function createBaseGetCataloguePdfRequest(): GetCataloguePdfRequest {
-  return { studentId: "", epochId: "" };
+  return { studentId: "", epochId: "", view: undefined };
 }
 
 export const GetCataloguePdfRequest: MessageFns<GetCataloguePdfRequest> = {
@@ -2685,6 +2742,9 @@ export const GetCataloguePdfRequest: MessageFns<GetCataloguePdfRequest> = {
     }
     if (message.epochId !== "") {
       writer.uint32(18).string(message.epochId);
+    }
+    if (message.view !== undefined) {
+      writer.uint32(24).int32(message.view);
     }
     return writer;
   },
@@ -2718,6 +2778,14 @@ export const GetCataloguePdfRequest: MessageFns<GetCataloguePdfRequest> = {
             message.epochId = reader.string();
             continue;
           }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.view = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2742,6 +2810,7 @@ export const GetCataloguePdfRequest: MessageFns<GetCataloguePdfRequest> = {
         : isSet(object.epoch_id)
         ? globalThis.String(object.epoch_id)
         : "",
+      view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
     };
   },
 
@@ -2753,6 +2822,9 @@ export const GetCataloguePdfRequest: MessageFns<GetCataloguePdfRequest> = {
     if (message.epochId !== "") {
       obj.epochId = message.epochId;
     }
+    if (message.view !== undefined) {
+      obj.view = roleToJSON(message.view);
+    }
     return obj;
   },
 
@@ -2763,6 +2835,7 @@ export const GetCataloguePdfRequest: MessageFns<GetCataloguePdfRequest> = {
     const message = createBaseGetCataloguePdfRequest();
     message.studentId = object.studentId ?? "";
     message.epochId = object.epochId ?? "";
+    message.view = object.view ?? undefined;
     return message;
   },
 };
@@ -3743,7 +3816,7 @@ export const OutsideHalfDay: MessageFns<OutsideHalfDay> = {
 };
 
 function createBaseGetPlanRequest(): GetPlanRequest {
-  return { studentId: "", epochId: "" };
+  return { studentId: "", epochId: "", view: undefined };
 }
 
 export const GetPlanRequest: MessageFns<GetPlanRequest> = {
@@ -3753,6 +3826,9 @@ export const GetPlanRequest: MessageFns<GetPlanRequest> = {
     }
     if (message.epochId !== "") {
       writer.uint32(18).string(message.epochId);
+    }
+    if (message.view !== undefined) {
+      writer.uint32(24).int32(message.view);
     }
     return writer;
   },
@@ -3786,6 +3862,14 @@ export const GetPlanRequest: MessageFns<GetPlanRequest> = {
             message.epochId = reader.string();
             continue;
           }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.view = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3810,6 +3894,7 @@ export const GetPlanRequest: MessageFns<GetPlanRequest> = {
         : isSet(object.epoch_id)
         ? globalThis.String(object.epoch_id)
         : "",
+      view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
     };
   },
 
@@ -3821,6 +3906,9 @@ export const GetPlanRequest: MessageFns<GetPlanRequest> = {
     if (message.epochId !== "") {
       obj.epochId = message.epochId;
     }
+    if (message.view !== undefined) {
+      obj.view = roleToJSON(message.view);
+    }
     return obj;
   },
 
@@ -3831,6 +3919,7 @@ export const GetPlanRequest: MessageFns<GetPlanRequest> = {
     const message = createBaseGetPlanRequest();
     message.studentId = object.studentId ?? "";
     message.epochId = object.epochId ?? "";
+    message.view = object.view ?? undefined;
     return message;
   },
 };
@@ -5043,7 +5132,7 @@ export const PlanChanged: MessageFns<PlanChanged> = {
 };
 
 function createBaseSubmitPlanRequest(): SubmitPlanRequest {
-  return { idempotencyKey: "", studentId: "", epochId: "" };
+  return { idempotencyKey: "", studentId: "", epochId: "", view: undefined };
 }
 
 export const SubmitPlanRequest: MessageFns<SubmitPlanRequest> = {
@@ -5056,6 +5145,9 @@ export const SubmitPlanRequest: MessageFns<SubmitPlanRequest> = {
     }
     if (message.epochId !== "") {
       writer.uint32(26).string(message.epochId);
+    }
+    if (message.view !== undefined) {
+      writer.uint32(32).int32(message.view);
     }
     return writer;
   },
@@ -5097,6 +5189,14 @@ export const SubmitPlanRequest: MessageFns<SubmitPlanRequest> = {
             message.epochId = reader.string();
             continue;
           }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.view = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -5126,6 +5226,7 @@ export const SubmitPlanRequest: MessageFns<SubmitPlanRequest> = {
         : isSet(object.epoch_id)
         ? globalThis.String(object.epoch_id)
         : "",
+      view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
     };
   },
 
@@ -5140,6 +5241,9 @@ export const SubmitPlanRequest: MessageFns<SubmitPlanRequest> = {
     if (message.epochId !== "") {
       obj.epochId = message.epochId;
     }
+    if (message.view !== undefined) {
+      obj.view = roleToJSON(message.view);
+    }
     return obj;
   },
 
@@ -5151,6 +5255,7 @@ export const SubmitPlanRequest: MessageFns<SubmitPlanRequest> = {
     message.idempotencyKey = object.idempotencyKey ?? "";
     message.studentId = object.studentId ?? "";
     message.epochId = object.epochId ?? "";
+    message.view = object.view ?? undefined;
     return message;
   },
 };
@@ -5231,6 +5336,7 @@ function createBaseEnrolRequest(): EnrolRequest {
     studentNote: "",
     alternativeOfferingId: "",
     trial: false,
+    view: undefined,
   };
 }
 
@@ -5256,6 +5362,9 @@ export const EnrolRequest: MessageFns<EnrolRequest> = {
     }
     if (message.trial !== false) {
       writer.uint32(56).bool(message.trial);
+    }
+    if (message.view !== undefined) {
+      writer.uint32(64).int32(message.view);
     }
     return writer;
   },
@@ -5329,6 +5438,14 @@ export const EnrolRequest: MessageFns<EnrolRequest> = {
             message.trial = reader.bool();
             continue;
           }
+          case 8: {
+            if (tag !== 64) {
+              break;
+            }
+
+            message.view = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -5374,6 +5491,7 @@ export const EnrolRequest: MessageFns<EnrolRequest> = {
         ? globalThis.String(object.alternative_offering_id)
         : "",
       trial: isSet(object.trial) ? globalThis.Boolean(object.trial) : false,
+      view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
     };
   },
 
@@ -5400,6 +5518,9 @@ export const EnrolRequest: MessageFns<EnrolRequest> = {
     if (message.trial !== false) {
       obj.trial = message.trial;
     }
+    if (message.view !== undefined) {
+      obj.view = roleToJSON(message.view);
+    }
     return obj;
   },
 
@@ -5415,12 +5536,13 @@ export const EnrolRequest: MessageFns<EnrolRequest> = {
     message.studentNote = object.studentNote ?? "";
     message.alternativeOfferingId = object.alternativeOfferingId ?? "";
     message.trial = object.trial ?? false;
+    message.view = object.view ?? undefined;
     return message;
   },
 };
 
 function createBaseEnrolSeriesRequest(): EnrolSeriesRequest {
-  return { idempotencyKey: "", studentId: "", offeringId: "", fromEpochNumber: 0 };
+  return { idempotencyKey: "", studentId: "", offeringId: "", fromEpochNumber: 0, view: undefined };
 }
 
 export const EnrolSeriesRequest: MessageFns<EnrolSeriesRequest> = {
@@ -5436,6 +5558,9 @@ export const EnrolSeriesRequest: MessageFns<EnrolSeriesRequest> = {
     }
     if (message.fromEpochNumber !== 0) {
       writer.uint32(32).int32(message.fromEpochNumber);
+    }
+    if (message.view !== undefined) {
+      writer.uint32(40).int32(message.view);
     }
     return writer;
   },
@@ -5485,6 +5610,14 @@ export const EnrolSeriesRequest: MessageFns<EnrolSeriesRequest> = {
             message.fromEpochNumber = reader.int32();
             continue;
           }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.view = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -5519,6 +5652,7 @@ export const EnrolSeriesRequest: MessageFns<EnrolSeriesRequest> = {
         : isSet(object.from_epoch_number)
         ? globalThis.Number(object.from_epoch_number)
         : 0,
+      view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
     };
   },
 
@@ -5536,6 +5670,9 @@ export const EnrolSeriesRequest: MessageFns<EnrolSeriesRequest> = {
     if (message.fromEpochNumber !== 0) {
       obj.fromEpochNumber = Math.round(message.fromEpochNumber);
     }
+    if (message.view !== undefined) {
+      obj.view = roleToJSON(message.view);
+    }
     return obj;
   },
 
@@ -5548,6 +5685,7 @@ export const EnrolSeriesRequest: MessageFns<EnrolSeriesRequest> = {
     message.studentId = object.studentId ?? "";
     message.offeringId = object.offeringId ?? "";
     message.fromEpochNumber = object.fromEpochNumber ?? 0;
+    message.view = object.view ?? undefined;
     return message;
   },
 };
@@ -5801,7 +5939,7 @@ export const EnrolResponse: MessageFns<EnrolResponse> = {
 };
 
 function createBaseSetAlternativeRequest(): SetAlternativeRequest {
-  return { idempotencyKey: "", studentId: "", enrolmentId: "", alternativeOfferingId: "" };
+  return { idempotencyKey: "", studentId: "", enrolmentId: "", alternativeOfferingId: "", view: undefined };
 }
 
 export const SetAlternativeRequest: MessageFns<SetAlternativeRequest> = {
@@ -5817,6 +5955,9 @@ export const SetAlternativeRequest: MessageFns<SetAlternativeRequest> = {
     }
     if (message.alternativeOfferingId !== "") {
       writer.uint32(34).string(message.alternativeOfferingId);
+    }
+    if (message.view !== undefined) {
+      writer.uint32(40).int32(message.view);
     }
     return writer;
   },
@@ -5866,6 +6007,14 @@ export const SetAlternativeRequest: MessageFns<SetAlternativeRequest> = {
             message.alternativeOfferingId = reader.string();
             continue;
           }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.view = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -5900,6 +6049,7 @@ export const SetAlternativeRequest: MessageFns<SetAlternativeRequest> = {
         : isSet(object.alternative_offering_id)
         ? globalThis.String(object.alternative_offering_id)
         : "",
+      view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
     };
   },
 
@@ -5917,6 +6067,9 @@ export const SetAlternativeRequest: MessageFns<SetAlternativeRequest> = {
     if (message.alternativeOfferingId !== "") {
       obj.alternativeOfferingId = message.alternativeOfferingId;
     }
+    if (message.view !== undefined) {
+      obj.view = roleToJSON(message.view);
+    }
     return obj;
   },
 
@@ -5929,6 +6082,7 @@ export const SetAlternativeRequest: MessageFns<SetAlternativeRequest> = {
     message.studentId = object.studentId ?? "";
     message.enrolmentId = object.enrolmentId ?? "";
     message.alternativeOfferingId = object.alternativeOfferingId ?? "";
+    message.view = object.view ?? undefined;
     return message;
   },
 };
@@ -6001,7 +6155,7 @@ export const SetAlternativeResponse: MessageFns<SetAlternativeResponse> = {
 };
 
 function createBaseConvertTrialRequest(): ConvertTrialRequest {
-  return { idempotencyKey: "", studentId: "", enrolmentId: "", alternativeOfferingId: "" };
+  return { idempotencyKey: "", studentId: "", enrolmentId: "", alternativeOfferingId: "", view: undefined };
 }
 
 export const ConvertTrialRequest: MessageFns<ConvertTrialRequest> = {
@@ -6017,6 +6171,9 @@ export const ConvertTrialRequest: MessageFns<ConvertTrialRequest> = {
     }
     if (message.alternativeOfferingId !== "") {
       writer.uint32(34).string(message.alternativeOfferingId);
+    }
+    if (message.view !== undefined) {
+      writer.uint32(40).int32(message.view);
     }
     return writer;
   },
@@ -6066,6 +6223,14 @@ export const ConvertTrialRequest: MessageFns<ConvertTrialRequest> = {
             message.alternativeOfferingId = reader.string();
             continue;
           }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.view = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -6100,6 +6265,7 @@ export const ConvertTrialRequest: MessageFns<ConvertTrialRequest> = {
         : isSet(object.alternative_offering_id)
         ? globalThis.String(object.alternative_offering_id)
         : "",
+      view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
     };
   },
 
@@ -6117,6 +6283,9 @@ export const ConvertTrialRequest: MessageFns<ConvertTrialRequest> = {
     if (message.alternativeOfferingId !== "") {
       obj.alternativeOfferingId = message.alternativeOfferingId;
     }
+    if (message.view !== undefined) {
+      obj.view = roleToJSON(message.view);
+    }
     return obj;
   },
 
@@ -6129,6 +6298,7 @@ export const ConvertTrialRequest: MessageFns<ConvertTrialRequest> = {
     message.studentId = object.studentId ?? "";
     message.enrolmentId = object.enrolmentId ?? "";
     message.alternativeOfferingId = object.alternativeOfferingId ?? "";
+    message.view = object.view ?? undefined;
     return message;
   },
 };
@@ -6228,6 +6398,7 @@ function createBaseWithdrawRequest(): WithdrawRequest {
     sendRequest: false,
     requestReason: "",
     overrideReason: "",
+    view: undefined,
   };
 }
 
@@ -6250,6 +6421,9 @@ export const WithdrawRequest: MessageFns<WithdrawRequest> = {
     }
     if (message.overrideReason !== "") {
       writer.uint32(50).string(message.overrideReason);
+    }
+    if (message.view !== undefined) {
+      writer.uint32(56).int32(message.view);
     }
     return writer;
   },
@@ -6315,6 +6489,14 @@ export const WithdrawRequest: MessageFns<WithdrawRequest> = {
             message.overrideReason = reader.string();
             continue;
           }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.view = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -6359,6 +6541,7 @@ export const WithdrawRequest: MessageFns<WithdrawRequest> = {
         : isSet(object.override_reason)
         ? globalThis.String(object.override_reason)
         : "",
+      view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
     };
   },
 
@@ -6382,6 +6565,9 @@ export const WithdrawRequest: MessageFns<WithdrawRequest> = {
     if (message.overrideReason !== "") {
       obj.overrideReason = message.overrideReason;
     }
+    if (message.view !== undefined) {
+      obj.view = roleToJSON(message.view);
+    }
     return obj;
   },
 
@@ -6396,6 +6582,7 @@ export const WithdrawRequest: MessageFns<WithdrawRequest> = {
     message.sendRequest = object.sendRequest ?? false;
     message.requestReason = object.requestReason ?? "";
     message.overrideReason = object.overrideReason ?? "";
+    message.view = object.view ?? undefined;
     return message;
   },
 };
@@ -6600,6 +6787,7 @@ function createBaseSearchOfferingsRequest(): SearchOfferingsRequest {
     kind: 0,
     onlyFreeWindows: false,
     onlyWithPlaces: false,
+    view: undefined,
   };
 }
 
@@ -6631,6 +6819,9 @@ export const SearchOfferingsRequest: MessageFns<SearchOfferingsRequest> = {
     }
     if (message.onlyWithPlaces !== false) {
       writer.uint32(72).bool(message.onlyWithPlaces);
+    }
+    if (message.view !== undefined) {
+      writer.uint32(80).int32(message.view);
     }
     return writer;
   },
@@ -6720,6 +6911,14 @@ export const SearchOfferingsRequest: MessageFns<SearchOfferingsRequest> = {
             message.onlyWithPlaces = reader.bool();
             continue;
           }
+          case 10: {
+            if (tag !== 80) {
+              break;
+            }
+
+            message.view = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -6763,6 +6962,7 @@ export const SearchOfferingsRequest: MessageFns<SearchOfferingsRequest> = {
         : isSet(object.only_with_places)
         ? globalThis.Boolean(object.only_with_places)
         : false,
+      view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
     };
   },
 
@@ -6795,6 +6995,9 @@ export const SearchOfferingsRequest: MessageFns<SearchOfferingsRequest> = {
     if (message.onlyWithPlaces !== false) {
       obj.onlyWithPlaces = message.onlyWithPlaces;
     }
+    if (message.view !== undefined) {
+      obj.view = roleToJSON(message.view);
+    }
     return obj;
   },
 
@@ -6812,6 +7015,7 @@ export const SearchOfferingsRequest: MessageFns<SearchOfferingsRequest> = {
     message.kind = object.kind ?? 0;
     message.onlyFreeWindows = object.onlyFreeWindows ?? false;
     message.onlyWithPlaces = object.onlyWithPlaces ?? false;
+    message.view = object.view ?? undefined;
     return message;
   },
 };
@@ -7266,7 +7470,7 @@ export const SearchOfferingsResponse: MessageFns<SearchOfferingsResponse> = {
 };
 
 function createBaseGetOfferingInfoRequest(): GetOfferingInfoRequest {
-  return { studentId: "", offeringId: "" };
+  return { studentId: "", offeringId: "", view: undefined };
 }
 
 export const GetOfferingInfoRequest: MessageFns<GetOfferingInfoRequest> = {
@@ -7276,6 +7480,9 @@ export const GetOfferingInfoRequest: MessageFns<GetOfferingInfoRequest> = {
     }
     if (message.offeringId !== "") {
       writer.uint32(18).string(message.offeringId);
+    }
+    if (message.view !== undefined) {
+      writer.uint32(24).int32(message.view);
     }
     return writer;
   },
@@ -7309,6 +7516,14 @@ export const GetOfferingInfoRequest: MessageFns<GetOfferingInfoRequest> = {
             message.offeringId = reader.string();
             continue;
           }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.view = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -7333,6 +7548,7 @@ export const GetOfferingInfoRequest: MessageFns<GetOfferingInfoRequest> = {
         : isSet(object.offering_id)
         ? globalThis.String(object.offering_id)
         : "",
+      view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
     };
   },
 
@@ -7344,6 +7560,9 @@ export const GetOfferingInfoRequest: MessageFns<GetOfferingInfoRequest> = {
     if (message.offeringId !== "") {
       obj.offeringId = message.offeringId;
     }
+    if (message.view !== undefined) {
+      obj.view = roleToJSON(message.view);
+    }
     return obj;
   },
 
@@ -7354,6 +7573,7 @@ export const GetOfferingInfoRequest: MessageFns<GetOfferingInfoRequest> = {
     const message = createBaseGetOfferingInfoRequest();
     message.studentId = object.studentId ?? "";
     message.offeringId = object.offeringId ?? "";
+    message.view = object.view ?? undefined;
     return message;
   },
 };

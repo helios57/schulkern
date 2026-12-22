@@ -1,8 +1,8 @@
 <div class="sk-app" data-e2e="shell.app" [attr.inert]="sheet() !== null || stepUp.prompt() !== null ? '' : null">
   <header class="sk-brand">
     <sk-school-logo />
-    <span
-      ><span data-e2e="shell.brand.school">{{ school.shortName() }}</span>
+    <span class="sk-brand-name" [class.sk-brand-name--view]="session.roles().length > 1"
+      ><span class="sk-brand-school" data-e2e="shell.brand.school">{{ school.shortName() }}</span>
       @if (session.roles().length > 1) {
         <span class="sk-xs sk-muted sk-brand-view" data-e2e="shell.brand.view"
           ><span class="sk-vh">{{ i18n.t('shell.account.view') }}: </span>{{ roleLabel() }}</span
@@ -73,6 +73,9 @@
       }
     </div>
   </header>
+  <div class="sk-vh" role="status" data-e2e="shell.viewNote">
+    {{ viewNote() ? i18n.t('shell.account.viewNow', { view: viewNote() }) : '' }}
+  </div>
   <nav class="sk-menu" #bar [attr.aria-label]="i18n.t('shell.nav.label')">
     @for (entry of entries().bar; track entry.id) {
       <a

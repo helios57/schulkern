@@ -1357,7 +1357,10 @@ type Notification struct {
 	// The app's path of the subject ("/", "/people/<id>").
 	Link string `protobuf:"bytes,7,opt,name=link,proto3" json:"link,omitempty"`
 	// Whether the caller has read the entry.
-	Read          bool `protobuf:"varint,8,opt,name=read,proto3" json:"read,omitempty"`
+	Read bool `protobuf:"varint,8,opt,name=read,proto3" json:"read,omitempty"`
+	// The view the link belongs to, for a caller with several roles: opening it switches to that view (UJ-11.E50). UNSPECIFIED when it
+	// opens in any of them; a page of one view alone switches by itself.
+	View          v1.Role `protobuf:"varint,9,opt,name=view,proto3,enum=schulkern.core.v1.Role" json:"view,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1446,6 +1449,13 @@ func (x *Notification) GetRead() bool {
 		return x.Read
 	}
 	return false
+}
+
+func (x *Notification) GetView() v1.Role {
+	if x != nil {
+		return x.View
+	}
+	return v1.Role(0)
 }
 
 // Asks to mark some or all of the caller's notifications read.
@@ -1950,7 +1960,7 @@ const file_schulkern_account_v1_account_proto_rawDesc = "" +
 	"\x06locale\x18\x02 \x01(\tR\x06locale\"}\n" +
 	"\x19ListNotificationsResponse\x12H\n" +
 	"\rnotifications\x18\x01 \x03(\v2\".schulkern.account.v1.NotificationR\rnotifications\x12\x16\n" +
-	"\x06unread\x18\x02 \x01(\x05R\x06unread\"\xd5\x01\n" +
+	"\x06unread\x18\x02 \x01(\x05R\x06unread\"\x82\x02\n" +
 	"\fNotification\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x129\n" +
 	"\n" +
@@ -1960,7 +1970,8 @@ const file_schulkern_account_v1_account_proto_rawDesc = "" +
 	"\x02by\x18\x05 \x01(\tR\x02by\x12\x18\n" +
 	"\amessage\x18\x06 \x01(\tR\amessage\x12\x12\n" +
 	"\x04link\x18\a \x01(\tR\x04link\x12\x12\n" +
-	"\x04read\x18\b \x01(\bR\x04read\"Z\n" +
+	"\x04read\x18\b \x01(\bR\x04read\x12+\n" +
+	"\x04view\x18\t \x01(\x0e2\x17.schulkern.core.v1.RoleR\x04view\"Z\n" +
 	"\x1cMarkNotificationsReadRequest\x12\x10\n" +
 	"\x03ids\x18\x01 \x03(\tR\x03ids\x12\x10\n" +
 	"\x03all\x18\x02 \x01(\bR\x03all\x12\x16\n" +
@@ -2074,42 +2085,43 @@ var file_schulkern_account_v1_account_proto_depIdxs = []int32{
 	37, // 12: schulkern.account.v1.AppearanceChanged.appearance:type_name -> schulkern.core.v1.Appearance
 	24, // 13: schulkern.account.v1.ListNotificationsResponse.notifications:type_name -> schulkern.account.v1.Notification
 	36, // 14: schulkern.account.v1.Notification.created_at:type_name -> google.protobuf.Timestamp
-	24, // 15: schulkern.account.v1.MarkNotificationsReadResponse.marked:type_name -> schulkern.account.v1.Notification
-	0,  // 16: schulkern.account.v1.NotificationTopic.choice:type_name -> schulkern.account.v1.NotificationChoice
-	28, // 17: schulkern.account.v1.GetNotificationPreferencesResponse.topics:type_name -> schulkern.account.v1.NotificationTopic
-	0,  // 18: schulkern.account.v1.SetNotificationPreferenceRequest.choice:type_name -> schulkern.account.v1.NotificationChoice
-	28, // 19: schulkern.account.v1.SetNotificationPreferenceResponse.saved:type_name -> schulkern.account.v1.NotificationTopic
-	19, // 20: schulkern.account.v1.AccountService.SetAppearance:input_type -> schulkern.account.v1.SetAppearanceRequest
-	22, // 21: schulkern.account.v1.AccountService.ListNotifications:input_type -> schulkern.account.v1.ListNotificationsRequest
-	25, // 22: schulkern.account.v1.AccountService.MarkNotificationsRead:input_type -> schulkern.account.v1.MarkNotificationsReadRequest
-	29, // 23: schulkern.account.v1.AccountService.GetNotificationPreferences:input_type -> schulkern.account.v1.GetNotificationPreferencesRequest
-	31, // 24: schulkern.account.v1.AccountService.SetNotificationPreference:input_type -> schulkern.account.v1.SetNotificationPreferenceRequest
-	7,  // 25: schulkern.account.v1.AccountService.GetSignInMethods:input_type -> schulkern.account.v1.GetSignInMethodsRequest
-	10, // 26: schulkern.account.v1.AccountService.RemovePasskey:input_type -> schulkern.account.v1.RemovePasskeyRequest
-	12, // 27: schulkern.account.v1.AccountService.ListSessions:input_type -> schulkern.account.v1.ListSessionsRequest
-	15, // 28: schulkern.account.v1.AccountService.EndSession:input_type -> schulkern.account.v1.EndSessionRequest
-	17, // 29: schulkern.account.v1.AccountService.EndAllSessions:input_type -> schulkern.account.v1.EndAllSessionsRequest
-	1,  // 30: schulkern.account.v1.AccountService.CreateApiKey:input_type -> schulkern.account.v1.CreateApiKeyRequest
-	3,  // 31: schulkern.account.v1.AccountService.ListApiKeys:input_type -> schulkern.account.v1.ListApiKeysRequest
-	5,  // 32: schulkern.account.v1.AccountService.RevokeApiKey:input_type -> schulkern.account.v1.RevokeApiKeyRequest
-	20, // 33: schulkern.account.v1.AccountService.SetAppearance:output_type -> schulkern.account.v1.SetAppearanceResponse
-	23, // 34: schulkern.account.v1.AccountService.ListNotifications:output_type -> schulkern.account.v1.ListNotificationsResponse
-	26, // 35: schulkern.account.v1.AccountService.MarkNotificationsRead:output_type -> schulkern.account.v1.MarkNotificationsReadResponse
-	30, // 36: schulkern.account.v1.AccountService.GetNotificationPreferences:output_type -> schulkern.account.v1.GetNotificationPreferencesResponse
-	32, // 37: schulkern.account.v1.AccountService.SetNotificationPreference:output_type -> schulkern.account.v1.SetNotificationPreferenceResponse
-	8,  // 38: schulkern.account.v1.AccountService.GetSignInMethods:output_type -> schulkern.account.v1.GetSignInMethodsResponse
-	11, // 39: schulkern.account.v1.AccountService.RemovePasskey:output_type -> schulkern.account.v1.RemovePasskeyResponse
-	13, // 40: schulkern.account.v1.AccountService.ListSessions:output_type -> schulkern.account.v1.ListSessionsResponse
-	16, // 41: schulkern.account.v1.AccountService.EndSession:output_type -> schulkern.account.v1.EndSessionResponse
-	18, // 42: schulkern.account.v1.AccountService.EndAllSessions:output_type -> schulkern.account.v1.EndAllSessionsResponse
-	2,  // 43: schulkern.account.v1.AccountService.CreateApiKey:output_type -> schulkern.account.v1.CreateApiKeyResponse
-	4,  // 44: schulkern.account.v1.AccountService.ListApiKeys:output_type -> schulkern.account.v1.ListApiKeysResponse
-	6,  // 45: schulkern.account.v1.AccountService.RevokeApiKey:output_type -> schulkern.account.v1.RevokeApiKeyResponse
-	33, // [33:46] is the sub-list for method output_type
-	20, // [20:33] is the sub-list for method input_type
-	20, // [20:20] is the sub-list for extension type_name
-	20, // [20:20] is the sub-list for extension extendee
-	0,  // [0:20] is the sub-list for field type_name
+	34, // 15: schulkern.account.v1.Notification.view:type_name -> schulkern.core.v1.Role
+	24, // 16: schulkern.account.v1.MarkNotificationsReadResponse.marked:type_name -> schulkern.account.v1.Notification
+	0,  // 17: schulkern.account.v1.NotificationTopic.choice:type_name -> schulkern.account.v1.NotificationChoice
+	28, // 18: schulkern.account.v1.GetNotificationPreferencesResponse.topics:type_name -> schulkern.account.v1.NotificationTopic
+	0,  // 19: schulkern.account.v1.SetNotificationPreferenceRequest.choice:type_name -> schulkern.account.v1.NotificationChoice
+	28, // 20: schulkern.account.v1.SetNotificationPreferenceResponse.saved:type_name -> schulkern.account.v1.NotificationTopic
+	19, // 21: schulkern.account.v1.AccountService.SetAppearance:input_type -> schulkern.account.v1.SetAppearanceRequest
+	22, // 22: schulkern.account.v1.AccountService.ListNotifications:input_type -> schulkern.account.v1.ListNotificationsRequest
+	25, // 23: schulkern.account.v1.AccountService.MarkNotificationsRead:input_type -> schulkern.account.v1.MarkNotificationsReadRequest
+	29, // 24: schulkern.account.v1.AccountService.GetNotificationPreferences:input_type -> schulkern.account.v1.GetNotificationPreferencesRequest
+	31, // 25: schulkern.account.v1.AccountService.SetNotificationPreference:input_type -> schulkern.account.v1.SetNotificationPreferenceRequest
+	7,  // 26: schulkern.account.v1.AccountService.GetSignInMethods:input_type -> schulkern.account.v1.GetSignInMethodsRequest
+	10, // 27: schulkern.account.v1.AccountService.RemovePasskey:input_type -> schulkern.account.v1.RemovePasskeyRequest
+	12, // 28: schulkern.account.v1.AccountService.ListSessions:input_type -> schulkern.account.v1.ListSessionsRequest
+	15, // 29: schulkern.account.v1.AccountService.EndSession:input_type -> schulkern.account.v1.EndSessionRequest
+	17, // 30: schulkern.account.v1.AccountService.EndAllSessions:input_type -> schulkern.account.v1.EndAllSessionsRequest
+	1,  // 31: schulkern.account.v1.AccountService.CreateApiKey:input_type -> schulkern.account.v1.CreateApiKeyRequest
+	3,  // 32: schulkern.account.v1.AccountService.ListApiKeys:input_type -> schulkern.account.v1.ListApiKeysRequest
+	5,  // 33: schulkern.account.v1.AccountService.RevokeApiKey:input_type -> schulkern.account.v1.RevokeApiKeyRequest
+	20, // 34: schulkern.account.v1.AccountService.SetAppearance:output_type -> schulkern.account.v1.SetAppearanceResponse
+	23, // 35: schulkern.account.v1.AccountService.ListNotifications:output_type -> schulkern.account.v1.ListNotificationsResponse
+	26, // 36: schulkern.account.v1.AccountService.MarkNotificationsRead:output_type -> schulkern.account.v1.MarkNotificationsReadResponse
+	30, // 37: schulkern.account.v1.AccountService.GetNotificationPreferences:output_type -> schulkern.account.v1.GetNotificationPreferencesResponse
+	32, // 38: schulkern.account.v1.AccountService.SetNotificationPreference:output_type -> schulkern.account.v1.SetNotificationPreferenceResponse
+	8,  // 39: schulkern.account.v1.AccountService.GetSignInMethods:output_type -> schulkern.account.v1.GetSignInMethodsResponse
+	11, // 40: schulkern.account.v1.AccountService.RemovePasskey:output_type -> schulkern.account.v1.RemovePasskeyResponse
+	13, // 41: schulkern.account.v1.AccountService.ListSessions:output_type -> schulkern.account.v1.ListSessionsResponse
+	16, // 42: schulkern.account.v1.AccountService.EndSession:output_type -> schulkern.account.v1.EndSessionResponse
+	18, // 43: schulkern.account.v1.AccountService.EndAllSessions:output_type -> schulkern.account.v1.EndAllSessionsResponse
+	2,  // 44: schulkern.account.v1.AccountService.CreateApiKey:output_type -> schulkern.account.v1.CreateApiKeyResponse
+	4,  // 45: schulkern.account.v1.AccountService.ListApiKeys:output_type -> schulkern.account.v1.ListApiKeysResponse
+	6,  // 46: schulkern.account.v1.AccountService.RevokeApiKey:output_type -> schulkern.account.v1.RevokeApiKeyResponse
+	34, // [34:47] is the sub-list for method output_type
+	21, // [21:34] is the sub-list for method input_type
+	21, // [21:21] is the sub-list for extension type_name
+	21, // [21:21] is the sub-list for extension extendee
+	0,  // [0:21] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_account_v1_account_proto_init() }

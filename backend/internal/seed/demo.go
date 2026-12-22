@@ -322,6 +322,9 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 		if err := catalog.ScheduleAllReminders(ctx, tx, now); err != nil {
 			return err
 		}
+		if err := writeTwoRoles(ctx, tx, now, accounts); err != nil {
+			return fmt.Errorf("two roles: %w", err)
+		}
 		// The anonymous demo visitors' feedback goes after a week; the testers' stays.
 		_, images, err := feedback.DeleteOldDemoItems(ctx, tx, now.Add(-feedback.DemoRetention))
 		if err != nil {

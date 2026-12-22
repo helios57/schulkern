@@ -1,6 +1,6 @@
 import { inject } from '@angular/core';
 import { CanMatchFn, Routes } from '@angular/router';
-import { familyOnly, kitchenOnly, officeOnly, teacherOnly } from '../people/office';
+import { familyOrBehalf, familyStart, kitchenStart, officeStart, teacherStart } from '../people/office';
 import { SessionStore } from '../rpc/session.store';
 
 /** A feature's lazy route tree under a path of the signed-in shell. */
@@ -17,6 +17,8 @@ export interface FeatureEntry {
 /** The lunch lines leave as a CSV (slice 3A.6): the lunch is on, and no feature turns the lines into invoices. */
 export function mealExportOn(features: readonly string[]): boolean {
   return features.includes('meals') && !features.includes('finance');
+  /** The view its pages belong to, when it is one alone. */
+  view?: CanMatchFn;
 }
 
 /**
@@ -33,6 +35,7 @@ export const featureCatalog: Readonly<Record<string, FeatureEntry>> = {
   plan: {
     feature: 'epochs',
     loadChildren: () => import('../../features/epochs/plan/plan.routes').then((m) => m.planRoutes),
+    view: familyOrBehalf,
   },
   // The coach's plans of the epochs feature (slice 2C.1): a teacher's view.
   coachees: {
@@ -57,7 +60,7 @@ export const featureCatalog: Readonly<Record<string, FeatureEntry>> = {
   // The office's exports of the epochs feature (slice 2E.1): the enrolments CSV, the participant lists and the history.
   exports: {
     feature: 'epochs',
-    view: officeOnly,
+    view: officeStart,
     loadChildren: () => import('../../features/epochs/exports/exports.routes').then((m) => m.exportsRoutes),
   },
   // *Post* of the comm feature (slice 8A.1): the announcements of the school.
@@ -126,16 +129,16 @@ export function startRoutes(): Routes {
     {
       path: '',
       pathMatch: 'full',
-      canMatch: [featureOn('epochs'), teacherOnly],
+      canMatch: [featureOn('epochs'), teacherStart],
       loadChildren: () => import('../../features/epochs/teacher/start.routes').then((m) => m.teacherStartRoutes),
     },
     {
       path: '',
       pathMatch: 'full',
-      canMatch: [featureOn('epochs'), familyOnly],
+      canMatch: [featureOn('epochs'), familyStart],
       loadChildren: () => import('../../features/epochs/plan/week.routes').then((m) => m.weekStartRoutes),
     },
     // The kitchen starts on its list (slice 3A.1).
-    { path: '', pathMatch: 'full', canMatch: [featureOn('meals'), kitchenOnly], redirectTo: 'kitchen' },
+    { path: '', pathMatch: 'full', canMatch: [featureOn('meals'), kitchenStart], redirectTo: 'kitchen' },
   ];
 }

@@ -35,6 +35,8 @@ type Entry struct {
 	Text
 	By      string
 	Message string
+	// View is the role in whose view the link opens, for a reader with several; 0 for any (UJ-11.E50).
+	View authz.Role
 }
 
 // Errors of MarkRead.
@@ -144,8 +146,21 @@ func (rd *Reader) render(l i18n.Locale, reader authz.Subject, r row) (Entry, boo
 	}
 	return Entry{
 		ID: r.id, CreatedAt: r.createdAt, Read: r.read, Text: renderer.Render(l, v),
-		By: v.By, Message: message,
+		By: v.By, Message: message, View: viewOf(renderer, v),
 	}, true
+}
+
+// viewOf is the view an entry belongs to when its reader has several roles.
+func viewOf(r Renderer, v View) authz.Role {
+	switch {
+	case len(v.Reader.Roles.Each()) < 2:
+		return 0
+	case r.View != 0 && v.Reader.Roles.Has(r.View):
+		return r.View
+	case r.AboutStudent && v.family() && v.Reader.Roles.Has(authz.RoleGuardian):
+		return authz.RoleGuardian
+	}
+	return 0
 }
 
 // List returns the reader's listed entries, newest first (at most limit; 0 for DefaultLimit), and how

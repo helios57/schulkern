@@ -6,6 +6,7 @@
 
 /* eslint-disable */
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
+import { Role, roleFromJSON, roleToJSON } from "../../core/v1/session";
 import { Epoch } from "./catalog";
 import { ExportFile } from "./exports";
 import { Offering } from "./offerings";
@@ -29,8 +30,8 @@ export interface GetTimetableRequest {
   gridId: string;
   /** The student whose view it is (UUID); empty for the caller's own. */
   studentId: string;
-  /** The view of a student and her guardians (*Module suchen*), also for a person who is staff as well. */
-  family: boolean;
+  /** The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles. */
+  view?: Role | undefined;
 }
 
 /** One time window of the grid with the offerings that take place in it. */
@@ -79,8 +80,8 @@ export interface GetTimetablePdfRequest {
   gridId: string;
   /** The student whose view it is (UUID); empty for the caller's own. */
   studentId: string;
-  /** The view of a student and her guardians, also for a person who is staff as well. */
-  family: boolean;
+  /** The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles. */
+  view?: Role | undefined;
 }
 
 /** The timetable as a file. */
@@ -142,7 +143,7 @@ export interface TimetableSettingsChanged {
 }
 
 function createBaseGetTimetableRequest(): GetTimetableRequest {
-  return { epochId: "", gridId: "", studentId: "", family: false };
+  return { epochId: "", gridId: "", studentId: "", view: undefined };
 }
 
 export const GetTimetableRequest: MessageFns<GetTimetableRequest> = {
@@ -156,8 +157,8 @@ export const GetTimetableRequest: MessageFns<GetTimetableRequest> = {
     if (message.studentId !== "") {
       writer.uint32(26).string(message.studentId);
     }
-    if (message.family !== false) {
-      writer.uint32(32).bool(message.family);
+    if (message.view !== undefined) {
+      writer.uint32(40).int32(message.view);
     }
     return writer;
   },
@@ -199,12 +200,12 @@ export const GetTimetableRequest: MessageFns<GetTimetableRequest> = {
             message.studentId = reader.string();
             continue;
           }
-          case 4: {
-            if (tag !== 32) {
+          case 5: {
+            if (tag !== 40) {
               break;
             }
 
-            message.family = reader.bool();
+            message.view = reader.int32() as any;
             continue;
           }
         }
@@ -236,7 +237,7 @@ export const GetTimetableRequest: MessageFns<GetTimetableRequest> = {
         : isSet(object.student_id)
         ? globalThis.String(object.student_id)
         : "",
-      family: isSet(object.family) ? globalThis.Boolean(object.family) : false,
+      view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
     };
   },
 
@@ -251,8 +252,8 @@ export const GetTimetableRequest: MessageFns<GetTimetableRequest> = {
     if (message.studentId !== "") {
       obj.studentId = message.studentId;
     }
-    if (message.family !== false) {
-      obj.family = message.family;
+    if (message.view !== undefined) {
+      obj.view = roleToJSON(message.view);
     }
     return obj;
   },
@@ -265,7 +266,7 @@ export const GetTimetableRequest: MessageFns<GetTimetableRequest> = {
     message.epochId = object.epochId ?? "";
     message.gridId = object.gridId ?? "";
     message.studentId = object.studentId ?? "";
-    message.family = object.family ?? false;
+    message.view = object.view ?? undefined;
     return message;
   },
 };
@@ -636,7 +637,7 @@ export const GetTimetableResponse: MessageFns<GetTimetableResponse> = {
 };
 
 function createBaseGetTimetablePdfRequest(): GetTimetablePdfRequest {
-  return { epochId: "", gridId: "", studentId: "", family: false };
+  return { epochId: "", gridId: "", studentId: "", view: undefined };
 }
 
 export const GetTimetablePdfRequest: MessageFns<GetTimetablePdfRequest> = {
@@ -650,8 +651,8 @@ export const GetTimetablePdfRequest: MessageFns<GetTimetablePdfRequest> = {
     if (message.studentId !== "") {
       writer.uint32(26).string(message.studentId);
     }
-    if (message.family !== false) {
-      writer.uint32(32).bool(message.family);
+    if (message.view !== undefined) {
+      writer.uint32(40).int32(message.view);
     }
     return writer;
   },
@@ -693,12 +694,12 @@ export const GetTimetablePdfRequest: MessageFns<GetTimetablePdfRequest> = {
             message.studentId = reader.string();
             continue;
           }
-          case 4: {
-            if (tag !== 32) {
+          case 5: {
+            if (tag !== 40) {
               break;
             }
 
-            message.family = reader.bool();
+            message.view = reader.int32() as any;
             continue;
           }
         }
@@ -730,7 +731,7 @@ export const GetTimetablePdfRequest: MessageFns<GetTimetablePdfRequest> = {
         : isSet(object.student_id)
         ? globalThis.String(object.student_id)
         : "",
-      family: isSet(object.family) ? globalThis.Boolean(object.family) : false,
+      view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
     };
   },
 
@@ -745,8 +746,8 @@ export const GetTimetablePdfRequest: MessageFns<GetTimetablePdfRequest> = {
     if (message.studentId !== "") {
       obj.studentId = message.studentId;
     }
-    if (message.family !== false) {
-      obj.family = message.family;
+    if (message.view !== undefined) {
+      obj.view = roleToJSON(message.view);
     }
     return obj;
   },
@@ -759,7 +760,7 @@ export const GetTimetablePdfRequest: MessageFns<GetTimetablePdfRequest> = {
     message.epochId = object.epochId ?? "";
     message.gridId = object.gridId ?? "";
     message.studentId = object.studentId ?? "";
-    message.family = object.family ?? false;
+    message.view = object.view ?? undefined;
     return message;
   },
 };
@@ -1436,7 +1437,7 @@ export const TimetableServiceDefinition = {
   fullName: "schulkern.epochs.v1.TimetableService",
   methods: {
     /**
-     * The timetable of one epoch and one grid. Staff who send no student and not family get the staff view; everyone else the
+     * The timetable of one epoch and one grid. Staff who send no student get the staff view; in the view of a guardian, and for everyone else, it is the
      * view of a student: her own, or the one of student_id for her guardians and for staff who read her plan. INVALID_ARGUMENT
      * "epoch_id", "grid" (not a UUID) or "student_id"; NOT_FOUND "epoch" for no such epoch and "grid" for no such grid or one the
      * student does not see; PERMISSION_DENIED "student" for another student; FAILED_PRECONDITION "timetable_off" for the view of a

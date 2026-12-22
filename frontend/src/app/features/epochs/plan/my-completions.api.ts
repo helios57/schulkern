@@ -1,5 +1,4 @@
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
-import { NG_GO_RPC_CLIENT } from 'nggorpc';
 import { firstValueFrom } from 'rxjs';
 import {
   CompletionServiceDefinition,
@@ -9,6 +8,7 @@ import {
   SelfReflection,
 } from '../../../../gen/schulkern/epochs/v1/completions';
 import { EventStream } from '../../../core/rpc/events';
+import { viewTransport } from '../../../core/rpc/view-transport';
 
 /** The live events of a completion recorded or changed and of a self-reflection saved (scope: the circle of the student). */
 const EVENTS = ['schulkern.epochs.v1.CompletionsChanged', 'schulkern.epochs.v1.SelfReflectionChanged'];
@@ -20,7 +20,7 @@ const EVENTS = ['schulkern.epochs.v1.CompletionsChanged', 'schulkern.epochs.v1.S
  */
 @Injectable()
 export class MyCompletionsApi {
-  private readonly transport = inject(NG_GO_RPC_CLIENT).createTransport();
+  private readonly transport = viewTransport();
   private readonly service = CompletionServiceDefinition;
   readonly changes = signal(0);
 

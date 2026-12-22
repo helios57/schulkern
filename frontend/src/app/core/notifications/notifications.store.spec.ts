@@ -1,3 +1,4 @@
+import { Role } from '../../../gen/schulkern/core/v1/session';
 import { Notification } from '../../../gen/schulkern/account/v1/account';
 import { markRead, when } from './notifications.store';
 
@@ -10,6 +11,7 @@ const entry = (id: string, read: boolean): Notification => ({
   message: '',
   link: '/',
   read,
+  view: Role.ROLE_UNSPECIFIED,
 });
 
 describe('markRead', () => {

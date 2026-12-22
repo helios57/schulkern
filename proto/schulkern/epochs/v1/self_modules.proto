@@ -9,6 +9,7 @@ syntax = "proto3";
 package schulkern.epochs.v1;
 
 import "schulkern/common/v1/types.proto";
+import "schulkern/core/v1/session.proto";
 import "schulkern/epochs/v1/catalog.proto";
 
 option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1;epochsv1";
@@ -128,6 +129,8 @@ message SelfModule {
 message GetSelfModuleRequest {
   // UUID of the self module; INVALID_ARGUMENT "id" otherwise.
   string id = 1;
+  // The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+  optional schulkern.core.v1.Role view = 2;
 }
 
 // One self module with the student's plan figures and what the caller may do with it.
@@ -190,6 +193,8 @@ message ProposeSelfModuleRequest {
   string epoch_id = 3;
   // The content of the proposal.
   SelfModuleFields fields = 4;
+  // The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+  optional schulkern.core.v1.Role view = 5;
 }
 
 // The self module that was proposed, in state PROPOSED.
@@ -208,6 +213,8 @@ message ResubmitSelfModuleRequest {
   string id = 2;
   // The revised content, which replaces all earlier fields; the same limits as in a proposal.
   SelfModuleFields fields = 3;
+  // The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+  optional schulkern.core.v1.Role view = 4;
 }
 
 // The self module after the resubmission, in state PROPOSED.

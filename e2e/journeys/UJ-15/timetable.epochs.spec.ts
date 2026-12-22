@@ -112,7 +112,7 @@ test.describe('UJ-15 the timetable of all offerings', () => {
     const w = await world({ page, server, mail, newPage });
     w.admin.close();
     const nora = await rawRpc(page.request, server.url);
-    const ask = (gridId: string) => ({ epochId: '', gridId, studentId: '', family: false });
+    const ask = (gridId: string) => ({ epochId: '', gridId, studentId: '' });
     const refused = (call: Promise<unknown>) =>
       call.then(
         () => ['answered'],

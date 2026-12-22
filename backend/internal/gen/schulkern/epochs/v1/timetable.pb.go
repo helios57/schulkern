@@ -11,6 +11,7 @@
 package epochsv1
 
 import (
+	v1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -34,8 +35,8 @@ type GetTimetableRequest struct {
 	GridId string `protobuf:"bytes,2,opt,name=grid_id,json=gridId,proto3" json:"grid_id,omitempty"`
 	// The student whose view it is (UUID); empty for the caller's own.
 	StudentId string `protobuf:"bytes,3,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
-	// The view of a student and her guardians (*Module suchen*), also for a person who is staff as well.
-	Family        bool `protobuf:"varint,4,opt,name=family,proto3" json:"family,omitempty"`
+	// The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+	View          *v1.Role `protobuf:"varint,5,opt,name=view,proto3,enum=schulkern.core.v1.Role,oneof" json:"view,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -91,11 +92,11 @@ func (x *GetTimetableRequest) GetStudentId() string {
 	return ""
 }
 
-func (x *GetTimetableRequest) GetFamily() bool {
-	if x != nil {
-		return x.Family
+func (x *GetTimetableRequest) GetView() v1.Role {
+	if x != nil && x.View != nil {
+		return *x.View
 	}
-	return false
+	return v1.Role(0)
 }
 
 // One time window of the grid with the offerings that take place in it.
@@ -307,8 +308,8 @@ type GetTimetablePdfRequest struct {
 	GridId string `protobuf:"bytes,2,opt,name=grid_id,json=gridId,proto3" json:"grid_id,omitempty"`
 	// The student whose view it is (UUID); empty for the caller's own.
 	StudentId string `protobuf:"bytes,3,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
-	// The view of a student and her guardians, also for a person who is staff as well.
-	Family        bool `protobuf:"varint,4,opt,name=family,proto3" json:"family,omitempty"`
+	// The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+	View          *v1.Role `protobuf:"varint,5,opt,name=view,proto3,enum=schulkern.core.v1.Role,oneof" json:"view,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -364,11 +365,11 @@ func (x *GetTimetablePdfRequest) GetStudentId() string {
 	return ""
 }
 
-func (x *GetTimetablePdfRequest) GetFamily() bool {
-	if x != nil {
-		return x.Family
+func (x *GetTimetablePdfRequest) GetView() v1.Role {
+	if x != nil && x.View != nil {
+		return *x.View
 	}
-	return false
+	return v1.Role(0)
 }
 
 // The timetable as a file.
@@ -807,13 +808,14 @@ var File_schulkern_epochs_v1_timetable_proto protoreflect.FileDescriptor
 
 const file_schulkern_epochs_v1_timetable_proto_rawDesc = "" +
 	"\n" +
-	"#schulkern/epochs/v1/timetable.proto\x12\x13schulkern.epochs.v1\x1a!schulkern/epochs/v1/catalog.proto\x1a!schulkern/epochs/v1/exports.proto\x1a#schulkern/epochs/v1/offerings.proto\x1a\x1fschulkern/epochs/v1/plans.proto\"\x80\x01\n" +
+	"#schulkern/epochs/v1/timetable.proto\x12\x13schulkern.epochs.v1\x1a\x1fschulkern/core/v1/session.proto\x1a!schulkern/epochs/v1/catalog.proto\x1a!schulkern/epochs/v1/exports.proto\x1a#schulkern/epochs/v1/offerings.proto\x1a\x1fschulkern/epochs/v1/plans.proto\"\xa3\x01\n" +
 	"\x13GetTimetableRequest\x12\x19\n" +
 	"\bepoch_id\x18\x01 \x01(\tR\aepochId\x12\x17\n" +
 	"\agrid_id\x18\x02 \x01(\tR\x06gridId\x12\x1d\n" +
 	"\n" +
-	"student_id\x18\x03 \x01(\tR\tstudentId\x12\x16\n" +
-	"\x06family\x18\x04 \x01(\bR\x06family\"\xbf\x01\n" +
+	"student_id\x18\x03 \x01(\tR\tstudentId\x120\n" +
+	"\x04view\x18\x05 \x01(\x0e2\x17.schulkern.core.v1.RoleH\x00R\x04view\x88\x01\x01B\a\n" +
+	"\x05_view\"\xbf\x01\n" +
 	"\rTimetableSlot\x12\x18\n" +
 	"\aweekday\x18\x01 \x01(\x05R\aweekday\x12\x1a\n" +
 	"\bposition\x18\x02 \x01(\x05R\bposition\x12\x1b\n" +
@@ -830,13 +832,14 @@ const file_schulkern_epochs_v1_timetable_proto_rawDesc = "" +
 	"\x05slots\x18\x05 \x03(\v2\".schulkern.epochs.v1.TimetableSlotR\x05slots\x12;\n" +
 	"\tofferings\x18\x06 \x03(\v2\x1d.schulkern.epochs.v1.OfferingR\tofferings\x122\n" +
 	"\x15unplaced_offering_ids\x18\a \x03(\tR\x13unplacedOfferingIds\x12\"\n" +
-	"\fparticipants\x18\b \x01(\bR\fparticipants\"\x83\x01\n" +
+	"\fparticipants\x18\b \x01(\bR\fparticipants\"\xa6\x01\n" +
 	"\x16GetTimetablePdfRequest\x12\x19\n" +
 	"\bepoch_id\x18\x01 \x01(\tR\aepochId\x12\x17\n" +
 	"\agrid_id\x18\x02 \x01(\tR\x06gridId\x12\x1d\n" +
 	"\n" +
-	"student_id\x18\x03 \x01(\tR\tstudentId\x12\x16\n" +
-	"\x06family\x18\x04 \x01(\bR\x06family\"N\n" +
+	"student_id\x18\x03 \x01(\tR\tstudentId\x120\n" +
+	"\x04view\x18\x05 \x01(\x0e2\x17.schulkern.core.v1.RoleH\x00R\x04view\x88\x01\x01B\a\n" +
+	"\x05_view\"N\n" +
 	"\x17GetTimetablePdfResponse\x123\n" +
 	"\x04file\x18\x01 \x01(\v2\x1f.schulkern.epochs.v1.ExportFileR\x04file\"C\n" +
 	" ListTimetableParticipantsRequest\x12\x1f\n" +
@@ -893,34 +896,37 @@ var file_schulkern_epochs_v1_timetable_proto_goTypes = []any{
 	(*SaveTimetableSettingsRequest)(nil),      // 10: schulkern.epochs.v1.SaveTimetableSettingsRequest
 	(*SaveTimetableSettingsResponse)(nil),     // 11: schulkern.epochs.v1.SaveTimetableSettingsResponse
 	(*TimetableSettingsChanged)(nil),          // 12: schulkern.epochs.v1.TimetableSettingsChanged
-	(*Epoch)(nil),                             // 13: schulkern.epochs.v1.Epoch
-	(*GridOption)(nil),                        // 14: schulkern.epochs.v1.GridOption
-	(*Offering)(nil),                          // 15: schulkern.epochs.v1.Offering
-	(*ExportFile)(nil),                        // 16: schulkern.epochs.v1.ExportFile
+	(v1.Role)(0),                              // 13: schulkern.core.v1.Role
+	(*Epoch)(nil),                             // 14: schulkern.epochs.v1.Epoch
+	(*GridOption)(nil),                        // 15: schulkern.epochs.v1.GridOption
+	(*Offering)(nil),                          // 16: schulkern.epochs.v1.Offering
+	(*ExportFile)(nil),                        // 17: schulkern.epochs.v1.ExportFile
 }
 var file_schulkern_epochs_v1_timetable_proto_depIdxs = []int32{
-	13, // 0: schulkern.epochs.v1.GetTimetableResponse.epoch:type_name -> schulkern.epochs.v1.Epoch
-	13, // 1: schulkern.epochs.v1.GetTimetableResponse.epochs:type_name -> schulkern.epochs.v1.Epoch
-	14, // 2: schulkern.epochs.v1.GetTimetableResponse.grids:type_name -> schulkern.epochs.v1.GridOption
-	1,  // 3: schulkern.epochs.v1.GetTimetableResponse.slots:type_name -> schulkern.epochs.v1.TimetableSlot
-	15, // 4: schulkern.epochs.v1.GetTimetableResponse.offerings:type_name -> schulkern.epochs.v1.Offering
-	16, // 5: schulkern.epochs.v1.GetTimetablePdfResponse.file:type_name -> schulkern.epochs.v1.ExportFile
-	6,  // 6: schulkern.epochs.v1.ListTimetableParticipantsResponse.participants:type_name -> schulkern.epochs.v1.TimetableParticipant
-	0,  // 7: schulkern.epochs.v1.TimetableService.GetTimetable:input_type -> schulkern.epochs.v1.GetTimetableRequest
-	3,  // 8: schulkern.epochs.v1.TimetableService.GetTimetablePdf:input_type -> schulkern.epochs.v1.GetTimetablePdfRequest
-	5,  // 9: schulkern.epochs.v1.TimetableService.ListTimetableParticipants:input_type -> schulkern.epochs.v1.ListTimetableParticipantsRequest
-	8,  // 10: schulkern.epochs.v1.TimetableService.GetTimetableSettings:input_type -> schulkern.epochs.v1.GetTimetableSettingsRequest
-	10, // 11: schulkern.epochs.v1.TimetableService.SaveTimetableSettings:input_type -> schulkern.epochs.v1.SaveTimetableSettingsRequest
-	2,  // 12: schulkern.epochs.v1.TimetableService.GetTimetable:output_type -> schulkern.epochs.v1.GetTimetableResponse
-	4,  // 13: schulkern.epochs.v1.TimetableService.GetTimetablePdf:output_type -> schulkern.epochs.v1.GetTimetablePdfResponse
-	7,  // 14: schulkern.epochs.v1.TimetableService.ListTimetableParticipants:output_type -> schulkern.epochs.v1.ListTimetableParticipantsResponse
-	9,  // 15: schulkern.epochs.v1.TimetableService.GetTimetableSettings:output_type -> schulkern.epochs.v1.GetTimetableSettingsResponse
-	11, // 16: schulkern.epochs.v1.TimetableService.SaveTimetableSettings:output_type -> schulkern.epochs.v1.SaveTimetableSettingsResponse
-	12, // [12:17] is the sub-list for method output_type
-	7,  // [7:12] is the sub-list for method input_type
-	7,  // [7:7] is the sub-list for extension type_name
-	7,  // [7:7] is the sub-list for extension extendee
-	0,  // [0:7] is the sub-list for field type_name
+	13, // 0: schulkern.epochs.v1.GetTimetableRequest.view:type_name -> schulkern.core.v1.Role
+	14, // 1: schulkern.epochs.v1.GetTimetableResponse.epoch:type_name -> schulkern.epochs.v1.Epoch
+	14, // 2: schulkern.epochs.v1.GetTimetableResponse.epochs:type_name -> schulkern.epochs.v1.Epoch
+	15, // 3: schulkern.epochs.v1.GetTimetableResponse.grids:type_name -> schulkern.epochs.v1.GridOption
+	1,  // 4: schulkern.epochs.v1.GetTimetableResponse.slots:type_name -> schulkern.epochs.v1.TimetableSlot
+	16, // 5: schulkern.epochs.v1.GetTimetableResponse.offerings:type_name -> schulkern.epochs.v1.Offering
+	13, // 6: schulkern.epochs.v1.GetTimetablePdfRequest.view:type_name -> schulkern.core.v1.Role
+	17, // 7: schulkern.epochs.v1.GetTimetablePdfResponse.file:type_name -> schulkern.epochs.v1.ExportFile
+	6,  // 8: schulkern.epochs.v1.ListTimetableParticipantsResponse.participants:type_name -> schulkern.epochs.v1.TimetableParticipant
+	0,  // 9: schulkern.epochs.v1.TimetableService.GetTimetable:input_type -> schulkern.epochs.v1.GetTimetableRequest
+	3,  // 10: schulkern.epochs.v1.TimetableService.GetTimetablePdf:input_type -> schulkern.epochs.v1.GetTimetablePdfRequest
+	5,  // 11: schulkern.epochs.v1.TimetableService.ListTimetableParticipants:input_type -> schulkern.epochs.v1.ListTimetableParticipantsRequest
+	8,  // 12: schulkern.epochs.v1.TimetableService.GetTimetableSettings:input_type -> schulkern.epochs.v1.GetTimetableSettingsRequest
+	10, // 13: schulkern.epochs.v1.TimetableService.SaveTimetableSettings:input_type -> schulkern.epochs.v1.SaveTimetableSettingsRequest
+	2,  // 14: schulkern.epochs.v1.TimetableService.GetTimetable:output_type -> schulkern.epochs.v1.GetTimetableResponse
+	4,  // 15: schulkern.epochs.v1.TimetableService.GetTimetablePdf:output_type -> schulkern.epochs.v1.GetTimetablePdfResponse
+	7,  // 16: schulkern.epochs.v1.TimetableService.ListTimetableParticipants:output_type -> schulkern.epochs.v1.ListTimetableParticipantsResponse
+	9,  // 17: schulkern.epochs.v1.TimetableService.GetTimetableSettings:output_type -> schulkern.epochs.v1.GetTimetableSettingsResponse
+	11, // 18: schulkern.epochs.v1.TimetableService.SaveTimetableSettings:output_type -> schulkern.epochs.v1.SaveTimetableSettingsResponse
+	14, // [14:19] is the sub-list for method output_type
+	9,  // [9:14] is the sub-list for method input_type
+	9,  // [9:9] is the sub-list for extension type_name
+	9,  // [9:9] is the sub-list for extension extendee
+	0,  // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_epochs_v1_timetable_proto_init() }
@@ -932,6 +938,8 @@ func file_schulkern_epochs_v1_timetable_proto_init() {
 	file_schulkern_epochs_v1_exports_proto_init()
 	file_schulkern_epochs_v1_offerings_proto_init()
 	file_schulkern_epochs_v1_plans_proto_init()
+	file_schulkern_epochs_v1_timetable_proto_msgTypes[0].OneofWrappers = []any{}
+	file_schulkern_epochs_v1_timetable_proto_msgTypes[3].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

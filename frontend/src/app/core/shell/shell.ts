@@ -6,8 +6,10 @@ import {
   ElementRef,
   ViewContainerRef,
   computed,
+  effect,
   inject,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
@@ -110,7 +112,8 @@ export class Shell {
     // list that needs its place restores .sk-main.scrollTop itself (FRONTEND-AND-UX).
     const navigated = this.router.events.subscribe((event) => {
       if (!(event instanceof NavigationEnd)) return;
-      const path = event.urlAfterRedirects.split(/[?#]/)[0];
+      // The start page of another view is another page at the same address (UJ-11.S5).
+      const path = `${this.session.view()} ${event.urlAfterRedirects.split(/[?#]/)[0]}`;
       this.address.set(path);
       if (path === this.path) return;
       this.path = path;
@@ -121,6 +124,14 @@ export class Shell {
       if (main && !main.contains(this.document.activeElement)) main.focus({ preventScroll: true });
     });
     inject(DestroyRef).onDestroy(() => navigated.unsubscribe());
+    // Another view, chosen in the menu or by a link that belongs to it, is said aloud; the first one is not news.
+    let shown: Role | null = null;
+    effect(() => {
+      const view = this.session.view();
+      if (view === Role.ROLE_UNSPECIFIED) return;
+      if (shown !== null && shown !== view) untracked(() => this.viewNote.set(this.label(view)));
+      shown = view;
+    });
     // The header is written the moment the page goes to print (the browser's print, or print media
     // as a test renders it): the screen's title, the school's name and today on the server's clock.
     const view = this.document.defaultView;
@@ -146,6 +157,8 @@ export class Shell {
   }
 
   protected readonly leaving = signal(false);
+  /** The view just switched to, for a screen reader; empty before the first switch. */
+  protected readonly viewNote = signal('');
   protected readonly initials = computed(() => {
     const me = this.session.me();
     return me ? (me.firstName.charAt(0) + me.lastName.charAt(0)).toUpperCase() : '';

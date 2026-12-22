@@ -39,7 +39,7 @@ const (
 // without any participant, neither number nor names, and only while the school shows it to families. Personal offerings are
 // never in it. Every read writes nothing.
 type TimetableServiceClient interface {
-	// The timetable of one epoch and one grid. Staff who send no student and not family get the staff view; everyone else the
+	// The timetable of one epoch and one grid. Staff who send no student get the staff view; in the view of a guardian, and for everyone else, it is the
 	// view of a student: her own, or the one of student_id for her guardians and for staff who read her plan. INVALID_ARGUMENT
 	// "epoch_id", "grid" (not a UUID) or "student_id"; NOT_FOUND "epoch" for no such epoch and "grid" for no such grid or one the
 	// student does not see; PERMISSION_DENIED "student" for another student; FAILED_PRECONDITION "timetable_off" for the view of a
@@ -127,7 +127,7 @@ func (c *timetableServiceClient) SaveTimetableSettings(ctx context.Context, in *
 // without any participant, neither number nor names, and only while the school shows it to families. Personal offerings are
 // never in it. Every read writes nothing.
 type TimetableServiceServer interface {
-	// The timetable of one epoch and one grid. Staff who send no student and not family get the staff view; everyone else the
+	// The timetable of one epoch and one grid. Staff who send no student get the staff view; in the view of a guardian, and for everyone else, it is the
 	// view of a student: her own, or the one of student_id for her guardians and for staff who read her plan. INVALID_ARGUMENT
 	// "epoch_id", "grid" (not a UUID) or "student_id"; NOT_FOUND "epoch" for no such epoch and "grid" for no such grid or one the
 	// student does not see; PERMISSION_DENIED "student" for another student; FAILED_PRECONDITION "timetable_off" for the view of a

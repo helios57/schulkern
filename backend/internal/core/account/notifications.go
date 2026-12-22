@@ -15,6 +15,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	accountv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/account/v1"
+	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	"github.com/helios57/schulkern/backend/internal/i18n"
 )
 
@@ -54,10 +55,15 @@ func toWire(entries []notify.Entry) []*accountv1.Notification {
 	for _, e := range entries {
 		out = append(out, &accountv1.Notification{
 			Id: e.ID, CreatedAt: timestamppb.New(e.CreatedAt), Topic: e.Topic, What: e.What, By: e.By,
-			Message: e.Message, Link: e.Link, Read: e.Read,
+			Message: e.Message, Link: e.Link, Read: e.Read, View: viewProto(e.View),
 		})
 	}
 	return out
+}
+
+// viewProto is a single role on the wire; UNSPECIFIED for none.
+func viewProto(r authz.Role) corev1.Role {
+	return corev1.Role(corev1.Role_value["ROLE_"+r.String()])
 }
 
 func (s *Service) reader() (*notify.Reader, error) {

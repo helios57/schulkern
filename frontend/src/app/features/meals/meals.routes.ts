@@ -3,7 +3,7 @@ import { Routes } from '@angular/router';
 import epochsCss from '../../../styles/epochs.css' with { loader: 'file' };
 import mealsCss from '../../../styles/meals.css' with { loader: 'file' };
 import { I18n } from '../../core/i18n/i18n';
-import { asGuardian, guardianOnly, kitchenOnly, mealStaffOnly, staffMealOnly } from '../../core/people/office';
+import { asGuardian, guardianOnly, guardianStart, kitchenOnly, mealStaffOnly, mealStaffStart, staffMealStart } from '../../core/people/office';
 import { adminOnly } from '../../core/settings/admin';
 import { loadStyles } from '../../core/styles';
 import { MealsApi } from './meals.api';
@@ -22,18 +22,18 @@ export const mealsRoutes: Routes = [
     children: [
       {
         path: '',
-        canMatch: [guardianOnly],
+        canMatch: [guardianStart],
         loadComponent: () => import('./family.page').then((m) => m.FamilyMealsPage),
       },
       {
         path: '',
-        canMatch: [mealStaffOnly],
+        canMatch: [mealStaffStart],
         loadComponent: () => import('./office.page').then((m) => m.OfficeMealsPage),
       },
       // The staff's own and guest meals (slice 3A.4): every other staff role's page, and the overview of finance and the office.
       {
         path: '',
-        canMatch: [staffMealOnly],
+        canMatch: [staffMealStart],
         loadComponent: () => import('./staff.page').then((m) => m.StaffMealsPage),
       },
       // Where a notice about one's own child leads.

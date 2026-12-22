@@ -2,8 +2,7 @@ import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
 import surveysCss from '../../../../styles/surveys.css' with { loader: 'file' };
 import { I18n } from '../../../core/i18n/i18n';
-import { familyOnly, teacherOnly, teacherOrAdmin } from '../../../core/people/office';
-import { adminOnly } from '../../../core/settings/admin';
+import { adminStart, familyOnly, familyStart, teacherOrAdmin, teacherStart } from '../../../core/people/office';
 import { settingsDictionary } from '../../../core/settings/settings.i18n';
 import { loadStyles } from '../../../core/styles';
 import { SurveysApi } from './surveys.api';
@@ -26,19 +25,19 @@ export const surveysRoutes: Routes = [
       {
         path: '',
         pathMatch: 'full',
-        canMatch: [adminOnly],
+        canMatch: [adminStart],
         loadComponent: () => import('./admin.page').then((m) => m.SurveyAdminPage),
       },
       {
         path: '',
         pathMatch: 'full',
-        canMatch: [teacherOnly],
+        canMatch: [teacherStart],
         loadComponent: () => import('./results-list.page').then((m) => m.SurveyResultsListPage),
       },
       {
         path: '',
         pathMatch: 'full',
-        canMatch: [familyOnly],
+        canMatch: [familyStart],
         loadComponent: () => import('./mine.page').then((m) => m.MySurveysPage),
       },
       {

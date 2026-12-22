@@ -57,6 +57,9 @@ type Renderer struct {
 	// the person who made the change.
 	MessageInText bool
 	Render        func(l i18n.Locale, v View) Text
+	// View is the role the notice is for, when it is for one alone (the coach's notice of a submitted plan): a reader with several
+	// roles opens it in that view. Without it an entry about a child of hers opens in her view as a guardian.
+	View authz.Role
 }
 
 // Registry holds the renderer of every kind. It is filled at start, before the server serves.
@@ -73,11 +76,11 @@ func NewRegistry() *Registry {
 	r.Register(KindGuardianUnlinked, Renderer{Render: renderGuardian(i18n.NoticeGuardianUnlinked)})
 	r.Register(KindRolesChanged, Renderer{Render: renderRoles})
 	r.Register(KindChoreAssigned, Renderer{AboutStudent: true, Render: renderChore})
-	r.Register(KindClassTeacherChanged, Renderer{Render: renderClassTeacher})
+	r.Register(KindClassTeacherChanged, Renderer{Render: renderClassTeacher, View: authz.RoleTeacher})
 	r.Register(KindStudentLevel, Renderer{AboutStudent: true, Render: renderLevel})
 	r.Register(KindAPIKeyRevoked, Renderer{Render: renderAPIKeyRevoked})
 	r.Register(KindAPIAccessNarrowed, Renderer{Render: renderAPIAccess})
-	r.Register(KindCoachDeputy, Renderer{Render: renderDeputy})
+	r.Register(KindCoachDeputy, Renderer{Render: renderDeputy, View: authz.RoleTeacher})
 	r.Register(KindCoachDeputyFamily, Renderer{AboutStudent: true, Render: renderDeputy})
 	r.Register(KindLanguageOff, Renderer{Render: renderLanguageOff})
 	r.Register(KindProviderOff, Renderer{Render: renderProviderOff})

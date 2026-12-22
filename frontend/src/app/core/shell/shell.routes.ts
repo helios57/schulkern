@@ -2,7 +2,7 @@ import { inject } from '@angular/core';
 import { Router, Routes } from '@angular/router';
 import accountCss from '../../../styles/account.css' with { loader: 'file' };
 import { accountDictionary } from '../account/account.i18n';
-import { auditOnly, officeOnly, officeOrTeacher, teacherOnly } from '../people/office';
+import { auditOnly, officeOnly, officeOrTeacher, officeStart, teacherOnly } from '../people/office';
 import { adminOnly } from '../settings/admin';
 import { NotificationStore } from '../notifications/notifications.store';
 import { EventStream } from '../rpc/events';
@@ -47,7 +47,7 @@ export const shellRoutes: Routes = [
     children: [
       // The office starts on its Übersicht, the first entry of its menu (board Dashboard, UJ-13.S1);
       // everyone else on the start page (board Home).
-      { path: '', pathMatch: 'full', canMatch: [officeOnly], redirectTo: 'overview' },
+      { path: '', pathMatch: 'full', canMatch: [officeStart], redirectTo: 'overview' },
       ...startRoutes(),
       { path: '', component: StartPage, pathMatch: 'full' },
       // The office's core area (slice 1A.1): only for the secretary's and the school admin's view.

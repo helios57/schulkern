@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/helios57/schulkern/backend/internal/core/audit"
+	"github.com/helios57/schulkern/backend/internal/core/authz"
 )
 
 // A guardian's link to a child changes over time (DATA-MODEL §2; UJ-17.S8, S49): the rights are
@@ -141,6 +142,14 @@ func unlink(ctx context.Context, db DB, now, today time.Time, actor Actor, stude
 	}
 	if err := recordLink(ctx, db, now, actor.UserID, studentID, guardianID, linkUnlinked, &before, nil); err != nil {
 		return "", Flags{}, err
+	}
+	// Whoever has another role and no child here any more has no view as a guardian either (UJ-11.S5); an account of a guardian alone
+	// keeps its role, so she can still sign in and read that the link is gone.
+	if _, err := db.Exec(ctx, `
+		UPDATE users SET roles = roles & ~$2::integer, updated_at = $4 WHERE user_id = $1::uuid AND roles & ~$2::integer <> 0
+		   AND NOT EXISTS (SELECT 1 FROM student_guardians sg JOIN guardians g USING (guardian_id) WHERE g.user_id = $1::uuid AND upper(sg.valid_period) IS NULL
+		                   OR g.user_id = $1::uuid AND upper(sg.valid_period) > $3::date)`, userID, int32(authz.RoleGuardian), day, now); err != nil {
+		return "", Flags{}, fmt.Errorf("people: ending the role of a guardian: %w", err)
 	}
 	return userID, before, audit.Append(ctx, db, now, audit.Entry{
 		ActorUserID: actor.UserID, ActorRoles: actor.Roles, Action: audit.GuardianUnlinked, SubjectKind: audit.KindGuardian,

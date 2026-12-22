@@ -50,7 +50,6 @@
       [epochId]="epoch()?.id ?? ''"
       [gridId]="gridId()"
       [studentId]="api.child()"
-      [family]="true"
       link="/plan/offerings"
       [changes]="api.changes()"
       (gridPicked)="gridId.set($event)"

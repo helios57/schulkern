@@ -1,4 +1,4 @@
-import { inject } from '@angular/core';
+import { Injector, inject, runInInjectionContext } from '@angular/core';
 import { CanActivateFn, CanMatchFn, Router } from '@angular/router';
 import { Role } from '../../../gen/schulkern/core/v1/session';
 import { SessionStore } from '../rpc/session.store';
@@ -8,67 +8,50 @@ export function officeView(role: Role): boolean {
   return role === Role.ROLE_SECRETARY || role === Role.ROLE_SCHOOL_ADMIN;
 }
 
-/**
- * A match guard for the people area: the chosen view is the office's. Everyone else's address
- * matches nothing and ends on the start page (UJ-17.E7). On a deep link it asks WhoAmI itself.
- */
-export const officeOnly: CanMatchFn = async () => {
-  const session = inject(SessionStore);
-  if (session.me() === null) await session.start();
-  return officeView(session.view());
-};
-
-/**
- * A match guard for what the office and every teacher read, the teacher without actions (slice 2D.12; ADR-27, *Every
- * teacher reads every student's school data*): the chosen view is the office's or a teacher's.
- */
-export const officeOrTeacher: CanMatchFn = async () => {
-  const session = inject(SessionStore);
-  if (session.me() === null) await session.start();
-  return officeView(session.view()) || session.view() === Role.ROLE_TEACHER;
-};
-
-/**
- * A match guard for what a teacher and the school admin use, the secretary not (slice 2F.5: the sheet of an offering): the chosen view
- * is the school admin's or a teacher's.
- */
-export const teacherOrAdmin: CanMatchFn = async () => {
-  const session = inject(SessionStore);
-  if (session.me() === null) await session.start();
-  return session.view() === Role.ROLE_SCHOOL_ADMIN || session.view() === Role.ROLE_TEACHER;
-};
-
 /** The view that reads the audit trail (slice 1B.3): the school admin's or the DPO's (PROFILES §3). */
 export function auditView(role: Role): boolean {
   return role === Role.ROLE_SCHOOL_ADMIN || role === Role.ROLE_DPO_AUDITOR;
 }
 
-/**
- * A match guard for the audit trail (/audit): the chosen view reads it. Everyone else's address
- * matches nothing and ends on the start page (UJ-17.E6, E7).
- */
-export const auditOnly: CanMatchFn = async () => {
-  const session = inject(SessionStore);
-  if (session.me() === null) await session.start();
-  return auditView(session.view());
-};
+const teacherView = (role: Role) => role === Role.ROLE_TEACHER;
+const guardianView = (role: Role) => role === Role.ROLE_GUARDIAN;
+const kitchenView = (role: Role) => role === Role.ROLE_KITCHEN_STAFF;
+const familyView = (role: Role) => role === Role.ROLE_STUDENT_OS || role === Role.ROLE_GUARDIAN;
 
 /**
- * A match guard for the teacher's pages (/coachees, slice 2C.1): the chosen view is the teacher's.
- * Everyone else's address matches nothing and ends on the start page. On a deep link it asks WhoAmI itself.
+ * A match guard for an address that means another page in each view (the start page): the chosen view decides, and it never changes.
+ * On a deep link it asks WhoAmI itself.
  */
-export const teacherOnly: CanMatchFn = async () => {
-  const session = inject(SessionStore);
-  if (session.me() === null) await session.start();
-  return session.view() === Role.ROLE_TEACHER;
-};
+const viewIs =
+  (fits: (role: Role) => boolean): CanMatchFn =>
+  async () => {
+    const session = inject(SessionStore);
+    if (session.me() === null) await session.start();
+    return fits(session.view());
+  };
 
-/** A match guard for one's own children (the lunch, slice 3A.1): the chosen view is a guardian's. */
-export const guardianOnly: CanMatchFn = async () => {
-  const session = inject(SessionStore);
-  if (session.me() === null) await session.start();
-  return session.view() === Role.ROLE_GUARDIAN;
-};
+/**
+ * A match guard for a page of one view: a link leads there whichever view is open, from an email too. A person who has the role is
+ * switched to it, and the header says so (UJ-11.E50); everyone else's address matches nothing and ends on the start page
+ * (UJ-17.E6, E7). Switching gives no right: the server decides by her roles.
+ */
+export const viewFor =
+  (fits: (role: Role) => boolean): CanMatchFn =>
+  async () => {
+    const session = inject(SessionStore);
+    if (session.me() === null) await session.start();
+    if (fits(session.view())) return true;
+    const role = session.roles().find(fits);
+    if (role === undefined) return false;
+    session.choose(role);
+    return true;
+  };
+
+/** The people area: the office's view. */
+export const officeOnly = viewFor(officeView);
+
+/** One's own children (the menus of the lunch, slice 3A.4): a guardian's view. */
+export const guardianOnly = viewFor(guardianView);
 
 /** The view that signs its person up for a staff meal (slice 3A.4): every staff role but the DPO. */
 export function staffMealView(role: Role): boolean {
@@ -81,40 +64,40 @@ export function staffMealView(role: Role): boolean {
   );
 }
 
-/** A match guard for the own staff meal (/meals, slice 3A.4): the chosen view is a staff role's but not the DPO's. */
-export const staffMealOnly: CanMatchFn = async () => {
-  const session = inject(SessionStore);
-  if (session.me() === null) await session.start();
-  return staffMealView(session.view());
-};
-
 /** The view that keeps the lunch of every child (slice 3A.1): finance's or the office's. */
 export function mealStaffView(role: Role): boolean {
   return officeView(role) || role === Role.ROLE_FINANCE_ADMIN;
 }
 
-/** A match guard for the lunch of every child (/meals, slice 3A.1): the chosen view is finance's or the office's. */
-export const mealStaffOnly: CanMatchFn = async () => {
-  const session = inject(SessionStore);
-  if (session.me() === null) await session.start();
-  return mealStaffView(session.view());
-};
+/** The lunch of every child (slice 3A.1): finance's or the office's view. */
+export const mealStaffOnly = viewFor(mealStaffView);
 
-/** A match guard for the kitchen's pages (/kitchen, slice 3A.1): the chosen view is the kitchen's. */
-export const kitchenOnly: CanMatchFn = async () => {
-  const session = inject(SessionStore);
-  if (session.me() === null) await session.start();
-  return session.view() === Role.ROLE_KITCHEN_STAFF;
-};
+/** The kitchen's pages (/kitchen, slice 3A.1). */
+export const kitchenOnly = viewFor(kitchenView);
 
 /**
- * A match guard for the family's start page (slice 2C.4): the chosen view is a student's or a guardian's.
- * On a deep link it asks WhoAmI itself.
+ * What the office and every teacher read, the teacher without actions (slice 2D.12; ADR-27, *Every teacher reads every student's school
+ * data*).
  */
-export const familyOnly: CanMatchFn = async () => {
+export const officeOrTeacher = viewFor((role) => officeView(role) || teacherView(role));
+
+/** What a teacher and the school admin use, the secretary not (slice 2F.5: the sheet of an offering). */
+export const teacherOrAdmin = viewFor((role) => role === Role.ROLE_SCHOOL_ADMIN || teacherView(role));
+
+/** The audit trail (/audit). */
+export const auditOnly = viewFor(auditView);
+
+/** The teacher's pages (/coachees, slice 2C.1). */
+export const teacherOnly = viewFor(teacherView);
+
+/** The family's pages (/plan). Staff open the plan of a student they act for with ?student= (slice 2C.3) in their own view. */
+export const familyOrBehalf: CanMatchFn = async (route, segments, ...rest) => {
   const session = inject(SessionStore);
+  const injector = inject(Injector);
+  const behalf = inject(Router).currentNavigation()?.initialUrl.queryParamMap.has('student');
   if (session.me() === null) await session.start();
-  return session.view() === Role.ROLE_STUDENT_OS || session.view() === Role.ROLE_GUARDIAN;
+  if (behalf && !familyView(session.view())) return true;
+  return runInInjectionContext(injector, () => viewFor(familyView)(route, segments, ...rest)) as Promise<boolean>;
 };
 
 /**
@@ -130,3 +113,16 @@ export const asGuardian =
     session.choose(Role.ROLE_GUARDIAN);
     return router.parseUrl(address);
   };
+
+/** A family's pages: a guardian's or a student's view (/half-days, the form of a survey). */
+export const familyOnly = viewFor(familyView);
+
+/** An address that is another page in each view: the start page, /surveys, /meals, /exports. */
+export const officeStart = viewIs(officeView);
+export const adminStart = viewIs((role) => role === Role.ROLE_SCHOOL_ADMIN);
+export const teacherStart = viewIs(teacherView);
+export const familyStart = viewIs(familyView);
+export const guardianStart = viewIs(guardianView);
+export const mealStaffStart = viewIs(mealStaffView);
+export const staffMealStart = viewIs(staffMealView);
+export const kitchenStart = viewIs(kitchenView);

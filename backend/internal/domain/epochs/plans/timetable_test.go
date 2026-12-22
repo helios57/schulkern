@@ -123,7 +123,7 @@ func TestTimetable(t *testing.T) {
 	if child.Participants || len(child.Grids) != 1 || clayOf(child).Enrolled != 0 || clayOf(child).Requested != 0 || len(child.Offerings) != 4 {
 		t.Errorf("Nora: %v %d grids, %v", child.Participants, len(child.Grids), clayOf(child))
 	}
-	if v := get(teacher, &epochsv1.GetTimetableRequest{StudentId: nora, Family: true}); v.Participants || clayOf(v).Enrolled != 0 {
+	if v := get(teacher, &epochsv1.GetTimetableRequest{StudentId: nora}); v.Participants || clayOf(v).Enrolled != 0 {
 		t.Errorf("the family's view opened by a teacher: %v", v.Participants)
 	}
 
@@ -196,7 +196,7 @@ func TestTimetable(t *testing.T) {
 		t.Errorf("%s audit rows, want 1", n)
 	}
 	refused("switched off", codes.FailedPrecondition, "timetable_off", ask(s.as(noraUser), &epochsv1.GetTimetableRequest{}))
-	refused("switched off, the family's view of a teacher", codes.FailedPrecondition, "timetable_off", ask(teacher, &epochsv1.GetTimetableRequest{StudentId: nora, Family: true}))
+	refused("switched off, the family's view of a teacher", codes.FailedPrecondition, "timetable_off", ask(teacher, &epochsv1.GetTimetableRequest{StudentId: nora}))
 	get(teacher, &epochsv1.GetTimetableRequest{})
 	if _, err := save(key(), true); err != nil || !setting() || s.id(audits) != "2" {
 		t.Errorf("on again: %v", err)

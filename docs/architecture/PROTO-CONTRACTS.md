@@ -15,6 +15,7 @@ Rationale: [ADR-05, ADR-09, ADR-23, ADR-24](../DECISIONS.md). `proto/` is the si
 - **Dates and times:** `LocalDate` ↔ `DATE`/`daterange`; `LocalTime` (`Europe/Zurich`) for stop times, cutoffs, quiet hours; `google.protobuf.Timestamp` ↔ `TIMESTAMPTZ` for instants.
 - **Idempotency:** every mutating RPC carries `idempotency_key` (client UUIDv7). The `processed_commands` row is written in the command's own transaction, so only a committed command deduplicates. A response with warnings or `STEP_UP_REQUIRED` writes nothing, and the retry with the same key runs.
 - **Overrides:** every mutating RPC that touches a soft rule carries optional `override_reason` (§4).
+- **View:** a request that one person could make in two capacities (as the coach or as a guardian of her own child) carries `optional schulkern.core.v1.Role view`. The server narrows the caller's roles to it before the service runs (`session.WithView`); unset, unknown or a role she does not have leaves them as they are, so it never gives a right. No other field says in which capacity she calls.
 
 ## 3. Packages
 

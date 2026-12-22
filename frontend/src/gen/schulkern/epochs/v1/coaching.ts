@@ -7,6 +7,7 @@
 /* eslint-disable */
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { LocalDate } from "../../common/v1/types";
+import { Role, roleFromJSON, roleToJSON } from "../../core/v1/session";
 
 export const protobufPackage = "schulkern.epochs.v1";
 
@@ -135,6 +136,8 @@ export interface ListCoachingAppointmentsRequest {
   coachUserId: string;
   /** The epoch (UUID); empty for the epoch being planned. */
   epochId: string;
+  /** The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles. */
+  view?: Role | undefined;
 }
 
 /** The appointments. */
@@ -714,7 +717,7 @@ export const CoachingAppointment: MessageFns<CoachingAppointment> = {
 };
 
 function createBaseListCoachingAppointmentsRequest(): ListCoachingAppointmentsRequest {
-  return { studentId: "", coachUserId: "", epochId: "" };
+  return { studentId: "", coachUserId: "", epochId: "", view: undefined };
 }
 
 export const ListCoachingAppointmentsRequest: MessageFns<ListCoachingAppointmentsRequest> = {
@@ -727,6 +730,9 @@ export const ListCoachingAppointmentsRequest: MessageFns<ListCoachingAppointment
     }
     if (message.epochId !== "") {
       writer.uint32(26).string(message.epochId);
+    }
+    if (message.view !== undefined) {
+      writer.uint32(32).int32(message.view);
     }
     return writer;
   },
@@ -768,6 +774,14 @@ export const ListCoachingAppointmentsRequest: MessageFns<ListCoachingAppointment
             message.epochId = reader.string();
             continue;
           }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.view = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -797,6 +811,7 @@ export const ListCoachingAppointmentsRequest: MessageFns<ListCoachingAppointment
         : isSet(object.epoch_id)
         ? globalThis.String(object.epoch_id)
         : "",
+      view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
     };
   },
 
@@ -811,6 +826,9 @@ export const ListCoachingAppointmentsRequest: MessageFns<ListCoachingAppointment
     if (message.epochId !== "") {
       obj.epochId = message.epochId;
     }
+    if (message.view !== undefined) {
+      obj.view = roleToJSON(message.view);
+    }
     return obj;
   },
 
@@ -822,6 +840,7 @@ export const ListCoachingAppointmentsRequest: MessageFns<ListCoachingAppointment
     message.studentId = object.studentId ?? "";
     message.coachUserId = object.coachUserId ?? "";
     message.epochId = object.epochId ?? "";
+    message.view = object.view ?? undefined;
     return message;
   },
 };

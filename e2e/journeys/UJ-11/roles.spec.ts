@@ -35,14 +35,22 @@ test.describe('UJ-11 one account, several roles', () => {
     await expect(office.getByTestId('shell.account.view')).toHaveCount(0);
     await expect(office.getByTestId('shell.brand.view')).toHaveCount(0);
     await office.keyboard.press('Escape');
-    await lukasHasMia(office, server);
-    // The mail about his new child goes out before he asks for his link.
-    await server.quiesce();
 
-    // One sign-in, with the second factor his work asks for; he starts as a teacher.
+    // One sign-in, with the second factor his work asks for. When the office enters his daughter, his second view appears at
+    // once; he stays a teacher, and his start page shows no child.
     await signIn(page, server, mail, lukas.email);
+    await expect(page.getByTestId('shell.start.card')).toBeVisible();
+    await expect(page.getByTestId('shell.brand.view')).toHaveCount(0);
+    await lukasHasMia(office, server);
     await expect(page.getByTestId('shell.brand.view')).toHaveText('Ansicht: Lehrperson');
+    await expect(page.getByTestId('shell.start.card')).toBeVisible();
     await expect(page.getByTestId('shell.children')).toHaveCount(0);
+    // The narrow bar at the side has room for the view alone.
+    const size = page.viewportSize()!;
+    await page.setViewportSize({ width: 800, height: 800 });
+    await expect(page.getByTestId('shell.brand.view')).toBeInViewport();
+    await expect(page.getByTestId('shell.brand.school')).toBeHidden();
+    await page.setViewportSize(size);
     await shot('UJ-11.S5', 'Home');
 
     await page.getByTestId('shell.account.open').click();
@@ -51,6 +59,9 @@ test.describe('UJ-11 one account, several roles', () => {
     await page.getByTestId(GUARDIAN).click();
     await expect(page).toHaveURL(START);
     await expect(page.getByTestId('shell.brand.view')).toHaveText('Ansicht: Elternteil');
+    // The new page is said aloud and takes the keyboard, at its top.
+    await expect(page.getByTestId('shell.viewNote')).toHaveText('Ansicht Elternteil');
+    await expect(page.getByRole('main')).toBeFocused();
     // His child, and none of the children he coaches.
     await expect(page.getByTestId('shell.child.name')).toHaveText(['Mia Meier']);
     await expect(page.getByTestId('shell.child.coach')).toHaveText('Miriam Hofer');
@@ -84,12 +95,14 @@ test.describe('UJ-11 one account, several roles', () => {
     await page.getByTestId('shell.account.open').click();
     await page.getByTestId(TEACHER).click();
     await expect(page.getByTestId('shell.brand.view')).toHaveText('Ansicht: Lehrperson');
+    await expect(page.getByTestId('shell.start.card')).toBeVisible();
     await expect(page.getByTestId('shell.children')).toHaveCount(0);
 
     // Whichever view he leaves in, the next sign-in link asks for the second factor before anything opens.
     await page.getByTestId('shell.account.open').click();
     await page.getByTestId(GUARDIAN).click();
     await expect(page.getByTestId('shell.child.name')).toBeVisible();
+    await server.quiesce();
     await page.context().clearCookies();
     await confirmLink(page, server, mail, lukas.email);
     await expect(page).toHaveURL('/login/totp');

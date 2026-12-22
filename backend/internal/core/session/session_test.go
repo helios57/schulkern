@@ -203,3 +203,25 @@ func TestPrincipal_inView(t *testing.T) {
 		t.Error("the person herself changed")
 	}
 }
+
+type inView corev1.Role
+
+func (v inView) GetView() corev1.Role { return corev1.Role(v) }
+
+// UJ-11.S5: the request of a call names the view, and one that names none keeps every role.
+func TestWithView(t *testing.T) {
+	bg := context.Background()
+	both := authz.RoleTeacher | authz.RoleGuardian
+	ctx := session.WithPrincipal(bg, session.Principal{UserID: "a", SessionID: "s", Roles: both})
+	for name, c := range map[string]struct {
+		req  any
+		want authz.Role
+	}{"the guardian's": {inView(corev1.Role_ROLE_GUARDIAN), authz.RoleGuardian}, "none": {inView(0), both}, "no field": {&corev1.WhoAmIRequest{}, both}} {
+		if p, _ := session.PrincipalFrom(session.WithView(ctx, c.req)); p.Roles != c.want || p.SessionID != "s" {
+			t.Errorf("%s: %v", name, p)
+		}
+	}
+	if _, ok := session.PrincipalFrom(session.WithView(bg, inView(corev1.Role_ROLE_GUARDIAN))); ok {
+		t.Error("a view made a principal")
+	}
+}

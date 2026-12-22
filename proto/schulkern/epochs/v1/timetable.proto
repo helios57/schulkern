@@ -5,6 +5,7 @@ syntax = "proto3";
 
 package schulkern.epochs.v1;
 
+import "schulkern/core/v1/session.proto";
 import "schulkern/epochs/v1/catalog.proto";
 import "schulkern/epochs/v1/exports.proto";
 import "schulkern/epochs/v1/offerings.proto";
@@ -17,7 +18,7 @@ option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulker
 // without any participant, neither number nor names, and only while the school shows it to families. Personal offerings are
 // never in it. Every read writes nothing.
 service TimetableService {
-  // The timetable of one epoch and one grid. Staff who send no student and not family get the staff view; everyone else the
+  // The timetable of one epoch and one grid. Staff who send no student get the staff view; in the view of a guardian, and for everyone else, it is the
   // view of a student: her own, or the one of student_id for her guardians and for staff who read her plan. INVALID_ARGUMENT
   // "epoch_id", "grid" (not a UUID) or "student_id"; NOT_FOUND "epoch" for no such epoch and "grid" for no such grid or one the
   // student does not see; PERMISSION_DENIED "student" for another student; FAILED_PRECONDITION "timetable_off" for the view of a
@@ -46,8 +47,8 @@ message GetTimetableRequest {
   string grid_id = 2;
   // The student whose view it is (UUID); empty for the caller's own.
   string student_id = 3;
-  // The view of a student and her guardians (*Module suchen*), also for a person who is staff as well.
-  bool family = 4;
+  // The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+  optional schulkern.core.v1.Role view = 5;
 }
 
 // One time window of the grid with the offerings that take place in it.
@@ -94,8 +95,8 @@ message GetTimetablePdfRequest {
   string grid_id = 2;
   // The student whose view it is (UUID); empty for the caller's own.
   string student_id = 3;
-  // The view of a student and her guardians, also for a person who is staff as well.
-  bool family = 4;
+  // The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+  optional schulkern.core.v1.Role view = 5;
 }
 
 // The timetable as a file.

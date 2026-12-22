@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Icon } from '../../ui/icon';
 import { I18n } from '../i18n/i18n';
+import { SessionStore } from '../rpc/session.store';
 import { NotificationStore } from './notifications.store';
 
 /**
@@ -34,6 +35,7 @@ export class NotificationOpenPage {
   protected readonly i18n = inject(I18n);
   private readonly store = inject(NotificationStore);
   private readonly router = inject(Router);
+  private readonly session = inject(SessionStore);
   protected readonly missing = signal(false);
 
   constructor() {
@@ -45,6 +47,8 @@ export class NotificationOpenPage {
     this.missing.set(false);
     try {
       const entry = await this.store.open(id);
+      // The entry belongs to one of her views: the page it leads to opens there (UJ-11.E50).
+      if (this.session.roles().includes(entry.view)) this.session.choose(entry.view);
       await this.router.navigateByUrl(entry.link || '/', { replaceUrl: true });
     } catch (error) {
       console.warn('the notification did not open', error);

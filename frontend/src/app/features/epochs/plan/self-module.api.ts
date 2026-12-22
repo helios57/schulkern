@@ -1,5 +1,4 @@
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
-import { NG_GO_RPC_CLIENT } from 'nggorpc';
 import { firstValueFrom } from 'rxjs';
 import {
   GetSelfModuleResponse,
@@ -9,6 +8,7 @@ import {
 } from '../../../../gen/schulkern/epochs/v1/self_modules';
 import { EventStream } from '../../../core/rpc/events';
 import { SETTINGS_CHANGED } from '../../../core/rpc/session.store';
+import { viewTransport } from '../../../core/rpc/view-transport';
 
 /** The live event of a plan, which also carries a self module that was proposed, sent back or approved. */
 const PLAN_EVENT = 'schulkern.epochs.v1.PlanChanged';
@@ -20,7 +20,7 @@ const PLAN_EVENT = 'schulkern.epochs.v1.PlanChanged';
  */
 @Injectable()
 export class SelfModuleApi {
-  private readonly transport = inject(NG_GO_RPC_CLIENT).createTransport();
+  private readonly transport = viewTransport();
   private readonly service = SelfModuleServiceDefinition;
   readonly changes = signal(0);
 

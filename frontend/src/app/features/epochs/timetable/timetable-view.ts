@@ -50,8 +50,6 @@ export class TimetableView {
   readonly gridId = input('');
   /** The student whose view it is; empty for the caller's own. */
   readonly studentId = input('');
-  /** The view of a student and her guardians: no participants. */
-  readonly family = input(false);
   /** Where *Angebot öffnen* leads: the ID follows. */
   readonly link = input.required<string>();
   /** Moves when an offering or a plan of the page changed: the timetable loads again. */
@@ -90,7 +88,6 @@ export class TimetableView {
     epochId: this.epochId(),
     gridId: this.gridId(),
     studentId: this.studentId(),
-    family: this.family(),
   }));
   private readonly loads = new SingleFlight(() => this.fetch());
   protected readonly makePdf = () =>

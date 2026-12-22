@@ -108,12 +108,15 @@ export class SessionStore {
       void this.reload();
       void this.school.load();
     });
+    // A child of hers was linked or unlinked: she may have the view of a guardian now, or none any more.
+    const kids = stream?.of(CHILDREN_CHANGED).subscribe(() => void this.reload());
     inject(DestroyRef).onDestroy(() => {
       failures.unsubscribe();
       changes?.unsubscribe();
       school?.unsubscribe();
       theme?.unsubscribe();
       snapshots?.unsubscribe();
+      kids?.unsubscribe();
     });
   }
 
@@ -134,7 +137,13 @@ export class SessionStore {
       );
       await this.appearance.adopt(fromWire(me.appearance, me.locale), me.appearanceVersion);
       setOwnGradeLabels(me.gradeLabels);
+      const view = this.view();
+      const roles = this.roles();
       this.me.set(me);
+      if (roles.length === me.roles.length && roles.every((r) => me.roles.includes(r))) return;
+      // The socket still has the roles of its ticket: a new one brings those of today. A view that is gone leaves its page.
+      this.client.reconnect();
+      if (view !== this.view()) await this.router.navigateByUrl('/', { onSameUrlNavigation: 'reload' });
     } catch (error) {
       console.warn('WhoAmI did not answer', error);
     }
@@ -207,6 +216,9 @@ export class SessionStore {
 export function firstView(roles: readonly Role[]): Role {
   return roles.find((r) => r !== Role.ROLE_GUARDIAN && r !== Role.ROLE_STUDENT_OS) ?? roles[0] ?? Role.ROLE_UNSPECIFIED;
 }
+
+/** The live event of a guardian's children (scope user:<id>): a link was made, changed or removed. */
+const CHILDREN_CHANGED = 'schulkern.core.v1.ChildrenChanged';
 
 /** Where a tab keeps the view its person chose, by her account: another person on this device starts in her own. */
 const VIEW_KEY = 'schulkern.view';

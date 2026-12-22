@@ -7,6 +7,7 @@
 /* eslint-disable */
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { LocalDate } from "../../common/v1/types";
+import { Role, roleFromJSON, roleToJSON } from "../../core/v1/session";
 import { Epoch } from "./catalog";
 
 export const protobufPackage = "schulkern.epochs.v1";
@@ -148,6 +149,8 @@ export interface SelfModule {
 export interface GetSelfModuleRequest {
   /** UUID of the self module; INVALID_ARGUMENT "id" otherwise. */
   id: string;
+  /** The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles. */
+  view?: Role | undefined;
 }
 
 /** One self module with the student's plan figures and what the caller may do with it. */
@@ -227,7 +230,11 @@ export interface ProposeSelfModuleRequest {
    */
   epochId: string;
   /** The content of the proposal. */
-  fields: SelfModuleFields | undefined;
+  fields:
+    | SelfModuleFields
+    | undefined;
+  /** The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles. */
+  view?: Role | undefined;
 }
 
 /** The self module that was proposed, in state PROPOSED. */
@@ -249,7 +256,11 @@ export interface ResubmitSelfModuleRequest {
    */
   id: string;
   /** The revised content, which replaces all earlier fields; the same limits as in a proposal. */
-  fields: SelfModuleFields | undefined;
+  fields:
+    | SelfModuleFields
+    | undefined;
+  /** The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles. */
+  view?: Role | undefined;
 }
 
 /** The self module after the resubmission, in state PROPOSED. */
@@ -823,13 +834,16 @@ export const SelfModule: MessageFns<SelfModule> = {
 };
 
 function createBaseGetSelfModuleRequest(): GetSelfModuleRequest {
-  return { id: "" };
+  return { id: "", view: undefined };
 }
 
 export const GetSelfModuleRequest: MessageFns<GetSelfModuleRequest> = {
   encode(message: GetSelfModuleRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.id !== "") {
       writer.uint32(10).string(message.id);
+    }
+    if (message.view !== undefined) {
+      writer.uint32(16).int32(message.view);
     }
     return writer;
   },
@@ -855,6 +869,14 @@ export const GetSelfModuleRequest: MessageFns<GetSelfModuleRequest> = {
             message.id = reader.string();
             continue;
           }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.view = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -868,13 +890,19 @@ export const GetSelfModuleRequest: MessageFns<GetSelfModuleRequest> = {
   },
 
   fromJSON(object: any): GetSelfModuleRequest {
-    return { id: isSet(object.id) ? globalThis.String(object.id) : "" };
+    return {
+      id: isSet(object.id) ? globalThis.String(object.id) : "",
+      view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
+    };
   },
 
   toJSON(message: GetSelfModuleRequest): unknown {
     const obj: any = {};
     if (message.id !== "") {
       obj.id = message.id;
+    }
+    if (message.view !== undefined) {
+      obj.view = roleToJSON(message.view);
     }
     return obj;
   },
@@ -885,6 +913,7 @@ export const GetSelfModuleRequest: MessageFns<GetSelfModuleRequest> = {
   fromPartial(object: DeepPartial<GetSelfModuleRequest>): GetSelfModuleRequest {
     const message = createBaseGetSelfModuleRequest();
     message.id = object.id ?? "";
+    message.view = object.view ?? undefined;
     return message;
   },
 };
@@ -1340,7 +1369,7 @@ export const SelfClash: MessageFns<SelfClash> = {
 };
 
 function createBaseProposeSelfModuleRequest(): ProposeSelfModuleRequest {
-  return { idempotencyKey: "", studentId: "", epochId: "", fields: undefined };
+  return { idempotencyKey: "", studentId: "", epochId: "", fields: undefined, view: undefined };
 }
 
 export const ProposeSelfModuleRequest: MessageFns<ProposeSelfModuleRequest> = {
@@ -1356,6 +1385,9 @@ export const ProposeSelfModuleRequest: MessageFns<ProposeSelfModuleRequest> = {
     }
     if (message.fields !== undefined) {
       SelfModuleFields.encode(message.fields, writer.uint32(34).fork()).join();
+    }
+    if (message.view !== undefined) {
+      writer.uint32(40).int32(message.view);
     }
     return writer;
   },
@@ -1405,6 +1437,14 @@ export const ProposeSelfModuleRequest: MessageFns<ProposeSelfModuleRequest> = {
             message.fields = SelfModuleFields.decode(reader, reader.uint32());
             continue;
           }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.view = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1435,6 +1475,7 @@ export const ProposeSelfModuleRequest: MessageFns<ProposeSelfModuleRequest> = {
         ? globalThis.String(object.epoch_id)
         : "",
       fields: isSet(object.fields) ? SelfModuleFields.fromJSON(object.fields) : undefined,
+      view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
     };
   },
 
@@ -1452,6 +1493,9 @@ export const ProposeSelfModuleRequest: MessageFns<ProposeSelfModuleRequest> = {
     if (message.fields !== undefined) {
       obj.fields = SelfModuleFields.toJSON(message.fields);
     }
+    if (message.view !== undefined) {
+      obj.view = roleToJSON(message.view);
+    }
     return obj;
   },
 
@@ -1466,6 +1510,7 @@ export const ProposeSelfModuleRequest: MessageFns<ProposeSelfModuleRequest> = {
     message.fields = (object.fields !== undefined && object.fields !== null)
       ? SelfModuleFields.fromPartial(object.fields)
       : undefined;
+    message.view = object.view ?? undefined;
     return message;
   },
 };
@@ -1546,7 +1591,7 @@ export const ProposeSelfModuleResponse: MessageFns<ProposeSelfModuleResponse> = 
 };
 
 function createBaseResubmitSelfModuleRequest(): ResubmitSelfModuleRequest {
-  return { idempotencyKey: "", id: "", fields: undefined };
+  return { idempotencyKey: "", id: "", fields: undefined, view: undefined };
 }
 
 export const ResubmitSelfModuleRequest: MessageFns<ResubmitSelfModuleRequest> = {
@@ -1559,6 +1604,9 @@ export const ResubmitSelfModuleRequest: MessageFns<ResubmitSelfModuleRequest> = 
     }
     if (message.fields !== undefined) {
       SelfModuleFields.encode(message.fields, writer.uint32(26).fork()).join();
+    }
+    if (message.view !== undefined) {
+      writer.uint32(32).int32(message.view);
     }
     return writer;
   },
@@ -1600,6 +1648,14 @@ export const ResubmitSelfModuleRequest: MessageFns<ResubmitSelfModuleRequest> = 
             message.fields = SelfModuleFields.decode(reader, reader.uint32());
             continue;
           }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.view = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1621,6 +1677,7 @@ export const ResubmitSelfModuleRequest: MessageFns<ResubmitSelfModuleRequest> = 
         : "",
       id: isSet(object.id) ? globalThis.String(object.id) : "",
       fields: isSet(object.fields) ? SelfModuleFields.fromJSON(object.fields) : undefined,
+      view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
     };
   },
 
@@ -1635,6 +1692,9 @@ export const ResubmitSelfModuleRequest: MessageFns<ResubmitSelfModuleRequest> = 
     if (message.fields !== undefined) {
       obj.fields = SelfModuleFields.toJSON(message.fields);
     }
+    if (message.view !== undefined) {
+      obj.view = roleToJSON(message.view);
+    }
     return obj;
   },
 
@@ -1648,6 +1708,7 @@ export const ResubmitSelfModuleRequest: MessageFns<ResubmitSelfModuleRequest> = 
     message.fields = (object.fields !== undefined && object.fields !== null)
       ? SelfModuleFields.fromPartial(object.fields)
       : undefined;
+    message.view = object.view ?? undefined;
     return message;
   },
 };

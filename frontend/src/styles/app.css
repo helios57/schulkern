@@ -88,10 +88,35 @@ sk-icon {
   text-align: center;
 }
 
-/* the view of a person with several roles, under the school's name */
+/* the school's name, and under it the view of a person with several roles; the rail (700 to 1023 px) has room for the view alone */
+.sk-brand-name {
+  min-width: 0;
+}
+.sk-brand-school,
 .sk-brand-view {
   display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sk-brand-view {
   font-weight: 500;
+}
+@media (min-width: 700px) and (max-width: 1023.98px) {
+  .sk-brand-name:not(.sk-brand-name--view),
+  .sk-brand-school {
+    display: none;
+  }
+  .sk-brand-name--view {
+    width: 100%;
+    padding: 0 2px;
+    text-align: center;
+  }
+  .sk-brand-view {
+    white-space: normal;
+    hyphens: auto;
+    overflow-wrap: anywhere;
+  }
 }
 
 /* a group inside a sign-in card: heading, text and its buttons */

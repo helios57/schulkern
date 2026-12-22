@@ -77,6 +77,7 @@ export const epochsRoutes: Routes = [
       {
         path: '',
         pathMatch: 'full',
+        canMatch: [officeOrTeacher],
         canActivate: [officeToCatalog],
         loadComponent: () => import('./teacher/modules.page').then((m) => m.ModulesPage),
       },
@@ -135,12 +136,21 @@ export const epochsRoutes: Routes = [
         },
         loadComponent: () => import('./reports/teacher-year.page').then((m) => m.TeacherYearPage),
       },
-      { path: 'new', loadComponent: () => import('./teacher/module-edit.page').then((m) => m.ModuleEditPage) },
+      {
+        path: 'new',
+        canMatch: [teacherOrAdmin],
+        loadComponent: () => import('./teacher/module-edit.page').then((m) => m.ModuleEditPage),
+      },
       {
         path: ':id/offer',
+        canMatch: [teacherOrAdmin],
         loadComponent: () => import('./teacher/offering-edit.page').then((m) => m.OfferingEditPage),
       },
-      { path: ':id', loadComponent: () => import('./teacher/module-edit.page').then((m) => m.ModuleEditPage) },
+      {
+        path: ':id',
+        canMatch: [officeOrTeacher],
+        loadComponent: () => import('./teacher/module-edit.page').then((m) => m.ModuleEditPage),
+      },
     ],
   },
 ];

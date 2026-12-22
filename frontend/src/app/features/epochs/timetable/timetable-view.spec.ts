@@ -42,7 +42,6 @@ describe('the timetable: a grid that does not load', () => {
     await i18n.register('plan', planDictionary);
     const fixture = TestBed.createComponent(TimetableView);
     fixture.componentRef.setInput('link', '/plan/offerings');
-    fixture.componentRef.setInput('family', true);
     fixture.componentInstance.gridPicked.subscribe((id) => fixture.componentRef.setInput('gridId', id));
     const settle = async () => {
       for (let round = 0; round < 6; round++) {

@@ -16,6 +16,7 @@
   "account.label": "Account di {name}",
   "account.view": "Vista",
   "account.meal": "Il mio pasto",
+  "account.viewNow": "Vista {view}",
   "account.signout": "Esci",
   "connection.lost": "Connessione interrotta. È in corso il ripristino …",
   "role.GUARDIAN": "Genitore",

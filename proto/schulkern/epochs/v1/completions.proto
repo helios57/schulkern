@@ -10,6 +10,7 @@ syntax = "proto3";
 package schulkern.epochs.v1;
 
 import "schulkern/common/v1/types.proto";
+import "schulkern/core/v1/session.proto";
 import "schulkern/epochs/v1/catalog.proto";
 import "schulkern/epochs/v1/modules.proto";
 import "schulkern/epochs/v1/reflections.proto";
@@ -433,6 +434,8 @@ message GetMyCompletionsRequest {
   // An epoch of the school year to read (the link of a notice, slice 2F.10); empty for the current school year, in the summer the one that
   // ended.
   string epoch_id = 2;
+  // The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+  optional schulkern.core.v1.Role view = 2;
 }
 
 // The tiles of a stretch of time: WS and modules enrolled and completed.
@@ -579,6 +582,8 @@ message ReflectionGoal {
 message GetSelfReflectionRequest {
   // The enrolment.
   string enrolment_id = 1;
+  // The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+  optional schulkern.core.v1.Role view = 2;
 }
 
 // A self-reflection with what the screen needs.
@@ -633,6 +638,8 @@ message SaveSelfReflectionRequest {
   repeated string answers = 4;
   // The review.
   ReflectionReview review = 5;
+  // The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+  optional schulkern.core.v1.Role view = 6;
 }
 
 // The answer of SaveSelfReflection.
@@ -653,6 +660,8 @@ message GetPlanReflectionsRequest {
   string student_id = 1;
   // The epoch; empty for the one that runs today, else the latest that has started.
   string epoch_id = 2;
+  // The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+  optional schulkern.core.v1.Role view = 3;
 }
 
 // One school week of an epoch.
@@ -746,6 +755,8 @@ message SavePlanReflectionRequest {
   repeated StatementAnswer statements = 8;
   // The answers to questions to set (the epoch).
   repeated QuestionAnswer texts = 9;
+  // The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+  optional schulkern.core.v1.Role view = 10;
 }
 
 // The answer of SavePlanReflection.
@@ -760,6 +771,8 @@ message GetMyGoalRequest {
   string student_id = 1;
   // The epoch; required.
   string epoch_id = 2;
+  // The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+  optional schulkern.core.v1.Role view = 3;
 }
 
 // The goal of a student for an epoch.
@@ -792,6 +805,8 @@ message SaveMyGoalRequest {
   string epoch_id = 3;
   // The goal, at most 200 characters; empty clears it.
   string goal = 4;
+  // The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+  optional schulkern.core.v1.Role view = 5;
 }
 
 // The answer of SaveMyGoal.
@@ -804,6 +819,8 @@ message SaveMyGoalResponse {
 message GetTimeLogRequest {
   // The self module.
   string self_module_id = 1;
+  // The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+  optional schulkern.core.v1.Role view = 2;
 }
 
 // One entry of a time log.
@@ -864,6 +881,8 @@ message SaveTimeEntryRequest {
   int32 minutes = 5;
   // What was done, at most 200 characters.
   string note = 6;
+  // The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+  optional schulkern.core.v1.Role view = 7;
 }
 
 // The answer of SaveTimeEntry.
@@ -880,6 +899,8 @@ message DeleteTimeEntryRequest {
   string self_module_id = 2;
   // The entry to delete.
   string entry_id = 3;
+  // The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+  optional schulkern.core.v1.Role view = 4;
 }
 
 // The answer of DeleteTimeEntry.

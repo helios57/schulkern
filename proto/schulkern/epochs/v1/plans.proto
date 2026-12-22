@@ -21,6 +21,7 @@ syntax = "proto3";
 package schulkern.epochs.v1;
 
 import "schulkern/common/v1/types.proto";
+import "schulkern/core/v1/session.proto";
 import "schulkern/epochs/v1/catalog.proto";
 import "schulkern/epochs/v1/exports.proto";
 import "schulkern/epochs/v1/modules.proto";
@@ -261,6 +262,8 @@ message GetWeekGridRequest {
   string student_id = 1;
   // Empty for the epoch to plan.
   string epoch_id = 2;
+  // The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+  optional schulkern.core.v1.Role view = 3;
 }
 
 // The week grid of a student for one epoch.
@@ -391,6 +394,8 @@ message GetWeekPlanPdfRequest {
   string student_id = 1;
   // The epoch; empty for the epoch being planned.
   string epoch_id = 2;
+  // The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+  optional schulkern.core.v1.Role view = 3;
 }
 
 // The week plan as a file.
@@ -405,6 +410,8 @@ message GetCataloguePdfRequest {
   string student_id = 1;
   // The epoch; empty for the epoch being planned.
   string epoch_id = 2;
+  // The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+  optional schulkern.core.v1.Role view = 3;
 }
 
 // The catalogue as a file.
@@ -551,6 +558,8 @@ message GetPlanRequest {
   string student_id = 1;
   // The epoch; empty for the epoch being planned.
   string epoch_id = 2;
+  // The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+  optional schulkern.core.v1.Role view = 3;
 }
 
 // The plan of a student with what the caller may do with it.
@@ -692,6 +701,8 @@ message SubmitPlanRequest {
   string student_id = 2;
   // Empty for the epoch to plan.
   string epoch_id = 3;
+  // The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+  optional schulkern.core.v1.Role view = 4;
 }
 
 // The answer to a submit.
@@ -722,6 +733,8 @@ message EnrolRequest {
   // pick has), whatever the offering's places; the note is kept. Staff acting on the student's behalf may
   // not set it (PERMISSION_DENIED "on_behalf").
   bool trial = 7;
+  // The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+  optional schulkern.core.v1.Role view = 8;
 }
 
 // Enrols in the offerings of a series.
@@ -734,6 +747,8 @@ message EnrolSeriesRequest {
   string offering_id = 3;
   // The number of the first epoch to enrol in; the epochs before it are left out.
   int32 from_epoch_number = 4;
+  // The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+  optional schulkern.core.v1.Role view = 5;
 }
 
 // The enrolments of a series action.
@@ -771,6 +786,8 @@ message SetAlternativeRequest {
   string enrolment_id = 3;
   // Empty for no alternative.
   string alternative_offering_id = 4;
+  // The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+  optional schulkern.core.v1.Role view = 5;
 }
 
 // The answer to a change of the alternative.
@@ -790,6 +807,8 @@ message ConvertTrialRequest {
   string enrolment_id = 3;
   // An alternative to name when the conversion asks for a place in a limited offering; empty for none.
   string alternative_offering_id = 4;
+  // The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+  optional schulkern.core.v1.Role view = 5;
 }
 
 // The answer to the conversion of a trial enrolment.
@@ -820,6 +839,8 @@ message WithdrawRequest {
   // The reason a staff member gives to remove the enrolment after the window (ADR-23); required for that,
   // at most 500 characters.
   string override_reason = 6;
+  // The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+  optional schulkern.core.v1.Role view = 7;
 }
 
 // The answer to a removal.
@@ -864,6 +885,8 @@ message SearchOfferingsRequest {
   bool only_free_windows = 8;
   // *Noch Plätze frei*: not the offerings whose confirmed and requested students reach the maximum.
   bool only_with_places = 9;
+  // The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+  optional schulkern.core.v1.Role view = 10;
 }
 
 // A choice of the plan that holds a window of an offering.
@@ -922,6 +945,8 @@ message GetOfferingInfoRequest {
   string student_id = 1;
   // The ID of the offering.
   string offering_id = 2;
+  // The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+  optional schulkern.core.v1.Role view = 3;
 }
 
 // A rule of the module and whether the student meets it (a hint only: no rule blocks an enrolment).

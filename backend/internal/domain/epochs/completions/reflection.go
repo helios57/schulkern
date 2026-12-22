@@ -56,7 +56,7 @@ func sightOf(ctx context.Context, db catalog.DB, now time.Time, p session.Princi
 	if err != nil {
 		return sight{}, err
 	}
-	if !rel.ActsFor(student) {
+	if !p.Roles.Has(authz.RoleGuardian) || !rel.ActsFor(student) {
 		return sight{}, nil
 	}
 	var login bool

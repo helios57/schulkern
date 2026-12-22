@@ -52,7 +52,7 @@ func familiesSeeTimetable(ctx context.Context, db interface {
 func (t *TimetableService) timetable(ctx context.Context, p session.Principal, req *epochsv1.GetTimetableRequest) (*epochsv1.GetTimetableResponse, catalog.Epoch, error) {
 	s := t.s
 	now := s.clock.Now()
-	staff := p.Roles&(authz.RoleTeacher|authz.Office) != 0 && !req.GetFamily() && req.GetStudentId() == ""
+	staff := p.Roles&(authz.RoleTeacher|authz.Office) != 0 && req.GetStudentId() == ""
 	student := ""
 	if !staff {
 		var err error
@@ -192,7 +192,7 @@ func (t *TimetableService) GetTimetablePdf(ctx context.Context, req *epochsv1.Ge
 	if err != nil {
 		return nil, err
 	}
-	view, e, err := t.timetable(ctx, p, &epochsv1.GetTimetableRequest{EpochId: req.GetEpochId(), GridId: req.GetGridId(), StudentId: req.GetStudentId(), Family: req.GetFamily()})
+	view, e, err := t.timetable(ctx, p, &epochsv1.GetTimetableRequest{EpochId: req.GetEpochId(), GridId: req.GetGridId(), StudentId: req.GetStudentId()})
 	if err != nil {
 		return nil, t.s.done("reading the timetable", err)
 	}

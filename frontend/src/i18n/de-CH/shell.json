@@ -16,6 +16,7 @@
   "account.label": "Konto von {name}",
   "account.view": "Ansicht",
   "account.meal": "Mein Essen",
+  "account.viewNow": "Ansicht {view}",
   "account.signout": "Abmelden",
   "connection.lost": "Verbindung unterbrochen. Sie wird wiederhergestellt …",
   "role.GUARDIAN": "Elternteil",

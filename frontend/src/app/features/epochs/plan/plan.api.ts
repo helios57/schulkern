@@ -1,5 +1,4 @@
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
-import { NG_GO_RPC_CLIENT } from 'nggorpc';
 import { firstValueFrom } from 'rxjs';
 import { FamilyServiceDefinition, MyChild } from '../../../../gen/schulkern/core/v1/family';
 import {
@@ -28,6 +27,7 @@ import { EventStream, HALF_DAYS_EVENT } from '../../../core/rpc/events';
 import { SETTINGS_CHANGED } from '../../../core/rpc/session.store';
 import { Undo, removalOver, toldOf } from './plan';
 import { CHILDREN_EVENT } from '../../../core/shell/my-children';
+import { viewTransport } from '../../../core/rpc/view-transport';
 
 /** The live event of an offering (released offerings reach everyone, scope school). */
 const OFFERING_EVENT = 'schulkern.epochs.v1.OfferingChanged';
@@ -45,7 +45,7 @@ const YEAR_EVENT = 'schulkern.epochs.v1.YearPlanningChanged';
  */
 @Injectable()
 export class PlanApi {
-  private readonly transport = inject(NG_GO_RPC_CLIENT).createTransport();
+  private readonly transport = viewTransport();
   private readonly i18n = inject(I18n);
   private readonly service = PlanServiceDefinition;
   readonly changes = signal(0);

@@ -15,6 +15,7 @@ package epochsv1
 
 import (
 	v1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
+	v11 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -359,7 +360,9 @@ func (x *SelfModule) GetTypeColour() int32 {
 type GetSelfModuleRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// UUID of the self module; INVALID_ARGUMENT "id" otherwise.
-	Id            string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+	View          *v11.Role `protobuf:"varint,2,opt,name=view,proto3,enum=schulkern.core.v1.Role,oneof" json:"view,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -399,6 +402,13 @@ func (x *GetSelfModuleRequest) GetId() string {
 		return x.Id
 	}
 	return ""
+}
+
+func (x *GetSelfModuleRequest) GetView() v11.Role {
+	if x != nil && x.View != nil {
+		return *x.View
+	}
+	return v11.Role(0)
 }
 
 // One self module with the student's plan figures and what the caller may do with it.
@@ -646,7 +656,9 @@ type ProposeSelfModuleRequest struct {
 	// "epoch").
 	EpochId string `protobuf:"bytes,3,opt,name=epoch_id,json=epochId,proto3" json:"epoch_id,omitempty"`
 	// The content of the proposal.
-	Fields        *SelfModuleFields `protobuf:"bytes,4,opt,name=fields,proto3" json:"fields,omitempty"`
+	Fields *SelfModuleFields `protobuf:"bytes,4,opt,name=fields,proto3" json:"fields,omitempty"`
+	// The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+	View          *v11.Role `protobuf:"varint,5,opt,name=view,proto3,enum=schulkern.core.v1.Role,oneof" json:"view,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -709,6 +721,13 @@ func (x *ProposeSelfModuleRequest) GetFields() *SelfModuleFields {
 	return nil
 }
 
+func (x *ProposeSelfModuleRequest) GetView() v11.Role {
+	if x != nil && x.View != nil {
+		return *x.View
+	}
+	return v11.Role(0)
+}
+
 // The self module that was proposed, in state PROPOSED.
 type ProposeSelfModuleResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -765,7 +784,9 @@ type ResubmitSelfModuleRequest struct {
 	// "not_revision" otherwise).
 	Id string `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
 	// The revised content, which replaces all earlier fields; the same limits as in a proposal.
-	Fields        *SelfModuleFields `protobuf:"bytes,3,opt,name=fields,proto3" json:"fields,omitempty"`
+	Fields *SelfModuleFields `protobuf:"bytes,3,opt,name=fields,proto3" json:"fields,omitempty"`
+	// The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+	View          *v11.Role `protobuf:"varint,4,opt,name=view,proto3,enum=schulkern.core.v1.Role,oneof" json:"view,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -819,6 +840,13 @@ func (x *ResubmitSelfModuleRequest) GetFields() *SelfModuleFields {
 		return x.Fields
 	}
 	return nil
+}
+
+func (x *ResubmitSelfModuleRequest) GetView() v11.Role {
+	if x != nil && x.View != nil {
+		return *x.View
+	}
+	return v11.Role(0)
 }
 
 // The self module after the resubmission, in state PROPOSED.
@@ -1076,7 +1104,7 @@ var File_schulkern_epochs_v1_self_modules_proto protoreflect.FileDescriptor
 
 const file_schulkern_epochs_v1_self_modules_proto_rawDesc = "" +
 	"\n" +
-	"&schulkern/epochs/v1/self_modules.proto\x12\x13schulkern.epochs.v1\x1a\x1fschulkern/common/v1/types.proto\x1a!schulkern/epochs/v1/catalog.proto\"\xbb\x01\n" +
+	"&schulkern/epochs/v1/self_modules.proto\x12\x13schulkern.epochs.v1\x1a\x1fschulkern/common/v1/types.proto\x1a\x1fschulkern/core/v1/session.proto\x1a!schulkern/epochs/v1/catalog.proto\"\xbb\x01\n" +
 	"\x10SelfModuleFields\x12\x14\n" +
 	"\x05title\x18\x01 \x01(\tR\x05title\x12\x14\n" +
 	"\x05goals\x18\x02 \x01(\tR\x05goals\x12 \n" +
@@ -1106,9 +1134,11 @@ const file_schulkern_epochs_v1_self_modules_proto_rawDesc = "" +
 	"\n" +
 	"type_label\x18\x0e \x01(\tR\ttypeLabel\x12\x1f\n" +
 	"\vtype_colour\x18\x0f \x01(\x05R\n" +
-	"typeColour\"&\n" +
+	"typeColour\"a\n" +
 	"\x14GetSelfModuleRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\"\xa4\x04\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x120\n" +
+	"\x04view\x18\x02 \x01(\x0e2\x17.schulkern.core.v1.RoleH\x00R\x04view\x88\x01\x01B\a\n" +
+	"\x05_view\"\xa4\x04\n" +
 	"\x15GetSelfModuleResponse\x12@\n" +
 	"\vself_module\x18\x01 \x01(\v2\x1f.schulkern.epochs.v1.SelfModuleR\n" +
 	"selfModule\x12!\n" +
@@ -1134,20 +1164,24 @@ const file_schulkern_epochs_v1_self_modules_proto_rawDesc = "" +
 	"\x05title\x18\x01 \x01(\tR\x05title\x12\x18\n" +
 	"\aweekday\x18\x02 \x01(\x05R\aweekday\x12\x1b\n" +
 	"\tstarts_at\x18\x03 \x01(\tR\bstartsAt\x12\x17\n" +
-	"\aends_at\x18\x04 \x01(\tR\x06endsAt\"\xbc\x01\n" +
+	"\aends_at\x18\x04 \x01(\tR\x06endsAt\"\xf7\x01\n" +
 	"\x18ProposeSelfModuleRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x02 \x01(\tR\tstudentId\x12\x19\n" +
 	"\bepoch_id\x18\x03 \x01(\tR\aepochId\x12=\n" +
-	"\x06fields\x18\x04 \x01(\v2%.schulkern.epochs.v1.SelfModuleFieldsR\x06fields\"]\n" +
+	"\x06fields\x18\x04 \x01(\v2%.schulkern.epochs.v1.SelfModuleFieldsR\x06fields\x120\n" +
+	"\x04view\x18\x05 \x01(\x0e2\x17.schulkern.core.v1.RoleH\x00R\x04view\x88\x01\x01B\a\n" +
+	"\x05_view\"]\n" +
 	"\x19ProposeSelfModuleResponse\x12@\n" +
 	"\vself_module\x18\x01 \x01(\v2\x1f.schulkern.epochs.v1.SelfModuleR\n" +
-	"selfModule\"\x93\x01\n" +
+	"selfModule\"\xce\x01\n" +
 	"\x19ResubmitSelfModuleRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x0e\n" +
 	"\x02id\x18\x02 \x01(\tR\x02id\x12=\n" +
-	"\x06fields\x18\x03 \x01(\v2%.schulkern.epochs.v1.SelfModuleFieldsR\x06fields\"^\n" +
+	"\x06fields\x18\x03 \x01(\v2%.schulkern.epochs.v1.SelfModuleFieldsR\x06fields\x120\n" +
+	"\x04view\x18\x04 \x01(\x0e2\x17.schulkern.core.v1.RoleH\x00R\x04view\x88\x01\x01B\a\n" +
+	"\x05_view\"^\n" +
 	"\x1aResubmitSelfModuleResponse\x12@\n" +
 	"\vself_module\x18\x01 \x01(\v2\x1f.schulkern.epochs.v1.SelfModuleR\n" +
 	"selfModule\"\x86\x01\n" +
@@ -1209,36 +1243,40 @@ var file_schulkern_epochs_v1_self_modules_proto_goTypes = []any{
 	(*DecideSelfModuleResponse)(nil),   // 11: schulkern.epochs.v1.DecideSelfModuleResponse
 	(*PendingSelfModule)(nil),          // 12: schulkern.epochs.v1.PendingSelfModule
 	(*v1.LocalDate)(nil),               // 13: schulkern.common.v1.LocalDate
-	(*Epoch)(nil),                      // 14: schulkern.epochs.v1.Epoch
+	(v11.Role)(0),                      // 14: schulkern.core.v1.Role
+	(*Epoch)(nil),                      // 15: schulkern.epochs.v1.Epoch
 }
 var file_schulkern_epochs_v1_self_modules_proto_depIdxs = []int32{
 	1,  // 0: schulkern.epochs.v1.SelfModule.fields:type_name -> schulkern.epochs.v1.SelfModuleFields
 	0,  // 1: schulkern.epochs.v1.SelfModule.state:type_name -> schulkern.epochs.v1.SelfModuleState
 	13, // 2: schulkern.epochs.v1.SelfModule.submitted_on:type_name -> schulkern.common.v1.LocalDate
 	13, // 3: schulkern.epochs.v1.SelfModule.decided_on:type_name -> schulkern.common.v1.LocalDate
-	2,  // 4: schulkern.epochs.v1.GetSelfModuleResponse.self_module:type_name -> schulkern.epochs.v1.SelfModule
-	14, // 5: schulkern.epochs.v1.GetSelfModuleResponse.epoch:type_name -> schulkern.epochs.v1.Epoch
-	5,  // 6: schulkern.epochs.v1.GetSelfModuleResponse.clash_with:type_name -> schulkern.epochs.v1.SelfClash
-	1,  // 7: schulkern.epochs.v1.ProposeSelfModuleRequest.fields:type_name -> schulkern.epochs.v1.SelfModuleFields
-	2,  // 8: schulkern.epochs.v1.ProposeSelfModuleResponse.self_module:type_name -> schulkern.epochs.v1.SelfModule
-	1,  // 9: schulkern.epochs.v1.ResubmitSelfModuleRequest.fields:type_name -> schulkern.epochs.v1.SelfModuleFields
-	2,  // 10: schulkern.epochs.v1.ResubmitSelfModuleResponse.self_module:type_name -> schulkern.epochs.v1.SelfModule
-	2,  // 11: schulkern.epochs.v1.DecideSelfModuleResponse.self_module:type_name -> schulkern.epochs.v1.SelfModule
-	5,  // 12: schulkern.epochs.v1.DecideSelfModuleResponse.clash_with:type_name -> schulkern.epochs.v1.SelfClash
-	2,  // 13: schulkern.epochs.v1.PendingSelfModule.self_module:type_name -> schulkern.epochs.v1.SelfModule
-	3,  // 14: schulkern.epochs.v1.SelfModuleService.GetSelfModule:input_type -> schulkern.epochs.v1.GetSelfModuleRequest
-	6,  // 15: schulkern.epochs.v1.SelfModuleService.ProposeSelfModule:input_type -> schulkern.epochs.v1.ProposeSelfModuleRequest
-	8,  // 16: schulkern.epochs.v1.SelfModuleService.ResubmitSelfModule:input_type -> schulkern.epochs.v1.ResubmitSelfModuleRequest
-	10, // 17: schulkern.epochs.v1.SelfModuleService.DecideSelfModule:input_type -> schulkern.epochs.v1.DecideSelfModuleRequest
-	4,  // 18: schulkern.epochs.v1.SelfModuleService.GetSelfModule:output_type -> schulkern.epochs.v1.GetSelfModuleResponse
-	7,  // 19: schulkern.epochs.v1.SelfModuleService.ProposeSelfModule:output_type -> schulkern.epochs.v1.ProposeSelfModuleResponse
-	9,  // 20: schulkern.epochs.v1.SelfModuleService.ResubmitSelfModule:output_type -> schulkern.epochs.v1.ResubmitSelfModuleResponse
-	11, // 21: schulkern.epochs.v1.SelfModuleService.DecideSelfModule:output_type -> schulkern.epochs.v1.DecideSelfModuleResponse
-	18, // [18:22] is the sub-list for method output_type
-	14, // [14:18] is the sub-list for method input_type
-	14, // [14:14] is the sub-list for extension type_name
-	14, // [14:14] is the sub-list for extension extendee
-	0,  // [0:14] is the sub-list for field type_name
+	14, // 4: schulkern.epochs.v1.GetSelfModuleRequest.view:type_name -> schulkern.core.v1.Role
+	2,  // 5: schulkern.epochs.v1.GetSelfModuleResponse.self_module:type_name -> schulkern.epochs.v1.SelfModule
+	15, // 6: schulkern.epochs.v1.GetSelfModuleResponse.epoch:type_name -> schulkern.epochs.v1.Epoch
+	5,  // 7: schulkern.epochs.v1.GetSelfModuleResponse.clash_with:type_name -> schulkern.epochs.v1.SelfClash
+	1,  // 8: schulkern.epochs.v1.ProposeSelfModuleRequest.fields:type_name -> schulkern.epochs.v1.SelfModuleFields
+	14, // 9: schulkern.epochs.v1.ProposeSelfModuleRequest.view:type_name -> schulkern.core.v1.Role
+	2,  // 10: schulkern.epochs.v1.ProposeSelfModuleResponse.self_module:type_name -> schulkern.epochs.v1.SelfModule
+	1,  // 11: schulkern.epochs.v1.ResubmitSelfModuleRequest.fields:type_name -> schulkern.epochs.v1.SelfModuleFields
+	14, // 12: schulkern.epochs.v1.ResubmitSelfModuleRequest.view:type_name -> schulkern.core.v1.Role
+	2,  // 13: schulkern.epochs.v1.ResubmitSelfModuleResponse.self_module:type_name -> schulkern.epochs.v1.SelfModule
+	2,  // 14: schulkern.epochs.v1.DecideSelfModuleResponse.self_module:type_name -> schulkern.epochs.v1.SelfModule
+	5,  // 15: schulkern.epochs.v1.DecideSelfModuleResponse.clash_with:type_name -> schulkern.epochs.v1.SelfClash
+	2,  // 16: schulkern.epochs.v1.PendingSelfModule.self_module:type_name -> schulkern.epochs.v1.SelfModule
+	3,  // 17: schulkern.epochs.v1.SelfModuleService.GetSelfModule:input_type -> schulkern.epochs.v1.GetSelfModuleRequest
+	6,  // 18: schulkern.epochs.v1.SelfModuleService.ProposeSelfModule:input_type -> schulkern.epochs.v1.ProposeSelfModuleRequest
+	8,  // 19: schulkern.epochs.v1.SelfModuleService.ResubmitSelfModule:input_type -> schulkern.epochs.v1.ResubmitSelfModuleRequest
+	10, // 20: schulkern.epochs.v1.SelfModuleService.DecideSelfModule:input_type -> schulkern.epochs.v1.DecideSelfModuleRequest
+	4,  // 21: schulkern.epochs.v1.SelfModuleService.GetSelfModule:output_type -> schulkern.epochs.v1.GetSelfModuleResponse
+	7,  // 22: schulkern.epochs.v1.SelfModuleService.ProposeSelfModule:output_type -> schulkern.epochs.v1.ProposeSelfModuleResponse
+	9,  // 23: schulkern.epochs.v1.SelfModuleService.ResubmitSelfModule:output_type -> schulkern.epochs.v1.ResubmitSelfModuleResponse
+	11, // 24: schulkern.epochs.v1.SelfModuleService.DecideSelfModule:output_type -> schulkern.epochs.v1.DecideSelfModuleResponse
+	21, // [21:25] is the sub-list for method output_type
+	17, // [17:21] is the sub-list for method input_type
+	17, // [17:17] is the sub-list for extension type_name
+	17, // [17:17] is the sub-list for extension extendee
+	0,  // [0:17] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_epochs_v1_self_modules_proto_init() }
@@ -1247,6 +1285,9 @@ func file_schulkern_epochs_v1_self_modules_proto_init() {
 		return
 	}
 	file_schulkern_epochs_v1_catalog_proto_init()
+	file_schulkern_epochs_v1_self_modules_proto_msgTypes[2].OneofWrappers = []any{}
+	file_schulkern_epochs_v1_self_modules_proto_msgTypes[5].OneofWrappers = []any{}
+	file_schulkern_epochs_v1_self_modules_proto_msgTypes[7].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

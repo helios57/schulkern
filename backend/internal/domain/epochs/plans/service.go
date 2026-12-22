@@ -160,7 +160,8 @@ func studentFor(ctx context.Context, db interface {
 	if err != nil {
 		return "", false, false, err
 	}
-	guardian := rel.GuardianOf(requested)
+	// In her view as staff she is no guardian, also of her own child: she acts as the coach or the office, or not at all (UJ-11.S5).
+	guardian := p.Roles.Has(authz.RoleGuardian) && rel.GuardianOf(requested)
 	if guardian {
 		var login bool
 		if err := db.QueryRow(ctx, `SELECT user_id IS NOT NULL FROM students WHERE student_id = $1::uuid`, requested).Scan(&login); err != nil {

@@ -12,6 +12,7 @@ package epochsv1
 
 import (
 	v1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
+	v11 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -320,7 +321,9 @@ type ListCoachingAppointmentsRequest struct {
 	// The coach (UUID of the user) whose appointments to list; empty with student_id.
 	CoachUserId string `protobuf:"bytes,2,opt,name=coach_user_id,json=coachUserId,proto3" json:"coach_user_id,omitempty"`
 	// The epoch (UUID); empty for the epoch being planned.
-	EpochId       string `protobuf:"bytes,3,opt,name=epoch_id,json=epochId,proto3" json:"epoch_id,omitempty"`
+	EpochId string `protobuf:"bytes,3,opt,name=epoch_id,json=epochId,proto3" json:"epoch_id,omitempty"`
+	// The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+	View          *v11.Role `protobuf:"varint,4,opt,name=view,proto3,enum=schulkern.core.v1.Role,oneof" json:"view,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -374,6 +377,13 @@ func (x *ListCoachingAppointmentsRequest) GetEpochId() string {
 		return x.EpochId
 	}
 	return ""
+}
+
+func (x *ListCoachingAppointmentsRequest) GetView() v11.Role {
+	if x != nil && x.View != nil {
+		return *x.View
+	}
+	return v11.Role(0)
 }
 
 // The appointments.
@@ -859,7 +869,7 @@ var File_schulkern_epochs_v1_coaching_proto protoreflect.FileDescriptor
 
 const file_schulkern_epochs_v1_coaching_proto_rawDesc = "" +
 	"\n" +
-	"\"schulkern/epochs/v1/coaching.proto\x12\x13schulkern.epochs.v1\x1a\x1fschulkern/common/v1/types.proto\"\x80\x06\n" +
+	"\"schulkern/epochs/v1/coaching.proto\x12\x13schulkern.epochs.v1\x1a\x1fschulkern/common/v1/types.proto\x1a\x1fschulkern/core/v1/session.proto\"\x80\x06\n" +
 	"\x13CoachingAppointment\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\"\n" +
 	"\rcoach_user_id\x18\x02 \x01(\tR\vcoachUserId\x12\x1d\n" +
@@ -886,12 +896,14 @@ const file_schulkern_epochs_v1_coaching_proto_rawDesc = "" +
 	"\vin_holidays\x18\x13 \x01(\bR\n" +
 	"inHolidays\x12&\n" +
 	"\x0fstarts_in_epoch\x18\x14 \x01(\bR\rstartsInEpoch\x12\"\n" +
-	"\rends_in_epoch\x18\x15 \x01(\bR\vendsInEpoch\"\x7f\n" +
+	"\rends_in_epoch\x18\x15 \x01(\bR\vendsInEpoch\"\xba\x01\n" +
 	"\x1fListCoachingAppointmentsRequest\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\"\n" +
 	"\rcoach_user_id\x18\x02 \x01(\tR\vcoachUserId\x12\x19\n" +
-	"\bepoch_id\x18\x03 \x01(\tR\aepochId\"\xb6\x01\n" +
+	"\bepoch_id\x18\x03 \x01(\tR\aepochId\x120\n" +
+	"\x04view\x18\x04 \x01(\x0e2\x17.schulkern.core.v1.RoleH\x00R\x04view\x88\x01\x01B\a\n" +
+	"\x05_view\"\xb6\x01\n" +
 	" ListCoachingAppointmentsResponse\x12L\n" +
 	"\fappointments\x18\x01 \x03(\v2(.schulkern.epochs.v1.CoachingAppointmentR\fappointments\x12\x18\n" +
 	"\aenabled\x18\x02 \x01(\bR\aenabled\x12*\n" +
@@ -962,29 +974,31 @@ var file_schulkern_epochs_v1_coaching_proto_goTypes = []any{
 	(*DeleteCoachingAppointmentResponse)(nil), // 8: schulkern.epochs.v1.DeleteCoachingAppointmentResponse
 	(*CoachingAppointmentChanged)(nil),        // 9: schulkern.epochs.v1.CoachingAppointmentChanged
 	(*v1.LocalDate)(nil),                      // 10: schulkern.common.v1.LocalDate
+	(v11.Role)(0),                             // 11: schulkern.core.v1.Role
 }
 var file_schulkern_epochs_v1_coaching_proto_depIdxs = []int32{
 	0,  // 0: schulkern.epochs.v1.CoachingAppointment.repeat:type_name -> schulkern.epochs.v1.CoachingRepeat
 	10, // 1: schulkern.epochs.v1.CoachingAppointment.first_day:type_name -> schulkern.common.v1.LocalDate
 	10, // 2: schulkern.epochs.v1.CoachingAppointment.last_day:type_name -> schulkern.common.v1.LocalDate
-	1,  // 3: schulkern.epochs.v1.ListCoachingAppointmentsResponse.appointments:type_name -> schulkern.epochs.v1.CoachingAppointment
-	10, // 4: schulkern.epochs.v1.CoachingWarning.week:type_name -> schulkern.common.v1.LocalDate
-	1,  // 5: schulkern.epochs.v1.SaveCoachingAppointmentRequest.appointment:type_name -> schulkern.epochs.v1.CoachingAppointment
-	10, // 6: schulkern.epochs.v1.SaveCoachingAppointmentRequest.from_day:type_name -> schulkern.common.v1.LocalDate
-	4,  // 7: schulkern.epochs.v1.SaveCoachingAppointmentResponse.warnings:type_name -> schulkern.epochs.v1.CoachingWarning
-	1,  // 8: schulkern.epochs.v1.SaveCoachingAppointmentResponse.appointment:type_name -> schulkern.epochs.v1.CoachingAppointment
-	10, // 9: schulkern.epochs.v1.DeleteCoachingAppointmentRequest.from_day:type_name -> schulkern.common.v1.LocalDate
-	2,  // 10: schulkern.epochs.v1.CoachingService.ListCoachingAppointments:input_type -> schulkern.epochs.v1.ListCoachingAppointmentsRequest
-	5,  // 11: schulkern.epochs.v1.CoachingService.SaveCoachingAppointment:input_type -> schulkern.epochs.v1.SaveCoachingAppointmentRequest
-	7,  // 12: schulkern.epochs.v1.CoachingService.DeleteCoachingAppointment:input_type -> schulkern.epochs.v1.DeleteCoachingAppointmentRequest
-	3,  // 13: schulkern.epochs.v1.CoachingService.ListCoachingAppointments:output_type -> schulkern.epochs.v1.ListCoachingAppointmentsResponse
-	6,  // 14: schulkern.epochs.v1.CoachingService.SaveCoachingAppointment:output_type -> schulkern.epochs.v1.SaveCoachingAppointmentResponse
-	8,  // 15: schulkern.epochs.v1.CoachingService.DeleteCoachingAppointment:output_type -> schulkern.epochs.v1.DeleteCoachingAppointmentResponse
-	13, // [13:16] is the sub-list for method output_type
-	10, // [10:13] is the sub-list for method input_type
-	10, // [10:10] is the sub-list for extension type_name
-	10, // [10:10] is the sub-list for extension extendee
-	0,  // [0:10] is the sub-list for field type_name
+	11, // 3: schulkern.epochs.v1.ListCoachingAppointmentsRequest.view:type_name -> schulkern.core.v1.Role
+	1,  // 4: schulkern.epochs.v1.ListCoachingAppointmentsResponse.appointments:type_name -> schulkern.epochs.v1.CoachingAppointment
+	10, // 5: schulkern.epochs.v1.CoachingWarning.week:type_name -> schulkern.common.v1.LocalDate
+	1,  // 6: schulkern.epochs.v1.SaveCoachingAppointmentRequest.appointment:type_name -> schulkern.epochs.v1.CoachingAppointment
+	10, // 7: schulkern.epochs.v1.SaveCoachingAppointmentRequest.from_day:type_name -> schulkern.common.v1.LocalDate
+	4,  // 8: schulkern.epochs.v1.SaveCoachingAppointmentResponse.warnings:type_name -> schulkern.epochs.v1.CoachingWarning
+	1,  // 9: schulkern.epochs.v1.SaveCoachingAppointmentResponse.appointment:type_name -> schulkern.epochs.v1.CoachingAppointment
+	10, // 10: schulkern.epochs.v1.DeleteCoachingAppointmentRequest.from_day:type_name -> schulkern.common.v1.LocalDate
+	2,  // 11: schulkern.epochs.v1.CoachingService.ListCoachingAppointments:input_type -> schulkern.epochs.v1.ListCoachingAppointmentsRequest
+	5,  // 12: schulkern.epochs.v1.CoachingService.SaveCoachingAppointment:input_type -> schulkern.epochs.v1.SaveCoachingAppointmentRequest
+	7,  // 13: schulkern.epochs.v1.CoachingService.DeleteCoachingAppointment:input_type -> schulkern.epochs.v1.DeleteCoachingAppointmentRequest
+	3,  // 14: schulkern.epochs.v1.CoachingService.ListCoachingAppointments:output_type -> schulkern.epochs.v1.ListCoachingAppointmentsResponse
+	6,  // 15: schulkern.epochs.v1.CoachingService.SaveCoachingAppointment:output_type -> schulkern.epochs.v1.SaveCoachingAppointmentResponse
+	8,  // 16: schulkern.epochs.v1.CoachingService.DeleteCoachingAppointment:output_type -> schulkern.epochs.v1.DeleteCoachingAppointmentResponse
+	14, // [14:17] is the sub-list for method output_type
+	11, // [11:14] is the sub-list for method input_type
+	11, // [11:11] is the sub-list for extension type_name
+	11, // [11:11] is the sub-list for extension extendee
+	0,  // [0:11] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_epochs_v1_coaching_proto_init() }
@@ -992,6 +1006,7 @@ func file_schulkern_epochs_v1_coaching_proto_init() {
 	if File_schulkern_epochs_v1_coaching_proto != nil {
 		return
 	}
+	file_schulkern_epochs_v1_coaching_proto_msgTypes[1].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

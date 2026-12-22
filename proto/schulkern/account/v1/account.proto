@@ -298,6 +298,9 @@ message Notification {
   string link = 7;
   // Whether the caller has read the entry.
   bool read = 8;
+  // The view the link belongs to, for a caller with several roles: opening it switches to that view (UJ-11.E50). UNSPECIFIED when it
+  // opens in any of them; a page of one view alone switches by itself.
+  schulkern.core.v1.Role view = 9;
 }
 
 // Asks to mark some or all of the caller's notifications read.

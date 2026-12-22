@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
@@ -244,7 +245,7 @@ func DrawRenderers() map[string]notify.Renderer {
 			}
 			return t
 		}},
-		KindDrawUnplaced: {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
+		KindDrawUnplaced: {AboutStudent: true, View: authz.RoleTeacher, Render: func(l i18n.Locale, v notify.View) notify.Text {
 			t := notify.Text{Topic: i18n.T(l, i18n.NoticeTopicDraw, nil), Link: "/"}
 			if v.Student != nil {
 				t.What = i18n.T(l, i18n.NoticeDrawUnplaced, map[string]string{"student": v.Student.Name(), "module": v.Params.After})

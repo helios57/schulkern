@@ -75,8 +75,8 @@ func standingOf(ctx context.Context, tx pgx.Tx, now time.Time, p session.Princip
 		return standingOwner, nil
 	}
 	var teaches bool
-	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM module_offering_teachers WHERE offering_id = $1::uuid AND user_id = $2::uuid)`,
-		ref.offering, p.UserID).Scan(&teaches); err != nil {
+	if err := tx.QueryRow(ctx, `SELECT $3 AND EXISTS (SELECT 1 FROM module_offering_teachers WHERE offering_id = $1::uuid AND user_id = $2::uuid)`,
+		ref.offering, p.UserID, p.Roles.Has(authz.RoleTeacher)).Scan(&teaches); err != nil {
 		return standingNone, err
 	}
 	switch {

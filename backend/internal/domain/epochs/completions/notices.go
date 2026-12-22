@@ -3,6 +3,7 @@ package completions
 import (
 	"strings"
 
+	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/i18n"
 )
@@ -87,7 +88,7 @@ func Renderers() map[string]notify.Renderer {
 		}}
 	}
 	// Read by the coach (and her deputy): the link leads to the coachee's plan, where *Abmelden* is.
-	removal := notify.Renderer{AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
+	removal := notify.Renderer{AboutStudent: true, View: authz.RoleTeacher, Render: func(l i18n.Locale, v notify.View) notify.Text {
 		t := notify.Text{Topic: i18n.T(l, i18n.NoticeTopicCompletion, nil), Link: "/coachees"}
 		if v.Student == nil {
 			return t

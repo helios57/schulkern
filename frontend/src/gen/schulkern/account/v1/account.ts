@@ -302,6 +302,11 @@ export interface Notification {
   link: string;
   /** Whether the caller has read the entry. */
   read: boolean;
+  /**
+   * The view the link belongs to, for a caller with several roles: opening it switches to that view (UJ-11.E50). UNSPECIFIED when it
+   * opens in any of them; a page of one view alone switches by itself.
+   */
+  view: Role;
 }
 
 /** Asks to mark some or all of the caller's notifications read. */
@@ -2381,7 +2386,7 @@ export const ListNotificationsResponse: MessageFns<ListNotificationsResponse> = 
 };
 
 function createBaseNotification(): Notification {
-  return { id: "", createdAt: undefined, topic: "", what: "", by: "", message: "", link: "", read: false };
+  return { id: "", createdAt: undefined, topic: "", what: "", by: "", message: "", link: "", read: false, view: 0 };
 }
 
 export const Notification: MessageFns<Notification> = {
@@ -2409,6 +2414,9 @@ export const Notification: MessageFns<Notification> = {
     }
     if (message.read !== false) {
       writer.uint32(64).bool(message.read);
+    }
+    if (message.view !== 0) {
+      writer.uint32(72).int32(message.view);
     }
     return writer;
   },
@@ -2490,6 +2498,14 @@ export const Notification: MessageFns<Notification> = {
             message.read = reader.bool();
             continue;
           }
+          case 9: {
+            if (tag !== 72) {
+              break;
+            }
+
+            message.view = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2516,6 +2532,7 @@ export const Notification: MessageFns<Notification> = {
       message: isSet(object.message) ? globalThis.String(object.message) : "",
       link: isSet(object.link) ? globalThis.String(object.link) : "",
       read: isSet(object.read) ? globalThis.Boolean(object.read) : false,
+      view: isSet(object.view) ? roleFromJSON(object.view) : 0,
     };
   },
 
@@ -2545,6 +2562,9 @@ export const Notification: MessageFns<Notification> = {
     if (message.read !== false) {
       obj.read = message.read;
     }
+    if (message.view !== 0) {
+      obj.view = roleToJSON(message.view);
+    }
     return obj;
   },
 
@@ -2561,6 +2581,7 @@ export const Notification: MessageFns<Notification> = {
     message.message = object.message ?? "";
     message.link = object.link ?? "";
     message.read = object.read ?? false;
+    message.view = object.view ?? 0;
     return message;
   },
 };
