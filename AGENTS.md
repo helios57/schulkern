@@ -15,7 +15,7 @@ Single source of truth for every coding agent (Claude Code loads it via [`CLAUDE
 
 ## 1. Numbers (Keep Current)
 
-259 requirements (223 MUST · 31 SHOULD · 5 COULD) · 15 personas · 19 journeys with 1039 steps · 29 ADRs. MIT license; the repository is public since 2026-12-08 (the partner school approved open-sourcing).
+259 requirements (223 MUST · 31 SHOULD · 5 COULD) · 15 personas · 19 journeys with 1043 steps · 29 ADRs. MIT license; the repository is public since 2026-12-08 (the partner school approved open-sourcing).
 
 ## 2. What to Read
 
@@ -88,7 +88,7 @@ Drop multi-tenant parts while porting (ADR-02); keep parameters and tests. Port 
 
 **Features & adapters ([ADR-24](docs/DECISIONS.md))**
 - A feature imports only core, and its tables reference only core tables. Disabled = `UNIMPLEMENTED`, no routes, jobs or handlers; data is kept.
-- Synchronous needs: Go interfaces declared in core, implemented by the owning feature, with a default when it is off (`Presence`, `FeePreview`, `Effects` (the lines of the preview of changed half-days), `Terms` (the next start of an epoch), `CalendarSource`, `Lifecycle`, `CompletionComments`, `PlanFacts`: the enrolment card of the dashboard, a student's plan on her person page and the follow-up of a coach move).
+- Synchronous needs: Go interfaces declared in core, implemented by the owning feature, with a default when it is off (`Presence`, `FeePreview`, `Effects` (the lines of the preview of changed half-days), `Follower` (what a feature does in the transaction that approves changed half-days), `Terms` (the next start of an epoch), `CalendarSource`, `Lifecycle`, `CompletionComments`, `PlanFacts`: the enrolment card of the dashboard, a student's plan on her person page and the follow-up of a coach move).
 - Cross-feature effects: core declares the fact; enabled features register `func(ctx, tx, ev)` handlers that run in the source transaction. Slow external effects are `background_jobs` enqueued in that transaction. The relay only fans out to clients.
 - Maintenance hooks (period truncation, retention, DSAR, key rotation) of every feature always run, even when it is disabled.
 - Core owns notifications (the notification list, email, preferences, push subscriptions), iCal, `rooms`, `billable_lines`, `override_requests` and `field_overrides`.
