@@ -147,9 +147,12 @@ type resolved struct {
 	// fewer: the change only takes students out (tail: from a day on, so the others keep the stored appointment untouched and the
 	// students taken out get a copy of it that ends the day before).
 	fewer, tail bool
-	grid        gridCoaching
-	names       map[string]string
-	off         []span
+	// keeps: the appointment itself stays as it is (grid, window, time, repetition, days, coach), only the note or the students change;
+	// read before a tail takes the stored first day.
+	keeps bool
+	grid  gridCoaching
+	names map[string]string
+	off   []span
 }
 
 // resolve checks the request against the data in the caller's transaction: the stored appointment, the students and the caller's
@@ -191,67 +194,22 @@ func (c *CoachingService) resolve(ctx context.Context, tx querier, now time.Time
 			return r, err
 		}
 	}
-	// The students' grid on the first day: one grid for all (a student not enrolled is not found).
-	day := d.first.Format(time.DateOnly)
-	rows, err = tx.Query(ctx, `
-		SELECT student_grid_id(s.student_id, $2::date)::text, EXISTS (SELECT 1 FROM student_enrollments se WHERE se.student_id = s.student_id
-		       AND se.active_period @> $3::date)
-		FROM students s WHERE s.student_id = ANY($1::uuid[])`, d.students, day, catalog.Day(now).Format(time.DateOnly))
-	if err != nil {
+	if err := c.oneCoach(ctx, tx, now, p, r, d); err != nil {
 		return r, err
-	}
-	grids, enrolled := map[string]bool{}, true
-	var grid string
-	var in bool
-	if _, err := pgx.ForEachRow(rows, []any{&grid, &in}, func() error { grids[grid], enrolled = true, enrolled && in; return nil }); err != nil {
-		return r, err
-	}
-	if !enrolled {
-		return r, status.Error(codes.NotFound, "student")
-	}
-	if len(grids) != 1 {
-		return r, status.Error(codes.InvalidArgument, "coaching_mixed_grids")
-	}
-	for g := range grids {
-		grid = g
-	}
-	if r.grid, err = coachingOf(ctx, tx, grid); err != nil {
-		return r, err
-	}
-	if !r.grid.enabled {
-		return r, status.Error(codes.FailedPrecondition, "coaching_off")
 	}
 	if d.repeat == repeatOnce {
 		d.last = &d.first
 	}
-	next := &appt{id: d.id, grid: grid, weekday: d.weekday, window: d.window, starts: d.starts, ends: d.ends, repeat: d.repeat, first: d.first,
+	next := &appt{id: d.id, weekday: d.weekday, window: d.window, starts: d.starts, ends: d.ends, repeat: d.repeat, first: d.first,
 		note: d.note, students: d.students}
-	if d.window != "" {
-		var kind string
-		var wd int
-		err := tx.QueryRow(ctx, `SELECT weekday, kind, to_char(starts_at, 'HH24:MI'), to_char(ends_at, 'HH24:MI') FROM time_windows
-			WHERE time_window_id = $1::uuid AND grid_id = $2::uuid`, d.window, grid).Scan(&wd, &kind, &next.starts, &next.ends)
-		if errors.Is(err, pgx.ErrNoRows) || (err == nil && wd != d.weekday) {
-			return r, status.Error(codes.InvalidArgument, "window_id")
-		}
-		if err != nil {
-			return r, err
-		}
-		if kind == "FIXED" {
-			return r, status.Error(codes.FailedPrecondition, "coaching_fixed_block")
-		}
-	}
-	// The coach: a stored appointment keeps hers (the school admin may name another); a new one belongs to the coach of the first
-	// student (a deputy acts for her, never as the coach), the school admin may name the coach.
+	// The coach: a stored appointment keeps hers (the school admin may name another); a new one belongs to the coach of its students (a
+	// deputy acts for her, never as the coach), the school admin may name the coach.
 	admin := p.Roles.Has(authz.RoleSchoolAdmin)
 	switch {
-	case r.prev != nil:
-		next.coach = r.prev.coach
-		if admin && d.coach != "" {
-			next.coach = d.coach
-		}
 	case admin && d.coach != "":
 		next.coach = d.coach
+	case r.prev != nil:
+		next.coach = r.prev.coach
 	default:
 		if err := tx.QueryRow(ctx, `SELECT coalesce(`+catalog.CoachSQL("$1::uuid", "$2::date")+`::text, $3)`, d.students[0], catalog.Day(now).Format(time.DateOnly), p.UserID).
 			Scan(&next.coach); err != nil {
@@ -267,16 +225,32 @@ func (c *CoachingService) resolve(ctx context.Context, tx querier, now time.Time
 	next.last, next.lastSet = d.first, d.last != nil
 	if d.last != nil {
 		next.last = *d.last
-	} else if d.repeat == repeatOnce {
-		next.last, next.lastSet = d.first, true
-	} else if err := tx.QueryRow(ctx, `SELECT coalesce((SELECT upper(period) - 1 FROM academic_years WHERE period @> $1::date), $1::date)`, day).Scan(&next.last); err != nil {
+	} else if err := tx.QueryRow(ctx, `SELECT coalesce((SELECT upper(period) - 1 FROM academic_years WHERE period @> $1::date), $1::date)`,
+		d.first.Format(time.DateOnly)).Scan(&next.last); err != nil {
 		return r, err
 	}
+	// Whether the appointment itself stays: a stored window keeps its times.
+	base := r.base()
+	same := base != nil && next.window == base.window
+	if same && next.window != "" {
+		next.starts, next.ends = base.starts, base.ends
+	}
+	same = same && next.sameTime(base)
+	r.next = next
+	r.fewer = same && next.note == base.note && len(next.students) < len(base.students) && len(r.joining()) == 0
+	if r.fewer {
+		// Students are only taken out: nothing of the others is checked, whatever became of their grid or its settings since.
+		next.grid = base.grid
+		if r.grid, err = coachingOf(ctx, tx, next.grid); err != nil {
+			return r, err
+		}
+	} else if err := c.place(ctx, tx, now, &r); err != nil {
+		return r, err
+	}
+	r.keeps = same && next.grid == base.grid
 	if r.off, err = holidays(ctx, tx); err != nil {
 		return r, err
 	}
-	r.next = next
-	r.fewer = r.onlyFewer()
 	switch {
 	case r.split && r.fewer:
 		r.tail, next.id, next.first = true, r.prev.id, r.prev.first
@@ -284,6 +258,79 @@ func (c *CoachingService) resolve(ctx context.Context, tx querier, now time.Time
 		next.id = ""
 	}
 	return r, nil
+}
+
+// joining are the students the change adds to the stored appointment; all of them for a new one.
+func (r resolved) joining() []string {
+	if r.prev == nil {
+		return r.next.students
+	}
+	return slices.DeleteFunc(slices.Clone(r.next.students), func(s string) bool { return slices.Contains(r.prev.students, s) })
+}
+
+// oneCoach refuses to enter a group, or to add to one, students who have different coaches (a deputy with coachees of her own and of the
+// coach she stands in for): an appointment has one coach, and her successor could not change it. The school admin may.
+func (c *CoachingService) oneCoach(ctx context.Context, tx querier, now time.Time, p session.Principal, r resolved, d draft) error {
+	r.next = &appt{students: d.students}
+	if p.Roles.Has(authz.RoleSchoolAdmin) || len(r.joining()) == 0 {
+		return nil
+	}
+	var coaches int
+	if err := tx.QueryRow(ctx, `SELECT count(DISTINCT `+catalog.CoachSQL("s.student_id", "$2::date")+`)::integer FROM students s WHERE s.student_id = ANY($1::uuid[])`,
+		d.students, catalog.Day(now).Format(time.DateOnly)).Scan(&coaches); err != nil {
+		return err
+	}
+	if coaches > 1 {
+		return status.Error(codes.InvalidArgument, "coaching_mixed_coaches")
+	}
+	return nil
+}
+
+// place finds the grid of the students on the first day (one for all; a student not enrolled is not found), whose Coaching-Termine must
+// be on, and the times of the window, which must be one of that grid and weekday and no fixed block.
+func (c *CoachingService) place(ctx context.Context, tx querier, now time.Time, r *resolved) error {
+	next := r.next
+	rows, err := tx.Query(ctx, `
+		SELECT student_grid_id(s.student_id, $2::date)::text, EXISTS (SELECT 1 FROM student_enrollments se WHERE se.student_id = s.student_id
+		       AND se.active_period @> $3::date)
+		FROM students s WHERE s.student_id = ANY($1::uuid[])`, next.students, next.first.Format(time.DateOnly), catalog.Day(now).Format(time.DateOnly))
+	if err != nil {
+		return err
+	}
+	grids, enrolled := map[string]bool{}, true
+	var in bool
+	if _, err := pgx.ForEachRow(rows, []any{&next.grid, &in}, func() error { grids[next.grid], enrolled = true, enrolled && in; return nil }); err != nil {
+		return err
+	}
+	if !enrolled {
+		return status.Error(codes.NotFound, "student")
+	}
+	if len(grids) != 1 {
+		return status.Error(codes.InvalidArgument, "coaching_mixed_grids")
+	}
+	if r.grid, err = coachingOf(ctx, tx, next.grid); err != nil {
+		return err
+	}
+	if !r.grid.enabled {
+		return status.Error(codes.FailedPrecondition, "coaching_off")
+	}
+	if next.window == "" {
+		return nil
+	}
+	var kind string
+	var wd int
+	err = tx.QueryRow(ctx, `SELECT weekday, kind, to_char(starts_at, 'HH24:MI'), to_char(ends_at, 'HH24:MI') FROM time_windows
+		WHERE time_window_id = $1::uuid AND grid_id = $2::uuid`, next.window, next.grid).Scan(&wd, &kind, &next.starts, &next.ends)
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && wd != next.weekday) {
+		return status.Error(codes.InvalidArgument, "window_id")
+	}
+	if err != nil {
+		return err
+	}
+	if kind == "FIXED" {
+		return status.Error(codes.FailedPrecondition, "coaching_fixed_block")
+	}
+	return nil
 }
 
 // before is the stored appointment as the notices and the audit read it: from the day a change begins; for a student left out of a
@@ -332,15 +379,6 @@ func (r *resolved) fromDay(d *draft, now time.Time) error {
 	return nil
 }
 
-// onlyFewer tells whether the change only takes students out of the stored appointment and changes nothing else.
-func (r resolved) onlyFewer() bool {
-	base := r.base()
-	if base == nil || !r.sameSlot() || r.next.note != base.note || len(r.next.students) >= len(base.students) {
-		return false
-	}
-	return !slices.ContainsFunc(r.next.students, func(s string) bool { return !slices.Contains(base.students, s) })
-}
-
 // base is the stored appointment as it goes on from the day the change begins; nil for a new one.
 func (r resolved) base() *appt {
 	if r.split {
@@ -349,24 +387,19 @@ func (r resolved) base() *appt {
 	return r.prev
 }
 
-// sameSlot tells whether the change leaves the appointment itself as it is: its grid, window, time, repetition, days and coach (only
-// the note or the students change).
-func (r resolved) sameSlot() bool {
-	b := r.base()
-	return b != nil && r.next.grid == b.grid && r.next.window == b.window && r.next.sameTime(b)
-}
-
-// warnings lists the warnings the change creates. Where the appointment itself stays, only the students it adds are checked: the
-// warnings of the others were answered when it was entered, and a note or a student taken out creates none.
+// warnings lists the warnings the change creates. Where the appointment itself stays, only the students who join are checked, each for
+// herself: what concerns the appointment (its window, its days, the coach's own offerings) and the others was answered when it was
+// entered, and a note or a student taken out creates none.
 func (c *CoachingService) warnings(ctx context.Context, tx querier, r resolved) ([]*epochsv1.CoachingWarning, error) {
-	a := *r.next
-	if r.sameSlot() {
-		a.students = slices.DeleteFunc(slices.Clone(a.students), func(s string) bool { return slices.Contains(r.base().students, s) })
-		if len(a.students) == 0 {
-			return nil, nil
-		}
+	if !r.keeps {
+		return c.warningsOf(ctx, tx, r.next, r.grid, r.names, r.off)
 	}
-	return c.warningsOf(ctx, tx, &a, r.grid, r.names, r.off)
+	a := *r.next
+	if a.students = r.joining(); len(a.students) == 0 {
+		return nil, nil
+	}
+	list, err := c.warningsOf(ctx, tx, &a, r.grid, r.names, r.off)
+	return slices.DeleteFunc(list, func(w *epochsv1.CoachingWarning) bool { return w.StudentId == "" }), err
 }
 
 // weekOf is the Monday of the week of a day: a change from a day on never reaches before the current week.
@@ -463,11 +496,11 @@ func (c *CoachingService) SaveCoachingAppointment(ctx context.Context, req *epoc
 		next := r.next
 		next.version, next.reason = now.UnixMicro(), reason
 		if len(out.Warnings) == 0 {
-			// No override now; an appointment that stays as it is keeps the reason of the one it was entered with.
-			reason, next.reason = "", ""
-			if r.sameSlot() {
-				next.reason = r.prev.reason
-			}
+			reason, next.reason = "", "" // no override now
+		}
+		if r.keeps && r.prev.reason != "" {
+			// An appointment that stays as it is keeps the reason it was entered with; that of a student who joins is in her audit row.
+			next.reason = r.prev.reason
 		}
 		before := r.before()
 		if err := c.store(ctx, tx, now, p, next, splitPrev(r)); err != nil {

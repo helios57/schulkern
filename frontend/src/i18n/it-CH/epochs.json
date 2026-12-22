@@ -876,6 +876,5 @@
   "coach.row.nocoaching": "Coaching non inserito",
   "coach.filter.nocoaching": "senza coaching ({n})",
   "coach.select.coaching": "Inserisci coaching ({n})",
-  "coach.filter.empty": "Tutti i coachee hanno un coaching.",
-  "coach.select.coaches": "I coachee scelti non hanno lo stesso coach."
+  "coach.filter.empty": "Tutti i coachee hanno un coaching."
 }

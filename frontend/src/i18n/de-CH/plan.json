@@ -536,6 +536,8 @@
   "coaching.error.failed": "Das hat nicht geklappt. Bitte noch einmal versuchen.",
   "coaching.error.off": "Coaching-Termine sind für dieses Zeitraster ausgeschaltet.",
   "coaching.error.grids": "Die ausgewählten Coachees haben verschiedene Zeitraster.",
+  "coaching.error.coaches": "Die ausgewählten Coachees haben verschiedene Coaches.",
+  "coaching.form.next": "Erster Termin: {day}, {date}.",
   "coaching.error.denied": "Dafür fehlt die Berechtigung.",
   "coaching.sheet.title": "Überschneidung",
   "coaching.sheet.intro": "Dieser Termin hat Warnungen. Er kann mit einer Begründung trotzdem gespeichert werden.",

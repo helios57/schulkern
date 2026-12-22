@@ -177,6 +177,27 @@ export function draftOf(a: CoachingAppointment): CoachingDraft {
   };
 }
 
+/**
+ * The first day of a changed appointment, as the server works it out: the first day of the weekday on or after *ab*, not before the
+ * first week of an appointment that has not begun; every second week keeps its rhythm when weekday and repetition stay. Undefined for
+ * a one-off (it names its own date) and while the form has no day.
+ */
+export function firstAfterChange(stored: CoachingAppointment, d: CoachingDraft): LocalDate | undefined {
+  const from = parseIso(d.from);
+  if (!from || !stored.firstDay || d.weekday < 1 || d.repeat === CoachingRepeat.COACHING_REPEAT_ONCE) return undefined;
+  const DAY = 86_400_000;
+  const at = (x: LocalDate) => Date.UTC(x.year, x.month - 1, x.day);
+  const first = at(stored.firstDay);
+  const lower = Math.max(at(from), first - (weekdayOfDate(stored.firstDay) - 1) * DAY);
+  const biweekly = CoachingRepeat.COACHING_REPEAT_BIWEEKLY;
+  let day = lower + ((d.weekday - new Date(lower).getUTCDay() + 7) % 7) * DAY;
+  if (stored.repeat === biweekly && d.repeat === biweekly && stored.weekday === d.weekday) {
+    day = first + Math.max(0, Math.ceil((lower - first) / (14 * DAY))) * 14 * DAY;
+  }
+  const out = new Date(day);
+  return { year: out.getUTCFullYear(), month: out.getUTCMonth() + 1, day: out.getUTCDate() };
+}
+
 /** The field a form refuses, or undefined when it can be sent. */
 export type DraftError = 'weekday' | 'time' | 'first' | 'last' | 'note' | 'from';
 

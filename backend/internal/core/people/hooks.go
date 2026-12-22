@@ -112,8 +112,7 @@ func CoachesOf(ctx context.Context, db Querier, day time.Time) (map[string]strin
 }
 
 // CoachesChanged lets every registered feature follow the students whose coach in effect is another one than before (CoachesOf, read
-// before the writes of the same transaction). Students that are new since then have no coach they leave. One call per old and new
-// coach, so a student is never taken from a coach she did not leave.
+// before the writes of the same transaction). Students that are new since then have no coach they leave.
 func (h *Hooks) CoachesChanged(ctx context.Context, tx Querier, now, today time.Time, before map[string]string) error {
 	if !h.Plans() {
 		return nil
@@ -122,6 +121,12 @@ func (h *Hooks) CoachesChanged(ctx context.Context, tx Querier, now, today time.
 	if err != nil {
 		return err
 	}
+	return h.coachesMoved(ctx, tx, now, before, after)
+}
+
+// coachesMoved is coachChanged for students with different old or new coaches (by student; "" for none): one call per old and new
+// coach, in one order, so a student is never taken from a coach she did not leave.
+func (h *Hooks) coachesMoved(ctx context.Context, tx Querier, now time.Time, before, after map[string]string) error {
 	moved := map[[2]string][]string{}
 	for student, old := range before {
 		if coach := after[student]; coach != old {

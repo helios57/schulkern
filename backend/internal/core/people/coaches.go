@@ -181,6 +181,8 @@ type Move struct {
 	// show the coach), Coaches the old and the new coach.
 	Guardians []string
 	Coaches   []string
+	// From is the old coach of each moved student ("" for none), To the new one of each.
+	From, To map[string]string
 }
 
 type moving struct {
@@ -262,7 +264,7 @@ func MoveCoachees(ctx context.Context, db TxDB, now, today time.Time, actor Acto
 	if len(found) != len(ids) {
 		return Move{}, ErrNotFound
 	}
-	var out Move
+	out := Move{From: map[string]string{}, To: map[string]string{}}
 	for _, m := range found {
 		if m.coachID == target {
 			continue
@@ -291,6 +293,7 @@ func MoveCoachees(ctx context.Context, db TxDB, now, today time.Time, actor Acto
 			return Move{}, err
 		}
 		out.Moved = append(out.Moved, m.studentID)
+		out.From[m.studentID], out.To[m.studentID] = m.coachID, target
 		out.Guardians = append(out.Guardians, guardians...)
 		if m.coachID != "" && !slices.Contains(out.Coaches, m.coachID) {
 			out.Coaches = append(out.Coaches, m.coachID)

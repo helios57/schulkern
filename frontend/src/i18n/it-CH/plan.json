@@ -536,6 +536,8 @@
   "coaching.error.failed": "Non ha funzionato. Riprova.",
   "coaching.error.off": "Gli appuntamenti di coaching sono disattivati per questo orario.",
   "coaching.error.grids": "I coachee scelti non hanno lo stesso orario.",
+  "coaching.error.coaches": "I coachee scelti non hanno lo stesso coach.",
+  "coaching.form.next": "Primo appuntamento: {day} {date}.",
   "coaching.error.denied": "Manca l'autorizzazione.",
   "coaching.sheet.title": "Sovrapposizione",
   "coaching.sheet.intro": "Questo appuntamento ha degli avvisi. Può essere salvato comunque con un motivo.",
