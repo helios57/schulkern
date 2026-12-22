@@ -266,6 +266,12 @@ export interface Offering {
   keepsPast: boolean;
   /** With keeps_past: nobody chose the *Art* in fields.type_id, it was the module's then; a copy takes the module's of today. */
   typeFromModule: boolean;
+  /**
+   * The offering belongs to another time grid than the student's (#214; REQ-CUST-ACAD-065): grid_name then stands on it with a frame
+   * in the accent colour of the school's theme. Set only in the views of one student (her week grid, search list, offering page and
+   * plan); false elsewhere.
+   */
+  otherGrid: boolean;
 }
 
 /**
@@ -868,6 +874,7 @@ function createBaseOffering(): Offering {
     series: undefined,
     keepsPast: false,
     typeFromModule: false,
+    otherGrid: false,
   };
 }
 
@@ -974,6 +981,9 @@ export const Offering: MessageFns<Offering> = {
     }
     if (message.typeFromModule !== false) {
       writer.uint32(264).bool(message.typeFromModule);
+    }
+    if (message.otherGrid !== false) {
+      writer.uint32(272).bool(message.otherGrid);
     }
     return writer;
   },
@@ -1255,6 +1265,14 @@ export const Offering: MessageFns<Offering> = {
             message.typeFromModule = reader.bool();
             continue;
           }
+          case 34: {
+            if (tag !== 272) {
+              break;
+            }
+
+            message.otherGrid = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1390,6 +1408,11 @@ export const Offering: MessageFns<Offering> = {
         : isSet(object.type_from_module)
         ? globalThis.Boolean(object.type_from_module)
         : false,
+      otherGrid: isSet(object.otherGrid)
+        ? globalThis.Boolean(object.otherGrid)
+        : isSet(object.other_grid)
+        ? globalThis.Boolean(object.other_grid)
+        : false,
     };
   },
 
@@ -1494,6 +1517,9 @@ export const Offering: MessageFns<Offering> = {
     if (message.typeFromModule !== false) {
       obj.typeFromModule = message.typeFromModule;
     }
+    if (message.otherGrid !== false) {
+      obj.otherGrid = message.otherGrid;
+    }
     return obj;
   },
 
@@ -1541,6 +1567,7 @@ export const Offering: MessageFns<Offering> = {
       : undefined;
     message.keepsPast = object.keepsPast ?? false;
     message.typeFromModule = object.typeFromModule ?? false;
+    message.otherGrid = object.otherGrid ?? false;
     return message;
   },
 };

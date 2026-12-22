@@ -568,7 +568,10 @@ type GetTeacherWeekResponse struct {
 	// The enrolments of her coachees (also those of a coach she stands in for today) that a teacher marked *Bitte abmelden* and that
 	// are still held, by student and title: the to-do *Abmelden (n)* (slice 2F.9), whatever their epoch. The coach's
 	// *Abmelden* takes one out. In the summer her coachees are those at the end of the school year that ended.
-	RemovalsToDo  []*RemovalToDo `protobuf:"bytes,11,rep,name=removals_to_do,json=removalsToDo,proto3" json:"removals_to_do,omitempty"`
+	RemovalsToDo []*RemovalToDo `protobuf:"bytes,11,rep,name=removals_to_do,json=removalsToDo,proto3" json:"removals_to_do,omitempty"`
+	// The extra windows of her week (#355; REQ-CUST-ACAD-064): one for each of her offerings and coaching appointments that overlaps no
+	// window of the drawn grid, with its real time; position 0, see GridWindow.row.
+	ExtraWindows  []*GridWindow `protobuf:"bytes,12,rep,name=extra_windows,json=extraWindows,proto3" json:"extra_windows,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -676,6 +679,13 @@ func (x *GetTeacherWeekResponse) GetCompletionsToRecord() []*CompletionToRecord 
 func (x *GetTeacherWeekResponse) GetRemovalsToDo() []*RemovalToDo {
 	if x != nil {
 		return x.RemovalsToDo
+	}
+	return nil
+}
+
+func (x *GetTeacherWeekResponse) GetExtraWindows() []*GridWindow {
+	if x != nil {
+		return x.ExtraWindows
 	}
 	return nil
 }
@@ -1028,7 +1038,7 @@ const file_schulkern_epochs_v1_teacher_proto_rawDesc = "" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x14\n" +
 	"\x05title\x18\x03 \x01(\tR\x05title\x12!\n" +
 	"\fenrolment_id\x18\x04 \x01(\tR\venrolmentId\x12\x19\n" +
-	"\bepoch_id\x18\x05 \x01(\tR\aepochId\"\xad\x05\n" +
+	"\bepoch_id\x18\x05 \x01(\tR\aepochId\"\xf3\x05\n" +
 	"\x16GetTeacherWeekResponse\x120\n" +
 	"\x05epoch\x18\x01 \x01(\v2\x1a.schulkern.epochs.v1.EpochR\x05epoch\x129\n" +
 	"\awindows\x18\x02 \x03(\v2\x1f.schulkern.epochs.v1.GridWindowR\awindows\x12;\n" +
@@ -1041,7 +1051,8 @@ const file_schulkern_epochs_v1_teacher_proto_rawDesc = "" +
 	"\x05grids\x18\t \x03(\v2\x1f.schulkern.epochs.v1.GridOptionR\x05grids\x12[\n" +
 	"\x15completions_to_record\x18\n" +
 	" \x03(\v2'.schulkern.epochs.v1.CompletionToRecordR\x13completionsToRecord\x12F\n" +
-	"\x0eremovals_to_do\x18\v \x03(\v2 .schulkern.epochs.v1.RemovalToDoR\fremovalsToDo\"Y\n" +
+	"\x0eremovals_to_do\x18\v \x03(\v2 .schulkern.epochs.v1.RemovalToDoR\fremovalsToDo\x12D\n" +
+	"\rextra_windows\x18\f \x03(\v2\x1f.schulkern.epochs.v1.GridWindowR\fextraWindows\"Y\n" +
 	"\x19GetTeacherOfferingRequest\x12\x1f\n" +
 	"\voffering_id\x18\x01 \x01(\tR\n" +
 	"offeringId\x12\x1b\n" +
@@ -1128,25 +1139,26 @@ var file_schulkern_epochs_v1_teacher_proto_depIdxs = []int32{
 	20, // 9: schulkern.epochs.v1.GetTeacherWeekResponse.grids:type_name -> schulkern.epochs.v1.GridOption
 	7,  // 10: schulkern.epochs.v1.GetTeacherWeekResponse.completions_to_record:type_name -> schulkern.epochs.v1.CompletionToRecord
 	8,  // 11: schulkern.epochs.v1.GetTeacherWeekResponse.removals_to_do:type_name -> schulkern.epochs.v1.RemovalToDo
-	21, // 12: schulkern.epochs.v1.OfferingParticipant.status:type_name -> schulkern.epochs.v1.EnrolmentStatus
-	15, // 13: schulkern.epochs.v1.GetTeacherOfferingResponse.epoch:type_name -> schulkern.epochs.v1.Epoch
-	17, // 14: schulkern.epochs.v1.GetTeacherOfferingResponse.offering:type_name -> schulkern.epochs.v1.Offering
-	11, // 15: schulkern.epochs.v1.GetTeacherOfferingResponse.participants:type_name -> schulkern.epochs.v1.OfferingParticipant
-	18, // 16: schulkern.epochs.v1.GetTeacherOfferingResponse.pending:type_name -> schulkern.epochs.v1.PendingEnrolment
-	22, // 17: schulkern.epochs.v1.GetTeacherOfferingResponse.pool:type_name -> schulkern.epochs.v1.Candidate
-	5,  // 18: schulkern.epochs.v1.TeacherService.GetTeacherWeek:input_type -> schulkern.epochs.v1.GetTeacherWeekRequest
-	10, // 19: schulkern.epochs.v1.TeacherService.GetTeacherOffering:input_type -> schulkern.epochs.v1.GetTeacherOfferingRequest
-	0,  // 20: schulkern.epochs.v1.TeacherService.FindStudents:input_type -> schulkern.epochs.v1.FindStudentsRequest
-	2,  // 21: schulkern.epochs.v1.TeacherService.GetStudentWeekPlan:input_type -> schulkern.epochs.v1.GetStudentWeekPlanRequest
-	9,  // 22: schulkern.epochs.v1.TeacherService.GetTeacherWeek:output_type -> schulkern.epochs.v1.GetTeacherWeekResponse
-	12, // 23: schulkern.epochs.v1.TeacherService.GetTeacherOffering:output_type -> schulkern.epochs.v1.GetTeacherOfferingResponse
-	1,  // 24: schulkern.epochs.v1.TeacherService.FindStudents:output_type -> schulkern.epochs.v1.FindStudentsResponse
-	4,  // 25: schulkern.epochs.v1.TeacherService.GetStudentWeekPlan:output_type -> schulkern.epochs.v1.GetStudentWeekPlanResponse
-	22, // [22:26] is the sub-list for method output_type
-	18, // [18:22] is the sub-list for method input_type
-	18, // [18:18] is the sub-list for extension type_name
-	18, // [18:18] is the sub-list for extension extendee
-	0,  // [0:18] is the sub-list for field type_name
+	16, // 12: schulkern.epochs.v1.GetTeacherWeekResponse.extra_windows:type_name -> schulkern.epochs.v1.GridWindow
+	21, // 13: schulkern.epochs.v1.OfferingParticipant.status:type_name -> schulkern.epochs.v1.EnrolmentStatus
+	15, // 14: schulkern.epochs.v1.GetTeacherOfferingResponse.epoch:type_name -> schulkern.epochs.v1.Epoch
+	17, // 15: schulkern.epochs.v1.GetTeacherOfferingResponse.offering:type_name -> schulkern.epochs.v1.Offering
+	11, // 16: schulkern.epochs.v1.GetTeacherOfferingResponse.participants:type_name -> schulkern.epochs.v1.OfferingParticipant
+	18, // 17: schulkern.epochs.v1.GetTeacherOfferingResponse.pending:type_name -> schulkern.epochs.v1.PendingEnrolment
+	22, // 18: schulkern.epochs.v1.GetTeacherOfferingResponse.pool:type_name -> schulkern.epochs.v1.Candidate
+	5,  // 19: schulkern.epochs.v1.TeacherService.GetTeacherWeek:input_type -> schulkern.epochs.v1.GetTeacherWeekRequest
+	10, // 20: schulkern.epochs.v1.TeacherService.GetTeacherOffering:input_type -> schulkern.epochs.v1.GetTeacherOfferingRequest
+	0,  // 21: schulkern.epochs.v1.TeacherService.FindStudents:input_type -> schulkern.epochs.v1.FindStudentsRequest
+	2,  // 22: schulkern.epochs.v1.TeacherService.GetStudentWeekPlan:input_type -> schulkern.epochs.v1.GetStudentWeekPlanRequest
+	9,  // 23: schulkern.epochs.v1.TeacherService.GetTeacherWeek:output_type -> schulkern.epochs.v1.GetTeacherWeekResponse
+	12, // 24: schulkern.epochs.v1.TeacherService.GetTeacherOffering:output_type -> schulkern.epochs.v1.GetTeacherOfferingResponse
+	1,  // 25: schulkern.epochs.v1.TeacherService.FindStudents:output_type -> schulkern.epochs.v1.FindStudentsResponse
+	4,  // 26: schulkern.epochs.v1.TeacherService.GetStudentWeekPlan:output_type -> schulkern.epochs.v1.GetStudentWeekPlanResponse
+	23, // [23:27] is the sub-list for method output_type
+	19, // [19:23] is the sub-list for method input_type
+	19, // [19:19] is the sub-list for extension type_name
+	19, // [19:19] is the sub-list for extension extendee
+	0,  // [0:19] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_epochs_v1_teacher_proto_init() }

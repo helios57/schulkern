@@ -7,8 +7,10 @@ English is the working language; Swiss terms stay where a translation would lose
 | Term (de-CH) | English / Code Name | Meaning |
 | :--- | :--- | :--- |
 | *Abholberechtigte* | `authorized_pickup_persons` | People allowed to pick up a child (e.g. grandparents), maintained by custodial guardians. |
+| *Abholverbot* | `pickup_restrictions` | Decision of the KESB or a court that a person may not collect a child; the one word on every screen, no exception by the school (`REQ-CUST-SAFE-012`). |
 | *Abmeldung* | `absence` | A parent's notice that a child will not attend (half-day, day or range). |
 | *Darf allein gehen* | may leave alone | Per child: always, only with a note for the day, or never; shown with the pickup persons in care and safety (`REQ-CUST-OPS-011`). |
+| *Dienstnummer* | duty number | The phone of the school that somebody answers as long as children are at school, in care or on the bus (`REQ-CUST-GOV-024`). |
 | *Abschlusswoche* | closing week | The last week of an epoch: tests and hand-ins ([ADR-27](DECISIONS.md)). |
 | *Dispensationsgesuch* / *Urlaubsgesuch* | `leave_request` | Advance request for planned leave. Leadership decides each one individually; there is no quota ([ADR-22](DECISIONS.md)). |
 | *Einschreibung* | `enrolment` | A student's place in an offering for one epoch; a trial is an enrolment with a flag (*Schnuppern*). States, warnings and the draw: [DATA-MODEL §4](architecture/DATA-MODEL.md). |

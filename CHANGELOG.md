@@ -2,6 +2,10 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-22: the week plan with real times (issues 353, 215, 214, 355)
+
+An offering, self module or coaching appointment outside the windows of a student's grid gets an extra window with its real time (`REQ-CUST-ACAD-064`). *Rückgängig* in the week plan also undoes a swap and brings several modules back exactly as they were (migration 0164); before a pick takes more than one module out of the plan, a sheet names them. Offerings of another time grid carry a coloured frame and the name of their grid (`REQ-CUST-ACAD-065`). The cards of the teacher's timetable open the offering or the coaching appointment, *Ohne feste Zeit* stands above it, and the list below is on the phone only. In the week plan PDF a module has the colour of its *Art* also without a label of its own, and the text no longer stands on the time. The form of a new offering starts on a time grid the teacher's students use, first on one that has the *Art* of the module, and says when no class uses the chosen one. Fixed on the way: an offering with its own time was missing in the teacher's timetable; a guardian for information only got the coaching appointments in the week plan PDF.
+
 ## 2026-12-22: the safety and health flows go to their end (specs and boards of phases 6 and 7)
 
 Every flow has a next person, a time limit and an end, and nobody is the only person: the police when nobody is reached, a taken case without an entry opens again, an evacuation from every phone and the care tablet, the bus trip with handover, a check of the empty bus and an alarm when it is not ended, *Notfall* on the care tablet, overdue doses clarified first. There is one form for *Abholverbot*, also for the driver, and the school admin reads health data only with a reason. 57 new steps in `UJ-03`, `UJ-06` and `UJ-09`; the slices 6C.11 to 6C.13 and 7A.11 to 7A.14 are new.

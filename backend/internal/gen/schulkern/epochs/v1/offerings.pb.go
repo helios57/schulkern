@@ -390,8 +390,12 @@ type Offering struct {
 	KeepsPast bool `protobuf:"varint,32,opt,name=keeps_past,json=keepsPast,proto3" json:"keeps_past,omitempty"`
 	// With keeps_past: nobody chose the *Art* in fields.type_id, it was the module's then; a copy takes the module's of today.
 	TypeFromModule bool `protobuf:"varint,33,opt,name=type_from_module,json=typeFromModule,proto3" json:"type_from_module,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// The offering belongs to another time grid than the student's (#214; REQ-CUST-ACAD-065): grid_name then stands on it with a frame
+	// in the accent colour of the school's theme. Set only in the views of one student (her week grid, search list, offering page and
+	// plan); false elsewhere.
+	OtherGrid     bool `protobuf:"varint,34,opt,name=other_grid,json=otherGrid,proto3" json:"other_grid,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Offering) Reset() {
@@ -651,6 +655,13 @@ func (x *Offering) GetKeepsPast() bool {
 func (x *Offering) GetTypeFromModule() bool {
 	if x != nil {
 		return x.TypeFromModule
+	}
+	return false
+}
+
+func (x *Offering) GetOtherGrid() bool {
+	if x != nil {
+		return x.OtherGrid
 	}
 	return false
 }
@@ -1376,7 +1387,7 @@ const file_schulkern_epochs_v1_offerings_proto_rawDesc = "" +
 	"\aown_end\x18\x0f \x01(\tR\x06ownEnd\x125\n" +
 	"\x17personal_for_student_id\x18\x10 \x01(\tR\x14personalForStudentId\x12\x17\n" +
 	"\agrid_id\x18\x11 \x01(\tR\x06gridId\x12\x17\n" +
-	"\atype_id\x18\x12 \x01(\tR\x06typeId\"\xab\t\n" +
+	"\atype_id\x18\x12 \x01(\tR\x06typeId\"\xca\t\n" +
 	"\bOffering\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1b\n" +
 	"\tmodule_id\x18\x02 \x01(\tR\bmoduleId\x12!\n" +
@@ -1422,7 +1433,9 @@ const file_schulkern_epochs_v1_offerings_proto_rawDesc = "" +
 	"\x06series\x18\x1f \x01(\v2#.schulkern.epochs.v1.OfferingSeriesR\x06series\x12\x1d\n" +
 	"\n" +
 	"keeps_past\x18  \x01(\bR\tkeepsPast\x12(\n" +
-	"\x10type_from_module\x18! \x01(\bR\x0etypeFromModule\"\xe7\x01\n" +
+	"\x10type_from_module\x18! \x01(\bR\x0etypeFromModule\x12\x1d\n" +
+	"\n" +
+	"other_grid\x18\" \x01(\bR\totherGrid\"\xe7\x01\n" +
 	"\x0eOfferingSeries\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1f\n" +
 	"\vfirst_epoch\x18\x02 \x01(\x05R\n" +

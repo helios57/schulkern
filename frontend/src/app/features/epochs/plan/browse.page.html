@@ -170,11 +170,11 @@
         <ul class="sk-br-list">
           @for (c of cards(); track c.hit.offering!.id) {
             <li
-            class="sk-card sk-br-card"
-            [class.sk-pl-other]="c.hit.offering!.otherGrid"
-            data-e2e="browse.card"
-            [attr.data-offering]="c.hit.offering!.id"
-          >
+              class="sk-card sk-br-card"
+              [class.sk-pl-other]="c.hit.offering!.otherGrid"
+              data-e2e="browse.card"
+              [attr.data-offering]="c.hit.offering!.id"
+            >
               <a
                 class="sk-br-info sk-br-link"
                 [routerLink]="['/plan/offerings', c.hit.offering!.id]"
@@ -183,9 +183,9 @@
               >
                 <h2 class="sk-h3 sk-br-title" lang="de" data-e2e="browse.card.title">{{ c.title }}</h2>
                 @if (c.hit.offering!.otherGrid) {
-                <span class="sk-xs sk-strong" data-e2e="browse.card.grid">{{ c.hit.offering!.gridName }}</span>
-              }
-              @if (c.topic) {
+                  <span class="sk-xs sk-strong" data-e2e="browse.card.grid">{{ c.hit.offering!.gridName }}</span>
+                }
+                @if (c.topic) {
                   <span class="sk-sm" data-e2e="browse.card.topic"
                     >{{ i18n.t('plan.search.topic') }} <span class="sk-strong">{{ c.topic }}</span></span
                   >

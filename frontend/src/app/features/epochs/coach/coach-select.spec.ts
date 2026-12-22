@@ -40,6 +40,7 @@ async function open(list: ListCoacheesResponse) {
   const saved: string[][] = [];
   const coaching = {
     changes: signal(0),
+    appointments: signal(0),
     windows: () => Promise.resolve([]),
     list: () => Promise.resolve({ appointments: [], enabled: true, markedWindowIds: [] }),
     save: (_key: string, a: { studentIds: string[] }, opts: { checkOnly?: boolean }) => {

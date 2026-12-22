@@ -1,6 +1,6 @@
 import { ModuleKind } from '../../../../gen/schulkern/epochs/v1/modules';
 import { Offering, OfferingType } from '../../../../gen/schulkern/epochs/v1/offerings';
-import { artFields, artOf, artOptions, copiedArt, movedArt, offeredArts, pickedArt } from './arts';
+import { artFields, artOf, artOptions, copiedArt, gridsWithArt, movedArt, offeredArts, pickedArt } from './arts';
 
 const GUIDED = ModuleKind.MODULE_KIND_GUIDED;
 const OFFER = ModuleKind.MODULE_KIND_OFFER;
@@ -45,6 +45,14 @@ describe('the Art of a module', () => {
     expect(pickedArt('a', 'a', false)).toBe('');
     expect(pickedArt('b', 'a', false)).toBe('b');
     expect(pickedArt('a', 'a', true)).toBe('a');
+  });
+
+  it('names the time grids that have it for the Modulform: a new offering starts on one of them', () => {
+    const type = (gridId: string, kind: ModuleKind, label: string) => OfferingType.fromPartial({ gridId, kind, label });
+    const types = [type('a', OFFER, ''), type('b', OFFER, 'Kochen'), type('c', GUIDED, 'Kochen')];
+    expect([...gridsWithArt(types, OFFER, 'l:kochen')]).toEqual(['b']);
+    expect([...gridsWithArt(types, OFFER, artOf({ typeLabel: '', typeBuiltin: true }))]).toEqual(['a']);
+    expect(gridsWithArt(types, OFFER, '').size).toBe(0);
   });
 
   it('goes to the server and back', () => {

@@ -13,7 +13,7 @@ import (
 // visitorSettings are what a visitor of the demo changes in each table of settings, in this order.
 var visitorSettings = [][2]string{
 	{"school_settings", `UPDATE school_settings SET name = 'Schule der Besucher', login_grade = 12, sign_in_google = true, workload_bands = '{1,2,3,4,5,6}',
-		theme = '01', logo = '', languages = '{fr-CH}', default_language = 'fr-CH'`},
+		theme = '\x0801', logo = '\x89', languages = '{fr-CH}', default_language = 'fr-CH'`},
 	{"academic_years", `UPDATE academic_years SET name = name || ' neu'`},
 	{"school_holidays", `UPDATE school_holidays SET name = 'Freier Tag'`},
 	{"sites", `INSERT INTO sites (name) VALUES ('Neuer Standort')`},

@@ -68,7 +68,7 @@ func (c Context) card(o *epochsv1.Offering, width float64) ttCard {
 			return
 		}
 		for _, l := range pdf.Wrap(text, width-2*planPad, planBodySize, bold, limit) {
-			k.lines = append(k.lines, planLine{bold, l})
+			k.lines = append(k.lines, planLine{bold, l, planBodySize})
 		}
 	}
 	add(true, titleOf(o), 4)
@@ -133,7 +133,7 @@ func Timetable(c Context, e catalog.Epoch, v *epochsv1.GetTimetableResponse) []b
 			if s.GetFixedLabel() != "" {
 				k := ttCard{fixed: true}
 				for _, l := range pdf.Wrap(s.GetFixedLabel(), t.colW-2*timetableGap-2*planPad, planBodySize, false, 2) {
-					k.lines = append(k.lines, planLine{false, l})
+					k.lines = append(k.lines, planLine{false, l, planBodySize})
 				}
 				cards[wd-1] = []ttCard{k}
 			}

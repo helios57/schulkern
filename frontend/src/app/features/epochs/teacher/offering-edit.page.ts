@@ -24,7 +24,7 @@ import { Field, Input } from '../../../ui/field';
 import { Icon } from '../../../ui/icon';
 import { CancelPanel } from '../office/cancel-panel';
 import { KindsApi } from '../office/kinds.api';
-import { artOf, copiedArt, movedArt, pickedArt, sameArt } from './arts';
+import { artOf, copiedArt, gridsWithArt, movedArt, pickedArt, sameArt } from './arts';
 import { WORKLOADS, hours, kindName, meta, noHours } from './labels';
 import { ModulesApi } from './modules.api';
 import { SeriesForm } from './series-form';
@@ -564,7 +564,7 @@ export class OfferingEditPage {
       this.types.set(types ?? []);
       this.typesLoaded.set(types !== null);
       this.start = mine;
-      this.gridId.set(startGrid(this.grids(), mine, this.module()?.id ?? '', this.teacherId()));
+      this.gridId.set(this.startsWith());
       if (offering) {
         this.take(offering);
         await this.loadWeeks(offering.id);
@@ -626,7 +626,13 @@ export class OfferingEditPage {
 
   private proposeGrid(): void {
     if (this.gridPicked || this.offering() || this.grids().length === 0) return;
-    this.useGrid(startGrid(this.grids(), this.start, this.module()?.id ?? '', this.teacherId()));
+    this.useGrid(this.startsWith());
+  }
+
+  private startsWith(): string {
+    const m = this.module();
+    const withArt = m ? gridsWithArt(this.types(), m.kind, artOf(m)) : undefined;
+    return startGrid(this.grids(), this.start, m?.id ?? '', this.teacherId(), withArt);
   }
 
   private take(o: Offering): void {

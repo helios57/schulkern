@@ -37,6 +37,13 @@ describe('the grid a new offering starts with (UJ-14.S40)', () => {
     expect(startGrid(grids, admin, 'x')).toBe('b');
   });
 
+  it('prefers a grid that has the Art of the module, but never one no class uses', () => {
+    const own = mine([offered('m', 'a')], 'a');
+    expect(startGrid(grids, own, 'm', '', new Set(['b']))).toBe('b');
+    expect(startGrid(grids, own, 'm', '', new Set(['a', 'b']))).toBe('a');
+    expect(startGrid(grids, own, 'm', '', new Set(['def']))).toBe('a');
+  });
+
   it('warns of a grid no class uses, only when the classes are known', () => {
     expect(unusedGrid(grids, 'def')).toBe(true);
     expect(unusedGrid(grids, 'a')).toBe(false);

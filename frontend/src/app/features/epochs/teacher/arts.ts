@@ -48,6 +48,15 @@ export function pickedArt(id: string, taken: string, keepsPast: boolean): string
   return id === taken && !keepsPast ? '' : id;
 }
 
+/** The time grids that have the *Art* of a module among their own; a module without one has none. */
+export function gridsWithArt(types: readonly OfferingType[], kind: ModuleKind, art: ArtChoice): Set<string> {
+  return new Set(
+    types
+      .filter((t) => art && t.kind === kind && sameArt(artOf({ typeLabel: t.label, typeBuiltin: !t.label }), art))
+      .map((t) => t.gridId),
+  );
+}
+
 export function sameArt(a: ArtChoice, b: ArtChoice): boolean {
   return a.toLowerCase() === b.toLowerCase();
 }

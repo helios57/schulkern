@@ -639,7 +639,6 @@ type choice struct {
 	trial bool
 	// title is the title of a self module (an offering's title is read from its module when it is named).
 	title                string
-	trial                bool
 	weekday, first, last int
 	starts, ends         string
 	// site is the site the offering takes place at; away holds the travel minutes from it to each other site that has some
