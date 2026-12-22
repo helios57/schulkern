@@ -195,6 +195,9 @@
                 <span data-e2e="account.session.browser">{{ browser(s) }}</span> ·
                 <span class="sk-num" data-e2e="account.session.last">{{ last(s) }}</span>
               </span>
+              @if (s.pushOnly) {
+                <span class="sk-sm" data-e2e="account.session.push">{{ i18n.t('account.sessions.pushOnly') }}</span>
+              }
             </div>
             <button
               skButton

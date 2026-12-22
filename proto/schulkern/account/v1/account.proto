@@ -226,6 +226,8 @@ message AccountSession {
   google.protobuf.Timestamp last_seen_at = 4;
   // The session the list was read from (Dieses Gerät).
   bool current = 5;
+  // Nobody is signed in there any more, but the device still gets pushes; ending the session stops them.
+  bool push_only = 6;
 }
 
 // Asks to sign one of the caller's sessions out.

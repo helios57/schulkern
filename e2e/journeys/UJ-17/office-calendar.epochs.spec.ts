@@ -6,7 +6,15 @@ import { CalendarGroup, OfficeCalendarServiceDefinition } from '../../../fronten
 import { MasterDataServiceDefinition } from '../../../frontend/src/gen/schulkern/core/v1/people';
 import { SettingsServiceDefinition } from '../../../frontend/src/gen/schulkern/core/v1/settings';
 import { expect, test } from '../../fixtures';
-import { allowClipboard, clipboardOf, createLink, feedEvents, fetchFeed, parseIcs, timed } from '../../fixtures/calendar';
+import {
+  allowClipboard,
+  clipboardOf,
+  createLink,
+  feedEvents,
+  fetchFeed,
+  parseIcs,
+  timed,
+} from '../../fixtures/calendar';
 import { writeOfferings, withRpc } from '../../fixtures/catalog';
 import { bytesOf, downloadOf } from '../../fixtures/exports';
 import { signIn, storedFactor, useSession } from '../../fixtures/login';

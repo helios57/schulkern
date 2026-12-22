@@ -253,5 +253,6 @@
   "push.saved.off": "Saved: push on this device is off.",
   "push.failed": "Push could not be switched. Please try again.",
   "push.dismissed": "The browser got no permission. Switch push on once more and choose “Allow” in the browser’s question.",
-  "push.refused": "Push is off, because your browser’s service took nothing any more. You can switch it on again here."
+  "push.refused": "Push is off, because your browser’s service took nothing any more. You can switch it on again here.",
+  "sessions.pushOnly": "No longer signed in, still gets pushes. “Sign out” ends them."
 }

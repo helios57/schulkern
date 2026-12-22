@@ -202,6 +202,8 @@ export interface AccountSession {
     | undefined;
   /** The session the list was read from (Dieses Gerät). */
   current: boolean;
+  /** Nobody is signed in there any more, but the device still gets pushes; ending the session stops them. */
+  pushOnly: boolean;
 }
 
 /** Asks to sign one of the caller's sessions out. */
@@ -1601,7 +1603,7 @@ export const ListSessionsResponse: MessageFns<ListSessionsResponse> = {
 };
 
 function createBaseAccountSession(): AccountSession {
-  return { id: "", device: "", browser: "", lastSeenAt: undefined, current: false };
+  return { id: "", device: "", browser: "", lastSeenAt: undefined, current: false, pushOnly: false };
 }
 
 export const AccountSession: MessageFns<AccountSession> = {
@@ -1620,6 +1622,9 @@ export const AccountSession: MessageFns<AccountSession> = {
     }
     if (message.current !== false) {
       writer.uint32(40).bool(message.current);
+    }
+    if (message.pushOnly !== false) {
+      writer.uint32(48).bool(message.pushOnly);
     }
     return writer;
   },
@@ -1677,6 +1682,14 @@ export const AccountSession: MessageFns<AccountSession> = {
             message.current = reader.bool();
             continue;
           }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.pushOnly = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1700,6 +1713,11 @@ export const AccountSession: MessageFns<AccountSession> = {
         ? fromJsonTimestamp(object.last_seen_at)
         : undefined,
       current: isSet(object.current) ? globalThis.Boolean(object.current) : false,
+      pushOnly: isSet(object.pushOnly)
+        ? globalThis.Boolean(object.pushOnly)
+        : isSet(object.push_only)
+        ? globalThis.Boolean(object.push_only)
+        : false,
     };
   },
 
@@ -1720,6 +1738,9 @@ export const AccountSession: MessageFns<AccountSession> = {
     if (message.current !== false) {
       obj.current = message.current;
     }
+    if (message.pushOnly !== false) {
+      obj.pushOnly = message.pushOnly;
+    }
     return obj;
   },
 
@@ -1733,6 +1754,7 @@ export const AccountSession: MessageFns<AccountSession> = {
     message.browser = object.browser ?? "";
     message.lastSeenAt = object.lastSeenAt ?? undefined;
     message.current = object.current ?? false;
+    message.pushOnly = object.pushOnly ?? false;
     return message;
   },
 };

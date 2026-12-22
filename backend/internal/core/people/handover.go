@@ -391,7 +391,10 @@ func (s *Service) handStudents(ctx context.Context, tx pgx.Tx, now time.Time, h 
 	if s.hooks == nil {
 		return facts, nil
 	}
-	return facts, s.hooks.coachesMoved(ctx, tx, now, h.Actor, from, to)
+	if err := s.hooks.coachesMoved(ctx, tx, now, h.Actor, from, to); err != nil {
+		return nil, err
+	}
+	return facts, s.hooks.PeopleChanged(ctx, tx, now, u.Students...)
 }
 
 // handClass gives the class its new class teacher; an imported class keeps her over the next import, which still names the
@@ -453,6 +456,12 @@ func EndStaffAccess(ctx context.Context, tx pgx.Tx, now time.Time, actorUserID, 
 		return nil, fmt.Errorf("people: ending sessions: %w", err)
 	}
 	return sessions, nil
+}
+
+// Changed tells the features, in the transaction of the change, that something about these people changed (Hooks.PeopleChanged): for a package that
+// changes an account itself.
+func (s *Service) Changed(ctx context.Context, tx pgx.Tx, now time.Time, ids ...string) error {
+	return s.hooks.PeopleChanged(ctx, tx, now, ids...)
 }
 
 // Told makes the live effects of a committed handover or the end of an access: the streams of the people concerned revise

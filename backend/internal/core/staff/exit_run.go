@@ -50,8 +50,11 @@ func (s *Service) runExit(ctx context.Context, job jobs.Job) error {
 	now := s.clock.Now()
 	var ended EndedAccess
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) (err error) {
-		ended, err = EndExit(ctx, tx, now, id)
-		return err
+		if ended, err = EndExit(ctx, tx, now, id); err != nil || ended.UserID == "" {
+			return err
+		}
+		// The features hear of it in the same transaction: nobody may count on her any more (a colleague she stands in for).
+		return s.people.Changed(ctx, tx, now, ended.UserID)
 	})
 	if err != nil {
 		// The access still works: every school admin hears of it at once, and can lock the account by hand.

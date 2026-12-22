@@ -34,6 +34,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/core/sealed"
 	"github.com/helios57/schulkern/backend/internal/crypto"
 	"github.com/helios57/schulkern/backend/internal/i18n"
 )
@@ -110,6 +111,9 @@ var (
 )
 
 const keyField = "push_key"
+
+// Sealed is the signing key of the installation, for the rotation of the field keys.
+var Sealed = sealed.Column{Table: "push_keys", ID: "push_key_id", Column: "private_key_sealed", Field: keyField}
 
 // Device is who asks: a person, the session she is signed in with, and the address the server knows for her browser ("" for none).
 type Device struct{ UserID, SessionID, Endpoint string }

@@ -253,5 +253,6 @@
   "push.saved.off": "Enregistré : push désactivé sur cet appareil.",
   "push.failed": "Le push n’a pas pu être modifié. Réessaie.",
   "push.dismissed": "Le navigateur n’a pas reçu d’autorisation. Active encore une fois le push et choisis « Autoriser » dans la question du navigateur.",
-  "push.refused": "Le push est désactivé, car le service de ton navigateur n’acceptait plus rien. Tu peux le réactiver ici."
+  "push.refused": "Le push est désactivé, car le service de ton navigateur n’acceptait plus rien. Tu peux le réactiver ici.",
+  "sessions.pushOnly": "N’est plus connecté, reçoit encore des push. « Déconnecter » y met fin."
 }

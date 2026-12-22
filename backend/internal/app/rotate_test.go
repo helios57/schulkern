@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"log/slog"
 	"strings"
 	"sync"
 	"testing"
@@ -11,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/helios57/schulkern/backend/internal/clock/clocktest"
+	"github.com/helios57/schulkern/backend/internal/core/push"
 	"github.com/helios57/schulkern/backend/internal/crypto"
 	"github.com/helios57/schulkern/backend/internal/seed"
 	"github.com/helios57/schulkern/backend/internal/testfx"
@@ -93,6 +95,42 @@ func TestRotateKeysCommand_givesUp(t *testing.T) {
 	var rows int
 	if err := pool.QueryRow(ctx, `SELECT count(*) FROM student_health_profiles WHERE substr(parents_note_sealed, 1, 2) = '\x0000'`).Scan(&rows); err != nil || rows != 2 {
 		t.Errorf("%d rows, %v", rows, err)
+	}
+}
+
+// The signing key of the pushes is sealed too: after a rotation, with the old key gone, it still opens, and it is the pair the browsers subscribed
+// with.
+func TestRotateKeys_thePushesGoOn(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	pool := testfx.NewPool(t)
+	clk := clocktest.NewFakeClock(testfx.FixtureStart())
+	before, after := "v1:"+strings.Repeat("3c", 32), "v2:"+strings.Repeat("5e", 32)
+	service := func(spec string) *push.Service {
+		return push.New(push.Options{Pool: pool, Clock: clk, Log: slog.New(slog.DiscardHandler), Keys: fieldKeys(t, spec), BaseURL: "https://schule.example.ch"})
+	}
+	var device push.Device
+	if err := pool.QueryRow(ctx, `INSERT INTO auth_sessions (user_id, session_hash, session_expires_at, refresh_hash, refresh_expires_at, generation, method, created_at, last_seen_at)
+		SELECT user_id, 'a', $1, 'b', $1, 1, 'MAGIC_LINK', $1, $1 FROM users WHERE email = 'mirjam@example.ch' RETURNING user_id::text, session_id::text`, clk.Now()).Scan(&device.UserID, &device.SessionID); err != nil {
+		t.Fatal(err)
+	}
+	pair, err := service(before).State(ctx, device)
+	if err != nil || len(pair.Public) != 65 {
+		t.Fatal(pair, err)
+	}
+	both := after + "," + before
+	if err := recordKeys(ctx, pool, clk.Now(), fieldKeys(t, both)); err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	if err := RotateKeysCommand(ctx, func(k string) string {
+		return map[string]string{"SCHULKERN_DB_URL": superDSN(pool), "SCHULKERN_FIELD_KEYS": both}[k]
+	}, clk, nil, &out); err != nil {
+		t.Fatalf("%v\n%s", err, out.String())
+	}
+	// State opens the key before it answers, as every push does.
+	if same, err := service(after).State(ctx, device); err != nil || !bytes.Equal(same.Public, pair.Public) {
+		t.Errorf("with the new key alone: %v\n%s", err, out.String())
 	}
 }
 
@@ -214,6 +252,8 @@ func TestSealedColumns_noneIsForgotten(t *testing.T) {
 		 device_pairings.refresh_hash device_pairings.session_hash device_tickets.ticket_hash ical_feeds.token_hash invitations.token_hash`,
 		// passkeys: the public half, which opens nothing, and the challenge of a ceremony, which lives for minutes
 		`auth_passkey_ceremonies.session_data auth_passkeys.credential_id auth_passkeys.public_key`,
+		// pushes: the public half of the signing key, and what the browser of a device hands out, which only encrypts to it
+		`push_keys.public_key push_subscriptions.auth push_subscriptions.p256dh`,
 		// images
 		`school_settings.logo`,
 	} {

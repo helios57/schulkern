@@ -49,7 +49,7 @@ func (s *Service) ListSessions(ctx context.Context, _ *accountv1.ListSessionsReq
 	out := &accountv1.ListSessionsResponse{SecondFactor: hasFactor}
 	for _, i := range list {
 		out.Sessions = append(out.Sessions, &accountv1.AccountSession{
-			Id: i.ID, Device: i.Device, Browser: i.Browser, LastSeenAt: timestamppb.New(i.LastSeen), Current: i.Current,
+			Id: i.ID, Device: i.Device, Browser: i.Browser, LastSeenAt: timestamppb.New(i.LastSeen), Current: i.Current, PushOnly: i.PushOnly,
 		})
 	}
 	return out, nil

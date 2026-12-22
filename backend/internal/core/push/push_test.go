@@ -675,6 +675,7 @@ func TestPush_withoutADatabase(t *testing.T) {
 	if err := push.New(off).Send(ctx, jobs.Job{Payload: payload}); err != nil {
 		t.Errorf("a job from before the push was off: %v", err)
 	}
+	w.wantState("the installation has its key", d.device, "on")
 	other := w.options
 	other.Keys, _ = crypto.ParseKeys(crypto.NewKeySpec())
 	if err := push.New(other).Send(ctx, jobs.Job{Payload: payload}); !errors.Is(err, crypto.ErrOpen) {

@@ -533,7 +533,11 @@ func (s *Service) otherSide(ctx context.Context, tx pgx.Tx, b inbox, t thread) (
 		at(list)
 	default:
 		o.closed = commv1.ThreadClosed_THREAD_CLOSED_DUTY
-		running, err := s.duties(ctx, tx, b.now, t.student)
+		asks := ""
+		if b.asFamily(t) {
+			asks = b.p.UserID
+		}
+		running, err := s.duties(ctx, tx, b.now, t.student, asks)
 		if err != nil {
 			return o, err
 		}
@@ -578,8 +582,16 @@ type running struct {
 	people []string
 }
 
-// duties are the duties that have the student in their care now, each with somebody on it who can read.
-func (s *Service) duties(ctx context.Context, db querier, now time.Time, student string) ([]running, error) {
+// duties are the duties that have the student in their care now, each with somebody on it who can read. asks is the family's person who wants to
+// know, "" for the staff: a running duty says where the child is, so for whom a pickup restriction names there is none, now or in a conversation
+// she began before (REQ-CUST-SAFE-012).
+func (s *Service) duties(ctx context.Context, db querier, now time.Time, student, asks string) ([]running, error) {
+	if asks != "" {
+		held, err := people.RestrictedFor(ctx, db, people.Days{From: dayOf(now)}, asks)
+		if err != nil || held[student] {
+			return nil, err
+		}
+	}
 	list, err := s.People.Duties(ctx, db, now, student)
 	if err != nil {
 		return nil, err
@@ -681,7 +693,7 @@ func (s *Service) recipients(ctx context.Context, tx pgx.Tx, b inbox, student st
 		return out, without, nil
 	}
 	if slices.Contains(b.kids, student) {
-		running, err := s.duties(ctx, tx, b.now, student)
+		running, err := s.duties(ctx, tx, b.now, student, b.p.UserID)
 		if err != nil {
 			return nil, nil, err
 		}

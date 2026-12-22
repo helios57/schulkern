@@ -253,5 +253,6 @@
   "push.saved.off": "Salvato: push disattivato su questo dispositivo.",
   "push.failed": "Impossibile modificare il push. Riprova.",
   "push.dismissed": "Il browser non ha ricevuto il permesso. Attiva di nuovo il push e scegli «Consenti» nella domanda del browser.",
-  "push.refused": "Il push è disattivato perché il servizio del tuo browser non accettava più nulla. Puoi riattivarlo qui."
+  "push.refused": "Il push è disattivato perché il servizio del tuo browser non accettava più nulla. Puoi riattivarlo qui.",
+  "sessions.pushOnly": "Non più connesso, riceve ancora push. «Disconnetti» li termina."
 }

@@ -159,9 +159,11 @@ type SessionInfo struct {
 	LastSeen time.Time
 	// Current is the session the list is read from (Dieses Gerät).
 	Current bool
+	// PushOnly: nobody is signed in there any more, but the device still gets pushes, and can be stopped here (a lost phone).
+	PushOnly bool
 }
 
-// Sessions lists the person's sessions that have not expired, the current one first, then by their
+// Sessions lists the person's sessions that have not expired and the devices that still get pushes after theirs did, the current one first, then by their
 // last activity. hasFactor is whether the account has an active second factor (Zweiter Faktor: Aktiv).
 func (s *Service) Sessions(ctx context.Context, userID, currentID string) (list []SessionInfo, hasFactor bool, err error) {
 	now := s.clock.Now()
@@ -169,16 +171,17 @@ func (s *Service) Sessions(ctx context.Context, userID, currentID string) (list 
 		return nil, false, err
 	}
 	rows, err := s.pool.Query(ctx, `
-		SELECT session_id::text, device, browser, last_seen_at, session_id = NULLIF($2, '')::uuid
+		SELECT session_id::text, device, browser, last_seen_at, session_id = NULLIF($2, '')::uuid, refresh_expires_at <= $3
 		FROM auth_sessions
-		WHERE user_id = $1::uuid AND refresh_expires_at > $3 AND `+ownScope("$2")+`
-		ORDER BY session_id = NULLIF($2, '')::uuid DESC, last_seen_at DESC, session_id`, userID, currentID, now)
+		WHERE user_id = $1::uuid AND `+ownScope("$2")+`
+		  AND (refresh_expires_at > $3 OR EXISTS (SELECT 1 FROM push_subscriptions p WHERE p.session_id = auth_sessions.session_id AND p.refused_at IS NULL AND p.seen_at > $4))
+		ORDER BY session_id = NULLIF($2, '')::uuid DESC, last_seen_at DESC, session_id`, userID, currentID, now, now.Add(-notify.PushVisit))
 	if err != nil {
 		return nil, false, fmt.Errorf("auth: listing sessions: %w", err)
 	}
 	list, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (SessionInfo, error) {
 		var i SessionInfo
-		err := r.Scan(&i.ID, &i.Device, &i.Browser, &i.LastSeen, &i.Current)
+		err := r.Scan(&i.ID, &i.Device, &i.Browser, &i.LastSeen, &i.Current, &i.PushOnly)
 		return i, err
 	})
 	if err != nil {

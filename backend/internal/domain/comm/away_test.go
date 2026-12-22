@@ -1,13 +1,18 @@
 package comm_test
 
 import (
+	"context"
+	"log/slog"
 	"slices"
 	"strings"
 	"sync"
 	"testing"
 
 	"google.golang.org/grpc/codes"
+	"google.golang.org/protobuf/encoding/protowire"
 
+	"github.com/helios57/schulkern/backend/internal/core/jobs"
+	"github.com/helios57/schulkern/backend/internal/core/staff"
 	"github.com/helios57/schulkern/backend/internal/domain/comm"
 	commv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/comm/v1"
 	"github.com/helios57/schulkern/backend/internal/testfx"
@@ -478,4 +483,39 @@ func TestAway_openPagesFollow(t *testing.T) {
 	follows("she lost her role", ruth, func() { s.changed(s.user(ruth)) })
 	follows("he chooses somebody else", ruth, func() { s.mustAway(lukas, hofer, 9, 12, s.of(lukas)) })
 	follows("the last day is over", hofer, func() { s.clock.Set(november(13, 0, 0)); s.run() })
+}
+
+// The last day of the stand-in falls into the absence: her access ends in the night, and in the same moment nobody reads for him any more. He and the
+// office learn it, and what waited for her goes to him.
+func TestAway_theStandInLeavesTheSchool(t *testing.T) {
+	s := newSite(t)
+	staff.NewService(s.pool, s.clock, slog.New(slog.DiscardHandler), "", func() {}, func([]string) {}).WithPeople(s.people).Register(s.runner)
+	s.clock.Set(november(6, 12, 0))
+	s.mustAway(lukas, ruth, 9, 13, nil)
+	exit := get[string](s, `INSERT INTO staff_exits (user_id, last_day, state, planned_by, planned_at, row_version) VALUES ($1::uuid, '2026-11-10', 'PLANNED', $2::uuid, $3, 1) RETURNING exit_id::text`,
+		s.user(ruth), s.user(karin), s.clock.Now())
+	if err := jobs.Enqueue(context.Background(), s.pool, s.clock.Now(), jobs.New{Feature: jobs.FeatureCore, Kind: staff.JobExit, RunAt: november(11, 0, 0),
+		Payload: protowire.AppendString(protowire.AppendTag(nil, 1, protowire.BytesType), exit)}); err != nil {
+		t.Fatal(err)
+	}
+	s.clock.Set(november(10, 20, 0))
+	id := s.begin(mirjam, s.student("Leo", "Keller"), s.to(toTeacher, lukas), "Darf Leo danach direkt nach Hause?")
+	if got := s.waits(mirjam, id); got != "Ruth Ammann 11. 07:30" {
+		t.Fatalf("it waits for %q", got)
+	}
+	him, office := len(s.told(lukas)), len(s.told(andrea))
+	s.clock.Set(november(11, 0, 0))
+	s.run()
+	begins := func(list []string, with string) bool {
+		return slices.ContainsFunc(list, func(x string) bool { return strings.HasPrefix(x, with) })
+	}
+	if got := s.told(lukas)[him:]; !begins(got, "Deine Vertretung vom 09.11. bis 13.11.2026 kann dich nicht mehr vertreten.") {
+		t.Errorf("he is told %v", got)
+	}
+	if got := s.told(andrea)[office:]; !begins(got, "Lukas Meier ist vom 09.11. bis 13.11.2026 abwesend, und die gewählte Vertretung kann nicht mehr einspringen.") {
+		t.Errorf("the office is told %v", got)
+	}
+	if got := s.waits(mirjam, id); got != "*Lukas Meier 16. 07:30" {
+		t.Errorf("then it waits for %q", got)
+	}
 }

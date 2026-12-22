@@ -7,6 +7,7 @@ import (
 	"io"
 	"log/slog"
 	"testing"
+	"uuid"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -68,6 +69,27 @@ func TestPush(t *testing.T) {
 	}
 	if got, err := f.svc.GetPush(phone, &accountv1.GetPushRequest{Endpoint: sub.Endpoint}); err != nil || !got.On {
 		t.Errorf("in a new session: %v %v", got, err)
+	}
+	// The phone may be lost: it stands in her list of devices, marked, and can be stopped there.
+	list, err := f.svc.ListSessions(desktop, &accountv1.ListSessionsRequest{})
+	lost := ""
+	for _, x := range list.GetSessions() {
+		if x.PushOnly {
+			lost += x.Id
+		}
+	}
+	if err != nil || len(list.Sessions) != 3 || len(lost) != 36 {
+		t.Fatalf("her devices: %v %v", list, err)
+	}
+	keep := sub.Endpoint
+	if _, err := f.svc.EndSession(desktop, &accountv1.EndSessionRequest{IdempotencyKey: uuid.New().String(), SessionId: lost}); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := f.svc.GetPush(phone, &accountv1.GetPushRequest{Endpoint: keep}); err != nil || got.On {
+		t.Errorf("a phone that was stopped: %v %v", got, err)
+	}
+	if on, err := f.svc.SetPush(phone, &accountv1.SetPushRequest{Subscription: sub}); err != nil || !on.Push.On {
+		t.Errorf("on again: %v %v", on, err)
 	}
 	known := sub.Endpoint
 	moved := &accountv1.PushSubscription{Endpoint: known + "/2", P256Dh: sub.P256Dh, Auth: sub.Auth}

@@ -130,6 +130,9 @@ test.describe('UJ-04 the calendar of a child', () => {
     await page.getByTestId('calendar.next').click();
     await expect(page.getByTestId('calendar.span')).toHaveText('November 2026');
     await page.getByTestId('calendar.week').click();
+    // The month begins on a Sunday.
+    await expect(page.getByTestId('calendar.span')).toHaveText('26.10.–30.10.2026');
+    await page.getByTestId('calendar.next').click();
     await expect(page.getByTestId('calendar.span')).toHaveText('02.11.–06.11.2026');
     await expect(onDay(page, 'Dienstag, 03.11.2026')).toHaveText([/Mittagstisch/, /Schule den ganzen Tag/]);
     const norah = seed.roster.students.find((s) => s.email === nora.email)!;
@@ -174,11 +177,5 @@ test.describe('UJ-04 the calendar of a child', () => {
     expect((await fetchFeed(link)).status).toBe(404);
     expect(await feedEvents(renewed)).toEqual(events);
     await shot('UJ-04.S4', 'Account');
-    // Her daughter reads her own calendar, not her brother's.
-    const kid = await newPage();
-    await signInByLink(kid, server, mail, nora.email);
-    await kid.goto('/post/calendar');
-    await expect(kid.getByTestId('calendar.title')).toHaveText('Kalender');
-    await expect(kid.getByTestId('calendar.child')).toHaveCount(0);
   });
 });

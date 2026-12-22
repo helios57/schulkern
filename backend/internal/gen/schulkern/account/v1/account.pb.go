@@ -815,7 +815,9 @@ type AccountSession struct {
 	// When the session was last active.
 	LastSeenAt *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=last_seen_at,json=lastSeenAt,proto3" json:"last_seen_at,omitempty"`
 	// The session the list was read from (Dieses Gerät).
-	Current       bool `protobuf:"varint,5,opt,name=current,proto3" json:"current,omitempty"`
+	Current bool `protobuf:"varint,5,opt,name=current,proto3" json:"current,omitempty"`
+	// Nobody is signed in there any more, but the device still gets pushes; ending the session stops them.
+	PushOnly      bool `protobuf:"varint,6,opt,name=push_only,json=pushOnly,proto3" json:"push_only,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -881,6 +883,13 @@ func (x *AccountSession) GetLastSeenAt() *timestamppb.Timestamp {
 func (x *AccountSession) GetCurrent() bool {
 	if x != nil {
 		return x.Current
+	}
+	return false
+}
+
+func (x *AccountSession) GetPushOnly() bool {
+	if x != nil {
+		return x.PushOnly
 	}
 	return false
 }
@@ -2302,14 +2311,15 @@ const file_schulkern_account_v1_account_proto_rawDesc = "" +
 	"\x13ListSessionsRequest\"}\n" +
 	"\x14ListSessionsResponse\x12@\n" +
 	"\bsessions\x18\x01 \x03(\v2$.schulkern.account.v1.AccountSessionR\bsessions\x12#\n" +
-	"\rsecond_factor\x18\x02 \x01(\bR\fsecondFactor\"\xaa\x01\n" +
+	"\rsecond_factor\x18\x02 \x01(\bR\fsecondFactor\"\xc7\x01\n" +
 	"\x0eAccountSession\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x16\n" +
 	"\x06device\x18\x02 \x01(\tR\x06device\x12\x18\n" +
 	"\abrowser\x18\x03 \x01(\tR\abrowser\x12<\n" +
 	"\flast_seen_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
 	"lastSeenAt\x12\x18\n" +
-	"\acurrent\x18\x05 \x01(\bR\acurrent\"[\n" +
+	"\acurrent\x18\x05 \x01(\bR\acurrent\x12\x1b\n" +
+	"\tpush_only\x18\x06 \x01(\bR\bpushOnly\"[\n" +
 	"\x11EndSessionRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1d\n" +
 	"\n" +

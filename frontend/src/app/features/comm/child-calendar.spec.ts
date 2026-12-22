@@ -237,7 +237,16 @@ describe('ChildCalendarPage', () => {
     const { from } = school.asked.at(-1)!.request;
     const on = (n: number) => {
       const d = fromNumber(toNumber(from!) + n);
-      return { id: `${n}`, title: `Tag ${n}`, place: '', kind: 'chess', firstDay: d, lastDay: d, startsAt: '', endsAt: '' };
+      return {
+        id: `${n}`,
+        title: `Tag ${n}`,
+        place: '',
+        kind: 'chess',
+        firstDay: d,
+        lastDay: d,
+        startsAt: '',
+        endsAt: '',
+      };
     };
     school.say(school.asked.length - 1, '', 'leo', { entries: [on(0), on(3)] });
     await settle(f);
