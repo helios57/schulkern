@@ -1,9 +1,12 @@
 import type { Page } from '@playwright/test';
+import { firstValueFrom } from 'rxjs';
+import { MasterDataServiceDefinition } from '../../../frontend/src/gen/schulkern/core/v1/people';
 import { SurveyKind } from '../../../frontend/src/gen/schulkern/epochs/v1/surveys';
 import { expect, test } from '../../fixtures';
+import { withRpc } from '../../fixtures/catalog';
 import { noticeTexts } from '../../fixtures/decide';
 import { bytesOf, csvRows, downloadOf } from '../../fixtures/exports';
-import { signIn, useSession } from '../../fixtures/login';
+import { signIn, signInByLink, useSession } from '../../fixtures/login';
 import { noraAccepts } from '../../fixtures/planner';
 import { seed } from '../../fixtures/seed';
 import {
@@ -16,7 +19,7 @@ import {
   studentId,
 } from '../../fixtures/surveys';
 
-// UJ-19.S17, S18 (slice 2H.2, feature epochs, boards SurveyAdmin, SurveyAnswer, SurveyResults; REQ-CUST-ACAD-033, -068): the anonymous
+// UJ-19.S17, S18, E43 (slice 2H.2, feature epochs, boards SurveyAdmin, SurveyAnswer, SurveyResults; REQ-CUST-ACAD-033, -068): the anonymous
 // survey about the coaches with the statements of the school. The accounts it reaches (69) and every refusal are proved in Go
 // (backend/internal/domain/epochs/surveys).
 
@@ -80,7 +83,7 @@ test.describe('UJ-19 the survey on the coaching', () => {
     await nora.getByTestId('survey.todo').getByTestId('survey.mine.answer').click();
     await expect(nora.getByTestId('survey.title')).toHaveText('Umfrage zum Coaching');
     await expect(nora.getByTestId('survey.anonymous')).toContainText('Deine Antworten sind anonym');
-    await expect(nora.getByTestId('survey.promise').first()).toHaveText(
+    await expect(nora.getByTestId('survey.promise').nth(2)).toHaveText(
       'Nach dem letzten Tag lesen dein Coach und die Schulleitung die Bewertungen und Kommentare, ohne Namen.',
     );
     await expect(nora.getByTestId('survey.coach')).toHaveText('Dein Coach: Lukas Meier');
@@ -183,5 +186,67 @@ test.describe('UJ-19 the survey on the coaching', () => {
     // The school admin is told nothing: her list has loaded and is empty.
     await page.goto('/notifications');
     await expect(page.getByTestId('notifications.empty')).toBeVisible();
+  });
+
+  test('Mael gets another coach while Sandra fills in the form: it names his coach and asks before her ratings go to the new one @UJ-19.E43', async ({
+    page,
+    newPage,
+    server,
+    mail,
+    shot,
+  }) => {
+    await server.clock.set(SURVEY_DAY);
+    await server.quiesce();
+    await useSession(page, 'karin');
+    const surveyId = await openSurvey(page, server, await epoch2(page, server), SurveyKind.SURVEY_KIND_COACH);
+    const [coaches, mael] = [await coachIds(page, server), await studentId(page, server, 'Mael Wyss')];
+    const sandra = await newPage();
+    await signInByLink(sandra, server, mail, seed.roster.guardians.find((g) => g.name === 'Sandra Wyss')!.email);
+    await sandra.goto(`/surveys/${surveyId}/${mael}`);
+    await expect(sandra.getByTestId('survey.coach')).toHaveText('Coach von Mael: Lukas Meier');
+    await expect(sandra.getByTestId('survey.promise').nth(2)).toHaveText(
+      'Nach dem letzten Tag lesen der Coach von Mael und die Schulleitung die Bewertungen und Kommentare, ohne Namen.',
+    );
+    for (let n = 1; n <= 5; n++) await agree(sandra, n, 2).click();
+    await sandra.getByTestId('survey.coach.comment').fill('Selten Zeit');
+
+    const people = MasterDataServiceDefinition;
+    await withRpc(page, server, (rpc) =>
+      firstValueFrom(
+        rpc.transport.request(people, people.methods.moveCoachees, {
+          idempotencyKey: crypto.randomUUID(),
+          studentIds: [mael],
+          coachUserId: coaches.petra,
+          message: '',
+        }),
+      ),
+    );
+    await sandra.getByTestId('survey.send').click();
+    await expect(sandra.getByTestId('survey.moved')).toContainText(
+      'Der Coach ist jetzt Petra Lang. Deine Bewertungen und dein Kommentar waren für Lukas Meier. Sollen sie auch für Petra Lang gelten?',
+    );
+    await expect(sandra.getByTestId('survey.failed')).toHaveText('Nicht gesendet: Der Coach hat gewechselt.');
+    await expect(sandra.getByTestId('survey.coach')).toHaveText('Coach von Mael: Petra Lang');
+    await expect(sandra.getByTestId('survey.send')).toHaveCount(0);
+    await expect(sandra.getByTestId('survey.moved.keep')).toHaveText('Ja, auch für Petra Lang');
+    await shot('UJ-19.E43', 'SurveyAnswer', sandra);
+    await sandra.getByTestId('survey.moved.clear').click();
+    await expect(sandra.getByTestId('survey.count')).toHaveText('0 von 5 bewertet');
+    await expect(sandra.getByTestId('survey.coach.comment')).toHaveValue('');
+    for (let n = 1; n <= 5; n++) await agree(sandra, n, 5).click();
+    await sandra.getByTestId('survey.send').click();
+    await expect(sandra.getByTestId('survey.sent')).toBeVisible();
+
+    // The answer counts for Petra Lang alone.
+    await server.clock.set(CLOSED_DAY);
+    await server.quiesce();
+    await page.goto(`/surveys/results/${surveyId}`);
+    const count = (name: string) =>
+      page
+        .getByTestId('survey.results.coach')
+        .filter({ has: page.getByTestId('survey.results.coach.name').getByText(name) })
+        .getByTestId('survey.results.coach.count');
+    await expect(count('Petra Lang')).toHaveText('1 von 12 haben geantwortet');
+    await expect(count('Lukas Meier')).toHaveText('0 von 9 haben geantwortet');
   });
 });

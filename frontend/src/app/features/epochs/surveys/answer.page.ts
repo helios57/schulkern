@@ -90,8 +90,19 @@ export class SurveyAnswerPage {
   protected readonly coachComment = signal('');
   /** The command of the last send: the same answers again are the same command, also when its answer was lost on the way. */
   private command = { key: '', answers: '' };
-  /** A send whose answer never came: it may be stored. The same command again says so without storing anything twice. */
-  private lost: { request: AnswerSurveyRequest; answers: string } | undefined;
+  /** The sends whose answer never came: each may be stored. The same command again says so without storing anything twice. */
+  private lost: { request: AnswerSurveyRequest; answers: string }[] = [];
+  /** The coach the ratings on the page are about: the one of the form, until he changes while somebody fills it in. */
+  private readonly about = signal({ id: '', name: '' });
+  /** The coach changed: whether the ratings count for the new one is asked, and nothing can be sent before that. */
+  protected readonly moved = computed(() => {
+    const form = this.form();
+    return this.coach() && form && form.coachUserId !== this.about().id
+      ? { from: this.about().name, to: form.coachName }
+      : undefined;
+  });
+  /** The first name of the child somebody answers for, else empty. */
+  protected readonly child = computed(() => this.form()?.survey?.studentName ?? '');
   /** What the page says once there is an answer: hers just now, her first one, or that one was there already. */
   protected readonly done = signal<'sent' | 'first' | 'given'>('sent');
 
@@ -122,13 +133,18 @@ export class SurveyAnswerPage {
     };
   });
   /** What the form promises, line by line: who reads what and when, and what the school learns besides (UJ-19.S15). */
-  protected readonly promises = computed<readonly I18nKey[]>(() => [
-    this.coach() ? 'survey.answer.reads.coach' : 'survey.answer.reads.offering',
-    'survey.answer.content',
-    this.form()?.schoolSeesWho ? 'survey.answer.who' : 'survey.answer.count.only',
+  protected readonly promises = computed<readonly string[]>(() => [
+    this.i18n.t('survey.answer.guess'),
+    this.i18n.t('survey.answer.content'),
+    !this.coach()
+      ? this.i18n.t('survey.answer.reads.offering')
+      : this.child()
+        ? this.i18n.t('survey.answer.reads.child', { child: this.child() })
+        : this.i18n.t('survey.answer.reads.coach'),
+    this.i18n.t(this.form()?.schoolSeesWho ? 'survey.answer.who' : 'survey.answer.count.only'),
   ]);
   protected readonly doneText = computed(() => {
-    const name = this.form()?.survey?.studentName ?? '';
+    const name = this.child();
     if (this.done() === 'given')
       return name ? this.i18n.t('survey.answer.given.child', { name }) : this.i18n.t('survey.answer.given.own');
     return this.i18n.t(this.done() === 'first' ? 'survey.answer.sent.first' : 'survey.answer.sent');
@@ -182,10 +198,11 @@ export class SurveyAnswerPage {
     this.drafts.set(new Map());
     this.surroundings.set('');
     this.coachComment.set('');
-    this.lost = undefined;
+    this.lost = [];
     try {
       const form = await this.api.form(this.survey(), this.student());
       this.agreed.set((form.questions?.statements ?? []).map(() => 0));
+      this.about.set({ id: form.coachUserId, name: form.coachName });
       if (form.survey?.answered) {
         this.done.set('given');
         this.sent.set(true);
@@ -211,22 +228,23 @@ export class SurveyAnswerPage {
   }
 
   /**
-   * Says why nothing can be sent. If an earlier send got no answer, that command asks first whether it had arrived: where the student has an
-   * answer or the survey is over it can store nothing new, so the page never says "somebody else" about her own answers.
+   * Says why nothing can be sent. If earlier sends got no answer, their commands ask first whether one of them had arrived: where the student
+   * has an answer or the survey is over they can store nothing new, so the page never says "somebody else" about her own answers.
    */
   private async refuse(why: I18nKey): Promise<void> {
-    if (this.lost && (why === 'survey.answer.e.answered' || why === 'survey.answer.e.closed')) {
-      const { request, answers } = this.lost;
-      try {
-        await this.api.answer(request);
-        this.finish(answers === this.answers() ? 'sent' : 'first');
-        return;
-      } catch (error) {
-        if (!settled(error)) {
-          this.problem.set('survey.answer.e.lost');
+    if (why === 'survey.answer.e.answered' || why === 'survey.answer.e.closed') {
+      for (const send of [...this.lost]) {
+        try {
+          await this.api.answer(send.request);
+          this.finish(send.answers === this.answers() ? 'sent' : 'first');
           return;
+        } catch (error) {
+          if (!settled(error)) {
+            this.problem.set('survey.answer.e.lost');
+            return;
+          }
+          this.lost = this.lost.filter((l) => l !== send);
         }
-        this.lost = undefined;
       }
     }
     this.problem.set(why);
@@ -236,15 +254,13 @@ export class SurveyAnswerPage {
   private finish(done: 'sent' | 'first'): void {
     this.done.set(done);
     this.sent.set(true);
-    this.lost = undefined;
+    this.lost = [];
     this.drafts.set(new Map());
     this.surroundings.set('');
     this.agreed.set([]);
     this.coachComment.set('');
     this.command = { key: '', answers: '' };
-    afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>('[data-e2e="survey.sent"]')?.focus(), {
-      injector: this.injector,
-    });
+    this.focus('survey.sent');
   }
 
   /** What the form would send now. */
@@ -313,6 +329,8 @@ export class SurveyAnswerPage {
 
   protected smallCoach(f: GetSurveyFormResponse): string {
     if (f.smallGroup === 0) return '';
+    if (f.smallGroup === 1 && this.child())
+      return this.i18n.t('survey.answer.coach.small.child', { child: this.child() });
     return f.smallGroup === 1
       ? this.i18n.t('survey.answer.coach.small.one')
       : this.i18n.t('survey.answer.coach.small.many', { n: f.smallGroup });
@@ -320,6 +338,7 @@ export class SurveyAnswerPage {
 
   protected small(o: SurveyFormOffering): string {
     if (o.smallGroup === 0) return '';
+    if (o.smallGroup === 1 && this.child()) return this.i18n.t('survey.answer.small.child', { child: this.child() });
     return o.smallGroup === 1
       ? this.i18n.t('survey.answer.small.one')
       : this.i18n.t('survey.answer.small.many', { n: o.smallGroup });
@@ -327,7 +346,7 @@ export class SurveyAnswerPage {
 
   protected async send(): Promise<void> {
     const form = this.form();
-    if (!form || this.sending()) return;
+    if (!form || this.sending() || this.moved()) return;
     this.tried.set(true);
     this.problem.set('');
     if (this.wrongEntry()) return;
@@ -351,7 +370,8 @@ export class SurveyAnswerPage {
     } catch (error) {
       console.warn('the answer was not sent', error instanceof GrpcError ? error.code : 'offline');
       if (!settled(error)) {
-        this.lost ??= { request, answers };
+        if (!this.lost.some((l) => l.request.idempotencyKey === request.idempotencyKey))
+          this.lost.push({ request, answers });
         this.problem.set('survey.answer.e.lost');
       } else if (error instanceof GrpcError && error.message === 'offering') {
         await this.again('survey.answer.e.offering');
@@ -365,13 +385,36 @@ export class SurveyAnswerPage {
     }
   }
 
-  /** The offerings or the coach of the student changed since the form was opened: it shows the new ones and keeps every draft that still fits. */
+  /**
+   * The offerings or the coach of the student changed since the form was opened: it shows the new ones and keeps every draft of an offering
+   * that still fits. Ratings about a coach stay on the page, too, but she decides whether they count for the new one (`moved`).
+   */
   private async again(why: I18nKey): Promise<void> {
     try {
       this.form.set(await this.api.form(this.survey(), this.student()));
       this.problem.set(why);
+      if (this.moved()) this.focus('survey.moved');
     } catch (error) {
       this.problem.set(this.why(error) || 'survey.answer.e.send');
     }
+  }
+
+  /** What is on the page counts for the new coach, or the form starts anew for him. */
+  protected decide(keep: boolean): void {
+    const form = this.form();
+    this.about.set({ id: form?.coachUserId ?? '', name: form?.coachName ?? '' });
+    this.problem.set('');
+    if (!keep) {
+      this.tried.set(false);
+      this.agreed.update((all) => all.map(() => 0));
+      this.coachComment.set('');
+    }
+    this.focus(keep ? 'survey.send' : 'survey.coach');
+  }
+
+  private focus(id: string): void {
+    afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>(`[data-e2e="${id}"]`)?.focus(), {
+      injector: this.injector,
+    });
   }
 }

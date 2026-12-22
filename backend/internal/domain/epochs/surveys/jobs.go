@@ -148,6 +148,9 @@ func (s *Service) closeSurvey(ctx context.Context, tx pgx.Tx, now time.Time, v s
 	if _, err := tx.Exec(ctx, `UPDATE surveys SET closed_at = $2, row_version = row_version + 1 WHERE survey_id = $1::uuid`, v.id, now); err != nil {
 		return err
 	}
+	if err := storeCounts(ctx, tx, v); err != nil {
+		return err
+	}
 	if err := tellResults(ctx, tx, now, v); err != nil {
 		return err
 	}

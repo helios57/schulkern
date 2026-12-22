@@ -133,12 +133,13 @@ test.describe('UJ-19 the survey on the offerings', () => {
     await nora.getByTestId('survey.todo').getByTestId('survey.mine.answer').click();
     await expect(nora.getByTestId('survey.title')).toHaveText('Befragung Angebote');
     await expect(nora.getByTestId('survey.anonymous')).toContainText(
-      'Deine Antworten sind anonym und können nach dem Senden nicht geändert werden. Bei wenigen Antworten können Bewertung und Kommentar erkennbar sein.',
+      'Deine Antworten sind anonym und können nach dem Senden nicht geändert werden.',
     );
     await expect(nora.getByTestId('survey.promise')).toHaveText([
-      'Nach dem letzten Tag lesen die Lehrpersonen eines Angebots seine Bewertungen und Kommentare, ohne Namen. Die Schulleitung liest alle, auch die Kommentare zur Umgebung.',
+      'Anonym heisst: Die Schule speichert nicht, wer was geschrieben hat. Wenn nur wenige antworten, kann trotzdem jemand erraten, von wem eine Antwort ist.',
       'Ein Kommentar kann dich durch seinen Inhalt verraten.',
-      'Bis dann sieht die Schulleitung, wer noch nicht geantwortet hat, aber nie, wer was geantwortet hat.',
+      'Nach dem letzten Tag lesen die Lehrpersonen eines Angebots seine Bewertungen und Kommentare, ohne Namen. Die Schulleitung liest alle, auch die Kommentare zur Umgebung.',
+      'Bis zum letzten Tag sieht die Schulleitung, wer noch nicht geantwortet hat.',
     ]);
     await expect(nora.getByTestId('survey.question')).toHaveText('Wie hat dir dieses Angebot gefallen?');
     await expect(nora.getByTestId('survey.scale')).toHaveText('1 = gar nicht · 5 = sehr gut');

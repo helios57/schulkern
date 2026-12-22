@@ -18218,7 +18218,7 @@
       "name": "asked",
       "json": "asked",
       "type": "int32",
-      "description": "How many were asked: only for the school admin."
+      "description": "How many were asked, as counted at closing: only for the school admin."
      },
      {
       "name": "answered",

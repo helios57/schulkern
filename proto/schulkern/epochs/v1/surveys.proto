@@ -170,7 +170,7 @@ message Survey {
   schulkern.common.v1.LocalDate opens_on = 7;
   // The last day.
   schulkern.common.v1.LocalDate closes_on = 8;
-  // How many students are asked; before it opens, how many would be today.
+  // How many students are asked; before it opens, how many would be today. Fixed once it is closed.
   int32 asked = 9;
   // How many of them have answered.
   int32 answered = 10;
@@ -473,7 +473,7 @@ message CoachResult {
   string coach_user_id = 1;
   // First and last name.
   string coach_name = 2;
-  // How many of her coachees were asked.
+  // How many of her coachees were asked, as counted at closing.
   int32 asked = 3;
   // How many of them answered, never who.
   int32 answered = 4;
@@ -493,7 +493,7 @@ message GetSurveyResultsResponse {
   repeated OfferingResult offerings = 3;
   // How many comments on the surroundings there are: only for the school admin.
   int32 surroundings = 4;
-  // How many were asked: only for the school admin.
+  // How many were asked, as counted at closing: only for the school admin.
   int32 asked = 5;
   // How many answered: only for the school admin.
   int32 answered = 6;

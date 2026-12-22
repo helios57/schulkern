@@ -67,13 +67,62 @@ func asked(ctx context.Context, db catalog.DB, v survey, set *epochsv1.SurveySet
 	})
 }
 
-func countAnswered(list []askedStudent) (n int) {
+// counts are how many a survey asked and how many answered.
+type counts struct{ asked, answered int32 }
+
+func countOf(list []askedStudent) (n counts) {
 	for _, x := range list {
+		n.asked++
 		if x.answered {
-			n++
+			n.answered++
 		}
 	}
 	return n
+}
+
+// countsOf are the counts of a survey: today's, or once it is closed those stored at closing.
+func countsOf(ctx context.Context, db catalog.DB, v survey, set *epochsv1.SurveySettings, today time.Time) (n counts, err error) {
+	if v.closed {
+		err = db.QueryRow(ctx, `SELECT asked, answered FROM survey_counts WHERE survey_id = $1::uuid AND offering_id IS NULL AND coach_user_id IS NULL`, v.id).Scan(&n.asked, &n.answered)
+		return n, err
+	}
+	list, err := asked(ctx, db, v, set, today)
+	return countOf(list), err
+}
+
+// storeCounts counts a survey that closes, in total and per coach or offering. From then on nothing counts its students again: a number that
+// moves with a student who changes her coach, leaves an offering or leaves the school would tell whether she had answered.
+func storeCounts(ctx context.Context, tx pgx.Tx, v survey) error {
+	list, err := asked(ctx, tx, v, v.form, v.closes)
+	if err != nil {
+		return err
+	}
+	total := countOf(list)
+	if _, err := tx.Exec(ctx, `INSERT INTO survey_counts (survey_id, asked, answered) VALUES ($1::uuid, $2, $3)`, v.id, total.asked, total.answered); err != nil {
+		return err
+	}
+	ids, coaches, answered := make([]string, len(list)), make([]string, len(list)), make([]bool, len(list))
+	for i, x := range list {
+		ids[i], coaches[i], answered[i] = x.id, x.coach, x.answered
+	}
+	if v.kind == kindCoach {
+		_, err = tx.Exec(ctx, `
+			INSERT INTO survey_counts (survey_id, coach_user_id, asked, answered)
+			SELECT $1::uuid, x.coach::uuid, count(*), count(*) FILTER (WHERE x.answered) FROM unnest($2::text[], $3::boolean[]) AS x (coach, answered)
+			WHERE x.coach <> '' GROUP BY x.coach`, v.id, coaches, answered)
+		return err
+	}
+	// An answer about an offering its student has left since counts as asked, too.
+	_, err = tx.Exec(ctx, `
+		INSERT INTO survey_counts (survey_id, offering_id, asked, answered)
+		SELECT $1::uuid, x.offering_id, greatest(x.asked, x.answered), x.answered FROM (
+		    SELECT o.offering_id,
+		           (SELECT count(DISTINCT pl.student_id) FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
+		            WHERE en.offering_id = o.offering_id AND pl.student_id = ANY($3::uuid[]) AND `+ratedSQL+`) AS asked,
+		           (SELECT count(*) FROM survey_answers a WHERE a.survey_id = $1::uuid AND a.offering_id = o.offering_id) AS answered
+		    FROM module_offerings o JOIN modules m ON m.module_id = o.module_id WHERE o.epoch_id = $2::uuid) x
+		WHERE x.asked > 0 OR x.answered > 0`, v.id, v.epochID, ids)
+	return err
 }
 
 // guardiansOf are the accounts of the guardians who answer for each student: custody or the academic view, not information only.

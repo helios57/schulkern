@@ -5700,6 +5700,56 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.AnswerSurveyRequest": {
+        "description": "The answers of one student.",
+        "properties": {
+          "coachUserId": {
+            "description": "COACH: the coach the form named.",
+            "type": "string"
+          },
+          "comment": {
+            "description": "COACH: a comment of at most 500 characters, or empty.",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "A UUID that makes the command run once.",
+            "type": "string"
+          },
+          "offerings": {
+            "description": "The offerings she rates; one she leaves open is not in the list.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.OfferingAnswer"
+            },
+            "type": "array"
+          },
+          "statementRatings": {
+            "description": "COACH: the ratings 1 to 5 of the statements, one for each in their order.",
+            "items": {
+              "format": "int32",
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "studentId": {
+            "description": "The student; empty for the caller herself.",
+            "type": "string"
+          },
+          "surroundings": {
+            "description": "The comment on the surroundings, at most 500 characters, or empty.",
+            "type": "string"
+          },
+          "surveyId": {
+            "description": "The survey.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.AnswerSurveyResponse": {
+        "description": "Nothing is returned, so the stored command holds nothing of the answers.",
+        "properties": {},
+        "type": "object"
+      },
       "schulkern.epochs.v1.ApplyCatalogImportRequest": {
         "description": "Asks to commit a dry run.",
         "properties": {
@@ -6121,6 +6171,42 @@
       "schulkern.epochs.v1.ClearNotThereResponse": {
         "description": "Nothing is returned: the mark is gone.",
         "properties": {},
+        "type": "object"
+      },
+      "schulkern.epochs.v1.CoachResult": {
+        "description": "The result of one coach.",
+        "properties": {
+          "answered": {
+            "description": "How many of them answered, never who.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "asked": {
+            "description": "How many of her coachees were asked, as counted at closing.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "coachName": {
+            "description": "First and last name.",
+            "type": "string"
+          },
+          "coachUserId": {
+            "description": "The coach.",
+            "type": "string"
+          },
+          "comments": {
+            "description": "How many comments there are (ListSurveyComments).",
+            "format": "int32",
+            "type": "integer"
+          },
+          "scores": {
+            "description": "The ratings of each statement, in the order of the statements.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.SurveyScore"
+            },
+            "type": "array"
+          }
+        },
         "type": "object"
       },
       "schulkern.epochs.v1.Coachee": {
@@ -9182,6 +9268,146 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.GetSurveyFormRequest": {
+        "description": "Asks for a form.",
+        "properties": {
+          "studentId": {
+            "description": "The student; empty for the caller herself.",
+            "type": "string"
+          },
+          "surveyId": {
+            "description": "The survey.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.GetSurveyFormResponse": {
+        "description": "The form of one student.",
+        "properties": {
+          "coachName": {
+            "description": "COACH: the first and last name of the coach.",
+            "type": "string"
+          },
+          "coachUserId": {
+            "description": "COACH: the coach of the student today; goes back with the answer.",
+            "type": "string"
+          },
+          "offerings": {
+            "description": "The offerings to rate, by title.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.SurveyFormOffering"
+            },
+            "type": "array"
+          },
+          "questions": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.SurveyQuestions",
+            "description": "The questions it opened with."
+          },
+          "schoolSeesWho": {
+            "description": "The school admin sees by name who has not answered yet (never what somebody answered); false: only how many have.",
+            "type": "boolean"
+          },
+          "smallGroup": {
+            "description": "COACH: how many students can answer about this coach, when that is fewer than five; 0 for five and more.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "survey": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.MySurvey",
+            "description": "The survey, with the student and whether it has been answered."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.GetSurveyResultsRequest": {
+        "description": "Asks for the results of a survey.",
+        "properties": {
+          "coachUserId": {
+            "description": "One coach only; empty for every one the caller may read.",
+            "type": "string"
+          },
+          "offeringId": {
+            "description": "One offering only; empty for every one the caller may read.",
+            "type": "string"
+          },
+          "surveyId": {
+            "description": "The survey.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.GetSurveyResultsResponse": {
+        "description": "The results of a survey.",
+        "properties": {
+          "answered": {
+            "description": "How many answered: only for the school admin.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "asked": {
+            "description": "How many were asked, as counted at closing: only for the school admin.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "coaches": {
+            "description": "COACH: the coaches by name: the caller's own result for a teacher, all for the school admin.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.CoachResult"
+            },
+            "type": "array"
+          },
+          "offerings": {
+            "description": "The offerings by title: those with an answer for a teacher, all for the school admin.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.OfferingResult"
+            },
+            "type": "array"
+          },
+          "questions": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.SurveyQuestions",
+            "description": "The questions it was answered with."
+          },
+          "surroundings": {
+            "description": "How many comments on the surroundings there are: only for the school admin.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "survey": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.SurveyResultsEntry",
+            "description": "The survey."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.GetSurveySettingsRequest": {
+        "description": "Asks for the settings of the surveys.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.epochs.v1.GetSurveySettingsResponse": {
+        "description": "The settings of the surveys.",
+        "properties": {
+          "defaults": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.SurveySettings",
+            "description": "The built-in ones (*Vorgabe*)."
+          },
+          "rowVersion": {
+            "description": "The version, for SaveSurveySettings; 0 for a school that has never changed them.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "settings": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.SurveySettings",
+            "description": "The settings that hold."
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.GetTeacherOfferingRequest": {
         "description": "Asks for one offering with its participants.",
         "properties": {
@@ -10269,6 +10495,24 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.ListMySurveysRequest": {
+        "description": "Asks for the open surveys of the caller.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.epochs.v1.ListMySurveysResponse": {
+        "description": "The open surveys of the caller.",
+        "properties": {
+          "surveys": {
+            "description": "By last day, then by the name of the child.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.MySurvey"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.ListNotThereRequest": {
         "description": "Asks for the marks of one date.",
         "properties": {
@@ -10340,6 +10584,121 @@
             "description": "The enrolments waiting for a decision, longest waiting first.",
             "items": {
               "$ref": "#/components/schemas/schulkern.epochs.v1.PendingEnrolment"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.ListSurveyCommentsRequest": {
+        "description": "What comments are about; none of the IDs asks for those on the surroundings.",
+        "properties": {
+          "coachUserId": {
+            "description": "The comments about this coach.",
+            "type": "string"
+          },
+          "offeringId": {
+            "description": "The comments about this offering.",
+            "type": "string"
+          },
+          "offset": {
+            "description": "How many comments to skip.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "shuffle": {
+            "description": "Chooses the random order; the same number for every page of one reading.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "surveyId": {
+            "description": "The survey.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.ListSurveyCommentsResponse": {
+        "description": "One page of comments.",
+        "properties": {
+          "comments": {
+            "description": "At most a hundred.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "total": {
+            "description": "How many there are in all.",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.ListSurveyMissingRequest": {
+        "description": "Asks who has not answered.",
+        "properties": {
+          "surveyId": {
+            "description": "The survey.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.ListSurveyMissingResponse": {
+        "description": "Who has not answered.",
+        "properties": {
+          "students": {
+            "description": "By class and name.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.SurveyMissing"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.ListSurveyResultsRequest": {
+        "description": "Asks for the surveys with results.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.epochs.v1.ListSurveyResultsResponse": {
+        "description": "The surveys with results.",
+        "properties": {
+          "surveys": {
+            "description": "The one with the latest last day first.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.SurveyResultsEntry"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.ListSurveysRequest": {
+        "description": "Asks for the surveys.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.epochs.v1.ListSurveysResponse": {
+        "description": "The surveys and what a new one can be about.",
+        "properties": {
+          "epochs": {
+            "description": "The epochs that have not been over for more than eight weeks, by their first day.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.SurveyEpoch"
+            },
+            "type": "array"
+          },
+          "surveys": {
+            "description": "Every survey, the one with the latest last day first.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.Survey"
             },
             "type": "array"
           }
@@ -10854,6 +11213,46 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.MySurvey": {
+        "description": "One open survey the caller may answer.",
+        "properties": {
+          "answered": {
+            "description": "It has been answered.",
+            "type": "boolean"
+          },
+          "closesOn": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The last day."
+          },
+          "epochNumber": {
+            "description": "The number of the epoch.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "kind": {
+            "description": "What it is about.",
+            "enum": [
+              "SURVEY_KIND_UNSPECIFIED",
+              "SURVEY_KIND_OFFERING",
+              "SURVEY_KIND_COACH"
+            ],
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The student it is answered for.",
+            "type": "string"
+          },
+          "studentName": {
+            "description": "The first name of the child; empty for the caller herself.",
+            "type": "string"
+          },
+          "surveyId": {
+            "description": "The survey.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.NotThereMark": {
         "description": "One mark *nicht da*.",
         "properties": {
@@ -11083,6 +11482,25 @@
           },
           "workloadTenths": {
             "description": "Weekly hours in tenths, taken from the module when it was created; 0 for STUDY_TIME and OFFER.",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.OfferingAnswer": {
+        "description": "The rating of one offering.",
+        "properties": {
+          "comment": {
+            "description": "A comment of at most 500 characters, or empty.",
+            "type": "string"
+          },
+          "offeringId": {
+            "description": "The offering.",
+            "type": "string"
+          },
+          "rating": {
+            "description": "1 to 5.",
             "format": "int32",
             "type": "integer"
           }
@@ -11348,6 +11766,36 @@
           "trial": {
             "description": "Whether it is a trial enrolment (Schnuppern).",
             "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.OfferingResult": {
+        "description": "The result of one offering.",
+        "properties": {
+          "comments": {
+            "description": "How many comments there are (ListSurveyComments).",
+            "format": "int32",
+            "type": "integer"
+          },
+          "offeringId": {
+            "description": "The offering.",
+            "type": "string"
+          },
+          "score": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.SurveyScore",
+            "description": "The ratings."
+          },
+          "teacherNames": {
+            "description": "The teachers.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": {
+            "description": "The title with the group.",
+            "type": "string"
           }
         },
         "type": "object"
@@ -13347,6 +13795,99 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.SaveSurveyRequest": {
+        "description": "Creates a survey or changes its days.",
+        "properties": {
+          "closesOn": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The last day."
+          },
+          "epochId": {
+            "description": "The epoch of a new survey.",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "A UUID that makes the command run once.",
+            "type": "string"
+          },
+          "kind": {
+            "description": "What a new survey is about.",
+            "enum": [
+              "SURVEY_KIND_UNSPECIFIED",
+              "SURVEY_KIND_OFFERING",
+              "SURVEY_KIND_COACH"
+            ],
+            "type": "string"
+          },
+          "opensOn": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The first day."
+          },
+          "rowVersion": {
+            "description": "The version of the survey that was opened in the form.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "surveyId": {
+            "description": "The survey to change; empty for a new one.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SaveSurveyResponse": {
+        "description": "The survey as saved.",
+        "properties": {
+          "survey": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.Survey",
+            "description": "The survey."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SaveSurveySettingsRequest": {
+        "description": "Saves the settings of the surveys.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "A UUID that makes the command run once.",
+            "type": "string"
+          },
+          "rowVersion": {
+            "description": "The version that was opened in the form.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "settings": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.SurveySettings",
+            "description": "The whole settings."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SaveSurveySettingsResponse": {
+        "description": "The settings as saved.",
+        "properties": {
+          "rowVersion": {
+            "description": "Their version.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "settings": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.SurveySettings",
+            "description": "The settings."
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.SaveTimeEntryRequest": {
         "description": "The request of SaveTimeEntry.",
         "properties": {
@@ -13926,6 +14467,30 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.SendSurveyReminderRequest": {
+        "description": "Reminds those who have not answered.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "A UUID that makes the command run once.",
+            "type": "string"
+          },
+          "surveyId": {
+            "description": "The survey.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SendSurveyReminderResponse": {
+        "description": "The survey with the day of the reminder.",
+        "properties": {
+          "survey": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.Survey",
+            "description": "The survey."
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.SeriesChoice": {
         "description": "An offering of another epoch that can be linked into a series.",
         "properties": {
@@ -14424,6 +14989,305 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.Survey": {
+        "description": "A survey as the school admin sees it. It names nobody (ListSurveyMissing does).",
+        "properties": {
+          "answered": {
+            "description": "How many of them have answered.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "asked": {
+            "description": "How many students are asked; before it opens, how many would be today. Fixed once it is closed.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "closesOn": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The last day."
+          },
+          "epochId": {
+            "description": "The epoch it is about.",
+            "type": "string"
+          },
+          "epochNumber": {
+            "description": "The number of the epoch.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "id": {
+            "description": "The survey (UUID).",
+            "type": "string"
+          },
+          "kind": {
+            "description": "What it is about.",
+            "enum": [
+              "SURVEY_KIND_UNSPECIFIED",
+              "SURVEY_KIND_OFFERING",
+              "SURVEY_KIND_COACH"
+            ],
+            "type": "string"
+          },
+          "missed": {
+            "description": "PLANNED: its days are over and it never opened, because the server was off; it needs new days or is withdrawn.",
+            "type": "boolean"
+          },
+          "opensOn": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The first day."
+          },
+          "remindedOn": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day of the last reminder, unset for none."
+          },
+          "rowVersion": {
+            "description": "The version, for SaveSurvey and WithdrawSurvey.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "showsMissing": {
+            "description": "ListSurveyMissing names who has not answered this survey.",
+            "type": "boolean"
+          },
+          "state": {
+            "description": "Where it stands.",
+            "enum": [
+              "SURVEY_STATE_UNSPECIFIED",
+              "SURVEY_STATE_PLANNED",
+              "SURVEY_STATE_OPEN",
+              "SURVEY_STATE_CLOSED"
+            ],
+            "type": "string"
+          },
+          "yearName": {
+            "description": "The name of the school year of the epoch, for example \"2026/27\".",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SurveyEpoch": {
+        "description": "An epoch a new survey can be about.",
+        "properties": {
+          "closesOn": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The proposed last day."
+          },
+          "epoch": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.Epoch",
+            "description": "The epoch."
+          },
+          "opensOn": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The proposed first day: today or later."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SurveyFormOffering": {
+        "description": "One offering of the form.",
+        "properties": {
+          "offeringId": {
+            "description": "The offering.",
+            "type": "string"
+          },
+          "smallGroup": {
+            "description": "How many students can answer about it (they or a guardian have an active account), when that is fewer than five: then an answer may be recognised, and the form says so. 0 for five and more.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "teacherNames": {
+            "description": "The teachers.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": {
+            "description": "The title with the group (\"Geografie: Alpen · G1\").",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SurveyMissing": {
+        "description": "A student who is asked and has not answered.",
+        "properties": {
+          "className": {
+            "description": "The class of the day that decides who is asked; empty for none.",
+            "type": "string"
+          },
+          "name": {
+            "description": "First and last name.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The student (UUID).",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SurveyQuestions": {
+        "description": "The questions of a survey and the words at the ends of its scale from 1 to 5.",
+        "properties": {
+          "agreeHigh": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.SurveyText",
+            "description": "What 5 means for a statement."
+          },
+          "agreeLow": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.SurveyText",
+            "description": "What 1 means for a statement."
+          },
+          "offering": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.SurveyText",
+            "description": "The question about each offering."
+          },
+          "scaleHigh": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.SurveyText",
+            "description": "What 5 means."
+          },
+          "scaleLow": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.SurveyText",
+            "description": "What 1 means."
+          },
+          "statements": {
+            "description": "The statements about the coach, 1 to 8, in their order.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.SurveyText"
+            },
+            "type": "array"
+          },
+          "surroundings": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.SurveyText",
+            "description": "The question about the surroundings of the epoch (*Umgebung*); empty in every language: it is not asked."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SurveyResultsEntry": {
+        "description": "One survey in the list of the results.",
+        "properties": {
+          "closesOn": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The last day."
+          },
+          "epochNumber": {
+            "description": "The number of the epoch.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "kind": {
+            "description": "What it is about.",
+            "enum": [
+              "SURVEY_KIND_UNSPECIFIED",
+              "SURVEY_KIND_OFFERING",
+              "SURVEY_KIND_COACH"
+            ],
+            "type": "string"
+          },
+          "state": {
+            "description": "OPEN: the results come after closing; CLOSED: they are there.",
+            "enum": [
+              "SURVEY_STATE_UNSPECIFIED",
+              "SURVEY_STATE_PLANNED",
+              "SURVEY_STATE_OPEN",
+              "SURVEY_STATE_CLOSED"
+            ],
+            "type": "string"
+          },
+          "surveyId": {
+            "description": "The survey.",
+            "type": "string"
+          },
+          "yearName": {
+            "description": "The name of the school year.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SurveyScore": {
+        "description": "Ratings from 1 to 5 in sum.",
+        "properties": {
+          "answers": {
+            "description": "How many rated.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "averageHundredths": {
+            "description": "The average in hundredths (450 is 4.5); 0 without an answer.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "distribution": {
+            "description": "How many gave 1, 2, 3, 4 and 5: always five numbers.",
+            "items": {
+              "format": "int32",
+              "type": "integer"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SurveySettings": {
+        "description": "The settings of the surveys; an open survey keeps the ones it opened with.",
+        "properties": {
+          "guardians": {
+            "description": "A guardian with custody or the academic view answers for a child without a login; with `students` off, for every child.",
+            "type": "boolean"
+          },
+          "questions": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.SurveyQuestions",
+            "description": "The questions."
+          },
+          "reminderDays": {
+            "description": "The automatic reminder this many days before the last day; 0 for none.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "showMissing": {
+            "description": "The school admin sees by name who has not answered yet; off: only how many have. The form tells the family which of the two holds.",
+            "type": "boolean"
+          },
+          "students": {
+            "description": "A student with a login answers herself.",
+            "type": "boolean"
+          },
+          "weeks": {
+            "description": "A new survey is proposed for the last weeks of the epoch, up to the end of its closing week: 1 is the closing week.",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SurveyText": {
+        "description": "A text of the school in the four languages. A language without a text shows the first one that has one (de, fr, it, en).",
+        "properties": {
+          "de": {
+            "description": "German.",
+            "type": "string"
+          },
+          "en": {
+            "description": "English.",
+            "type": "string"
+          },
+          "fr": {
+            "description": "French.",
+            "type": "string"
+          },
+          "it": {
+            "description": "Italian.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.TargetRange": {
         "description": "An individual target in tenths of a WS (20–21 WS is 200 and 210).",
         "properties": {
@@ -14862,6 +15726,33 @@
             "type": "array"
           }
         },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.WithdrawSurveyRequest": {
+        "description": "Withdraws a survey that has not opened.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "A UUID that makes the command run once.",
+            "type": "string"
+          },
+          "rowVersion": {
+            "description": "The version that was seen.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "surveyId": {
+            "description": "The survey.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.WithdrawSurveyResponse": {
+        "description": "Nothing is returned: the survey is gone.",
+        "properties": {},
         "type": "object"
       },
       "schulkern.epochs.v1.YearSummary": {
@@ -32060,6 +32951,1065 @@
         "x-schulkern-warnings": []
       }
     },
+    "/api/v1/schulkern.epochs.v1.SurveyService/AnswerSurvey": {
+      "post": {
+        "description": "Stores the answers of one student, once and for good. The answers carry no person, time or order, and nothing in the response, the events or the stored command holds one. Errors: as GetSurveyForm, and ALREADY_EXISTS \"answered\" (also by the other parent or on another device); FAILED_PRECONDITION \"offering\" for an offering she is not confirmed in and \"coach\" when her coach is another one than the form named (nothing is stored); INVALID_ARGUMENT \"idempotency_key\", \"rating\" (not 1 to 5, an offering twice, a comment without a rating, or not one rating per statement), \"comment\" (over 500 characters), \"empty\" (neither a rating nor a comment).\n\nRights: roles GUARDIAN, STUDENT_OS (row \"Surveys: answer an offering or coach survey\" of PROFILES §3); browser only: a key never calls it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "SurveyService_AnswerSurvey",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "surveyId": "\u003cid from a List... answer\u003e",
+                "studentId": "\u003cid from a List... answer\u003e",
+                "offerings": [
+                  {
+                    "offeringId": "\u003cid from a List... answer\u003e",
+                    "rating": "\u003cnumber\u003e",
+                    "comment": "\u003cfree text from the person\u003e"
+                  }
+                ],
+                "surroundings": "\u003csurroundings\u003e",
+                "coachUserId": "\u003cid from a List... answer\u003e",
+                "statementRatings": [
+                  "\u003cnumber\u003e"
+                ],
+                "comment": "\u003cfree text from the person\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.AnswerSurveyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.AnswerSurveyResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Stores the answers of one student, once and for good.",
+        "tags": [
+          "SurveyService"
+        ],
+        "x-schulkern-action": "epochs.surveys.answer",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "ALREADY_EXISTS",
+          "FAILED_PRECONDITION",
+          "INVALID_ARGUMENT"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Surveys: answer an offering or coach survey",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "answered",
+          "offering",
+          "coach",
+          "idempotency_key",
+          "rating",
+          "comment",
+          "empty"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "STUDENT_OS"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.SurveyService/GetSurveyForm": {
+      "post": {
+        "description": "The form of an open survey for one student. Errors: PERMISSION_DENIED when the caller does not answer for her (a guardian of a child with a login, an information-only guardian, anyone else); NOT_FOUND \"survey\"; FAILED_PRECONDITION \"not_open\", \"closed\" or \"not_asked\" (nothing to rate); INVALID_ARGUMENT \"survey_id\", \"student_id\".\n\nRights: roles GUARDIAN, STUDENT_OS (row \"Surveys: answer an offering or coach survey\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "SurveyService_GetSurveyForm",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "surveyId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.GetSurveyFormRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.GetSurveyFormResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The form of an open survey for one student.",
+        "tags": [
+          "SurveyService"
+        ],
+        "x-schulkern-action": "epochs.surveys.answer",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED",
+          "NOT_FOUND",
+          "FAILED_PRECONDITION",
+          "INVALID_ARGUMENT"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Surveys: answer an offering or coach survey",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "survey",
+          "not_open",
+          "closed",
+          "not_asked",
+          "survey_id",
+          "student_id"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "STUDENT_OS"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.SurveyService/GetSurveyResults": {
+      "post": {
+        "description": "The results of a closed survey, whatever the number of answers: for a teacher her own offerings that have answers and her own result as a coach, for the school admin every offering and every coach. The comments come with ListSurveyComments. Errors: PERMISSION_DENIED for everyone else and for an offering of another teacher or the result of another coach; NOT_FOUND \"survey\", \"offering\" or \"coach\"; FAILED_PRECONDITION \"not_closed\" for everybody before the survey has closed; INVALID_ARGUMENT \"survey_id\", \"offering_id\", \"coach_user_id\".\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Survey results after closing\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "SurveyService_GetSurveyResults",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "surveyId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "offeringId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "coachUserId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.GetSurveyResultsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.GetSurveyResultsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The results of a closed survey, whatever the number of answers: for a teacher her own offerings that have answers and her own result as a coach, for the school admin every offering and every coach.",
+        "tags": [
+          "SurveyService"
+        ],
+        "x-schulkern-action": "epochs.surveys.results",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED",
+          "NOT_FOUND",
+          "FAILED_PRECONDITION",
+          "INVALID_ARGUMENT"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Survey results after closing",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "survey",
+          "offering",
+          "coach",
+          "not_closed",
+          "survey_id",
+          "offering_id",
+          "coach_user_id"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.SurveyService/GetSurveySettings": {
+      "post": {
+        "description": "The questions, who answers and the proposals of the school. Errors: PERMISSION_DENIED for everyone but the school admin.\n\nRights: roles SCHOOL_ADMIN (row \"Surveys: open, remind, set the questions, read who has not answered\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "SurveyService_GetSurveySettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {},
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.GetSurveySettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.GetSurveySettingsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The questions, who answers and the proposals of the school.",
+        "tags": [
+          "SurveyService"
+        ],
+        "x-schulkern-action": "epochs.surveys",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Surveys: open, remind, set the questions, read who has not answered",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.SurveyService/ListMySurveys": {
+      "post": {
+        "description": "The open surveys the caller may answer: one entry for herself or per child she answers for. Empty for everybody else. Errors: PERMISSION_DENIED for everyone but students and guardians.\n\nRights: roles GUARDIAN, STUDENT_OS (row \"Surveys: answer an offering or coach survey\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "SurveyService_ListMySurveys",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {},
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.ListMySurveysRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.ListMySurveysResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The open surveys the caller may answer: one entry for herself or per child she answers for.",
+        "tags": [
+          "SurveyService"
+        ],
+        "x-schulkern-action": "epochs.surveys.answer",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Surveys: answer an offering or coach survey",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "STUDENT_OS"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.SurveyService/ListSurveyComments": {
+      "post": {
+        "description": "The comments about one offering, one coach or the surroundings of a closed survey, a hundred at a time, in a random order that `shuffle` chooses: the same number gives the same order for the next page, another one another order. The caller reads the comments of the results she reads; those on the surroundings only the school admin. Errors: PERMISSION_DENIED for everyone else; NOT_FOUND \"survey\", \"offering\" or \"coach\"; FAILED_PRECONDITION \"not_closed\"; INVALID_ARGUMENT \"survey_id\", \"offering_id\", \"coach_user_id\", \"offset\".\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Survey results after closing\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "SurveyService_ListSurveyComments",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "surveyId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "offeringId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "coachUserId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "shuffle": "1"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.ListSurveyCommentsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.ListSurveyCommentsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The comments about one offering, one coach or the surroundings of a closed survey, a hundred at a time, in a random order that `shuffle` chooses: the same number gives the same order for the next page, another one another order.",
+        "tags": [
+          "SurveyService"
+        ],
+        "x-schulkern-action": "epochs.surveys.results",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED",
+          "NOT_FOUND",
+          "FAILED_PRECONDITION",
+          "INVALID_ARGUMENT"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Survey results after closing",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "survey",
+          "offering",
+          "coach",
+          "not_closed",
+          "survey_id",
+          "offering_id",
+          "coach_user_id",
+          "offset"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.SurveyService/ListSurveyMissing": {
+      "post": {
+        "description": "Who has not answered an open survey yet, by name: only while it is open, and only when the settings it opened with show it (SurveySettings.show_missing). No other answer, event, notice or file of the surveys names them. Errors: PERMISSION_DENIED for everyone but the school admin; NOT_FOUND \"survey\"; FAILED_PRECONDITION \"not_open\" or \"count_only\"; INVALID_ARGUMENT \"survey_id\".\n\nRights: roles SCHOOL_ADMIN (row \"Surveys: open, remind, set the questions, read who has not answered\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "SurveyService_ListSurveyMissing",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "surveyId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.ListSurveyMissingRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.ListSurveyMissingResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Who has not answered an open survey yet, by name: only while it is open, and only when the settings it opened with show it (SurveySettings.show_missing).",
+        "tags": [
+          "SurveyService"
+        ],
+        "x-schulkern-action": "epochs.surveys",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED",
+          "NOT_FOUND",
+          "FAILED_PRECONDITION",
+          "INVALID_ARGUMENT"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Surveys: open, remind, set the questions, read who has not answered",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "survey",
+          "not_open",
+          "count_only",
+          "survey_id"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.SurveyService/ListSurveyResults": {
+      "post": {
+        "description": "The surveys with results for the caller, newest first; one that is open says so and has none yet. Errors: PERMISSION_DENIED for everyone but teachers and the school admin.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Survey results after closing\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "SurveyService_ListSurveyResults",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {},
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.ListSurveyResultsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.ListSurveyResultsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The surveys with results for the caller, newest first; one that is open says so and has none yet.",
+        "tags": [
+          "SurveyService"
+        ],
+        "x-schulkern-action": "epochs.surveys.results",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Survey results after closing",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.SurveyService/ListSurveys": {
+      "post": {
+        "description": "The surveys of the school with how many have answered and the epochs a new one can be about. Errors: PERMISSION_DENIED for everyone but the school admin.\n\nRights: roles SCHOOL_ADMIN (row \"Surveys: open, remind, set the questions, read who has not answered\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "SurveyService_ListSurveys",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {},
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.ListSurveysRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.ListSurveysResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The surveys of the school with how many have answered and the epochs a new one can be about.",
+        "tags": [
+          "SurveyService"
+        ],
+        "x-schulkern-action": "epochs.surveys",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Surveys: open, remind, set the questions, read who has not answered",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.SurveyService/SaveSurvey": {
+      "post": {
+        "description": "Creates a survey of an epoch or changes the days of one that has not closed (once per idempotency key). A survey opens at the start of its first day (at once, when that is today) with the questions the settings hold then, and everybody who may answer gets one notice; it closes after its last day, for good: a closed survey never opens again, because a single later answer could be told from the results read before. A new last day of an open survey is told to those who have not answered. Errors: PERMISSION_DENIED for everyone but the school admin; NOT_FOUND \"survey\" or \"epoch\"; ALREADY_EXISTS \"survey\" when the epoch has one of this kind; ABORTED \"stale\" when somebody else changed it since it was read (row_version); FAILED_PRECONDITION \"closed\", or \"opened\" for a new first day of an open survey; INVALID_ARGUMENT \"idempotency_key\", \"survey_id\", \"epoch_id\", \"kind\", \"opens_on\" (no day, or before today), \"closes_on\" (no day, before the first day or before today).\n\nRights: roles SCHOOL_ADMIN (row \"Surveys: open, remind, set the questions, read who has not answered\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "SurveyService_SaveSurvey",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "surveyId": "\u003cid from a List... answer\u003e",
+                "kind": "\u003cone of: SURVEY_KIND_OFFERING, SURVEY_KIND_COACH\u003e",
+                "epochId": "\u003cid from a List... answer\u003e",
+                "opensOn": {
+                  "year": "\u003cnumber\u003e",
+                  "month": "\u003cnumber\u003e",
+                  "day": "\u003cnumber\u003e"
+                },
+                "closesOn": {
+                  "year": "\u003cnumber\u003e",
+                  "month": "\u003cnumber\u003e",
+                  "day": "\u003cnumber\u003e"
+                },
+                "rowVersion": "\u003cnumber\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.SaveSurveyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.SaveSurveyResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Creates a survey of an epoch or changes the days of one that has not closed (once per idempotency key).",
+        "tags": [
+          "SurveyService"
+        ],
+        "x-schulkern-action": "epochs.surveys",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED",
+          "NOT_FOUND",
+          "ALREADY_EXISTS",
+          "ABORTED",
+          "FAILED_PRECONDITION",
+          "INVALID_ARGUMENT"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Surveys: open, remind, set the questions, read who has not answered",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "survey",
+          "epoch",
+          "stale",
+          "closed",
+          "opened",
+          "idempotency_key",
+          "survey_id",
+          "epoch_id",
+          "kind",
+          "opens_on",
+          "closes_on"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.SurveyService/SaveSurveySettings": {
+      "post": {
+        "description": "Saves the settings (once per idempotency key). They hold for every survey that opens from now on; an open one keeps the questions it opened with. One audit row, nobody is told. Errors: PERMISSION_DENIED for everyone but the school admin; ABORTED \"stale\" when somebody else saved since they were read (row_version); INVALID_ARGUMENT \"idempotency_key\", \"offering\" (no text of the question about an offering), \"scale\" (no text of an end of a scale), \"statements\" (not 1 to 8), \"statement_empty\" (one without a text in any language), \"text_long\" (a question or a statement over 200 or an end of a scale over 40 characters), \"audience\" (neither students nor guardians), \"weeks\" (not 1 to 8), \"reminder_days\" (not 0 to 14).\n\nRights: roles SCHOOL_ADMIN (row \"Surveys: open, remind, set the questions, read who has not answered\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "SurveyService_SaveSurveySettings",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "settings": {
+                  "questions": {},
+                  "students": "\u003ctrue or false: ask the person\u003e",
+                  "guardians": "\u003ctrue or false: ask the person\u003e",
+                  "weeks": "\u003cnumber\u003e",
+                  "reminderDays": "\u003cnumber\u003e",
+                  "showMissing": "\u003ctrue or false: ask the person\u003e"
+                },
+                "rowVersion": "\u003cnumber\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.SaveSurveySettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.SaveSurveySettingsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Saves the settings (once per idempotency key).",
+        "tags": [
+          "SurveyService"
+        ],
+        "x-schulkern-action": "epochs.surveys",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED",
+          "ABORTED",
+          "INVALID_ARGUMENT"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Surveys: open, remind, set the questions, read who has not answered",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "stale",
+          "idempotency_key",
+          "offering",
+          "scale",
+          "statements",
+          "statement_empty",
+          "text_long",
+          "audience",
+          "weeks",
+          "reminder_days"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.SurveyService/SendSurveyReminder": {
+      "post": {
+        "description": "Sends the reminder of an open survey to everybody who has not answered, once a day. The answer does not say who or how many got it. Errors: PERMISSION_DENIED for everyone but the school admin; NOT_FOUND \"survey\"; FAILED_PRECONDITION \"not_open\", \"reminded_today\" or \"nobody\" (everybody has answered); INVALID_ARGUMENT \"idempotency_key\", \"survey_id\".\n\nRights: roles SCHOOL_ADMIN (row \"Surveys: open, remind, set the questions, read who has not answered\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "SurveyService_SendSurveyReminder",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "surveyId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.SendSurveyReminderRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.SendSurveyReminderResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Sends the reminder of an open survey to everybody who has not answered, once a day.",
+        "tags": [
+          "SurveyService"
+        ],
+        "x-schulkern-action": "epochs.surveys",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED",
+          "NOT_FOUND",
+          "FAILED_PRECONDITION",
+          "INVALID_ARGUMENT"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Surveys: open, remind, set the questions, read who has not answered",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "survey",
+          "not_open",
+          "reminded_today",
+          "nobody",
+          "idempotency_key",
+          "survey_id"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.SurveyService/WithdrawSurvey": {
+      "post": {
+        "description": "Withdraws a survey that has not opened (once per idempotency key): nobody was told of it, so nobody is told now. Also for one that never opened because the server was off in its days; it can be given new days with SaveSurvey instead. Errors: PERMISSION_DENIED for everyone but the school admin; NOT_FOUND \"survey\"; ABORTED \"stale\"; FAILED_PRECONDITION \"opened\"; INVALID_ARGUMENT \"idempotency_key\", \"survey_id\".\n\nRights: roles SCHOOL_ADMIN (row \"Surveys: open, remind, set the questions, read who has not answered\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "SurveyService_WithdrawSurvey",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "surveyId": "\u003cid from a List... answer\u003e",
+                "rowVersion": "\u003cnumber\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.WithdrawSurveyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.WithdrawSurveyResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Withdraws a survey that has not opened (once per idempotency key): nobody was told of it, so nobody is told now.",
+        "tags": [
+          "SurveyService"
+        ],
+        "x-schulkern-action": "epochs.surveys",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED",
+          "NOT_FOUND",
+          "ABORTED",
+          "FAILED_PRECONDITION",
+          "INVALID_ARGUMENT"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Surveys: open, remind, set the questions, read who has not answered",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "survey",
+          "stale",
+          "opened",
+          "idempotency_key",
+          "survey_id"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
     "/api/v1/schulkern.epochs.v1.TeacherService/FindStudents": {
       "post": {
         "description": "A name search over the students enrolled today: name and class only, at most 20 hits, by last and first name (*Wochenplan ansehen*). It returns no error of its own beyond the authorization of the service; a blank query returns an empty list.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Plan of any student, read-only, in any epoch\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
@@ -33575,6 +35525,10 @@
     {
       "description": "The RPCs of schulkern.core.v1.SettingsService.",
       "name": "SettingsService"
+    },
+    {
+      "description": "The RPCs of schulkern.epochs.v1.SurveyService.",
+      "name": "SurveyService"
     },
     {
       "description": "The RPCs of schulkern.epochs.v1.TeacherService.",

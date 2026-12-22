@@ -17,6 +17,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/surveys"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 	"github.com/helios57/schulkern/backend/internal/pdf"
+	"github.com/helios57/schulkern/backend/internal/pdf/pdftest"
 )
 
 func (s *site) results(ctx context.Context, survey, offering string) (*epochsv1.GetSurveyResultsResponse, error) {
@@ -218,7 +219,7 @@ func TestResults(t *testing.T) {
 	sheet, err := w.export(admin, id, epochsv1.SurveyFileFormat_SURVEY_FILE_FORMAT_PDF)
 	ok(t, err)
 	for _, text := range []string{"Holzwerkstatt II*", "10 Antworten · Durchschnitt 4,5", "5: 6 · 4: 3 · 3: 1 · 2: 0 · 1: 0", "44 von 52 haben geantwortet", "Die Zimmer sind im Winter zu kalt."} {
-		if !bytes.Contains(sheet.file.Data, bytes.Trim(pdf.Literal(text), "()")) {
+		if !bytes.Contains(pdftest.Plain(sheet.file.Data), bytes.Trim(pdf.Literal(text), "()")) {
 			t.Errorf("the PDF lacks %q", text)
 		}
 	}
@@ -441,6 +442,10 @@ func TestAnonymity(t *testing.T) {
 	if got := strings.Join(columns, " "); got != "survey_id:uuid student_id:uuid coach_user_id:uuid" {
 		t.Fatalf("the columns of the participation: %s", got)
 	}
+	columns = w.ids(`SELECT column_name || ':' || udt_name FROM information_schema.columns WHERE table_name = 'survey_counts' ORDER BY ordinal_position`)
+	if got := strings.Join(columns, " "); got != "survey_id:uuid offering_id:uuid coach_user_id:uuid asked:int4 answered:int4" {
+		t.Fatalf("the columns of the counts: %s", got)
+	}
 	// No table refers to an answer, and neither table has a trigger that could copy it.
 	if n := w.id(`SELECT (SELECT count(*) FROM pg_constraint WHERE confrelid IN ('survey_answers'::regclass, 'survey_participation'::regclass)) || ' ' ||
 		(SELECT count(*) FROM pg_trigger WHERE tgrelid IN ('survey_answers'::regclass, 'survey_participation'::regclass) AND NOT tgisinternal)`); n != "0 0" {
@@ -534,6 +539,15 @@ func TestAnonymity(t *testing.T) {
 		}
 	}
 	walk(r.ProtoReflect().Descriptor())
+	// The numbers were counted at closing: whoever leaves now, no number says whether she had answered (more in TestCountsStayAfterClosing).
+	before := w.numbers(id)
+	for _, st := range []string{w.nora, w.id(`SELECT min(st.student_id::text) FROM students st JOIN epoch_plans pl USING (student_id) JOIN enrolments en USING (plan_id)
+		WHERE NOT EXISTS (SELECT 1 FROM survey_participation p WHERE p.student_id = st.student_id)`)} {
+		w.exec(`DELETE FROM student_enrollments WHERE student_id = $1::uuid`, st)
+		if after := w.numbers(id); after != before {
+			t.Fatalf("after a student left: %s, at closing: %s", after, before)
+		}
+	}
 	// The comments of an offering come in another order on another read.
 	comments := func(shuffle int64) []string {
 		list, err := w.comments(w.user("Lukas Meier"), id, w.holz, "", shuffle)
@@ -550,4 +564,52 @@ func TestAnonymity(t *testing.T) {
 		}
 	}
 	t.Fatal("the comments always come in the same order")
+}
+
+// numbers is what the school admin and the coaches read of a survey: the counts in total, per offering and per coach.
+func (w world) numbers(id string) string {
+	w.t.Helper()
+	v := w.survey(id)
+	r, err := w.results(w.admin(), id, "")
+	ok(w.t, err)
+	out := fmt.Sprintf("%d/%d %d/%d", v.Answered, v.Asked, r.Answered, r.Asked)
+	for _, o := range r.Offerings {
+		out += fmt.Sprintf(" %s:%d", o.Title, o.Score.Answers)
+	}
+	for _, c := range r.Coaches {
+		out += fmt.Sprintf(" %s:%d/%d", c.CoachName, c.Answered, c.Asked)
+	}
+	return out
+}
+
+// Whatever happens to a student after the end, the counts stay as they were at closing: a number that moves with her would say whether she had
+// answered. Nora has answered both surveys, Tim neither.
+func TestCountsStayAfterClosing(t *testing.T) {
+	for name, change := range map[string]string{
+		"another coach": `UPDATE student_enrollments SET coach_user_id = (SELECT user_id FROM users WHERE first_name = 'Miriam' AND last_name = 'Hofer') WHERE student_id = $1::uuid`,
+		"another class": `UPDATE student_enrollments se SET class_id = (SELECT class_id FROM classes c WHERE c.class_id <> se.class_id ORDER BY class_id LIMIT 1), coach_user_id = NULL WHERE student_id = $1::uuid`,
+		"no module left": `UPDATE enrolments SET status = 'CANCELLED', cancel_reason = 'REMOVED', cancelled_at = created_at
+			WHERE plan_id IN (SELECT plan_id FROM epoch_plans WHERE student_id = $1::uuid)`,
+		"left the school": `DELETE FROM student_enrollments WHERE student_id = $1::uuid`,
+		"no login":        `UPDATE students SET user_id = NULL WHERE student_id = $1::uuid`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			w := newWorld(t)
+			offerings, coaching := w.open().Id, w.openCoach().Id
+			nora := w.user("Nora Keller")
+			ok(t, w.answer(nora, offerings, "", "", rate(w.holz, 5, "")))
+			ok(t, w.agree(nora, coaching, "", w.userID("Lukas Meier"), "", 5, 5, 5, 5, 5))
+			w.day(2026, 12, 19)
+			before := w.numbers(offerings) + " | " + w.numbers(coaching)
+			if !strings.HasPrefix(before, "1/52 1/52 ") || !strings.Contains(before, "| 1/55 1/55 ") || !strings.Contains(before, "Lukas Meier:1/10") {
+				t.Fatalf("at closing: %s", before)
+			}
+			for _, student := range []string{w.nora, w.student("Tim Aebi")} {
+				w.exec(change, student)
+				if after := w.numbers(offerings) + " | " + w.numbers(coaching); after != before {
+					t.Fatalf("after the change:\n%s\nat closing:\n%s", after, before)
+				}
+			}
+		})
+	}
 }

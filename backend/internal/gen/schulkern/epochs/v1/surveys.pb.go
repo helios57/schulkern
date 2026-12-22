@@ -472,7 +472,7 @@ type Survey struct {
 	OpensOn *v1.LocalDate `protobuf:"bytes,7,opt,name=opens_on,json=opensOn,proto3" json:"opens_on,omitempty"`
 	// The last day.
 	ClosesOn *v1.LocalDate `protobuf:"bytes,8,opt,name=closes_on,json=closesOn,proto3" json:"closes_on,omitempty"`
-	// How many students are asked; before it opens, how many would be today.
+	// How many students are asked; before it opens, how many would be today. Fixed once it is closed.
 	Asked int32 `protobuf:"varint,9,opt,name=asked,proto3" json:"asked,omitempty"`
 	// How many of them have answered.
 	Answered int32 `protobuf:"varint,10,opt,name=answered,proto3" json:"answered,omitempty"`
@@ -2509,7 +2509,7 @@ type CoachResult struct {
 	CoachUserId string `protobuf:"bytes,1,opt,name=coach_user_id,json=coachUserId,proto3" json:"coach_user_id,omitempty"`
 	// First and last name.
 	CoachName string `protobuf:"bytes,2,opt,name=coach_name,json=coachName,proto3" json:"coach_name,omitempty"`
-	// How many of her coachees were asked.
+	// How many of her coachees were asked, as counted at closing.
 	Asked int32 `protobuf:"varint,3,opt,name=asked,proto3" json:"asked,omitempty"`
 	// How many of them answered, never who.
 	Answered int32 `protobuf:"varint,4,opt,name=answered,proto3" json:"answered,omitempty"`
@@ -2604,7 +2604,7 @@ type GetSurveyResultsResponse struct {
 	Offerings []*OfferingResult `protobuf:"bytes,3,rep,name=offerings,proto3" json:"offerings,omitempty"`
 	// How many comments on the surroundings there are: only for the school admin.
 	Surroundings int32 `protobuf:"varint,4,opt,name=surroundings,proto3" json:"surroundings,omitempty"`
-	// How many were asked: only for the school admin.
+	// How many were asked, as counted at closing: only for the school admin.
 	Asked int32 `protobuf:"varint,5,opt,name=asked,proto3" json:"asked,omitempty"`
 	// How many answered: only for the school admin.
 	Answered int32 `protobuf:"varint,6,opt,name=answered,proto3" json:"answered,omitempty"`

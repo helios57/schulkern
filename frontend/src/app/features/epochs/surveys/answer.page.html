@@ -20,8 +20,8 @@
     <sk-icon name="shield" />
     <div class="sk-vstack sk-vstack--tight">
       <p class="sk-m0">{{ i18n.t('survey.answer.anonymous') }}</p>
-      @for (key of promises(); track key) {
-        <p class="sk-m0" data-e2e="survey.promise">{{ i18n.t(key) }}</p>
+      @for (text of promises(); track text) {
+        <p class="sk-m0" data-e2e="survey.promise">{{ text }}</p>
       }
     </div>
   </div>
@@ -35,7 +35,13 @@
     }
     @if (coach()) {
       <div class="sk-vstack sk-vstack--tight">
-        <h2 class="sk-h3 sk-m0" data-e2e="survey.coach">{{ i18n.t('survey.answer.coach', { name: f.coachName }) }}</h2>
+        <h2 class="sk-h3 sk-m0" tabindex="-1" data-e2e="survey.coach">
+          {{
+            child()
+              ? i18n.t('survey.answer.coach.child', { child: child(), name: f.coachName })
+              : i18n.t('survey.answer.coach', { name: f.coachName })
+          }}
+        </h2>
         <p class="sk-sm sk-m0 sk-num" data-e2e="survey.scale">{{ questions().scale }}</p>
         <p class="sk-xs sk-muted sk-m0">{{ i18n.t('survey.answer.coach.all') }}</p>
         @if (smallCoach(f); as text) {
@@ -144,11 +150,25 @@
     }
     <section class="sk-card sk-vstack">
       <p class="sk-sm sk-m0 sk-num" role="status" data-e2e="survey.count">{{ count() }}</p>
-      <div class="sk-actions">
-        <button skButton variant="primary" type="submit" [disabled]="sending()" data-e2e="survey.send">
-          <sk-icon name="send" />{{ i18n.t('survey.answer.send') }}
-        </button>
-      </div>
+      @if (moved(); as m) {
+        <div class="sk-vstack" role="group" tabindex="-1" aria-labelledby="sv-moved" data-e2e="survey.moved">
+          <p id="sv-moved" class="sk-m0">{{ i18n.t('survey.answer.moved', m) }}</p>
+          <div class="sk-actions">
+            <button skButton type="button" (click)="decide(true)" data-e2e="survey.moved.keep">
+              {{ i18n.t('survey.answer.moved.keep', { to: m.to }) }}
+            </button>
+            <button skButton type="button" (click)="decide(false)" data-e2e="survey.moved.clear">
+              {{ i18n.t('survey.answer.moved.clear') }}
+            </button>
+          </div>
+        </div>
+      } @else {
+        <div class="sk-actions">
+          <button skButton variant="primary" type="submit" [disabled]="sending()" data-e2e="survey.send">
+            <sk-icon name="send" />{{ i18n.t('survey.answer.send') }}
+          </button>
+        </div>
+      }
       <sk-save-note okId="survey.saved" badId="survey.failed" [failed]="note()" [jump]="tried() && wrongEntry()" />
     </section>
   </form>

@@ -2,7 +2,6 @@ package surveys
 
 import (
 	"context"
-	"slices"
 
 	"github.com/jackc/pgx/v5"
 	"google.golang.org/grpc/codes"
@@ -57,43 +56,33 @@ func checkStatements(v survey, coach string, given []answer) error {
 
 // coachResults are the results per coach the caller may read, by name: every coach for the school admin, her own for a teacher. A named coach
 // who is somebody else is PERMISSION_DENIED for a teacher.
-func coachResults(ctx context.Context, db catalog.DB, v survey, list []askedStudent, user string, admin bool, only string) ([]*epochsv1.CoachResult, error) {
+func coachResults(ctx context.Context, db catalog.DB, v survey, user string, admin bool, only string) ([]*epochsv1.CoachResult, error) {
 	if only != "" && only != user && !admin {
 		return nil, status.Error(codes.PermissionDenied, "coach")
 	}
-	byID := map[string]*epochsv1.CoachResult{}
-	var ids []string
-	for _, a := range list {
-		if a.coach == "" || !admin && a.coach != user || only != "" && a.coach != only {
-			continue
-		}
-		r := byID[a.coach]
-		if r == nil {
-			r = &epochsv1.CoachResult{CoachUserId: a.coach}
-			byID[a.coach], ids = r, append(ids, a.coach)
-		}
-		r.Asked++
-		if a.answered {
-			r.Answered++
-		}
-	}
-	if only != "" && len(ids) == 0 {
-		return nil, status.Error(codes.NotFound, "coach")
-	}
-	rows, err := db.Query(ctx, `SELECT user_id::text, first_name || ' ' || last_name FROM users WHERE user_id = ANY($1::uuid[])
-		ORDER BY last_name COLLATE "und-x-icu", first_name COLLATE "und-x-icu", user_id`, ids)
+	rows, err := db.Query(ctx, `
+		SELECT u.user_id::text, u.first_name || ' ' || u.last_name, n.asked, n.answered
+		FROM survey_counts n JOIN users u ON u.user_id = n.coach_user_id
+		WHERE n.survey_id = $1::uuid AND ($2::boolean OR u.user_id = $3::uuid) AND ($4 = '' OR u.user_id::text = $4)
+		ORDER BY u.last_name COLLATE "und-x-icu", u.first_name COLLATE "und-x-icu", u.user_id`, v.id, admin, user, only)
 	if err != nil {
 		return nil, err
 	}
-	out := make([]*epochsv1.CoachResult, 0, len(ids))
-	var id, text string
-	if _, err := pgx.ForEachRow(rows, []any{&id, &text}, func() error {
-		byID[id].CoachName = text
-		out = append(out, byID[id])
-		return nil
-	}); err != nil {
+	out, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (*epochsv1.CoachResult, error) {
+		x := &epochsv1.CoachResult{}
+		return x, r.Scan(&x.CoachUserId, &x.CoachName, &x.Asked, &x.Answered)
+	})
+	if err != nil {
 		return nil, err
 	}
+	if only != "" && len(out) == 0 {
+		return nil, status.Error(codes.NotFound, "coach")
+	}
+	byID, ids := map[string]*epochsv1.CoachResult{}, make([]string, len(out))
+	for i, r := range out {
+		byID[r.CoachUserId], ids[i] = r, r.CoachUserId
+	}
+	var id string
 	// The ratings of a statement are summed; which of them came from one form is not told.
 	counts := map[string][][]int32{}
 	for _, r := range out {
@@ -126,5 +115,5 @@ func coachResults(ctx context.Context, db catalog.DB, v survey, list []askedStud
 			r.Scores = append(r.Scores, scoreOf(c))
 		}
 	}
-	return slices.Clip(out), nil
+	return out, nil
 }

@@ -236,7 +236,7 @@ export interface Survey {
   closesOn:
     | LocalDate
     | undefined;
-  /** How many students are asked; before it opens, how many would be today. */
+  /** How many students are asked; before it opens, how many would be today. Fixed once it is closed. */
   asked: number;
   /** How many of them have answered. */
   answered: number;
@@ -575,7 +575,7 @@ export interface CoachResult {
   coachUserId: string;
   /** First and last name. */
   coachName: string;
-  /** How many of her coachees were asked. */
+  /** How many of her coachees were asked, as counted at closing. */
   asked: number;
   /** How many of them answered, never who. */
   answered: number;
@@ -599,7 +599,7 @@ export interface GetSurveyResultsResponse {
   offerings: OfferingResult[];
   /** How many comments on the surroundings there are: only for the school admin. */
   surroundings: number;
-  /** How many were asked: only for the school admin. */
+  /** How many were asked, as counted at closing: only for the school admin. */
   asked: number;
   /** How many answered: only for the school admin. */
   answered: number;

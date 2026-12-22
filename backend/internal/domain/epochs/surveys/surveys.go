@@ -132,12 +132,12 @@ func surveyProto(ctx context.Context, db catalog.DB, v survey, today time.Time) 
 	if err != nil {
 		return nil, err
 	}
-	list, err := asked(ctx, db, v, set, today)
+	n, err := countsOf(ctx, db, v, set, today)
 	if err != nil {
 		return nil, err
 	}
 	out := &epochsv1.Survey{Id: v.id, Kind: v.kindProto(), EpochId: v.epochID, EpochNumber: int32(v.number), YearName: v.year, State: v.state(),
-		OpensOn: localDate(v.opens), ClosesOn: localDate(v.closes), Asked: int32(len(list)), Answered: int32(countAnswered(list)), RowVersion: v.version,
+		OpensOn: localDate(v.opens), ClosesOn: localDate(v.closes), Asked: n.asked, Answered: n.answered, RowVersion: v.version,
 		ShowsMissing: v.form.GetShowMissing(), Missed: !v.opened && today.After(v.closes)}
 	if v.reminded != nil {
 		out.RemindedOn = localDate(*v.reminded)

@@ -372,7 +372,7 @@ func TestFailingWrites(t *testing.T) {
 	if told := w.told(surveys.KindResults); told != "Lukas Meier" {
 		t.Fatalf("told after the second try: %s", told)
 	}
-	for _, table := range []string{"survey_answers", "enrolments", "users"} {
+	for _, table := range []string{"survey_answers", "survey_counts", "users"} {
 		w.exec(`ALTER TABLE ` + table + ` RENAME TO gone`)
 		_, err := w.results(session.WithPrincipal(context.Background(), session.Principal{UserID: key(), SessionID: "s", Roles: authz.RoleSchoolAdmin}), v.Id, "")
 		w.exec(`ALTER TABLE gone RENAME TO ` + table)

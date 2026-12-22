@@ -68,7 +68,14 @@ describe('feature routes', () => {
     expect(featureCatalog['half-days']?.feature).toBe('schedules');
     expect(featureCatalog['plan']?.feature).toBe('epochs');
     expect(featureCatalog['modules']?.feature).toBe('epochs');
-    expect(featureRoutes().map((r) => r.path)).toEqual(['modules', 'plan', 'coachees', 'half-days', 'surveys', 'exports']);
+    expect(featureRoutes().map((r) => r.path)).toEqual([
+      'modules',
+      'plan',
+      'coachees',
+      'half-days',
+      'surveys',
+      'exports',
+    ]);
   });
 
   it('loads an enabled feature lazily, asking WhoAmI first on a deep link', async () => {

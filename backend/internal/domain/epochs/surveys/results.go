@@ -78,36 +78,21 @@ func (s *Service) results(ctx context.Context, p session.Principal, req *epochsv
 	}
 	admin := p.Roles.Has(authz.RoleSchoolAdmin)
 	out := &epochsv1.GetSurveyResultsResponse{Survey: entryOf(v), Questions: v.form.GetQuestions()}
+	if admin && req.GetOfferingId() == "" {
+		n, err := countsOf(ctx, s.pool, v, v.form, v.closes)
+		if err != nil {
+			return nil, err
+		}
+		out.Asked, out.Answered = n.asked, n.answered
+	}
 	if v.kind == kindCoach {
-		set, err := settingsOf(ctx, s.pool, v)
-		if err != nil {
-			return nil, err
-		}
-		list, err := asked(ctx, s.pool, v, set, v.closes)
-		if err != nil {
-			return nil, err
-		}
-		if admin {
-			out.Asked, out.Answered = int32(len(list)), int32(countAnswered(list))
-		}
-		out.Coaches, err = coachResults(ctx, s.pool, v, list, p.UserID, admin, req.GetCoachUserId())
+		out.Coaches, err = coachResults(ctx, s.pool, v, p.UserID, admin, req.GetCoachUserId())
 		return out, err
 	}
-	if out.Offerings, err = offeringResults(ctx, s.pool, v, p.UserID, admin, req.GetOfferingId()); err != nil || !admin {
+	if out.Offerings, err = offeringResults(ctx, s.pool, v, p.UserID, admin, req.GetOfferingId()); err != nil || !admin || req.GetOfferingId() != "" {
 		return out, err
 	}
-	if req.GetOfferingId() != "" {
-		return out, nil
-	}
-	if err := s.pool.QueryRow(ctx, `SELECT count(*)::integer FROM survey_answers WHERE survey_id = $1::uuid AND subject_kind = 'ENVIRONMENT'`, v.id).Scan(&out.Surroundings); err != nil {
-		return nil, err
-	}
-	set, err := settingsOf(ctx, s.pool, v)
-	if err != nil {
-		return nil, err
-	}
-	list, err := asked(ctx, s.pool, v, set, v.closes)
-	out.Asked, out.Answered = int32(len(list)), int32(countAnswered(list))
+	err = s.pool.QueryRow(ctx, `SELECT count(*)::integer FROM survey_answers WHERE survey_id = $1::uuid AND subject_kind = 'ENVIRONMENT'`, v.id).Scan(&out.Surroundings)
 	return out, err
 }
 
@@ -120,11 +105,9 @@ func offeringResults(ctx context.Context, db catalog.DB, v survey, user string, 
 		       ARRAY(SELECT count(a.answer_id)::integer FROM generate_series(1, 5) r LEFT JOIN survey_answers a
 		             ON a.survey_id = $1::uuid AND a.offering_id = o.offering_id AND a.ratings[1] = r GROUP BY r ORDER BY r),
 		       (SELECT count(*)::integer FROM survey_answers a WHERE a.survey_id = $1::uuid AND a.offering_id = o.offering_id AND a.comment <> '')
-		FROM module_offerings o JOIN modules m ON m.module_id = o.module_id
-		WHERE o.epoch_id = $3::uuid AND ($4 = '' OR o.offering_id::text = $4)
-		  AND (EXISTS (SELECT 1 FROM survey_answers a WHERE a.survey_id = $1::uuid AND a.offering_id = o.offering_id)
-		       OR EXISTS (SELECT 1 FROM enrolments en WHERE en.offering_id = o.offering_id AND `+ratedSQL+`))
-		ORDER BY `+titleSQL+` COLLATE "und-x-icu", o.offering_id`, v.id, user, v.epochID, only)
+		FROM survey_counts n JOIN module_offerings o ON o.offering_id = n.offering_id JOIN modules m ON m.module_id = o.module_id
+		WHERE n.survey_id = $1::uuid AND ($3 = '' OR o.offering_id::text = $3)
+		ORDER BY `+titleSQL+` COLLATE "und-x-icu", o.offering_id`, v.id, user, only)
 	if err != nil {
 		return nil, err
 	}

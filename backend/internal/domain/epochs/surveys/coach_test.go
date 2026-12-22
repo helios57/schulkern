@@ -15,6 +15,7 @@ import (
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 	"github.com/helios57/schulkern/backend/internal/i18n"
 	"github.com/helios57/schulkern/backend/internal/pdf"
+	"github.com/helios57/schulkern/backend/internal/pdf/pdftest"
 )
 
 // The survey about the coaches (slice 2H.2; REQ-CUST-ACAD-033; UJ-19.S17, S18, E18, E35).
@@ -183,7 +184,7 @@ func TestCoachResults(t *testing.T) {
 		ok(t, err)
 		texts := []string{"coach,Petra Lang,,11,4,,,,,,,\n", "statement,Petra Lang,Mein Coach hört mir zu.,,4,4.25,0,0,0,3,1,\n", "comment,Petra Lang,,,,,,,,,,Gute Gespräche.\n"}
 		if format == epochsv1.SurveyFileFormat_SURVEY_FILE_FORMAT_PDF {
-			texts = nil
+			texts, f.file.Data = nil, pdftest.Plain(f.file.Data)
 			for _, s := range []string{"Umfrage zum Coaching · Epoche 2", "Petra Lang", "4 von 11 haben geantwortet", "1. Mein Coach hört mir zu.",
 				"4 Antworten · Durchschnitt 4,25 (5: 1 · 4: 3 · 3: 0 · 2: 0 · 1: 0)", "1 = stimmt gar nicht · 5 = stimmt genau"} {
 				texts = append(texts, string(bytes.Trim(pdf.Literal(s), "()")))

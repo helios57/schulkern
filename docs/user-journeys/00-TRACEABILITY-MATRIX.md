@@ -64,7 +64,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-ACAD-030` | MUST | Week programme of an offering (*Wochenprogramm*) | `UP-04`, `UP-03` | `UJ-14.S24`, `UJ-14.E16`, `UJ-14.E19`, `UJ-14.E20` |
 | `REQ-CUST-ACAD-031` | MUST | Individual learning goals for one participant | `UP-04`, `UP-03` | `UJ-16.S28`, `UJ-16.E15`, `UJ-16.E16`, `UJ-16.E17`, `UJ-16.E18`, `UJ-16.E19` |
 | `REQ-CUST-ACAD-032` | MUST | Offering survey (*Befragung Angebote*), anonymous | `UP-09`, `UP-03`, `UP-04`, `UP-02` | `UJ-19.S14`, `UJ-19.S15`, `UJ-19.S16`, `UJ-19.S41`, `UJ-19.E13`, `UJ-19.E14`, `UJ-19.E15`, `UJ-19.E17`, `UJ-19.E31`, `UJ-19.E41`, `UJ-19.E42` |
-| `REQ-CUST-ACAD-033` | MUST | Coach survey (*Umfrage pro Coach*), anonymous | `UP-09`, `UP-03`, `UP-04` | `UJ-19.S17`, `UJ-19.S18`, `UJ-19.E17`, `UJ-19.E18`, `UJ-19.E35` |
+| `REQ-CUST-ACAD-033` | MUST | Coach survey (*Umfrage pro Coach*), anonymous | `UP-09`, `UP-03`, `UP-04` | `UJ-19.S17`, `UJ-19.S18`, `UJ-19.E17`, `UJ-19.E18`, `UJ-19.E35`, `UJ-19.E43` |
 | `REQ-CUST-ACAD-068` | MUST | The surveys as settings of the school | `UP-09`, `UP-03` | `UJ-19.S40`, `UJ-19.E40`, `UJ-19.E18` |
 | `REQ-CUST-ACAD-034` | MUST | Day sheet *Blockzeiten* (PDF) | `UP-12`, `UP-09` | `UJ-17.S65`, `UJ-17.E32`, `UJ-17.E34` |
 | `REQ-CUST-ACAD-035` | MUST | Marking *nicht da* per child, day and window | `UP-12`, `UP-09`, `UP-04` | `UJ-17.S64`, `UJ-17.E32`, `UJ-17.E33`, `UJ-17.E35`, `UJ-17.S65` |
