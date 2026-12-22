@@ -558,6 +558,8 @@
   "coaching.form.from": "From",
   "coaching.form.from.help": "The weeks before stay as they were.",
   "coaching.error.from": "Please enter a date.",
+  "coaching.error.fromDay": "The date must not be before Monday of this week or after the last appointment.",
+  "coaching.error.firstDay": "The appointment must fall on the chosen weekday and must not be before the date in “From”.",
   "coaching.form.many": "{n} coachees",
   "coaching.delete.from": "Remove from",
   "coaching.delete.group": "This appointment also holds for other coachees.",

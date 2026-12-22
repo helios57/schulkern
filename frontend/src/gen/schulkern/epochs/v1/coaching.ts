@@ -185,7 +185,10 @@ export interface SaveCoachingAppointmentRequest {
   checkOnly: boolean;
   /** The reason to save over warnings, at most 500 characters; empty without one. */
   overrideReason: string;
-  /** The day the change begins (*ab*): the weeks before stay as they were; unset changes all days. Only with appointment.id. */
+  /**
+   * The day the change begins (*ab*): the weeks before stay as they were; unset changes all days. Only with appointment.id,
+   * not before the Monday of the current week and not after the stored last day (a one-off: its day).
+   */
   fromDay: LocalDate | undefined;
 }
 
@@ -203,7 +206,10 @@ export interface DeleteCoachingAppointmentRequest {
   appointmentId: string;
   /** A UUID per command. */
   idempotencyKey: string;
-  /** The day the removal begins (*ab*): the weeks before stay as they were; unset removes all days. */
+  /**
+   * The day the removal begins (*ab*): the weeks before stay as they were; unset removes all days. Not before the
+   * Monday of the current week, and the appointment has a day on or after it.
+   */
   fromDay: LocalDate | undefined;
 }
 
@@ -1681,16 +1687,17 @@ export const CoachingServiceDefinition = {
      * students). Without from_day a change applies to all days of the stored appointment. With from_day the weeks before that day
      * stay as they were: a stored appointment that began before it ends the day before (its students unchanged), and the changed
      * one is saved as a new appointment from the first day of its weekday on or after from_day (the request's first_day is
-     * ignored; every second week keeps its rhythm when weekday and repetition stay), so a student left out of the students leaves
-     * from that day on. Once per idempotency key. With check_only nothing is saved, no idempotency_key is needed and the answer lists the warnings. A warning
+     * ignored; every second week keeps its rhythm when weekday and repetition stay). A change that only takes students out keeps the
+     * stored appointment for the others, and those taken out get a copy that ends the day before. A one-off moves by first_day: its
+     * own date, on its weekday and not before from_day. Once per idempotency key. With check_only nothing is saved, no idempotency_key is needed and the answer lists the warnings. A warning
      * (COACHING_WINDOW_NOT_ALLOWED, COACHING_MAX_REACHED, COACHING_OVERLAP, COACHING_NO_DAY: no day outside the school holidays) is no refusal: without override_reason nothing is saved
      * and the call answers FAILED_PRECONDITION "coaching_warnings"; with one the appointment is saved, marked as an override and
      * audited with the reason. INVALID_ARGUMENT names the field: "idempotency_key", "appointment_id", "student_ids" (empty, or
      * not UUIDs), "weekday" (1-5), "window_id" (no UUID, or the window is not one of the grid and weekday), "time" (without a window_id: own start
      * and end not HH:MM, or start not before end; with a window_id the times are those of the window and are ignored), "repeat", "first_day" (not a date,
-     * or not the weekday), "last_day" (before the first day, or not the first day with ONCE), "note" (over 120 characters),
-     * "override_reason" (over 500), "coaching_mixed_grids" (the students use more than one grid), "from_day" (not a date, set without appointment_id, after the stored
-     * last day, or, for a one-off, after its day). NOT_FOUND "student" or
+     * or not the weekday; with from_day only a one-off's is read, and it must not lie before from_day), "last_day" (before the first day, or not the first day with ONCE), "note" (over 120 characters),
+     * "override_reason" (over 500), "coaching_mixed_grids" (the students use more than one grid), "from_day" (not a date, set without appointment.id, before the Monday
+     * of the current week, after the stored last day, or, for a one-off, after its day). NOT_FOUND "student" or
      * "appointment". FAILED_PRECONDITION "coaching_off" (the grid has Coaching-Termine off), "coaching_fixed_block" (a fixed block),
      * "coaching_warnings". PERMISSION_DENIED "student" for a student who is not the caller's coachee (the secretary, every other
      * teacher, a student and a guardian: "coaching"). A change of the note alone tells nobody.
@@ -1706,7 +1713,8 @@ export const CoachingServiceDefinition = {
     /**
      * Removes an appointment, once per idempotency key: with all its days, or with from_day from that day on (a stored appointment that
      * began before it ends the day before; a one-off goes whole). INVALID_ARGUMENT "appointment_id", "idempotency_key" or "from_day"
-     * (not a date, or after the last day);
+     * (not a date, before the Monday of the current week, or with no day of the appointment on or after it: after the last day, for a
+     * one-off after its day);
      * NOT_FOUND "appointment"; PERMISSION_DENIED as SaveCoachingAppointment. Tells the students and, where the grid says so, their
      * guardians.
      */

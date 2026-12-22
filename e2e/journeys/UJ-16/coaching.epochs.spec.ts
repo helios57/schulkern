@@ -79,6 +79,9 @@ async function fillWindow(lukas: Page, day: string, window: string, repeat: stri
   await lukas.getByTestId('coaching.form.first').fill(first);
 }
 
+/** The refusal of a day a change or removal begins, next to its field. */
+const FROM_REFUSED = 'Das Datum darf nicht vor dem Montag dieser Woche und nicht nach dem letzten Termin liegen.';
+
 const code = (call: Promise<unknown>) =>
   call.then(
     () => GrpcStatus.OK,
@@ -404,7 +407,13 @@ test.describe('UJ-16 coaching appointments of the coach', () => {
     await openPlan(lukas, JONAS.name, 2);
     await lukas.getByTestId('coaching.item.delete').click();
     await expect(lukas.getByTestId('coaching.delete.group')).toBeVisible();
+    // A day before the current week is refused next to the field, and nothing is saved.
+    await lukas.getByTestId('coaching.delete.from').fill('2026-10-27');
+    await lukas.getByTestId('coaching.delete.one').click();
+    await expect(lukas.getByTestId('coaching.delete.from.error')).toHaveText(FROM_REFUSED);
+    await expect(lukas.getByTestId('coaching.card')).toHaveText(['Coaching · Lukas Meier · Di 11:00–12:00']);
     await lukas.getByTestId('coaching.delete.from').fill('2026-11-03');
+    await expect(lukas.getByTestId('coaching.delete.from.error')).toHaveCount(0);
     await shot('UJ-16.S58', 'CoachPlans', lukas);
     await lukas.getByTestId('coaching.delete.one').click();
     await expect(lukas.getByTestId('coaching.delete')).toHaveCount(0);
@@ -538,6 +547,23 @@ test.describe('UJ-16 coaching appointments of the coach', () => {
     const told = 'Neue Coaching-Zeit: Freitag 14:00–14:30, ab 13.11.2026 (Lukas Meier).';
     expect(await noticeList(nora)).toContain(told);
     expect(await noticeList(mirjam)).toContain(told);
+
+    // The one-off changed from a day after its date, then to a date before *Ab*: refused next to the field, nothing is saved.
+    const friday = lukas.getByTestId('coaching.item').filter({ hasText: 'Fr 14:00–14:30' });
+    await friday.getByTestId('coaching.item.edit').click();
+    await lukas.getByTestId('coaching.form.from').fill('2026-11-16');
+    await lukas.getByTestId('coaching.form.save').click();
+    await expect(lukas.getByTestId('coaching.form.error')).toHaveText(FROM_REFUSED);
+    await lukas.getByTestId('coaching.form.from').fill('2026-11-02');
+    await expect(lukas.getByTestId('coaching.form.error')).toHaveCount(0);
+    await lukas.getByTestId('coaching.form.first').fill('2026-10-30');
+    await lukas.getByTestId('coaching.form.save').click();
+    await expect(lukas.getByTestId('coaching.form.error')).toHaveText(
+      'Der Termin muss auf den gewählten Wochentag fallen und darf nicht vor dem Tag unter «Ab» liegen.',
+    );
+    await shot('UJ-16.E48', 'CoachPlans', lukas);
+    await lukas.getByTestId('coaching.form.cancel').click();
+    await expect(friday).toContainText('einmal am 13.11.');
 
     // A weekly Thursday from 29.10. gives Nora three in the week from 02.11.: the warnings, then Abbrechen saves nothing.
     await openPlan(lukas, NORA.name);

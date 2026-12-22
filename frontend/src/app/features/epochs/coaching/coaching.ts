@@ -240,6 +240,13 @@ export const DRAFT_ERROR_KEY: Readonly<Record<DraftError, I18nKey>> = {
   from: 'plan.coaching.error.from',
 };
 
+/** The refusals of the server that name a field of the form (INVALID_ARGUMENT): the field they stand next to and their text. */
+export const FIELD_REFUSALS: Readonly<Record<string, { field: DraftError; key: I18nKey }>> = {
+  from_day: { field: 'from', key: 'plan.coaching.error.fromDay' },
+  first_day: { field: 'first', key: 'plan.coaching.error.firstDay' },
+  last_day: { field: 'last', key: 'plan.coaching.error.last' },
+};
+
 /** The appointments a view shows, loaded again whenever the key changes or an appointment event arrives. */
 export interface CoachingFeed {
   readonly list: Signal<readonly CoachingAppointment[]>;

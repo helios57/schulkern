@@ -578,7 +578,8 @@ type SaveCoachingAppointmentRequest struct {
 	CheckOnly bool `protobuf:"varint,3,opt,name=check_only,json=checkOnly,proto3" json:"check_only,omitempty"`
 	// The reason to save over warnings, at most 500 characters; empty without one.
 	OverrideReason string `protobuf:"bytes,4,opt,name=override_reason,json=overrideReason,proto3" json:"override_reason,omitempty"`
-	// The day the change begins (*ab*): the weeks before stay as they were; unset changes all days. Only with appointment.id.
+	// The day the change begins (*ab*): the weeks before stay as they were; unset changes all days. Only with appointment.id,
+	// not before the Monday of the current week and not after the stored last day (a one-off: its day).
 	FromDay       *v1.LocalDate `protobuf:"bytes,5,opt,name=from_day,json=fromDay,proto3" json:"from_day,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -711,7 +712,8 @@ type DeleteCoachingAppointmentRequest struct {
 	AppointmentId string `protobuf:"bytes,1,opt,name=appointment_id,json=appointmentId,proto3" json:"appointment_id,omitempty"`
 	// A UUID per command.
 	IdempotencyKey string `protobuf:"bytes,2,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
-	// The day the removal begins (*ab*): the weeks before stay as they were; unset removes all days.
+	// The day the removal begins (*ab*): the weeks before stay as they were; unset removes all days. Not before the
+	// Monday of the current week, and the appointment has a day on or after it.
 	FromDay       *v1.LocalDate `protobuf:"bytes,3,opt,name=from_day,json=fromDay,proto3" json:"from_day,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

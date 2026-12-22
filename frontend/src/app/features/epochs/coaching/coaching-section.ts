@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { GrpcError } from 'nggorpc';
 import { CoachingAppointment } from '../../../../gen/schulkern/epochs/v1/coaching';
 import { I18n } from '../../../core/i18n/i18n';
 import { Button } from '../../../ui/button';
 import { Chip } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
 import { SessionStore } from '../../../core/rpc/session.store';
-import { cardLine, isoDay, parseIso } from './coaching';
+import { FIELD_REFUSALS, cardLine, isoDay, parseIso } from './coaching';
 import { CoachingAppointmentsApi } from './coaching.api';
 import { CoachingForm } from './coaching-form';
 
@@ -95,10 +96,15 @@ import { CoachingForm } from './coaching-form';
                   class="sk-input sk-num"
                   type="date"
                   [value]="removeFrom()"
-                  (input)="removeFrom.set(dateOf($event))"
+                  (input)="setRemoveFrom($event)"
                   data-e2e="coaching.delete.from"
                 />
               </label>
+              @if (fromRefused()) {
+                <div class="sk-error" role="alert" data-e2e="coaching.delete.from.error">
+                  {{ i18n.t('plan.coaching.error.fromDay') }}
+                </div>
+              }
               <span class="sk-actions">
                 @if (r.studentIds.length > 1) {
                   <button
@@ -200,8 +206,19 @@ export class CoachingSection {
   protected readonly removeFrom = signal('');
   protected readonly validFrom = computed(() => !!parseIso(this.removeFrom()));
 
-  protected dateOf(event: Event): string {
-    return (event.target as HTMLInputElement).value;
+  /** The server refused the day: before the current week, or after the last day of the appointment. */
+  protected readonly fromRefused = signal(false);
+
+  protected setRemoveFrom(event: Event): void {
+    this.removeFrom.set((event.target as HTMLInputElement).value);
+    this.fromRefused.set(false);
+  }
+
+  /** A refused day stands next to its field (the last day too: no day of the appointment is left from it on), anything else below. */
+  private fail(error: unknown): void {
+    const day = error instanceof GrpcError && ['from', 'last'].includes(FIELD_REFUSALS[error.message]?.field);
+    this.fromRefused.set(day);
+    this.failed.set(!day);
   }
 
   protected text(a: CoachingAppointment): string {
@@ -225,6 +242,7 @@ export class CoachingSection {
 
   protected askRemove(a: CoachingAppointment): void {
     this.failed.set(false);
+    this.fromRefused.set(false);
     this.removeFrom.set(isoDay(this.session.me()?.today));
     this.removing.set(a);
   }
@@ -243,7 +261,7 @@ export class CoachingSection {
       this.removing.set(undefined);
     } catch (error) {
       console.warn('the child was not taken out of the coaching appointment', error);
-      this.failed.set(true);
+      this.fail(error);
     } finally {
       this.busy.set(false);
     }
@@ -258,7 +276,7 @@ export class CoachingSection {
       this.removing.set(undefined);
     } catch (error) {
       console.warn('the coaching appointment was not removed', error);
-      this.failed.set(true);
+      this.fail(error);
     } finally {
       this.busy.set(false);
     }

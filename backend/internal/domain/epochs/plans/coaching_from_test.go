@@ -99,6 +99,20 @@ func TestCoaching_changeFromADay(t *testing.T) {
 	if params, _ := notify.ParseParams(payload); params.After != "2|14:00|14:30|2026-11-17" {
 		t.Errorf("removed from: %+v", params)
 	}
+	// It has no day left after 10.11., although it ends on 16.11.: a removal from 12.11. on would remove nothing and is refused.
+	if _, err := c.svc.DeleteCoachingAppointment(c.lukas, &epochsv1.DeleteCoachingAppointmentRequest{AppointmentId: changed.Appointment.Id, IdempotencyKey: key(), FromDay: cday(2026, 11, 12)}); code(err) != codes.InvalidArgument ||
+		c.told(plans.KindCoachingRemoved, c.noraUser) != 1 {
+		t.Errorf("no day left: %v", err)
+	}
+	// Carried on from 12.11. at another time: the ended one keeps its last day.
+	on := weekly("", "15:00", "15:30", c.nora)
+	on.Id = changed.Appointment.Id
+	if got, err := c.svc.SaveCoachingAppointment(c.lukas, &epochsv1.SaveCoachingAppointmentRequest{IdempotencyKey: key(), Appointment: on, FromDay: cday(2026, 11, 12)}); err != nil || got.Appointment.FirstDay.GetDay() != 17 {
+		t.Errorf("carried on: %v %v", got, err)
+	}
+	if _, last, _ := c.period(changed.Appointment.Id); last != "2026-11-16" {
+		t.Errorf("the ended one now ends on %s", last)
+	}
 	// A day before the current week is refused (the past stays); without a day the appointment goes whole.
 	if _, err := c.svc.DeleteCoachingAppointment(c.lukas, &epochsv1.DeleteCoachingAppointmentRequest{AppointmentId: ended, IdempotencyKey: key(), FromDay: cday(2026, 10, 20)}); code(err) != codes.InvalidArgument {
 		t.Errorf("before the week: %v", err)
@@ -231,6 +245,17 @@ func TestCoaching_oneOff(t *testing.T) {
 	}
 	if first, last, _ := c.period(saved.Appointment.Id); first != "2026-11-17" || last != "2026-11-17" {
 		t.Errorf("the day: %s %s", first, last)
+	}
+	// Its own date before the day the change begins, or on another weekday: refused, and the day stays.
+	for _, day := range []int{10, 18} {
+		moved.FirstDay = cday(2026, 11, day)
+		_, err := c.svc.SaveCoachingAppointment(c.lukas, &epochsv1.SaveCoachingAppointmentRequest{IdempotencyKey: key(), Appointment: moved, FromDay: cday(2026, 11, 12)})
+		if code(err) != codes.InvalidArgument || !strings.Contains(err.Error(), "first_day") {
+			t.Errorf("moved to %d.11.: %v", day, err)
+		}
+	}
+	if first, _, _ := c.period(saved.Appointment.Id); first != "2026-11-17" {
+		t.Errorf("the day after the refusals: %s", first)
 	}
 	// After its day: refused, and the day stays.
 	if _, err := c.svc.DeleteCoachingAppointment(c.lukas, &epochsv1.DeleteCoachingAppointmentRequest{AppointmentId: saved.Appointment.Id, IdempotencyKey: key(), FromDay: cday(2026, 11, 24)}); code(err) != codes.InvalidArgument ||

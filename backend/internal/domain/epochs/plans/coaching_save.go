@@ -301,8 +301,9 @@ func (r resolved) before() *appt {
 
 // fromDay works out the first day of a change from a day on: the first day of the new weekday on or after the day (never before the
 // stored first day), keeping the rhythm of a stored appointment every second week when weekday and repetition stay. It decides
-// whether the stored appointment is split (the change begins after its first day); a day after the stored last day, or a one-off
-// that has passed, is INVALID_ARGUMENT "from_day".
+// whether the stored appointment is split (the change begins after its first day). INVALID_ARGUMENT "from_day": a day before the
+// Monday of the current week, after the stored last day or after the day of a one-off; "first_day": a one-off whose own date is not
+// on its weekday or lies before the day the change begins.
 func (r *resolved) fromDay(d *draft, now time.Time) error {
 	prev, from := r.prev, *d.from
 	if from.Before(weekOf(catalog.Day(now))) || from.After(prev.last) || (prev.repeat == repeatOnce && from.After(prev.first)) {
@@ -364,6 +365,12 @@ func (a *appt) occurrenceOnOrAfter(day time.Time) time.Time {
 		d = d.AddDate(0, 0, step)
 	}
 	return d
+}
+
+// over tells whether the appointment has no day on or after the day.
+func (a *appt) over(day time.Time) bool {
+	next := a.occurrenceOnOrAfter(day)
+	return next.Before(day) || next.After(a.last)
 }
 
 // from is the appointment as it goes on from a day: the same appointment whose first day is its first occurrence on or after the day
@@ -509,10 +516,14 @@ type execQuerier interface {
 	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
 }
 
-// endAppointment ends the appointment on the day before a day (which is after its first day).
+// endAppointment ends the appointment on the day before a day (which is after its first day), never later than it ended already.
 func endAppointment(ctx context.Context, tx execQuerier, now time.Time, a *appt, from time.Time) error {
+	last := from.AddDate(0, 0, -1)
+	if last.After(a.last) {
+		last = a.last
+	}
 	_, err := tx.Exec(ctx, `UPDATE coaching_appointments SET last_day = $2, updated_at = $3, row_version = $4 WHERE appointment_id = $1::uuid`,
-		a.id, from.AddDate(0, 0, -1), now, now.UnixMicro())
+		a.id, last, now, now.UnixMicro())
 	return err
 }
 
@@ -638,9 +649,10 @@ func (c *CoachingService) DeleteCoachingAppointment(ctx context.Context, req *ep
 		if err != nil {
 			return err
 		}
-		// From a day on: an appointment that began before the day ends the day before (a one-off goes whole).
+		// From a day on: an appointment that began before the day ends the day before (a one-off goes whole). A day with no day of
+		// the appointment on or after it would remove nothing and is refused.
 		view := prev
-		if from != nil && (from.Before(weekOf(catalog.Day(now))) || from.After(prev.last) || (prev.repeat == repeatOnce && from.After(prev.first))) {
+		if from != nil && (from.Before(weekOf(catalog.Day(now))) || prev.over(*from)) {
 			return status.Error(codes.InvalidArgument, "from_day")
 		}
 		if from != nil && prev.repeat != repeatOnce && from.After(prev.first) {
