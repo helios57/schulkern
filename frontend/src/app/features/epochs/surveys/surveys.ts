@@ -18,6 +18,7 @@ export const KIND_KEY: Readonly<Record<SurveyKind, I18nKey>> = {
   [SurveyKind.SURVEY_KIND_UNSPECIFIED]: 'survey.title',
   [SurveyKind.UNRECOGNIZED]: 'survey.title',
   [SurveyKind.SURVEY_KIND_OFFERING]: 'survey.kind.offering',
+  [SurveyKind.SURVEY_KIND_COACH]: 'survey.kind.coach',
 };
 
 export const STATE_KEY: Readonly<Record<SurveyState, I18nKey>> = {

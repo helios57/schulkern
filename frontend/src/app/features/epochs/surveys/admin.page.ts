@@ -64,7 +64,7 @@ export class SurveyAdminPage {
   protected readonly value = value;
   protected readonly date = numericDate;
   protected readonly states = SurveyState;
-  protected readonly kinds: readonly SurveyKind[] = [SurveyKind.SURVEY_KIND_OFFERING];
+  protected readonly kinds: readonly SurveyKind[] = [SurveyKind.SURVEY_KIND_OFFERING, SurveyKind.SURVEY_KIND_COACH];
   protected readonly kindKey = KIND_KEY;
   protected readonly stateKey = STATE_KEY;
 
@@ -138,6 +138,11 @@ export class SurveyAdminPage {
     return s.state === SurveyState.SURVEY_STATE_PLANNED
       ? this.i18n.t('survey.admin.asked', { m: s.asked })
       : this.i18n.t('survey.admin.answered', { n: s.answered, m: s.asked });
+  }
+
+  protected pickKind(kind: SurveyKind): void {
+    this.kind.set(kind);
+    this.clear();
   }
 
   protected pickEpoch(id: string): void {

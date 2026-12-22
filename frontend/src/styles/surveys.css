@@ -19,6 +19,20 @@
   flex: 1 1 auto;
   min-width: max-content;
 }
+/* a statement and the button that removes it, at the height of the field */
+.sk-sv-statement {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+.sk-sv-statement .sk-btn {
+  flex: none;
+  margin-top: 24px;
+}
+.sk-sv-statements {
+  margin: 0;
+  padding-left: 20px;
+}
 .sk-sv-small {
   display: flex;
   align-items: flex-start;

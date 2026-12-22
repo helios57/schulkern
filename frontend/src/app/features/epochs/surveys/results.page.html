@@ -49,7 +49,9 @@
   <p class="sk-notice-line sk-m0" role="note">
     <sk-icon name="shield" /><span>{{ i18n.t('survey.results.few') }}</span>
   </p>
-  @if (d.offerings.length > 0) {
+  @if (coach() && d.coaches.length > 0) {
+    <p class="sk-sm sk-muted sk-m0 sk-num" data-e2e="survey.results.scale">{{ questions().scale }}</p>
+  } @else if (d.offerings.length > 0) {
     <div>
       <p class="sk-m0">{{ questions().offering }}</p>
       <p class="sk-sm sk-muted sk-m0 sk-num" data-e2e="survey.results.scale">{{ questions().scale }}</p>
@@ -57,8 +59,23 @@
   } @else {
     <div class="sk-empty" data-e2e="survey.results.nobody">
       <strong>{{ i18n.t('survey.results.answers.none') }}</strong>
-      <span>{{ i18n.t('survey.results.answers.none.text') }}</span>
+      <span>{{ i18n.t(coach() ? 'survey.results.nobody.coach' : 'survey.results.answers.none.text') }}</span>
     </div>
+  }
+  @for (c of d.coaches; track c.coachUserId) {
+    <section class="sk-card sk-vstack" [attr.aria-label]="c.coachName" data-e2e="survey.results.coach">
+      <div>
+        <h2 class="sk-h3 sk-m0 sk-wrap-anywhere" data-e2e="survey.results.coach.name">{{ c.coachName }}</h2>
+        <div class="sk-sm sk-muted sk-num" data-e2e="survey.results.coach.count">{{ coachCount(c) }}</div>
+      </div>
+      @for (score of c.scores; track $index; let i = $index) {
+        <div class="sk-vstack sk-vstack--tight" data-e2e="survey.results.statement">
+          <h3 class="sk-label sk-m0" data-e2e="survey.results.statement.text">{{ questions().statements[i] }}</h3>
+          <sk-survey-score [score]="score" [title]="questions().statements[i]!" />
+        </div>
+      }
+      <ng-container *ngTemplateOutlet="comments; context: { $implicit: c.comments }" />
+    </section>
   }
   @for (o of d.offerings; track o.offeringId) {
     <section class="sk-card sk-vstack" [attr.aria-label]="o.title" data-e2e="survey.results.offering">
@@ -67,17 +84,7 @@
         <div class="sk-sm sk-muted">{{ o.teacherNames.join(', ') }}</div>
       </div>
       <sk-survey-score [score]="o.score" [title]="o.title" />
-      @if (o.comments.length > 0) {
-        <div class="sk-vstack sk-vstack--tight">
-          <h3 class="sk-label sk-m0">{{ i18n.t('survey.results.comments') }}</h3>
-          <ul class="sk-sv-comments">
-            @for (c of o.comments; track $index) {
-              <li class="sk-sm sk-wrap-anywhere" data-e2e="survey.results.comment">{{ c }}</li>
-            }
-          </ul>
-          <p class="sk-xs sk-muted sk-m0">{{ i18n.t('survey.results.comments.order') }}</p>
-        </div>
-      }
+      <ng-container *ngTemplateOutlet="comments; context: { $implicit: o.comments }" />
     </section>
   }
   @if (admin() && questions().surroundings) {
@@ -96,3 +103,17 @@
     </section>
   }
 }
+
+<ng-template #comments let-list>
+  @if (list.length > 0) {
+    <div class="sk-vstack sk-vstack--tight">
+      <h3 class="sk-label sk-m0">{{ i18n.t('survey.results.comments') }}</h3>
+      <ul class="sk-sv-comments">
+        @for (c of list; track $index) {
+          <li class="sk-sm sk-wrap-anywhere" data-e2e="survey.results.comment">{{ c }}</li>
+        }
+      </ul>
+      <p class="sk-xs sk-muted sk-m0">{{ i18n.t('survey.results.comments.order') }}</p>
+    </div>
+  }
+</ng-template>

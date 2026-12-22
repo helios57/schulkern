@@ -1,13 +1,23 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { GrpcError, GrpcStatus } from 'nggorpc';
-import { SurveySettings } from '../../../../gen/schulkern/epochs/v1/surveys';
+import { SurveySettings, SurveyText } from '../../../../gen/schulkern/epochs/v1/surveys';
 import { I18n } from '../../../core/i18n/i18n';
 import { checked, value } from '../../../core/people/labels';
 import { SaveNote } from '../../../core/settings/save-note';
 import { Button } from '../../../ui/button';
 import { Field, Input } from '../../../ui/field';
 import { Icon } from '../../../ui/icon';
-import { LANGUAGE_KEY, NO_TEXT, TEXTS, TextField, draftOf, missingLanguages, textProblem } from './settings-draft';
+import {
+  LANGUAGE_KEY,
+  MAX_STATEMENTS,
+  NO_TEXT,
+  STATEMENT,
+  TEXTS,
+  TextField,
+  draftOf,
+  missingLanguages,
+  textProblem,
+} from './settings-draft';
 import { LANGUAGES, Language, textIn } from './surveys';
 import { SurveysApi } from './surveys.api';
 
@@ -29,6 +39,7 @@ export class SurveySettingsCard {
   protected readonly checked = checked;
   protected readonly texts = TEXTS;
   protected readonly languages = LANGUAGES;
+  protected readonly most = MAX_STATEMENTS;
   protected readonly languageKey = LANGUAGE_KEY;
   protected readonly weeks = [1, 2, 3, 4, 5, 6, 7, 8] as const;
   protected readonly reminders = Array.from({ length: 15 }, (_, n) => n);
@@ -52,9 +63,14 @@ export class SurveySettingsCard {
       .map((l) => this.i18n.t(LANGUAGE_KEY[l]))
       .join(', '),
   );
+  protected readonly statements = computed(() => this.draft().questions?.statements ?? []);
   protected readonly noAudience = computed(() => !this.draft().students && !this.draft().guardians);
   private readonly wrong = computed(
-    () => this.noAudience() || TEXTS.some((f) => textProblem(f, this.draft().questions?.[f.name])),
+    () =>
+      this.noAudience() ||
+      this.statements().length === 0 ||
+      TEXTS.some((f) => textProblem(f, this.draft().questions?.[f.name])) ||
+      this.statements().some((t) => textProblem(STATEMENT, t)),
   );
   protected readonly refused = computed(() => this.editing() && this.tried() && this.wrong());
   protected readonly unsaved = computed(() => {
@@ -142,11 +158,39 @@ export class SurveySettingsCard {
   }
 
   protected error(field: TextField): string | undefined {
-    const e = this.tried() ? textProblem(field, this.draft().questions?.[field.name]) : undefined;
+    return this.tried() ? this.errorText(field, this.draft().questions?.[field.name]) : undefined;
+  }
+
+  private errorText(field: Pick<TextField, 'longest' | 'missing'>, text: SurveyText | undefined): string | undefined {
+    const e = textProblem(field, text);
     if (!e) return undefined;
     return e.kind === 'long'
       ? this.i18n.t('survey.set.e.long', { n: field.longest, language: this.i18n.t(LANGUAGE_KEY[e.language!]) })
       : this.i18n.t(field.missing!);
+  }
+
+  private statementsTo(statements: SurveyText[]): void {
+    this.change({ questions: { ...draftOf(this.draft()).questions!, statements } });
+  }
+
+  protected writeStatement(i: number, text: string): void {
+    this.statementsTo(this.statements().map((t, n) => (n === i ? { ...t, [this.language()]: text } : t)));
+  }
+
+  protected addStatement(): void {
+    if (this.statements().length < MAX_STATEMENTS) this.statementsTo([...this.statements(), { ...NO_TEXT }]);
+  }
+
+  protected removeStatement(i: number): void {
+    this.statementsTo(this.statements().filter((_, n) => n !== i));
+  }
+
+  protected statementError(i: number): string | undefined {
+    return this.tried() ? this.errorText(STATEMENT, this.statements()[i]) : undefined;
+  }
+
+  protected shownStatements(s: SurveySettings): string[] {
+    return (s.questions?.statements ?? []).map((t) => textIn(t, this.i18n.locale()));
   }
 
   protected number(event: Event): number {

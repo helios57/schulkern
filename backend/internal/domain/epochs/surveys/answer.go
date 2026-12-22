@@ -151,6 +151,17 @@ func (s *Service) form(ctx context.Context, p session.Principal, req *epochsv1.G
 	if answered {
 		return out, nil // there is nothing more to show: the answers cannot be read back
 	}
+	if v.kind == kindCoach {
+		list, err := asked(ctx, s.pool, v, v.form, today)
+		if err != nil {
+			return nil, err
+		}
+		i := slices.IndexFunc(list, func(a askedStudent) bool { return a.id == x.id })
+		if i < 0 {
+			return nil, failed("not_asked")
+		}
+		return out, coachForm(ctx, s.pool, list, list[i], out)
+	}
 	if out.Offerings, err = rated(ctx, s.pool, v, x.id, today); err == nil && len(out.Offerings) == 0 {
 		err = failed("not_asked")
 	}
@@ -161,6 +172,7 @@ func (s *Service) form(ctx context.Context, p session.Principal, req *epochsv1.G
 type answer struct {
 	subject  string
 	offering any // an ID or nil
+	coach    string
 	ratings  []int16
 	comment  string
 }
@@ -196,6 +208,22 @@ func answersIn(req *epochsv1.AnswerSurveyRequest) ([]answer, error) {
 	if text != "" {
 		out = append(out, answer{subject: "ENVIRONMENT", ratings: []int16{}, comment: text})
 	}
+	if text, err = clean(req.GetComment()); err != nil {
+		return nil, err
+	}
+	if req.GetCoachUserId() != "" || len(req.GetStatementRatings()) > 0 || text != "" {
+		a := answer{subject: kindCoach, coach: req.GetCoachUserId(), comment: text}
+		for _, r := range req.GetStatementRatings() {
+			if r < 1 || r > 5 {
+				return nil, invalid("rating")
+			}
+			a.ratings = append(a.ratings, int16(r))
+		}
+		if len(a.ratings) == 0 {
+			return nil, invalid("rating")
+		}
+		out = append(out, a)
+	}
 	if len(out) == 0 {
 		return nil, invalid("empty")
 	}
@@ -229,19 +257,24 @@ func (s *Service) AnswerSurvey(ctx context.Context, req *epochsv1.AnswerSurveyRe
 		if err != nil {
 			return err
 		}
-		tag, err := tx.Exec(ctx, `INSERT INTO survey_participation (survey_id, student_id) VALUES ($1::uuid, $2::uuid) ON CONFLICT DO NOTHING`, v.id, x.id)
+		coach, err := s.coachOf(ctx, tx, v, x, today)
+		if err != nil {
+			return err
+		}
+		tag, err := tx.Exec(ctx, `INSERT INTO survey_participation (survey_id, student_id, coach_user_id) VALUES ($1::uuid, $2::uuid, nullif($3, '')::uuid) ON CONFLICT DO NOTHING`,
+			v.id, x.id, coach)
 		if err != nil {
 			return err
 		}
 		if tag.RowsAffected() == 0 {
 			return status.Error(codes.AlreadyExists, "answered")
 		}
-		if err := checkRated(ctx, tx, v, x.id, today, given); err != nil {
+		if err := checkGiven(ctx, tx, v, x.id, coach, today, given); err != nil {
 			return err
 		}
 		for _, a := range given {
-			if _, err := tx.Exec(ctx, `INSERT INTO survey_answers (survey_id, subject_kind, offering_id, ratings, comment) VALUES ($1::uuid, $2, $3::uuid, $4, $5)`,
-				v.id, a.subject, a.offering, a.ratings, a.comment); err != nil {
+			if _, err := tx.Exec(ctx, `INSERT INTO survey_answers (survey_id, subject_kind, offering_id, coach_user_id, ratings, comment)
+				VALUES ($1::uuid, $2, $3::uuid, nullif($4, '')::uuid, $5, $6)`, v.id, a.subject, a.offering, a.coach, a.ratings, a.comment); err != nil {
 				return err
 			}
 		}
@@ -256,8 +289,29 @@ func (s *Service) AnswerSurvey(ctx context.Context, req *epochsv1.AnswerSurveyRe
 	return out, nil
 }
 
-// checkRated refuses an answer to something the student is not asked about.
-func checkRated(ctx context.Context, tx pgx.Tx, v survey, student string, today time.Time, given []answer) error {
+// coachOf is, in a survey about the coaches, the coach the student is asked about; "" in the other survey and for a student without one.
+func (s *Service) coachOf(ctx context.Context, tx pgx.Tx, v survey, x person, today time.Time) (string, error) {
+	if v.kind != kindCoach {
+		return "", nil
+	}
+	list, err := asked(ctx, tx, v, v.form, today)
+	if err != nil {
+		return "", err
+	}
+	if i := slices.IndexFunc(list, func(a askedStudent) bool { return a.id == x.id }); i >= 0 {
+		return list[i].coach, nil
+	}
+	return "", nil
+}
+
+// checkGiven refuses an answer to something the student is not asked about.
+func checkGiven(ctx context.Context, tx pgx.Tx, v survey, student, coach string, today time.Time, given []answer) error {
+	if v.kind == kindCoach {
+		if coach == "" {
+			return failed("not_asked")
+		}
+		return checkStatements(v, coach, given)
+	}
 	offerings, err := rated(ctx, tx, v, student, today)
 	if err != nil {
 		return err
@@ -268,6 +322,9 @@ func checkRated(ctx context.Context, tx pgx.Tx, v survey, student string, today 
 	for _, a := range given {
 		if a.subject == "ENVIRONMENT" && !asksSurroundings(v.form.GetQuestions()) {
 			return failed("surroundings")
+		}
+		if a.subject == kindCoach {
+			return failed("coach")
 		}
 		if a.offering != nil && !slices.ContainsFunc(offerings, func(o *epochsv1.SurveyFormOffering) bool { return o.OfferingId == a.offering }) {
 			return failed("offering")

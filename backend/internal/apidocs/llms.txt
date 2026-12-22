@@ -309,7 +309,7 @@
 - /api/v1/schulkern.epochs.v1.SurveyService/AnswerSurvey  [browser only]: Stores the answers of one student, once and for good.
 - /api/v1/schulkern.epochs.v1.SurveyService/ExportSurveyResults  [read only; roles SCHOOL_ADMIN]: The results as a file, with the same content as the screen of the school admin.
 - /api/v1/schulkern.epochs.v1.SurveyService/GetSurveyForm  [read only; roles GUARDIAN,STUDENT_OS]: The form of an open survey for one student.
-- /api/v1/schulkern.epochs.v1.SurveyService/GetSurveyResults  [read only; roles TEACHER,SCHOOL_ADMIN]: The results of a closed survey, whatever the number of answers: for a teacher her own offerings that have answers, for the school admin every offering and the comments on the surroundings.
+- /api/v1/schulkern.epochs.v1.SurveyService/GetSurveyResults  [read only; roles TEACHER,SCHOOL_ADMIN]: The results of a closed survey, whatever the number of answers: for a teacher her own offerings that have answers and her own result as a coach, for the school admin every offering, the comments on the surroundings an...
 - /api/v1/schulkern.epochs.v1.SurveyService/GetSurveySettings  [read only; roles SCHOOL_ADMIN]: The questions, who answers and the proposals of the school.
 - /api/v1/schulkern.epochs.v1.SurveyService/ListMySurveys  [read only; roles GUARDIAN,STUDENT_OS]: The open surveys the caller may answer: one entry for herself or per child she answers for.
 - /api/v1/schulkern.epochs.v1.SurveyService/ListSurveyResults  [read only; roles TEACHER,SCHOOL_ADMIN]: The surveys with results for the caller, newest first; one that is open says so and has none yet.

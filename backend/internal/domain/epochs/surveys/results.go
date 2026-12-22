@@ -50,6 +50,9 @@ func (s *Service) GetSurveyResults(ctx context.Context, req *epochsv1.GetSurveyR
 	if req.GetOfferingId() != "" && !isUUID(req.GetOfferingId()) {
 		return nil, invalid("offering_id")
 	}
+	if req.GetCoachUserId() != "" && !isUUID(req.GetCoachUserId()) {
+		return nil, invalid("coach_user_id")
+	}
 	out, err := s.results(ctx, p, req)
 	if err != nil {
 		return nil, s.done("reading the results", err)
@@ -67,6 +70,21 @@ func (s *Service) results(ctx context.Context, p session.Principal, req *epochsv
 	}
 	admin := p.Roles.Has(authz.RoleSchoolAdmin)
 	out := &epochsv1.GetSurveyResultsResponse{Survey: entryOf(v), Questions: v.form.GetQuestions()}
+	if v.kind == kindCoach {
+		set, err := settingsOf(ctx, s.pool, v)
+		if err != nil {
+			return nil, err
+		}
+		list, err := asked(ctx, s.pool, v, set, v.closes)
+		if err != nil {
+			return nil, err
+		}
+		if admin {
+			out.Asked, out.Answered = int32(len(list)), int32(countAnswered(list))
+		}
+		out.Coaches, err = coachResults(ctx, s.pool, v, list, p.UserID, admin, req.GetCoachUserId())
+		return out, err
+	}
 	if out.Offerings, err = offeringResults(ctx, s.pool, v, p.UserID, admin, req.GetOfferingId()); err != nil || !admin {
 		return out, err
 	}
@@ -189,7 +207,7 @@ func (s *Service) export(ctx context.Context, p session.Principal, id string, pd
 		if err != nil {
 			return nil, err
 		}
-		file.FileName, file.ContentType, file.Rows = file.FileName+".pdf", "application/pdf", int32(len(r.Offerings))
+		file.FileName, file.ContentType, file.Rows = file.FileName+".pdf", "application/pdf", int32(len(r.Offerings)+len(r.Coaches))
 		file.Data = printouts.SurveyResults(c, r, v.opens, v.closes)
 	} else {
 		header, lines := csvOf(r)
@@ -205,10 +223,14 @@ func (s *Service) export(ctx context.Context, p session.Principal, id string, pd
 	return &epochsv1.ExportSurveyResultsResponse{File: file}, nil
 }
 
-var fileNames = map[epochsv1.SurveyKind]string{epochsv1.SurveyKind_SURVEY_KIND_OFFERING: "befragung-angebote"}
+var fileNames = map[epochsv1.SurveyKind]string{epochsv1.SurveyKind_SURVEY_KIND_OFFERING: "befragung-angebote",
+	epochsv1.SurveyKind_SURVEY_KIND_COACH: "umfrage-coaching"}
 
 // csvOf are the lines of the file: one per offering with its sums, then one per comment.
 func csvOf(r *epochsv1.GetSurveyResultsResponse) (header []string, lines [][]string) {
+	if r.Survey.Kind == epochsv1.SurveyKind_SURVEY_KIND_COACH {
+		return coachCSV(r)
+	}
 	header = []string{"type", "subject", "teachers", "answers", "average", "rated_1", "rated_2", "rated_3", "rated_4", "rated_5", "comment"}
 	for _, o := range r.Offerings {
 		lines = append(lines, append([]string{"offering", o.Title, joined(o.TeacherNames)}, sums(o.Score)...))
@@ -236,3 +258,19 @@ func sums(s *epochsv1.SurveyScore) []string {
 }
 
 func joined(names []string) string { return strings.Join(names, ", ") }
+
+// coachCSV are the lines of a survey about the coaches: one per coach with how many were asked and answered, one per statement with its sums,
+// then one per comment.
+func coachCSV(r *epochsv1.GetSurveyResultsResponse) (header []string, lines [][]string) {
+	header = []string{"type", "coach", "statement", "asked", "answers", "average", "rated_1", "rated_2", "rated_3", "rated_4", "rated_5", "comment"}
+	for _, c := range r.Coaches {
+		lines = append(lines, []string{"coach", c.CoachName, "", fmt.Sprint(c.Asked), fmt.Sprint(c.Answered), "", "", "", "", "", "", ""})
+		for i, s := range c.Scores {
+			lines = append(lines, append([]string{"statement", c.CoachName, printouts.Context{}.Text(r.Questions.GetStatements()[i]), ""}, sums(s)...))
+		}
+		for _, text := range c.Comments {
+			lines = append(lines, []string{"comment", c.CoachName, "", "", "", "", "", "", "", "", "", text})
+		}
+	}
+	return header, lines
+}

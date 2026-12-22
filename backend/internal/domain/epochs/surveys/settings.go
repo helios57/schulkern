@@ -45,6 +45,19 @@ func builtIn() *epochsv1.SurveySettings {
 				"Che cosa vuoi dire del contesto (locali, organizzazione)?", "What would you like to say about the surroundings (rooms, organisation)?"),
 			ScaleLow:  text("gar nicht", "pas du tout", "per niente", "not at all"),
 			ScaleHigh: text("sehr gut", "beaucoup", "molto", "very much"),
+			Statements: []*epochsv1.SurveyText{
+				text("Mein Coach hört mir zu.", "Mon coach m'écoute.", "Il mio coach mi ascolta.", "My coach listens to me."),
+				text("Mein Coach hat Zeit für mich, wenn ich Fragen habe.", "Mon coach a du temps pour moi quand j'ai des questions.",
+					"Il mio coach ha tempo per me quando ho domande.", "My coach has time for me when I have questions."),
+				text("Mein Coach hilft mir, meine Ziele zu erreichen.", "Mon coach m'aide à atteindre mes objectifs.",
+					"Il mio coach mi aiuta a raggiungere i miei obiettivi.", "My coach helps me to reach my goals."),
+				text("Ich kann meinem Coach sagen, wenn mich etwas stört.", "Je peux dire à mon coach quand quelque chose me dérange.",
+					"Posso dire al mio coach quando qualcosa mi disturba.", "I can tell my coach when something bothers me."),
+				text("Die Gespräche mit meinem Coach bringen mich weiter.", "Les entretiens avec mon coach me font avancer.",
+					"I colloqui con il mio coach mi fanno progredire.", "The talks with my coach help me to move on."),
+			},
+			AgreeLow:  text("stimmt gar nicht", "pas du tout d'accord", "per niente d'accordo", "do not agree at all"),
+			AgreeHigh: text("stimmt genau", "tout à fait d'accord", "del tutto d'accordo", "fully agree"),
 		},
 		Students: true, Guardians: true, Weeks: 1,
 	}
@@ -152,6 +165,8 @@ func cleanSettings(in *epochsv1.SurveySettings) (*epochsv1.SurveySettings, error
 		{in.GetQuestions().GetSurroundings(), &q.Surroundings, maxQuestion, ""},
 		{in.GetQuestions().GetScaleLow(), &q.ScaleLow, maxScale, "scale"},
 		{in.GetQuestions().GetScaleHigh(), &q.ScaleHigh, maxScale, "scale"},
+		{in.GetQuestions().GetAgreeLow(), &q.AgreeLow, maxScale, "scale"},
+		{in.GetQuestions().GetAgreeHigh(), &q.AgreeHigh, maxScale, "scale"},
 	} {
 		clean, has, err := cleanText(t.in, t.longest)
 		if err != nil {
@@ -161,6 +176,19 @@ func cleanSettings(in *epochsv1.SurveySettings) (*epochsv1.SurveySettings, error
 			return nil, invalid(t.missing)
 		}
 		*t.out = clean
+	}
+	if n := len(in.GetQuestions().GetStatements()); n < 1 || n > MaxStatements {
+		return nil, invalid("statements")
+	}
+	for _, t := range in.GetQuestions().GetStatements() {
+		clean, has, err := cleanText(t, maxQuestion)
+		if err != nil {
+			return nil, err
+		}
+		if !has {
+			return nil, invalid("statement_empty")
+		}
+		q.Statements = append(q.Statements, clean)
 	}
 	switch {
 	case !in.GetStudents() && !in.GetGuardians():
@@ -183,7 +211,7 @@ func asksSurroundings(q *epochsv1.SurveyQuestions) bool {
 func auditText(set *epochsv1.SurveySettings) string {
 	q := set.GetQuestions()
 	texts := []string{}
-	for _, t := range []*epochsv1.SurveyText{q.GetOffering(), q.GetSurroundings(), q.GetScaleLow(), q.GetScaleHigh()} {
+	for _, t := range append([]*epochsv1.SurveyText{q.GetOffering(), q.GetSurroundings(), q.GetScaleLow(), q.GetScaleHigh(), q.GetAgreeLow(), q.GetAgreeHigh()}, q.GetStatements()...) {
 		for _, x := range []string{t.GetDe(), t.GetFr(), t.GetIt(), t.GetEn()} {
 			if x != "" && !slices.Contains(texts, x) {
 				texts = append(texts, x)

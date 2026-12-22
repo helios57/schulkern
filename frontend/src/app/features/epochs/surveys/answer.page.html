@@ -28,6 +28,57 @@
         <p class="sk-xs sk-muted sk-m0">{{ i18n.t('survey.answer.open') }}</p>
       </div>
     }
+    @if (coach()) {
+      <div class="sk-vstack sk-vstack--tight">
+        <h2 class="sk-h3 sk-m0" data-e2e="survey.coach">{{ i18n.t('survey.answer.coach', { name: f.coachName }) }}</h2>
+        <p class="sk-sm sk-m0 sk-num" data-e2e="survey.scale">{{ questions().scale }}</p>
+        <p class="sk-xs sk-muted sk-m0">{{ i18n.t('survey.answer.coach.all') }}</p>
+        @if (smallCoach(f); as text) {
+          <p class="sk-xs sk-m0 sk-sv-small" data-e2e="survey.coach.small">
+            <sk-icon name="info" /><span>{{ text }}</span>
+          </p>
+        }
+      </div>
+      @for (text of questions().statements; track $index; let i = $index) {
+        <section class="sk-card sk-vstack" [attr.aria-label]="text" data-e2e="survey.statement">
+          <h3 class="sk-strong sk-m0 sk-wrap-anywhere" data-e2e="survey.statement.text">{{ text }}</h3>
+          <div
+            class="sk-seg sk-sv-stars"
+            role="group"
+            [attr.aria-label]="i18n.t('survey.answer.rating', { title: text })"
+          >
+            @for (r of ratings; track r) {
+              <button
+                type="button"
+                class="sk-num"
+                [attr.aria-pressed]="agreed()[i] === r"
+                [attr.aria-label]="i18n.t('survey.answer.value', { n: r })"
+                (click)="agree(i, r)"
+              >
+                {{ r }}
+              </button>
+            }
+          </div>
+          @if (tried() && agreed()[i] === 0) {
+            <p class="sk-error sk-m0" role="alert" data-e2e="survey.statement.missing">
+              <sk-icon name="alert" />{{ i18n.t('survey.answer.coach.missing') }}
+            </p>
+          }
+        </section>
+      }
+      <section class="sk-card">
+        <sk-field [label]="i18n.t('survey.answer.comment')">
+          <textarea
+            skInput
+            rows="3"
+            autocomplete="off"
+            [value]="coachComment()"
+            (input)="coachComment.set(value($event))"
+            data-e2e="survey.coach.comment"
+          ></textarea>
+        </sk-field>
+      </section>
+    }
     @for (o of f.offerings; track o.offeringId) {
       @let d = draft(o.offeringId);
       <section class="sk-card sk-vstack" [attr.aria-label]="o.title" data-e2e="survey.offering">

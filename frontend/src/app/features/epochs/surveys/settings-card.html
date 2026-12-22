@@ -52,6 +52,54 @@
           />
         </sk-field>
       }
+      <fieldset class="sk-sv-set sk-vstack" data-e2e="survey.settings.statements">
+        <legend class="sk-label">{{ i18n.t('survey.set.statements') }}</legend>
+        @for (t of statements(); track $index) {
+          <div class="sk-sv-statement">
+            <sk-field
+              class="sk-grow"
+              [label]="i18n.t('survey.set.statement', { n: $index + 1 })"
+              [error]="statementError($index)"
+            >
+              <input
+                skInput
+                type="text"
+                autocomplete="off"
+                [attr.lang]="language()"
+                [value]="t[language()]"
+                (input)="writeStatement($index, value($event))"
+                data-e2e="survey.settings.statement"
+              />
+            </sk-field>
+            <button
+              skButton
+              variant="ghost"
+              type="button"
+              [attr.aria-label]="i18n.t('survey.set.statement.remove', { n: $index + 1 })"
+              [disabled]="$count === 1"
+              (click)="removeStatement($index)"
+              data-e2e="survey.settings.statement.remove"
+            >
+              <sk-icon name="trash" />
+            </button>
+          </div>
+        }
+        @if (statements().length < most) {
+          <button
+            skButton
+            type="button"
+            class="sk-self-start"
+            (click)="addStatement()"
+            data-e2e="survey.settings.statement.add"
+          >
+            <sk-icon name="plus" />{{ i18n.t('survey.set.statement.add') }}
+          </button>
+        } @else {
+          <p class="sk-help sk-m0" data-e2e="survey.settings.statement.most">
+            {{ i18n.t('survey.set.statement.most', { n: most }) }}
+          </p>
+        }
+      </fieldset>
       <fieldset class="sk-sv-set sk-vstack sk-vstack--tight">
         <legend class="sk-label">{{ i18n.t('survey.set.audience') }}</legend>
         <label class="sk-check">
@@ -120,6 +168,14 @@
         <dt>{{ i18n.t(f.label) }}</dt>
         <dd [attr.data-e2e]="`survey.settings.shown.${f.name}`">{{ shown(f) }}</dd>
       }
+      <dt>{{ i18n.t('survey.set.statements') }}</dt>
+      <dd>
+        <ol class="sk-sv-statements">
+          @for (t of shownStatements(s); track $index) {
+            <li data-e2e="survey.settings.shown.statement">{{ t }}</li>
+          }
+        </ol>
+      </dd>
       <dt>{{ i18n.t('survey.set.audience') }}</dt>
       <dd data-e2e="survey.settings.shown.audience">{{ audience(s) }}</dd>
       <dt>{{ i18n.t('survey.set.weeks') }}</dt>

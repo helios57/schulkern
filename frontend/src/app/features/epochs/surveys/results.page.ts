@@ -1,11 +1,16 @@
-import { DOCUMENT } from '@angular/common';
+import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { GrpcError } from 'nggorpc';
 import { map } from 'rxjs';
 import { Role } from '../../../../gen/schulkern/core/v1/session';
-import { GetSurveyResultsResponse, SurveyFileFormat } from '../../../../gen/schulkern/epochs/v1/surveys';
+import {
+  CoachResult,
+  GetSurveyResultsResponse,
+  SurveyFileFormat,
+  SurveyKind,
+} from '../../../../gen/schulkern/epochs/v1/surveys';
 import { I18n } from '../../../core/i18n/i18n';
 import { numericDate } from '../../../core/people/labels';
 import { SessionStore } from '../../../core/rpc/session.store';
@@ -22,7 +27,7 @@ import { SurveysApi } from './surveys.api';
  */
 @Component({
   selector: 'sk-survey-results-page',
-  imports: [Button, Icon, RouterLink, SurveyScoreView],
+  imports: [Button, Icon, NgTemplateOutlet, RouterLink, SurveyScoreView],
   templateUrl: './results.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -53,6 +58,7 @@ export class SurveyResultsPage {
     const s = this.data()?.survey;
     return s ? `${s.yearName} · ${this.i18n.t('survey.last', { date: numericDate(s.closesOn) })}` : '';
   });
+  protected readonly coach = computed(() => this.data()?.survey?.kind === SurveyKind.SURVEY_KIND_COACH);
   protected readonly answered = computed(() => {
     const d = this.data();
     return this.i18n.t('survey.admin.answered', { n: d?.answered ?? 0, m: d?.asked ?? 0 });
@@ -62,10 +68,11 @@ export class SurveyResultsPage {
     const locale = this.i18n.locale();
     return {
       offering: textIn(q?.offering, locale),
-      surroundings: textIn(q?.surroundings, locale),
+      surroundings: this.coach() ? '' : textIn(q?.surroundings, locale),
+      statements: (q?.statements ?? []).map((t) => textIn(t, locale)),
       scale: this.i18n.t('survey.answer.scale', {
-        low: textIn(q?.scaleLow, locale),
-        high: textIn(q?.scaleHigh, locale),
+        low: textIn(this.coach() ? q?.agreeLow : q?.scaleLow, locale),
+        high: textIn(this.coach() ? q?.agreeHigh : q?.scaleHigh, locale),
       }),
     };
   });
@@ -92,6 +99,10 @@ export class SurveyResultsPage {
       this.failed.set(!early);
       if (!early) console.warn('the results did not load', error);
     }
+  }
+
+  protected coachCount(c: CoachResult): string {
+    return this.i18n.t('survey.admin.answered', { n: c.answered, m: c.asked });
   }
 
   protected async download(format: SurveyFileFormat): Promise<void> {

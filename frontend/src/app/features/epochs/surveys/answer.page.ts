@@ -13,7 +13,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { GrpcError } from 'nggorpc';
-import { GetSurveyFormResponse, SurveyFormOffering } from '../../../../gen/schulkern/epochs/v1/surveys';
+import { GetSurveyFormResponse, SurveyFormOffering, SurveyKind } from '../../../../gen/schulkern/epochs/v1/surveys';
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
 import { numericDate, value } from '../../../core/people/labels';
 import { SaveNote } from '../../../core/settings/save-note';
@@ -66,6 +66,10 @@ export class SurveyAnswerPage {
   protected readonly problem = signal<I18nKey | ''>('');
   private readonly drafts = signal<ReadonlyMap<string, Draft>>(new Map());
   protected readonly surroundings = signal('');
+  /** The survey on the coaching: one rating per statement (0 while it is open) and a comment. */
+  protected readonly coach = computed(() => this.form()?.survey?.kind === SurveyKind.SURVEY_KIND_COACH);
+  protected readonly agreed = signal<readonly number[]>([]);
+  protected readonly coachComment = signal('');
   /** The command of the last send: the same answers again are the same command, also when its answer was lost on the way. */
   private command = { key: '', answers: '' };
 
@@ -87,22 +91,30 @@ export class SurveyAnswerPage {
     const locale = this.i18n.locale();
     return {
       offering: textIn(q?.offering, locale),
-      surroundings: textIn(q?.surroundings, locale),
+      surroundings: this.coach() ? '' : textIn(q?.surroundings, locale),
+      statements: (q?.statements ?? []).map((t) => textIn(t, locale)),
       scale: this.i18n.t('survey.answer.scale', {
-        low: textIn(q?.scaleLow, locale),
-        high: textIn(q?.scaleHigh, locale),
+        low: textIn(this.coach() ? q?.agreeLow : q?.scaleLow, locale),
+        high: textIn(this.coach() ? q?.agreeHigh : q?.scaleHigh, locale),
       }),
     };
   });
   protected readonly count = computed(() => {
+    if (this.coach())
+      return this.i18n.t('survey.answer.count', {
+        n: this.agreed().filter((r) => r > 0).length,
+        m: this.agreed().length,
+      });
     const list = this.form()?.offerings ?? [];
     return this.i18n.t('survey.answer.count', {
       n: list.filter((o) => this.draft(o.offeringId).rating > 0).length,
       m: list.length,
     });
   });
-  protected readonly wrongEntry = computed(
-    () => this.form()?.offerings.some((o) => commentError(this.draft(o.offeringId))) ?? false,
+  protected readonly wrongEntry = computed(() =>
+    this.coach()
+      ? this.agreed().some((r) => r === 0)
+      : (this.form()?.offerings.some((o) => commentError(this.draft(o.offeringId))) ?? false),
   );
   /** What stands at the button when nothing was sent. */
   protected readonly note = computed(() => {
@@ -131,8 +143,10 @@ export class SurveyAnswerPage {
     this.problem.set('');
     this.drafts.set(new Map());
     this.surroundings.set('');
+    this.coachComment.set('');
     try {
       const form = await this.api.form(this.survey(), this.student());
+      this.agreed.set((form.questions?.statements ?? []).map(() => 0));
       if (form.survey?.answered) this.sent.set(true);
       this.form.set(form);
     } catch (error) {
@@ -179,6 +193,18 @@ export class SurveyAnswerPage {
     return e && this.i18n.t('survey.answer.comment.rate');
   }
 
+  /** Rates a statement; the same rating again takes it back. */
+  protected agree(i: number, rating: number): void {
+    this.agreed.update((all) => all.map((r, n) => (n === i ? (r === rating ? 0 : rating) : r)));
+  }
+
+  protected smallCoach(f: GetSurveyFormResponse): string {
+    if (f.smallGroup === 0) return '';
+    return f.smallGroup === 1
+      ? this.i18n.t('survey.answer.coach.small.one')
+      : this.i18n.t('survey.answer.coach.small.many', { n: f.smallGroup });
+  }
+
   protected small(o: SurveyFormOffering): string {
     if (o.smallGroup === 0) return '';
     return o.smallGroup === 1
@@ -194,11 +220,14 @@ export class SurveyAnswerPage {
     if (this.wrongEntry()) return;
     const offerings = answersOf(form.offerings, this.drafts());
     const surroundings = this.surroundings().trim();
-    if (offerings.length === 0 && !surroundings) {
+    if (!this.coach() && offerings.length === 0 && !surroundings) {
       this.problem.set('survey.answer.e.empty');
       return;
     }
-    const answers = JSON.stringify([offerings, surroundings]);
+    const coach = this.coach()
+      ? { coachUserId: form.coachUserId, statementRatings: [...this.agreed()], comment: this.coachComment().trim() }
+      : { coachUserId: '', statementRatings: [], comment: '' };
+    const answers = JSON.stringify([offerings, surroundings, coach]);
     if (this.command.answers !== answers) this.command = { key: crypto.randomUUID(), answers };
     this.sending.set(true);
     try {
@@ -208,28 +237,32 @@ export class SurveyAnswerPage {
         studentId: this.student(),
         offerings,
         surroundings,
+        ...coach,
       });
       this.sent.set(true);
       this.drafts.set(new Map());
       this.surroundings.set('');
+      this.agreed.set([]);
+      this.coachComment.set('');
       this.command = { key: '', answers: '' };
       afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>('[data-e2e="survey.sent"]')?.focus(), {
         injector: this.injector,
       });
     } catch (error) {
       console.warn('the answer was not sent', error instanceof GrpcError ? error.code : 'offline');
-      if (error instanceof GrpcError && error.message === 'offering') await this.newOfferings();
+      if (error instanceof GrpcError && error.message === 'offering') await this.again('survey.answer.e.offering');
+      else if (error instanceof GrpcError && error.message === 'coach') await this.again('survey.answer.e.coach');
       else this.problem.set(this.why(error) || 'survey.answer.e.send');
     } finally {
       this.sending.set(false);
     }
   }
 
-  /** The offerings of the student changed since the form was opened: the form shows the new ones and keeps every draft that still fits. */
-  private async newOfferings(): Promise<void> {
+  /** The offerings or the coach of the student changed since the form was opened: it shows the new ones and keeps every draft that still fits. */
+  private async again(why: I18nKey): Promise<void> {
     try {
       this.form.set(await this.api.form(this.survey(), this.student()));
-      this.problem.set('survey.answer.e.offering');
+      this.problem.set(why);
     } catch (error) {
       this.problem.set(this.why(error) || 'survey.answer.e.send');
     }

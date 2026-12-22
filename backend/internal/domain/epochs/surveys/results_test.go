@@ -328,8 +328,16 @@ func TestAnonymity(t *testing.T) {
 		}
 	}
 
+	// The same holds in the survey about the coaches.
+	coaching, lukas := w.openCoach().Id, w.userID("Lukas Meier")
+	ok(t, w.agree(w.user("Nora Keller"), coaching, "", lukas, "Mehr Geduld bitte", 1, 2, 3, 4, 5))
+	ok(t, w.agree(w.user("Tim Aebi"), coaching, "", lukas, "Alles bestens", 5, 5, 5, 5, 5))
+	if n := w.id(`SELECT count(DISTINCT xmin::text) || ' ' || count(*) FROM survey_answers WHERE survey_id = $1::uuid`, coaching); n != "1 2" {
+		t.Fatalf("transactions and answers of the survey about the coaches: %s", n)
+	}
+
 	// Every other table: neither a comment nor the key of an answer is anywhere else, whatever the type of the column.
-	secrets := append(w.ids(`SELECT answer_id::text FROM survey_answers`), "Drechselbank", "im Winter zu kalt", "Die letzte Antwort", "Kommentar 3")
+	secrets := append(w.ids(`SELECT answer_id::text FROM survey_answers`), "Drechselbank", "im Winter zu kalt", "Die letzte Antwort", "Kommentar 3", "Mehr Geduld", "Alles bestens")
 	for _, table := range w.ids(`SELECT format('%I.%I', table_schema, table_name) FROM information_schema.tables
 		WHERE table_type = 'BASE TABLE' AND table_schema NOT IN ('pg_catalog', 'information_schema') AND table_name <> 'survey_answers' ORDER BY 1`) {
 		all := strings.Join(w.ids(`SELECT t::text FROM `+table+` t`), "\n")
@@ -348,7 +356,7 @@ func TestAnonymity(t *testing.T) {
 		t.Fatalf("%d events", len(events))
 	}
 	for _, raw := range events {
-		if !strings.Contains(raw, fmt.Sprintf("%x", id)) || len(raw) > 2*(len(id)+2+2) {
+		if !strings.Contains(raw, fmt.Sprintf("%x", id)) && !strings.Contains(raw, fmt.Sprintf("%x", coaching)) || len(raw) > 2*(len(id)+2+2) {
 			t.Fatalf("the event of a survey carries more than its ID and a count: %s", raw)
 		}
 	}

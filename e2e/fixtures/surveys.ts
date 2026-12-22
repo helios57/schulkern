@@ -1,5 +1,6 @@
 import { type Page, request } from '@playwright/test';
 import { firstValueFrom } from 'rxjs';
+import { CatalogServiceDefinition } from '../../frontend/src/gen/schulkern/epochs/v1/catalog';
 import { EnrolmentAdminServiceDefinition } from '../../frontend/src/gen/schulkern/epochs/v1/enrolments';
 import { ModuleKind } from '../../frontend/src/gen/schulkern/epochs/v1/modules';
 import {
@@ -16,7 +17,7 @@ import type { Mail } from './mail';
 import { JOURNEY_DAY, NORA_PICKS, plannerWorld } from './planner';
 import type { RawRpc } from './rpc';
 import { seed } from './seed';
-import { createModule, offer } from './warnings';
+import { createModule, epochOf, offer } from './warnings';
 import { enrolAllFor, studentIds } from './week';
 
 /**
@@ -110,13 +111,18 @@ async function enrolMany(admin: RawRpc, offeringId: string, ids: string[]): Prom
 const day = (d: number) => ({ year: 2026, month: 12, day: d });
 
 /** Karin opens the survey of Epoch 2 until 18.12.2026 without the screen; returns its ID. */
-export async function openSurvey(office: Page, server: Server, epoch: string): Promise<string> {
+export async function openSurvey(
+  office: Page,
+  server: Server,
+  epoch: string,
+  kind = SurveyKind.SURVEY_KIND_OFFERING,
+): Promise<string> {
   const id = await withRpc(office, server, async (rpc) => {
     const answer = await firstValueFrom(
       rpc.transport.request(service, service.methods.saveSurvey, {
         idempotencyKey: crypto.randomUUID(),
         surveyId: '',
-        kind: SurveyKind.SURVEY_KIND_OFFERING,
+        kind,
         epochId: epoch,
         opensOn: day(14),
         closesOn: day(18),
@@ -143,10 +149,29 @@ export const answerAs = (
         studentId: '',
         offerings: [],
         surroundings: '',
+        coachUserId: '',
+        statementRatings: [],
+        comment: '',
         ...answer,
       }),
     ),
   );
+
+/** The ID of Epoch 2, of a student by the name of the roster, and of the two coaches of UJ-19.S18, as the school admin reads them. */
+export const epoch2 = (office: Page, server: Server): Promise<string> =>
+  withRpc(office, server, async (rpc) => (await epochOf(rpc, 2)).id);
+
+export const studentId = (office: Page, server: Server, name: string): Promise<string> =>
+  withRpc(office, server, async (rpc) => (await studentIds(rpc)).get(name)!);
+
+export const coachIds = (office: Page, server: Server): Promise<{ lukas: string; petra: string }> =>
+  withRpc(office, server, async (rpc) => {
+    const mine = await firstValueFrom(
+      rpc.transport.request(CatalogServiceDefinition, CatalogServiceDefinition.methods.listMyOfferings, {}),
+    );
+    const id = (name: string) => mine.teachers.find((t) => t.name === name)!.userId;
+    return { lukas: id('Lukas Meier'), petra: id('Petra Lang') };
+  });
 
 /** Somebody of the roster with an active account answers: herself, or for the child `of`. */
 export interface Answerer {

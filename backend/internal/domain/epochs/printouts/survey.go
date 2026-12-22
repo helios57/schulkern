@@ -102,13 +102,18 @@ func (c Context) Text(t *epochsv1.SurveyText) string {
 // SurveyResults is the printout of the results the school admin reads.
 func SurveyResults(c Context, r *epochsv1.GetSurveyResultsResponse, opens, closes time.Time) []byte {
 	q := r.GetQuestions()
+	coach := r.GetSurvey().GetKind() == epochsv1.SurveyKind_SURVEY_KIND_COACH
+	low, high, key := q.GetScaleLow(), q.GetScaleHigh(), i18n.SurveyTitle
+	if coach {
+		low, high, key = q.GetAgreeLow(), q.GetAgreeHigh(), i18n.SurveyCoachTitle
+	}
 	lh := c.letterhead([]pdf.Fact{
 		{Label: c.t(i18n.SurveyFactPeriod, nil), Value: Day(opens) + "–" + Day(closes)},
 		{Label: c.t(i18n.SurveyFactAnswers, nil), Value: c.t(i18n.SurveyAsked, map[string]string{"n": strconv.Itoa(int(r.Answered)), "m": strconv.Itoa(int(r.Asked))})},
-		{Label: c.t(i18n.SurveyFactScale, nil), Value: c.t(i18n.SurveyScaleLine, map[string]string{"low": c.Text(q.GetScaleLow()), "high": c.Text(q.GetScaleHigh())})},
+		{Label: c.t(i18n.SurveyFactScale, nil), Value: c.t(i18n.SurveyScaleLine, map[string]string{"low": c.Text(low), "high": c.Text(high)})},
 	})
 	s := &surveySheet{c: c, pages: []*pdf.Page{pdf.NewPage()}}
-	title := c.t(i18n.SurveyTitle, map[string]string{"epoch": strconv.Itoa(int(r.GetSurvey().GetEpochNumber()))})
+	title := c.t(key, map[string]string{"epoch": strconv.Itoa(int(r.GetSurvey().GetEpochNumber()))})
 	s.y = s.pages[0].Header(title, c.School.Name+" · "+r.GetSurvey().GetYearName(), lh) - 4
 	if text := c.Text(q.GetOffering()); text != "" && len(r.Offerings) > 0 {
 		s.wrapped(10, 0, "", text)
@@ -123,6 +128,20 @@ func SurveyResults(c Context, r *epochsv1.GetSurveyResultsResponse, opens, close
 			s.line(false, 9, 0, 0, distribution)
 		}
 		s.comments(o.Comments)
+		s.y -= 8
+	}
+	for _, x := range r.Coaches {
+		s.line(true, 11, 0, 60, x.CoachName)
+		s.line(false, 9, 0, 40, c.t(i18n.SurveyAsked, map[string]string{"n": strconv.Itoa(int(x.Answered)), "m": strconv.Itoa(int(x.Asked))}))
+		for i, score := range x.Scores {
+			s.wrapped(9, 0, "", strconv.Itoa(i+1)+". "+c.Text(q.GetStatements()[i]))
+			sum, distribution := c.score(score)
+			if distribution != "" {
+				sum += " (" + distribution + ")"
+			}
+			s.line(false, 9, 12, 0, sum)
+		}
+		s.comments(x.Comments)
 		s.y -= 8
 	}
 	if len(r.Surroundings) > 0 {

@@ -25,15 +25,13 @@
     } @else {
       <p class="sk-sm sk-muted sk-m0">{{ i18n.t('survey.admin.new.text') }}</p>
       <form class="sk-form" novalidate (submit)="$event.preventDefault(); create()">
-        @if (kinds.length > 1) {
-          <div class="sk-seg" role="group" [attr.aria-label]="i18n.t('survey.admin.kind')" data-e2e="survey.new.kind">
-            @for (k of kinds; track k) {
-              <button type="button" [attr.aria-pressed]="k === kind()" (click)="kind.set(k)">
-                {{ i18n.t(kindKey[k]) }}
-              </button>
-            }
-          </div>
-        }
+        <div class="sk-seg" role="group" [attr.aria-label]="i18n.t('survey.admin.kind')" data-e2e="survey.new.kind">
+          @for (k of kinds; track k) {
+            <button type="button" [attr.aria-pressed]="k === kind()" (click)="pickKind(k)">
+              {{ i18n.t(kindKey[k]) }}
+            </button>
+          }
+        </div>
         <sk-field [label]="i18n.t('survey.admin.epoch')">
           <select skInput (change)="pickEpoch(value($event))" data-e2e="survey.new.epoch">
             @for (e of epochs(); track e.epoch?.id) {

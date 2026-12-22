@@ -96,7 +96,11 @@ export class SurveysApi {
 
   results(surveyId: string): Promise<GetSurveyResultsResponse> {
     return firstValueFrom(
-      this.transport.request(this.service, this.service.methods.getSurveyResults, { surveyId, offeringId: '' }),
+      this.transport.request(this.service, this.service.methods.getSurveyResults, {
+        surveyId,
+        offeringId: '',
+        coachUserId: '',
+      }),
     );
   }
 

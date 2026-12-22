@@ -22,10 +22,8 @@ const (
 	EventAnswered = "schulkern.epochs.v1.SurveyAnswered"
 )
 
-// The stored kinds.
-const (
-	kindOffering = "OFFERING"
-)
+// The stored kind of the survey about the offerings.
+const kindOffering = "OFFERING" // and kindCoach (coach.go)
 
 // epochsShown is how long after its last day an epoch is still offered for a new survey.
 const epochsShown = 8 * 7
@@ -102,13 +100,19 @@ func (v survey) state() epochsv1.SurveyState {
 }
 
 func (v survey) kindProto() epochsv1.SurveyKind {
+	if v.kind == kindCoach {
+		return epochsv1.SurveyKind_SURVEY_KIND_COACH
+	}
 	return epochsv1.SurveyKind_SURVEY_KIND_OFFERING
 }
 
 // kindOf is the stored kind; "" for one that does not exist.
 func kindOf(k epochsv1.SurveyKind) string {
-	if k == epochsv1.SurveyKind_SURVEY_KIND_OFFERING {
+	switch k {
+	case epochsv1.SurveyKind_SURVEY_KIND_OFFERING:
 		return kindOffering
+	case epochsv1.SurveyKind_SURVEY_KIND_COACH:
+		return kindCoach
 	}
 	return ""
 }

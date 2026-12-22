@@ -115,7 +115,7 @@ class Component extends DCLogic {
       isList: view === 'list', isPage: view === 'page', toList: () => this.setState({ view: 'list' }), toResults: () => this.setState({ view: 'page' }),
       title: (coach ? 'Umfrage zum Coaching' : 'Befragung Angebote') + ' · Epoche 2', admin: admin && !early, answered: coach ? '47 von 55 haben geantwortet' : '44 von 52 haben geantwortet',
       early, closed: !early, nobody: !early && all.length === 0, some: all.length > 0, items: all,
-      nobodyText: coach ? 'Zu dir als Coach hat niemand geantwortet.' : 'Zu deinen Angeboten hat niemand geantwortet.',
+      nobodyText: coach ? 'Du bist in dieser Umfrage niemandes Coach.' : 'Zu deinen Angeboten hat niemand geantwortet.',
       question: coach ? 'Aussagen zum Coaching' : 'Wie hat dir dieses Angebot gefallen?', scale: coach ? '1 = stimmt gar nicht · 5 = stimmt genau' : '1 = gar nicht · 5 = sehr gut',
       surroundings: admin && !coach
     };

@@ -1,5 +1,5 @@
-// The messages of SurveyService (PROTO-CONTRACTS §3, epochs.v1): the anonymous surveys of the school (slice 2H.1; REQ-CUST-ACAD-032, -068;
-// UJ-19.S14–S16, S40; boards SurveyAdmin, SurveyAnswer, SurveyResults; DATA-MODEL §4). An answer is stored without the person who gave
+// The messages of SurveyService (PROTO-CONTRACTS §3, epochs.v1): the anonymous surveys of the school (slices 2H.1, 2H.2; REQ-CUST-ACAD-032, -033, -068;
+// UJ-19.S14–S18, S40; boards SurveyAdmin, SurveyAnswer, SurveyResults; DATA-MODEL §4). An answer is stored without the person who gave
 // it, without a time and without an order; that somebody answered is stored apart from it. No message of this file connects the two.
 syntax = "proto3";
 
@@ -37,8 +37,8 @@ service SurveyService {
   // Saves the settings (once per idempotency key). They hold for every survey that opens from now on; an open one keeps the questions it
   // opened with. One audit row, nobody is told. Errors: PERMISSION_DENIED for everyone but the school admin; ABORTED "stale" when
   // somebody else saved since they were read (row_version); INVALID_ARGUMENT "idempotency_key", "offering" (no text of the question about
-  // an offering), "scale" (no text of an end of the scale), "text_long" (a question over 200 or an end of the scale over 40
-  // characters), "audience" (neither students nor guardians), "weeks" (not 1 to 8), "reminder_days" (not 0 to 14).
+  // an offering), "scale" (no text of an end of a scale), "statements" (not 1 to 8), "statement_empty" (one without a text in any
+  // language), "text_long" (a question or a statement over 200 or an end of a scale over 40 characters), "audience" (neither students nor guardians), "weeks" (not 1 to 8), "reminder_days" (not 0 to 14).
   rpc SaveSurveySettings(SaveSurveySettingsRequest) returns (SaveSurveySettingsResponse);
 
   // The open surveys the caller may answer: one entry for herself or per child she answers for. Empty for everybody else.
@@ -50,18 +50,20 @@ service SurveyService {
   rpc GetSurveyForm(GetSurveyFormRequest) returns (GetSurveyFormResponse);
   // Stores the answers of one student, once and for good. The answers carry no person, time or order, and nothing in the response, the
   // events or the stored command holds one. Errors: as GetSurveyForm, and ALREADY_EXISTS "answered" (also by the other parent or on
-  // another device); FAILED_PRECONDITION "offering" for an offering she is not confirmed in (nothing is stored); INVALID_ARGUMENT
-  // "idempotency_key", "rating" (not 1 to 5, an offering twice, or a comment without a rating), "comment" (over 500 characters), "empty"
+  // another device); FAILED_PRECONDITION "offering" for an offering she is not confirmed in and "coach" when her
+  // coach is another one than the form named (nothing is stored); INVALID_ARGUMENT
+  // "idempotency_key", "rating" (not 1 to 5, an offering twice, a comment without a rating, or not one rating per
+  // statement), "comment" (over 500 characters), "empty"
   // (neither a rating nor a comment).
   rpc AnswerSurvey(AnswerSurveyRequest) returns (AnswerSurveyResponse);
 
   // The surveys with results for the caller, newest first; one that is open says so and has none yet. Errors: PERMISSION_DENIED for
   // everyone but teachers and the school admin.
   rpc ListSurveyResults(ListSurveyResultsRequest) returns (ListSurveyResultsResponse);
-  // The results of a closed survey, whatever the number of answers: for a teacher her own offerings that have answers, for the school
-  // admin every offering and the comments on the surroundings. Comments come in a new random order each time. Errors: PERMISSION_DENIED for
-  // everyone else and for an offering of another teacher; NOT_FOUND "survey" or "offering"; FAILED_PRECONDITION "not_closed" for everybody
-  // before the survey has closed; INVALID_ARGUMENT "survey_id", "offering_id".
+  // The results of a closed survey, whatever the number of answers: for a teacher her own offerings that have answers and her own
+  // result as a coach, for the school admin every offering, the comments on the surroundings and every coach. Comments come in a new random order each time. Errors: PERMISSION_DENIED for
+  // everyone else and for an offering of another teacher or the result of another coach; NOT_FOUND "survey", "offering" or "coach"; FAILED_PRECONDITION "not_closed" for everybody
+  // before the survey has closed; INVALID_ARGUMENT "survey_id", "offering_id", "coach_user_id".
   rpc GetSurveyResults(GetSurveyResultsRequest) returns (GetSurveyResultsResponse);
   // The results as a file, with the same content as the screen of the school admin. Errors: PERMISSION_DENIED for everyone but the
   // school admin; NOT_FOUND "survey"; FAILED_PRECONDITION "not_closed" or "too_large"; INVALID_ARGUMENT "survey_id", "format".
@@ -74,6 +76,8 @@ enum SurveyKind {
   SURVEY_KIND_UNSPECIFIED = 0;
   // The offerings of the epoch a student is confirmed in, and the surroundings (*Befragung Angebote*).
   SURVEY_KIND_OFFERING = 1;
+  // The statements of the school about the student's coach (*Umfrage zum Coaching*).
+  SURVEY_KIND_COACH = 2;
 }
 
 // Where a survey stands.
@@ -110,6 +114,12 @@ message SurveyQuestions {
   SurveyText scale_low = 3;
   // What 5 means.
   SurveyText scale_high = 4;
+  // The statements about the coach, 1 to 8, in their order.
+  repeated SurveyText statements = 5;
+  // What 1 means for a statement.
+  SurveyText agree_low = 6;
+  // What 5 means for a statement.
+  SurveyText agree_high = 7;
 }
 
 // The settings of the surveys; an open survey keeps the ones it opened with.
@@ -299,6 +309,12 @@ message GetSurveyFormResponse {
   SurveyQuestions questions = 2;
   // The offerings to rate, by title.
   repeated SurveyFormOffering offerings = 3;
+  // COACH: the coach of the student today; goes back with the answer.
+  string coach_user_id = 4;
+  // COACH: the first and last name of the coach.
+  string coach_name = 5;
+  // COACH: how many students are asked about this coach, when that is fewer than five; 0 for five and more.
+  int32 small_group = 6;
 }
 
 // The rating of one offering.
@@ -323,6 +339,12 @@ message AnswerSurveyRequest {
   repeated OfferingAnswer offerings = 4;
   // The comment on the surroundings, at most 500 characters, or empty.
   string surroundings = 5;
+  // COACH: the coach the form named.
+  string coach_user_id = 6;
+  // COACH: the ratings 1 to 5 of the statements, one for each in their order.
+  repeated int32 statement_ratings = 7;
+  // COACH: a comment of at most 500 characters, or empty.
+  string comment = 8;
 }
 
 // Nothing is returned, so the stored command holds nothing of the answers.
@@ -359,6 +381,8 @@ message GetSurveyResultsRequest {
   string survey_id = 1;
   // One offering only; empty for every one the caller may read.
   string offering_id = 2;
+  // One coach only; empty for every one the caller may read.
+  string coach_user_id = 3;
 }
 
 // Ratings from 1 to 5 in sum.
@@ -385,6 +409,22 @@ message OfferingResult {
   repeated string comments = 5;
 }
 
+// The result of one coach.
+message CoachResult {
+  // The coach.
+  string coach_user_id = 1;
+  // First and last name.
+  string coach_name = 2;
+  // How many of her coachees were asked.
+  int32 asked = 3;
+  // How many of them answered, never who.
+  int32 answered = 4;
+  // The ratings of each statement, in the order of the statements.
+  repeated SurveyScore scores = 5;
+  // The comments in random order.
+  repeated string comments = 6;
+}
+
 // The results of a survey.
 message GetSurveyResultsResponse {
   // The survey.
@@ -399,6 +439,8 @@ message GetSurveyResultsResponse {
   int32 asked = 5;
   // How many answered: only for the school admin.
   int32 answered = 6;
+  // COACH: the coaches by name: the caller's own result for a teacher, all for the school admin.
+  repeated CoachResult coaches = 7;
 }
 
 // The format of the file.

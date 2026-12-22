@@ -15,8 +15,8 @@ export const protobufPackage = "schulkern.epochs.v1";
 export const protobufFileName = "schulkern/epochs/v1/surveys.proto";
 
 /**
- * The messages of SurveyService (PROTO-CONTRACTS §3, epochs.v1): the anonymous surveys of the school (slice 2H.1; REQ-CUST-ACAD-032, -068;
- * UJ-19.S14–S16, S40; boards SurveyAdmin, SurveyAnswer, SurveyResults; DATA-MODEL §4). An answer is stored without the person who gave
+ * The messages of SurveyService (PROTO-CONTRACTS §3, epochs.v1): the anonymous surveys of the school (slices 2H.1, 2H.2; REQ-CUST-ACAD-032, -033, -068;
+ * UJ-19.S14–S18, S40; boards SurveyAdmin, SurveyAnswer, SurveyResults; DATA-MODEL §4). An answer is stored without the person who gave
  * it, without a time and without an order; that somebody answered is stored apart from it. No message of this file connects the two.
  */
 
@@ -26,6 +26,8 @@ export enum SurveyKind {
   SURVEY_KIND_UNSPECIFIED = 0,
   /** SURVEY_KIND_OFFERING - The offerings of the epoch a student is confirmed in, and the surroundings (*Befragung Angebote*). */
   SURVEY_KIND_OFFERING = 1,
+  /** SURVEY_KIND_COACH - The statements of the school about the student's coach (*Umfrage zum Coaching*). */
+  SURVEY_KIND_COACH = 2,
   UNRECOGNIZED = -1,
 }
 
@@ -37,6 +39,9 @@ export function surveyKindFromJSON(object: any): SurveyKind {
     case 1:
     case "SURVEY_KIND_OFFERING":
       return SurveyKind.SURVEY_KIND_OFFERING;
+    case 2:
+    case "SURVEY_KIND_COACH":
+      return SurveyKind.SURVEY_KIND_COACH;
     case -1:
     case "UNRECOGNIZED":
     default:
@@ -50,6 +55,8 @@ export function surveyKindToJSON(object: SurveyKind): string {
       return "SURVEY_KIND_UNSPECIFIED";
     case SurveyKind.SURVEY_KIND_OFFERING:
       return "SURVEY_KIND_OFFERING";
+    case SurveyKind.SURVEY_KIND_COACH:
+      return "SURVEY_KIND_COACH";
     case SurveyKind.UNRECOGNIZED:
     default:
       return "UNRECOGNIZED";
@@ -176,7 +183,17 @@ export interface SurveyQuestions {
     | SurveyText
     | undefined;
   /** What 5 means. */
-  scaleHigh: SurveyText | undefined;
+  scaleHigh:
+    | SurveyText
+    | undefined;
+  /** The statements about the coach, 1 to 8, in their order. */
+  statements: SurveyText[];
+  /** What 1 means for a statement. */
+  agreeLow:
+    | SurveyText
+    | undefined;
+  /** What 5 means for a statement. */
+  agreeHigh: SurveyText | undefined;
 }
 
 /** The settings of the surveys; an open survey keeps the ones it opened with. */
@@ -399,6 +416,12 @@ export interface GetSurveyFormResponse {
     | undefined;
   /** The offerings to rate, by title. */
   offerings: SurveyFormOffering[];
+  /** COACH: the coach of the student today; goes back with the answer. */
+  coachUserId: string;
+  /** COACH: the first and last name of the coach. */
+  coachName: string;
+  /** COACH: how many students are asked about this coach, when that is fewer than five; 0 for five and more. */
+  smallGroup: number;
 }
 
 /** The rating of one offering. */
@@ -423,6 +446,12 @@ export interface AnswerSurveyRequest {
   offerings: OfferingAnswer[];
   /** The comment on the surroundings, at most 500 characters, or empty. */
   surroundings: string;
+  /** COACH: the coach the form named. */
+  coachUserId: string;
+  /** COACH: the ratings 1 to 5 of the statements, one for each in their order. */
+  statementRatings: number[];
+  /** COACH: a comment of at most 500 characters, or empty. */
+  comment: string;
 }
 
 /** Nothing is returned, so the stored command holds nothing of the answers. */
@@ -463,6 +492,8 @@ export interface GetSurveyResultsRequest {
   surveyId: string;
   /** One offering only; empty for every one the caller may read. */
   offeringId: string;
+  /** One coach only; empty for every one the caller may read. */
+  coachUserId: string;
 }
 
 /** Ratings from 1 to 5 in sum. */
@@ -491,6 +522,22 @@ export interface OfferingResult {
   comments: string[];
 }
 
+/** The result of one coach. */
+export interface CoachResult {
+  /** The coach. */
+  coachUserId: string;
+  /** First and last name. */
+  coachName: string;
+  /** How many of her coachees were asked. */
+  asked: number;
+  /** How many of them answered, never who. */
+  answered: number;
+  /** The ratings of each statement, in the order of the statements. */
+  scores: SurveyScore[];
+  /** The comments in random order. */
+  comments: string[];
+}
+
 /** The results of a survey. */
 export interface GetSurveyResultsResponse {
   /** The survey. */
@@ -509,6 +556,8 @@ export interface GetSurveyResultsResponse {
   asked: number;
   /** How many answered: only for the school admin. */
   answered: number;
+  /** COACH: the coaches by name: the caller's own result for a teacher, all for the school admin. */
+  coaches: CoachResult[];
 }
 
 /** Asks for the results as a file. */
@@ -660,7 +709,15 @@ export const SurveyText: MessageFns<SurveyText> = {
 };
 
 function createBaseSurveyQuestions(): SurveyQuestions {
-  return { offering: undefined, surroundings: undefined, scaleLow: undefined, scaleHigh: undefined };
+  return {
+    offering: undefined,
+    surroundings: undefined,
+    scaleLow: undefined,
+    scaleHigh: undefined,
+    statements: [],
+    agreeLow: undefined,
+    agreeHigh: undefined,
+  };
 }
 
 export const SurveyQuestions: MessageFns<SurveyQuestions> = {
@@ -676,6 +733,15 @@ export const SurveyQuestions: MessageFns<SurveyQuestions> = {
     }
     if (message.scaleHigh !== undefined) {
       SurveyText.encode(message.scaleHigh, writer.uint32(34).fork()).join();
+    }
+    for (const v of message.statements) {
+      SurveyText.encode(v!, writer.uint32(42).fork()).join();
+    }
+    if (message.agreeLow !== undefined) {
+      SurveyText.encode(message.agreeLow, writer.uint32(50).fork()).join();
+    }
+    if (message.agreeHigh !== undefined) {
+      SurveyText.encode(message.agreeHigh, writer.uint32(58).fork()).join();
     }
     return writer;
   },
@@ -725,6 +791,30 @@ export const SurveyQuestions: MessageFns<SurveyQuestions> = {
             message.scaleHigh = SurveyText.decode(reader, reader.uint32());
             continue;
           }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.statements.push(SurveyText.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.agreeLow = SurveyText.decode(reader, reader.uint32());
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.agreeHigh = SurveyText.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -751,6 +841,19 @@ export const SurveyQuestions: MessageFns<SurveyQuestions> = {
         : isSet(object.scale_high)
         ? SurveyText.fromJSON(object.scale_high)
         : undefined,
+      statements: globalThis.Array.isArray(object?.statements)
+        ? object.statements.map((e: any) => SurveyText.fromJSON(e))
+        : [],
+      agreeLow: isSet(object.agreeLow)
+        ? SurveyText.fromJSON(object.agreeLow)
+        : isSet(object.agree_low)
+        ? SurveyText.fromJSON(object.agree_low)
+        : undefined,
+      agreeHigh: isSet(object.agreeHigh)
+        ? SurveyText.fromJSON(object.agreeHigh)
+        : isSet(object.agree_high)
+        ? SurveyText.fromJSON(object.agree_high)
+        : undefined,
     };
   },
 
@@ -767,6 +870,15 @@ export const SurveyQuestions: MessageFns<SurveyQuestions> = {
     }
     if (message.scaleHigh !== undefined) {
       obj.scaleHigh = SurveyText.toJSON(message.scaleHigh);
+    }
+    if (message.statements?.length) {
+      obj.statements = message.statements.map((e) => SurveyText.toJSON(e));
+    }
+    if (message.agreeLow !== undefined) {
+      obj.agreeLow = SurveyText.toJSON(message.agreeLow);
+    }
+    if (message.agreeHigh !== undefined) {
+      obj.agreeHigh = SurveyText.toJSON(message.agreeHigh);
     }
     return obj;
   },
@@ -787,6 +899,13 @@ export const SurveyQuestions: MessageFns<SurveyQuestions> = {
       : undefined;
     message.scaleHigh = (object.scaleHigh !== undefined && object.scaleHigh !== null)
       ? SurveyText.fromPartial(object.scaleHigh)
+      : undefined;
+    message.statements = object.statements?.map((e) => SurveyText.fromPartial(e)) || [];
+    message.agreeLow = (object.agreeLow !== undefined && object.agreeLow !== null)
+      ? SurveyText.fromPartial(object.agreeLow)
+      : undefined;
+    message.agreeHigh = (object.agreeHigh !== undefined && object.agreeHigh !== null)
+      ? SurveyText.fromPartial(object.agreeHigh)
       : undefined;
     return message;
   },
@@ -2832,7 +2951,7 @@ export const SurveyFormOffering: MessageFns<SurveyFormOffering> = {
 };
 
 function createBaseGetSurveyFormResponse(): GetSurveyFormResponse {
-  return { survey: undefined, questions: undefined, offerings: [] };
+  return { survey: undefined, questions: undefined, offerings: [], coachUserId: "", coachName: "", smallGroup: 0 };
 }
 
 export const GetSurveyFormResponse: MessageFns<GetSurveyFormResponse> = {
@@ -2845,6 +2964,15 @@ export const GetSurveyFormResponse: MessageFns<GetSurveyFormResponse> = {
     }
     for (const v of message.offerings) {
       SurveyFormOffering.encode(v!, writer.uint32(26).fork()).join();
+    }
+    if (message.coachUserId !== "") {
+      writer.uint32(34).string(message.coachUserId);
+    }
+    if (message.coachName !== "") {
+      writer.uint32(42).string(message.coachName);
+    }
+    if (message.smallGroup !== 0) {
+      writer.uint32(48).int32(message.smallGroup);
     }
     return writer;
   },
@@ -2886,6 +3014,30 @@ export const GetSurveyFormResponse: MessageFns<GetSurveyFormResponse> = {
             message.offerings.push(SurveyFormOffering.decode(reader, reader.uint32()));
             continue;
           }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.coachUserId = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.coachName = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.smallGroup = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2905,6 +3057,21 @@ export const GetSurveyFormResponse: MessageFns<GetSurveyFormResponse> = {
       offerings: globalThis.Array.isArray(object?.offerings)
         ? object.offerings.map((e: any) => SurveyFormOffering.fromJSON(e))
         : [],
+      coachUserId: isSet(object.coachUserId)
+        ? globalThis.String(object.coachUserId)
+        : isSet(object.coach_user_id)
+        ? globalThis.String(object.coach_user_id)
+        : "",
+      coachName: isSet(object.coachName)
+        ? globalThis.String(object.coachName)
+        : isSet(object.coach_name)
+        ? globalThis.String(object.coach_name)
+        : "",
+      smallGroup: isSet(object.smallGroup)
+        ? globalThis.Number(object.smallGroup)
+        : isSet(object.small_group)
+        ? globalThis.Number(object.small_group)
+        : 0,
     };
   },
 
@@ -2918,6 +3085,15 @@ export const GetSurveyFormResponse: MessageFns<GetSurveyFormResponse> = {
     }
     if (message.offerings?.length) {
       obj.offerings = message.offerings.map((e) => SurveyFormOffering.toJSON(e));
+    }
+    if (message.coachUserId !== "") {
+      obj.coachUserId = message.coachUserId;
+    }
+    if (message.coachName !== "") {
+      obj.coachName = message.coachName;
+    }
+    if (message.smallGroup !== 0) {
+      obj.smallGroup = Math.round(message.smallGroup);
     }
     return obj;
   },
@@ -2934,6 +3110,9 @@ export const GetSurveyFormResponse: MessageFns<GetSurveyFormResponse> = {
       ? SurveyQuestions.fromPartial(object.questions)
       : undefined;
     message.offerings = object.offerings?.map((e) => SurveyFormOffering.fromPartial(e)) || [];
+    message.coachUserId = object.coachUserId ?? "";
+    message.coachName = object.coachName ?? "";
+    message.smallGroup = object.smallGroup ?? 0;
     return message;
   },
 };
@@ -3044,7 +3223,16 @@ export const OfferingAnswer: MessageFns<OfferingAnswer> = {
 };
 
 function createBaseAnswerSurveyRequest(): AnswerSurveyRequest {
-  return { idempotencyKey: "", surveyId: "", studentId: "", offerings: [], surroundings: "" };
+  return {
+    idempotencyKey: "",
+    surveyId: "",
+    studentId: "",
+    offerings: [],
+    surroundings: "",
+    coachUserId: "",
+    statementRatings: [],
+    comment: "",
+  };
 }
 
 export const AnswerSurveyRequest: MessageFns<AnswerSurveyRequest> = {
@@ -3063,6 +3251,19 @@ export const AnswerSurveyRequest: MessageFns<AnswerSurveyRequest> = {
     }
     if (message.surroundings !== "") {
       writer.uint32(42).string(message.surroundings);
+    }
+    if (message.coachUserId !== "") {
+      writer.uint32(50).string(message.coachUserId);
+    }
+    if (message.statementRatings.length !== 0) {
+      writer.uint32(58).fork();
+      for (const v of message.statementRatings) {
+        writer.int32(v);
+      }
+      writer.join();
+    }
+    if (message.comment !== "") {
+      writer.uint32(66).string(message.comment);
     }
     return writer;
   },
@@ -3120,6 +3321,40 @@ export const AnswerSurveyRequest: MessageFns<AnswerSurveyRequest> = {
             message.surroundings = reader.string();
             continue;
           }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.coachUserId = reader.string();
+            continue;
+          }
+          case 7: {
+            if (tag === 56) {
+              message.statementRatings.push(reader.int32());
+
+              continue;
+            }
+
+            if (tag === 58) {
+              const end2 = reader.uint32() + reader.pos;
+              while (reader.pos < end2) {
+                message.statementRatings.push(reader.int32());
+              }
+
+              continue;
+            }
+
+            break;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.comment = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3153,6 +3388,17 @@ export const AnswerSurveyRequest: MessageFns<AnswerSurveyRequest> = {
         ? object.offerings.map((e: any) => OfferingAnswer.fromJSON(e))
         : [],
       surroundings: isSet(object.surroundings) ? globalThis.String(object.surroundings) : "",
+      coachUserId: isSet(object.coachUserId)
+        ? globalThis.String(object.coachUserId)
+        : isSet(object.coach_user_id)
+        ? globalThis.String(object.coach_user_id)
+        : "",
+      statementRatings: globalThis.Array.isArray(object?.statementRatings)
+        ? object.statementRatings.map((e: any) => globalThis.Number(e))
+        : globalThis.Array.isArray(object?.statement_ratings)
+        ? object.statement_ratings.map((e: any) => globalThis.Number(e))
+        : [],
+      comment: isSet(object.comment) ? globalThis.String(object.comment) : "",
     };
   },
 
@@ -3173,6 +3419,15 @@ export const AnswerSurveyRequest: MessageFns<AnswerSurveyRequest> = {
     if (message.surroundings !== "") {
       obj.surroundings = message.surroundings;
     }
+    if (message.coachUserId !== "") {
+      obj.coachUserId = message.coachUserId;
+    }
+    if (message.statementRatings?.length) {
+      obj.statementRatings = message.statementRatings.map((e) => Math.round(e));
+    }
+    if (message.comment !== "") {
+      obj.comment = message.comment;
+    }
     return obj;
   },
 
@@ -3186,6 +3441,9 @@ export const AnswerSurveyRequest: MessageFns<AnswerSurveyRequest> = {
     message.studentId = object.studentId ?? "";
     message.offerings = object.offerings?.map((e) => OfferingAnswer.fromPartial(e)) || [];
     message.surroundings = object.surroundings ?? "";
+    message.coachUserId = object.coachUserId ?? "";
+    message.statementRatings = object.statementRatings?.map((e) => e) || [];
+    message.comment = object.comment ?? "";
     return message;
   },
 };
@@ -3533,7 +3791,7 @@ export const ListSurveyResultsResponse: MessageFns<ListSurveyResultsResponse> = 
 };
 
 function createBaseGetSurveyResultsRequest(): GetSurveyResultsRequest {
-  return { surveyId: "", offeringId: "" };
+  return { surveyId: "", offeringId: "", coachUserId: "" };
 }
 
 export const GetSurveyResultsRequest: MessageFns<GetSurveyResultsRequest> = {
@@ -3543,6 +3801,9 @@ export const GetSurveyResultsRequest: MessageFns<GetSurveyResultsRequest> = {
     }
     if (message.offeringId !== "") {
       writer.uint32(18).string(message.offeringId);
+    }
+    if (message.coachUserId !== "") {
+      writer.uint32(26).string(message.coachUserId);
     }
     return writer;
   },
@@ -3576,6 +3837,14 @@ export const GetSurveyResultsRequest: MessageFns<GetSurveyResultsRequest> = {
             message.offeringId = reader.string();
             continue;
           }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.coachUserId = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3600,6 +3869,11 @@ export const GetSurveyResultsRequest: MessageFns<GetSurveyResultsRequest> = {
         : isSet(object.offering_id)
         ? globalThis.String(object.offering_id)
         : "",
+      coachUserId: isSet(object.coachUserId)
+        ? globalThis.String(object.coachUserId)
+        : isSet(object.coach_user_id)
+        ? globalThis.String(object.coach_user_id)
+        : "",
     };
   },
 
@@ -3611,6 +3885,9 @@ export const GetSurveyResultsRequest: MessageFns<GetSurveyResultsRequest> = {
     if (message.offeringId !== "") {
       obj.offeringId = message.offeringId;
     }
+    if (message.coachUserId !== "") {
+      obj.coachUserId = message.coachUserId;
+    }
     return obj;
   },
 
@@ -3621,6 +3898,7 @@ export const GetSurveyResultsRequest: MessageFns<GetSurveyResultsRequest> = {
     const message = createBaseGetSurveyResultsRequest();
     message.surveyId = object.surveyId ?? "";
     message.offeringId = object.offeringId ?? "";
+    message.coachUserId = object.coachUserId ?? "";
     return message;
   },
 };
@@ -3889,8 +4167,173 @@ export const OfferingResult: MessageFns<OfferingResult> = {
   },
 };
 
+function createBaseCoachResult(): CoachResult {
+  return { coachUserId: "", coachName: "", asked: 0, answered: 0, scores: [], comments: [] };
+}
+
+export const CoachResult: MessageFns<CoachResult> = {
+  encode(message: CoachResult, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.coachUserId !== "") {
+      writer.uint32(10).string(message.coachUserId);
+    }
+    if (message.coachName !== "") {
+      writer.uint32(18).string(message.coachName);
+    }
+    if (message.asked !== 0) {
+      writer.uint32(24).int32(message.asked);
+    }
+    if (message.answered !== 0) {
+      writer.uint32(32).int32(message.answered);
+    }
+    for (const v of message.scores) {
+      SurveyScore.encode(v!, writer.uint32(42).fork()).join();
+    }
+    for (const v of message.comments) {
+      writer.uint32(50).string(v!);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CoachResult {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseCoachResult();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.coachUserId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.coachName = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.asked = reader.int32();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.answered = reader.int32();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.scores.push(SurveyScore.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.comments.push(reader.string());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): CoachResult {
+    return {
+      coachUserId: isSet(object.coachUserId)
+        ? globalThis.String(object.coachUserId)
+        : isSet(object.coach_user_id)
+        ? globalThis.String(object.coach_user_id)
+        : "",
+      coachName: isSet(object.coachName)
+        ? globalThis.String(object.coachName)
+        : isSet(object.coach_name)
+        ? globalThis.String(object.coach_name)
+        : "",
+      asked: isSet(object.asked) ? globalThis.Number(object.asked) : 0,
+      answered: isSet(object.answered) ? globalThis.Number(object.answered) : 0,
+      scores: globalThis.Array.isArray(object?.scores) ? object.scores.map((e: any) => SurveyScore.fromJSON(e)) : [],
+      comments: globalThis.Array.isArray(object?.comments) ? object.comments.map((e: any) => globalThis.String(e)) : [],
+    };
+  },
+
+  toJSON(message: CoachResult): unknown {
+    const obj: any = {};
+    if (message.coachUserId !== "") {
+      obj.coachUserId = message.coachUserId;
+    }
+    if (message.coachName !== "") {
+      obj.coachName = message.coachName;
+    }
+    if (message.asked !== 0) {
+      obj.asked = Math.round(message.asked);
+    }
+    if (message.answered !== 0) {
+      obj.answered = Math.round(message.answered);
+    }
+    if (message.scores?.length) {
+      obj.scores = message.scores.map((e) => SurveyScore.toJSON(e));
+    }
+    if (message.comments?.length) {
+      obj.comments = message.comments;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<CoachResult>): CoachResult {
+    return CoachResult.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<CoachResult>): CoachResult {
+    const message = createBaseCoachResult();
+    message.coachUserId = object.coachUserId ?? "";
+    message.coachName = object.coachName ?? "";
+    message.asked = object.asked ?? 0;
+    message.answered = object.answered ?? 0;
+    message.scores = object.scores?.map((e) => SurveyScore.fromPartial(e)) || [];
+    message.comments = object.comments?.map((e) => e) || [];
+    return message;
+  },
+};
+
 function createBaseGetSurveyResultsResponse(): GetSurveyResultsResponse {
-  return { survey: undefined, questions: undefined, offerings: [], surroundings: [], asked: 0, answered: 0 };
+  return {
+    survey: undefined,
+    questions: undefined,
+    offerings: [],
+    surroundings: [],
+    asked: 0,
+    answered: 0,
+    coaches: [],
+  };
 }
 
 export const GetSurveyResultsResponse: MessageFns<GetSurveyResultsResponse> = {
@@ -3912,6 +4355,9 @@ export const GetSurveyResultsResponse: MessageFns<GetSurveyResultsResponse> = {
     }
     if (message.answered !== 0) {
       writer.uint32(48).int32(message.answered);
+    }
+    for (const v of message.coaches) {
+      CoachResult.encode(v!, writer.uint32(58).fork()).join();
     }
     return writer;
   },
@@ -3977,6 +4423,14 @@ export const GetSurveyResultsResponse: MessageFns<GetSurveyResultsResponse> = {
             message.answered = reader.int32();
             continue;
           }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.coaches.push(CoachResult.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4001,6 +4455,7 @@ export const GetSurveyResultsResponse: MessageFns<GetSurveyResultsResponse> = {
         : [],
       asked: isSet(object.asked) ? globalThis.Number(object.asked) : 0,
       answered: isSet(object.answered) ? globalThis.Number(object.answered) : 0,
+      coaches: globalThis.Array.isArray(object?.coaches) ? object.coaches.map((e: any) => CoachResult.fromJSON(e)) : [],
     };
   },
 
@@ -4024,6 +4479,9 @@ export const GetSurveyResultsResponse: MessageFns<GetSurveyResultsResponse> = {
     if (message.answered !== 0) {
       obj.answered = Math.round(message.answered);
     }
+    if (message.coaches?.length) {
+      obj.coaches = message.coaches.map((e) => CoachResult.toJSON(e));
+    }
     return obj;
   },
 
@@ -4042,6 +4500,7 @@ export const GetSurveyResultsResponse: MessageFns<GetSurveyResultsResponse> = {
     message.surroundings = object.surroundings?.map((e) => e) || [];
     message.asked = object.asked ?? 0;
     message.answered = object.answered ?? 0;
+    message.coaches = object.coaches?.map((e) => CoachResult.fromPartial(e)) || [];
     return message;
   },
 };
@@ -4433,8 +4892,8 @@ export const SurveyServiceDefinition = {
      * Saves the settings (once per idempotency key). They hold for every survey that opens from now on; an open one keeps the questions it
      * opened with. One audit row, nobody is told. Errors: PERMISSION_DENIED for everyone but the school admin; ABORTED "stale" when
      * somebody else saved since they were read (row_version); INVALID_ARGUMENT "idempotency_key", "offering" (no text of the question about
-     * an offering), "scale" (no text of an end of the scale), "text_long" (a question over 200 or an end of the scale over 40
-     * characters), "audience" (neither students nor guardians), "weeks" (not 1 to 8), "reminder_days" (not 0 to 14).
+     * an offering), "scale" (no text of an end of a scale), "statements" (not 1 to 8), "statement_empty" (one without a text in any
+     * language), "text_long" (a question or a statement over 200 or an end of a scale over 40 characters), "audience" (neither students nor guardians), "weeks" (not 1 to 8), "reminder_days" (not 0 to 14).
      */
     saveSurveySettings: {
       name: "SaveSurveySettings",
@@ -4472,8 +4931,10 @@ export const SurveyServiceDefinition = {
     /**
      * Stores the answers of one student, once and for good. The answers carry no person, time or order, and nothing in the response, the
      * events or the stored command holds one. Errors: as GetSurveyForm, and ALREADY_EXISTS "answered" (also by the other parent or on
-     * another device); FAILED_PRECONDITION "offering" for an offering she is not confirmed in (nothing is stored); INVALID_ARGUMENT
-     * "idempotency_key", "rating" (not 1 to 5, an offering twice, or a comment without a rating), "comment" (over 500 characters), "empty"
+     * another device); FAILED_PRECONDITION "offering" for an offering she is not confirmed in and "coach" when her
+     * coach is another one than the form named (nothing is stored); INVALID_ARGUMENT
+     * "idempotency_key", "rating" (not 1 to 5, an offering twice, a comment without a rating, or not one rating per
+     * statement), "comment" (over 500 characters), "empty"
      * (neither a rating nor a comment).
      */
     answerSurvey: {
@@ -4497,10 +4958,10 @@ export const SurveyServiceDefinition = {
       options: {},
     },
     /**
-     * The results of a closed survey, whatever the number of answers: for a teacher her own offerings that have answers, for the school
-     * admin every offering and the comments on the surroundings. Comments come in a new random order each time. Errors: PERMISSION_DENIED for
-     * everyone else and for an offering of another teacher; NOT_FOUND "survey" or "offering"; FAILED_PRECONDITION "not_closed" for everybody
-     * before the survey has closed; INVALID_ARGUMENT "survey_id", "offering_id".
+     * The results of a closed survey, whatever the number of answers: for a teacher her own offerings that have answers and her own
+     * result as a coach, for the school admin every offering, the comments on the surroundings and every coach. Comments come in a new random order each time. Errors: PERMISSION_DENIED for
+     * everyone else and for an offering of another teacher or the result of another coach; NOT_FOUND "survey", "offering" or "coach"; FAILED_PRECONDITION "not_closed" for everybody
+     * before the survey has closed; INVALID_ARGUMENT "survey_id", "offering_id", "coach_user_id".
      */
     getSurveyResults: {
       name: "GetSurveyResults",

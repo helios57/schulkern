@@ -29,6 +29,8 @@ type askedStudent struct {
 	// login is her own account when she can sign in, else empty.
 	login    string
 	answered bool
+	// coach is, in a survey about the coaches, the one she answers or answered about.
+	coach string
 }
 
 // day is the day that decides who is at the school: today, but never after the survey or the epoch: a child who leaves in the summer is
@@ -38,13 +40,19 @@ func (v survey) day(today time.Time) time.Time { return earliest(today, v.closes
 // asked are the students of a survey, by ID: those it asks today and those who have answered. A student without a login is asked only
 // when guardians answer, one with a login when students or guardians do.
 func asked(ctx context.Context, db catalog.DB, v survey, set *epochsv1.SurveySettings, today time.Time) ([]askedStudent, error) {
-	rows, err := db.Query(ctx, `
-		WITH who AS (
-		    SELECT DISTINCT pl.student_id FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
+	who := `
+		    SELECT DISTINCT pl.student_id, NULL::uuid AS coach FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
 		    JOIN module_offerings o ON o.offering_id = en.offering_id JOIN modules m ON m.module_id = o.module_id
-		    WHERE o.epoch_id = $2::uuid AND `+ratedSQL+`
-		      AND EXISTS (SELECT 1 FROM student_enrollments se WHERE se.student_id = pl.student_id AND se.active_period @> $3::date))
-		SELECT st.student_id::text, coalesce(u.user_id::text, ''), p.student_id IS NOT NULL
+		    WHERE o.epoch_id = $2::uuid AND ` + ratedSQL + `
+		      AND EXISTS (SELECT 1 FROM student_enrollments se WHERE se.student_id = pl.student_id AND se.active_period @> $3::date)`
+	if v.kind == kindCoach {
+		who = `SELECT x.student_id, x.coach FROM (
+		        SELECT st.student_id, ` + catalog.CoachSQL("st.student_id", "$3::date") + ` AS coach FROM students st WHERE $2::uuid IS NOT NULL) x
+		    WHERE x.coach IS NOT NULL`
+	}
+	rows, err := db.Query(ctx, `
+		WITH who AS (`+who+`)
+		SELECT st.student_id::text, coalesce(u.user_id::text, ''), p.student_id IS NOT NULL, coalesce(p.coach_user_id::text, who.coach::text, '')
 		FROM students st LEFT JOIN users u ON u.user_id = st.user_id AND u.status = 'ACTIVE'
 		LEFT JOIN who ON who.student_id = st.student_id
 		LEFT JOIN survey_participation p ON p.survey_id = $1::uuid AND p.student_id = st.student_id
@@ -54,7 +62,7 @@ func asked(ctx context.Context, db catalog.DB, v survey, set *epochsv1.SurveySet
 		return nil, err
 	}
 	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (x askedStudent, err error) {
-		err = r.Scan(&x.id, &x.login, &x.answered)
+		err = r.Scan(&x.id, &x.login, &x.answered, &x.coach)
 		return x, err
 	})
 }

@@ -51,11 +51,11 @@ func tell(ctx context.Context, tx pgx.Tx, now time.Time, actor, kind string, v s
 	return send(ctx, tx, now, actor, kind, v, accounts)
 }
 
-// tellResults tells every teacher of an offering with an answer that the results are there.
+// tellResults tells every teacher of an offering with an answer, and every coach with one, that the results are there.
 func tellResults(ctx context.Context, tx pgx.Tx, now time.Time, v survey) error {
 	rows, err := tx.Query(ctx, `
-		SELECT DISTINCT t.user_id::text FROM survey_answers a JOIN module_offering_teachers t ON t.offering_id = a.offering_id
-		WHERE a.survey_id = $1::uuid ORDER BY 1`, v.id)
+		SELECT t.user_id::text FROM survey_answers a JOIN module_offering_teachers t ON t.offering_id = a.offering_id WHERE a.survey_id = $1::uuid
+		UNION SELECT coach_user_id::text FROM survey_answers WHERE survey_id = $1::uuid AND coach_user_id IS NOT NULL ORDER BY 1`, v.id)
 	if err != nil {
 		return err
 	}
@@ -75,17 +75,21 @@ func RegisterTopics() {
 
 // Renderers are the texts of the notices in the notification list.
 func Renderers() map[string]notify.Renderer {
-	text := func(key i18n.Key, link func(notify.View) string) notify.Renderer {
+	text := func(key, coach i18n.Key, link func(notify.View) string) notify.Renderer {
 		return notify.Renderer{Render: func(l i18n.Locale, v notify.View) notify.Text {
+			key := key
+			if v.Params.From == kindCoach {
+				key = coach
+			}
 			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicSurvey, nil), Link: link(v),
 				What: i18n.T(l, key, map[string]string{"epoch": v.Params.Before, "date": v.Params.After})}
 		}}
 	}
 	mine := func(notify.View) string { return "/surveys" }
 	return map[string]notify.Renderer{
-		KindOpen:     text(i18n.NoticeSurveyOpen, mine),
-		KindMoved:    text(i18n.NoticeSurveyMoved, mine),
-		KindReminder: text(i18n.NoticeSurveyReminder, mine),
-		KindResults:  text(i18n.NoticeSurveyResults, func(v notify.View) string { return "/surveys/results/" + v.Params.Subject }),
+		KindOpen:     text(i18n.NoticeSurveyOpen, i18n.NoticeCoachSurveyOpen, mine),
+		KindMoved:    text(i18n.NoticeSurveyMoved, i18n.NoticeCoachSurveyMoved, mine),
+		KindReminder: text(i18n.NoticeSurveyReminder, i18n.NoticeCoachSurveyReminder, mine),
+		KindResults:  text(i18n.NoticeSurveyResults, i18n.NoticeCoachSurveyResults, func(v notify.View) string { return "/surveys/results/" + v.Params.Subject }),
 	}
 }

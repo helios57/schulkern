@@ -45,7 +45,7 @@ a{color:inherit}
         <div><div class="sk-over">{{over}}</div><h1 class="sk-h1">{{title}}</h1></div>
         <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/></svg><span>Deine Antworten sind anonym und können nach dem Senden nicht geändert werden. Bei wenigen Antworten können Bewertung und Kommentar erkennbar sein. Die Schule sieht nur, wie viele geantwortet haben.</span></div>
         <div><h2 class="sk-h3" style="margin: 0">{{question}}</h2><p class="sk-sm sk-num" style="margin: 0">{{scale}}</p><p class="sk-xs sk-muted" style="margin: 0">{{openHint}}</p></div>
-        <sc-if value="{{few}}" hint-placeholder-val="{{ false }}"><p class="sk-xs" style="margin: 0; display: flex; gap: 6px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8v.5"/></svg><span>Nur 3 Personen können diese Umfrage zu deinem Coach beantworten: Eine Antwort kann erkennbar sein.</span></p></sc-if>
+        <sc-if value="{{few}}" hint-placeholder-val="{{ false }}"><p class="sk-xs" style="margin: 0; display: flex; gap: 6px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8v.5"/></svg><span>Nur 3 Personen werden zu deinem Coach befragt: Eine Antwort kann erkennbar sein.</span></p></sc-if>
         <sc-for list="{{items}}" as="o" hint-placeholder-count="4">
           <section class="sk-card" aria-label="{{o.title}}" style="display: flex; flex-direction: column; gap: 10px">
             <div><h3 class="sk-strong" style="margin: 0; font-size: inherit">{{o.title}}</h3><div class="sk-sm sk-muted">{{o.sub}}</div></div>
@@ -106,7 +106,7 @@ class Component extends DCLogic {
       stars: stars(st.r[id] ?? 0, (n) => this.setState({ r: { ...st.r, [id]: n } })), rated: (st.r[id] ?? 0) > 0,
       comment: id === 'holz' ? 'Mehr Zeit an der Drechselbank wäre gut.' : '', long: long && id === 'holz'
     });
-    const texts = ['Mein Coach hört mir zu.', 'Mein Coach nimmt sich Zeit für mich.', 'Mein Coach hilft mir, meine Ziele zu erreichen.', 'Ich kann meinem Coach sagen, wenn mich etwas stört.', 'Die Gespräche bringen mich weiter.'];
+    const texts = ['Mein Coach hört mir zu.', 'Mein Coach nimmt sich Zeit für mich.', 'Mein Coach hilft mir, meine Ziele zu erreichen.', 'Ich kann meinem Coach sagen, wenn mich etwas stört.', 'Die Gespräche mit meinem Coach bringen mich weiter.'];
     const items = coach
       ? texts.map((title, n) => ({ title, sub: '', group: 'Bewertung von ' + title, small: false, smallText: '', cid: 'sv-s-' + n, rated: false, comment: '', long: false,
           missing: state === 'Angabe fehlt' && n === 4, stars: stars(state === 'Angabe fehlt' && n === 4 ? 0 : st.coach[n], (v) => this.setState({ coach: st.coach.map((x, m) => (m === n ? v : x)) })) }))
