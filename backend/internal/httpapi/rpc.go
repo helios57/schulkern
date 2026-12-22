@@ -208,9 +208,11 @@ func (a *authAPI) wsTicket(w http.ResponseWriter, r *http.Request) {
 		a.internalError(w, r, "ws-ticket")
 		return
 	}
+	// The ticket says whose it is: a page of another account does not use it.
 	writeJSON(w, http.StatusOK, struct {
 		Ticket string `json:"ticket"`
-	}{ticket})
+		User   string `json:"user"`
+	}{ticket, id.UserID})
 }
 
 // CloseSession closes the sockets of a session with 1008 (sign-out; later role changes).

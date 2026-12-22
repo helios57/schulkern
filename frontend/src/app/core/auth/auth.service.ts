@@ -1,5 +1,6 @@
 import { setOwnGradeLabels } from '../school';
-import { Injectable, signal } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
+import { PageOwner } from '../page-owner';
 
 /** The server's answer to a request for a sign-in link. It is the same for every address. */
 export interface LinkAnswer {
@@ -18,6 +19,8 @@ export type SessionState = 'FULL' | 'MFA_SETUP_REQUIRED' | 'MFA_REQUIRED';
 
 /** Who a sign-in link or a session belongs to. */
 export interface Person {
+  /** The account of the session; absent for a sign-in link that is only looked at, and for a tablet. */
+  id?: string;
   name: string;
   email: string;
   locale: string;
@@ -147,6 +150,7 @@ export class AuthService {
   readonly deviceEnded = signal(false);
   /** The signed-in person, once session() or confirmLink() has answered. */
   readonly person = signal<Person | null>(null);
+  private readonly owner = inject(PageOwner);
 
   /** POST /auth/magic-link: the server mails a single-use link if an account has the address. */
   async requestLink(email: string): Promise<LinkAnswer> {
@@ -231,6 +235,7 @@ export class AuthService {
     if (response.status === 401) response = await this.send('/auth/refresh', { method: 'POST' });
     const person = response.status === 401 ? null : await this.json<Person>(response);
     this.deviceEnded.set(person === null && (await this.problem(response)).startsWith('device_'));
+    await this.owner.mine(person?.id);
     this.person.set(person);
     return person;
   }
@@ -246,7 +251,10 @@ export class AuthService {
     try {
       const response = await this.send('/auth/refresh', { method: 'POST' });
       if (response.status === 401) return false;
-      return !response.ok || !(await this.json<Person>(response)).device;
+      if (!response.ok) return true;
+      const { id, device } = await this.json<Person>(response);
+      await this.owner.mine(id);
+      return !device;
     } catch {
       return true;
     }
@@ -345,9 +353,14 @@ export class AuthService {
   async stepUp(code: string, recovery: boolean): Promise<CodeAnswer<Person>> {
     const path = recovery ? '/auth/recovery/verify' : '/auth/totp/verify';
     const first = await this.code<Person>(path, code, true);
-    if (first !== null) return first;
-    await this.send('/auth/refresh', { method: 'POST' });
-    return (await this.code<Person>(path, code))!;
+    let answer = first;
+    if (answer === null) {
+      await this.send('/auth/refresh', { method: 'POST' });
+      answer = (await this.code<Person>(path, code))!;
+    }
+    // The cookies may be another person's by now: her code never confirms what this page asked for.
+    if (answer.ok) await this.owner.mine(answer.value.id);
+    return answer;
   }
 
   private async code<T>(path: string, code: string): Promise<CodeAnswer<T>>;

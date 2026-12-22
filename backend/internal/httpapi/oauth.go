@@ -109,7 +109,7 @@ func (a *authAPI) oauthStart(w http.ResponseWriter, r *http.Request, link bool) 
 		writeText(w, http.StatusTooManyRequests, "too many requests")
 		return
 	}
-	start, err := a.auth.StartOAuth(r.Context(), name, session)
+	start, err := a.auth.StartOAuth(r.Context(), name, session, cookieValue(r, SessionCookie), cookieValue(r, RefreshCookie))
 	switch {
 	case errors.Is(err, auth.ErrProviderOff):
 		writeText(w, http.StatusNotFound, "not found")

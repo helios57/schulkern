@@ -44,7 +44,7 @@ func TestProviderOff_nobodyIsLockedOut(t *testing.T) {
 	if on, err := o.svc.ProvidersOn(ctx); err != nil || len(on) != 0 {
 		t.Errorf("providers: %v, %v", on, err)
 	}
-	if _, err := o.svc.StartOAuth(ctx, oidc.Google, nil); !errors.Is(err, auth.ErrProviderOff) {
+	if _, err := o.svc.StartOAuth(ctx, oidc.Google, nil, "", ""); !errors.Is(err, auth.ErrProviderOff) {
 		t.Errorf("starting with Google: %v", err)
 	}
 	if got := o.session(t, seed.Mirjam); got.UserID != me.UserID {

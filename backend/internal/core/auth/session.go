@@ -196,7 +196,7 @@ func (s *Service) Refresh(ctx context.Context, refresh string) (Identity, Tokens
 // Its WebSocket tickets go with it (ON DELETE CASCADE), and the hook set with
 // OnSessionEnd closes its open sockets (REQ-TECH-SEC-003).
 func (s *Service) SignOut(ctx context.Context, session, refresh string) error {
-	return s.endBrowser(ctx, session, refresh, "")
+	return s.endBrowser(ctx, session, refresh, "", "")
 }
 
 // EndOther ends the session a browser holds when it belongs to somebody else than userID, who signs in there now: the tabs of a browser
@@ -205,11 +205,11 @@ func (s *Service) EndOther(ctx context.Context, session, refresh, userID string)
 	if session == "" && refresh == "" {
 		return nil
 	}
-	return s.endBrowser(ctx, session, refresh, userID)
+	return s.endBrowser(ctx, session, refresh, "", userID)
 }
 
-// endBrowser ends the session that either token belongs to, but not one of the account keep.
-func (s *Service) endBrowser(ctx context.Context, session, refresh, keep string) error {
+// endBrowser ends the session that either token or the ID names, but not one of the account keep.
+func (s *Service) endBrowser(ctx context.Context, session, refresh, sessionID, keep string) error {
 	var ended []string
 	err := s.withTx(ctx, func(tx dbtx) error {
 		// The accounts' rows first, in key order (lockAccount): the deletion cascades to the tickets. The
@@ -217,7 +217,7 @@ func (s *Service) endBrowser(ctx context.Context, session, refresh, keep string)
 		var accounts []string
 		if err := tx.QueryRow(ctx, `
 			SELECT coalesce(array_agg(DISTINCT user_id::text ORDER BY user_id::text), '{}')
-			FROM auth_sessions WHERE (session_hash = $1 OR refresh_hash = $2) AND user_id::text <> $3`, hashToken(session), hashToken(refresh), keep).Scan(&accounts); err != nil {
+			FROM auth_sessions WHERE (session_hash = $1 OR refresh_hash = $2 OR session_id = NULLIF($4, '')::uuid) AND user_id::text <> $3`, hashToken(session), hashToken(refresh), keep, sessionID).Scan(&accounts); err != nil {
 			return err
 		}
 		for _, userID := range accounts {
@@ -227,8 +227,8 @@ func (s *Service) endBrowser(ctx context.Context, session, refresh, keep string)
 		}
 		return tx.QueryRow(ctx, `
 			WITH gone AS (
-				DELETE FROM auth_sessions WHERE (session_hash = $1 OR refresh_hash = $2) AND user_id::text <> $3 RETURNING session_id)
-			SELECT coalesce(array_agg(session_id::text), '{}') FROM gone`, hashToken(session), hashToken(refresh), keep).Scan(&ended)
+				DELETE FROM auth_sessions WHERE (session_hash = $1 OR refresh_hash = $2 OR session_id = NULLIF($4, '')::uuid) AND user_id::text <> $3 RETURNING session_id)
+			SELECT coalesce(array_agg(session_id::text), '{}') FROM gone`, hashToken(session), hashToken(refresh), keep, sessionID).Scan(&ended)
 	})
 	if err != nil {
 		return fmt.Errorf("auth: ending the session: %w", err)

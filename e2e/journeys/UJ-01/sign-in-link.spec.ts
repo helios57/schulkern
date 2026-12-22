@@ -161,6 +161,37 @@ test.describe('UJ-01 sign-in link', () => {
     await expect(page.locator('body')).not.toContainText(mirjam.name);
   });
 
+  // Beside UJ-01.S6: the case only the page itself can see. Mirjam signed in twice in this browser, so the server ends her newer session
+  // when Sandra signs in, and her first tab keeps the older one. When its connection comes back, the cookies are Sandra's.
+  test('a tab whose connection comes back after somebody else signed in never goes on as that person', async ({
+    page,
+    newTab,
+    server,
+    mail,
+  }) => {
+    const mirjam = seed.people.mirjam;
+    const sandra = seed.roster.guardians.find((g) => g.name === 'Sandra Wyss')!;
+    const nameOf = async (tab: Page) => {
+      await tab.getByTestId('shell.account.open').click();
+      return tab.getByTestId('shell.account.name');
+    };
+    await page.goto(await signInByLink(page, server, mail, mirjam.email));
+    await expect(await nameOf(page)).toHaveText(mirjam.name);
+    await signInByLink(page, server, mail, mirjam.email);
+
+    // Two tabs, two people, two connections.
+    const second = await newTab();
+    await second.goto(await signInByLink(second, server, mail, sandra.email));
+    await expect(await nameOf(second)).toHaveText(sandra.name);
+    await expect(page.getByTestId('shell.account.name')).toHaveText(mirjam.name);
+
+    await page.context().setOffline(true);
+    await expect.poll(async () => (await server.stats()).connections).toBe(0);
+    await page.context().setOffline(false);
+    await expect(page.locator('body')).not.toContainText(mirjam.name);
+    await expect(await nameOf(page)).toHaveText(sandra.name);
+  });
+
   test('a sign-in link opened after 11 minutes, or a second time, is no longer valid @UJ-01.E6', async ({
     page,
     newPage,

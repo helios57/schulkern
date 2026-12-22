@@ -1,4 +1,5 @@
 import { DOCUMENT, Injectable, inject } from '@angular/core';
+import { PageOwner } from '../page-owner';
 import { AuthError, AuthService, Factor, Person } from './auth.service';
 
 /** What the server answers when a ceremony begins: the options for navigator.credentials and its token. */
@@ -38,6 +39,7 @@ const IP_ADDRESS = /^(\d+\.){3}\d+$|^\[/;
 @Injectable({ providedIn: 'root' })
 export class Passkeys {
   private readonly auth = inject(AuthService);
+  private readonly owner = inject(PageOwner);
   private readonly window = inject(DOCUMENT).defaultView;
 
   /** Whether this browser can use passkeys on this address; without it no page offers one. */
@@ -98,7 +100,10 @@ export class Passkeys {
   /** Confirms the session with a passkey: the second factor at sign-in, or the step-up of a sensitive action. */
   async verify(): Promise<UseAnswer> {
     const answer = await this.use('/auth/passkey/verify', false);
-    if (answer.ok) this.auth.person.set(answer.person);
+    if (answer.ok) {
+      await this.owner.mine(answer.person.id);
+      this.auth.person.set(answer.person);
+    }
     return answer;
   }
 

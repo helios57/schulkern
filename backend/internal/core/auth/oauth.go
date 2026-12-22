@@ -116,8 +116,9 @@ func (s *Service) redirectURI(name string) string {
 
 // StartOAuth starts a sign-in with a provider, or with link set a connection of the provider to
 // the account of that session (a full session, or a staff session before its second factor: the
-// invitation's method step; never a demo session, whose persona every visitor shares).
-func (s *Service) StartOAuth(ctx context.Context, name string, link *Identity) (OAuthStart, error) {
+// invitation's method step; never a demo session, whose persona every visitor shares). session and refresh are the cookies this browser
+// holds: the provider sends it back without them, and a session of another person there ends with the sign-in.
+func (s *Service) StartOAuth(ctx context.Context, name string, link *Identity, session, refresh string) (OAuthStart, error) {
 	client, err := s.providerOn(ctx, name)
 	if err != nil {
 		return OAuthStart{}, err
@@ -141,7 +142,19 @@ func (s *Service) StartOAuth(ctx context.Context, name string, link *Identity) (
 	}
 	state, verifier, nonce, browser := newToken(), newToken(), newToken(), newToken()
 	now := s.clock.Now()
+	var former *string
 	err = s.withTx(ctx, func(tx dbtx) error {
+		// Whom this browser belongs to so far: held like the session of a connection, below.
+		if link == nil && (session != "" || refresh != "") {
+			var held string
+			switch err := tx.QueryRow(ctx, `SELECT session_id::text FROM auth_sessions WHERE session_hash = $1 OR refresh_hash = $2
+				ORDER BY session_hash = $1 DESC LIMIT 1 FOR KEY SHARE`, hashToken(session), hashToken(refresh)).Scan(&held); {
+			case err == nil:
+				former = &held
+			case !errors.Is(err, pgx.ErrNoRows):
+				return err
+			}
+		}
 		// The session first (the lock order): its row is held FOR KEY SHARE, as the insert's foreign key
 		// would, before the cascade children are swept; a session deleted meanwhile is none.
 		if linkSession != nil {
@@ -160,9 +173,9 @@ func (s *Service) StartOAuth(ctx context.Context, name string, link *Identity) (
 			return err
 		}
 		_, err := tx.Exec(ctx, `
-			INSERT INTO auth_oauth_states (state_hash, provider, code_verifier, nonce, browser_hash, link_session_id, expires_at)
-			VALUES ($1, $2, $3, $4, $5, $6::uuid, $7)`,
-			hashToken(state), name, verifier, nonce, hashToken(browser), linkSession, now.Add(OAuthStateTTL))
+			INSERT INTO auth_oauth_states (state_hash, provider, code_verifier, nonce, browser_hash, link_session_id, expires_at, former_session_id)
+			VALUES ($1, $2, $3, $4, $5, $6::uuid, $7, $8::uuid)`,
+			hashToken(state), name, verifier, nonce, hashToken(browser), linkSession, now.Add(OAuthStateTTL), former)
 		return err
 	})
 	if errors.Is(err, ErrNoSession) {
@@ -190,11 +203,11 @@ func (s *Service) CompleteOAuth(ctx context.Context, name, state, code, browser,
 	now := s.clock.Now()
 	var provider, verifier, nonce string
 	var browserHash []byte
-	var linkSession *string
+	var linkSession, former *string
 	err := s.pool.QueryRow(ctx, `
 		DELETE FROM auth_oauth_states WHERE state_hash = $1 AND expires_at > $2
-		RETURNING provider, code_verifier, nonce, browser_hash, link_session_id::text`, hashToken(state), now).
-		Scan(&provider, &verifier, &nonce, &browserHash, &linkSession)
+		RETURNING provider, code_verifier, nonce, browser_hash, link_session_id::text, former_session_id::text`, hashToken(state), now).
+		Scan(&provider, &verifier, &nonce, &browserHash, &linkSession, &former)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return OAuthResult{}, ErrOAuthFailed
 	}
@@ -223,6 +236,12 @@ func (s *Service) CompleteOAuth(ctx context.Context, name, state, code, browser,
 	id, tokens, err := s.signInWithProvider(ctx, name, who, now)
 	if err != nil {
 		return OAuthResult{}, err
+	}
+	// The session of another person in this browser ends, as with every sign-in (EndOther); when that fails, this one does not begin.
+	if former != nil {
+		if err := s.endBrowser(ctx, "", "", *former, id.UserID); err != nil {
+			return OAuthResult{}, errors.Join(err, s.SignOut(ctx, tokens.Session, tokens.Refresh))
+		}
 	}
 	return OAuthResult{Identity: id, Tokens: &tokens}, nil
 }

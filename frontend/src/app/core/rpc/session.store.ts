@@ -14,6 +14,7 @@ import { School, setOwnGradeLabels } from '../school';
 import { EventStream } from './events';
 import { socketUrl } from './rpc';
 import { watchSharedTablet } from './shared-tablet';
+import { PageOwner } from '../page-owner';
 import { SessionEnd } from '../session-end';
 
 /** How long start() waits for the shared socket to leave auth_failed after asking it to reconnect. */
@@ -65,8 +66,7 @@ export class SessionStore {
   /** Set for a person on a shared tablet: signing her out loads the page anew. */
   private readonly leaveTablet = watchSharedTablet();
   private readonly sessionEnd = inject(SessionEnd);
-  /** The account this page was loaded for; empty before the first one. */
-  private owner = '';
+  private readonly owner = inject(PageOwner);
   /** The server took the browser for nobody; false when WhoAmI just did not answer. */
   readonly refused = () => this.client.connectionState() === ConnectionState.AuthFailed;
 
@@ -137,6 +137,7 @@ export class SessionStore {
       const me = await firstValueFrom(
         this.transport.request(SessionServiceDefinition, SessionServiceDefinition.methods.whoAmI, {}),
       );
+      await this.owner.mine(me.userId);
       await this.appearance.adopt(fromWire(me.appearance, me.locale), me.appearanceVersion);
       setOwnGradeLabels(me.gradeLabels);
       const view = this.view();
@@ -191,13 +192,9 @@ export class SessionStore {
       setOwnGradeLabels([]);
       return false;
     }
-    if (this.owner !== '' && this.owner !== me.userId) {
-      // Another person in the same tab: her page is loaded anew, so nothing the one before her typed, read or asked for is left in it.
-      const to = this.router.currentNavigation();
-      this.location.assign(to ? this.router.serializeUrl(to.finalUrl ?? to.extractedUrl) : '/');
-      return new Promise<boolean>(() => undefined);
-    }
-    this.owner = me.userId;
+    // Another person in the same tab: her page is loaded anew, so nothing the one before her typed, read or asked for is left in it.
+    await this.owner.mine(me.userId);
+    this.owner.claim(me.userId);
     // The person's appearance and language apply before the shell renders; WhoAmI is the
     // authority at the start, whoever was signed in on this device before.
     this.appearance.release();

@@ -158,6 +158,8 @@ func (a *authAPI) requestLink(w http.ResponseWriter, r *http.Request) {
 
 // person is who a link or a session belongs to, as the pages show it.
 type person struct {
+	// ID is the account of a session: a page that belongs to another one is loaded anew (empty for a link that is only looked at).
+	ID     string `json:"id,omitempty"`
 	Name   string `json:"name"`
 	Email  string `json:"email"`
 	Locale string `json:"locale"`
@@ -177,6 +179,9 @@ type person struct {
 
 func personOf(id auth.Identity) person {
 	p := person{Name: id.DisplayName(), Email: id.Email, Locale: id.Locale, State: string(id.State), IdleMinutes: id.IdleMinutes, Recovered: id.Recovered}
+	if id.State != "" {
+		p.ID = id.UserID
+	}
 	if id.HasTOTP {
 		p.Factors = append(p.Factors, "TOTP")
 	}
@@ -211,8 +216,8 @@ func (a *authAPI) confirmLink(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	id, tokens, err := a.auth.ConfirmLink(r.Context(), req.Token)
-	if err == nil {
-		a.setPerson(w, r, &id, tokens)
+	if err == nil && !a.signInAs(w, r, &id, tokens) {
+		return
 	}
 	a.answerLink(w, r, id, err)
 }

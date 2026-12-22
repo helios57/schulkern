@@ -4,6 +4,7 @@ import { Router, provideRouter } from '@angular/router';
 import { AuthenticationError, ConnectionState, NG_GO_RPC_CLIENT, NgGoRpcClient, provideNgGoRpc } from 'nggorpc';
 import { of } from 'rxjs';
 import { Role, WhoAmIResponse } from '../../../gen/schulkern/core/v1/session';
+import { fakeDocument } from '../page-owner.testing';
 import { RECONNECT_WAIT_MS, SessionStore } from './session.store';
 
 /**
@@ -82,31 +83,23 @@ describe('SessionStore', () => {
 
   it('loads the page anew for another person in the same tab, never for the same one', async () => {
     const answers = [mirjam, mirjam, { ...mirjam, userId: '0199', firstName: 'Petra' }];
-    const opened: string[] = [];
-    const location = { protocol: 'http:', host: 'localhost', assign: (to: string) => opened.push(to) };
-    const page = new Proxy(document, {
-      get: (target, key) => {
-        if (key === 'location') return location;
-        const value: unknown = Reflect.get(target, key, target);
-        return typeof value === 'function' ? (value as () => unknown).bind(target) : value;
-      },
-    });
+    const page = { opened: [] as string[] };
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
         { provide: NG_GO_RPC_CLIENT, useValue: new AnsweringClient(() => answers.shift()!) },
-        { provide: DOCUMENT, useValue: page },
+        { provide: DOCUMENT, useValue: fakeDocument(page) },
         SessionStore,
       ],
     });
     const store = TestBed.inject(SessionStore);
     await expect(store.start()).resolves.toBe(true);
     await expect(store.start()).resolves.toBe(true);
-    expect(opened).toEqual([]);
+    expect(page.opened).toEqual([]);
     let done = false;
     void store.start().then(() => (done = true));
     for (let i = 0; i < 30; i++) await Promise.resolve();
-    expect(opened).toEqual(['/']);
+    expect(page.opened).toEqual(['/']);
     expect(done).toBe(false);
     expect(store.name()).toBe('Mirjam Keller');
   });

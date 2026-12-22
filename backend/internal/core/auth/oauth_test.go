@@ -62,7 +62,7 @@ type attempt struct {
 // run starts an attempt (link: the session to connect) and follows the provider's answer.
 func (o *oauthFixture) run(t *testing.T, provider string, link *auth.Identity) attempt {
 	t.Helper()
-	start, err := o.svc.StartOAuth(context.Background(), provider, link)
+	start, err := o.svc.StartOAuth(context.Background(), provider, link, "", "")
 	if err != nil {
 		t.Fatalf("StartOAuth(%s): %v", provider, err)
 	}
@@ -345,14 +345,14 @@ func TestOAuth_offAndWrongSessions(t *testing.T) {
 	if on, err := o.svc.ProvidersOn(ctx); err != nil || len(on) != 0 {
 		t.Fatalf("ProvidersOn = %v %v", on, err)
 	}
-	if _, err := o.svc.StartOAuth(ctx, oidc.Google, nil); !errors.Is(err, auth.ErrProviderOff) {
+	if _, err := o.svc.StartOAuth(ctx, oidc.Google, nil, "", ""); !errors.Is(err, auth.ErrProviderOff) {
 		t.Fatalf("start while off: %v", err)
 	}
 	if _, err := o.complete(oidc.Google, a); !errors.Is(err, auth.ErrProviderOff) {
 		t.Fatalf("finished while off: %v", err)
 	}
 	o.switchProviders(t, true)
-	if _, err := o.svc.StartOAuth(ctx, "OTHER", nil); !errors.Is(err, auth.ErrProviderOff) {
+	if _, err := o.svc.StartOAuth(ctx, "OTHER", nil, "", ""); !errors.Is(err, auth.ErrProviderOff) {
 		t.Fatalf("unknown provider: %v", err)
 	}
 	if _, err := o.svc.CompleteOAuth(ctx, "OTHER", a.state, a.code, a.browser, ""); !errors.Is(err, auth.ErrProviderOff) {
@@ -367,18 +367,18 @@ func TestOAuth_offAndWrongSessions(t *testing.T) {
 
 	waiting := me
 	waiting.State = auth.StateRequired
-	if _, err := o.svc.StartOAuth(ctx, oidc.Google, &waiting); !errors.Is(err, auth.ErrWrongState) {
+	if _, err := o.svc.StartOAuth(ctx, oidc.Google, &waiting, "", ""); !errors.Is(err, auth.ErrWrongState) {
 		t.Fatalf("MFA_REQUIRED: %v", err)
 	}
 	gone := me
 	gone.SessionID = "00000000-0000-7000-8000-000000000000"
-	if _, err := o.svc.StartOAuth(ctx, oidc.Google, &gone); !errors.Is(err, auth.ErrNoSession) {
+	if _, err := o.svc.StartOAuth(ctx, oidc.Google, &gone, "", ""); !errors.Is(err, auth.ErrNoSession) {
 		t.Fatalf("no session: %v", err)
 	}
 	if _, err := o.pool.Exec(ctx, `UPDATE auth_sessions SET method = 'DEMO' WHERE session_id = $1::uuid`, me.SessionID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := o.svc.StartOAuth(ctx, oidc.Google, &me); !errors.Is(err, auth.ErrDemoSession) {
+	if _, err := o.svc.StartOAuth(ctx, oidc.Google, &me, "", ""); !errors.Is(err, auth.ErrDemoSession) {
 		t.Fatalf("demo: %v", err)
 	}
 	// A session that ended while the person was at the provider connects nothing.
@@ -445,7 +445,7 @@ func TestOAuth_endedSessionStartsNothing(t *testing.T) {
 	if _, err := o.pool.Exec(ctx, `DELETE FROM auth_sessions WHERE session_id = $1::uuid`, me.SessionID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := o.svc.StartOAuth(ctx, oidc.Google, &me); !errors.Is(err, auth.ErrNoSession) {
+	if _, err := o.svc.StartOAuth(ctx, oidc.Google, &me, "", ""); !errors.Is(err, auth.ErrNoSession) {
 		t.Fatalf("an ended session: %v", err)
 	}
 	if n := o.count(t, `SELECT count(*) FROM auth_oauth_states`); n != 0 {
@@ -525,7 +525,7 @@ func TestOAuth_startGivesUpWhileTheSessionIsHeld(t *testing.T) {
 		t.Fatal(err)
 	}
 	giveUpWhileHeld(t, o.pool, tx, "StartOAuth", nil, func(c context.Context) error {
-		_, err := o.svc.StartOAuth(c, oidc.Google, &me)
+		_, err := o.svc.StartOAuth(c, oidc.Google, &me, "", "")
 		return err
 	})
 	if err := tx.Rollback(bg); err != nil {

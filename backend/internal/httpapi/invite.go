@@ -117,7 +117,8 @@ func (a *authAPI) acceptInvitation(w http.ResponseWriter, r *http.Request) {
 	case err != nil:
 		a.internalError(w, r, "invitation")
 	default:
-		a.setPerson(w, r, &id, tokens)
-		writeJSON(w, http.StatusOK, personOf(id))
+		if a.signInAs(w, r, &id, tokens) {
+			writeJSON(w, http.StatusOK, personOf(id))
+		}
 	}
 }
