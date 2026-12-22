@@ -2,36 +2,194 @@ package httpapi
 
 import (
 	"context"
+	"errors"
 	"net/http"
+	"slices"
+	"sync"
 	"testing"
+	"time"
 
+	"github.com/helios57/schulkern/backend/internal/core/auth"
 	"github.com/helios57/schulkern/backend/internal/core/auth/oidc"
 	"github.com/helios57/schulkern/backend/internal/seed"
 	"github.com/helios57/schulkern/backend/internal/testfx/oidctest"
 )
 
-// Two people on one computer: whoever signs in ends the session of the one before her, whose tabs would share the connection with hers.
-// The same person signing in again keeps what is open in her other tabs, and another browser of hers stays signed in.
-func TestAuth_aSignInEndsTheSessionOfAnotherPersonInThisBrowser(t *testing.T) {
+// sessionOf is the session the cookies open, "" for none, and sessionsOf how many the person has.
+func (s *site) sessionOf(cookies []*http.Cookie) string {
+	s.t.Helper()
+	id, err := s.sessions.Authenticate(context.Background(), cookieValueOf(cookies, SessionCookie))
+	if err != nil && !errors.Is(err, auth.ErrNoSession) {
+		s.t.Fatal(err)
+	}
+	return id.SessionID
+}
+
+func (s *site) sessionsOf(p seed.Person) int {
+	s.t.Helper()
+	return s.count(`SELECT count(*) FROM auth_sessions JOIN users USING (user_id) WHERE email = $1`, p.Email)
+}
+
+// One browser has one session. The same person signing in again renews hers: it keeps its ID, so the socket of her other tabs stays open, it
+// takes the method and the times of the new sign-in, and the tokens it had are dead in the same second. Her phone is not touched. Whoever
+// signs in after her ends it, and nothing of hers is left in that browser.
+func TestAuth_oneBrowserHasOneSession(t *testing.T) {
 	s := newSite(t)
+	var closed []string
+	s.sessions.OnSessionEnd(func(id string) { closed = append(closed, id) })
 	phone := s.signIn(seed.Mirjam)
 	first := s.signIn(seed.Mirjam)
+	session := s.sessionOf(first)
+	if _, err := s.pool.Exec(context.Background(), `UPDATE auth_sessions SET method = 'PASSWORD' WHERE session_id = $1::uuid`, session); err != nil {
+		t.Fatal(err)
+	}
+	s.clock.Advance(time.Hour)
+	first = keep(first, s.do("POST", "/auth/refresh", "", first))
+	phone = keep(phone, s.do("POST", "/auth/refresh", "", phone))
 	again := s.signInWith(seed.Mirjam, first)
-	if status, _ := s.ticket(first); status != http.StatusOK {
-		t.Fatalf("the same person: a ticket for her other tab %d, want 200", status)
+	if got := s.sessionOf(again); got != session || s.sessionsOf(seed.Mirjam) != 2 || len(closed) != 0 {
+		t.Fatalf("the session %s, want %s; %d sessions, closed %v", got, session, s.sessionsOf(seed.Mirjam), closed)
 	}
+	if n := s.count(`SELECT count(*) FROM auth_sessions WHERE session_id = $1::uuid AND method = 'MAGIC_LINK' AND created_at = $2 AND former_session_id IS NULL`, session, s.clock.Now()); n != 1 {
+		t.Error("the renewed session has not the method and the time of the new sign-in")
+	}
+	for i := range 2 {
+		if status, _ := s.ticket(first); status != http.StatusUnauthorized {
+			t.Errorf("the tokens of before, %d: a ticket %d, want 401", i, status)
+		}
+		if res := s.do("POST", "/auth/refresh", "", first); res.StatusCode != http.StatusUnauthorized {
+			t.Errorf("the tokens of before, %d: a refresh %d, want 401", i, res.StatusCode)
+		}
+	}
+	for who, cookies := range map[string][]*http.Cookie{"she": again, "her phone": phone} {
+		if res := s.do("POST", "/auth/refresh", "", cookies); res.StatusCode != http.StatusOK {
+			t.Errorf("%s afterwards: %d", who, res.StatusCode)
+		}
+	}
+	s.quiesce()
+	if n := s.count(`SELECT count(*) FROM background_jobs WHERE kind = 'auth.session_ended'`); n != 0 {
+		t.Errorf("%d mails about a device that was signed out", n)
+	}
+
 	lukas := s.signInWith(seed.Lukas, again)
-	if status, _ := s.ticket(again); status != http.StatusUnauthorized {
-		t.Errorf("the one before him: a ticket %d, want 401", status)
+	if s.sessionOf(again) != "" || s.sessionsOf(seed.Mirjam) != 1 || s.sessionOf(phone) == "" || !slices.Equal(closed, []string{session}) {
+		t.Errorf("after somebody else signed in: %d sessions of hers, closed %v", s.sessionsOf(seed.Mirjam), closed)
 	}
-	if res := s.do("POST", "/auth/refresh", "", again); res.StatusCode != http.StatusUnauthorized {
-		t.Errorf("the one before him: a refresh %d, want 401", res.StatusCode)
+	if s.sessionOf(lukas) == "" {
+		t.Error("he himself is not signed in")
 	}
-	if res := s.do("GET", "/auth/session", "", lukas); res.StatusCode != http.StatusOK {
-		t.Errorf("he himself: %d", res.StatusCode)
+}
+
+// A refresh with the old token beside the sign-in that renews the session: whichever comes first, only the new tokens open it afterwards.
+func TestAuth_aRefreshBesideTheRenewalRevivesNothing(t *testing.T) {
+	s := newSite(t)
+	cookies := s.signIn(seed.Mirjam)
+	for round := range 8 {
+		s.clock.Advance(10 * time.Minute) // a refresh writes a new session token
+		token := s.token(seed.Mirjam)
+		var wg sync.WaitGroup
+		for range 3 {
+			wg.Go(func() { _, _, _ = s.sessions.Refresh(context.Background(), cookieValueOf(cookies, RefreshCookie)) })
+		}
+		res := s.do("POST", "/auth/magic-link/confirm", `{"token":"`+token+`"}`, cookies)
+		wg.Wait()
+		if res.StatusCode != http.StatusOK {
+			t.Fatalf("round %d: %d", round, res.StatusCode)
+		}
+		if _, _, err := s.sessions.Refresh(context.Background(), cookieValueOf(cookies, RefreshCookie)); !errors.Is(err, auth.ErrNoSession) {
+			t.Fatalf("round %d: the old token: %v", round, err)
+		}
+		cookies = res.Cookies()
+		if s.sessionOf(cookies) == "" || s.sessionsOf(seed.Mirjam) != 1 {
+			t.Fatalf("round %d: %d sessions", round, s.sessionsOf(seed.Mirjam))
+		}
+		s.clock.Advance(time.Hour) // the limit of links an hour
 	}
-	if status, _ := s.ticket(phone); status != http.StatusOK {
-		t.Errorf("her phone: a ticket %d, want 200", status)
+}
+
+// The same person signing in in two tabs in the same instant: both sign-ins hold, and whichever cookies the browser keeps work.
+func TestAuth_twoSignInsOfOnePersonAtOnce(t *testing.T) {
+	s := newSite(t)
+	before := s.signIn(seed.Mirjam)
+	tokens := []string{s.token(seed.Mirjam), s.token(seed.Mirjam)}
+	answers := make([]*http.Response, 2)
+	var wg sync.WaitGroup
+	for i, token := range tokens {
+		wg.Go(func() { answers[i] = s.do("POST", "/auth/magic-link/confirm", `{"token":"`+token+`"}`, before) })
+	}
+	wg.Wait()
+	for i, res := range answers {
+		if res.StatusCode != http.StatusOK || s.sessionOf(res.Cookies()) == "" {
+			t.Errorf("tab %d: %d", i, res.StatusCode)
+		}
+	}
+	if n := s.sessionsOf(seed.Mirjam); n > 2 || s.sessionOf(before) != "" {
+		t.Errorf("%d sessions", n)
+	}
+}
+
+// A sign-in that still owes its second factor lifts nothing and takes nothing away: the full session goes on as it was, also when the attempt
+// is abandoned. The code renews it; signing out, or somebody else signing in, ends both.
+func TestAuth_aSignInWithoutItsSecondFactorLeavesTheFullSession(t *testing.T) {
+	s := newSite(t)
+	karin := s.fullStaff(seed.Karin)
+	session := s.sessionOf(karin.cookies)
+	s.clock.Advance(time.Minute)
+	pending := s.signInWith(seed.Karin, karin.cookies)
+	if s.state(pending) != "MFA_REQUIRED" || s.sessionOf(pending) == session {
+		t.Fatalf("the new sign-in: %s", s.state(pending))
+	}
+	if status, _ := s.ticket(pending); status != http.StatusForbidden {
+		t.Errorf("a ticket without the code: %d, want 403", status)
+	}
+	if status, _ := s.ticket(karin.cookies); status != http.StatusOK || s.state(karin.cookies) != "FULL" {
+		t.Errorf("the full session meanwhile: a ticket %d", status)
+	}
+	if res := s.do("POST", "/auth/totp/verify", `{"code":"000000"}`, pending); res.StatusCode != http.StatusUnprocessableEntity || s.sessionsOf(seed.Karin) != 2 {
+		t.Errorf("a wrong code: %d, %d sessions", res.StatusCode, s.sessionsOf(seed.Karin))
+	}
+	// Another link instead of the code: the abandoned attempt goes, the full session stays.
+	pending = s.signInWith(seed.Karin, pending)
+	if s.sessionsOf(seed.Karin) != 2 || s.state(karin.cookies) != "FULL" {
+		t.Fatalf("a second attempt: %d sessions", s.sessionsOf(seed.Karin))
+	}
+	if res := s.do("POST", "/auth/totp/verify", `{"code":"`+s.code(karin.secret)+`"}`, pending); res.StatusCode != http.StatusOK {
+		t.Fatalf("the code: %d", res.StatusCode)
+	}
+	if s.sessionOf(pending) != session || s.sessionsOf(seed.Karin) != 1 || s.sessionOf(karin.cookies) != "" {
+		t.Errorf("after the code: the session %s, want %s; %d sessions", s.sessionOf(pending), session, s.sessionsOf(seed.Karin))
+	}
+	for what, end := range map[string]func(cookies []*http.Cookie){
+		"she signs out":          func(c []*http.Cookie) { s.do("POST", "/auth/logout", "", c) },
+		"somebody else signs in": func(c []*http.Cookie) { s.signInWith(seed.Mirjam, c) },
+	} {
+		s.clock.Advance(time.Hour)
+		full := s.signIn(seed.Karin)
+		if res := s.do("POST", "/auth/totp/verify", `{"code":"`+s.code(karin.secret)+`"}`, full); res.StatusCode != http.StatusOK {
+			t.Fatalf("%s: the code: %d", what, res.StatusCode)
+		}
+		others := s.sessionsOf(seed.Karin) - 1
+		end(s.signInWith(seed.Karin, full))
+		if n := s.sessionsOf(seed.Karin); n != others || s.sessionOf(full) != "" {
+			t.Errorf("%s: %d sessions, want %d", what, n, others)
+		}
+	}
+}
+
+// On a paired tablet the renewed session is as short as a new one.
+func TestAuth_aRenewedSessionOnASharedTablet(t *testing.T) {
+	s := newSite(t)
+	cookies := s.tablet()
+	for range 2 {
+		res := s.do("POST", "/auth/magic-link/confirm", `{"token":"`+s.token(seed.Mirjam)+`"}`, cookies)
+		if res.StatusCode != http.StatusOK {
+			t.Fatal(res.StatusCode)
+		}
+		cookies = keep(cookies, res)
+		if n := s.count(`SELECT count(*) FROM auth_sessions WHERE idle_minutes = 15 AND refresh_expires_at = $1`, s.clock.Now().Add(15*time.Minute)); n != 1 || s.sessionsOf(seed.Mirjam) != 1 {
+			t.Fatalf("%d short sessions of %d", n, s.sessionsOf(seed.Mirjam))
+		}
+		s.clock.Advance(5 * time.Minute)
 	}
 }
 
@@ -52,12 +210,10 @@ func TestOAuthRoutes_aSignInEndsTheSessionOfAnotherPersonInThisBrowser(t *testin
 		start := s.do("GET", "/auth/oauth/google/start", "", browser)
 		return s.do("GET", follow(t, start.Header.Get("Location")), "", start.Cookies()) // the binding alone
 	}
-	// She herself signs in again: her other tab goes on.
-	if res := google(mirjam); cookieNamed(res.Cookies(), SessionCookie) == nil {
-		t.Fatal("no session")
-	}
-	if status, _ := s.ticket(mirjam); status != http.StatusOK {
-		t.Fatalf("the same person: a ticket for her other tab %d, want 200", status)
+	// She herself signs in again: her session is renewed, as with a link.
+	session := s.sessionOf(mirjam)
+	if res := google(mirjam); s.sessionOf(res.Cookies()) != session || s.sessionOf(mirjam) != "" || s.sessionsOf(seed.Mirjam) != 1 {
+		t.Fatalf("the same person: %d sessions", s.sessionsOf(seed.Mirjam))
 	}
 	// Lukas sat there before her.
 	lukas := s.signIn(seed.Lukas)

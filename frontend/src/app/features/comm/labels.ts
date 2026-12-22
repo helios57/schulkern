@@ -138,6 +138,7 @@ const REFUSED: Readonly<Record<string, I18nKey>> = {
   all_read: 'comm.error.allRead',
   all_answered: 'comm.error.allAnswered',
   photo_children: 'comm.error.photoChildren',
+  photo_hidden: 'comm.error.photoHidden',
   pictures: 'comm.error.pictures',
   no_consent: 'comm.error.noConsent',
   done: 'comm.error.settled',

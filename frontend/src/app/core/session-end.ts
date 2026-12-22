@@ -1,5 +1,4 @@
 import { Injectable, inject } from '@angular/core';
-import { StepUp } from './auth/step-up';
 import { Unsaved } from './unsaved';
 
 /**
@@ -9,10 +8,16 @@ import { Unsaved } from './unsaved';
  */
 @Injectable({ providedIn: 'root' })
 export class SessionEnd {
-  private readonly stepUp = inject(StepUp);
   private readonly unsaved = inject(Unsaved);
   /** No session of this page is open: she signed out, or the server ended it. */
   ended = false;
+
+  private readonly waiting: (() => void)[] = [];
+
+  /** Something else that waits for her and must end with her session (StepUp, which is loaded with the signed-in area). */
+  onEnd(end: () => void): void {
+    this.waiting.push(end);
+  }
 
   began(): void {
     this.ended = false;
@@ -20,7 +25,7 @@ export class SessionEnd {
 
   end(): void {
     this.ended = true;
-    this.stepUp.end();
+    this.waiting.forEach((end) => end());
     this.unsaved.release();
   }
 }

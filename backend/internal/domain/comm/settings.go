@@ -51,8 +51,8 @@ type photoAudience struct {
 	version                  int32
 }
 
-func readPhotoAudiences(ctx context.Context, db querier) ([]photoAudience, error) {
-	rows, err := db.Query(ctx, `SELECT reach, name, description, offered, text_version FROM photo_audiences ORDER BY position`)
+func readPhotoAudiences(ctx context.Context, db querier, lock string) ([]photoAudience, error) {
+	rows, err := db.Query(ctx, `SELECT reach, name, description, offered, text_version FROM photo_audiences ORDER BY position`+lock)
 	if err != nil {
 		return nil, err
 	}
@@ -61,12 +61,14 @@ func readPhotoAudiences(ctx context.Context, db querier) ([]photoAudience, error
 	})
 }
 
+// readRules reads the settings and the audiences; with lock (" FOR UPDATE") nobody consents to an audience meanwhile, so whoever is asked again
+// is everybody who had agreed.
 func readRules(ctx context.Context, db querier, lock string) (r rules, err error) {
 	err = db.QueryRow(ctx, `SELECT attachment_types, attachment_max_mb, separate_conferences, phone_list, row_version FROM comm_settings`+lock).
 		Scan(&r.types, &r.maxMB, &r.separate, &r.phoneList, &r.version)
 	slices.SortFunc(r.types, func(a, b string) int { return slices.Index(fileTypes, a) - slices.Index(fileTypes, b) })
 	if err == nil {
-		r.photos, err = readPhotoAudiences(ctx, db)
+		r.photos, err = readPhotoAudiences(ctx, db, lock)
 	}
 	return r, err
 }

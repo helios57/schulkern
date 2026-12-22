@@ -8,7 +8,7 @@ It holds the web assets and the API documents only packed, and links no template
 
 ## 2026-12-22: a page belongs to one account
 
-Two people who use one browser in turn never act on each other's account: every request of a page names its account, the server refuses one that does not fit the cookies, and the page is loaded anew and says who is signed in now. Signing out closes every tab of the person in that browser. A page that was open before the update stays signed in and can sign out; whoever is in the middle of a sign-in, or saves a password, a passkey or a file on such a page, sees *Das hat nicht geklappt* and loads the page once.
+Two people who use one browser in turn never act on each other's account: every request of a page names its account, the server refuses one that does not fit the cookies, and the page is loaded anew and says who is signed in now. Signing out closes every tab of the person in that browser. A page that was open before the update stays signed in and can sign out; whoever is in the middle of a sign-in, or saves a password, a passkey or a file on such a page, sees *Das hat nicht geklappt* and loads the page once. One browser has one session: signing in again renews it, and what is open in another tab goes on.
 
 ## 2026-12-22: milestone 6A, health data and the emergency card (issues 250, 251 and 254)
 
@@ -16,11 +16,11 @@ The feature `health`, off by default: guardians consent and enter allergies, an 
 
 ## 2026-12-22: the year report, a template of the school (issue 256, wishes 374, 375 and 376)
 
-The feature `learning`, off by default: the school admin builds a template per level and site with sections, sentences to choose and free texts; the coach and the team write one report per child together, and nothing typed is lost. Finishing, the PDF and the family's view follow.
+The feature `learning`, off by default and switched on on the demo with this version: the school admin builds a template per level and site with sections, sentences to choose and free texts; the coach and the team write one report per child together, and nothing typed is lost. Finishing, the PDF and the family's view follow.
 
 ## 2026-12-22: photo consent and consent forms (issue 287)
 
-Guardians decide per audience how far the photos of their child may go, and answer consent forms. A yes holds for the text they read, one no is enough, and everybody concerned is told; the office enters papers and checks the public photos (migration 0235).
+Guardians decide per audience how far the photos of their child may go, and answer consent forms. A yes holds for the text they read, one no is enough, and everybody concerned is told; a photo that is hidden for want of a consent comes back only with the consent; the office enters papers and checks the public photos (migration 0235).
 
 ## 2026-12-22: milestone 5C, passkeys, recovery, exit of staff, several roles (issues 245 to 248)
 

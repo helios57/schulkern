@@ -17,10 +17,10 @@ import (
 // DeviceCookie holds the refresh token of a device, from the moment it shows its code.
 const DeviceCookie = "__Host-device"
 
-// signInAs hands the tokens of a sign-in to the browser. The session of another person there ends first (auth.Service.EndOther); when that
-// fails nobody is signed in, the answer is written and it says false.
+// signInAs hands the tokens of a sign-in to the browser, which has this one session from here on (auth.Service.OneSession); when that fails
+// nobody is signed in, the answer is written and it says false.
 func (a *authAPI) signInAs(w http.ResponseWriter, r *http.Request, id *auth.Identity, t auth.Tokens) bool {
-	if err := a.auth.EndOther(r.Context(), cookieValue(r, SessionCookie), cookieValue(r, RefreshCookie), id.UserID); err != nil {
+	if err := a.auth.OneSession(r.Context(), id, cookieValue(r, SessionCookie), cookieValue(r, RefreshCookie), ""); err != nil {
 		if err := a.auth.SignOut(r.Context(), t.Session, t.Refresh); err != nil {
 			a.log.Error("auth request failed", "what", "sign-in", "class", "internal")
 		}

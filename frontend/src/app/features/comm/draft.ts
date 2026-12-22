@@ -15,6 +15,8 @@ import { numericDate, parseDate } from '../../core/people/labels';
 export interface DraftPhoto {
   readonly id: string;
   readonly nobody: boolean;
+  /** A published photo that is hidden: whoever is marked on it stays marked, only the photo itself can go. */
+  readonly hidden?: boolean;
   readonly children: readonly { readonly id: string; readonly name: string }[];
 }
 
@@ -102,6 +104,7 @@ export function draftOf(a: Announcement): Draft {
     photos: c.photos.map((p) => ({
       id: p.attachmentId,
       nobody: p.nobody,
+      hidden: p.hidden,
       children: p.studentIds.map((id, i) => ({ id, name: p.studentNames[i] ?? '' })),
     })),
     consent: c.consent?.question ?? '',

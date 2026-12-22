@@ -376,7 +376,7 @@ export class Shell {
     this.leaving.set(true);
     let tablet = false;
     try {
-      tablet = await this.session.signOut();
+      tablet = await this.auth.signOut();
     } catch (error) {
       // The server did not answer: the page forgets the person anyway, and the login page says where they stand.
       console.warn('Signing out did not reach the server', error);

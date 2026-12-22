@@ -2,6 +2,7 @@
 // The text gate, the colour gate, ESLint and Prettier must pass it untouched; it is never compiled.
 import { Injectable, computed, inject } from '@angular/core';
 import { ConnectionState, NgGoRpcClient } from 'nggorpc';
+import { PageOwner } from '../core/page-owner';
 
 /** A refused call: the gRPC status name, and a message for the log, never for a person. */
 export class RpcError extends Error {
@@ -29,6 +30,7 @@ const TICKET_PREFIX = 'nggorpc.ticket.';
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly client = inject(NgGoRpcClient);
+  private readonly owner = inject(PageOwner);
 
   /** Whether the socket is open; the login page says so when it is not. */
   readonly online = computed(() => this.client.connectionState() === ConnectionState.Connected);
@@ -40,11 +42,9 @@ export class AuthService {
   async requestLink(email: string, locale: string): Promise<LinkSent> {
     let response: Response;
     try {
-      response = await fetch('/auth/magic-link', {
+      response = await this.owner.fetch('/auth/magic-link', {
         method: 'POST',
         headers: { ...JSON_HEADERS, 'Accept-Language': locale },
-        credentials: 'same-origin',
-        cache: 'no-store',
         body: JSON.stringify({ email }),
       });
     } catch (cause) {
@@ -60,7 +60,7 @@ export class AuthService {
 
   /** The single-use ticket the socket is opened with, as the subprotocol the server expects. */
   async ticket(): Promise<string[]> {
-    const response = await fetch('/auth/ws-ticket', { method: 'POST', credentials: 'same-origin' });
+    const response = await this.owner.fetch('/auth/ws-ticket', { method: 'POST' });
     if (response.status === 401) throw new SessionExpiredError('No session: sign in again');
     if (!response.ok) throw new RpcError('UNAVAILABLE', `No ticket: the server answered ${response.status}`);
     const { ticket } = (await response.json()) as { ticket: string };
@@ -70,7 +70,7 @@ export class AuthService {
   /** Ends the session on the server and closes the socket, whatever the server answers. */
   async signOut(): Promise<void> {
     try {
-      await fetch('/auth/logout', { method: 'POST', credentials: 'same-origin' });
+      await this.owner.fetch('/auth/logout', { method: 'POST' });
     } catch (error) {
       console.warn('Signing out did not reach the server', error);
     } finally {

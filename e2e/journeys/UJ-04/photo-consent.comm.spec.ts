@@ -189,6 +189,14 @@ test.describe('UJ-04 photo consent', () => {
       'Foto 1 ist seit 21.09.2026 ausgeblendet: Eine Foto-Einwilligung wurde widerrufen.',
     );
     await shot('UJ-04.E10', 'AnnouncementDetail', teacher);
+    // In the form Leo stays marked on it: she can only take the photo out.
+    await teacher.goto(`/post/announcements/${announcementId}/edit`);
+    const hidden = teacher.getByTestId('comm.photos.item').first();
+    await expect(hidden.getByTestId('comm.photos.hidden')).toContainText('Wer markiert ist, bleibt markiert.');
+    await expect(hidden.getByTestId('comm.photos.child')).toHaveText(LEO.name);
+    await expect(hidden.getByTestId('comm.photos.mark')).toHaveCount(0);
+    await expect(hidden.getByTestId('comm.photos.nobody')).toHaveCount(0);
+    await expect(hidden.getByTestId('comm.photos.takeHidden')).toHaveText('Foto 1 aus der Serie entfernen');
 
     await server.quiesce();
     expect((await noticeList(page))[0]).toContain(

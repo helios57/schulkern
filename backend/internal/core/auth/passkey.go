@@ -394,7 +394,8 @@ func (s *Service) FinishPasskey(ctx context.Context, id Identity, token, label s
 		if hashes == nil {
 			return nil
 		}
-		return passSession(ctx, tx, id.SessionID, now)
+		_, err = passSession(ctx, tx, id.SessionID, now)
+		return err
 	})
 	var pgErr *pgconn.PgError
 	switch {
@@ -494,7 +495,7 @@ func (s *Service) SignInWithPasskey(ctx context.Context, token string, assertion
 		if tokens, sessionID, err = openSession(ctx, tx, now, userID, MethodPasskey); err != nil {
 			return err
 		}
-		if err := passSession(ctx, tx, sessionID, now); err != nil {
+		if _, err := passSession(ctx, tx, sessionID, now); err != nil {
 			return err
 		}
 		id, err = scanSessionIdentity(tx.QueryRow(ctx, `
@@ -601,7 +602,8 @@ func (s *Service) VerifyPasskey(ctx context.Context, id Identity, token string, 
 		if err := usePasskey(ctx, tx, id.UserID, used, now); err != nil {
 			return err
 		}
-		return passSession(ctx, tx, id.SessionID, now)
+		_, err = passSession(ctx, tx, id.SessionID, now)
+		return err
 	})
 }
 

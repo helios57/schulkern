@@ -2,9 +2,8 @@ import { DOCUMENT } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { AuthenticationError, ConnectionState, NG_GO_RPC_CLIENT, NgGoRpcClient, provideNgGoRpc } from 'nggorpc';
-import { from, of } from 'rxjs';
+import { of } from 'rxjs';
 import { Role, WhoAmIResponse } from '../../../gen/schulkern/core/v1/session';
-import { AuthService } from '../auth/auth.service';
 import { fakeDocument } from '../page-owner.testing';
 import { RECONNECT_WAIT_MS, SessionStore } from './session.store';
 
@@ -135,50 +134,6 @@ describe('SessionStore', () => {
       expect(TestBed.inject(Router).url).toBe('/login');
     } finally {
       vi.useRealTimers();
-    }
-  });
-
-  it('signs out at once while the connection sleeps, and ends the session of the connection as soon as it answers', async () => {
-    const asked: string[] = [];
-    let list: (answer: unknown) => void = () => undefined;
-    class SleepingClient extends AnsweringClient {
-      override createTransport(): ReturnType<NgGoRpcClient['createTransport']> {
-        return {
-          request: (_: unknown, method: { name: string }, message: { sessionId?: string }) => {
-            asked.push(`${method.name} ${message.sessionId ?? ''}`.trim());
-            return method.name === 'ListSessions' ? from(new Promise((resolve) => (list = resolve))) : of({});
-          },
-        } as unknown as ReturnType<NgGoRpcClient['createTransport']>;
-      }
-    }
-    const client = new SleepingClient(() => mirjam);
-    TestBed.configureTestingModule({
-      providers: [SessionStore, provideRouter([]), { provide: NG_GO_RPC_CLIENT, useValue: client }],
-    });
-    const store = TestBed.inject(SessionStore);
-    Object.assign(store, { connection: { isConnected: () => true } });
-    const fetched = vi.spyOn(window, 'fetch').mockResolvedValue(new Response(null, { status: 204 }));
-    try {
-      expect(await store.signOut()).toBe(false);
-      expect(fetched.mock.calls.map(([path, init]) => [path, init?.keepalive])).toEqual([['/auth/logout', true]]);
-      expect(asked).toEqual(['ListSessions']);
-      list({
-        sessions: [
-          { id: 'newer', current: false },
-          { id: 'of-the-connection', current: true },
-        ],
-      });
-      await vi.waitUntil(() => asked.length > 1);
-      expect(asked).toEqual(['ListSessions', 'EndSession of-the-connection']);
-
-      // She signed in again before the answer came: the new session stays.
-      await store.signOut();
-      TestBed.inject(AuthService).person.set({ name: 'Mirjam Keller', email: mirjam.email, locale: 'de-CH' });
-      list({ sessions: [{ id: 'new', current: true }] });
-      for (let i = 0; i < 20; i++) await Promise.resolve();
-      expect(asked).toHaveLength(3);
-    } finally {
-      fetched.mockRestore();
     }
   });
 });

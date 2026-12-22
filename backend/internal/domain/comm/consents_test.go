@@ -386,6 +386,42 @@ func TestPhotos_neverBecomeFiles(t *testing.T) {
 	}
 }
 
+// A photo that is hidden because a consent is missing stays hidden: its author cannot unmark the child or say that one recognises nobody, but
+// she can take the photo out, change the text, and unmark a child whose family agreed.
+func TestPhotos_aHiddenOneIsNotUnmarked(t *testing.T) {
+	s := newSite(t)
+	s.authority()
+	leo, mael := s.student("Leo", "Keller"), s.student("Mael", "Wyss")
+	s.mustConsent(mirjam, leo, forClass, true)
+	s.mustConsent(sandra, mael, forClass, true)
+	c := letter("Fotos", s.klasse("3./4. Klasse"))
+	c.Photos = []*commv1.Photo{s.taken(lukas, leo, mael), s.taken(lukas, mael)}
+	a, _ := s.try(lukas, "", 0, c)
+	s.mustConsent(mirjam, leo, forClass, false)
+	first := c.Photos[0].AttachmentId
+	for what, change := range map[string]*commv1.Photo{
+		"without Leo's mark": {AttachmentId: first, StudentIds: []string{mael}},
+		"with nobody on it":  {AttachmentId: first, Nobody: true},
+	} {
+		next := letter("Fotos", c.Audience)
+		next.Photos = []*commv1.Photo{change, c.Photos[1]}
+		_, err := s.save(s.as(lukas), a.Id, a.Version, next, true, "")
+		s.want(what, err, codes.FailedPrecondition, "photo_hidden")
+		if s.fetch(sandra, first) != http.StatusNotFound {
+			t.Errorf("%s: the photo is out", what)
+		}
+	}
+	// Mael's family agreed: his mark may go, and Leo's hides the photo as before.
+	c.Photos[0].StudentIds = []string{leo}
+	if a, _ = s.try(lukas, a.Id, a.Version, c); a == nil || !a.Content.Photos[0].Hidden {
+		t.Fatalf("without Mael's mark: %v", a)
+	}
+	c.Photos = c.Photos[1:]
+	if a, _ = s.try(lukas, a.Id, a.Version, c); a == nil || len(a.Content.Photos) != 1 || s.fetch(lukas, first) != http.StatusNotFound {
+		t.Fatalf("the photo is taken out: %v", a)
+	}
+}
+
 // A child who is deleted takes no photo with her into the open: a hidden one never comes back, also after a change of the letter.
 func TestPhotos_deletedChild(t *testing.T) {
 	s := newSite(t)

@@ -4,7 +4,7 @@ import { ConnectionState, NG_GO_RPC_CLIENT } from 'nggorpc';
 import { injectConnection } from 'nggorpc/signals';
 import { filter, firstValueFrom, map } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
-import { AccountServiceDefinition, AppearanceChanged } from '../../../gen/schulkern/account/v1/account';
+import { AppearanceChanged } from '../../../gen/schulkern/account/v1/account';
 import { SchoolSettingsChanged } from '../../../gen/schulkern/core/v1/settings';
 import { SchoolThemeChanged } from '../../../gen/schulkern/core/v1/theme';
 import { Role, SessionServiceDefinition, WhoAmIResponse } from '../../../gen/schulkern/core/v1/session';
@@ -129,33 +129,6 @@ export class SessionStore {
   choose(role: Role): void {
     this.chosen.set(role);
     keepView(this.me()?.userId ?? '', role);
-  }
-
-  /**
-   * Signs her out in this browser: the session of the cookies, and the one her connection was opened with, which every tab of hers here
-   * shares; they are two when she signed in twice. Neither waits for the other: a connection that sleeps must not keep her signed in. True
-   * on a shared tablet, which goes back to its view.
-   */
-  signOut(): Promise<boolean> {
-    void this.endConnection();
-    return this.auth.signOut();
-  }
-
-  private async endConnection(): Promise<void> {
-    if (!this.connection.isConnected()) return;
-    const service = AccountServiceDefinition;
-    const before = this.auth.person();
-    try {
-      const { sessions } = await firstValueFrom(this.transport.request(service, service.methods.listSessions, {}));
-      const sessionId = sessions.find((s) => s.current)?.id;
-      // Somebody signed in here again meanwhile: the connection may be the new one's.
-      const now = this.auth.person();
-      if (!sessionId || (now !== null && now !== before)) return;
-      const idempotencyKey = crypto.randomUUID();
-      await firstValueFrom(this.transport.request(service, service.methods.endSession, { idempotencyKey, sessionId }));
-    } catch {
-      // The connection closed with its session.
-    }
   }
 
   /** Asks WhoAmI again: who she is now, with the appearance it reports, if newer than the one held. */

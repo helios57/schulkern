@@ -401,7 +401,8 @@ func (s *Service) ActivateTOTP(ctx context.Context, id Identity, code, current s
 		// This session passes (a session row), then the account's other sessions are MFA_REQUIRED from
 		// now on: their tickets go (the last step of the lock order), and their open sockets close with
 		// 1008 after the commit (AGENTS.md §5 Transport); they sign in again.
-		if err := passSession(ctx, tx, id.SessionID, now); err != nil {
+		session, err := passSession(ctx, tx, id.SessionID, now)
+		if err != nil {
 			return err
 		}
 		return tx.QueryRow(ctx, `
@@ -409,7 +410,7 @@ func (s *Service) ActivateTOTP(ctx context.Context, id Identity, code, current s
 				DELETE FROM auth_ws_tickets t USING auth_sessions s
 				WHERE t.session_id = s.session_id AND s.user_id = $1::uuid AND s.session_id <> $2::uuid)
 			SELECT coalesce(array_agg(session_id::text), '{}') FROM auth_sessions
-			WHERE user_id = $1::uuid AND session_id <> $2::uuid`, id.UserID, id.SessionID).Scan(&others)
+			WHERE user_id = $1::uuid AND session_id <> $2::uuid`, id.UserID, session).Scan(&others)
 	})
 	if errors.Is(err, errLockedMeanwhile) {
 		return nil, locked
@@ -464,7 +465,8 @@ func (s *Service) VerifyTOTP(ctx context.Context, id Identity, code string) erro
 		if tag.RowsAffected() != 1 {
 			return ErrCodeInvalid
 		}
-		return passSession(ctx, tx, id.SessionID, now)
+		_, err = passSession(ctx, tx, id.SessionID, now)
+		return err
 	}))
 }
 
@@ -519,7 +521,8 @@ func (s *Service) UseRecoveryCode(ctx context.Context, id Identity, code string)
 		if tag.RowsAffected() != 1 {
 			return ErrCodeInvalid
 		}
-		return passSession(ctx, tx, id.SessionID, now)
+		_, err = passSession(ctx, tx, id.SessionID, now)
+		return err
 	})
 }
 
@@ -538,16 +541,20 @@ func storeRecoveryCodes(ctx context.Context, tx dbtx, userID string, hashes []st
 }
 
 // passSession marks a session as having passed its second factor at now: it is full from here
-// on, and the instant is what a later step-up compares with (REQ-TECH-SEC-010).
-func passSession(ctx context.Context, tx dbtx, sessionID string, now time.Time) error {
-	tag, err := tx.Exec(ctx, `UPDATE auth_sessions SET second_factor_at = $2 WHERE session_id = $1::uuid`, sessionID, now)
-	if err != nil {
-		return err
+// on, and the instant is what a later step-up compares with (REQ-TECH-SEC-010). When she was signed in in this browser already, that session
+// is renewed with it (OneSession). It returns the ID of the session that is full now. The account is locked.
+func passSession(ctx context.Context, tx dbtx, sessionID string, now time.Time) (string, error) {
+	var former string
+	err := tx.QueryRow(ctx, `UPDATE auth_sessions s SET second_factor_at = $2 WHERE s.session_id = $1::uuid
+		RETURNING coalesce((SELECT f.session_id::text FROM auth_sessions f WHERE f.session_id = s.former_session_id AND f.user_id = s.user_id AND f.refresh_expires_at > $2), '')`,
+		sessionID, now).Scan(&former)
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		return "", ErrNoSession
+	case err != nil || former == "":
+		return sessionID, err
 	}
-	if tag.RowsAffected() != 1 {
-		return ErrNoSession
-	}
-	return nil
+	return former, renewSession(ctx, tx, former, sessionID)
 }
 
 // Recovery codes: 8 characters of Crockford's Base32 (no I, L, O, U; a typed O counts as 0, an

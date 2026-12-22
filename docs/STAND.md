@@ -96,9 +96,9 @@ Dieser Teil ist gebaut, auf der Demo aber noch nicht eingeschaltet. Der Menüpla
 - **Küche:** Die Küchenliste zeigt, wer isst, auch auf einem Tablet, das ohne Person angemeldet ist.
 - **Buchhaltung:** Die Mittagessen eines Monats lassen sich als Datei herunterladen, jede Zeile genau einmal. Die Abos der bisherigen Liste werden einmal eingelesen.
 
-### Kommunikation (erster Teil, noch ausgeschaltet)
+### Kommunikation (erster Teil)
 
-Dieser Teil ist gebaut, auf der Demo aber noch nicht eingeschaltet.
+Auf der Demo ist dieser Teil eingeschaltet.
 
 - **Mitteilungen und Anlässe:** Lehrpersonen, Sekretariat und Schulleitung schreiben Briefe und laden zu Anlässen ein, auf Wunsch mit Anmeldung. Eine Lehrperson erreicht ihre Klasse, ihre Coachees oder einen Teil dieser Kinder, das Büro auch die ganze Schule. Sie sehen, welche Haushalte gelesen haben, und erinnern die anderen.
 - **Elterngespräche:** Eltern buchen einen Termin, für Geschwister nacheinander, getrennte Eltern auf Wunsch der Schule je einen eigenen.
@@ -113,9 +113,9 @@ Dieser Teil ist gebaut, auf der Demo aber noch nicht eingeschaltet.
 - **Notfallkarte:** Klassenlehrperson und Coach öffnen sie mit dem zweiten Faktor, im Notfall jede Lehrperson im Dienst ohne; die Eltern erfahren es.
 - **Zugriffsprotokoll:** Die Datenschutzstelle sieht, wer wann welche Angabe gelesen oder geändert hat, nie den Inhalt.
 
-### Jahresbericht (erster Teil, noch ausgeschaltet)
+### Jahresbericht (erster Teil)
 
-Dieser Teil ist gebaut, auf der Demo aber noch nicht eingeschaltet.
+Auf der Demo ist dieser Teil mit dieser Version eingeschaltet.
 
 - **Vorlage der Schule:** Die Schulleitung stellt pro Stufe und Standort eine Vorlage zusammen, mit Abschnitten, Sätzen zur Auswahl und freien Texten.
 - **Bericht schreiben:** Coach und Team schreiben gemeinsam am Bericht eines Kindes. Fertigstellen, PDF und die Ansicht der Eltern folgen.

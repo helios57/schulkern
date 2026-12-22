@@ -237,9 +237,9 @@ func (s *Service) CompleteOAuth(ctx context.Context, name, state, code, browser,
 	if err != nil {
 		return OAuthResult{}, err
 	}
-	// The session of another person in this browser ends, as with every sign-in (EndOther); when that fails, this one does not begin.
+	// This browser has one session, as after every sign-in; when that fails, this one does not begin.
 	if former != nil {
-		if err := s.endBrowser(ctx, "", "", *former, id.UserID); err != nil {
+		if err := s.OneSession(ctx, &id, "", "", *former); err != nil {
 			return OAuthResult{}, errors.Join(err, s.SignOut(ctx, tokens.Session, tokens.Refresh))
 		}
 	}

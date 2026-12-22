@@ -348,10 +348,7 @@ release_binary() {
     return 1
   fi
   # A program that links text/template keeps every exported method of every type (a template may call it by name): 5 MB.
-  if grep -E '^(text|html)/template$' "$OUT/release-deps.txt"; then
-    echo "the release binary links the template packages above; write the text with fmt and html.EscapeString"
-    return 1
-  fi
+  sh "$ROOT/ci/check-release-templates.sh"
   # The API documents are in it packed, not as text (3 MB), and read back as the tests of the text expect.
   sh "$ROOT/ci/check-release-build.sh" "$OUT/schulkern"
   CGO_ENABLED=1 go test -race -count=1 -overlay "$OUT/release-overlay.json" ./internal/apidocs

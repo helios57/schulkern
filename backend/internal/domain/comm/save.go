@@ -470,6 +470,9 @@ func (s *Service) change(ctx context.Context, tx pgx.Tx, p session.Principal, no
 	if err != nil {
 		return err
 	}
+	if err := keepsHidden(ctx, tx, today, a.id, in.photos); err != nil {
+		return err
+	}
 	fields := in.differences(a, files, before)
 	if in.question != a.question {
 		fields = append(fields, &commv1.FieldChange{Field: "consent_question"})

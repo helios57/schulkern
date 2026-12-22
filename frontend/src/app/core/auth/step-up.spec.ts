@@ -1,3 +1,4 @@
+import { TestBed } from '@angular/core/testing';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { AuthError } from './auth.service';
 import { STEP_UP_REQUIRED, StepUp, StepUpCancelled, needsStepUp } from './step-up';
@@ -20,7 +21,7 @@ describe('StepUp', () => {
   });
 
   it('runs a command that needs no step-up once, without a prompt', async () => {
-    const stepUp = new StepUp();
+    const stepUp = TestBed.inject(StepUp);
     const calls: string[] = [];
     await expect(stepUp.run(async () => calls.push('sent'), 'shell.stepUp.action.roles')).resolves.toBe(1);
     expect(calls).toEqual(['sent']);
@@ -28,7 +29,7 @@ describe('StepUp', () => {
   });
 
   it('asks for the second factor and sends the very same request again (UJ-11.S2)', async () => {
-    const stepUp = new StepUp();
+    const stepUp = TestBed.inject(StepUp);
     const request = { idempotencyKey: 'k-1' };
     const sent: object[] = [];
     const result = stepUp.run(async () => {
@@ -46,7 +47,7 @@ describe('StepUp', () => {
   });
 
   it('ends with the session: the waiting command of one person is never sent in the name of the next', async () => {
-    const stepUp = new StepUp();
+    const stepUp = TestBed.inject(StepUp);
     let karins = 0;
     const karin = stepUp.run(async () => {
       karins++;
@@ -75,7 +76,7 @@ describe('StepUp', () => {
   });
 
   it('opens no prompt for an answer that comes after the end of the session', async () => {
-    const stepUp = new StepUp();
+    const stepUp = TestBed.inject(StepUp);
     let refuse = (): void => undefined;
     const late = stepUp.run(
       () => new Promise<void>((_, reject) => (refuse = () => reject(required()))),
@@ -88,7 +89,7 @@ describe('StepUp', () => {
   });
 
   it('Abbrechen rejects with StepUpCancelled and sends nothing more (UJ-11.E12)', async () => {
-    const stepUp = new StepUp();
+    const stepUp = TestBed.inject(StepUp);
     let sent = 0;
     const result = stepUp.run(async () => {
       sent++;
@@ -102,7 +103,7 @@ describe('StepUp', () => {
   });
 
   it('passes every other failure on', async () => {
-    const stepUp = new StepUp();
+    const stepUp = TestBed.inject(StepUp);
     const refused = new GrpcError(GrpcStatus.PERMISSION_DENIED, 'not_admin');
     await expect(
       stepUp.run(async () => {

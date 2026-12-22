@@ -1,6 +1,7 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import type { I18nKey } from '../i18n/i18n';
+import { SessionEnd } from '../session-end';
 import { AuthError } from './auth.service';
 
 /** The message of the server's answer to a sensitive action whose second factor is too old. */
@@ -41,6 +42,10 @@ export class StepUp {
   readonly prompt = signal<StepUpPrompt | null>(null);
   /** Moves when a session ends: an answer that comes later belongs to nobody. */
   private session = 0;
+
+  constructor() {
+    inject(SessionEnd).onEnd(() => this.end());
+  }
 
   /** The session ended: the open prompt closes, and the command behind it is never sent. */
   end(): void {

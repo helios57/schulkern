@@ -81,7 +81,7 @@
               }
             </div>
           }
-          @if (p.children.length === 0) {
+          @if (p.children.length === 0 && !p.hidden) {
             <label class="sk-check"
               ><input
                 type="checkbox"
@@ -91,16 +91,23 @@
               />{{ i18n.t('comm.photos.nobody') }}</label
             >
           }
-          <button
-            skButton
-            [attr.aria-label]="
-              i18n.t(marking() === p.id ? 'comm.photos.done.n' : 'comm.photos.mark.n', { n: $index + 1 })
-            "
-            (click)="mark(p.id)"
-            data-e2e="comm.photos.mark"
-          >
-            {{ i18n.t(marking() === p.id ? 'comm.photos.done' : 'comm.photos.mark') }}
-          </button>
+          @if (p.hidden) {
+            <span class="sk-sm" data-e2e="comm.photos.hidden">{{ i18n.t('comm.photos.hidden') }}</span>
+            <button skButton (click)="remove(p.id, $index + 1)" data-e2e="comm.photos.takeHidden">
+              {{ i18n.t('comm.photos.take', { n: $index + 1 }) }}
+            </button>
+          } @else {
+            <button
+              skButton
+              [attr.aria-label]="
+                i18n.t(marking() === p.id ? 'comm.photos.done.n' : 'comm.photos.mark.n', { n: $index + 1 })
+              "
+              (click)="mark(p.id)"
+              data-e2e="comm.photos.mark"
+            >
+              {{ i18n.t(marking() === p.id ? 'comm.photos.done' : 'comm.photos.mark') }}
+            </button>
+          }
         </li>
       }
     </ul>

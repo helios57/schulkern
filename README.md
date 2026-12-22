@@ -268,7 +268,7 @@ When it refuses, it changed nothing and says why ([OPERATIONS §5.5](docs/archit
 
 **7. Updates**
 
-Back up first, then put the new image reference into the env file and start again; bootstrap runs before the app, and the app migrates the database on start. Every migration stays compatible with the previous release, so a rollback is the previous image reference.
+Back up first, then put the new image reference into the env file and start again; bootstrap runs before the app, and the app migrates the database on start. Every migration stays compatible with the previous release, so a rollback is the previous image reference. An older image does not start with a feature it does not know: before going back, take the names it does not know (`learning`, `health`) out of `SCHULKERN_FEATURES`, and add a new name only together with the new image.
 
 ```sh
 $compose exec backup /work/schulkern backup --tag pre-upgrade

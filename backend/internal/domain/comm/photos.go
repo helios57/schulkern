@@ -96,6 +96,25 @@ func keepPhotos(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Ti
 	return nil
 }
 
+// keepsHidden refuses a change that would bring a hidden photo of a published announcement back without the consent that is missing: while the
+// photo stays, so does every child on it without one, and *Man erkennt kein Kind* is no way out. The author takes the photo out instead.
+func keepsHidden(ctx context.Context, tx pgx.Tx, today time.Time, id string, list []photo) error {
+	rows, err := tx.Query(ctx, `
+		SELECT f.attachment_id::text, t.student::text FROM announcement_attachments f CROSS JOIN LATERAL photo_children(f.attachment_id, $2::date) t
+		WHERE f.announcement_id = $1::uuid AND f.photo AND t.consent IS NOT TRUE AND t.student IS NOT NULL`, id, iso(today))
+	if err != nil {
+		return err
+	}
+	var photoID, student string
+	_, err = pgx.ForEachRow(rows, []any{&photoID, &student}, func() error {
+		if i := slices.IndexFunc(list, func(x photo) bool { return x.id == photoID }); i >= 0 && !slices.Contains(list[i].students, student) {
+			return refused("photo_hidden")
+		}
+		return nil
+	})
+	return err
+}
+
 // checkPhotos returns the children on photos without consent for whoever reads the announcement (photo_reach).
 //
 // A photo without a word about who is on it is refused. What was published before with the same children is not asked again: such a photo

@@ -162,8 +162,37 @@ test.describe('UJ-01 sign-in link', () => {
     await expect(page.locator('body')).not.toContainText(mirjam.name);
   });
 
-  // Beside UJ-01.S6: the case only the page itself can see. Mirjam signed in twice in this browser, so the server ends her newer session
-  // when Sandra signs in, and her first tab keeps the older one. When its connection comes back, the cookies are Sandra's.
+  // Beside UJ-01.S6: one browser has one session. Mirjam signs in again in a second tab: her first one goes on with what she has typed, over
+  // the same connection. After Sandra signed in, no tab shows Mirjam.
+  test('signing in again keeps the other tab working; after somebody else no tab shows her', async ({
+    page,
+    newTab,
+    server,
+    mail,
+  }) => {
+    const mirjam = seed.people.mirjam;
+    const sandra = seed.roster.guardians.find((g) => g.name === 'Sandra Wyss')!;
+    await page.goto(await signInByLink(page, server, mail, mirjam.email));
+    await page.goto('/account');
+    await page.getByTestId('account.password.input').fill('Halb getippt');
+    const second = await newTab();
+    await second.goto(await signInByLink(second, server, mail, mirjam.email));
+    await expect(second.getByTestId('shell.start.title')).toHaveText(`Hallo ${mirjam.name}`);
+    expect((await server.stats()).connections).toBe(1);
+    await expect(page.getByTestId('account.password.input')).toHaveValue('Halb getippt');
+    // What she sends from there is hers: the password is saved.
+    await page.getByTestId('account.password.input').fill('Vierzehn-Zeichen-2027');
+    await page.getByTestId('account.password.save').click();
+    await expect(page.getByTestId('account.signin.status')).not.toHaveText('');
+
+    const third = await newTab();
+    await third.goto(await signInByLink(third, server, mail, sandra.email));
+    await third.getByTestId('shell.account.open').click();
+    await expect(third.getByTestId('shell.account.name')).toHaveText(sandra.name);
+    for (const tab of [page, second]) await expect(tab.locator('body')).not.toContainText(mirjam.name);
+  });
+
+  // The case only the page itself can see: it was without a connection while Sandra signed in, so nothing told it that its session ended.
   test('a tab whose connection comes back after somebody else signed in never goes on as that person', async ({
     page,
     newTab,
@@ -172,28 +201,21 @@ test.describe('UJ-01 sign-in link', () => {
   }) => {
     const mirjam = seed.people.mirjam;
     const sandra = seed.roster.guardians.find((g) => g.name === 'Sandra Wyss')!;
-    const nameOf = async (tab: Page) => {
-      await tab.getByTestId('shell.account.open').click();
-      return tab.getByTestId('shell.account.name');
-    };
     const line = await lostConnection(page);
     await page.goto(await signInByLink(page, server, mail, mirjam.email));
-    await expect(await nameOf(page)).toHaveText(mirjam.name);
-    await signInByLink(page, server, mail, mirjam.email);
-
-    // Two tabs, two people, two connections.
+    await page.getByTestId('shell.account.open').click();
+    await expect(page.getByTestId('shell.account.name')).toHaveText(mirjam.name);
+    await line.drop();
     const second = await newTab();
     await second.goto(await signInByLink(second, server, mail, sandra.email));
-    await expect(await nameOf(second)).toHaveText(sandra.name);
-    await expect(page.getByTestId('shell.account.name')).toHaveText(mirjam.name);
-
-    await line.drop();
+    await second.getByTestId('shell.account.open').click();
+    await expect(second.getByTestId('shell.account.name')).toHaveText(sandra.name);
     line.restore();
     await expect(page.locator('body')).not.toContainText(mirjam.name);
-    await expect(await nameOf(page)).toHaveText(sandra.name);
+    await page.getByTestId('shell.account.open').click();
+    await expect(page.getByTestId('shell.account.name')).toHaveText(sandra.name);
   });
 
-  // Beside UJ-01.S6: her tabs share the connection of the first one, which was opened with her older session; the cookies are the newer one's.
   test('signing out closes every tab of the person in this browser, also after she signed in twice', async ({
     page,
     newTab,

@@ -6,11 +6,11 @@ import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
+import { AuthService } from '../auth/auth.service';
 import { Passkeys } from '../auth/passkeys';
 import { StepUp, StepUpCancelled } from '../auth/step-up';
 import { zurichDay } from '../format/zurich-time';
 import { I18n } from '../i18n/i18n';
-import { SessionStore } from '../rpc/session.store';
 import { AccountApi } from './account.api';
 
 /** The longest name of a passkey, in characters (auth.PasskeyLabelMax on the server). */
@@ -34,7 +34,7 @@ export class PasskeyMethod {
   protected readonly i18n = inject(I18n);
   private readonly browser = inject(Passkeys);
   private readonly api = inject(AccountApi);
-  private readonly session = inject(SessionStore);
+  private readonly auth = inject(AuthService);
   private readonly stepUp = inject(StepUp);
   private readonly router = inject(Router);
 
@@ -89,7 +89,7 @@ export class PasskeyMethod {
 
   /** Neu anmelden: only a new sign-in proves that it is she. */
   protected async signInAgain(): Promise<void> {
-    await this.session.signOut();
+    await this.auth.signOut();
     await this.router.navigateByUrl('/login', { replaceUrl: true });
   }
 
