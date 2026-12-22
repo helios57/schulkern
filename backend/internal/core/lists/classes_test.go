@@ -165,6 +165,8 @@ func TestClassList_years(t *testing.T) {
 // A school before its first school year has an empty list and no file.
 func TestClassList_noYear(t *testing.T) {
 	s := newSchool(t)
+	// The year reports refuse to be emptied with the years (0278); there are none here.
+	s.exec(`ALTER TABLE year_report_versions DISABLE TRIGGER year_report_versions_no_truncate`)
 	s.exec(`TRUNCATE academic_years CASCADE`)
 	petra := s.as("Petra Lang")
 	if first, list := s.classes(petra, ""); first.YearId != "" || first.Head == nil || list != nil {

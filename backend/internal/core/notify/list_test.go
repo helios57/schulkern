@@ -302,3 +302,53 @@ func TestTheListInTheSummer(t *testing.T) {
 		t.Errorf("in the new school year, where neither is enrolled: %d entries", n)
 	}
 }
+
+// Whoever has just seen a record has seen her notices about it: they are read, and her devices are told once. Other kinds, other records and other
+// people's entries stay.
+func TestMarkSeen(t *testing.T) {
+	pool, ctx := testfx.NewPool(t), context.Background()
+	at := time.Date(2027, 1, 11, 8, 0, 0, 0, time.UTC)
+	account := func(email string) (id string) {
+		t.Helper()
+		if err := pool.QueryRow(ctx, `SELECT user_id::text FROM users WHERE email = $1`, email).Scan(&id); err != nil {
+			t.Fatal(err)
+		}
+		return id
+	}
+	mirjam, sandra, karin := account("mirjam@example.ch"), account("sandra@example.ch"), account("karin.tobler@example.ch")
+	leo, tim := studentID(t, pool, "Leo", "Keller"), studentID(t, pool, "Tim", "Aebi")
+	for _, n := range []notify.Notice{{Kind: notify.KindGuardianFlags, RelatedID: leo}, {Kind: notify.KindGuardianFlags, RelatedID: tim}, {Kind: notify.KindGuardianLinked, RelatedID: leo}} {
+		n.SubjectKind = notify.SubjectAccount
+		for _, who := range []string{mirjam, sandra} {
+			n.SubjectID = who
+			write(t, pool, karin, at, n, who)
+		}
+	}
+	count := func(sql string, args ...any) (n int) {
+		t.Helper()
+		if err := pool.QueryRow(ctx, sql, args...).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	events := func() int {
+		return count(`SELECT count(*) FROM domain_events WHERE type = $1 AND entity_id = $2::uuid`, notify.EventChanged, mirjam)
+	}
+	before := events()
+	for range 2 {
+		if err := pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
+			return notify.MarkSeen(ctx, tx, at.Add(time.Minute), mirjam, leo, notify.KindGuardianFlags)
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if n := count(`SELECT count(*) FROM notifications WHERE read_at IS NOT NULL`); n != 1 {
+		t.Errorf("%d entries are read, want 1", n)
+	}
+	if n := count(`SELECT count(*) FROM notifications WHERE read_at IS NOT NULL AND user_id = $1::uuid AND related_id = $2::uuid AND kind = $3`, mirjam, leo, notify.KindGuardianFlags); n != 1 {
+		t.Error("it is another entry")
+	}
+	if n := events() - before; n != 1 {
+		t.Errorf("her devices were told %d times, want once", n)
+	}
+}

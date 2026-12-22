@@ -7,6 +7,7 @@ import { chooseEpoch } from '../../fixtures/module-list';
 import { NORA, JONAS } from '../../fixtures/coach';
 import { ELIN } from '../../fixtures/decide';
 import { signIn, signInByLink } from '../../fixtures/login';
+import { openEntry } from '../../fixtures/nav';
 import { ELIN_NOTE, elinWaits, readOffering, roster } from '../../fixtures/readall';
 import { rawRpc } from '../../fixtures/rpc';
 import { PETRA, SOFIA, codeOf, newestAudit, noticeCount, sofiaWorld } from '../../fixtures/weekplans';
@@ -54,7 +55,7 @@ test.describe('UJ-16 every teacher reads every offering and the overview', () =>
     await shot('UJ-16.S32', 'Modules', petra);
 
     // Einschreibungen (the menu): the office's overview of Epoche 2, read-only.
-    await petra.getByTestId('shell.nav.enrolments').click();
+    await openEntry(petra, 'enrolments');
     await expect(petra.getByTestId('enrolments.title')).toContainText('Epoche 2');
     await expect(petra.getByTestId('enrolments.tiles')).toBeVisible();
     await expect(petra.getByTestId('enrolments.readonly')).toBeVisible();

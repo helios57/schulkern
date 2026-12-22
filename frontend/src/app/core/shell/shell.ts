@@ -4,7 +4,9 @@ import {
   ComponentRef,
   DestroyRef,
   ElementRef,
+  Injector,
   ViewContainerRef,
+  afterNextRender,
   computed,
   effect,
   inject,
@@ -144,6 +146,7 @@ export class Shell {
   private readonly address = signal('');
 
   constructor() {
+    const injector = inject(Injector);
     this.pushed.begin();
     inject(DestroyRef).onDestroy(() => this.pushed.end());
     // The pushes of this device go on under the session of today.
@@ -161,11 +164,9 @@ export class Shell {
       const path = `${this.session.view()} ${address}`;
       if (path === this.path) return;
       this.path = path;
-      const main = this.main()?.nativeElement;
-      main?.scrollTo(0, 0);
-      // Focus the content unless a page has taken focus inside it already; the link just clicked in the
-      // sidebar (or the body after a reload) is not scrollable, so the keys would reach nothing.
-      if (main && !main.contains(this.document.activeElement)) main.focus({ preventScroll: true });
+      // At the first navigation the frame is not drawn yet: its content stands under a condition (sessionEnd).
+      if (this.main()) this.land();
+      else afterNextRender({ mixedReadWrite: () => this.land() }, { injector });
     });
     inject(DestroyRef).onDestroy(() => navigated.unsubscribe());
     // Another view, chosen in the menu or by a link that belongs to it, is said aloud; the first one is not news.
@@ -349,6 +350,16 @@ export class Shell {
     const at = (area: string) => this.address() === area || this.address().startsWith(area + '/');
     if (entry.exact) return this.address() === entry.link;
     return at(entry.link) || (entry.also !== undefined && at(entry.also));
+  }
+
+  /**
+   * A new page: from its top, and with the focus in the content unless the page has taken it inside already. The link just clicked in the sidebar (or
+   * the body after a reload) is not scrollable, so the keys would reach nothing.
+   */
+  private land(): void {
+    const main = this.main()?.nativeElement;
+    main?.scrollTo(0, 0);
+    if (main && !main.contains(this.document.activeElement)) main.focus({ preventScroll: true });
   }
 
   protected escapeMore(): void {
