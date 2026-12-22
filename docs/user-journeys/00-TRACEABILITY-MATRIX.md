@@ -301,7 +301,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-TECH-QA-009` | SHOULD | Release benchmark | Per-release benchmark with 1 vCPU / 1 GB limits |
 | `REQ-TECH-QA-010` | MUST | Time travel | `UJ-09.S1`, `UJ-10.S5`, `UJ-04.E5`, `UJ-09.S12`, `UJ-08.S7`, `UJ-08.E3`, `UJ-06.S41`, `UJ-06.E6`, `UJ-10.E2`, `UJ-03.E48`, `UJ-09.S47`, `UJ-03.S37`, `UJ-09.S55` |
 | `REQ-TECH-QA-011` | MUST | Test instance & feedback | `UJ-13.S4`, `UJ-13.S5`, `UJ-13.S6`, `UJ-13.S7`, `UJ-13.E4`, `UJ-13.E5`, `UJ-13.E6`, `UJ-13.S8`, `UJ-13.S9`, `UJ-13.S10` |
-| `REQ-TECH-QA-012` | MUST | Demo mode | `UJ-13.S11`, `UJ-13.S12`, `UJ-13.S17`, `UJ-13.S6`, `UJ-13.E7`, `UJ-13.E8`, `UJ-15.E67`, `UJ-13.S18`, `UJ-13.S19`, `UJ-13.S20` |
+| `REQ-TECH-QA-012` | MUST | Demo mode | `UJ-13.S11`, `UJ-13.S12`, `UJ-13.S17`, `UJ-13.S6`, `UJ-13.E7`, `UJ-13.E8`, `UJ-15.E67`, `UJ-13.S18`, `UJ-13.S19`, `UJ-13.S20`, `UJ-02.E100` |
 | `REQ-TECH-OPS-001` | MUST | Install | `UJ-12.S1`, `UJ-12.E1` |
 | `REQ-TECH-OPS-002` | MUST | Upgrade & rollback | `UJ-12.S2`, `UJ-12.S3` |
 | `REQ-TECH-OPS-003` | MUST | School init | `UJ-12.S1`, `UJ-12.E7` |
