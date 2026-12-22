@@ -143,9 +143,10 @@ func CleanLogo(raw []byte) ([]byte, error) {
 	if err != nil {
 		return nil, invalid("logo_type")
 	}
+	// The usual level of compression: the highest takes five times as long, on a small server so long that the save is felt, and makes a
+	// logo a few KB smaller.
 	var out bytes.Buffer
-	enc := png.Encoder{CompressionLevel: png.BestCompression}
-	if err := enc.Encode(&out, img); err != nil {
+	if err := png.Encode(&out, img); err != nil {
 		return nil, fmt.Errorf("settings: writing the logo: %w", err)
 	}
 	if out.Len() > MaxStoredLogoBytes {

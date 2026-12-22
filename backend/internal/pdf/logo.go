@@ -38,10 +38,9 @@ const MaxSmallLogo = maxLogoPDF
 // SmallLogo is the logo as a PNG for a place where it is shown small and travels with every copy, such as an email: no more pixels and
 // bytes than in a document.
 func SmallLogo(logo image.Image) []byte {
-	enc := png.Encoder{CompressionLevel: png.BestCompression}
 	for side := logoSide; ; side = side * 3 / 4 {
 		var file bytes.Buffer
-		_ = enc.Encode(&file, shrink(logo, side)) // a bytes.Buffer never fails, and the picture has at least one pixel
+		_ = png.Encode(&file, shrink(logo, side)) // a bytes.Buffer never fails, and the picture has at least one pixel
 		if file.Len() <= MaxSmallLogo {
 			return file.Bytes()
 		}
@@ -72,8 +71,7 @@ func logoObjects(logo image.Image, maskObject int) (picture, mask string) {
 // 7.4.4.4), so the PNG encoder chooses the filter of every line.
 func xImage(space string, colours int, extra string, img image.Image) string {
 	var file bytes.Buffer
-	enc := png.Encoder{CompressionLevel: png.BestCompression}
-	_ = enc.Encode(&file, img) // a bytes.Buffer never fails, and the picture has at least one pixel
+	_ = png.Encode(&file, img) // a bytes.Buffer never fails, and the picture has at least one pixel
 	data, b := pngData(file.Bytes()), img.Bounds()
 	return fmt.Sprintf("<< /Type /XObject /Subtype /Image /Width %d /Height %d /ColorSpace /%s /BitsPerComponent 8 /Filter /FlateDecode"+
 		" /DecodeParms << /Predictor 15 /Colors %d /Columns %d >>%s /Length %d >>\nstream\n%s\nendstream",
