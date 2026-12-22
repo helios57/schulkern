@@ -43,20 +43,27 @@ CREATE TABLE survey_participation (
 );
 COMMENT ON TABLE survey_participation IS 'retention: OPERATIONAL (that a student answered a survey, never what)';
 
--- survey_counts: how many were asked and how many answered, counted once when the survey closes: in total (neither an offering nor a coach),
--- per offering and per coach. The results read these numbers and never count again, because a count that moves when a student changes her
+-- survey_counts: how many were asked and how many answered, counted once when the survey closes: in total (no coach) and, for a survey
+-- about the coaches, per coach. The results read these numbers and never count again, because a count that moves when a student changes her
 -- coach or her offerings or leaves the school would say whether she had answered.
 CREATE TABLE survey_counts (
     survey_id     uuid    NOT NULL REFERENCES surveys (survey_id) ON DELETE CASCADE,
-    offering_id   uuid    REFERENCES module_offerings (offering_id) ON DELETE CASCADE,
     coach_user_id uuid    REFERENCES users (user_id) ON DELETE CASCADE,
     asked         integer NOT NULL,
     answered      integer NOT NULL,
-    UNIQUE NULLS NOT DISTINCT (survey_id, offering_id, coach_user_id),
-    CHECK (num_nonnulls(offering_id, coach_user_id) <= 1),
+    UNIQUE NULLS NOT DISTINCT (survey_id, coach_user_id),
     CHECK (answered BETWEEN 0 AND asked)
 );
-COMMENT ON TABLE survey_counts IS 'retention: OPERATIONAL (numbers per offering and coach, never a student)';
+COMMENT ON TABLE survey_counts IS 'retention: OPERATIONAL (numbers in total and per coach, never a student)';
+
+-- survey_offerings: the offerings a closed survey has results for, written when it closes: those somebody was asked about or that have an
+-- answer. The results list them, also with 0 answers, whatever happens to the enrolments afterwards.
+CREATE TABLE survey_offerings (
+    survey_id   uuid NOT NULL REFERENCES surveys (survey_id) ON DELETE CASCADE,
+    offering_id uuid NOT NULL REFERENCES module_offerings (offering_id) ON DELETE CASCADE,
+    PRIMARY KEY (survey_id, offering_id)
+);
+COMMENT ON TABLE survey_offerings IS 'retention: NONE (no personal data)';
 
 -- survey_answers: one row per rated offering, per comment on the surroundings or per rated coach. Never a student, a guardian, a time or
 -- a sequence: the key is random, and every new answer rewrites the rows of its survey in a random order under new keys, so neither the

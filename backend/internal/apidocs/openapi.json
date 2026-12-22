@@ -14998,7 +14998,7 @@
             "type": "integer"
           },
           "asked": {
-            "description": "How many students are asked; before it opens, how many would be today. Fixed once it is closed.",
+            "description": "How many students are asked; before it opens, how many would be today. Fixed once it is closed. 0 while a survey is open that names nobody (shows_missing is false): next to the answers it would tell who of those who leave had answered.",
             "format": "int32",
             "type": "integer"
           },
@@ -15251,7 +15251,7 @@
             "type": "integer"
           },
           "showMissing": {
-            "description": "The school admin sees by name who has not answered yet; off: only how many have. The form tells the family which of the two holds.",
+            "description": "The school admin sees by name who has not answered yet; off: only how many have, and of how many after the end. The form tells the family which of the two holds.",
             "type": "boolean"
           },
           "students": {

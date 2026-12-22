@@ -210,7 +210,10 @@ export interface SurveySettings {
   weeks: number;
   /** The automatic reminder this many days before the last day; 0 for none. */
   reminderDays: number;
-  /** The school admin sees by name who has not answered yet; off: only how many have. The form tells the family which of the two holds. */
+  /**
+   * The school admin sees by name who has not answered yet; off: only how many have, and of how many
+   * after the end. The form tells the family which of the two holds.
+   */
   showMissing: boolean;
 }
 
@@ -236,7 +239,10 @@ export interface Survey {
   closesOn:
     | LocalDate
     | undefined;
-  /** How many students are asked; before it opens, how many would be today. Fixed once it is closed. */
+  /**
+   * How many students are asked; before it opens, how many would be today. Fixed once it is closed. 0 while a survey is
+   * open that names nobody (shows_missing is false): next to the answers it would tell who of those who leave had answered.
+   */
   asked: number;
   /** How many of them have answered. */
   answered: number;

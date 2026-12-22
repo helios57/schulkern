@@ -84,7 +84,7 @@ test.describe('UJ-19 the survey on the coaching', () => {
     await expect(nora.getByTestId('survey.title')).toHaveText('Umfrage zum Coaching');
     await expect(nora.getByTestId('survey.anonymous')).toContainText('Deine Antworten sind anonym');
     await expect(nora.getByTestId('survey.promise').nth(2)).toHaveText(
-      'Nach dem letzten Tag lesen dein Coach und die Schulleitung die Bewertungen und Kommentare, ohne Namen.',
+      'Nach dem letzten Tag lesen dein Coach und die Schulleitung die Bewertungen und Kommentare, ohne Namen, und wie viele geantwortet haben.',
     );
     await expect(nora.getByTestId('survey.coach')).toHaveText('Dein Coach: Lukas Meier');
     await expect(nora.getByTestId('survey.scale')).toHaveText('1 = stimmt gar nicht · 5 = stimmt genau');
@@ -202,10 +202,10 @@ test.describe('UJ-19 the survey on the coaching', () => {
     const [coaches, mael] = [await coachIds(page, server), await studentId(page, server, 'Mael Wyss')];
     const sandra = await newPage();
     await signInByLink(sandra, server, mail, seed.roster.guardians.find((g) => g.name === 'Sandra Wyss')!.email);
-    await sandra.goto(`/surveys/${surveyId}/${mael}`);
+    await sandra.goto(`/surveys/answer/${surveyId}/${mael}`);
     await expect(sandra.getByTestId('survey.coach')).toHaveText('Coach von Mael: Lukas Meier');
     await expect(sandra.getByTestId('survey.promise').nth(2)).toHaveText(
-      'Nach dem letzten Tag lesen der Coach von Mael und die Schulleitung die Bewertungen und Kommentare, ohne Namen.',
+      'Nach dem letzten Tag lesen der Coach von Mael und die Schulleitung die Bewertungen und Kommentare, ohne Namen, und wie viele geantwortet haben.',
     );
     for (let n = 1; n <= 5; n++) await agree(sandra, n, 2).click();
     await sandra.getByTestId('survey.coach.comment').fill('Selten Zeit');

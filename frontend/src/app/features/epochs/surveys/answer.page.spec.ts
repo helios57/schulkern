@@ -72,7 +72,7 @@ describe('the form of a survey', () => {
     expect(page.text('survey.coach')).toBe('Coach von Mael: Lukas Meier');
     expect(page.text('survey.coach.small')).toContain('Nur Mael wird zu diesem Coach befragt');
     expect(page.el.textContent).toContain('Die Schule speichert nicht, wer was geschrieben hat.');
-    expect(page.el.textContent).toContain('kann trotzdem jemand erraten');
+    expect(page.el.textContent).toContain('Antwortet nur eine Person, erkennt man, von wem es ist.');
     expect(page.el.textContent).not.toMatch(/dein(em)? Coach|\bnie\b/i);
   });
 

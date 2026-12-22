@@ -136,10 +136,10 @@ test.describe('UJ-19 the survey on the offerings', () => {
       'Deine Antworten sind anonym und können nach dem Senden nicht geändert werden.',
     );
     await expect(nora.getByTestId('survey.promise')).toHaveText([
-      'Anonym heisst: Die Schule speichert nicht, wer was geschrieben hat. Wenn nur wenige antworten, kann trotzdem jemand erraten, von wem eine Antwort ist.',
+      'Anonym heisst: Die Schule speichert nicht, wer was geschrieben hat. Antwortet nur eine Person, erkennt man, von wem es ist. Antworten wenige, kann es jemand erraten.',
       'Ein Kommentar kann dich durch seinen Inhalt verraten.',
       'Nach dem letzten Tag lesen die Lehrpersonen eines Angebots seine Bewertungen und Kommentare, ohne Namen. Die Schulleitung liest alle, auch die Kommentare zur Umgebung.',
-      'Bis zum letzten Tag sieht die Schulleitung, wer noch nicht geantwortet hat.',
+      'Bis zum letzten Tag sieht die Schulleitung, wer geantwortet hat und wer noch nicht.',
     ]);
     await expect(nora.getByTestId('survey.question')).toHaveText('Wie hat dir dieses Angebot gefallen?');
     await expect(nora.getByTestId('survey.scale')).toHaveText('1 = gar nicht · 5 = sehr gut');
@@ -331,9 +331,12 @@ test.describe('UJ-19 the survey on the offerings', () => {
     await nora.getByTestId('survey.mine.answer').click();
     await expect(nora.getByTestId('survey.question')).toHaveText('Was hast du hier gelernt?');
     await expect(nora.getByTestId('survey.promise').last()).toHaveText(
-      'Die Schulleitung sieht, wie viele geantwortet haben, aber nicht, wer.',
+      'Die Schulleitung sieht nur, wie viele geantwortet haben. Haben alle oder niemand geantwortet, weiss sie auch, wer.',
     );
-    await expect(page.getByTestId('survey.item.countOnly')).toBeVisible();
+    await expect(page.getByTestId('survey.item.count')).toHaveText('0 haben geantwortet');
+    await expect(page.getByTestId('survey.item.countOnly')).toHaveText(
+      'Gezählt sind die Antworten, ohne Namen. Von wie vielen, steht hier nach dem Ende.',
+    );
     await expect(page.getByTestId('survey.item.missing')).toHaveCount(0);
     await card.getByTestId('survey.settings.edit').click();
     await card.getByTestId('survey.settings.restore').click();

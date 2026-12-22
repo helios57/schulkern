@@ -83,14 +83,14 @@ func countOf(list []askedStudent) (n counts) {
 // countsOf are the counts of a survey: today's, or once it is closed those stored at closing.
 func countsOf(ctx context.Context, db catalog.DB, v survey, set *epochsv1.SurveySettings, today time.Time) (n counts, err error) {
 	if v.closed {
-		err = db.QueryRow(ctx, `SELECT asked, answered FROM survey_counts WHERE survey_id = $1::uuid AND offering_id IS NULL AND coach_user_id IS NULL`, v.id).Scan(&n.asked, &n.answered)
+		err = db.QueryRow(ctx, `SELECT asked, answered FROM survey_counts WHERE survey_id = $1::uuid AND coach_user_id IS NULL`, v.id).Scan(&n.asked, &n.answered)
 		return n, err
 	}
 	list, err := asked(ctx, db, v, set, today)
 	return countOf(list), err
 }
 
-// storeCounts counts a survey that closes, in total and per coach or offering. From then on nothing counts its students again: a number that
+// storeCounts counts a survey that closes, in total and per coach, or keeps the offerings it has results for. From then on nothing counts its students again: a number that
 // moves with a student who changes her coach, leaves an offering or leaves the school would tell whether she had answered.
 func storeCounts(ctx context.Context, tx pgx.Tx, v survey) error {
 	list, err := asked(ctx, tx, v, v.form, v.closes)
@@ -112,16 +112,13 @@ func storeCounts(ctx context.Context, tx pgx.Tx, v survey) error {
 			WHERE x.coach <> '' GROUP BY x.coach`, v.id, coaches, answered)
 		return err
 	}
-	// An answer about an offering its student has left since counts as asked, too.
 	_, err = tx.Exec(ctx, `
-		INSERT INTO survey_counts (survey_id, offering_id, asked, answered)
-		SELECT $1::uuid, x.offering_id, greatest(x.asked, x.answered), x.answered FROM (
-		    SELECT o.offering_id,
-		           (SELECT count(DISTINCT pl.student_id) FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
-		            WHERE en.offering_id = o.offering_id AND pl.student_id = ANY($3::uuid[]) AND `+ratedSQL+`) AS asked,
-		           (SELECT count(*) FROM survey_answers a WHERE a.survey_id = $1::uuid AND a.offering_id = o.offering_id) AS answered
-		    FROM module_offerings o JOIN modules m ON m.module_id = o.module_id WHERE o.epoch_id = $2::uuid) x
-		WHERE x.asked > 0 OR x.answered > 0`, v.id, v.epochID, ids)
+		INSERT INTO survey_offerings (survey_id, offering_id)
+		SELECT $1::uuid, o.offering_id FROM module_offerings o JOIN modules m ON m.module_id = o.module_id
+		WHERE o.epoch_id = $2::uuid
+		  AND (EXISTS (SELECT 1 FROM survey_answers a WHERE a.survey_id = $1::uuid AND a.offering_id = o.offering_id)
+		       OR EXISTS (SELECT 1 FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
+		                  WHERE en.offering_id = o.offering_id AND pl.student_id = ANY($3::uuid[]) AND `+ratedSQL+`))`, v.id, v.epochID, ids)
 	return err
 }
 

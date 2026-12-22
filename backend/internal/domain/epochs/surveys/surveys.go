@@ -139,6 +139,10 @@ func surveyProto(ctx context.Context, db catalog.DB, v survey, today time.Time) 
 	out := &epochsv1.Survey{Id: v.id, Kind: v.kindProto(), EpochId: v.epochID, EpochNumber: int32(v.number), YearName: v.year, State: v.state(),
 		OpensOn: localDate(v.opens), ClosesOn: localDate(v.closes), Asked: n.asked, Answered: n.answered, RowVersion: v.version,
 		ShowsMissing: v.form.GetShowMissing(), Missed: !v.opened && today.After(v.closes)}
+	if v.opened && !v.closed && !out.ShowsMissing {
+		// Beside the number of answers, a total that sinks when a student leaves would say that she had not answered.
+		out.Asked = 0
+	}
 	if v.reminded != nil {
 		out.RemindedOn = localDate(*v.reminded)
 	}
@@ -331,13 +335,17 @@ func (s *Service) SendSurveyReminder(ctx context.Context, req *epochsv1.SendSurv
 		case v.reminded != nil && v.reminded.Equal(today):
 			return failed("reminded_today")
 		}
+		n, err := countsOf(ctx, tx, v, v.form, today)
+		if err != nil {
+			return err
+		}
+		if n.answered >= n.asked {
+			return failed("nobody")
+		}
 		if v, err = remind(ctx, tx, now, p.UserID, v); err != nil {
 			return err
 		}
 		out.Survey, err = surveyProto(ctx, tx, v, today)
-		if err == nil && out.Survey.Answered >= out.Survey.Asked {
-			return failed("nobody")
-		}
 		return err
 	})
 	if err != nil {

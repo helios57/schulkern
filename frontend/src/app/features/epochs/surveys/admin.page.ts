@@ -178,6 +178,10 @@ export class SurveyAdminPage {
   }
 
   protected count(s: Survey): string {
+    if (s.state === SurveyState.SURVEY_STATE_OPEN && !s.showsMissing)
+      return s.answered === 1
+        ? this.i18n.t('survey.admin.answered.open.one')
+        : this.i18n.t('survey.admin.answered.open', { n: s.answered });
     return s.state === SurveyState.SURVEY_STATE_PLANNED
       ? this.i18n.t('survey.admin.asked', { m: s.asked })
       : this.i18n.t('survey.admin.answered', { n: s.answered, m: s.asked });

@@ -1,8 +1,6 @@
 /* App-only rules that the design boards express with their frame or with inline styles (the app has
    neither: the CSP is style-src 'self'). Semantic tokens only, no colour literals. */
 
-/* The anonymous surveys (slice 2H.1, feature epochs): boards SurveyAdmin, SurveyAnswer, SurveyResults. */
-@import './surveys.css';
 html,
 body {
   height: 100%;

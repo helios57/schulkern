@@ -148,7 +148,8 @@ message SurveySettings {
   int32 weeks = 4;
   // The automatic reminder this many days before the last day; 0 for none.
   int32 reminder_days = 5;
-  // The school admin sees by name who has not answered yet; off: only how many have. The form tells the family which of the two holds.
+  // The school admin sees by name who has not answered yet; off: only how many have, and of how many
+  // after the end. The form tells the family which of the two holds.
   bool show_missing = 6;
 }
 
@@ -170,7 +171,8 @@ message Survey {
   schulkern.common.v1.LocalDate opens_on = 7;
   // The last day.
   schulkern.common.v1.LocalDate closes_on = 8;
-  // How many students are asked; before it opens, how many would be today. Fixed once it is closed.
+  // How many students are asked; before it opens, how many would be today. Fixed once it is closed. 0 while a survey is
+  // open that names nobody (shows_missing is false): next to the answers it would tell who of those who leave had answered.
   int32 asked = 9;
   // How many of them have answered.
   int32 answered = 10;

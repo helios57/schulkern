@@ -424,6 +424,21 @@ func TestMissing(t *testing.T) {
 	if f.SchoolSeesWho || w.survey(v.Id).ShowsMissing {
 		t.Fatal("a survey that opened with the count alone shows names")
 	}
+	// Neither a child who has answered nor one who has not moves the count when she leaves; the total comes after the end. A reminder still goes.
+	ok(t, w.answer(nora, v.Id, "", "", rate(w.holz, 5, "")))
+	for _, leaver := range []string{"", w.nora, w.student("Tim Aebi")} {
+		if leaver != "" {
+			w.exec(`DELETE FROM student_enrollments WHERE student_id = $1::uuid`, leaver)
+		}
+		if got := w.survey(v.Id); got.Answered != 1 || got.Asked != 0 {
+			t.Fatalf("while it is open: %d of %d", got.Answered, got.Asked)
+		}
+	}
+	ok(t, w.remind(w.admin(), v.Id))
+	w.day(2026, 12, 19)
+	if got := w.survey(v.Id); got.Answered != 1 || got.Asked != 51 {
+		t.Fatalf("after the end: %d of %d", got.Answered, got.Asked)
+	}
 }
 
 // UJ-19.E17: nothing that is stored or sent connects a person with an answer.
@@ -443,7 +458,7 @@ func TestAnonymity(t *testing.T) {
 		t.Fatalf("the columns of the participation: %s", got)
 	}
 	columns = w.ids(`SELECT column_name || ':' || udt_name FROM information_schema.columns WHERE table_name = 'survey_counts' ORDER BY ordinal_position`)
-	if got := strings.Join(columns, " "); got != "survey_id:uuid offering_id:uuid coach_user_id:uuid asked:int4 answered:int4" {
+	if got := strings.Join(columns, " "); got != "survey_id:uuid coach_user_id:uuid asked:int4 answered:int4" {
 		t.Fatalf("the columns of the counts: %s", got)
 	}
 	// No table refers to an answer, and neither table has a trigger that could copy it.

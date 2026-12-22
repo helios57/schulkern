@@ -105,7 +105,7 @@ func offeringResults(ctx context.Context, db catalog.DB, v survey, user string, 
 		       ARRAY(SELECT count(a.answer_id)::integer FROM generate_series(1, 5) r LEFT JOIN survey_answers a
 		             ON a.survey_id = $1::uuid AND a.offering_id = o.offering_id AND a.ratings[1] = r GROUP BY r ORDER BY r),
 		       (SELECT count(*)::integer FROM survey_answers a WHERE a.survey_id = $1::uuid AND a.offering_id = o.offering_id AND a.comment <> '')
-		FROM survey_counts n JOIN module_offerings o ON o.offering_id = n.offering_id JOIN modules m ON m.module_id = o.module_id
+		FROM survey_offerings n JOIN module_offerings o ON o.offering_id = n.offering_id JOIN modules m ON m.module_id = o.module_id
 		WHERE n.survey_id = $1::uuid AND ($3 = '' OR o.offering_id::text = $3)
 		ORDER BY `+titleSQL+` COLLATE "und-x-icu", o.offering_id`, v.id, user, only)
 	if err != nil {

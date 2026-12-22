@@ -375,7 +375,8 @@ type SurveySettings struct {
 	Weeks int32 `protobuf:"varint,4,opt,name=weeks,proto3" json:"weeks,omitempty"`
 	// The automatic reminder this many days before the last day; 0 for none.
 	ReminderDays int32 `protobuf:"varint,5,opt,name=reminder_days,json=reminderDays,proto3" json:"reminder_days,omitempty"`
-	// The school admin sees by name who has not answered yet; off: only how many have. The form tells the family which of the two holds.
+	// The school admin sees by name who has not answered yet; off: only how many have, and of how many
+	// after the end. The form tells the family which of the two holds.
 	ShowMissing   bool `protobuf:"varint,6,opt,name=show_missing,json=showMissing,proto3" json:"show_missing,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -472,7 +473,8 @@ type Survey struct {
 	OpensOn *v1.LocalDate `protobuf:"bytes,7,opt,name=opens_on,json=opensOn,proto3" json:"opens_on,omitempty"`
 	// The last day.
 	ClosesOn *v1.LocalDate `protobuf:"bytes,8,opt,name=closes_on,json=closesOn,proto3" json:"closes_on,omitempty"`
-	// How many students are asked; before it opens, how many would be today. Fixed once it is closed.
+	// How many students are asked; before it opens, how many would be today. Fixed once it is closed. 0 while a survey is
+	// open that names nobody (shows_missing is false): next to the answers it would tell who of those who leave had answered.
 	Asked int32 `protobuf:"varint,9,opt,name=asked,proto3" json:"asked,omitempty"`
 	// How many of them have answered.
 	Answered int32 `protobuf:"varint,10,opt,name=answered,proto3" json:"answered,omitempty"`
