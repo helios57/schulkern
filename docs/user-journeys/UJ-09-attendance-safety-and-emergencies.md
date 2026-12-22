@@ -2,7 +2,7 @@
 
 - **Actors:** `UP-04` (Teacher Lukas), `UP-11` (Substitute Sarah), `UP-12` (Secretary Andrea), `UP-01` (Parent Mirjam), `UP-02` (Separated Parents Reto & Sandra), `UP-14` (Anna & Daniel Graf), `UP-07` (Care Claudia), `UP-09` (School Admin)
 - **Requirements:** `REQ-CUST-ACAD-015`, `REQ-CUST-OPS-007`, `REQ-CUST-OPS-016`, `REQ-CUST-COMM-011`, `REQ-CUST-GOV-003`, `REQ-CUST-GOV-010`, `REQ-CUST-ADM-009`, `REQ-CUST-SAFE-001`–`REQ-CUST-SAFE-012`, `REQ-TECH-SYS-007`, `REQ-TECH-RPC-010`, `REQ-TECH-DB-004`, `REQ-TECH-SEC-009`, `REQ-TECH-SEC-013`, `REQ-TECH-QA-004`, `REQ-TECH-QA-010`, `REQ-CUST-OPS-001`, `REQ-CUST-OPS-011`, `REQ-CUST-COMM-005`, `REQ-TECH-SEC-007`
-- **Features:** `safety`: S1, S2, S5, S6, S10, S11, S31, S41, S42, S47, S50, S52, S54, S55, E1, E3–E5, E7, E9, E30, E41–E43, E45, E46, E48, E49, E51, E53–E55. `safety` + `care`: S8, S32, S46, S49, S51, E52. `safety` + `bus`: S45. `safety` + `bus` + `care`: E47. `absences` (proxy absences, leave requests): S3, S4, E2, E8, E10. `safety` + `absences`: S30, E56. `safety` + `health`: S7, S9, S12, S33, S43, S48, S53, E6, E44, E50; `safety` + `health` + `care`: S44. Cascades reach `meals`, `bus`, `care` when on.
+- **Features:** `safety`: S1, S2, S5, S10, S11, S31, S41, S42, S50, S52, S54, S55, E1, E3–E5, E7, E9, E30, E41–E43, E45, E46, E48, E49, E51, E53. `safety` + `care`: S8, S32, S46, S49, S51, E52, E54, E55. `safety` + `care` + `absences`: S6. `safety` + `bus`: S45. `safety` + `bus` + `care`: E47. `absences` (proxy absences, leave requests): S3, S4, E2, E8, E10. `safety` + `absences`: S30, E56. `safety` + `health`: S7, S9, S12, S33, S43, S48, S53, E6, E44, E50; `safety` + `health` + `care`: S44; `safety` + `bus` + `care` + `health`: S47. Cascades reach `meals`, `bus`, `care` when on.
 - **Preconditions:**
   1. `UP-04`'s class *3./4. Klasse*: 9 students, Nina Schär reported absent for Wednesday morning, 8 expected; Leo's absence unreported. Deadlines `08:30` and `13:45`; guardian window 15 min; take-over time 5 min; duty number `044 000 33 99`.
   2. Lina Graf: active KESB pickup restriction for Daniel (recorded in S32, there not yet active). Leo has 1 approved leave day this year.
@@ -97,7 +97,7 @@
 
 ### `UJ-09.S47` — Taken, but Nothing Happens
 1. **Action:** In S1 `UP-12` takes the case at `08:26` and is called away. At `08:31` `UP-09` opens it and takes it over (screens: `MissingCase`, `Dashboard`).
-2. **Expected:** At `08:31` the case is open for all again, live and by a notice: *seither kein Eintrag*. `UP-09` reads who had it and calls; `UP-12` sees that she has it. An entry (a call, *Nicht erreicht*, a note) starts the 5 minutes anew. Without waiting, too, anybody entitled can take a case over from another. *(Go)* The same holds for a pickup request, a bus case, a child not collected and a dose.
+2. **Expected:** At `08:31` the case is open for all again, live and by a notice: *seither kein Eintrag*. `UP-09` reads who had it and calls; `UP-12` sees that she has it. An entry (a call, *Nicht erreicht*, a note) starts the 5 minutes anew. Without waiting, too, anybody entitled can take a case over from another. *(Go)* The same holds for a pickup request, a bus case, a child not collected and a dose, each tested by the slice that builds that case.
 
 ### `UJ-09.S48` — A Reminder Nobody Answers
 1. **Action:** `16:15` Leo's dose of `15:45` is not recorded and `UP-07` is reminded; `16:20` still no entry (screens: `Dashboard`, `Medication`).

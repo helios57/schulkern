@@ -2,6 +2,10 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-22: small corrections of the second train (issues 238 and 364)
+
+When two admins change the evaluation of the same level, the second is told and nothing is overwritten, as on the other cards of the settings. A logo just under 200 KB is no longer refused because the server writes it again a little larger (migration 0201). The nightly reset of the demo queues the reminders and the notice after each epoch. The slices 6C.11 to 6C.13 and 7A.11 to 7A.14 have their story issues (367 to 373), and PLAN states the build order of the milestones 6C and 7A.
+
 ## 2026-12-22: milestone 5B, half-day timetables (issues 242 to 244)
 
 The feature `schedules`, off by default: a guardian with custody asks for other half-days with a preview of what they change, and the school admin approves, rejects with a reason or, over a rule of the school, approves with a reason; every household sees it live. The school sets the minimum per week, mandatory half-days per level, a notice period and the start with an epoch (`REQ-CUST-GOV-040`, migration 0200). With `epochs` on, a plan names what lies outside the child's half-days, and the preview names the modules a change would leave outside.

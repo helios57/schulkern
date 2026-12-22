@@ -670,7 +670,7 @@ Milestone issue: [#229](https://github.com/helios57/schulkern/issues/229) (its s
 
 ### Milestone 6C: Absences, Bus, Care, Substitutes (48 Steps)
 
-Milestone issue: [#230](https://github.com/helios57/schulkern/issues/230) (its slices as sub-issues in the order of the board).
+Milestone issue: [#230](https://github.com/helios57/schulkern/issues/230) (its slices as sub-issues in the order of the board). They are built in the order 6C.0 → 6C.1 → 6C.2 → 6C.3 → 6C.4 → 6C.12 → 6C.11 → 6C.5 → 6C.6 → 6C.13 → 6C.7 → 6C.8 → 6C.9.
 
 | Slice | Goal | Steps | Backend | Frontend (boards) | Extra | Needs |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -684,13 +684,13 @@ Milestone issue: [#230](https://github.com/helios57/schulkern/issues/230) (its s
 | **6C.7** Absence with its cascade to every feature | Story, acceptance criteria, tests and definition of done: [#286](https://github.com/helios57/schulkern/issues/286) | `UJ-03.S1`, `E2`, `E1` | — | — | — | 6C.4, 6C.6, 6C.2 |
 | **6C.8** Printouts for an emergency | Story, acceptance criteria, tests and definition of done: [#289](https://github.com/helios57/schulkern/issues/289) | `UJ-03.S7`, `E10`, `S45`, `S48` | — | — | — | 6C.7, 6A.1, 6C.12, 6C.13 |
 | **6C.9** Substitute during illness, ends by itself | Story, acceptance criteria, tests and definition of done: [#293](https://github.com/helios57/schulkern/issues/293) | `UJ-07.S2`, `E2`, `E4` | — | — | — | 6C.3, 6A.1, 3B.1 |
-| **6C.11** Web Push for urgent alerts | Story issue follows with the release of the slice; until then this row and its journeys | `UJ-03.S46`, `UJ-04.E6` (`go`) | — | — | — | 6C.12, 1A.3, 1A.9 |
-| **6C.12** The trip home goes wrong | Story issue follows with the release of the slice; until then this row and its journeys | `UJ-03.S37`, `S38`, `E36`, `E37`, `E47`, `E48` | — | — | — | 6C.4 |
-| **6C.13** Allergy and *Notfall* in care, at school and at lunch | Story issue follows with the release of the slice; until then this row and its journeys | `UJ-06.S26`, `S30`, `E26`, `E28`, `E30` | — | — | — | 6A.1, 6C.6 |
+| **6C.11** Web Push for urgent alerts | Story, acceptance criteria, tests and definition of done: [#367](https://github.com/helios57/schulkern/issues/367) | `UJ-03.S46`, `UJ-04.E6` (`go`) | — | — | — | 6C.12, 1A.3, 1A.9 |
+| **6C.12** The trip home goes wrong | Story, acceptance criteria, tests and definition of done: [#368](https://github.com/helios57/schulkern/issues/368) | `UJ-03.S37`, `S38`, `E36`, `E37`, `E47`, `E48` | — | — | — | 6C.4 |
+| **6C.13** Allergy and *Notfall* in care, at school and at lunch | Story, acceptance criteria, tests and definition of done: [#369](https://github.com/helios57/schulkern/issues/369) | `UJ-06.S26`, `S30`, `E26`, `E28`, `E30` | — | — | — | 6A.1, 6C.6 |
 
 ### Milestone 7A: Safety: Roll Call, Missing Children, Pickup, Emergencies (65 Steps)
 
-Milestone issue: [#231](https://github.com/helios57/schulkern/issues/231) (its slices as sub-issues in the order of the board). 7A.5 waits for milestone 1D (its step `UJ-19.E21` needs the serial letters).
+Milestone issue: [#231](https://github.com/helios57/schulkern/issues/231) (its slices as sub-issues in the order of the board). They are built in the order 7A.1 → 7A.11 → 7A.2 → 7A.3 → 7A.4 → 7A.5 → 7A.6 → 7A.7 → 7A.8 → 7A.9 → 7A.10 → 7A.14 → 7A.13 → 7A.12. 7A.5 waits for milestone 1D (its step `UJ-19.E21` needs the serial letters).
 
 | Slice | Goal | Steps | Backend | Frontend (boards) | Extra | Needs |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -702,12 +702,12 @@ Milestone issue: [#231](https://github.com/helios57/schulkern/issues/231) (its s
 | **7A.6** School closure with broadcast and acknowledgement | Story, acceptance criteria, tests and definition of done: [#312](https://github.com/helios57/schulkern/issues/312) | `UJ-09.S5`, `E4` (`go`) | — | — | — | 7A.1, 6C.0 |
 | **7A.7** Evacuation drill, counting offline | Story, acceptance criteria, tests and definition of done: [#313](https://github.com/helios57/schulkern/issues/313) | `UJ-09.S6`, `S42`, `S51`, `E43`, `E49`, `E53` | — | — | — | 7A.1, 6C.3, 6C.5, 7A.11 |
 | **7A.8** Accident report | Story, acceptance criteria, tests and definition of done: [#315](https://github.com/helios57/schulkern/issues/315) | `UJ-09.S7`, `E6` | — | — | — | 7A.1, 6C.9 |
-| **7A.9** Excursion mode with an offline list | Story, acceptance criteria, tests and definition of done: [#317](https://github.com/helios57/schulkern/issues/317) | `UJ-09.S9`, `E46`, `S55` | — | — | — | 7A.7, 6A.1 |
+| **7A.9** Excursion mode with an offline list | Story, acceptance criteria, tests and definition of done: [#317](https://github.com/helios57/schulkern/issues/317) | `UJ-09.S9`, `E46`, `S55` | — | — | — | 7A.7, 6A.1, 6C.13 |
 | **7A.10** Medication | Story, acceptance criteria, tests and definition of done: [#318](https://github.com/helios57/schulkern/issues/318) | `UJ-09.S12`, `S33`, `S44`, `UJ-06.S28`, `S29`, `E31` | — | — | — | 7A.1, 3A.5, 6A.1, 6C.13 |
-| **7A.11** Nobody reached, nobody takes the case | Story issue follows with the release of the slice; until then this row and its journeys | `UJ-09.S41`, `S47`, `S52`, `S54`, `E41`, `E45` | — | — | — | 7A.1 |
-| **7A.12** The pickup restriction everywhere | Story issue follows with the release of the slice; until then this row and its journeys | `UJ-03.E45`, `E46`, `UJ-09.E47`, `E51`, `E56`, `UJ-06.E32` | — | — | — | 7A.4, 7A.5, 6C.2, 6C.8, 6C.12, 6A.1 |
-| **7A.13** The parents call, a child not collected at noon, a stranger | Story issue follows with the release of the slice; until then this row and its journeys | `UJ-09.S45`, `S46`, `E48`, `E52`, `E54`, `E55` | — | — | — | 6C.12, 7A.1, 7A.2, 7A.7 |
-| **7A.14** The overdue dose | Story issue follows with the release of the slice; until then this row and its journeys | `UJ-09.S43`, `S48`, `S53`, `E44`, `E50` | — | — | — | 7A.10 |
+| **7A.11** Nobody reached, nobody takes the case | Story, acceptance criteria, tests and definition of done: [#370](https://github.com/helios57/schulkern/issues/370) | `UJ-09.S41`, `S47`, `S52`, `S54`, `E41`, `E45` | — | — | — | 7A.1 |
+| **7A.12** The pickup restriction everywhere | Story, acceptance criteria, tests and definition of done: [#371](https://github.com/helios57/schulkern/issues/371) | `UJ-03.E45`, `E46`, `UJ-09.E47`, `E51`, `E56`, `UJ-06.E32` | — | — | — | 7A.4, 7A.5, 6C.2, 6C.8, 6C.12, 6A.1 |
+| **7A.13** The parents call, a child not collected at noon, a stranger | Story, acceptance criteria, tests and definition of done: [#372](https://github.com/helios57/schulkern/issues/372) | `UJ-09.S45`, `S46`, `E48`, `E52`, `E54`, `E55` | — | — | — | 6C.12, 6C.13, 7A.1, 7A.2, 7A.7 |
+| **7A.14** The overdue dose | Story, acceptance criteria, tests and definition of done: [#373](https://github.com/helios57/schulkern/issues/373) | `UJ-09.S43`, `S48`, `S53`, `E44`, `E50` | — | — | — | 7A.10 |
 
 ### Milestone 8A: Communication: Announcements, Messages, Conferences, Calendar, Consents (25 Steps)
 

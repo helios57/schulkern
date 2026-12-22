@@ -51,7 +51,7 @@ Die öffentliche Demo läuft auf **[schulkern.ch](https://schulkern.ch)**. Ein K
 
 - **Abschlussblatt:** Lehrpersonen tragen für alle Teilnehmenden den Abschluss und die Bewertung der Lernziele ein, auch mit eigenen Lernzielen für ein Kind. Wer noch etwas offen hat, wird erinnert; ist alles eingetragen, bekommen Kind und Coach eine Mitteilung, und der Coach informiert die Eltern.
 - **Rückmeldung statt Abschlussblatt:** Die Schule stellt das pro Stufe ein. Die Rückmeldung hat einen allgemeinen Teil und persönliche Sätze; der Coach und die Lehrpersonen lesen sie, die Familie nicht.
-- **Jahreszusammenfassung:** Am Ende des Jahres fasst die Lehrperson ihre Rückmeldungen pro Angebot zusammen, und der Coach kann den Text anpassen.
+- **Jahreszusammenfassung**, nur auf Stufen mit *Rückmeldung, im Jahresbericht*: Am Ende des Jahres fasst die Lehrperson ihre Rückmeldungen pro Angebot zusammen, und der Coach kann den Text anpassen.
 - **Selbstreflexion** pro Woche und pro Epoche mit den Fragen der Schule, Zeiterfassung für eigene Module und persönliche Ziele.
 
 ### Epochen: Listen, Kalender und Ausdrucke
