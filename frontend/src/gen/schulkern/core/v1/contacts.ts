@@ -7,6 +7,7 @@
 /* eslint-disable */
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { Timestamp } from "../../../google/protobuf/timestamp";
+import { Role, roleFromJSON, roleToJSON } from "./session";
 
 export const protobufPackage = "schulkern.core.v1";
 
@@ -45,6 +46,8 @@ export interface EmergencyContacts {
 export interface ListEmergencyContactsRequest {
   /** The id of the student (UUID). */
   studentId: string;
+  /** The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles. */
+  view?: Role | undefined;
 }
 
 /** The list of the student. */
@@ -380,13 +383,16 @@ export const EmergencyContacts: MessageFns<EmergencyContacts> = {
 };
 
 function createBaseListEmergencyContactsRequest(): ListEmergencyContactsRequest {
-  return { studentId: "" };
+  return { studentId: "", view: undefined };
 }
 
 export const ListEmergencyContactsRequest: MessageFns<ListEmergencyContactsRequest> = {
   encode(message: ListEmergencyContactsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.studentId !== "") {
       writer.uint32(10).string(message.studentId);
+    }
+    if (message.view !== undefined) {
+      writer.uint32(16).int32(message.view);
     }
     return writer;
   },
@@ -412,6 +418,14 @@ export const ListEmergencyContactsRequest: MessageFns<ListEmergencyContactsReque
             message.studentId = reader.string();
             continue;
           }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.view = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -431,6 +445,7 @@ export const ListEmergencyContactsRequest: MessageFns<ListEmergencyContactsReque
         : isSet(object.student_id)
         ? globalThis.String(object.student_id)
         : "",
+      view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
     };
   },
 
@@ -438,6 +453,9 @@ export const ListEmergencyContactsRequest: MessageFns<ListEmergencyContactsReque
     const obj: any = {};
     if (message.studentId !== "") {
       obj.studentId = message.studentId;
+    }
+    if (message.view !== undefined) {
+      obj.view = roleToJSON(message.view);
     }
     return obj;
   },
@@ -448,6 +466,7 @@ export const ListEmergencyContactsRequest: MessageFns<ListEmergencyContactsReque
   fromPartial(object: DeepPartial<ListEmergencyContactsRequest>): ListEmergencyContactsRequest {
     const message = createBaseListEmergencyContactsRequest();
     message.studentId = object.studentId ?? "";
+    message.view = object.view ?? undefined;
     return message;
   },
 };

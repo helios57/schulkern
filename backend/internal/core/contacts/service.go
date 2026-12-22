@@ -56,7 +56,8 @@ func (s *Service) rights(ctx context.Context, db people.Querier, now time.Time, 
 	if err != nil {
 		return false, false, err
 	}
-	if slices.ContainsFunc(custodians, func(c people.Custodian) bool { return c.UserID == p.UserID }) {
+	// A teacher in her view as staff reads her own child's list like any other of her class.
+	if p.Roles.Has(authz.RoleGuardian) && slices.ContainsFunc(custodians, func(c people.Custodian) bool { return c.UserID == p.UserID }) {
 		return true, true, nil
 	}
 	var own, exists bool

@@ -259,6 +259,17 @@ func TestList_whoReads(t *testing.T) {
 	if got, err := s.svc.ListEmergencyContacts(s.as("Nora Keller"), &corev1.ListEmergencyContactsRequest{StudentId: nora}); err != nil || got.CanEdit || len(got.List.Contacts) != 1 {
 		t.Errorf("Nora's own: %+v, %v", got, err)
 	}
+	// Lukas, the class teacher, is Mael's guardian too: he keeps the list as a guardian and reads it as staff.
+	s.exec(`UPDATE guardians SET user_id = (SELECT user_id FROM users WHERE first_name = 'Lukas' AND last_name = 'Meier')
+		WHERE user_id = (SELECT user_id FROM users WHERE first_name = 'Reto' AND last_name = 'Wyss')`)
+	both, _ := session.PrincipalFrom(s.as("Lukas Meier"))
+	for role, edits := range map[authz.Role]bool{authz.RoleGuardian: true, authz.RoleTeacher: false, authz.RoleTeacher | authz.RoleGuardian: true} {
+		p := both
+		p.Roles = role
+		if got := s.list(session.WithPrincipal(context.Background(), p)); got.CanEdit != edits {
+			t.Errorf("Lukas as %v may edit: %v", role.Names(), got.CanEdit)
+		}
+	}
 	s.hook.Substitutions = standsIn{s.text(`SELECT user_id::text FROM users WHERE first_name = 'Simon' AND last_name = 'Hunziker'`), s.mael}
 	if got := s.list(s.as("Simon Hunziker")); got.CanEdit {
 		t.Errorf("a substitute: %+v", got)

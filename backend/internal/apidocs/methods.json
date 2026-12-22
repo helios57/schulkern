@@ -5881,6 +5881,25 @@
       "json": "studentId",
       "type": "string",
       "description": "The id of the student (UUID)."
+     },
+     {
+      "name": "view",
+      "json": "view",
+      "type": "Role",
+      "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+      "values": [
+       "ROLE_UNSPECIFIED",
+       "ROLE_GUARDIAN",
+       "ROLE_STUDENT_OS",
+       "ROLE_TEACHER",
+       "ROLE_SECRETARY",
+       "ROLE_KITCHEN_STAFF",
+       "ROLE_CARE_STAFF",
+       "ROLE_BUS_DRIVER",
+       "ROLE_FINANCE_ADMIN",
+       "ROLE_SCHOOL_ADMIN",
+       "ROLE_DPO_AUDITOR"
+      ]
      }
     ]
    },
@@ -5904,9 +5923,10 @@
     ]
    },
    "example": {
-    "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+    "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+    "view": "ROLE_GUARDIAN"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.EmergencyContactService/ListEmergencyContacts"
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"view\":\"ROLE_GUARDIAN\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.EmergencyContactService/ListEmergencyContacts"
   },
   {
    "service": "EmergencyContactService",

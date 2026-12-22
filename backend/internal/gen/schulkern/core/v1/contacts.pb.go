@@ -175,7 +175,9 @@ func (x *EmergencyContacts) GetRowVersion() int64 {
 type ListEmergencyContactsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The id of the student (UUID).
-	StudentId     string `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	StudentId string `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	// The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+	View          *Role `protobuf:"varint,2,opt,name=view,proto3,enum=schulkern.core.v1.Role,oneof" json:"view,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -215,6 +217,13 @@ func (x *ListEmergencyContactsRequest) GetStudentId() string {
 		return x.StudentId
 	}
 	return ""
+}
+
+func (x *ListEmergencyContactsRequest) GetView() Role {
+	if x != nil && x.View != nil {
+		return *x.View
+	}
+	return Role_ROLE_UNSPECIFIED
 }
 
 // The list of the student.
@@ -734,7 +743,7 @@ var File_schulkern_core_v1_contacts_proto protoreflect.FileDescriptor
 
 const file_schulkern_core_v1_contacts_proto_rawDesc = "" +
 	"\n" +
-	" schulkern/core/v1/contacts.proto\x12\x11schulkern.core.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xa6\x01\n" +
+	" schulkern/core/v1/contacts.proto\x12\x11schulkern.core.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1fschulkern/core/v1/session.proto\"\xa6\x01\n" +
 	"\x10EmergencyContact\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\"\n" +
@@ -745,10 +754,12 @@ const file_schulkern_core_v1_contacts_proto_rawDesc = "" +
 	"\x11EmergencyContacts\x12?\n" +
 	"\bcontacts\x18\x01 \x03(\v2#.schulkern.core.v1.EmergencyContactR\bcontacts\x12\x1f\n" +
 	"\vrow_version\x18\x02 \x01(\x03R\n" +
-	"rowVersion\"=\n" +
+	"rowVersion\"x\n" +
 	"\x1cListEmergencyContactsRequest\x12\x1d\n" +
 	"\n" +
-	"student_id\x18\x01 \x01(\tR\tstudentId\"t\n" +
+	"student_id\x18\x01 \x01(\tR\tstudentId\x120\n" +
+	"\x04view\x18\x02 \x01(\x0e2\x17.schulkern.core.v1.RoleH\x00R\x04view\x88\x01\x01B\a\n" +
+	"\x05_view\"t\n" +
 	"\x1dListEmergencyContactsResponse\x128\n" +
 	"\x04list\x18\x01 \x01(\v2$.schulkern.core.v1.EmergencyContactsR\x04list\x12\x19\n" +
 	"\bcan_edit\x18\x02 \x01(\bR\acanEdit\"\xa3\x02\n" +
@@ -822,28 +833,30 @@ var file_schulkern_core_v1_contacts_proto_goTypes = []any{
 	(*RemoveEmergencyContactRequest)(nil),  // 8: schulkern.core.v1.RemoveEmergencyContactRequest
 	(*RemoveEmergencyContactResponse)(nil), // 9: schulkern.core.v1.RemoveEmergencyContactResponse
 	(*EmergencyContactsChanged)(nil),       // 10: schulkern.core.v1.EmergencyContactsChanged
-	(*timestamppb.Timestamp)(nil),          // 11: google.protobuf.Timestamp
+	(Role)(0),                              // 11: schulkern.core.v1.Role
+	(*timestamppb.Timestamp)(nil),          // 12: google.protobuf.Timestamp
 }
 var file_schulkern_core_v1_contacts_proto_depIdxs = []int32{
 	0,  // 0: schulkern.core.v1.EmergencyContacts.contacts:type_name -> schulkern.core.v1.EmergencyContact
-	1,  // 1: schulkern.core.v1.ListEmergencyContactsResponse.list:type_name -> schulkern.core.v1.EmergencyContacts
-	1,  // 2: schulkern.core.v1.SaveEmergencyContactResponse.list:type_name -> schulkern.core.v1.EmergencyContacts
-	11, // 3: schulkern.core.v1.SaveEmergencyContactResponse.saved_at:type_name -> google.protobuf.Timestamp
-	1,  // 4: schulkern.core.v1.MoveEmergencyContactResponse.list:type_name -> schulkern.core.v1.EmergencyContacts
-	1,  // 5: schulkern.core.v1.RemoveEmergencyContactResponse.list:type_name -> schulkern.core.v1.EmergencyContacts
-	2,  // 6: schulkern.core.v1.EmergencyContactService.ListEmergencyContacts:input_type -> schulkern.core.v1.ListEmergencyContactsRequest
-	4,  // 7: schulkern.core.v1.EmergencyContactService.SaveEmergencyContact:input_type -> schulkern.core.v1.SaveEmergencyContactRequest
-	6,  // 8: schulkern.core.v1.EmergencyContactService.MoveEmergencyContact:input_type -> schulkern.core.v1.MoveEmergencyContactRequest
-	8,  // 9: schulkern.core.v1.EmergencyContactService.RemoveEmergencyContact:input_type -> schulkern.core.v1.RemoveEmergencyContactRequest
-	3,  // 10: schulkern.core.v1.EmergencyContactService.ListEmergencyContacts:output_type -> schulkern.core.v1.ListEmergencyContactsResponse
-	5,  // 11: schulkern.core.v1.EmergencyContactService.SaveEmergencyContact:output_type -> schulkern.core.v1.SaveEmergencyContactResponse
-	7,  // 12: schulkern.core.v1.EmergencyContactService.MoveEmergencyContact:output_type -> schulkern.core.v1.MoveEmergencyContactResponse
-	9,  // 13: schulkern.core.v1.EmergencyContactService.RemoveEmergencyContact:output_type -> schulkern.core.v1.RemoveEmergencyContactResponse
-	10, // [10:14] is the sub-list for method output_type
-	6,  // [6:10] is the sub-list for method input_type
-	6,  // [6:6] is the sub-list for extension type_name
-	6,  // [6:6] is the sub-list for extension extendee
-	0,  // [0:6] is the sub-list for field type_name
+	11, // 1: schulkern.core.v1.ListEmergencyContactsRequest.view:type_name -> schulkern.core.v1.Role
+	1,  // 2: schulkern.core.v1.ListEmergencyContactsResponse.list:type_name -> schulkern.core.v1.EmergencyContacts
+	1,  // 3: schulkern.core.v1.SaveEmergencyContactResponse.list:type_name -> schulkern.core.v1.EmergencyContacts
+	12, // 4: schulkern.core.v1.SaveEmergencyContactResponse.saved_at:type_name -> google.protobuf.Timestamp
+	1,  // 5: schulkern.core.v1.MoveEmergencyContactResponse.list:type_name -> schulkern.core.v1.EmergencyContacts
+	1,  // 6: schulkern.core.v1.RemoveEmergencyContactResponse.list:type_name -> schulkern.core.v1.EmergencyContacts
+	2,  // 7: schulkern.core.v1.EmergencyContactService.ListEmergencyContacts:input_type -> schulkern.core.v1.ListEmergencyContactsRequest
+	4,  // 8: schulkern.core.v1.EmergencyContactService.SaveEmergencyContact:input_type -> schulkern.core.v1.SaveEmergencyContactRequest
+	6,  // 9: schulkern.core.v1.EmergencyContactService.MoveEmergencyContact:input_type -> schulkern.core.v1.MoveEmergencyContactRequest
+	8,  // 10: schulkern.core.v1.EmergencyContactService.RemoveEmergencyContact:input_type -> schulkern.core.v1.RemoveEmergencyContactRequest
+	3,  // 11: schulkern.core.v1.EmergencyContactService.ListEmergencyContacts:output_type -> schulkern.core.v1.ListEmergencyContactsResponse
+	5,  // 12: schulkern.core.v1.EmergencyContactService.SaveEmergencyContact:output_type -> schulkern.core.v1.SaveEmergencyContactResponse
+	7,  // 13: schulkern.core.v1.EmergencyContactService.MoveEmergencyContact:output_type -> schulkern.core.v1.MoveEmergencyContactResponse
+	9,  // 14: schulkern.core.v1.EmergencyContactService.RemoveEmergencyContact:output_type -> schulkern.core.v1.RemoveEmergencyContactResponse
+	11, // [11:15] is the sub-list for method output_type
+	7,  // [7:11] is the sub-list for method input_type
+	7,  // [7:7] is the sub-list for extension type_name
+	7,  // [7:7] is the sub-list for extension extendee
+	0,  // [0:7] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_core_v1_contacts_proto_init() }
@@ -851,6 +864,8 @@ func file_schulkern_core_v1_contacts_proto_init() {
 	if File_schulkern_core_v1_contacts_proto != nil {
 		return
 	}
+	file_schulkern_core_v1_session_proto_init()
+	file_schulkern_core_v1_contacts_proto_msgTypes[2].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

@@ -5,6 +5,7 @@ syntax = "proto3";
 package schulkern.core.v1;
 
 import "google/protobuf/timestamp.proto";
+import "schulkern/core/v1/session.proto";
 
 option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1;corev1";
 
@@ -57,6 +58,8 @@ message EmergencyContacts {
 message ListEmergencyContactsRequest {
   // The id of the student (UUID).
   string student_id = 1;
+  // The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+  optional schulkern.core.v1.Role view = 2;
 }
 
 // The list of the student.
