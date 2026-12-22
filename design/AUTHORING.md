@@ -72,7 +72,9 @@ class Component extends DCLogic {
 
 ## 4. Shell and role menus
 
-The brand block and menu markup are identical on every screen of a role (copy from an existing board). Labels are short so they fit the phone bottom bar; at most five entries.
+The brand block and menu markup are identical on every screen of a role (copy from an existing board). Labels are short so they fit the phone bottom bar, which has five places.
+
+**More than five entries** (several features on): the bottom bar keeps the first four entries of the role's order and *Mehr* on the fifth place, a button (`sk-more`) that opens a panel above the bar (`sk-more-list`) with the other entries in their order and with their full labels; *Mehr* reads as current (`aria-current="true"`) while one of them is open, and Escape or a click outside closes the panel. The icon rail and the sidebar show every entry and no *Mehr*. The rule holds for every role and every combination of features; no feature drops or hides an entry of another. Drawn on `BillingRun` (tweak *menue*).
 
 | Role | Menu (label → board) |
 | :--- | :--- |
@@ -83,7 +85,7 @@ The brand block and menu markup are identical on every screen of a role (copy fr
 | Kitchen | Küche → `Kitchen` · Menüplan → `MenuPlan` · Konto → `Account`; a paired device has no menu |
 | Finance (`finance` on) | Rechnungen → `BillingRun` and `Debtor`, joined by two tab links (*Abrechnung · Schuldner*) · Zahlungen → `Payments` · Mahnungen → `Dunning` · Tarife → `Tariffs` · Export → `FinanceExport`, first of the tab links *Buchhaltung · Übersichten · Jahresabschluss* (the bottom bar shows the short labels "Rechnung", "Zahlung" and "Mahnung"); *Konto* is in the account menu |
 
-With `meals` on, every role except the kitchen gets the entry *Mittagstisch* before *Exporte*, *Einstellungen* and *Konto*: guardian → `MealSubscription` and `MenuPlan` (tab links *Abo · Menüplan*), teacher → `StaffMeals`, office → `MealSubscription` and `StaffMeals`. The lunch boards show an installation with the core and `meals` only.
+With `meals` on, every role except the kitchen gets the entry *Mittagstisch* before *Exporte*, *Einstellungen* and *Konto*: guardian → `MealSubscription` and `MenuPlan` (tab links *Abo · Menüplan*), teacher → `StaffMeals`, office → `MealSubscription` and `StaffMeals`. The lunch boards show an installation with the core and `meals` only. With `finance` and `meals` on, finance has six entries, *Mittagstisch* before *Export*: on the phone *Rechnung · Zahlung · Mahnung · Tarife · Mehr*, and *Mehr* holds *Mittagstisch* and *Export*. The office with `epochs` and `meals`: *Übersicht · Personen · Module · Mittagstisch · Mehr*.
 
 With `finance` on a guardian with `billing` gets *Rechnungen* → `FamilyFinance` before *Konto*; a staff member who is a debtor opens hers with *Meine Rechnungen* in the account menu.
 

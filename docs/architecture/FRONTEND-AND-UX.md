@@ -10,7 +10,7 @@ Angular 22: standalone, zoneless, signals and Signal Forms, Vitest browser mode.
 
 | Breakpoint | Width | Shell |
 | :--- | :--- | :--- |
-| mobile | 320–699 px | 56 px top bar (child switcher / role), bottom bar with up to 5 destinations (the office has five) |
+| mobile | 320–699 px | 56 px top bar (child switcher / role), bottom bar with 5 places; a role with more entries keeps its first four and *Mehr*, which opens the rest ([design/AUTHORING §4](../../design/AUTHORING.md)) |
 | tablet | 700–1023 px | 72 px icon rail, large touch toggles (kitchen, bus, care); the week planner keeps its day tabs until its container is 900 px wide; lists open their detail as an own view |
 | desktop | ≥ 1024 px | 220 px sidebar, master-detail (enrolment overview, coach list, reconciliation, reviews) |
 

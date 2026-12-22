@@ -89,7 +89,7 @@ A step without `(screens: …)` is a Go integration test on the real binary.
 
 ### `UJ-05.S19` — Staff Meals Are Invoiced
 1. **Action:** With `finance` and `meals` on, `UP-04` (Lukas) has three staff meals in November 2026 (`2026-11-03`, `-10`, `-17`; the staff price is half the pupils' `CHF 9.50`). On `2026-12-01` `UP-08` creates the invoices of the month; Lukas has his own billing account with his address (screens: `BillingRun`, `FamilyFinance`, `QrBillPdf`).
-2. **Expected:** One invoice for `UP-04` as debtor: three lines *Personalessen* at `CHF 4.75`, total `CHF 14.25`, with a QR-bill that goes to Lukas (no guardian is involved); the lines are marked consumed. A second run finds *0 neue Positionen*. Lukas finds the invoice under *Meine Rechnungen* in his account menu; the guest meal of `UJ-03.S9` is on no invoice.
+2. **Expected:** One invoice for `UP-04` as debtor: three lines *Personalessen* at `CHF 4.75`, total `CHF 14.25`, with a QR-bill that goes to Lukas (no guardian is involved); the lines are marked consumed. A second run finds *0 neue Positionen*. Lukas finds the invoice under *Meine Rechnungen* in his account menu; the guest meal of `UJ-03.S9` is on no invoice. With both features on the finance menu has six entries: on the phone the bottom bar reads *Rechnung*, *Zahlung*, *Mahnung*, *Tarife* and *Mehr*, and *Mehr* opens *Mittagstisch* and *Export*; the sidebar shows all six.
 
 ### `UJ-05.S20` — Statement of Account by Email with the PDF Attached
 1. **Action:** For the Odermatt household of S14 (Petra and Marc, both with `billing`) `UP-08` chooses *per E-Mail mit PDF* instead of the notice with a link and sends the statement (screens: `Dunning`).

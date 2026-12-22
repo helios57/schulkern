@@ -146,10 +146,17 @@ button.sk-row{width:100%;cursor:pointer}
 .sk-bell{position:relative;flex:none}
 .sk-brand > span:not([class]){min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sk-bell-count{position:absolute;top:3px;right:1px;min-width:calc(18px*var(--sk-scale));height:calc(18px*var(--sk-scale));padding:0 4px;border-radius:99px;background:var(--sk-accent);color:var(--sk-on-accent);font-size:calc(11px*var(--sk-scale));font-weight:700;line-height:calc(18px*var(--sk-scale));text-align:center}
-.sk-menu{grid-area:menu;display:flex;border-top:1px solid var(--sk-border);background:var(--sk-surface);padding-bottom:env(safe-area-inset-bottom,0px)}
+.sk-menu{position:relative;grid-area:menu;display:flex;border-top:1px solid var(--sk-border);background:var(--sk-surface);padding-bottom:env(safe-area-inset-bottom,0px)}
 .sk-menu a{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:44px;padding:0 2px;
   color:var(--sk-muted);font-size:var(--sk-fs-xs);font-weight:650;text-decoration:none;text-align:center}
 .sk-menu a[aria-current="page"]{color:var(--sk-primary-text)}
+/* more than five entries: the bottom bar keeps the first four and Mehr (.sk-more), whose panel holds the rest; rail and sidebar show every entry */
+.sk-more{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:44px;padding:0 2px;border:0;
+  background:transparent;color:var(--sk-muted);font:650 var(--sk-fs-xs) var(--sk-font);cursor:pointer}
+.sk-more[aria-current],.sk-more[aria-expanded="true"]{color:var(--sk-primary-text)}
+.sk-more-list{position:absolute;right:8px;bottom:calc(100% + 8px);z-index:5;display:flex;flex-direction:column;gap:2px;width:232px;padding:8px;border:1px solid var(--sk-border);border-radius:var(--sk-r-card);background:var(--sk-surface);box-shadow:var(--sk-shadow-2)}
+.sk-more[aria-expanded="false"] + .sk-more-list{display:none}
+.sk-more-list a{flex:none;flex-direction:row;justify-content:flex-start;gap:10px;min-height:44px;padding:0 10px;border-radius:var(--sk-r);font-size:var(--sk-fs-sm);text-align:left}
 .sk-main{position:relative;grid-area:main;min-width:0;padding:16px;display:flex;flex-direction:column;gap:14px;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--sk-border-strong) transparent}
 .sk-cols{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start}
 .sk-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
@@ -262,6 +269,9 @@ textarea.sk-input{min-height:96px;padding:10px 12px;line-height:1.45;resize:vert
   .sk-menu a{flex:none;min-height:56px;border-radius:var(--sk-r)}
   .sk-menu a:hover{background:var(--sk-sunken)}
   .sk-menu a[aria-current="page"]{background:var(--sk-primary-soft)}
+  .sk-more{display:none}
+  .sk-more-list,.sk-more[aria-expanded="false"] + .sk-more-list{display:contents}
+  .sk-more-list a{flex-direction:column;justify-content:center;gap:3px;min-height:56px;padding:0 2px;font-size:var(--sk-fs-xs);text-align:center}
   .sk-main{padding:24px;gap:20px}
   .sk-cols{gap:20px}
   .sk-actions .sk-btn{flex:none}
