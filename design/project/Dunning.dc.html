@@ -45,7 +45,7 @@ a{color:inherit}
 
     <div class="sk-split sk-vstack">
       <section class="sk-vstack" aria-label="Schuldner mit offenem Saldo">
-        <div class="sk-field"><label class="sk-label" for="dn-f">Anzeigen</label><select class="sk-input" id="dn-f" value="open"><option value="open">Alle mit offenem Saldo (3)</option><option value="r">Erinnerung</option><option value="1">1. Mahnung</option><option value="2">2. Mahnung</option><option value="h">Mahnsperre</option></select></div>
+        <div class="sk-field"><label class="sk-label" for="dn-f">Anzeigen</label><select class="sk-input" id="dn-f" value="open"><option value="open">{{openLabel}}</option><option value="r">Erinnerung</option><option value="1">1. Mahnung</option><option value="2">2. Mahnung</option><option value="h">Mahnsperre</option></select></div>
         <div class="sk-list">
           <sc-for list="{{debtors}}" as="d" hint-placeholder-count="3">
             <a href="#schuldner" onClick="{{d.pick}}" data-unread="{{d.on}}">
@@ -54,7 +54,7 @@ a{color:inherit}
             </a>
           </sc-for>
         </div>
-        <a href="StatementPdf.dc.html" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V4h10v5M7 17H4v-7h16v7h-3M7 14h10v6H7z"/></svg>3 Kontoauszüge drucken (PDF)</a>
+        <a href="StatementPdf.dc.html" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V4h10v5M7 17H4v-7h16v7h-3M7 14h10v6H7z"/></svg>{{printLabel}}</a>
         <p class="sk-help" style="margin: 0">Ein PDF, nach Name sortiert, eine Seite pro Schuldner.</p>
       </section>
 
@@ -178,9 +178,18 @@ class Component extends DCLogic {
       name: 'Sandra Wyss', chips: [HOLD], hold: true, told: 'Sandra Wyss wird informiert.',
       items: [it('Oktober 2026', '01.10.2026', 'CHF 575.00', [R0], 'gesperrt'), Object.assign({}, nov, { next: 'gesperrt' })]
     };
+    const graf = { name: 'Anna Graf' };
     const cur = late ? oder : stand === 'Mahnsperre' ? sandra : reto;
     const row = (d, meta, chips, amount, s) => ({ name: d.name, meta: meta, chips: chips, amount: amount, on: cur === d ? 'true' : 'false', pick: go(s) });
     const rate = (n, due, a, chips) => ({ t: n + '. Rate', s: 'zahlbar bis ' + due, a: a, chips: chips });
+    const dec = late || missed;
+    const debtors = [
+        row(oder, late ? '2 Rechnungen offen' : '1 Rechnung offen', dec ? [R0] : [], late ? 'CHF 2’530.00' : 'CHF 1’265.00', 'Kontoauszüge'),
+        row(reto, late ? '3 Rechnungen offen' : missed ? '1 Rechnung offen' : '2 Rechnungen offen', retoStage, late ? 'CHF 1’725.00' : missed ? 'CHF 383.30' : 'CHF 1’150.00', 'Übersicht'),
+        row(sandra, late ? '3 Rechnungen offen' : missed ? '1 Rechnung offen' : '2 Rechnungen offen', [R0, HOLD], late ? 'CHF 1’725.00' : missed ? 'CHF 575.00' : 'CHF 1’150.00', 'Mahnsperre')
+    ];
+    // Anna Graf's December invoice is open from 1 December on
+    if (dec) debtors.unshift(row(graf, '1 Rechnung offen', missed ? [R0] : [], 'CHF 900.00', stand));
     return {
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
@@ -188,11 +197,8 @@ class Component extends DCLogic {
       frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1140px',
       hasNote: !!st.note, note: st.note,
       head: late ? 'Stand 08.12.2026' : plan ? (missed ? 'Stand 01.01.2027' : 'Stand 31.10.2026') : 'Stand 10.11.2026',
-      debtors: [
-        row(oder, late ? '2 Rechnungen offen' : '1 Rechnung offen', late ? [R0] : [], late ? 'CHF 2’530.00' : 'CHF 1’265.00', 'Kontoauszüge'),
-        row(reto, late ? '3 Rechnungen offen' : missed ? '1 Rechnung offen' : '2 Rechnungen offen', retoStage, late ? 'CHF 1’725.00' : missed ? 'CHF 383.30' : 'CHF 1’150.00', 'Übersicht'),
-        row(sandra, late ? '3 Rechnungen offen' : missed ? '1 Rechnung offen' : '2 Rechnungen offen', [R0, HOLD], late ? 'CHF 1’725.00' : missed ? 'CHF 575.00' : 'CHF 1’150.00', 'Mahnsperre')
-      ],
+      debtors: debtors,
+      openLabel: 'Alle mit offenem Saldo (' + debtors.length + ')', printLabel: debtors.length + ' Kontoauszüge drucken (PDF)',
       cur: cur, toggleHold: go(cur.hold ? 'Übersicht' : 'Mahnsperre', cur.hold ? 'Mahnsperre aufgehoben.' : 'Mahnsperre gesetzt.'),
       showSend: late, byLink: stand !== 'E-Mail mit PDF', byMail: stand === 'E-Mail mit PDF', pickLink: go('Kontoauszüge'), pickMail: go('E-Mail mit PDF'),
       file: 'kontoauszug-odermatt-2026-12.pdf', send: go('Versendet', 'Kontoauszug an 2 Personen gesendet.'),

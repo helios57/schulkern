@@ -157,6 +157,8 @@ class Component extends DCLogic {
     const graf = { name: 'Anna Graf', sub: 'Lina Graf', open: 'CHF −40.00', address: 'Kirchgasse 9, 3000 Spielhausen', told: 'Anna Graf', ledger: [E('Guthaben Mittagstisch', 'November 2026', 'CHF −40.00', [EB, chip('ok', 'check', 'Guthaben')])] };
     const p = stand === 'Anrede' ? oder : stand === 'Eröffnungssaldo Guthaben' ? graf : stand.startsWith('Eröffnungssaldo') ? opening : keller;
     const D = (name, kids, open, s) => ({ name: name, kids: kids, open: open, on: p.name === name ? 'true' : 'false', pick: go(s) });
+    // balances of Graf, Keller, Odermatt, Reto and Sandra: 8 December, after the import of 23 November, 8 October
+    const bal = p === oder ? ['900.00', '0.00', '2’530.00', '1’725.00', '1’725.00'] : p === opening || p === graf ? ['−40.00', '0.00', fixed ? '1’200.00' : '1’265.00', '0.00', '0.00'] : ['0.00', keller.open.slice(4), '0.00', '230.00', '0.00'];
     p.ext = { 'Petra und Marc Odermatt': 'E-2104', 'Anna Graf': 'E-2077' }[p.name] || 'keine';
     return {
       hue: this.props.hue ?? 220,
@@ -164,7 +166,7 @@ class Component extends DCLogic {
       contrast: mode === 'high contrast' ? 'high' : 'normal',
       frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1460px',
       hasNote: !!st.note, note: st.note, noop: () => {}, p: p,
-      debtors: [D('Anna Graf', 'Lina', '0.00', 'Konto'), D('Mirjam Keller', 'Nora, Leo', keller.open.slice(4), 'Konto'), D('Lukas Meier', 'Mia, Personalessen', '0.00', 'Konto'), D('Petra und Marc Odermatt', 'Finn', '2’530.00', 'Anrede'), D('Reto Wyss', 'Mael', '575.00', 'Konto'), D('Sandra Wyss', 'Mael', '575.00', 'Konto')],
+      debtors: [D('Anna Graf', 'Lina', bal[0], 'Konto'), D('Mirjam Keller', 'Nora, Leo', bal[1], 'Konto'), D('Lukas Meier', 'Mia, Personalessen', '0.00', 'Konto'), D('Petra und Marc Odermatt', 'Finn', bal[2], 'Anrede'), D('Reto Wyss', 'Mael', bal[3], 'Konto'), D('Sandra Wyss', 'Mael', bal[4], 'Konto')],
       isSal: stand === 'Anrede', salutation: st.sal ?? 'Liebe Familie Odermatt', setSal: (e) => this.setState({ sal: e.target.value }), saveSal: () => this.setState({ note: 'Angaben gespeichert.' }),
       isForm: stand === 'Gutschrift', part: !st.full, full: st.full, pickPart: () => this.setState({ full: false }), pickFull: () => this.setState({ full: true }),
       toPart: go('Gutschrift', '', { full: false }), toFull: go('Gutschrift', '', { full: true }), cancel: go('Konto'), cnAmount: amount,

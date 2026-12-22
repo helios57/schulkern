@@ -175,8 +175,8 @@ class Component extends DCLogic {
     const future = !!m && m[3] + m[2] + m[1] > '20270112';
     // due, paid, of which for service months after the cut-off; open and overpaid follow (Rappen)
     const DATA = future
-      ? [['Anna Graf', 'Lina Graf', 540000, 450000, 0], ['Lukas Meier', 'Mia Meier', 600475, 500475, 0], ['Mirjam Keller', 'Leo Keller', 703300, 593300, 0]]
-      : [['Anna Graf', 'Lina Graf', 450000, 450000, 90000], ['Lukas Meier', 'Mia Meier', 500475, 500475, 0], ['Mirjam Keller', 'Leo Keller', 588300, 593300, 0]];
+      ? [['Anna Graf', 'Lina Graf', 540000, 450000, 0], ['Lukas Meier', 'Mia Meier', 601425, 501425, 0], ['Mirjam Keller', 'Leo Keller', 703300, 593300, 0]]
+      : [['Anna Graf', 'Lina Graf', 450000, 450000, 90000], ['Lukas Meier', 'Mia Meier', 501425, 501425, 0], ['Mirjam Keller', 'Leo Keller', 588300, 593300, 0]];
     const sum = (i) => DATA.reduce((s, d) => s + d[i], 0);
     const rest = DATA.map((d) => d[2] - (d[3] - d[4]));
     const line = (month, site, level, kind, r) => ({ month: month, where: (site ? site + ' · ' : '') + level + ' · ' + kind, amount: chf(r) });

@@ -80,14 +80,14 @@ class Component extends DCLogic {
     const l = (month, site, level, kind, amount) => ({ month: month, site: site, level: level, kind: kind, amount: amount });
     return Object.assign({ hue: this.props.hue ?? 220, prelim: prelim }, prelim ? {
       date: '31.12.2027',
-      debtors: [d('Anna Graf', "5'400.00", "4'500.00", '0.00', '900.00', '0.00'), d('Lukas Meier', "6'004.75", "5'004.75", '0.00', "1'000.00", '0.00'), d('Mirjam Keller', "7'033.00", "5'933.00", '0.00', "1'100.00", '0.00')],
-      t: d('', "18'437.75", "15'437.75", '0.00', "3'000.00", '0.00'),
+      debtors: [d('Anna Graf', "5'400.00", "4'500.00", '0.00', '900.00', '0.00'), d('Lukas Meier', "6'014.25", "5'014.25", '0.00', "1'000.00", '0.00'), d('Mirjam Keller', "7'033.00", "5'933.00", '0.00', "1'100.00", '0.00')],
+      t: d('', "18'447.25", "15'447.25", '0.00', "3'000.00", '0.00'),
       received: [], noReceived: true, tReceived: '0.00', tUnpaid: "3'000.00",
       unpaid: [l('Dezember 2026', 'Lernwil', 'Kindergarten', 'Schulgeld', '900.00'), l('Januar 2027', '–', 'Personal', 'Schulgeld', "1'000.00"), l('Januar 2027', 'Spielhausen', 'Primarschule', 'Schulgeld', "1'100.00")]
     } : {
       date: '31.12.2026',
-      debtors: [d('Anna Graf', "4'500.00", "4'500.00", '900.00', '900.00', '0.00'), d('Lukas Meier', "5'004.75", "5'004.75", '0.00', '0.00', '0.00'), d('Mirjam Keller', "5'883.00", "5'933.00", '0.00', '0.00', '50.00')],
-      t: d('', "15'387.75", "15'437.75", '900.00', '900.00', '50.00'),
+      debtors: [d('Anna Graf', "4'500.00", "4'500.00", '900.00', '900.00', '0.00'), d('Lukas Meier', "5'014.25", "5'014.25", '0.00', '0.00', '0.00'), d('Mirjam Keller', "5'883.00", "5'933.00", '0.00', '0.00', '50.00')],
+      t: d('', "15'397.25", "15'447.25", '900.00', '900.00', '50.00'),
       received: [l('Januar 2027', 'Lernwil', 'Kindergarten', 'Schulgeld', '900.00')], noReceived: false, tReceived: '900.00', tUnpaid: '900.00',
       unpaid: [l('Dezember 2026', 'Lernwil', 'Kindergarten', 'Schulgeld', '900.00')]
     });
