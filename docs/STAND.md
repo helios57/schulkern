@@ -54,6 +54,12 @@ Die öffentliche Demo läuft auf **[schulkern.ch](https://schulkern.ch)**. Ein K
 - **Jahreszusammenfassung**, nur auf Stufen mit *Rückmeldung, im Jahresbericht*: Am Ende des Jahres fasst die Lehrperson ihre Rückmeldungen pro Angebot zusammen, und der Coach kann den Text anpassen.
 - **Selbstreflexion** pro Woche und pro Epoche mit den Fragen der Schule, Zeiterfassung für eigene Module und persönliche Ziele.
 
+### Epochen: Umfragen
+
+- **Umfrage zu den Angeboten:** Die Schulleitung öffnet sie am Ende einer Epoche; Kinder mit eigenem Zugang, sonst ihre Eltern, bewerten und kommentieren. Nach dem Schluss lesen Lehrpersonen die Ergebnisse ihrer Angebote, die Schulleitung alle.
+- **Umfrage zum Coaching** mit eigenen Aussagen der Schule; der Coach und die Schulleitung lesen das Ergebnis.
+- Eine Antwort ist ohne Namen und ohne Zeit gespeichert. Das Formular sagt vorher, wer was liest und wann eine Antwort erkennbar sein kann.
+
 ### Epochen: Listen, Kalender und Ausdrucke
 
 - Teilnehmerlisten, Einschreibungen und Pläne als Datei (CSV) herunterladen; die Teilnehmerliste auch als PDF.
@@ -73,12 +79,9 @@ Die öffentliche Demo läuft auf **[schulkern.ch](https://schulkern.ch)**. Ein K
 
 ## Was als Nächstes kommt
 
-In dieser Reihenfolge:
+Als Nächstes kommen **Berichte und Statistiken:** Epochenbericht, Jahresbericht, Statistiken für Coaches und Schulleitung, Gruppenübersicht zum Drucken.
 
-1. **Berichte und Statistiken:** Epochenbericht, Jahresbericht, Statistiken für Coaches und Schulleitung, Gruppenübersicht zum Drucken.
-2. **Umfragen:** Umfragen erstellen, anonym beantworten, Ergebnisse nach Abschluss ansehen. Sie brauchen die Serienbriefe; beide sind nicht dringend und folgen später.
-
-Mit Schritt 1 ist die erste Testversion mit den Epochen vollständig; danach kommen Schulgeld und Mittagessen.
+Damit ist die erste Testversion mit den Epochen vollständig; danach kommen Schulgeld und Mittagessen.
 
 ### Weitere Funktionen der Grundlagen
 

@@ -2,6 +2,10 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-22: milestone 2H, the anonymous surveys (issues 207 to 209)
+
+The school admin opens or plans a survey on the offerings of an epoch; students, or the parents of children without a login, rate and comment, teachers read their own results after it has closed and the school admin all of them, with CSV and PDF. A survey on the coaching has up to eight statements of the school. An answer holds no person, time or order, the counts are taken once at closing, and a closed survey never opens again; questions, who answers, period and reminder are settings in four languages (`REQ-CUST-ACAD-068`, migration 0240).
+
 ## 2026-12-22: the first load holds only what every page needs
 
 The styles and texts of an area load with its pages, not with the first page of the app, so the app starts faster and new areas do not slow it down.
