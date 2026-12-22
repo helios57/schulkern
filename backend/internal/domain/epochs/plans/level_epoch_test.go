@@ -6,6 +6,8 @@ import (
 	"testing"
 	"time"
 
+	"google.golang.org/grpc/codes"
+
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/plans"
@@ -43,6 +45,34 @@ func TestLevelFromADay_theRunningEpochKeepsItsLevel(t *testing.T) {
 		}
 		return v
 	}
+	// The timetable of the family and its PDF read the same level (issue #356): the running epoch on her old grid without an
+	// offering of the new one, the next one on the new grid.
+	table := plans.NewTimetableService(s.svc)
+	hers := func(what, epoch, grid, other string) {
+		t.Helper()
+		v, err := table.GetTimetable(s.as(w.user), &epochsv1.GetTimetableRequest{EpochId: epoch})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var shown []string
+		for _, g := range v.Grids {
+			shown = append(shown, g.Id)
+		}
+		if v.GridId != grid || !slices.Contains(shown, grid) || slices.Contains(shown, other) {
+			t.Errorf("the timetable of %s: grid %s of %v, want %s without %s", what, v.GridId, shown, grid, other)
+		}
+		if _, err := table.GetTimetable(s.as(w.user), &epochsv1.GetTimetableRequest{EpochId: epoch, GridId: other}); code(err) != codes.NotFound {
+			t.Errorf("the timetable of %s on the other grid: %v", what, err)
+		}
+		if _, err := table.GetTimetablePdf(s.as(w.user), &epochsv1.GetTimetablePdfRequest{EpochId: epoch, GridId: grid}); err != nil {
+			t.Errorf("the PDF of %s: %v", what, err)
+		}
+		if _, err := table.GetTimetablePdf(s.as(w.user), &epochsv1.GetTimetablePdfRequest{EpochId: epoch, GridId: other}); code(err) != codes.NotFound {
+			t.Errorf("the PDF of %s on the other grid: %v", what, err)
+		}
+	}
+	hers("the running epoch", w.epoch, w.own, w.upper)
+	hers("the next epoch", next, w.upper, w.own)
 	name := s.id(`SELECT name FROM school_levels WHERE level_id = $1::uuid`, level)
 	running, coming := view(w.epoch), view(next)
 	if running.Grid.GridId != w.own || running.Level.GetName() != name || running.Level.GetEpochLevelName() == "" || running.Level.GetEpochLevelName() == name {
@@ -86,4 +116,5 @@ func TestLevelFromADay_theRunningEpochKeepsItsLevel(t *testing.T) {
 	if v := view(w.epoch); v.Grid.GridId != w.own {
 		t.Errorf("the past epoch: grid %s", v.Grid.GridName)
 	}
+	hers("the past epoch", w.epoch, w.own, w.upper)
 }

@@ -115,8 +115,8 @@ func (t *TimetableService) timetable(ctx context.Context, p session.Principal, r
 	return out, e, nil
 }
 
-// gridsSeenBy lists the grids whose offerings a student sees in the school year of an epoch, her own one first, and picks the
-// wanted one, else her own.
+// gridsSeenBy lists the grids whose offerings a student sees in an epoch, with the level she has in it (a level from a day on leaves
+// an epoch that has begun as it was), her own one first, and picks the wanted one, else her own.
 func gridsSeenBy(ctx context.Context, db catalog.DB, student string, e catalog.Epoch, now time.Time, wanted string) ([]*epochsv1.GridOption, string, error) {
 	own, _, err := studentGrid(ctx, db, student, e, now)
 	if err != nil {
@@ -124,9 +124,9 @@ func gridsSeenBy(ctx context.Context, db catalog.DB, student string, e catalog.E
 	}
 	rows, err := db.Query(ctx, `
 		SELECT g.time_grid_id::text, g.name FROM time_grids g
-		WHERE student_sees_grid($1::uuid, g.time_grid_id, $2::uuid, $3::date)
-		ORDER BY g.time_grid_id = $4::uuid DESC, g.name COLLATE "und-x-icu", g.time_grid_id`,
-		student, e.YearID, epochDay(e, now).Format(time.DateOnly), own)
+		WHERE student_sees_grid($1::uuid, g.time_grid_id, $2::uuid, $3::date, $4::date)
+		ORDER BY g.time_grid_id = $5::uuid DESC, g.name COLLATE "und-x-icu", g.time_grid_id`,
+		student, e.YearID, epochDay(e, now).Format(time.DateOnly), e.First.Format(time.DateOnly), own)
 	if err != nil {
 		return nil, "", err
 	}
