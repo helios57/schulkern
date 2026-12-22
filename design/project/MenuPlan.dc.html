@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Menüplan</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 1 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">1</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von {{who}}"><span class="sk-avatar" aria-hidden="true">{{initials}}</span></summary><div class="sk-account"><div class="sk-account-head"><strong>{{who}}</strong><span class="sk-xs sk-muted">{{role}}</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <sc-if value="{{is_kitchen}}" hint-placeholder-val="{{ true }}">
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="Kitchen.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v7a2 2 0 0 1-4 0V3M5 12v9M5 3v5M17 21v-7M17 14c-2 0-3-2-3-5s1-6 3-6z"/></svg>Küche</a>
+    <a href="#menuplan" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg>Menüplan</a>
+    <a href="Account.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
+  </nav>
+  </sc-if>
+  <sc-if value="{{is_guardian}}" hint-placeholder-val="{{ true }}">
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="Home.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
+    <a href="#mealsubscription" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v7a2 2 0 0 1-4 0V3M5 12v9M5 3v5M17 21v-7M17 14c-2 0-3-2-3-5s1-6 3-6z"/></svg>Mittagstisch</a>
+    <a href="Account.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
+  </nav>
+  </sc-if>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">{{initials}}</span><span><strong>{{who}}</strong><span class="sk-xs sk-muted">{{role}}</span></span></div>
+
+  <main class="sk-main">
+    <div class="sk-pagehead">
+      <h1 class="sk-h1">{{title}}</h1>
+      <sc-if value="{{is_guardian}}" hint-placeholder-val="{{ false }}">
+        <nav class="sk-tabs" aria-label="Mittagstisch">
+          <a class="sk-btn sk-btn--ghost" href="MealSubscription.dc.html">Abo</a>
+          <a class="sk-btn sk-btn--ghost" href="#menueplan" aria-current="page">Menüplan</a>
+        </nav>
+      </sc-if>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px">
+      <button type="button" class="sk-btn sk-btn--icon" aria-label="Woche davor" onClick="{{noop}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <h2 class="sk-h3 sk-num" style="margin: 0">16.–20.11.2026</h2>
+      <button type="button" class="sk-btn sk-btn--icon" aria-label="Woche danach" onClick="{{noop}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      <sc-if value="{{draft}}" hint-placeholder-val="{{ true }}"><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Entwurf</span></sc-if>
+      <sc-if value="{{published}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Veröffentlicht</span></sc-if>
+    </div>
+
+    <sc-if value="{{none}}" hint-placeholder-val="{{ false }}">
+      <div class="sk-card"><div class="sk-empty">Der Menüplan für diese Woche ist noch nicht veröffentlicht.</div></div>
+    </sc-if>
+
+    <sc-if value="{{edit}}" hint-placeholder-val="{{ true }}">
+      <p class="sk-help" style="margin: 0">Ein Gericht pro Menü und Tag. Die Allergene sind die 14 Gruppen der Lebensmittelverordnung. Bis zum Veröffentlichen sehen Eltern den Plan nicht.</p>
+      <sc-if value="{{dayTabs}}" hint-placeholder-val="{{ false }}">
+        <div class="sk-seg" role="group" aria-label="Tag" style="display: flex">
+          <sc-for list="{{tabs}}" as="t" hint-placeholder-count="4"><button type="button" aria-pressed="{{t.on}}" aria-label="{{t.full}}" onClick="{{t.pick}}">{{t.name}}</button></sc-for>
+        </div>
+      </sc-if>
+      <sc-for list="{{days}}" as="d" hint-placeholder-count="4">
+        <section class="sk-card" aria-label="{{d.name}}" style="display: flex; flex-direction: column; gap: 10px">
+          <h3 class="sk-h3 sk-num" style="margin: 0">{{d.name}}</h3>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px">
+            <sc-for list="{{d.lines}}" as="l" hint-placeholder-count="3">
+              <div class="sk-field" style="gap: 6px">
+                <label class="sk-label" for="{{l.id}}">{{l.menu}}</label>
+                <textarea class="sk-input" id="{{l.id}}" rows="2">{{l.dish}}</textarea>
+                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px">
+                  <sc-for list="{{l.allergens}}" as="a" hint-placeholder-count="2"><span class="sk-chip">{{a.name}}</span></sc-for>
+                  <sc-if value="{{l.undeclared}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Allergene nicht angegeben</span></sc-if>
+                  <button type="button" class="sk-btn sk-btn--ghost" aria-label="{{l.pickLabel}}" aria-expanded="{{l.open}}" onClick="{{l.toggle}}">Allergene wählen</button>
+                </div>
+              </div>
+            </sc-for>
+          </div>
+          <sc-if value="{{d.picking}}" hint-placeholder-val="{{ false }}">
+            <fieldset style="margin: 0; padding: 12px; min-width: 0; border: 0; border-radius: var(--sk-r); background: var(--sk-sunken)">
+              <legend class="sk-vh">{{d.pickTitle}}</legend>
+              <p class="sk-label" aria-hidden="true" style="margin: 0">{{d.pickTitle}}</p>
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0 12px">
+                <sc-for list="{{groups}}" as="g" hint-placeholder-count="5"><label class="sk-check"><input type="checkbox" checked="{{g.on}}" onChange="{{g.flip}}">{{g.name}}</label></sc-for><span class="sk-muted" style="min-height: 44px; display: flex; align-items: center">…</span>
+                <label class="sk-check sk-strong"><input type="checkbox" checked="{{noneOn}}" onChange="{{pickNone}}">Keine der 14 Gruppen</label>
+              </div>
+              <div class="sk-actions" style="margin-top: 8px"><button type="button" class="sk-btn sk-btn--primary" onClick="{{closePick}}">Fertig</button></div>
+            </fieldset>
+          </sc-if>
+        </section>
+      </sc-for>
+      <div class="sk-sm sk-strong" role="status">{{note}}</div>
+      <div class="sk-actions" style="justify-content: flex-end">
+        <button type="button" class="sk-btn" onClick="{{save}}">{{saveLabel}}</button>
+        <sc-if value="{{draft}}" hint-placeholder-val="{{ true }}"><button type="button" class="sk-btn sk-btn--primary" onClick="{{publish}}">Menüplan veröffentlichen</button></sc-if>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{read}}" hint-placeholder-val="{{ false }}">
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px">
+        <sc-for list="{{days}}" as="d" hint-placeholder-count="4">
+          <section class="sk-card" aria-label="{{d.name}}" style="display: flex; flex-direction: column; gap: 10px">
+            <h3 class="sk-h3 sk-num" style="margin: 0">{{d.name}}</h3>
+            <sc-for list="{{d.lines}}" as="l" hint-placeholder-count="3">
+              <div style="padding-top: 8px; border-top: 1px solid var(--sk-border)">
+                <div class="sk-over">{{l.menu}}</div>
+                <div class="sk-sm sk-strong">{{l.dish}}</div>
+                <div class="sk-xs sk-muted">Enthält: {{l.names}}</div>
+              </div>
+            </sc-for>
+          </section>
+        </sc-for>
+      </div>
+    </sc-if>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Küche: Entwurf","options":["Küche: Entwurf","Küche: Allergene wählen","Küche: veröffentlicht","Eltern: Menüplan","Eltern: noch kein Menüplan"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1740}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { view: '' }; }
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const view = this.props.ansicht ?? 'Küche: Entwurf';
+    if (this.state.view !== view) Object.assign(this.state, { view: view, pub: view === 'Küche: veröffentlicht', open: view === 'Küche: Allergene wählen' ? 'mp-1-1' : '', picked: { 'Erdnüsse': true, 'Sellerie': true }, tab: 1, note: '' });
+    const st = this.state;
+    const parent = view.indexOf('Eltern') === 0;
+    const GROUPS = ['Glutenhaltiges Getreide', 'Milch', 'Eier', 'Erdnüsse', 'Sellerie'];
+    const G = 'Glutenhaltiges Getreide';
+    const WEEK = [
+      ['Montag, 16.11.', [['Spaghetti Bolognese', [G, 'Sellerie']], ['Spaghetti mit Tomatensauce', [G]], ['Spaghetti mit Tomatensauce', [G]]]],
+      ['Dienstag, 17.11.', [['Pouletgeschnetzeltes mit Reis', []], ['Gemüse-Erdnuss-Curry mit Reis', GROUPS.filter((x) => st.picked[x])], ['Linseneintopf mit Brot', [G, 'Sellerie']]]],
+      ['Donnerstag, 19.11.', [['Hackbraten mit Kartoffelstock', [G, 'Eier', 'Milch']], ['Käseschnitte mit Salat', [G, 'Milch', 'Senf']], ['Kichererbsen-Pfanne', ['Sojabohnen']]]],
+      ['Freitag, 20.11.', [['Fischstäbchen mit Kartoffeln', [G, 'Fische']], ['Gemüsewähe', [G, 'Eier', 'Milch']], ['Gemüsewähe mit Tofu', parent || st.pub ? [G, 'Sojabohnen'] : null]]]
+    ];
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1740px',
+      is_kitchen: !parent, is_guardian: parent, who: parent ? 'Mirjam Keller' : 'Elena Rossi', initials: parent ? 'MK' : 'ER', role: parent ? 'Angemeldet' : 'Küche',
+      title: parent ? 'Mittagstisch' : 'Menüplan', noop: () => {},
+      draft: !parent && !st.pub, published: !parent && st.pub, none: view === 'Eltern: noch kein Menüplan', edit: !parent, read: view === 'Eltern: Menüplan',
+      dayTabs: phone && !parent, tabs: WEEK.map((d, i) => ({ name: d[0].slice(0, 2), full: d[0], on: st.tab === i, pick: () => this.setState({ tab: i, open: '' }) })), closePick: () => this.setState({ open: '' }),
+      days: WEEK.map((d, i) => ({ i: i, name: d[0], picking: st.open.indexOf('mp-' + i + '-') === 0, pickTitle: 'Allergene: ' + ['Standard', 'Vegetarisch', 'Vegan'][Number(st.open.slice(-1))] + ', ' + d[0], lines: ['Standard', 'Vegetarisch', 'Vegan'].map((m, j) => {
+        const id = 'mp-' + i + '-' + j;
+        const al = d[1][j][1];
+        return { id: id, menu: m, dish: d[1][j][0], undeclared: !al, names: !al ? 'Allergene nicht angegeben' : al.length ? al.join(', ') : 'keine der 14 Gruppen', allergens: (!al ? [] : al.length ? al : ['keine der 14 Gruppen']).map((a) => ({ name: a })), open: st.open === id, toggle: () => this.setState({ open: st.open === id ? '' : id }), pickLabel: 'Allergene wählen: ' + m + ', ' + d[0] };
+      }) })).filter((d) => parent || !phone || d.i === st.tab),
+      groups: GROUPS.map((x) => ({ name: x, on: !!st.picked[x], flip: () => this.setState({ picked: { ...st.picked, [x]: !st.picked[x] } }) })),
+      noneOn: !GROUPS.some((x) => st.picked[x]), pickNone: () => this.setState({ picked: {} }),
+      saveLabel: st.pub ? 'Änderungen speichern' : 'Entwurf speichern', save: () => this.setState({ note: 'Gespeichert.' }), publish: () => this.setState({ pub: true, note: 'Veröffentlicht: Eltern sehen den Plan.' }), note: st.note
+    };
+  }
+}
+</script>
+</body>
+</html>

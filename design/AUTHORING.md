@@ -79,6 +79,10 @@ The brand block and menu markup are identical on every screen of a role (copy fr
 | Student / guardian | Start → `MyWeek` (links to `Completions` and `Reports`; `Completions` links to both) · Module → `Planner` (week plan) and `Browse` (search and enrol), joined by two tab links · Konto → `Account` |
 | Teacher / coach | Start → `TeacherWeek` · Coachees → `CoachPlans` (plans) and `CoachReports` (statistics), joined by the tab pair *Pläne · Auswertungen*; a self module is reviewed and completed in `SelfModuleReview` · Module → `Modules` (own modules; create, offer for an epoch, release; participants in `TeacherModule`) · Konto → `Account` |
 | Office / school admin | Übersicht → `Dashboard` (links to `CoachReports`) · Personen → `People` · Module → `Catalog` · Exporte → `Exports` · Einstellungen → `SettingsSchool` (the bottom bar shows the short label "Schule": `<span class="sk-only-desk">Einstellungen</span><span class="sk-only-phone">Schule</span>`) |
+| Finance | Start → `Home` · Mittagstisch → `MealSubscription` and `StaffMeals` (tab links *Abos · Personal und Gäste*) · Exporte → `Exports` (only its own cards) · Konto → `Account` |
+| Kitchen | Küche → `Kitchen` · Menüplan → `MenuPlan` · Konto → `Account`; a paired device has no menu |
+
+With `meals` on, every role except the kitchen gets the entry *Mittagstisch* before *Exporte*, *Einstellungen* and *Konto*: guardian → `MealSubscription` and `MenuPlan` (tab links *Abo · Menüplan*), teacher → `StaffMeals`, office → `MealSubscription` and `StaffMeals`. The lunch boards show an installation with the core and `meals` only.
 
 Mark the current entry with `aria-current="page"`.
 

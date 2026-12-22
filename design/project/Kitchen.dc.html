@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Küche</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="{{appClass}}">
+
+  <sc-if value="{{personal}}" hint-placeholder-val="{{ true }}">
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 1 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">1</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von {{who}}"><span class="sk-avatar" aria-hidden="true">{{initials}}</span></summary><div class="sk-account"><div class="sk-account-head"><strong>{{who}}</strong><span class="sk-xs sk-muted">{{role}}</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="#kitchen" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v7a2 2 0 0 1-4 0V3M5 12v9M5 3v5M17 21v-7M17 14c-2 0-3-2-3-5s1-6 3-6z"/></svg>Küche</a>
+    <a href="MenuPlan.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg>Menüplan</a>
+    <a href="Account.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">{{initials}}</span><span><strong>{{who}}</strong><span class="sk-xs sk-muted">{{role}}</span></span></div>
+
+  </sc-if>
+  <main class="sk-main">
+    <div class="sk-pagehead">
+      <div>
+        <div class="sk-over">{{over}}</div>
+        <h1 class="sk-h1 sk-num">{{dayTitle}}</h1>
+      </div>
+      <sc-if value="{{device}}" hint-placeholder-val="{{ true }}">
+        <div class="sk-actions">
+          <a class="sk-btn sk-btn--ghost" href="Appearance.dc.html">Darstellung</a>
+          <a class="sk-btn" href="Login.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Persönlich anmelden</a>
+        </div>
+      </sc-if>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px">
+      <div class="sk-actions" role="group" aria-label="Tag wählen">
+        <button type="button" class="sk-btn sk-btn--icon" aria-label="Tag davor" onClick="{{prev}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <button type="button" class="sk-btn" onClick="{{today}}">Heute</button>
+        <button type="button" class="sk-btn sk-btn--icon" aria-label="Tag danach" onClick="{{next}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+        <span class="sk-chip"><span class="sk-live" aria-hidden="true"></span>Live</span>
+      </div>
+      <div class="sk-seg" role="group" aria-label="Standort" style="display: flex; flex: 1 1 300px; max-width: 440px">
+        <sc-for list="{{sites}}" as="s" hint-placeholder-count="3"><button type="button" aria-pressed="{{s.on}}" onClick="{{s.pick}}">{{s.name}}</button></sc-for>
+      </div>
+    </div>
+
+    <sc-if value="{{noMeals}}" hint-placeholder-val="{{ false }}">
+      <div class="sk-card"><div class="sk-empty"><span class="sk-strong">An diesem Tag wird nicht gekocht.</span><span>Am Mittwoch gibt es an keinem Standort Mittagessen.</span></div></div>
+    </sc-if>
+
+    <sc-if value="{{hasMeals}}" hint-placeholder-val="{{ true }}">
+      <section aria-label="Anzahl Mahlzeiten" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px">
+        <sc-for list="{{totals}}" as="t" hint-placeholder-count="4">
+          <div class="sk-card sk-stat"><span class="sk-over">{{t.name}}</span><span class="sk-stat-value sk-num" style="font-size: var(--sk-fs-3xl)">{{t.n}}</span></div>
+        </sc-for>
+      </section>
+
+      <div class="sk-cols">
+        <sc-for list="{{groups}}" as="g" hint-placeholder-count="3">
+          <section class="sk-card" aria-label="{{g.name}}" style="flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+            <div style="display: flex; align-items: baseline; gap: 8px"><h2 class="sk-h2" style="flex: 1; margin: 0">{{g.name}}</h2><span class="sk-h2 sk-num">{{g.n}}</span></div>
+            <sc-if value="{{g.hasDish}}" hint-placeholder-val="{{ true }}">
+              <p class="sk-sm" style="margin: 0">{{g.dish}}</p>
+              <p class="sk-xs sk-muted" style="margin: 0">Enthält: {{g.allergens}}</p>
+            </sc-if>
+            <ul style="list-style: none; margin: 0; padding: 0">
+              <sc-for list="{{g.people}}" as="p" hint-placeholder-count="5">
+                <li style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-height: 48px; padding: 6px 0; border-top: 1px solid var(--sk-border)">
+                  <span class="sk-strong" style="flex: 1 1 130px; min-width: 0">{{p.name}}</span>
+                  <sc-if value="{{p.hasKind}}" hint-placeholder-val="{{ false }}"><span class="sk-chip">{{p.kind}}</span></sc-if>
+                  <sc-if value="{{p.hasTag}}" hint-placeholder-val="{{ false }}"><span class="sk-chip">{{p.tag}}</span></sc-if>
+                  <sc-if value="{{p.alarm}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--danger" style="font-size: var(--sk-fs-sm)"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Anaphylaxie: Erdnüsse im Menü</span></sc-if>
+                </li>
+              </sc-for>
+            </ul>
+          </section>
+        </sc-for>
+      </div>
+    </sc-if>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Gekoppeltes Tablet","options":["Gekoppeltes Tablet","Persönlich angemeldet","Kein Mittagessen"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1024,"height":1080}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { view: '' }; }
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const view = this.props.ansicht ?? 'Gekoppeltes Tablet';
+    if (this.state.view !== view) Object.assign(this.state, { view: view, site: '', day: view === 'Kein Mittagessen' ? 1 : 0 });
+    const st = this.state;
+    const personal = view === 'Persönlich angemeldet';
+    const DAY = ['Dienstag, 17.11.2026', 'Mittwoch, 18.11.2026'];
+    const P = (name, menu, site, o) => ({ name: name, menu: menu, site: site, ...(o || {}) });
+    const all = [
+      P('Emma Vogel', 'Vegetarisch', 'Spielhausen'), P('Leo Keller', 'Vegetarisch', 'Spielhausen', { tag: 'Erdnüsse', alarm: true }), P('Nora Keller', 'Vegetarisch', 'Spielhausen'),
+      P('Lukas Meier', 'Vegetarisch', 'Lernwil', { kind: 'Personal' }), P('Gast von Lukas Meier', 'Vegetarisch', 'Lernwil', { kind: 'Gast' }),
+      P('Ben Kaufmann', 'Standard', 'Spielhausen', { tag: 'Milch' }), P('Finn Gerber', 'Standard', 'Spielhausen'), P('Jonas Flury', 'Standard', 'Spielhausen'), P('Levin Kaufmann', 'Standard', 'Spielhausen'), P('Lina Graf', 'Standard', 'Lernwil'), P('Selina Liechti', 'Standard', 'Spielhausen'),
+      P('Sofia Berisha', 'Vegan', 'Spielhausen'), P('Yara Sommer', 'Vegan', 'Spielhausen')
+    ].filter((p) => !st.site || p.site === st.site);
+    const DISH = { Standard: ['Pouletgeschnetzeltes mit Reis', 'keine der 14 Gruppen'], Vegetarisch: ['Gemüse-Erdnuss-Curry mit Reis', 'Erdnüsse, Sellerie'], Vegan: ['Linseneintopf mit Brot', 'glutenhaltiges Getreide, Sellerie'] };
+    const of = (m) => all.filter((p) => p.menu === m);
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1080px',
+      personal: personal, device: !personal, appClass: personal ? 'sk-app' : 'sk-app sk-app--bare',
+      who: 'Elena Rossi', initials: 'ER', role: 'Küche',
+      over: (personal ? 'Küche' : 'Küchentablet') + (st.day ? '' : ' · Heute'),
+      dayTitle: DAY[st.day], prev: () => this.setState({ day: 0 }), next: () => this.setState({ day: 1 }), today: () => this.setState({ day: 0 }),
+      sites: [['', 'Alle'], ['Lernwil', 'Lernwil'], ['Spielhausen', 'Spielhausen']].map((s) => ({ name: s[1], on: st.site === s[0], pick: () => this.setState({ site: s[0] }) })),
+      noMeals: st.day === 1, hasMeals: st.day === 0,
+      totals: [{ name: 'Total', n: String(all.length) }].concat(['Standard', 'Vegetarisch', 'Vegan'].map((m) => ({ name: m, n: String(of(m).length) }))),
+      groups: ['Vegetarisch', 'Standard', 'Vegan'].map((m) => ({
+        name: m, n: String(of(m).length), hasDish: true, dish: DISH[m][0], allergens: DISH[m][1],
+        people: of(m).map((p) => ({ name: p.name, hasKind: !!p.kind, kind: p.kind || '', hasTag: !!p.tag && !p.alarm, tag: p.tag || '', alarm: !!p.alarm }))
+      })).filter((g) => g.n !== '0')
+    };
+  }
+}
+</script>
+</body>
+</html>

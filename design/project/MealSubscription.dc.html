@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Mittagstisch</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 1 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">1</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von {{who}}"><span class="sk-avatar" aria-hidden="true">{{initials}}</span></summary><div class="sk-account"><div class="sk-account-head"><strong>{{who}}</strong><span class="sk-xs sk-muted">{{role}}</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <sc-if value="{{is_guardian}}" hint-placeholder-val="{{ true }}">
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="Home.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
+    <a href="#mealsubscription" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v7a2 2 0 0 1-4 0V3M5 12v9M5 3v5M17 21v-7M17 14c-2 0-3-2-3-5s1-6 3-6z"/></svg>Mittagstisch</a>
+    <a href="Account.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
+  </nav>
+  </sc-if>
+  <sc-if value="{{is_finance}}" hint-placeholder-val="{{ true }}">
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="Home.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
+    <a href="#mealsubscription" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v7a2 2 0 0 1-4 0V3M5 12v9M5 3v5M17 21v-7M17 14c-2 0-3-2-3-5s1-6 3-6z"/></svg>Mittagstisch</a>
+    <a href="Exports.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Exporte</a>
+    <a href="Account.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
+  </nav>
+  </sc-if>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">{{initials}}</span><span><strong>{{who}}</strong><span class="sk-xs sk-muted">{{role}}</span></span></div>
+
+  <main class="sk-main">
+    <div class="sk-pagehead">
+      <h1 class="sk-h1">Mittagstisch</h1>
+      <sc-if value="{{is_guardian}}" hint-placeholder-val="{{ true }}">
+        <nav class="sk-tabs" aria-label="Mittagstisch">
+          <a class="sk-btn sk-btn--ghost" href="#abo" aria-current="page">Abo</a>
+          <a class="sk-btn sk-btn--ghost" href="MenuPlan.dc.html">Menüplan</a>
+        </nav>
+      </sc-if>
+      <sc-if value="{{is_finance}}" hint-placeholder-val="{{ false }}">
+        <nav class="sk-tabs" aria-label="Mittagstisch">
+          <a class="sk-btn sk-btn--ghost" href="#abos" aria-current="page">Abos</a>
+          <a class="sk-btn sk-btn--ghost" href="StaffMeals.dc.html">Personal und Gäste</a>
+        </nav>
+      </sc-if>
+    </div>
+
+    <sc-if value="{{is_guardian}}" hint-placeholder-val="{{ true }}">
+      <div class="sk-seg" role="group" aria-label="Kind" style="display: flex; max-width: 360px">
+        <sc-for list="{{children}}" as="c" hint-placeholder-count="2">
+          <button type="button" aria-pressed="{{c.on}}" onClick="{{c.pick}}">{{c.name}}</button>
+        </sc-for>
+      </div>
+    </sc-if>
+
+    <div class="{{layout}}">
+
+      <sc-if value="{{showList}}" hint-placeholder-val="{{ false }}">
+        <section aria-labelledby="ms-t-list" style="min-width: 0; display: flex; flex-direction: column; gap: 10px">
+          <h2 class="sk-h3" id="ms-t-list">{{listTitle}}</h2>
+          <div class="sk-field">
+            <label class="sk-label" for="ms-q">Kind suchen</label>
+            <input class="sk-input" id="ms-q" type="search" autocomplete="off" value="{{q}}" onChange="{{setQ}}">
+          </div>
+          <div class="sk-field">
+            <label class="sk-label" for="ms-site">Standort</label>
+            <select class="sk-input" id="ms-site" value="{{site}}" onChange="{{setSite}}">
+              <option value="">Alle Standorte</option>
+              <option value="Lernwil">Lernwil</option>
+              <option value="Spielhausen">Spielhausen</option>
+            </select>
+          </div>
+          <label class="sk-check"><input type="checkbox" checked="{{onlyOpen}}" onChange="{{setOnlyOpen}}">Nur «Wochentage bestätigen»</label>
+          <div class="sk-list">
+            <sc-for list="{{rows}}" as="r" hint-placeholder-count="5">
+              <a href="#abo" onClick="{{r.pick}}" aria-current="{{r.cur}}" data-unread="{{r.on}}">
+                <span class="sk-list-main">
+                  <span class="sk-list-title">{{r.name}}</span>
+                  <span class="sk-list-meta">{{r.meta}}</span>
+                  <sc-if value="{{r.open}}" hint-placeholder-val="{{ false }}"><span><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Wochentage bestätigen</span></span></sc-if>
+                  <sc-if value="{{r.disc}}" hint-placeholder-val="{{ false }}"><span><span class="sk-chip">12 % Ermässigung</span></span></sc-if>
+                </span>
+              </a>
+            </sc-for>
+          </div>
+          <sc-if value="{{noRows}}" hint-placeholder-val="{{ false }}"><div class="sk-empty">Kein Abo gefunden.</div></sc-if>
+          <div class="sk-actions"><button type="button" class="sk-btn sk-btn--primary" onClick="{{openForm}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Kind anmelden</button></div>
+        </section>
+      </sc-if>
+
+      <sc-if value="{{showDetail}}" hint-placeholder-val="{{ true }}">
+      <div style="min-width: 0; display: flex; flex-direction: column; gap: 14px">
+        <sc-if value="{{showBack}}" hint-placeholder-val="{{ false }}">
+          <div><button type="button" class="sk-btn sk-btn--ghost sk-btn--flush" onClick="{{back}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Alle Abos</button></div>
+        </sc-if>
+
+        <sc-if value="{{confirmDays}}" hint-placeholder-val="{{ false }}">
+          <div class="sk-banner">
+            <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>
+            <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+              <div><span class="sk-strong">Wochentage bestätigen.</span> Dieses Abo kommt aus der bisherigen Liste, und dort stand nur «2 Mahlzeiten pro Woche». Stimmen Montag und Dienstag? Leo ist an diesen Tagen schon angemeldet.</div>
+              <div class="sk-actions">
+                <button type="button" class="sk-btn" onClick="{{openForm}}">Wochentage ändern</button>
+                <button type="button" class="sk-btn sk-btn--primary" onClick="{{confirm}}">Stimmt so</button>
+              </div>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{showForm}}" hint-placeholder-val="{{ false }}">
+          <section class="sk-card" aria-labelledby="ms-t-form">
+            <form class="sk-form" onSubmit="{{save}}">
+              <h2 class="sk-h3" id="ms-t-form">{{formTitle}}</h2>
+              <sc-if value="{{formStudent}}" hint-placeholder-val="{{ false }}">
+                <div class="sk-fieldrow">
+                  <div class="sk-field">
+                    <label class="sk-label" for="ms-student">Kind</label>
+                    <select class="sk-input" id="ms-student"><option selected>Nora Keller · OS 7/8</option><option>Leo Keller · 3./4. Klasse</option><option>Mael Wyss · 3./4. Klasse</option></select>
+                  </div>
+                  <div class="sk-field">
+                    <label class="sk-label" for="ms-fsite">Standort</label>
+                    <select class="sk-input" id="ms-fsite"><option selected>Spielhausen</option><option>Lernwil</option></select>
+                    <div class="sk-help">Vorgabe ist der Standort der Klasse.</div>
+                  </div>
+                </div>
+              </sc-if>
+              <fieldset style="border: 0; margin: 0; padding: 0; min-width: 0">
+                <legend class="sk-label" style="padding: 0">Wochentage</legend>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 0 12px">
+                  <sc-for list="{{days}}" as="d" hint-placeholder-count="5">
+                    <label class="sk-check"><input type="checkbox" checked="{{d.on}}" onChange="{{d.flip}}"><span>{{d.name}}<sc-if value="{{d.none}}" hint-placeholder-val="{{ false }}"><span class="sk-xs sk-muted" style="display: block">kein Mittagessen</span></sc-if></span></label>
+                  </sc-for>
+                </div>
+                <sc-if value="{{dayErr}}" hint-placeholder-val="{{ false }}">
+                  <div class="sk-error"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><span>Am Standort Spielhausen gibt es Mittagessen nur montags, dienstags und donnerstags. <a href="mailto:buero@example.ch" class="sk-strong" style="display: inline-flex; align-items: center; min-height: 44px">Büro anschreiben</a></span></div>
+                </sc-if>
+              </fieldset>
+              <div class="sk-field">
+                <span class="sk-label" id="ms-menu">Menü</span>
+                <div class="sk-seg" role="group" aria-labelledby="ms-menu" style="display: flex">
+                  <sc-for list="{{menus}}" as="x" hint-placeholder-count="3"><button type="button" aria-pressed="{{x.on}}" onClick="{{x.pick}}">{{x.name}}</button></sc-for>
+                </div>
+              </div>
+              <div class="sk-fieldrow">
+                <div class="sk-field">
+                  <label class="sk-label" for="ms-from">Erster Tag</label>
+                  <input class="sk-input sk-num" id="ms-from" type="text" inputmode="numeric" autocomplete="off" value="{{from}}">
+                </div>
+                <div class="sk-field">
+                  <label class="sk-label" for="ms-period">Abrechnung</label>
+                  <select class="sk-input" id="ms-period" value="{{period}}" onChange="{{setPeriod}}">
+                    <sc-for list="{{periods}}" as="p" hint-placeholder-count="3"><option value="{{p.v}}">{{p.name}}</option></sc-for>
+                  </select>
+                </div>
+              </div>
+              <sc-if value="{{is_finance}}" hint-placeholder-val="{{ false }}">
+                <div class="sk-fieldrow">
+                  <div class="sk-field">
+                    <label class="sk-label" for="ms-disc">Ermässigung in Prozent (freiwillig)</label>
+                    <input class="sk-input sk-num" id="ms-disc" type="text" inputmode="decimal" autocomplete="off" value="{{disc}}" aria-invalid="{{discErr}}" aria-describedby="ms-disc-err" onChange="{{setDisc}}">
+                    <div id="ms-disc-err"><sc-if value="{{discErr}}" hint-placeholder-val="{{ false }}"><div class="sk-error"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Prozentsatz zwischen 0 und 100.</div></sc-if></div>
+                  </div>
+                  <div class="sk-field">
+                    <label class="sk-label" for="ms-dreason">Begründung der Ermässigung</label>
+                    <input class="sk-input" id="ms-dreason" type="text" autocomplete="off" value="{{dreason}}" aria-invalid="{{dreasonErr}}" aria-describedby="ms-dreason-err" onChange="{{setDreason}}">
+                    <div id="ms-dreason-err"><sc-if value="{{dreasonErr}}" hint-placeholder-val="{{ false }}"><div class="sk-error"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Bitte eine Begründung angeben.</div></sc-if></div>
+                  </div>
+                </div>
+              </sc-if>
+              <sc-if value="{{showCalc}}" hint-placeholder-val="{{ true }}"><div class="sk-row sk-row--info" role="status" style="align-items: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8v.5"/></svg><span class="sk-num">{{calc}}</span></div></sc-if>
+              <sc-if value="{{is_finance}}" hint-placeholder-val="{{ false }}">
+                <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Mirjam Keller wird informiert.</span></div>
+                <div class="sk-field">
+                  <label class="sk-label" for="ms-msg">Nachricht dazu (freiwillig)</label>
+                  <textarea class="sk-input" id="ms-msg" rows="2"></textarea>
+                </div>
+              </sc-if>
+              <div class="sk-actions">
+                <button type="button" class="sk-btn" onClick="{{cancel}}">Abbrechen</button>
+                <button type="submit" class="sk-btn sk-btn--primary" onClick="{{save}}">{{saveLabel}}</button>
+              </div>
+            </form>
+          </section>
+        </sc-if>
+
+        <sc-if value="{{showAbo}}" hint-placeholder-val="{{ true }}">
+        <div class="sk-cols">
+          <div style="flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+            <section class="sk-card" aria-labelledby="ms-t-days" style="display: flex; flex-direction: column; gap: 10px">
+              <h2 class="sk-h3" id="ms-t-days">Einzelne Tage</h2>
+              <p class="sk-help" style="margin: 0">Annahmeschluss ist um 08:00 am selben Tag. Abmelden geht auch danach; eine abgemeldete Mahlzeit des Abos bleibt verrechnet.</p>
+              <ul style="list-style: none; margin: 0; padding: 0">
+                <sc-for list="{{meals}}" as="t" hint-placeholder-count="5">
+                  <li style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-height: 56px; padding: 6px 0; border-top: 1px solid var(--sk-border)">
+                    <span style="flex: 1 1 130px; min-width: 0">
+                      <span class="sk-sm sk-strong sk-num" style="display: block">{{t.day}}</span>
+                      <span class="sk-xs sk-muted" style="display: block">{{t.meta}}</span>
+                    </span>
+                    <sc-if value="{{t.yes}}" hint-placeholder-val="{{ true }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Angemeldet</span></sc-if>
+                    <sc-if value="{{t.no}}" hint-placeholder-val="{{ false }}"><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg>Abgemeldet</span></sc-if>
+                    <sc-if value="{{t.late}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Nach 08:00 abgemeldet</span></sc-if>
+                    <sc-if value="{{t.waived}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Kulanz: nicht verrechnet</span></sc-if>
+                    <sc-if value="{{t.canOff}}" hint-placeholder-val="{{ true }}"><button type="button" class="sk-btn" aria-label="{{t.offLabel}}" onClick="{{t.off}}">Abmelden</button></sc-if>
+                    <sc-if value="{{t.canOn}}" hint-placeholder-val="{{ false }}"><button type="button" class="sk-btn" aria-label="{{t.onLabel}}" onClick="{{t.back}}">Wieder anmelden</button></sc-if>
+                    <sc-if value="{{t.canWaive}}" hint-placeholder-val="{{ false }}"><button type="button" class="sk-btn" aria-label="{{t.waiveLabel}}" onClick="{{toggleWaive}}">Kulanz gewähren</button></sc-if>
+                    <sc-if value="{{t.waiveOpen}}" hint-placeholder-val="{{ false }}">
+                      <div style="flex: 1 1 100%; min-width: 0; display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: var(--sk-r); background: var(--sk-sunken)">
+                        <div class="sk-sm sk-num">Gutschrift für eine Mahlzeit: <span class="sk-strong">CHF 9.50</span></div>
+                        <div class="sk-field">
+                          <label class="sk-label" for="ms-wreason">Begründung</label>
+                          <input class="sk-input" id="ms-wreason" type="text" autocomplete="off" value="{{wreason}}" aria-invalid="{{wreasonErr}}" aria-describedby="ms-wreason-help ms-wreason-err" onChange="{{setWreason}}">
+                          <div id="ms-wreason-err"><sc-if value="{{wreasonErr}}" hint-placeholder-val="{{ false }}"><div class="sk-error"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Bitte eine Begründung angeben.</div></sc-if></div>
+                          <div class="sk-help" id="ms-wreason-help">Steht im Protokoll, nicht in der Mitteilung.</div>
+                        </div>
+                        <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Mirjam Keller wird informiert.</span></div>
+                        <div class="sk-field">
+                          <label class="sk-label" for="ms-wmsg">Nachricht dazu (freiwillig)</label>
+                          <textarea class="sk-input" id="ms-wmsg" rows="2"></textarea>
+                        </div>
+                        <div class="sk-actions">
+                          <button type="button" class="sk-btn" onClick="{{toggleWaive}}">Abbrechen</button>
+                          <button type="button" class="sk-btn sk-btn--primary" onClick="{{waive}}">Kulanz gewähren</button>
+                        </div>
+                      </div>
+                    </sc-if>
+                  </li>
+                </sc-for>
+              </ul>
+              <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px">
+                <div class="sk-field" style="flex: 1 1 170px">
+                  <label class="sk-label" for="ms-add">Einzelne Mahlzeit hinzufügen (Datum)</label>
+                  <input class="sk-input sk-num" id="ms-add" type="text" inputmode="numeric" autocomplete="off" value="{{add}}" aria-invalid="{{addErr}}" aria-describedby="ms-add-err ms-add-help" onChange="{{setAdd}}">
+                </div>
+                <button type="button" class="sk-btn" onClick="{{addDay}}">Hinzufügen</button>
+              </div>
+              <div id="ms-add-err"><sc-if value="{{addErr}}" hint-placeholder-val="{{ false }}"><div class="sk-error"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><span>Am Standort Spielhausen gibt es Mittagessen nur montags, dienstags und donnerstags. <a href="mailto:buero@example.ch" class="sk-strong" style="display: inline-flex; align-items: center; min-height: 44px">Büro anschreiben</a></span></div></sc-if></div>
+              <p class="sk-help" id="ms-add-help" style="margin: 0">Eine einzelne Mahlzeit kostet CHF 9.50. Bis zum Annahmeschluss zurückgenommen, wird sie nicht verrechnet.</p>
+            </section>
+          </div>
+
+          <div style="flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+            <section class="sk-card" aria-labelledby="ms-t-abo" style="display: flex; flex-direction: column; gap: 10px">
+              <h2 class="sk-h3" id="ms-t-abo">{{aboTitle}}</h2>
+              <dl class="sk-kv">
+                <sc-for list="{{kv}}" as="x" hint-placeholder-count="6"><dt>{{x.k}}</dt><dd class="sk-num">{{x.v}}</dd></sc-for>
+              </dl>
+              <div class="sk-actions">
+                <button type="button" class="sk-btn" onClick="{{openForm}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Abo ändern</button>
+                <sc-if value="{{canEnd}}" hint-placeholder-val="{{ false }}"><button type="button" class="sk-btn sk-btn--ghost" aria-expanded="{{ending}}" onClick="{{toggleEnd}}">Abo beenden</button></sc-if>
+              </div>
+              <sc-if value="{{ending}}" hint-placeholder-val="{{ false }}">
+                <div style="display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: var(--sk-r); background: var(--sk-sunken)">
+                  <sc-if value="{{is_guardian}}" hint-placeholder-val="{{ true }}">
+                    <div class="sk-field">
+                      <label class="sk-label" for="ms-endp">Letzter Tag</label>
+                      <select class="sk-input sk-num" id="ms-endp"><option selected>30.11.2026 (Ende November)</option><option>31.12.2026 (Ende Dezember)</option></select>
+                      <div class="sk-help">Ein Abo endet mit einer Abrechnungsperiode. Muss es früher aufhören, bitte im Büro melden.</div>
+                    </div>
+                  </sc-if>
+                  <sc-if value="{{is_finance}}" hint-placeholder-val="{{ false }}">
+                    <div class="sk-field">
+                      <label class="sk-label" for="ms-endd">Letzter Tag</label>
+                      <input class="sk-input sk-num" id="ms-endd" type="text" inputmode="numeric" autocomplete="off" value="19.11.2026">
+                      <div class="sk-help">Die Mahlzeiten danach werden gutgeschrieben.</div>
+                    </div>
+                    <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Mirjam Keller wird informiert.</span></div>
+                    <div class="sk-field">
+                      <label class="sk-label" for="ms-endmsg">Nachricht dazu (freiwillig)</label>
+                      <textarea class="sk-input" id="ms-endmsg" rows="2"></textarea>
+                    </div>
+                  </sc-if>
+                  <div class="sk-actions">
+                    <button type="button" class="sk-btn" onClick="{{toggleEnd}}">Abbrechen</button>
+                    <button type="button" class="sk-btn sk-btn--danger" onClick="{{end}}">Abo beenden</button>
+                  </div>
+                </div>
+              </sc-if>
+              <div class="sk-sm sk-strong" role="status">{{note}}</div>
+            </section>
+
+            <section class="sk-card" aria-labelledby="ms-t-bill" style="display: flex; flex-direction: column; gap: 10px">
+            <h2 class="sk-h3" id="ms-t-bill">Was verrechnet wird</h2>
+            <p class="sk-help" style="margin: 0">Das Abo wird im Voraus verrechnet. Ferien und Feiertage sind nicht dabei.</p>
+            <ul style="list-style: none; margin: 0; padding: 0">
+              <sc-for list="{{lines}}" as="l" hint-placeholder-count="3">
+                <li style="display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; border-top: 1px solid var(--sk-border)">
+                  <span style="flex: 1; min-width: 0">
+                    <span class="sk-sm sk-strong" style="display: block">{{l.text}}</span>
+                    <span class="sk-xs sk-muted sk-num" style="display: block">{{l.calc}}</span>
+                    <sc-if value="{{l.hasExtra}}" hint-placeholder-val="{{ false }}"><span class="sk-xs sk-muted sk-num" style="display: block">{{l.extra}}</span></sc-if>
+                  </span>
+                  <span class="sk-sm sk-strong sk-num" style="flex: none">{{l.amount}}</span>
+                </li>
+              </sc-for>
+              <li style="display: flex; gap: 12px; padding: 10px 0; border-top: 2px solid var(--sk-border-strong)">
+                <span class="sk-strong" style="flex: 1">Total</span><span class="sk-strong sk-num">{{total}}</span>
+              </li>
+            </ul>
+            </section>
+          </div>
+        </div>
+        </sc-if>
+
+        <sc-if value="{{noAbo}}" hint-placeholder-val="{{ false }}">
+          <div class="sk-empty"><span>Nora hat kein Abo für den Mittagstisch.</span><button type="button" class="sk-btn sk-btn--primary" onClick="{{openForm}}">Nora anmelden</button></div>
+        </sc-if>
+      </div>
+      </sc-if>
+    </div>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Eltern: Abo bis Weihnachten","options":["Eltern: Abo bis Weihnachten","Eltern: Abo pro Monat","Eltern: anmelden","Eltern: Wochentage bestätigen","Finanzen: Abo mit Ermässigung","Finanzen: Kulanz","Finanzen: Abo beenden"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1620}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { view: '' }; }
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const view = this.props.ansicht ?? 'Eltern: Abo bis Weihnachten';
+    if (this.state.view !== view) {
+      const month = view !== 'Eltern: Abo bis Weihnachten' && view !== 'Finanzen: Kulanz';
+      const day = (d, meta, s) => ({ d: d, meta: meta, s: s });
+      const on = (d) => day(d, 'vegetarisch', 'on');
+      const plans = {
+        'Eltern: Abo bis Weihnachten': [day('Di 10.11.2026', 'um 07:40 abgemeldet', 'off'), day('Do 12.11.2026', 'um 08:30 abgemeldet', 'waived'), on('Di 17.11.2026'), on('Do 19.11.2026'), on('Di 24.11.2026')],
+        'Finanzen: Kulanz': [day('Di 10.11.2026', 'um 07:40 abgemeldet', 'off'), day('Do 12.11.2026', 'um 08:30 abgemeldet', 'late'), on('Di 17.11.2026'), on('Do 19.11.2026')],
+        'Finanzen: Abo mit Ermässigung': [on('Di 17.11.2026'), on('Do 19.11.2026'), on('Di 24.11.2026'), on('Do 26.11.2026')],
+        'Eltern: Wochentage bestätigen': [on('Mo 02.11.2026'), on('Di 03.11.2026'), on('Mo 09.11.2026')]
+      };
+      Object.assign(this.state, {
+        view: view, child: 'Leo', form: view === 'Eltern: anmelden', ending: view === 'Finanzen: Abo beenden', waiving: view === 'Finanzen: Kulanz', wreason: '', wreasonErr: false, note: '',
+        days: view === 'Eltern: Wochentage bestätigen' ? { Mo: true, Di: true } : { Di: true, Do: true }, menu: 'Vegetarisch', period: month ? 'MONTH' : 'UNTIL_CHRISTMAS',
+        disc: view === 'Finanzen: Abo mit Ermässigung' ? '12' : '', dreason: view !== 'Finanzen: Abo mit Ermässigung' ? '' : 'Familienrabatt, Vereinbarung Schulleitung', discErr: false, dreasonErr: false, open: view === 'Eltern: Wochentage bestätigen',
+        meals: plans[view] || [on('Do 05.11.2026'), on('Di 10.11.2026'), on('Do 12.11.2026'), on('Di 17.11.2026')],
+        add: '', addErr: false, extra: 0, credit: view === 'Eltern: Abo bis Weihnachten' ? 1 : 0, q: '', site: '', onlyOpen: false, list: false, ended: ''
+      });
+    }
+    const st = this.state;
+    const set = (o) => () => this.setState(o);
+    const fin = view.indexOf('Finanzen') === 0;
+    const reduced = view === 'Finanzen: Abo mit Ermässigung';
+    const nora = !fin && st.child === 'Nora';
+    const chf = (r) => (r < 0 ? '−' : '') + 'CHF ' + Math.floor(Math.abs(r) / 100) + '.' + ('0' + Math.abs(r) % 100).slice(-2);
+    const DAYS = [['Mo', 'Montag'], ['Di', 'Dienstag'], ['Mi', 'Mittwoch'], ['Do', 'Donnerstag'], ['Fr', 'Freitag']];
+    const served = ['Mo', 'Di', 'Do'];
+    const names = DAYS.filter((d) => st.days[d[0]]).map((d) => d[1]);
+    const dayErr = DAYS.some((d) => st.days[d[0]] && served.indexOf(d[0]) < 0);
+    const christmas = st.period === 'UNTIL_CHRISTMAS';
+    const who = reduced ? 'Nora' : 'Leo';
+    const inNov = { Mo: 5, Di: 4, Do: 4 };
+    const nNov = served.reduce((a, d) => a + (st.days[d] ? inNov[d] : 0), 0);
+    const lines = reduced
+      ? [{ text: 'Mittagstisch November 2026', calc: '4 von 8 Mahlzeiten · 4 × CHF 9.50 = CHF 38.00', extra: '12 % Ermässigung (−CHF 4.55)', r: 3345 }]
+      : christmas
+        ? [{ text: 'Mittagstisch Dienstag bis Weihnachten', calc: '03.11.–15.12.2026 · 7 × CHF 9.50', r: 6650 }, { text: 'Mittagstisch Donnerstag bis Weihnachten', calc: '05.11.–17.12.2026 · 7 × CHF 9.50', r: 6650 }]
+        : [{ text: 'Mittagstisch November 2026', calc: names.join(', ') + ' · ' + nNov + ' × CHF 9.50', r: nNov * 950 }];
+    for (let i = 0; i < st.extra; i++) lines.push({ text: 'Einzelne Mahlzeit', calc: 'Mo 09.11.2026 · 1 × CHF 9.50', r: 950 });
+    if (st.ended && fin) { const n = reduced ? 2 : christmas ? 8 : 2; lines.push({ text: 'Abo endet am 19.11.2026', calc: (christmas ? '6 von 14' : reduced ? '2 von 4' : '6 von 8') + ' Mahlzeiten · ' + n + ' × −CHF 9.50', extra: reduced ? '12 % Ermässigung' : '', r: reduced ? -1670 : -950 * n }); }
+    if (st.credit) lines.push({ text: 'Kulanz', calc: 'Do 12.11.2026 · 1 × CHF 9.50', r: -950 });
+    const people = [
+      { name: 'Lina Graf', cls: 'Basisstufe', site: 'Lernwil', d: 'Mo, Di', n: 2, menu: 'Standard', p: 'Schuljahr' },
+      { name: 'Ben Kaufmann', cls: '5./6. Klasse', site: 'Spielhausen', d: 'Mo, Di, Do', n: 3, menu: 'Standard', p: 'Monat' },
+      { name: 'Leo Keller', cls: '3./4. Klasse', site: 'Spielhausen', d: 'Di, Do', n: 2, menu: 'Vegetarisch', p: 'bis Weihnachten' },
+      { name: 'Nora Keller', cls: 'OS 7/8', site: 'Spielhausen', d: 'Di, Do', n: 2, menu: 'Vegetarisch', p: 'Monat', disc: true },
+      { name: 'Mael Wyss', cls: '3./4. Klasse', site: 'Lernwil', d: 'Mo', n: 1, menu: 'Standard', p: 'Quartal', open: true }
+    ];
+    const rows = people.filter((p) => (!st.q || p.name.toLowerCase().indexOf(st.q.toLowerCase()) >= 0) && (!st.site || p.site === st.site) && (!st.onlyOpen || p.open));
+    const PER = { YEAR: 'Schuljahr', UNTIL_CHRISTMAS: 'bis Weihnachten', UNTIL_EASTER: 'bis Ostern', MONTH: 'pro Monat', QUARTER: 'pro Quartal' };
+    const offered = christmas ? ['YEAR', 'UNTIL_CHRISTMAS', 'UNTIL_EASTER'] : ['MONTH', 'QUARTER', 'YEAR'];
+    const save = (e) => {
+      if (e && e.preventDefault) e.preventDefault();
+      if (dayErr) return;
+      const pct = parseFloat(String(st.disc).replace(',', '.'));
+      const discErr = fin && st.disc !== '' && !(pct >= 0 && pct <= 100);
+      const dreasonErr = fin && !discErr && pct > 0 && !st.dreason.trim();
+      if (discErr || dreasonErr) { this.setState({ discErr: discErr, dreasonErr: dreasonErr }); return; }
+      this.setState({ form: false, open: false, discErr: false, dreasonErr: false, note: 'Gespeichert.' });
+    };
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1620px',
+      is_guardian: !fin, is_finance: fin,
+      who: fin ? 'Thomas Frei' : 'Mirjam Keller', initials: fin ? 'TF' : 'MK', role: fin ? 'Finanzen' : 'Angemeldet',
+      children: ['Leo', 'Nora'].map((c) => ({ name: c, on: st.child === c, pick: set({ child: c, form: false }) })),
+      layout: fin && !phone ? 'sk-split' : 'sk-vstack',
+      showList: fin && (!phone || st.list), showDetail: !(fin && phone && st.list), showBack: fin && phone, back: set({ list: true }),
+      listTitle: '5 Abos', q: st.q, setQ: (e) => this.setState({ q: e.target.value }), site: st.site, setSite: (e) => this.setState({ site: e.target.value }),
+      onlyOpen: st.onlyOpen, setOnlyOpen: () => this.setState({ onlyOpen: !st.onlyOpen }),
+      rows: rows.map((p) => ({ name: p.name, meta: p.cls + ' · ' + p.site + ' · ' + p.d + ' · ' + p.n + (p.n === 1 ? ' Mahlzeit' : ' Mahlzeiten') + ' pro Woche · ' + p.menu + ' · ' + p.p, open: !!p.open, disc: !!p.disc, on: p.name === who + ' Keller', cur: p.name === who + ' Keller' ? 'true' : 'false', pick: set({ list: false }) })),
+      noRows: !rows.length,
+      confirmDays: st.open && !st.form && !nora, confirm: set({ open: false, note: 'Wochentage bestätigt.' }),
+      showForm: st.form, openForm: set({ form: true, list: false, note: '' }), cancel: set({ form: false }), save: save,
+      formTitle: view === 'Eltern: anmelden' || nora ? (nora ? 'Nora' : 'Leo') + ' anmelden' : reduced ? 'Kind anmelden' : 'Abo von ' + who + ' ändern', formStudent: reduced,
+      saveLabel: view === 'Eltern: anmelden' || nora || reduced ? 'Anmelden' : 'Speichern',
+      days: DAYS.map((d) => ({ name: d[1], on: !!st.days[d[0]], none: served.indexOf(d[0]) < 0, flip: () => this.setState({ days: { ...st.days, [d[0]]: !st.days[d[0]] } }) })),
+      dayErr: dayErr, showCalc: !dayErr,
+      menus: ['Standard', 'Vegetarisch', 'Vegan'].map((x) => ({ name: x, on: st.menu === x, pick: set({ menu: x }) })),
+      from: reduced ? '17.11.2026' : '03.11.2026', period: st.period, setPeriod: (e) => this.setState({ period: e.target.value }), periods: offered.map((p) => ({ v: p, name: PER[p] })),
+      disc: st.disc, setDisc: (e) => this.setState({ disc: e.target.value, discErr: false }), discErr: st.discErr, dreason: st.dreason, setDreason: (e) => this.setState({ dreason: e.target.value, dreasonErr: false }), dreasonErr: st.dreasonErr,
+      calc: names.length + (names.length === 1 ? ' Mahlzeit' : ' Mahlzeiten') + ' pro Woche · ' + (reduced ? 'November: 4 von 8 Mahlzeiten, CHF 38.00, mit 12 % Ermässigung CHF 33.45' : christmas ? 'bis Weihnachten: 14 × CHF 9.50 = CHF 133.00' : 'November: ' + nNov + ' × CHF 9.50 = ' + chf(nNov * 950)),
+      showAbo: !st.form && !nora, noAbo: nora && !st.form,
+      aboTitle: 'Abo von ' + who,
+      kv: [
+        { k: 'Wochentage', v: names.join(' und ') + ' · ' + names.length + ' Mahlzeiten pro Woche' }, { k: 'Menü', v: st.menu }, { k: 'Standort', v: 'Spielhausen' },
+        { k: 'Abrechnung', v: PER[st.period] }, { k: 'Dauer', v: (reduced ? 'ab 17.11.2026' : st.open ? 'ab 02.11.2026' : 'ab 03.11.2026') + (st.ended ? ' bis ' + st.ended : christmas ? ' bis 18.12.2026, endet mit der Periode' : '') }, { k: 'Preis', v: 'CHF 9.50 pro Mahlzeit' }
+      ].concat(reduced ? [{ k: 'Ermässigung', v: '12 % · Familienrabatt, Vereinbarung Schulleitung' }] : []),
+      canEnd: (!christmas || fin) && !st.ended, ending: st.ending, toggleEnd: set({ ending: !st.ending }), end: set({ ending: false, ended: fin ? '19.11.2026' : '30.11.2026', note: 'Das Abo endet am ' + (fin ? '19.11.2026.' : '30.11.2026.') }), note: st.note,
+      meals: st.meals.map((t, i) => {
+        const to = (s) => () => this.setState({ meals: st.meals.map((x, j) => (j === i ? { ...x, s: s } : x)) });
+        const past = (view === 'Eltern: Abo bis Weihnachten' || view === 'Finanzen: Kulanz') && i < 2;
+        return { day: t.d, meta: t.meta, yes: t.s === 'on', no: t.s === 'off', late: t.s === 'late' || t.s === 'waived', waived: t.s === 'waived', canOff: t.s === 'on', canOn: t.s === 'off' && !past, off: to('off'), back: to('on'), offLabel: t.d + ' abmelden', onLabel: t.d + ' wieder anmelden', waiveLabel: 'Kulanz gewähren für ' + t.d, canWaive: fin && (t.s === 'late' || t.s === 'off') && !(st.waiving && t.s === 'late'), waiveOpen: fin && t.s === 'late' && st.waiving };
+      }),
+      toggleWaive: set({ waiving: !st.waiving, wreasonErr: false }), wreason: st.wreason, wreasonErr: st.wreasonErr, setWreason: (e) => this.setState({ wreason: e.target.value, wreasonErr: false }),
+      waive: () => { if (!st.wreason.trim()) { this.setState({ wreasonErr: true }); return; } this.setState({ waiving: false, credit: 1, note: 'Kulanz gespeichert.', meals: st.meals.map((x) => (x.s === 'late' ? { ...x, s: 'waived' } : x)) }); },
+      add: st.add, setAdd: (e) => this.setState({ add: e.target.value, addErr: false }), addErr: st.addErr,
+      addDay: () => { if (st.add.trim() === '09.11.2026') { this.setState({ add: '', extra: 1, meals: st.meals.concat({ d: 'Mo 09.11.2026', meta: 'einzelne Mahlzeit · vegetarisch', s: 'on' }).sort((a, b) => (a.d.slice(3).split('.').reverse().join('') < b.d.slice(3).split('.').reverse().join('') ? -1 : 1)) }); } else { this.setState({ addErr: true }); } },
+      lines: lines.map((l) => ({ text: l.text, calc: l.calc, extra: l.extra || '', hasExtra: !!l.extra, amount: chf(l.r) })), total: chf(lines.reduce((a, l) => a + l.r, 0))
+    };
+  }
+}
+</script>
+</body>
+</html>

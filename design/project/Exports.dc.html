@@ -121,6 +121,23 @@ a{color:inherit}
 
       <div style="flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
 
+        <section class="sk-card" aria-labelledby="ex-t-meal" style="display: flex; flex-direction: column; gap: 10px">
+          <div style="display: flex; align-items: center; gap: 8px">
+            <h2 class="sk-h3" id="ex-t-meal" style="flex: 1">Mittagstisch für die Buchhaltung</h2>
+            <span class="sk-chip">CSV</span>
+          </div>
+          <div class="sk-field">
+            <label class="sk-label" for="ex-month">Monat</label>
+            <select class="sk-input" id="ex-month"><option selected>November 2026</option><option>Oktober 2026</option></select>
+          </div>
+          <div class="sk-sm sk-num">{{mealStats}}</div>
+          <p class="sk-help" style="margin: 0">Abos, einzelne Mahlzeiten, Kulanz, Personal- und Gästeessen. Jede Position wird genau einmal exportiert.</p>
+          <div class="sk-actions">
+            <button type="button" class="sk-btn" onClick="{{mealCsv}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Mittagstisch als CSV</button>
+          </div>
+          <div class="sk-sm sk-strong" role="status">{{mealNote}}</div>
+        </section>
+
         <section class="sk-card" aria-labelledby="ex-t-cal" style="display: flex; flex-direction: column; gap: 10px">
           <h2 class="sk-h3" id="ex-t-cal">Kalender</h2>
           <p class="sk-help" style="margin: 0">Der Wochenplan einer Person als Kalender: als Datei für einmal oder als Abo-Link, der sich selbst aktualisiert. Kalender enthalten nur Module, Zeiten und Räume.</p>
@@ -219,7 +236,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1800}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"mittagstisch":{"editor":"enum","default":"5 neue Positionen","options":["5 neue Positionen","0 neue Positionen"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1800}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -246,6 +263,7 @@ class Component extends DCLogic {
     const phone = this.props.frame === 'phone';
     const st = this.state;
     const NOW = '27.10.2026, 14:05';
+    const mealNew = this.props.mittagstisch === '0 neue Positionen' || st.mealsDone ? 0 : 5;
     const EP = {
       '2': { label: 'Epoche 2', stats: '55 Schülerinnen und Schüler · 672 Einschreibungen · Stand 27.10.2026, 10:42 · Spalte «trial» für Schnuppern', rows: 672, missing: 2, file: 'einschreibungen-epoche-2.csv' },
       '1': { label: 'Epoche 1', stats: '54 Schülerinnen und Schüler · 655 Einschreibungen · abgeschlossen am 09.10.2026', rows: 655, missing: 0, file: 'einschreibungen-epoche-1.csv' }
@@ -275,6 +293,10 @@ class Component extends DCLogic {
     const TOKENS = ['k7q4mxd2p9', 'r3t8wz5n1c', 'h6v2jb9y4s', 'd1n5cf8g3a'];
     const addHist = (row) => [row].concat(st.history);
     const hrow = (what, to, statusText, detail, override) => ({ time: NOW, what: what, by: 'Karin Tobler', to: to, ok: true, statusText: statusText, detail: detail, override: !!override });
+
+    const mealCsv = () => this.setState(mealNew
+      ? { mealsDone: true, mealNote: 'mittagstisch-2026-11.csv heruntergeladen: 5 Positionen.', history: addHist(hrow('Mittagstisch November 2026 (CSV)', 'Download', 'Heruntergeladen', '5 Zeilen')) }
+      : { mealNote: '0 neue Positionen' });
 
     const exportCsv = (needsReason) => () => {
       const reason = st.reason.trim();
@@ -340,6 +362,8 @@ class Component extends DCLogic {
       hasNoteEnr: !!st.note && st.noteAt === 'enr', hasNotePart: !!st.note && st.noteAt === 'part', hasNoteTarget: !!st.note && st.noteAt === 'target',
       epoch: st.epoch,
       setEpoch: (e) => this.setState({ epoch: e.target.value, reason: '', reasonErr: false, note: '' }),
+
+      mealStats: mealNew + ' neue Positionen', mealCsv: mealCsv, mealNote: st.mealNote || '',
 
       enrTitle: 'Einschreibungen ' + ep.label,
       enrStats: ep.stats,

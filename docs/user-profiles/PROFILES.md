@@ -78,7 +78,11 @@ Source of the generated authorization test (`REQ-TECH-QA-008`). **✓** full · 
 | Surveys (`epochs`): answer an offering or coach survey (one answer per student) | ◐ children without login | – | ◐ own | – | – | – | – | – | – | – | – | – | – | – |
 | Surveys (`epochs`): open, remind, read who has answered (names) | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
 | Survey results after closing, whatever the number of answers (never who answered); the coach survey result only the coach and the school admin, for now; the *Umgebung* comments go only to the school admin, in random order, also in the CSV and PDF | – | – | – | ◐ own offerings and own coach result | – | – | – | – | – | – | ✓ | – | – | – |
-| Meal / bus / care bookings | ◐ | – | – | ◐ own staff meal | ◐ manifest in window | ✓ | R count; ✓ menu | R manifest | ◐ care | R billable | ✓ | – | – | – |
+| Meal / bus / care bookings | ◐ | – | – | ◐ own staff meal | ◐ manifest in window | ✓ | R count; ✓ menu | R manifest | ◐ care | ✓ meals; R bus and care billable | ✓ | – | – | – |
+| Meals: percentage reduction, *Kulanz* | – | – | – | – | – | – | – | – | – | ✓ | ✓ | – | – | – |
+| Meals: settings (prices, cutoff, periods, meal weekdays), one-time import | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
+| Meals: staff and guest overview | – | – | – | – | – | ✓ | – | – | – | ✓ | ✓ | – | – | – |
+| Shared devices: pair, list, revoke (step-up to pair) | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
 | Diet/allergen tags (minimised) | ◐ | – | ◐ own | ◐ | ◐ window | ◐ emergency card | ✓ tags only | – | ✓ | – | ✓ | – | – | – |
 | Full health profile & support plans | ◐ consent | – | ◐ own (OS) | ◐ consented, assigned | ◐ window | – | – | – | – | – | ◐ need-to-know | – | – | – |
 | Incidents & medication (health tier) | ◐ own child | – | – | ◐ record, assigned | ◐ window | ◐ record incident | – | – | ◐ record, on duty | – | ◐ need-to-know | – | – | – |
@@ -223,8 +227,9 @@ Every change, decision, cancellation or override that affects other people write
 | **Later features** | |
 | Schedule change approved or rejected; repetition, stage change, rollover | Guardians with `custody`, the class teacher and the coach (old and new) |
 | Absence reported, changed or cancelled by one guardian or by the office; leave decided | The other guardians with `custody`, never the reason; staff views live |
-| Meal, bus or care booking changed by staff; waitlist promotion; overbooking; *Kulanz* | The guardians of that booking (the waiver: guardians with `billing`) |
-| A guardian's own meal subscription or single-day meal change | Live only (the kitchen count and the other guardians' views follow) |
+| Meal, bus or care booking changed by staff; waitlist promotion; overbooking; meal reduction; *Kulanz* | The guardians of that booking (the reduction and the waiver: guardians with `billing`; never the reason) |
+| A guardian's own meal subscription or single-day meal change; a staff or guest meal; the weekly menu published or changed; the lunch settings changed | Live only (the kitchen count and the other guardians' views follow) |
+| Shared device paired or revoked | Nobody (audit trail; the device shows it) |
 | Substitution set or ended | The substitute and the person replaced |
 | Conference slot changed or cancelled by the teacher / booked or cancelled by a guardian | The guardians booked / the teacher |
 | Event changed or cancelled | The registered families |

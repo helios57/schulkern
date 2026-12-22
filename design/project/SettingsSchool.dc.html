@@ -59,6 +59,14 @@ a{color:inherit}
         </span>
         <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
       </a>
+      <a href="Devices.dc.html" class="sk-row" style="min-height: 60px; text-decoration: none">
+        <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M11 18h2"/></svg>
+        <span style="flex: 1; min-width: 0">
+          <span class="sk-strong" style="display: block">Geräte</span>
+          <span class="sk-xs sk-muted" style="display: block">1 gekoppelt: Küchentablet</span>
+        </span>
+        <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+      </a>
       <a href="AuditTrail.dc.html" class="sk-row" style="min-height: 60px; text-decoration: none">
         <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.5M4 12h.5M4 18h.5"/></svg>
         <span style="flex: 1; min-width: 0">
@@ -582,13 +590,62 @@ a{color:inherit}
             <div class="sk-xs sk-muted" role="status">Gespeichert um 14:02</div>
           </sc-if>
         </section>
+
+        <section class="sk-card" aria-labelledby="ss-t-meals" style="display: flex; flex-direction: column; gap: 12px">
+          <div style="display: flex; align-items: center; gap: 8px; min-height: 44px">
+            <h2 class="sk-h3" id="ss-t-meals" style="flex: 1">Mittagstisch <span class="sk-chip" style="margin-left: 6px">nur mit Mittagstisch</span></h2>
+            <sc-if value="{{viewMeals}}" hint-placeholder-val="{{ true }}">
+              <button type="button" class="sk-btn sk-btn--ghost" style="padding: 0 4px" aria-label="Mittagstisch bearbeiten" onClick="{{openMeals}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Bearbeiten</button>
+            </sc-if>
+          </div>
+          <sc-if value="{{viewMeals}}" hint-placeholder-val="{{ true }}">
+            <dl class="sk-kv">
+              <sc-for list="{{mealKv}}" as="k" hint-placeholder-count="7"><dt>{{k.k}}</dt><dd class="sk-num">{{k.v}}</dd></sc-for>
+            </dl>
+            <div><a class="sk-btn sk-btn--ghost sk-btn--flush" href="MealImport.dc.html">Abos aus der bisherigen Liste importieren</a></div>
+          </sc-if>
+          <sc-if value="{{editMeals}}" hint-placeholder-val="{{ false }}">
+            <div class="sk-form">
+              <div class="sk-fieldrow">
+                <div class="sk-field"><label class="sk-label" for="ss-m-price">Preis pro Mahlzeit (CHF)</label><input class="sk-input sk-num" id="ss-m-price" type="text" inputmode="decimal" autocomplete="off" value="9.50"></div>
+                <div class="sk-field"><label class="sk-label" for="ss-m-staff">Preis für Personal (CHF)</label><input class="sk-input sk-num" id="ss-m-staff" type="text" inputmode="decimal" autocomplete="off" value="4.75"></div>
+              </div>
+              <div class="sk-fieldrow">
+                <div class="sk-field"><label class="sk-label" for="ss-m-cut">Annahmeschluss am selben Tag</label><input class="sk-input sk-num" id="ss-m-cut" type="text" inputmode="numeric" autocomplete="off" value="08:00"></div>
+                <div class="sk-field"><label class="sk-label" for="ss-m-cost">Kostenstelle für Gästeessen</label><input class="sk-input" id="ss-m-cost" type="text" autocomplete="off" value="Verpflegung"></div>
+              </div>
+              <fieldset style="border: 0; margin: 0; padding: 0; min-width: 0">
+                <legend class="sk-label" style="padding: 0">Abrechnungsperioden zur Auswahl</legend>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0 12px">
+                  <sc-for list="{{mealPeriods}}" as="p" hint-placeholder-count="5"><label class="sk-check"><input type="checkbox" checked="{{p.on}}" onChange="{{p.flip}}">{{p.name}}</label></sc-for>
+                </div>
+              </fieldset>
+              <sc-for list="{{mealSites}}" as="s" hint-placeholder-count="2">
+                <fieldset style="border: 0; margin: 0; padding: 0; min-width: 0">
+                  <legend class="sk-label" style="padding: 0">Essenstage am Standort {{s.name}}</legend>
+                  <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0 4px; max-width: 420px">
+                    <sc-for list="{{s.days}}" as="d" hint-placeholder-count="5"><label class="sk-check" style="gap: 6px"><input type="checkbox" aria-label="{{d.full}}" checked="{{d.on}}" onChange="{{d.flip}}">{{d.name}}</label></sc-for>
+                  </div>
+                </fieldset>
+              </sc-for>
+              <p class="sk-help" style="margin: 0">Bestehende Abos bleiben, wie sie sind.</p>
+              <div class="sk-actions">
+                <button type="button" class="sk-btn" onClick="{{closeMeals}}">Abbrechen</button>
+                <button type="button" class="sk-btn sk-btn--primary" onClick="{{saveMeals}}">Speichern</button>
+              </div>
+            </div>
+          </sc-if>
+          <sc-if value="{{savedMeals}}" hint-placeholder-val="{{ false }}">
+            <div class="sk-xs sk-muted" role="status">Gespeichert um 14:02</div>
+          </sc-if>
+        </section>
       </div>
     </div>
   </main>
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"listen":{"editor":"enum","default":"ansehen","options":["ansehen","Räume bearbeiten","Fächer bearbeiten"],"section":"Board state"},"apiKeys":{"editor":"enum","default":"zwei Schlüssel","options":["zwei Schlüssel","keine Schlüssel"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1800}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"listen":{"editor":"enum","default":"ansehen","options":["ansehen","Räume bearbeiten","Fächer bearbeiten"],"section":"Board state"},"apiKeys":{"editor":"enum","default":"zwei Schlüssel","options":["zwei Schlüssel","keine Schlüssel"],"section":"Board state"},"mittagstisch":{"editor":"enum","default":"ansehen","options":["ansehen","Mittagstisch bearbeiten"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1800}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -629,6 +686,13 @@ class Component extends DCLogic {
         ]
       });
     }
+    const mKey = this.props.mittagstisch ?? 'ansehen';
+    if (this._m !== mKey) {
+      this._m = mKey;
+      Object.assign(this.state, { mealEdit: mKey !== 'ansehen', mealSaved: false, mealPer: { YEAR: true, UNTIL_CHRISTMAS: true, UNTIL_EASTER: true, MONTH: true, QUARTER: false }, mealDays: { Lernwil: ['Mo', 'Di', 'Fr'], Spielhausen: ['Mo', 'Di', 'Do'] } });
+    }
+    const PERIODS = [['YEAR', 'Schuljahr'], ['UNTIL_CHRISTMAS', 'bis Weihnachten'], ['UNTIL_EASTER', 'bis Ostern'], ['MONTH', 'Monat'], ['QUARTER', 'Quartal']];
+    const WD = [['Mo', 'Montag'], ['Di', 'Dienstag'], ['Mi', 'Mittwoch'], ['Do', 'Donnerstag'], ['Fr', 'Freitag']];
     const dOut = (iso) => (/^\d{4}-\d\d-\d\d$/.test(iso || '') ? iso.slice(8) + '.' + iso.slice(5, 7) + '.' + iso.slice(0, 4) : (iso || ''));
     const dIn = (fn) => (e) => { const m = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(e.target.value.trim()); fn({ target: { value: m ? m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2) : e.target.value } }); };
     const mode = this.props.scheme ?? 'light';
@@ -791,7 +855,17 @@ class Component extends DCLogic {
       viewExcl: !is('excl'), editExcl: is('excl'), savedExcl: st.saved === 'excl', openExcl: open('excl'), saveExcl: saveExcl,
       exclRows: exclLevels.map((l) => ({ level: l, cls: st.excl[l] === null ? 'sk-muted' : 'sk-strong', text: st.excl[l] === null ? 'Rückmeldung, keine Auswertung' : (st.excl[l] ? 'Auf der Auswertung gezeigt, ohne WS' : 'Nicht auf der Auswertung') })),
       exclForm: is('excl') ? exclLevels.filter((l) => d[l] !== null).map((l) => ({ level: l, on: d[l], toggle: () => setD({ [l]: !d[l] }) })) : [],
-      exclSkipped: exclLevels.filter((l) => st.excl[l] === null).join(' und ') + ' haben Rückmeldungen und darum keine Auswertung.'
+      exclSkipped: exclLevels.filter((l) => st.excl[l] === null).join(' und ') + ' haben Rückmeldungen und darum keine Auswertung.',
+      viewMeals: !st.mealEdit, editMeals: st.mealEdit, savedMeals: st.mealSaved, openMeals: () => this.setState({ mealEdit: true, mealSaved: false }), closeMeals: () => this.setState({ mealEdit: false }), saveMeals: () => this.setState({ mealEdit: false, mealSaved: true }),
+      mealKv: [
+        { k: 'Preis pro Mahlzeit', v: 'CHF 9.50' }, { k: 'Preis für Personal', v: 'CHF 4.75' }, { k: 'Annahmeschluss', v: '08:00 am selben Tag' },
+        { k: 'Perioden', v: PERIODS.filter((p) => st.mealPer[p[0]]).map((p) => p[1]).join(', ') }
+      ].concat(['Lernwil', 'Spielhausen'].map((x) => ({ k: 'Essenstage ' + x, v: WD.filter((w) => st.mealDays[x].indexOf(w[0]) >= 0).map((w) => w[1]).join(', ') })), [{ k: 'Gästeessen', v: 'Kostenstelle Verpflegung' }]),
+      mealPeriods: PERIODS.map((p) => ({ name: p[1], on: st.mealPer[p[0]], flip: () => this.setState({ mealPer: { ...st.mealPer, [p[0]]: !st.mealPer[p[0]] } }) })),
+      mealSites: ['Lernwil', 'Spielhausen'].map((x) => ({ name: x, days: WD.map((w) => {
+        const on = st.mealDays[x].indexOf(w[0]) >= 0;
+        return { name: w[0], full: w[1], on: on, flip: () => this.setState({ mealDays: { ...st.mealDays, [x]: on ? st.mealDays[x].filter((d) => d !== w[0]) : st.mealDays[x].concat(w[0]) } }) };
+      }) }))
     };
   }
 }

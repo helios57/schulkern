@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Geräte</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 1 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">1</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von {{who}}"><span class="sk-avatar" aria-hidden="true">{{initials}}</span></summary><div class="sk-account"><div class="sk-account-head"><strong>{{who}}</strong><span class="sk-xs sk-muted">{{role}}</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="Dashboard.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Übersicht</a>
+    <a href="People.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c1-3.500 3.500-5 6.500-5s5.500 1.500 6.500 5M16 5a3.500 3.500 0 0 1 0 6.500M18 15c2 .600 3.200 2.300 3.800 5"/></svg>Personen</a>
+    <a href="MealSubscription.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v7a2 2 0 0 1-4 0V3M5 12v9M5 3v5M17 21v-7M17 14c-2 0-3-2-3-5s1-6 3-6z"/></svg>Mittagstisch</a>
+    <a href="Exports.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Exporte</a>
+    <a href="#settingsschool" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="sk-only-desk">Einstellungen</span><span class="sk-only-phone">Schule</span></a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">{{initials}}</span><span><strong>{{who}}</strong><span class="sk-xs sk-muted">{{role}}</span></span></div>
+
+  <main class="sk-main">
+    <div class="sk-pagehead">
+      <div>
+        <div><a class="sk-btn sk-btn--ghost sk-btn--flush" href="SettingsSchool.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Einstellungen</a></div>
+        <h1 class="sk-h1">Geräte</h1>
+        <p class="sk-sm sk-muted" style="margin: 0">Gemeinsame Tablets der Schule. Ein gekoppeltes Gerät zeigt ohne persönliche Anmeldung genau eine Ansicht.</p>
+      </div>
+      <sc-if value="{{canOpen}}" hint-placeholder-val="{{ true }}">
+        <button type="button" class="sk-btn sk-btn--primary" onClick="{{open}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Gerät koppeln</button>
+      </sc-if>
+    </div>
+
+    <sc-if value="{{form}}" hint-placeholder-val="{{ false }}">
+      <section class="sk-card" aria-labelledby="dv-t-pair" style="max-width: 640px">
+        <form class="sk-form" onSubmit="{{pair}}">
+          <h2 class="sk-h3" id="dv-t-pair">Gerät koppeln</h2>
+          <p class="sk-help" style="margin: 0">Auf dem Tablet <span class="sk-strong">schulkern.example.ch/device</span> öffnen. Es zeigt einen Code.</p>
+          <div class="sk-field">
+            <label class="sk-label" for="dv-code">Code auf dem Gerät</label>
+            <input class="sk-input sk-num" id="dv-code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" value="{{code}}" aria-invalid="{{codeErr}}" aria-describedby="dv-code-err" onChange="{{setCode}}">
+            <div id="dv-code-err"><sc-if value="{{codeErr}}" hint-placeholder-val="{{ false }}"><div class="sk-error"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Dieser Code gilt nicht oder ist abgelaufen. Bitte den Code eingeben, den das Gerät jetzt zeigt.</div></sc-if></div>
+          </div>
+          <div class="sk-fieldrow">
+            <div class="sk-field">
+              <label class="sk-label" for="dv-name">Bezeichnung</label>
+              <input class="sk-input" id="dv-name" type="text" autocomplete="off" value="Küchentablet">
+            </div>
+            <div class="sk-field">
+              <label class="sk-label" for="dv-scope">Ansicht</label>
+              <select class="sk-input" id="dv-scope"><option selected>Küche</option></select>
+              <div class="sk-help">Anzahl Mahlzeiten, Namen und Menüs.</div>
+            </div>
+          </div>
+          <div class="sk-actions">
+            <button type="button" class="sk-btn" onClick="{{close}}">Abbrechen</button>
+            <button type="submit" class="sk-btn sk-btn--primary" onClick="{{pair}}">Koppeln</button>
+          </div>
+        </form>
+      </section>
+    </sc-if>
+
+    <section aria-labelledby="dv-t-list" style="display: flex; flex-direction: column; gap: 8px">
+      <h2 class="sk-h3" id="dv-t-list">Gekoppelte Geräte</h2>
+      <div class="sk-sm sk-strong" role="status">{{note}}</div>
+      <sc-if value="{{has}}" hint-placeholder-val="{{ true }}">
+        <ul class="sk-list">
+          <li style="flex-wrap: wrap">
+            <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M11 18h2"/></svg>
+            <span class="sk-list-main" style="flex-basis: 180px">
+              <span class="sk-list-title">Küchentablet</span>
+              <span class="sk-list-meta">Ansicht Küche · gekoppelt am 16.11.2026 von Karin Tobler · zuletzt aktiv heute, 07:52</span>
+            </span>
+            <button type="button" class="sk-btn" aria-label="Küchentablet widerrufen" aria-expanded="{{asking}}" onClick="{{ask}}">Widerrufen</button>
+            <sc-if value="{{asking}}" hint-placeholder-val="{{ false }}">
+              <div class="sk-banner" style="flex: 1 1 100%">
+                <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>
+                <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+                  <div><span class="sk-strong">Küchentablet widerrufen?</span> Das Gerät zeigt sofort nichts mehr an und muss neu gekoppelt werden.</div>
+                  <div class="sk-actions">
+                    <button type="button" class="sk-btn" onClick="{{ask}}">Abbrechen</button>
+                    <button type="button" class="sk-btn sk-btn--danger" onClick="{{revoke}}">Widerrufen</button>
+                  </div>
+                </div>
+              </div>
+            </sc-if>
+          </li>
+        </ul>
+      </sc-if>
+      <sc-if value="{{empty}}" hint-placeholder-val="{{ false }}"><div class="sk-card"><div class="sk-empty">Noch kein Gerät gekoppelt.</div></div></sc-if>
+    </section>
+
+    <section class="sk-card" aria-labelledby="dv-t-days" style="max-width: 640px; display: flex; flex-direction: column; gap: 10px">
+      <h2 class="sk-h3" id="dv-t-days">Kopplung läuft ab</h2>
+      <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px">
+        <div class="sk-field" style="flex: 1 1 200px">
+          <label class="sk-label" for="dv-days">Nach so vielen Tagen ohne Nutzung</label>
+          <input class="sk-input sk-num" id="dv-days" type="text" inputmode="numeric" autocomplete="off" value="90">
+        </div>
+        <button type="button" class="sk-btn" onClick="{{save}}">Speichern</button>
+      </div>
+      <div class="sk-help">Ein Gerät, das länger ausgeschaltet war, muss neu gekoppelt werden.</div>
+    </section>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Liste","options":["Liste","Koppeln","Code falsch","Widerrufen","Keine Geräte"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":940}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { view: '' }; }
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const view = this.props.ansicht ?? 'Liste';
+    if (this.state.view !== view) {
+      const bad = view === 'Code falsch';
+      Object.assign(this.state, { view: view, form: bad || view === 'Koppeln', code: bad ? 'K7Q-4MXB' : view === 'Koppeln' ? 'K7Q-4MXD' : '', codeErr: bad, asking: view === 'Widerrufen', has: view === 'Liste' || view === 'Widerrufen', note: '' });
+    }
+    const st = this.state;
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 940px',
+      who: 'Karin Tobler', initials: 'KT', role: 'Schulleitung',
+      form: st.form, canOpen: !st.form, open: () => this.setState({ form: true, note: '' }), close: () => this.setState({ form: false, codeErr: false }),
+      code: st.code, codeErr: st.codeErr, setCode: (e) => this.setState({ code: e.target.value, codeErr: false }),
+      pair: (e) => { if (e && e.preventDefault) e.preventDefault(); if (st.code.trim().toUpperCase() !== 'K7Q-4MXD') { this.setState({ codeErr: true }); return; } this.setState({ form: false, has: true, note: 'Küchentablet ist gekoppelt.' }); },
+      has: st.has, empty: !st.has, asking: st.asking, ask: () => this.setState({ asking: !st.asking }), revoke: () => this.setState({ asking: false, has: false, note: 'Küchentablet ist widerrufen.' }),
+      save: () => this.setState({ note: 'Gespeichert.' }), note: st.note
+    };
+  }
+}
+</script>
+</body>
+</html>

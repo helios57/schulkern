@@ -33,6 +33,9 @@ SECTIONS = [
     ('Office: settings and governance', [
         ('SettingsSchool', 'School settings'), ('TimeWindows', 'Time windows'), ('AuditTrail', 'Audit trail'),
         ('Requests', 'Requests'), ('Exports', 'Exports')]),
+    ('Lunch: subscriptions, kitchen, shared devices', [
+        ('MealSubscription', 'Lunch subscription'), ('Kitchen', 'Kitchen view (tablet)'), ('MenuPlan', 'Weekly menu'), ('StaffMeals', 'Staff and guest meals'),
+        ('MealImport', 'Import of the subscriptions (CSV)'), ('Devices', 'Shared devices'), ('DevicePairing', 'Pairing screen on the device')]),
 ]
 PAIRS_PER_ROW = 4
 A4 = (794, 1123)  # fixed PDF pages: no expand, marked as A4 paper

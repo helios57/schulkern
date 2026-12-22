@@ -858,6 +858,123 @@
       "h": 1123,
       "title": "PDF: day sheet (A4)",
       "paper": "a4"
+    },
+    "MealSubscription.dc.html": {
+      "x": 0,
+      "y": 32146,
+      "w": 1280,
+      "h": 1620,
+      "title": "Lunch subscription",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "MealSubscriptionPhone.dc.html": {
+      "x": 1360,
+      "y": 32146,
+      "w": 390,
+      "h": 844,
+      "title": "Lunch subscription (phone)",
+      "is_interactive": true
+    },
+    "Kitchen.dc.html": {
+      "x": 1950,
+      "y": 32146,
+      "w": 1024,
+      "h": 1080,
+      "title": "Kitchen view (tablet)",
+      "is_interactive": true
+    },
+    "KitchenPhone.dc.html": {
+      "x": 3054,
+      "y": 32146,
+      "w": 390,
+      "h": 844,
+      "title": "Kitchen view (tablet) (phone)",
+      "is_interactive": true
+    },
+    "MenuPlan.dc.html": {
+      "x": 3644,
+      "y": 32146,
+      "w": 1280,
+      "h": 1740,
+      "title": "Weekly menu",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "MenuPlanPhone.dc.html": {
+      "x": 5004,
+      "y": 32146,
+      "w": 390,
+      "h": 844,
+      "title": "Weekly menu (phone)",
+      "is_interactive": true
+    },
+    "StaffMeals.dc.html": {
+      "x": 5594,
+      "y": 32146,
+      "w": 1280,
+      "h": 900,
+      "title": "Staff and guest meals",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "StaffMealsPhone.dc.html": {
+      "x": 6954,
+      "y": 32146,
+      "w": 390,
+      "h": 844,
+      "title": "Staff and guest meals (phone)",
+      "is_interactive": true
+    },
+    "MealImport.dc.html": {
+      "x": 0,
+      "y": 34046,
+      "w": 1280,
+      "h": 1000,
+      "title": "Import of the subscriptions (CSV)",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "MealImportPhone.dc.html": {
+      "x": 1360,
+      "y": 34046,
+      "w": 390,
+      "h": 844,
+      "title": "Import of the subscriptions (CSV) (phone)",
+      "is_interactive": true
+    },
+    "Devices.dc.html": {
+      "x": 1950,
+      "y": 34046,
+      "w": 1280,
+      "h": 940,
+      "title": "Shared devices",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "DevicesPhone.dc.html": {
+      "x": 3310,
+      "y": 34046,
+      "w": 390,
+      "h": 844,
+      "title": "Shared devices (phone)",
+      "is_interactive": true
+    },
+    "DevicePairing.dc.html": {
+      "x": 3900,
+      "y": 34046,
+      "w": 1024,
+      "h": 768,
+      "title": "Pairing screen on the device",
+      "is_interactive": true
+    },
+    "DevicePairingPhone.dc.html": {
+      "x": 5004,
+      "y": 34046,
+      "w": 390,
+      "h": 844,
+      "title": "Pairing screen on the device (phone)",
+      "is_interactive": true
     }
   },
   "order": [
@@ -961,7 +1078,21 @@
     "Exports.dc.html",
     "ExportsPhone.dc.html",
     "DaySheet.dc.html",
-    "DaySheetPhone.dc.html"
+    "DaySheetPhone.dc.html",
+    "MealSubscription.dc.html",
+    "MealSubscriptionPhone.dc.html",
+    "Kitchen.dc.html",
+    "KitchenPhone.dc.html",
+    "MenuPlan.dc.html",
+    "MenuPlanPhone.dc.html",
+    "StaffMeals.dc.html",
+    "StaffMealsPhone.dc.html",
+    "MealImport.dc.html",
+    "MealImportPhone.dc.html",
+    "Devices.dc.html",
+    "DevicesPhone.dc.html",
+    "DevicePairing.dc.html",
+    "DevicePairingPhone.dc.html"
   ],
   "notes": {
     "t1": {
@@ -1012,6 +1143,13 @@
       "text": "Office: settings and governance",
       "kind": "title1",
       "maxW": 7600
+    },
+    "tMeals": {
+      "x": 0,
+      "y": 31846,
+      "text": "Lunch: subscriptions, kitchen, shared devices",
+      "kind": "title1",
+      "maxW": 7344
     }
   },
   "designSystems": []

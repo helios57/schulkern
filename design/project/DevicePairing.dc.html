@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Gerät koppeln</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app sk-app--bare">
+
+  <main class="sk-main" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px">
+    <div style="display: flex; align-items: center; gap: 10px"><div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div><span class="sk-strong">Spiel-Schule</span></div>
+    <section class="sk-sheet" aria-labelledby="dp-t" style="width: 100%; max-width: 560px; display: flex; flex-direction: column; gap: 16px; text-align: center">
+      <h1 class="sk-h1" id="dp-t">Gerät koppeln</h1>
+      <sc-if value="{{ended}}" hint-placeholder-val="{{ false }}">
+        <div class="sk-banner" style="text-align: left"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><span>Dieses Gerät ist nicht mehr gekoppelt.</span></div>
+      </sc-if>
+      <sc-if value="{{valid}}" hint-placeholder-val="{{ true }}">
+        <div style="display: flex; flex-direction: column; gap: 4px; padding: 20px 8px; border-radius: var(--sk-r); background: var(--sk-sunken)">
+          <span class="sk-over">Code</span>
+          <span class="sk-num sk-strong" style="font-size: var(--sk-fs-3xl); letter-spacing: .08em; line-height: 1.2">{{code}}</span>
+          <span class="sk-sm sk-muted sk-num">gültig bis {{until}}</span>
+        </div>
+        <p style="margin: 0">Die Schulleitung gibt diesen Code unter <span class="sk-strong">Einstellungen › Geräte › Gerät koppeln</span> ein. Danach öffnet sich die Ansicht hier von selbst.</p>
+      </sc-if>
+      <sc-if value="{{expired}}" hint-placeholder-val="{{ false }}">
+        <div class="sk-banner" style="text-align: left"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg><span>Der Code ist abgelaufen.</span></div>
+        <div class="sk-actions" style="justify-content: center"><button type="button" class="sk-btn sk-btn--primary" onClick="{{renew}}">Neuen Code anzeigen</button></div>
+      </sc-if>
+    </section>
+    <a class="sk-btn sk-btn--ghost" href="Login.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Persönlich anmelden</a>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Code","options":["Code","Code abgelaufen","Kopplung beendet"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1024,"height":768}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { view: '' }; }
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const view = this.props.ansicht ?? 'Code';
+    if (this.state.view !== view) Object.assign(this.state, { view: view, expired: view === 'Code abgelaufen', fresh: false });
+    const st = this.state;
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 768px',
+      valid: !st.expired, expired: st.expired, ended: view === 'Kopplung beendet' && !st.expired,
+      code: st.fresh ? 'R3T-8WZN' : 'K7Q-4MXD', until: st.fresh ? '08:21' : '08:10', renew: () => this.setState({ expired: false, fresh: true })
+    };
+  }
+}
+</script>
+</body>
+</html>
