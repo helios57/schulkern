@@ -16,6 +16,7 @@ import {
   epoch2,
   everybodyAnswers,
   openSurvey,
+  showLanguage,
   studentId,
 } from '../../fixtures/surveys';
 
@@ -55,7 +56,7 @@ test.describe('UJ-19 the survey on the coaching', () => {
       ['Italienisch', 'Il mio coach si prende tempo per me.'],
       ['Englisch', 'My coach takes time for me.'],
     ] as const) {
-      await card.getByRole('button', { name: language, exact: true }).click();
+      await showLanguage(card, language);
       await texts.nth(1).fill(text);
     }
     // Eight statements are the most; the form offers no ninth, and an empty one is refused next to it.

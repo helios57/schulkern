@@ -1,4 +1,4 @@
-import { type Page, request } from '@playwright/test';
+import { type Locator, type Page, expect, request } from '@playwright/test';
 import { firstValueFrom } from 'rxjs';
 import { CatalogServiceDefinition } from '../../frontend/src/gen/schulkern/epochs/v1/catalog';
 import { EnrolmentAdminServiceDefinition } from '../../frontend/src/gen/schulkern/epochs/v1/enrolments';
@@ -200,4 +200,14 @@ export async function everybodyAnswers(
     }
   };
   for (let i = 0; i < answers.length; i += 4) await Promise.all(answers.slice(i, i + 4).map(send));
+}
+
+/**
+ * Shows the texts of a language in the settings card. The same fields then hold other texts, drawn together with the pressed button: who
+ * types before that types into the texts of the language before.
+ */
+export async function showLanguage(card: Locator, name: string): Promise<void> {
+  const button = card.getByRole('button', { name, exact: true });
+  await button.click();
+  await expect(button).toHaveAttribute('aria-pressed', 'true');
 }

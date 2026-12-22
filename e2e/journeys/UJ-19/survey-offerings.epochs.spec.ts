@@ -6,7 +6,15 @@ import { csvRows, bytesOf, downloadOf, pdfLines } from '../../fixtures/exports';
 import { signIn, signInByLink, useSession } from '../../fixtures/login';
 import { noraAccepts } from '../../fixtures/planner';
 import { seed } from '../../fixtures/seed';
-import { CLOSED_DAY, REMINDER_DAY, answerAs, everybodyAnswers, openSurvey, surveyWorld } from '../../fixtures/surveys';
+import {
+  CLOSED_DAY,
+  REMINDER_DAY,
+  answerAs,
+  everybodyAnswers,
+  openSurvey,
+  showLanguage,
+  surveyWorld,
+} from '../../fixtures/surveys';
 
 // UJ-19.S14, S15, S16 and S40, S41, E31, E40, E42 (slices 2H.1 and 2H.3, feature epochs, boards SurveyAdmin, SurveyAnswer, SurveyResults, MyWeek;
 // REQ-CUST-ACAD-032, -068): the anonymous survey on the offerings of Epoch 2. The rest of its counts and every refusal are proved in Go
@@ -311,7 +319,7 @@ test.describe('UJ-19 the survey on the offerings', () => {
     );
     await card.getByTestId('survey.settings.edit').click();
     await card.getByTestId('survey.settings.offering').fill('Was hast du hier gelernt?');
-    await card.getByRole('button', { name: 'Französisch', exact: true }).click();
+    await showLanguage(card, 'Französisch');
     await card.getByTestId('survey.settings.offering').fill('');
     await expect(card.getByTestId('survey.settings.missing')).toHaveText('Es fehlen Texte in: Französisch');
     await card.getByTestId('survey.settings.offering').fill("Qu'as-tu appris ici ?");
@@ -372,6 +380,8 @@ test.describe('UJ-19 the survey on the offerings', () => {
 
     const epoch2 = page.getByTestId('survey.new.epoch').locator('option', { hasText: 'Epoche 2' });
     await page.getByTestId('survey.new.epoch').selectOption((await epoch2.getAttribute('value'))!);
+    // The epoch brings its own proposal into the field.
+    await expect(page.getByTestId('survey.new.opens')).toHaveValue('14.12.2026');
     await page.getByTestId('survey.new.opens').fill('15.12.2026');
     await expect(page.getByTestId('survey.new.save')).toHaveText('Befragung planen');
     await page.getByTestId('survey.new.save').click();
@@ -436,7 +446,7 @@ test.describe('UJ-19 the survey on the offerings', () => {
     await card.getByTestId('survey.settings.students').uncheck();
     await card.getByTestId('survey.settings.guardians').uncheck();
     for (const language of ['Deutsch', 'Französisch', 'Italienisch', 'Englisch']) {
-      await card.getByRole('button', { name: language, exact: true }).click();
+      await showLanguage(card, language);
       await card.getByTestId('survey.settings.offering').fill('');
     }
     await card.getByTestId('survey.settings.save').click();
