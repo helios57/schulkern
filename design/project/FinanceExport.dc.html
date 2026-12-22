@@ -112,7 +112,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Bereit","options":["Bereit","Konto fehlt","Exportiert","Mit Ausnahme exportiert","Übertrag","Nur lesen"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1800}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Bereit","options":["Bereit","Konto fehlt","Exportiert","Mit Ausnahme exportiert","Übertrag","Nur lesen"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1980}}'>
 class Component extends DCLogic {
   constructor(props) { super(props); this.state = { stand: null, note: '', reason: '', reasonErr: false }; }
   renderVals() {
@@ -132,7 +132,7 @@ class Component extends DCLogic {
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
-      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1800px',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1980px',
       hasNote: !!st.note, note: st.note, noop: () => {},
       who: readOnly ? 'Karin Tobler' : 'Thomas Frei', ini: readOnly ? 'KT' : 'TF', role: readOnly ? 'Schulleitung' : 'Finanzen',
       carry: carry, month: carry ? 'aug' : 'okt', count: carry ? '10' : '13', sum: carry ? 'je CHF 7’915.00' : 'je CHF 10’509.00', revenue: carry ? 'CHF 6’725.00' : 'CHF 6’936.00',

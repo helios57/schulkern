@@ -164,7 +164,7 @@ a{color:inherit}
             <sc-if value="{{k.split}}" hint-placeholder-val="{{ false }}"><p class="sk-help sk-num" style="margin: 0">{{k.splitText}}</p></sc-if>
             <sc-if value="{{noShare}}" hint-placeholder-val="{{ false }}">
               <div class="sk-banner"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div class="sk-grow sk-vstack">
-                <div><span class="sk-strong">Keine angenommene Vertragsbeteiligung.</span> Daniel Graf hat nicht zugesagt, einen Teil dieses Vertrags zu bezahlen. Mit einer Begründung geht es trotzdem.</div>
+                <div><span class="sk-strong">Keine angenommene Vertragsbeteiligung.</span> Daniel Graf hat nicht zugesagt, einen Teil dieses Vertrags zu bezahlen. Mit einer Begründung geht es trotzdem. Er sieht und erfährt dann nur, was seinen Anteil betrifft, sonst nichts Neues über Lina.</div>
                 <div class="sk-field"><label class="sk-label" for="tf-share-reason">Begründung</label><input class="sk-input" id="tf-share-reason" type="text" autocomplete="off" value="{{shareReason}}" onChange="{{setShareReason}}" aria-invalid="{{shareErr}}"><sc-if value="{{shareErr}}" hint-placeholder-val="{{ false }}"><div class="sk-error">Bitte eine Begründung angeben.</div></sc-if></div>
                 <div class="sk-actions"><button type="button" class="sk-btn sk-btn--primary" onClick="{{addAnyway}}">Trotzdem hinzufügen</button></div>
               </div></div>

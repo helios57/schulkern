@@ -29,7 +29,7 @@ a{color:inherit}
   <sc-if value="{{isFamily}}" hint-placeholder-val="{{ true }}">
   <nav class="sk-menu" aria-label="Hauptnavigation">
     <a href="MyWeek.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
-    <a href="Planner.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <sc-if value="{{hasModules}}" hint-placeholder-val="{{ true }}"><a href="Planner.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a></sc-if>
     <a href="#rechnungen" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7"/></svg><span class="sk-only-desk">Rechnungen</span><span class="sk-only-phone">Rechnung</span></a>
     <a href="Account.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
   </nav>
@@ -175,7 +175,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Offen","options":["Offen","Bezahlt","Neuer Betrag","Gutschrift","Guthaben","Auszahlung beantragt","Teilzahlung","Barzahlung","Zahlung storniert","Mahnstufe","Ratenplan","Kontoauszug","Personal","Betreuungskosten","Einkommensstufe","Übertrag","Guthaben verrechnet","Adresse","Adresse geprüft","Eintritt mitten im Monat","Schlussabrechnung"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1320}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Offen","options":["Offen","Bezahlt","Neuer Betrag","Gutschrift","Guthaben","Auszahlung beantragt","Teilzahlung","Barzahlung","Zahlung storniert","Mahnstufe","Ratenplan","Kontoauszug","Personal","Betreuungskosten","Einkommensstufe","Übertrag","Guthaben verrechnet","Nur eigener Anteil","Adresse","Adresse geprüft","Eintritt mitten im Monat","Schlussabrechnung"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1320}}'>
 class Component extends DCLogic {
   constructor(props) { super(props); this.state = { stand: null, note: '' }; }
   renderVals() {
@@ -199,6 +199,7 @@ class Component extends DCLogic {
     const mael = [{ t: 'Mael Wyss, dein Anteil 50 %', s: 'August bis Juni', a: 'CHF 575.00' }];
     const nadine = { who: 'Nadine Zurbriggen', ini: 'NZ', role: 'Mutter von Alma', address: 'Nadine Zurbriggen\nDorfstrasse 5\n3000 Spielhausen' };
     const anna = { who: 'Anna Graf', ini: 'AG', role: 'Mutter von Lina', address: 'Anna Graf\nKirchgasse 9\n3000 Spielhausen' };
+    const daniel = { who: 'Daniel Graf', ini: 'DG', role: 'Vater von Lina, nur Information', address: 'Daniel Graf\nMühleweg 3\n3000 Spielhausen', info: true };
     const V = {
       'Eintritt mitten im Monat': { p: nadine, sum: 'CHF 693.70', hint: 'zahlbar bis 14.04.2027', inv: [I('März 2027', 'Rechnung 2027-0311 · zahlbar bis 14.04.2027', 'CHF 693.70', [OPEN], [L('Schulgeld März, Alma', '15.03. bis 31.03.2027: CHF 1’265.00 × 17 von 31 Tagen, auf 5 Rappen gerundet', '693.70')])], con: [{ t: 'Alma Zurbriggen', s: 'Primarschule · ab 15.03.2027, ab April der volle Betrag', a: 'CHF 1’265.00' }] },
       'Schlussabrechnung': { p: mirjam, sum: 'CHF 1’520.00', hint: 'zahlbar bis 14.02.2027', inv: [I('Schluss­abrechnung, Nora', 'Rechnung 2027-0127 · zahlbar bis 14.02.2027', 'CHF 1’520.00', [OPEN], [L('Schulgeld März, Nora', '31 von 31 Tagen', '1’260.00'), L('Schulgeld April, Nora', '30 von 30 Tagen, Vertragsende 30.04.2027', '1’260.00'), L('Kaution', 'bezahlt am 03.08.2026', '−1’000.00'), L('Zu bezahlen', '', '1’520.00', true)])], con: kids('CHF 1’150.00', 'seit November 2026 · bis Juni') },
@@ -220,6 +221,7 @@ class Component extends DCLogic {
         I('August 2027', 'Rechnung 2027-0115 · zahlbar bis 01.09.2027', 'CHF 1’725.00', [OPEN], [L('Schulgeld August, Mael', 'Anteil 50 %', '575.00'), L('Übertrag 2026/27, Oktober', 'Rechnung 2026-1015', '575.00'), L('Übertrag 2026/27, November', 'Rechnung 2026-1035', '575.00')]),
         I('November 2026', 'Rechnung 2026-1035 · auf Rechnung 2027-0115', 'CHF 575.00', [chip('primary', 'undo', 'Übertragen')]), I('Oktober 2026', 'Rechnung 2026-1015 · auf Rechnung 2027-0115', 'CHF 575.00', [chip('primary', 'undo', 'Übertragen')])], con: mael },
       'Guthaben verrechnet': { p: anna, sum: 'CHF 860.00', hint: 'zahlbar bis 01.09.2027', year: '2027/28', inv: [I('August 2027', 'Rechnung 2027-0111 · zahlbar bis 01.09.2027', 'CHF 860.00', [OPEN], [L('Schulgeld August, Lina', '', '900.00'), L('Guthaben verrechnet', 'Überzahlung vom Juni 2027', '−40.00'), L('Zu bezahlen', '', '860.00', true)])], con: [{ t: 'Lina Graf', s: 'Kindergarten · August bis Juni', a: 'CHF 900.00' }] },
+      'Nur eigener Anteil': { p: daniel, sum: 'CHF 450.00', hint: 'zahlbar bis 01.12.2026', inv: [I('Dezember 2026', 'Rechnung 2026-1058 · zahlbar bis 01.12.2026', 'CHF 450.00', [OPEN], [L('Schulgeld Dezember, Lina', 'Anteil 50 %', '450.00')])], con: [{ t: 'Lina Graf, dein Anteil 50 %', s: 'Dezember bis Juni', a: 'CHF 450.00' }] },
       'Adresse': { p: sandra, sum: '', hint: '', inv: [], con: [] }
     };
     V['Auszahlung beantragt'] = Object.assign({}, V['Guthaben'], { credit: 2 });
@@ -233,7 +235,7 @@ class Component extends DCLogic {
       contrast: mode === 'high contrast' ? 'high' : 'normal',
       frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1320px',
       hasNote: !!st.note, note: st.note,
-      who: v.p.who, ini: v.p.ini, role: v.p.role, isStaff: !!v.p.staff, isFamily: !v.p.staff,
+      who: v.p.who, ini: v.p.ini, role: v.p.role, isStaff: !!v.p.staff, isFamily: !v.p.staff, hasModules: !v.p.info,
       title: addr ? 'Rechnungsadresse' : (v.p.staff ? 'Meine Rechnungen' : 'Rechnungen'),
       showMain: !addr, showAddress: addr,
       sumLabel: 'Offen', sum: v.sum, sumHint: v.hint, sumChips: v.chips || [],
