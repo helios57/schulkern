@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Meine Lohnabrechnungen</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 2 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">2</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von {{who}}"><span class="sk-avatar" aria-hidden="true">{{ini}}</span></summary><div class="sk-account"><div class="sk-account-head"><strong>{{who}}</strong><span class="sk-xs sk-muted">{{role}}</span></div><a href="MyPayslips.dc.html">Meine Lohnabrechnungen</a><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="Home.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
+    <a href="Account.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">{{ini}}</span><span><strong>{{who}}</strong><span class="sk-xs sk-muted">{{role}}</span></span></div>
+
+  <main class="sk-main">
+    <header class="sk-pagehead">
+      <div>
+        <a href="Account.dc.html" class="sk-btn sk-btn--ghost sk-btn--flush" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Konto</a>
+        <h1 class="sk-h1">Meine Lohn&shy;abrechnungen</h1>
+        <p class="sk-sm sk-muted" style="margin: 0">Nur du, die Finanzen und die Schulleitung sehen sie.</p>
+      </div>
+    </header>
+
+    <div class="sk-vstack" style="width: 100%; max-width: 640px; gap: 20px">
+      <sc-if value="{{hasCert}}" hint-placeholder-val="{{ false }}">
+        <section class="sk-vstack" aria-labelledby="mp-cert">
+          <h2 class="sk-h2" id="mp-cert">Lohnausweis</h2>
+          <ul class="sk-list"><sc-for list="{{certs}}" as="c" hint-placeholder-count="1"><li><span class="sk-list-main"><span class="sk-list-title">{{c.t}}</span><span class="sk-list-meta sk-num">{{c.s}}</span></span><a href="SalaryCertificatePdf.dc.html" class="{{c.cls}}" aria-label="{{c.l}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>PDF</a></li></sc-for></ul>
+        </section>
+      </sc-if>
+      <sc-if value="{{has}}" hint-placeholder-val="{{ true }}">
+        <section class="sk-vstack" aria-labelledby="mp-year">
+          <h2 class="sk-h2" id="mp-year">2027</h2>
+          <ul class="sk-list">
+            <sc-for list="{{slips}}" as="s" hint-placeholder-count="9">
+              <li><span class="sk-list-main"><span class="sk-list-title">{{s.t}}</span><span class="sk-list-meta sk-num">{{s.s}}</span><sc-if value="{{s.isNew}}" hint-placeholder-val="{{ false }}"><span><span class="sk-chip sk-chip--accent">Neu</span></span></sc-if></span><a href="PayslipPdf.dc.html" class="sk-btn sk-btn--ghost" aria-label="{{s.l}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>PDF</a></li>
+            </sc-for>
+          </ul>
+        </section>
+      </sc-if>
+      <sc-if value="{{none}}" hint-placeholder-val="{{ false }}">
+        <div class="sk-empty sk-card"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h15v11H4zM4 8l11-4v4M15 12h5v3h-5z"/></svg><div class="sk-strong">Noch keine Lohnabrechnung.</div><div>Sobald die Schule deinen Lohn freigibt, steht die Abrechnung hier und du bekommst eine Mitteilung.</div></div>
+      </sc-if>
+    </div>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"September","options":["September","Mit Korrektur","Lohnausweis","Lohnausweis ersetzt","Noch keine"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1020}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const stand = this.props.stand ?? 'September'; const ab = stand === 'Mit Korrektur' || stand === 'Lohnausweis ersetzt';
+    const M = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember']; const D = ['25.01.', '25.02.', '25.03.', '23.04.', '25.05.', '25.06.', '23.07.', '25.08.', '24.09.', '25.10.', '25.11.', '24.12.'];
+    const n = stand.startsWith('Lohnausweis') ? 12 : 9; const slips = [];
+    for (let i = n - 1; i >= 0; i--) {
+      if (ab && i === 8) slips.push({ t: 'Korrektur September', s: 'Nachzahlung am 06.10.2027', isNew: stand === 'Mit Korrektur', l: 'Korrekturabrechnung September 2027 herunterladen' });
+      slips.push({ t: M[i], s: 'Zahltag ' + D[i] + '2027', isNew: stand === 'September' && i === 8, l: 'Lohnabrechnung ' + M[i] + ' 2027 herunterladen' });
+    }
+    const cert = (t, s, first) => ({ t: t, s: s, cls: first ? 'sk-btn sk-btn--primary' : 'sk-btn sk-btn--ghost', l: t + ' herunterladen' });
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1020px',
+      who: ab ? 'Andrea Brunner' : 'Lukas Meier', ini: ab ? 'AB' : 'LM', role: ab ? 'Sekretariat' : 'Lehrperson',
+      has: stand !== 'Noch keine', none: stand === 'Noch keine', slips: slips, hasCert: stand.startsWith('Lohnausweis'),
+      certs: ab ? [cert('Lohnausweis 2027', 'Vom 07.02.2028, ersetzt den ersten', true), cert('Lohnausweis 2027, ersetzt', 'Vom 10.01.2028', false)] : [cert('Lohnausweis 2027', 'Vom 10.01.2028, für die Steuererklärung', true)]
+    };
+  }
+}
+</script>
+</body>
+</html>

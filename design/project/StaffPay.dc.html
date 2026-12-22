@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Lohn: Personal</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 2 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">2</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von Thomas Frei"><span class="sk-avatar" aria-hidden="true">TF</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Thomas Frei</strong><span class="sk-xs sk-muted">Finanzen</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="Home.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
+    <a href="PayrollRuns.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h15v11H4zM4 8l11-4v4M15 12h5v3h-5z"/></svg>Lohn</a>
+    <a href="Account.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">TF</span><span><strong>Thomas Frei</strong><span class="sk-xs sk-muted">Finanzen</span></span></div>
+
+  <main class="sk-main">
+    <header class="sk-pagehead">
+      <div><h1 class="sk-h1">Lohn</h1></div>
+      <nav class="sk-seg" aria-label="Bereich Lohn" style="flex-wrap: wrap">
+        <a href="PayrollRuns.dc.html">Läufe</a>
+        <a href="StaffPay.dc.html" aria-current="page">Personal</a>
+        <a href="PayrollYearEnd.dc.html">Jahresende</a>
+        <a href="PayrollSettings.dc.html">Einstellungen</a>
+      </nav>
+    </header>
+    <sc-if value="{{hasNote}}" hint-placeholder-val="{{ false }}"><div class="sk-row sk-row--info sk-strong" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span class="sk-grow">{{note}}</span></div></sc-if>
+
+    <sc-if value="{{isStaff}}" hint-placeholder-val="{{ true }}">
+      <div class="sk-split">
+        <div class="{{listCls}}">
+          <ul class="sk-list" aria-label="Personal">
+            <sc-for list="{{rows}}" as="r" hint-placeholder-count="7">
+              <li style="display: block; padding: 0">
+                <button type="button" aria-current="{{r.cur}}" onClick="{{r.pick}}" style="{{r.style}}">
+                  <span class="sk-list-main"><span class="sk-list-title">{{r.n}}</span><span class="sk-list-meta sk-num">{{r.k}}</span></span>
+                  <sc-if value="{{r.none}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--accent"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Kein Profil</span></sc-if>
+                  <sc-if value="{{r.has}}" hint-placeholder-val="{{ true }}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-muted)"><path d="M9 5l7 7-7 7"/></svg></sc-if>
+                </button>
+              </li>
+            </sc-for>
+          </ul>
+          <div class="sk-actions" style="margin-top: 14px"><button type="button" class="sk-btn" onClick="{{openImport}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7zM14 3v4h4"/></svg>Profile importieren (CSV)</button></div>
+        </div>
+
+        <section class="{{detailCls}}" aria-labelledby="sp-name">
+          <div class="sk-below-desk"><button type="button" class="sk-btn sk-btn--ghost sk-btn--flush" onClick="{{close}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Alle Personen</button></div>
+          <div class="sk-card sk-vstack">
+            <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px">
+              <div style="flex: 1 1 200px; min-width: 0"><h2 class="sk-h2" id="sp-name">{{name}}</h2><p class="sk-sm sk-muted" style="margin: 2px 0 0">{{job}}</p></div>
+              <sc-if value="{{isView}}" hint-placeholder-val="{{ true }}"><button type="button" class="sk-btn" onClick="{{edit}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Ändern</button></sc-if>
+            </div>
+
+            <sc-if value="{{isView}}" hint-placeholder-val="{{ true }}">
+              <sc-for list="{{groups}}" as="g" hint-placeholder-count="4">
+                <section style="padding-top: 12px; border-top: 1px solid var(--sk-border)">
+                  <h3 class="sk-h3" style="margin-bottom: 4px">{{g.t}}</h3>
+                  <dl class="sk-kv"><sc-for list="{{g.r}}" as="x" hint-placeholder-count="3"><dt>{{x.t}}</dt><dd class="sk-num"><span class="{{x.cls}}">{{x.v}}</span></dd></sc-for></dl>
+                </section>
+              </sc-for>
+              <section style="padding-top: 12px; border-top: 1px solid var(--sk-border)">
+                <h3 class="sk-h3" style="margin-bottom: 4px">Verlauf</h3>
+                <ul style="list-style: none; margin: 0; padding: 0">
+                  <sc-for list="{{versions}}" as="v" hint-placeholder-count="1"><li class="sk-sm sk-num" style="padding: 8px 0; border-top: 1px solid var(--sk-border)"><span class="sk-strong">{{v.d}}</span><span class="sk-muted" style="display: block">{{v.t}}</span></li></sc-for>
+                </ul>
+              </section>
+            </sc-if>
+
+            <sc-if value="{{isForm}}" hint-placeholder-val="{{ false }}">
+              <div class="sk-form" style="max-width: none">
+                <div class="sk-fieldrow">
+                  <div class="sk-field"><label class="sk-label" for="sp-from">Gültig ab</label><input class="sk-input sk-num" id="sp-from" type="text" inputmode="numeric" autocomplete="off" placeholder="TT.MM.JJJJ" value="{{f.from}}" onChange="{{noop}}" aria-describedby="sp-from-h"><div class="sk-help" id="sp-from-h">Ein Lauf nimmt das Profil, das am letzten Tag des Monats gilt.</div></div>
+                </div>
+
+                <h3 class="sk-h3">Lohn</h3>
+                <div class="sk-seg" role="group" aria-label="Lohnart" style="align-self: flex-start"><button type="button" aria-pressed="{{monthlyP}}" onClick="{{setMonthly}}">Monatslohn</button><button type="button" aria-pressed="{{hourlyP}}" onClick="{{setHourly}}">Stundenlohn</button></div>
+                <sc-if value="{{monthly}}" hint-placeholder-val="{{ true }}">
+                  <div class="sk-fieldrow">
+                    <div class="sk-field"><label class="sk-label" for="sp-sal">Monatslohn bei 100 % in CHF</label><input class="sk-input sk-num" id="sp-sal" type="text" inputmode="decimal" autocomplete="off" value="{{f.sal}}" onChange="{{noop}}"></div>
+                    <div class="sk-field"><label class="sk-label" for="sp-pct">Beschäftigung in %</label><input class="sk-input sk-num" id="sp-pct" type="text" inputmode="decimal" autocomplete="off" value="{{f.pct}}" onChange="{{noop}}"><div class="sk-help sk-num">{{f.eff}}</div></div>
+                  </div>
+                </sc-if>
+                <sc-if value="{{hourly}}" hint-placeholder-val="{{ false }}">
+                  <div class="sk-fieldrow"><div class="sk-field"><label class="sk-label" for="sp-hour">Lohn pro Stunde in CHF</label><input class="sk-input sk-num" id="sp-hour" type="text" inputmode="decimal" autocomplete="off" value="45.00" onChange="{{noop}}"></div></div>
+                </sc-if>
+                <div class="sk-fieldrow">
+                  <div class="sk-field"><label class="sk-label" for="sp-hol">Ferienentschädigung in % <span class="sk-muted" style="font-weight: 400">(freiwillig)</span></label><input class="sk-input sk-num" id="sp-hol" type="text" inputmode="decimal" autocomplete="off" value="{{f.hol}}" onChange="{{noop}}"><div class="sk-help">Eigene Zeile, nie auf dem 13. Monatslohn.</div></div>
+                  <div class="sk-field"><label class="sk-label" for="sp-13">13. Monatslohn</label><select class="sk-input" id="sp-13" value="{{th}}" onChange="{{setTh}}"><option value="none">keiner</option><option value="dec">mit dem Dezember</option><option value="mon">jeden Monat ein Zwölftel</option><option value="two">in zwei Zahlungen</option></select></div>
+                </div>
+                <sc-if value="{{two}}" hint-placeholder-val="{{ false }}">
+                  <div class="sk-fieldrow">
+                    <div class="sk-field"><label class="sk-label" for="sp-m1">Erste Hälfte im</label><select class="sk-input" id="sp-m1" value="{{m1}}" onChange="{{setM1}}" aria-invalid="{{sameP}}" aria-describedby="sp-m-e"><sc-for list="{{monthNames}}" as="o" hint-placeholder-count="12"><option value="{{o.v}}">{{o.v}}</option></sc-for></select></div>
+                    <div class="sk-field"><label class="sk-label" for="sp-m2">Zweite Hälfte im</label><select class="sk-input" id="sp-m2" value="{{m2}}" onChange="{{setM2}}" aria-invalid="{{sameP}}" aria-describedby="sp-m-e"><sc-for list="{{monthNames}}" as="o" hint-placeholder-count="12"><option value="{{o.v}}">{{o.v}}</option></sc-for></select><div id="sp-m-e"><sc-if value="{{same}}" hint-placeholder-val="{{ false }}"><div class="sk-error"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px"><circle cx="12" cy="12" r="8"/><path d="M9 9l6 6M15 9l-6 6"/></svg>Bitte zwei verschiedene Monate wählen.</div></sc-if></div></div>
+                  </div>
+                </sc-if>
+                <div class="sk-fieldrow">
+                  <div class="sk-field"><label class="sk-label" for="sp-grade">Lohnstufe <span class="sk-muted" style="font-weight: 400">(freiwillig)</span></label><input class="sk-input" id="sp-grade" type="text" autocomplete="off" value="{{f.grade}}" onChange="{{noop}}"></div>
+                  <div class="sk-field"><label class="sk-label" for="sp-cc">Kostenstelle <span class="sk-muted" style="font-weight: 400">(freiwillig)</span></label><select class="sk-input" id="sp-cc" value="{{f.cc}}" onChange="{{noop}}"><option value="">keine</option><option value="sek1">Sekundarstufe I</option></select><div class="sk-help">Die Liste steht in den <a href="PayrollSettings.dc.html">Einstellungen</a>.</div></div>
+                </div>
+
+                <h3 class="sk-h3">Versicherungen und Abzüge</h3>
+                <div class="sk-fieldrow">
+                  <div class="sk-field"><label class="sk-label" for="sp-ahvs">AHV-Status</label><select class="sk-input" id="sp-ahvs" value="{{ahvs}}" onChange="{{setAhvs}}"><option value="reg">regulär</option><option value="pen">Rentenalter erreicht</option><option value="not">nicht pflichtig</option></select><div class="sk-help">{{ahvsHelp}}</div></div>
+                  <div class="sk-field"><label class="sk-label" for="sp-bvg">BVG-Abzug pro Monat</label><div style="display: flex; gap: 8px"><input class="sk-input sk-num" id="sp-bvg" type="text" inputmode="decimal" autocomplete="off" value="{{f.bvg}}" onChange="{{noop}}" style="flex: 1 1 0; min-width: 0" aria-describedby="sp-bvg-h"><select class="sk-input" aria-label="Einheit des BVG-Abzugs" value="chf" onChange="{{noop}}" style="flex: none; width: 86px"><option value="chf">CHF</option><option value="pct">%</option></select></div><div class="sk-help" id="sp-bvg-h">Steht auf dem Ausweis der Pensionskasse.</div></div>
+                </div>
+                <div>
+                  <label class="sk-check"><input type="checkbox" style="flex: none" checked="{{f.nbu}}" onChange="{{noop}}">Nichtberufsunfall (NBU) versichert, ab 8 Stunden pro Woche</label>
+                  <label class="sk-check"><input type="checkbox" style="flex: none" checked="{{f.ktg}}" onChange="{{noop}}">Bei der Krankentaggeldversicherung versichert</label>
+                </div>
+                <div class="sk-fieldrow">
+                  <div class="sk-field"><label class="sk-label" for="sp-fz">Familienzulagen pro Monat in CHF <span class="sk-muted" style="font-weight: 400">(freiwillig)</span></label><input class="sk-input sk-num" id="sp-fz" type="text" inputmode="decimal" autocomplete="off" value="{{f.fz}}" onChange="{{noop}}"><div class="sk-help">Betrag aus dem Entscheid der Familienkasse.</div></div>
+                </div>
+                <label class="sk-check"><input type="checkbox" style="flex: none" checked="{{wht}}" onChange="{{setWht}}">Quellensteuer abziehen</label>
+                <sc-if value="{{wht}}" hint-placeholder-val="{{ false }}">
+                  <div class="sk-fieldrow">
+                    <div class="sk-field"><label class="sk-label" for="sp-tar">Tarifcode</label><input class="sk-input" id="sp-tar" type="text" autocomplete="off" value="A0N" onChange="{{noop}}"></div>
+                    <div class="sk-field"><label class="sk-label" for="sp-tarp">Satz in %</label><input class="sk-input sk-num" id="sp-tarp" type="text" inputmode="decimal" autocomplete="off" value="6.95" onChange="{{noop}}"><div class="sk-help">Aus der Tabelle des Kantons.</div></div>
+                  </div>
+                </sc-if>
+
+                <h3 class="sk-h3">Person und Bank</h3>
+                <div class="sk-fieldrow">
+                  <div class="sk-field"><label class="sk-label" for="sp-birth">Geburtsdatum</label><input class="sk-input sk-num" id="sp-birth" type="text" inputmode="numeric" autocomplete="off" placeholder="TT.MM.JJJJ" value="{{f.birth}}" onChange="{{noop}}"></div>
+                  <div class="sk-field"><label class="sk-label" for="sp-ahv">AHV-Nummer</label>
+                    <sc-if value="{{keep}}" hint-placeholder-val="{{ false }}"><div style="display: flex; align-items: center; gap: 8px; min-height: 44px"><span class="sk-num" style="flex: 1; min-width: 0">756.••••.••••.97</span><button type="button" class="sk-btn sk-btn--ghost" id="sp-ahv" aria-label="AHV-Nummer ersetzen" onClick="{{noop}}">Ersetzen</button></div></sc-if>
+                    <sc-if value="{{enter}}" hint-placeholder-val="{{ true }}"><input class="sk-input sk-num" id="sp-ahv" type="text" inputmode="numeric" autocomplete="off" placeholder="756.0000.0000.00" value="{{f.ahv}}" onChange="{{noop}}" aria-invalid="{{ahvBadP}}" aria-describedby="sp-ahv-e"><div id="sp-ahv-e"><sc-if value="{{ahvBad}}" hint-placeholder-val="{{ false }}"><div class="sk-error"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px"><circle cx="12" cy="12" r="8"/><path d="M9 9l6 6M15 9l-6 6"/></svg>Die Prüfziffer der AHV-Nummer stimmt nicht.</div></sc-if></div></sc-if>
+                  </div>
+                </div>
+                <div class="sk-field"><label class="sk-label" for="sp-str">Strasse und Hausnummer <span class="sk-muted" style="font-weight: 400">(freiwillig)</span></label><input class="sk-input" id="sp-str" type="text" autocomplete="off" value="{{f.str}}" onChange="{{noop}}"></div>
+                <div style="display: flex; gap: 8px"><div class="sk-field" style="flex: 0 0 62px"><label class="sk-label" for="sp-zip">PLZ</label><input class="sk-input sk-num" id="sp-zip" style="padding: 0 8px" type="text" inputmode="numeric" autocomplete="off" value="{{f.zip}}" onChange="{{noop}}"></div><div class="sk-field" style="flex: 1 1 0"><label class="sk-label" for="sp-town">Ort</label><input class="sk-input" id="sp-town" style="padding: 0 8px" type="text" autocomplete="off" value="{{f.town}}" onChange="{{noop}}"></div><div class="sk-field" style="flex: 0 0 48px"><label class="sk-label" for="sp-land">Land</label><input class="sk-input" id="sp-land" style="padding: 0 8px" type="text" autocomplete="off" value="{{f.land}}" onChange="{{noop}}"></div></div>
+                <div class="sk-field"><label class="sk-label" for="sp-iban">IBAN des Lohnkontos <span class="sk-muted" style="font-weight: 400">(freiwillig)</span></label>
+                  <sc-if value="{{keep}}" hint-placeholder-val="{{ false }}"><div style="display: flex; align-items: center; gap: 8px; min-height: 44px"><span class="sk-num" style="flex: 1; min-width: 0">CH93 •••• •••• •••• •••5 7</span><button type="button" class="sk-btn sk-btn--ghost" id="sp-iban" aria-label="IBAN ersetzen" onClick="{{noop}}">Ersetzen</button></div></sc-if>
+                  <sc-if value="{{enter}}" hint-placeholder-val="{{ true }}"><input class="sk-input sk-num" id="sp-iban" type="text" autocomplete="off" spellcheck="false" style="padding: 0 8px" value="{{f.iban}}" onChange="{{noop}}" aria-invalid="{{ibanBadP}}" aria-describedby="sp-iban-e"><div id="sp-iban-e"><sc-if value="{{ibanBad}}" hint-placeholder-val="{{ false }}"><div class="sk-error"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px"><circle cx="12" cy="12" r="8"/><path d="M9 9l6 6M15 9l-6 6"/></svg>{{ibanErr}}</div></sc-if><sc-if value="{{ibanOk}}" hint-placeholder-val="{{ true }}"><div class="sk-help">Ohne IBAN wird der Lohn manuell ausbezahlt.</div></sc-if></div></sc-if>
+                </div>
+                <div class="sk-fieldrow">
+                  <div class="sk-field"><label class="sk-label" for="sp-est">Anstellung ab</label><input class="sk-input sk-num" id="sp-est" type="text" inputmode="numeric" autocomplete="off" placeholder="TT.MM.JJJJ" value="{{f.est}}" onChange="{{noop}}"></div>
+                  <div class="sk-field"><label class="sk-label" for="sp-een">Anstellung bis <span class="sk-muted" style="font-weight: 400">(freiwillig)</span></label><input class="sk-input sk-num" id="sp-een" type="text" inputmode="numeric" autocomplete="off" placeholder="TT.MM.JJJJ" value="{{f.een}}" onChange="{{noop}}"><div class="sk-help">{{endHelp}}</div></div>
+                </div>
+                <p class="sk-help" style="margin: 0">AHV-Nummer und IBAN werden verschlüsselt gespeichert und danach nur noch verdeckt gezeigt. Die Änderung steht ohne Werte im Protokoll; die Person bekommt keine Mitteilung.</p>
+                <div class="sk-actions"><button type="button" class="sk-btn" onClick="{{cancel}}">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{save}}">Profil speichern</button></div>
+              </div>
+            </sc-if>
+          </div>
+        </section>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{isImport}}" hint-placeholder-val="{{ false }}">
+      <div class="sk-vstack" style="max-width: 760px">
+        <div><button type="button" class="sk-btn sk-btn--ghost sk-btn--flush" onClick="{{closeImport}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Personal</button><h2 class="sk-h2">Lohnprofile importieren</h2><p class="sk-sm sk-muted" style="margin: 4px 0 0">Einmalig aus der alten Datenbank. Wer schon ein Profil hat, wird übersprungen; nichts wird überschrieben.</p></div>
+        <ol class="sk-steps"><li aria-current="{{s1}}" data-done="{{d1}}">1. Datei</li><li aria-current="{{s2}}" data-done="{{d2}}">2. Probelauf</li><li aria-current="{{s3}}">3. Bericht</li></ol>
+        <sc-if value="{{stepFile}}" hint-placeholder-val="{{ true }}">
+          <div class="sk-drop"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7zM14 3v4h4"/></svg><div class="sk-strong">pay_profiles.csv hierher ziehen</div><div>UTF-8, eine Zeile pro Person, erkannt an der E-Mail-Adresse.</div><button type="button" class="sk-btn sk-btn--primary" onClick="{{dry}}">Datei wählen</button></div>
+        </sc-if>
+        <sc-if value="{{stepDry}}" hint-placeholder-val="{{ false }}">
+          <div class="sk-row"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7zM14 3v4h4"/></svg><span class="sk-grow"><strong>pay_profiles.csv</strong> · {{fileRows}}</span></div>
+          <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px"><sc-for list="{{counts}}" as="c" hint-placeholder-count="3"><div class="sk-card sk-stat"><span class="sk-over">{{c.t}}</span><span class="sk-stat-value sk-num">{{c.v}}</span></div></sc-for></div>
+          <sc-if value="{{hasErr}}" hint-placeholder-val="{{ false }}">
+            <section class="sk-vstack" aria-labelledby="sp-errs"><h3 class="sk-h3" id="sp-errs">Fehler</h3>
+              <ul class="sk-list"><sc-for list="{{errs}}" as="e" hint-placeholder-count="2"><li><span style="color: var(--sk-danger)"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M9 9l6 6M15 9l-6 6"/></svg></span><span class="sk-list-main"><span class="sk-strong">{{e.t}}</span><span class="sk-xs sk-muted sk-num">{{e.p}}</span></span></li></sc-for></ul>
+              <p class="sk-help" style="margin: 0">Solange die Datei Fehler hat, wird nichts importiert. Der Bericht zeigt nie eine IBAN oder AHV-Nummer.</p>
+            </section>
+          </sc-if>
+          <sc-if value="{{hasNew}}" hint-placeholder-val="{{ true }}">
+            <section class="sk-vstack" aria-labelledby="sp-new"><h3 class="sk-h3" id="sp-new">Neu</h3>
+              <ul class="sk-list"><sc-for list="{{news}}" as="e" hint-placeholder-count="5"><li><span class="sk-list-main"><span class="sk-strong">{{e.n}}</span><span class="sk-xs sk-muted sk-num">{{e.t}}</span></span><span class="sk-xs sk-muted sk-num" style="white-space: nowrap">ab 01.01.2027</span></li></sc-for></ul>
+            </section>
+          </sc-if>
+          <sc-if value="{{hasSkip}}" hint-placeholder-val="{{ false }}">
+            <section class="sk-vstack" aria-labelledby="sp-skip"><h3 class="sk-h3" id="sp-skip">Schon vorhanden, bleibt unverändert</h3><p class="sk-sm" style="margin: 0">Andrea Brunner, Beat Zimmermann, Claudia Schmid, Elena Rossi, Karin Tobler</p></section>
+          </sc-if>
+          <sc-if value="{{canImport}}" hint-placeholder-val="{{ true }}"><div class="sk-actions"><button type="button" class="sk-btn" onClick="{{again}}">Andere Datei</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{commit}}">5 Profile importieren</button></div></sc-if>
+          <sc-if value="{{cannot}}" hint-placeholder-val="{{ false }}"><div class="sk-row sk-row--info"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8v.5"/></svg><span class="sk-grow">Es gibt nichts zu importieren. Korrigiere die Datei und lade sie noch einmal hoch.</span></div><div class="sk-actions"><button type="button" class="sk-btn sk-btn--primary" onClick="{{again}}">Andere Datei</button></div></sc-if>
+        </sc-if>
+        <sc-if value="{{stepDone}}" hint-placeholder-val="{{ false }}">
+          <div class="sk-row sk-row--info" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span class="sk-grow"><strong>5 Profile importiert.</strong> Am 11.01.2027 um 10:12 von Thomas Frei. Niemand wurde benachrichtigt.</span></div>
+          <div class="sk-actions"><button type="button" class="sk-btn sk-btn--primary" onClick="{{closeImport}}">Zum Personal</button></div>
+        </sc-if>
+      </div>
+    </sc-if>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Monatslohn","options":["Monatslohn","Profil erfassen","IBAN falsch","QR-IBAN","AHV-Nummer falsch","Stundenlohn","Stundenlohn erfassen","Quellensteuer erfassen","Quellensteuer","Rentenalter erfassen","Zwei Zahlungen erfassen","Gleiche Monate","Zwei Zahlungen","Austritt erfassen","Kein BVG","Noch kein Profil","Import","Probelauf","Importiert","Schon vorhanden","Import mit Fehlern"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1160}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = {}; }
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const stand = this.props.stand ?? 'Monatslohn'; const NB = '756.••••.••••.97', IB = 'CH93 •••• •••• •••• •••5 7';
+    const addr = { lm: ['Lindenweg 4', '12.03.1984'], ab: ['Dorfstrasse 11', '30.06.1979'], er: ['Mühlegasse 2', '21.05.1990'], cs: ['Bachweg 9', '03.10.1986'], bz: ['Feldweg 7', '17.02.1960'], kt: ['Rosenweg 1', '08.11.1975'], sk: ['Gartenstrasse 3', '26.08.1995'], mb: ['Birkenweg 6', '19.04.1991'], rw: ['Kirchgasse 5', '14.09.1961'], jr: ['Wiesenweg 8', '02.12.2010'], nr: ['Bergstrasse 12', '09.01.1998'], te: ['Seestrasse 10', '25.07.1999'] };
+    const P = {
+      ab: { n: 'Andrea Brunner', j: 'Sekretariat', k: 'Monatslohn 3’200.00', sal: '6’400.00', pct: '50', eff: '3’200.00', th: 'mon', bvg: '140.00' },
+      bz: { n: 'Beat Zimmermann', j: 'Schulbus', k: 'Monatslohn 1’800.00', sal: '3’600.00', pct: '50', eff: '1’800.00', th: 'none', bvg: '0.00', ahvs: 'pen' },
+      cs: { n: 'Claudia Schmid', j: 'Betreuung', k: 'Monatslohn 3’600.00', sal: '6’000.00', pct: '60', eff: '3’600.00', th: 'none', bvg: '150.00', fz: '530.00', noIban: 1 },
+      er: { n: 'Elena Rossi', j: 'Küche', k: 'Monatslohn 4’160.00', sal: '5’200.00', pct: '80', eff: '4’160.00', th: 'none', bvg: '180.00', wht: 1 },
+      kt: { n: 'Karin Tobler', j: 'Schulleitung', k: 'Monatslohn 13’000.00', sal: '13’000.00', pct: '100', eff: '13’000.00', th: 'dec', bvg: '900.00' },
+      lm: { n: 'Lukas Meier', j: 'Lehrperson', k: 'Monatslohn 6’400.00', sal: '8’000.00', pct: '80', eff: '6’400.00', th: 'dec', bvg: '412.50' },
+      sk: { n: 'Sarah Kunz', j: 'Stellvertretung', k: 'Stundenlohn 45.00', hour: 1, hol: '10.64', th: 'none', bvg: '0.00', noNbu: 1 },
+      mb: { n: 'Marco Brun', j: 'Lehrperson', k: 'Monatslohn 6’000.00', sal: '7’500.00', pct: '80', eff: '6’000.00', hol: '8.33', th: 'two', bvg: '300.00', ktg: 1, grade: 'Stufe 5', cc: 'sek1', from: '01.11.2027' },
+      rw: { n: 'Rosa Wirz', j: 'Küche', k: 'Monatslohn 1’800.00', sal: '1’800.00', pct: '100', eff: '1’800.00', th: 'none', bvg: '0.00', from: '01.11.2027' },
+      nr: { n: 'Nina Roos', j: 'Küche', k: 'Monatslohn 3’500.00', sal: '3’500.00', pct: '100', eff: '3’500.00', th: 'none', bvg: '0.00', from: '01.11.2027' },
+      te: { n: 'Tom Egli', j: 'Hauswart', k: 'Monatslohn 2’400.00', sal: '2’400.00', pct: '100', eff: '2’400.00', th: 'dec', bvg: '0.00', from: '01.11.2027', een: '20.11.2027' }
+    };
+    // state: selected person, form open, error, who has no profile yet
+    const SC = {
+      'Monatslohn': ['lm'], 'Profil erfassen': ['lm', 'form', '', ['lm']], 'IBAN falsch': ['lm', 'form', 'iban', ['lm']], 'QR-IBAN': ['lm', 'form', 'qr', ['lm']], 'AHV-Nummer falsch': ['lm', 'form', 'ahv', ['lm']],
+      'Stundenlohn': ['sk'], 'Stundenlohn erfassen': ['sk', 'form', '', ['sk']], 'Quellensteuer erfassen': ['er', 'form', 'keep'], 'Quellensteuer': ['er'], 'Rentenalter erfassen': ['rw', 'form', 'keep'],
+      'Zwei Zahlungen erfassen': ['mb', 'form', '', ['mb']], 'Gleiche Monate': ['mb', 'form', 'same', ['mb']], 'Zwei Zahlungen': ['mb'], 'Austritt erfassen': ['te', 'form', 'keep'], 'Kein BVG': ['nr', 'form', '', ['nr']], 'Noch kein Profil': ['lm', '', '', ['lm', 'sk']],
+      'Import': ['', 'imp1'], 'Probelauf': ['', 'imp2'], 'Importiert': ['', 'imp3'], 'Schon vorhanden': ['', 'imp4'], 'Import mit Fehlern': ['', 'imp5']
+    };
+    const s = SC[stand] || SC['Monatslohn'];
+    if (this._s !== stand) { this._s = stand; const q = P[s[0]] || {}; this.state = { sel: s[0] || 'lm', open: stand !== 'Noch kein Profil' && !!s[0], form: s[1] === 'form', imp: s[1] && s[1].startsWith('imp') ? s[1] : '', none: s[3] || [], err: s[2] || '', hour: !!q.hour, th: q.th || 'none', m1: s[2] === 'same' ? 'November' : 'Juni', m2: 'November', ahvs: stand === 'Rentenalter erfassen' ? 'pen' : (q.ahvs || 'reg'), wht: !!q.wht, note: '' }; }
+    const st = this.state; const set = (o) => () => this.setState(o); const pv = (k) => (e) => this.setState({ [k]: e.target.value });
+    const p = P[st.sel]; const a = addr[st.sel] || ['', '']; const isNew = st.none.includes(st.sel); const from = p.from || '01.01.2027';
+    const base = ['ab', 'bz', 'cs', 'er', 'kt', 'lm', 'sk']; const keys = base.includes(st.sel) ? base : base.concat([st.sel]).sort((x, y) => (P[x].n < P[y].n ? -1 : 1));
+    const X = (t, v, strong) => ({ t: t, v: v, cls: strong ? 'sk-strong' : '' }); const T13 = { none: 'keiner', dec: 'mit dem Dezember', mon: 'jeden Monat ein Zwölftel', two: 'in zwei Zahlungen, Juni und November' };
+    const pay = p.hour ? [X('Lohnart', 'Stundenlohn, Ferienentschädigung 10.64 % separat ausgewiesen', true), X('Pro Stunde', 'CHF 45.00')] : [X('Monatslohn', 'CHF ' + p.eff, true), X('Berechnung', p.pct + ' % von CHF ' + p.sal)];
+    if (p.hol && !p.hour) pay.push(X('Ferien', 'Ferienentschädigung 8.33 % auf dem Monatslohn')); pay.push(X('13. Monatslohn', T13[p.th]));
+    if (st.sel === 'mb') pay.push(X('Für 2027', '1’000.00 (2 von 12 Monaten), beide Hälften im November, weil der Juni vor dem Eintritt liegt'), X('Lohnstufe', 'Stufe 5'), X('Kostenstelle', 'Sekundarstufe I'));
+    const ins = [X('AHV-Status', p.ahvs === 'pen' ? 'Rentenalter erreicht' : 'regulär'), X('BVG', p.bvg === '0.00' ? 'kein Abzug' : 'CHF ' + p.bvg + ' pro Monat'), X('NBU', p.noNbu ? 'nicht versichert' : 'versichert'), X('Krankentaggeld', p.ktg ? 'versichert' : 'nicht versichert')];
+    if (p.fz) ins.push(X('Familienzulagen', 'CHF ' + p.fz + ' pro Monat')); if (p.wht) ins.push(X('Quellensteuer', 'Tarif A0N, 6.95 %'));
+    const per = [X('Geburtsdatum', a[1]), X('Adresse', a[0] + ', 3000 Spielhausen'), X('AHV-Nummer', NB), X('IBAN', p.noIban ? 'keine, wird manuell ausbezahlt' : IB), X('Anstellung', 'ab ' + from)];
+    const imp = st.imp; const E = (t, l, c) => ({ t: t, p: 'pay_profiles.csv · Zeile ' + l + ' · Spalte ' + c });
+    const errs = imp === 'imp4' ? [E('IBAN: Prüfziffer stimmt nicht', 7, 'iban'), E('Unbekannte Person: ehemalig@example.ch', 8, 'email')] : [E('IBAN ungültig', 2, 'iban'), E('AHV-Nummer: Prüfziffer', 3, 'ahv_number'), E('Kostenstelle unbekannt: Sek I', 4, 'cost_centre')];
+    const cnt = { imp2: [5, 0, 0], imp4: [0, 5, 2], imp5: [0, 0, 3] }[imp] || [0, 0, 0];
+    const bad = st.err; const same = st.th === 'two' && st.m1 === st.m2;
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1160px',
+      noop: () => {}, note: st.note, hasNote: !!st.note, isStaff: !imp, isImport: !!imp,
+      listCls: st.open ? 'sk-from-desk' : '', detailCls: st.open ? '' : 'sk-from-desk', close: set({ open: false }), openImport: set({ imp: 'imp1' }), closeImport: set({ imp: '' }),
+      rows: keys.map((k) => { const no = st.none.includes(k); return { n: P[k].n, k: P[k].j + (no ? '' : ' · ' + P[k].k), none: no, has: !no, cur: String(k === st.sel), pick: set({ sel: k, open: true, form: st.none.includes(k), err: '', hour: !!P[k].hour, th: P[k].th, ahvs: P[k].ahvs || 'reg', wht: !!P[k].wht, note: '' }), style: 'display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 12px; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; background: ' + (k === st.sel && !phone ? 'var(--sk-primary-soft)' : 'transparent') }; }),
+      name: p.n, job: st.form ? p.j + (isNew ? ' · neues Lohnprofil' : ' · Lohnprofil ändern') : p.j, isView: !st.form && !isNew, isForm: st.form || isNew, edit: set({ form: true, err: 'keep' }),
+      groups: [{ t: 'Lohn', r: pay }, { t: 'Versicherungen und Abzüge', r: ins }, { t: 'Person und Bank', r: per }],
+      versions: st.sel === 'er' ? [{ d: 'ab 01.09.2027', t: 'mit Quellensteuer A0N, 6.95 %' }, { d: '01.01.2027 bis 31.08.2027', t: 'ohne Quellensteuer' }] : [{ d: 'ab ' + from, t: p.k }],
+      f: { from: stand === 'Quellensteuer erfassen' ? '01.09.2027' : from, sal: p.sal || '', pct: p.pct || '', eff: p.eff ? 'Ergibt CHF ' + p.eff + ' im Monat.' : '', hol: p.hol || '', grade: p.grade || '', cc: p.cc || '', bvg: p.bvg, nbu: !p.noNbu, ktg: !!p.ktg, fz: p.fz || '', birth: a[1], str: a[0], zip: '3000', town: 'Spielhausen', land: 'CH', ahv: bad === 'ahv' ? '756.9217.0769.84' : '756.1234.5678.97', iban: bad === 'iban' ? 'CH93 0076 2011 6238 5295 8' : bad === 'qr' ? 'CH44 3199 9123 0008 8901 2' : 'CH93 0076 2011 6238 5295 7', est: from, een: p.een || '' },
+      monthly: !st.hour, hourly: st.hour, monthlyP: String(!st.hour), hourlyP: String(st.hour), setMonthly: set({ hour: false }), setHourly: set({ hour: true }), th: st.th, setTh: pv('th'), two: st.th === 'two', m1: st.m1, m2: st.m2, setM1: pv('m1'), setM2: pv('m2'), same: same, sameP: String(same),
+      monthNames: ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'].map((v) => ({ v: v })),
+      ahvs: st.ahvs, setAhvs: pv('ahvs'), ahvsHelp: st.ahvs === 'pen' ? 'AHV nur über dem Freibetrag des Jahres, keine ALV.' : 'Von Hand gesetzt, nie aus dem Alter berechnet.', wht: st.wht, setWht: set({ wht: !st.wht }), endHelp: p.een ? 'Der 13. Monatslohn zählt den November ganz. Den Lohn für den Rest des Monats kürzt du im Lauf mit einer einmaligen Zeile.' : 'Der letzte Lauf ist der Monat des Austritts.',
+      keep: bad === 'keep', enter: bad !== 'keep', ahvBad: bad === 'ahv', ahvBadP: String(bad === 'ahv'), ibanBad: bad === 'iban' || bad === 'qr', ibanBadP: String(bad === 'iban' || bad === 'qr'), ibanOk: bad !== 'iban' && bad !== 'qr', ibanErr: bad === 'qr' ? 'Das ist eine QR-IBAN. Auf sie kann kein Lohn überwiesen werden.' : 'Die Prüfziffern der IBAN stimmen nicht.',
+      cancel: set({ form: false, none: [] }), save: () => this.setState(same || ['iban', 'qr', 'ahv'].includes(bad) ? {} : { form: false, none: [], note: 'Lohnprofil von ' + p.n + ' gespeichert.' }),
+      s1: imp === 'imp1' ? 'step' : 'false', s2: ['imp2', 'imp4', 'imp5'].includes(imp) ? 'step' : 'false', s3: imp === 'imp3' ? 'step' : 'false', d1: imp !== 'imp1' ? 'true' : null, d2: imp === 'imp3' ? 'true' : null,
+      stepFile: imp === 'imp1', stepDry: ['imp2', 'imp4', 'imp5'].includes(imp), stepDone: imp === 'imp3', dry: set({ imp: 'imp2' }), commit: set({ imp: 'imp3' }), again: set({ imp: 'imp1' }), fileRows: { imp4: '7 Zeilen', imp5: '3 Zeilen' }[imp] || '5 Zeilen',
+      counts: [{ t: 'Neu', v: String(cnt[0]) }, { t: 'Vorhanden', v: String(cnt[1]) }, { t: 'Fehler', v: String(cnt[2]) }], hasErr: imp === 'imp4' || imp === 'imp5', errs: errs, hasNew: imp === 'imp2', hasSkip: imp === 'imp4', canImport: imp === 'imp2', cannot: imp === 'imp4' || imp === 'imp5',
+      news: ['ab', 'bz', 'cs', 'er', 'kt'].map((k) => ({ n: P[k].n, t: P[k].k + (P[k].noIban ? ' · keine IBAN' : '') }))
+    };
+  }
+}
+</script>
+</body>
+</html>

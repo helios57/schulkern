@@ -76,7 +76,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"rolle":{"editor":"enum","default":"Schülerin","options":["Schülerin","Elternteil","Elternteil (Einstellungen der Schule)","Lehrperson","Schulleitung"],"section":"Board state"},"liste":{"editor":"enum","default":"Mit Einträgen","options":["Mit Einträgen","Leer"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1320}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"rolle":{"editor":"enum","default":"Schülerin","options":["Schülerin","Elternteil","Elternteil (Einstellungen der Schule)","Lehrperson","Schulleitung","Personal (Lohn)"],"section":"Board state"},"liste":{"editor":"enum","default":"Mit Einträgen","options":["Mit Einträgen","Leer"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1320}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -126,6 +126,12 @@ class Component extends DCLogic {
         ['n2', 1, 'Gestern, 19:12', 'Anfrage von Reto Wyss', 'Neu: Mael von Werken abmelden (Fenster geschlossen)', 'Reto Wyss (Vater)', '', 'Zu den Anfragen', 'Requests.dc.html'],
         ['n3', 1, '26.10.2026, 14:02', 'Holzwerkstatt II', 'Zeit: Di 13:30–15:45 → Do 13:30–15:45', 'Lukas Meier (Lehrperson)', 'Der Werkraum ist am Dienstag besetzt.', 'Zum Angebot', 'OfferingDetail.dc.html'],
         ['n4', 0, '07.10.2026, 08:12', 'Abgleich mit der Schulverwaltung', 'Probelauf: 3 Änderungen, 1 Fehler', 'Andrea Brunner (Sekretariat)', '', 'Zum Import', 'RosterImport.dc.html']
+      ] },
+      'Personal (Lohn)': { who: 'Andrea Brunner', ini: 'AB', menu: [m('Home.dc.html', 'home', 'Start'), m('Account.dc.html', 'user', 'Konto')], items: [
+        ['n1', 1, 'Heute, 11:05', 'Dein Lohnausweis 2027', 'Wurde ersetzt. Der neue ist bereit.', 'Karin Tobler (Schulleitung)', '', 'Zu meinen Lohnabrechnungen', 'MyPayslips.dc.html'],
+        ['n2', 0, '10.01.2028, 09:40', 'Dein Lohnausweis 2027', 'Ist bereit.', 'Thomas Frei (Finanzen)', '', 'Zu meinen Lohnabrechnungen', 'MyPayslips.dc.html'],
+        ['n3', 0, '05.10.2027, 16:20', 'Deine Lohnabrechnung September 2027', 'Wurde korrigiert. Die Korrektur ist bereit.', 'Karin Tobler (Schulleitung)', '', 'Zu meinen Lohnabrechnungen', 'MyPayslips.dc.html'],
+        ['n4', 0, '21.09.2027, 15:02', 'Deine Lohnabrechnung September 2027', 'Ist bereit.', 'Karin Tobler (Schulleitung)', '', 'Zu meinen Lohnabrechnungen', 'MyPayslips.dc.html']
       ] }
     };
     const r = roles[role] || roles['Schülerin'];

@@ -89,6 +89,8 @@ With `meals` on, every role except the kitchen gets the entry *Mittagstisch* bef
 
 With `finance` on a guardian with `billing` gets *Rechnungen* → `FamilyFinance` before *Konto*; a staff member who is a debtor opens hers with *Meine Rechnungen* in the account menu.
 
+With `payroll` on, finance and the school admin get *Lohn* → `PayrollRuns`, `StaffPay`, `PayrollYearEnd` and `PayrollSettings`, joined by the tab links *Läufe · Personal · Jahresende · Einstellungen*; it stands before *Konto* or *Einstellungen*. The payroll boards show an installation with the core and `payroll` only (finance: Start · Lohn · Konto). When the bottom bar already holds five entries, *Lohn* moves into the account menu below 700 px. Every paid staff member opens her payslips with *Meine Lohnabrechnungen* in the account menu.
+
 Mark the current entry with `aria-current="page"`.
 
 The avatar in the brand block is the account menu (`<details class="sk-acct">` with name, role, *Konto*, *Darstellung*, *Abmelden*); after the menu comes the sidebar footer `<div class="sk-me" aria-hidden="true">` (shown from 1024 px): there the same account menu opens upward from that person block, so name, role, role switcher, *Konto*, *Darstellung* and *Abmelden* are reachable on every width. The shell's name, initials and role follow the signed-in person of the board state (guardian, school admin). An installation without `epochs` has only *Start* → `Home` and *Konto*. Copy both blocks from an existing board.
@@ -117,6 +119,8 @@ The avatar in the brand block is the account menu (`<details class="sk-acct">` w
 
 Synthetic only: *Spiel-Schule*, the personas in [PROFILES.md](../docs/user-profiles/PROFILES.md) and the cast below. It is the same cast the journeys name, so boards and E2E fixtures agree. Grade rules read with the class label (*Ab OS 8*, *Bis zur 6. Klasse*): *Robotik-Labor* is *Ab OS 8*, *Berufswahl* *Ab OS 9*. Never use data of a real school or person; an unrelated person never shares a surname with someone in the cast.
 
+Payroll boards: every figure is the one of `UJ-18` (accounts are an example chart). Every IBAN and AHV number is a published example, `CH93 0076 2011 6238 5295 7`, `CH56 0483 5012 3456 7800 9` (school) and `756.1234.5678.97`, the same for everyone, and masked wherever [ADR-28](../docs/DECISIONS.md) masks it.
+
 **School:** 55 students in 5 classes, 85 guardians, 8 staff (6 teachers, school admin, secretary). Epoch 1 = 17.08.–09.10.2026 (closing week 05.–09.10.), Epoch 2 = 26.10.–18.12.2026 (enrolment 28.09.–09.10.2026 18:00, closing week 14.–18.12.), draw seed `20261009`. Time windows: Mon/Tue/Thu 08:30, 09:45, 11:00, 13:30, 14:45 (60 min); Wed/Fri 08:45, 10:00, then coaching 11:00–11:45.
 
 | Staff | Role on the boards | Modules |
@@ -124,6 +128,7 @@ Synthetic only: *Spiel-Schule*, the personas in [PROFILES.md](../docs/user-profi
 | Karin Tobler (`UP-09`) | *Schulleitung*, school admin | — |
 | Andrea Brunner (`UP-12`) | *Sekretariat* | — |
 | Thomas Frei (`UP-08`) | Finance (step-up example in `Totp`) | — |
+| Marco Brun (teacher), Rosa Wirz, Nina Roos and Jonas Rey (kitchen, Jonas a student helper), Tom Egli (caretaker), Lea Brand, Ivo Hug | Payroll only (`UJ-18`, from November 2027), with Elena Rossi, Beat Zimmermann, Claudia Schmid and Sarah Kunz of PROFILES | — |
 | Lukas Meier (`UP-04`) | Class teacher 3./4. Klasse; coach of 10 (eight OS students, Leo, Mael) | *Lernzeit* (Mon W1), *Mathematik: Prozentrechnen*, *Geometrie*, *Holzwerkstatt I–III*, *Werken*, *Werkstatt: Velo flicken*, *Klassenrat* |
 | Petra Lang | Class teacher OS 7/8; coach of 11 | *Deutsch*, *Geschichte*, *Geografie*, *Berufswahl* |
 | Simon Hunziker | Class teacher OS 8/9; coach of 9 | *Robotik-Labor*, *Fotografie*, *Mathematik: Gleichungen*, *Bruchrechnen*, *Naturlehre*, *Schulgarten* (Epoch 2; Epoch 3: Thu W4 `13:30–14:30`, 1 WS, no maximum) |

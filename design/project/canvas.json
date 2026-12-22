@@ -891,9 +891,133 @@
       "title": "PDF: childcare certificate (A4)",
       "paper": "a4"
     },
-    "SettingsSchool.dc.html": {
+    "PayrollRuns.dc.html": {
       "x": 0,
       "y": 33603,
+      "w": 1280,
+      "h": 1120,
+      "title": "Payroll runs",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "PayrollRunsPhone.dc.html": {
+      "x": 1360,
+      "y": 33603,
+      "w": 390,
+      "h": 844,
+      "title": "Payroll runs (phone)",
+      "is_interactive": true
+    },
+    "PayrollRun.dc.html": {
+      "x": 1950,
+      "y": 33603,
+      "w": 1280,
+      "h": 1480,
+      "title": "One payroll run",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "PayrollRunPhone.dc.html": {
+      "x": 3310,
+      "y": 33603,
+      "w": 390,
+      "h": 844,
+      "title": "One payroll run (phone)",
+      "is_interactive": true
+    },
+    "StaffPay.dc.html": {
+      "x": 3900,
+      "y": 33603,
+      "w": 1280,
+      "h": 1160,
+      "title": "Pay profiles and import",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "StaffPayPhone.dc.html": {
+      "x": 5260,
+      "y": 33603,
+      "w": 390,
+      "h": 844,
+      "title": "Pay profiles and import (phone)",
+      "is_interactive": true
+    },
+    "PayrollSettings.dc.html": {
+      "x": 5850,
+      "y": 33603,
+      "w": 1280,
+      "h": 1500,
+      "title": "Payroll settings",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "PayrollSettingsPhone.dc.html": {
+      "x": 7210,
+      "y": 33603,
+      "w": 390,
+      "h": 844,
+      "title": "Payroll settings (phone)",
+      "is_interactive": true
+    },
+    "PayrollYearEnd.dc.html": {
+      "x": 0,
+      "y": 35263,
+      "w": 1280,
+      "h": 1980,
+      "title": "Payroll year end",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "PayrollYearEndPhone.dc.html": {
+      "x": 1360,
+      "y": 35263,
+      "w": 390,
+      "h": 844,
+      "title": "Payroll year end (phone)",
+      "is_interactive": true
+    },
+    "MyPayslips.dc.html": {
+      "x": 1950,
+      "y": 35263,
+      "w": 1280,
+      "h": 1020,
+      "title": "My payslips",
+      "expand": "fill"
+    },
+    "MyPayslipsPhone.dc.html": {
+      "x": 3310,
+      "y": 35263,
+      "w": 390,
+      "h": 844,
+      "title": "My payslips (phone)"
+    },
+    "PayslipPdf.dc.html": {
+      "x": 3900,
+      "y": 35263,
+      "w": 794,
+      "h": 1123,
+      "title": "PDF: payslip (A4)",
+      "paper": "a4"
+    },
+    "PayrollListPdf.dc.html": {
+      "x": 4974,
+      "y": 35263,
+      "w": 794,
+      "h": 1123,
+      "title": "PDF: payroll lists (A4)",
+      "paper": "a4"
+    },
+    "SalaryCertificatePdf.dc.html": {
+      "x": 0,
+      "y": 37403,
+      "w": 794,
+      "h": 1123,
+      "title": "PDF: salary certificate, form 11 (A4)",
+      "paper": "a4"
+    },
+    "SettingsSchool.dc.html": {
+      "x": 0,
+      "y": 39246,
       "w": 1280,
       "h": 1800,
       "title": "School settings",
@@ -902,7 +1026,7 @@
     },
     "SettingsSchoolPhone.dc.html": {
       "x": 1360,
-      "y": 33603,
+      "y": 39246,
       "w": 390,
       "h": 844,
       "title": "School settings (phone)",
@@ -910,7 +1034,7 @@
     },
     "TimeWindows.dc.html": {
       "x": 1950,
-      "y": 33603,
+      "y": 39246,
       "w": 1280,
       "h": 1300,
       "title": "Time windows",
@@ -919,7 +1043,7 @@
     },
     "TimeWindowsPhone.dc.html": {
       "x": 3310,
-      "y": 33603,
+      "y": 39246,
       "w": 390,
       "h": 844,
       "title": "Time windows (phone)",
@@ -927,7 +1051,7 @@
     },
     "AuditTrail.dc.html": {
       "x": 3900,
-      "y": 33603,
+      "y": 39246,
       "w": 1280,
       "h": 1420,
       "title": "Audit trail",
@@ -936,7 +1060,7 @@
     },
     "AuditTrailPhone.dc.html": {
       "x": 5260,
-      "y": 33603,
+      "y": 39246,
       "w": 390,
       "h": 844,
       "title": "Audit trail (phone)",
@@ -944,7 +1068,7 @@
     },
     "Requests.dc.html": {
       "x": 5850,
-      "y": 33603,
+      "y": 39246,
       "w": 1280,
       "h": 1340,
       "title": "Requests",
@@ -953,7 +1077,7 @@
     },
     "RequestsPhone.dc.html": {
       "x": 7210,
-      "y": 33603,
+      "y": 39246,
       "w": 390,
       "h": 844,
       "title": "Requests (phone)",
@@ -961,7 +1085,7 @@
     },
     "Exports.dc.html": {
       "x": 0,
-      "y": 35563,
+      "y": 41206,
       "w": 1280,
       "h": 1840,
       "title": "Exports",
@@ -970,7 +1094,7 @@
     },
     "ExportsPhone.dc.html": {
       "x": 1360,
-      "y": 35563,
+      "y": 41206,
       "w": 390,
       "h": 844,
       "title": "Exports (phone)",
@@ -978,7 +1102,7 @@
     },
     "MealSubscription.dc.html": {
       "x": 0,
-      "y": 38123,
+      "y": 43766,
       "w": 1280,
       "h": 1620,
       "title": "Lunch subscription",
@@ -987,7 +1111,7 @@
     },
     "MealSubscriptionPhone.dc.html": {
       "x": 1360,
-      "y": 38123,
+      "y": 43766,
       "w": 390,
       "h": 844,
       "title": "Lunch subscription (phone)",
@@ -995,7 +1119,7 @@
     },
     "Kitchen.dc.html": {
       "x": 1950,
-      "y": 38123,
+      "y": 43766,
       "w": 1024,
       "h": 1080,
       "title": "Kitchen view (tablet)",
@@ -1003,7 +1127,7 @@
     },
     "KitchenPhone.dc.html": {
       "x": 3054,
-      "y": 38123,
+      "y": 43766,
       "w": 390,
       "h": 844,
       "title": "Kitchen view (tablet) (phone)",
@@ -1011,7 +1135,7 @@
     },
     "MenuPlan.dc.html": {
       "x": 3644,
-      "y": 38123,
+      "y": 43766,
       "w": 1280,
       "h": 1740,
       "title": "Weekly menu",
@@ -1020,7 +1144,7 @@
     },
     "MenuPlanPhone.dc.html": {
       "x": 5004,
-      "y": 38123,
+      "y": 43766,
       "w": 390,
       "h": 844,
       "title": "Weekly menu (phone)",
@@ -1028,7 +1152,7 @@
     },
     "StaffMeals.dc.html": {
       "x": 5594,
-      "y": 38123,
+      "y": 43766,
       "w": 1280,
       "h": 900,
       "title": "Staff and guest meals",
@@ -1037,7 +1161,7 @@
     },
     "StaffMealsPhone.dc.html": {
       "x": 6954,
-      "y": 38123,
+      "y": 43766,
       "w": 390,
       "h": 844,
       "title": "Staff and guest meals (phone)",
@@ -1045,7 +1169,7 @@
     },
     "MealImport.dc.html": {
       "x": 0,
-      "y": 40023,
+      "y": 45666,
       "w": 1280,
       "h": 1000,
       "title": "Import of the subscriptions (CSV)",
@@ -1054,7 +1178,7 @@
     },
     "MealImportPhone.dc.html": {
       "x": 1360,
-      "y": 40023,
+      "y": 45666,
       "w": 390,
       "h": 844,
       "title": "Import of the subscriptions (CSV) (phone)",
@@ -1062,7 +1186,7 @@
     },
     "Devices.dc.html": {
       "x": 1950,
-      "y": 40023,
+      "y": 45666,
       "w": 1280,
       "h": 940,
       "title": "Shared devices",
@@ -1071,7 +1195,7 @@
     },
     "DevicesPhone.dc.html": {
       "x": 3310,
-      "y": 40023,
+      "y": 45666,
       "w": 390,
       "h": 844,
       "title": "Shared devices (phone)",
@@ -1079,7 +1203,7 @@
     },
     "DevicePairing.dc.html": {
       "x": 3900,
-      "y": 40023,
+      "y": 45666,
       "w": 1024,
       "h": 768,
       "title": "Pairing screen on the device",
@@ -1087,7 +1211,7 @@
     },
     "DevicePairingPhone.dc.html": {
       "x": 5004,
-      "y": 40023,
+      "y": 45666,
       "w": 390,
       "h": 844,
       "title": "Pairing screen on the device (phone)",
@@ -1095,7 +1219,7 @@
     },
     "BillingRun.dc.html": {
       "x": 0,
-      "y": 41743,
+      "y": 47386,
       "w": 1280,
       "h": 1460,
       "title": "Billing of a month",
@@ -1104,7 +1228,7 @@
     },
     "BillingRunPhone.dc.html": {
       "x": 1360,
-      "y": 41743,
+      "y": 47386,
       "w": 390,
       "h": 844,
       "title": "Billing of a month (phone)",
@@ -1112,7 +1236,7 @@
     },
     "Debtor.dc.html": {
       "x": 1950,
-      "y": 41743,
+      "y": 47386,
       "w": 1280,
       "h": 1460,
       "title": "Debtor account",
@@ -1121,7 +1245,7 @@
     },
     "DebtorPhone.dc.html": {
       "x": 3310,
-      "y": 41743,
+      "y": 47386,
       "w": 390,
       "h": 844,
       "title": "Debtor account (phone)",
@@ -1129,7 +1253,7 @@
     },
     "Payments.dc.html": {
       "x": 3900,
-      "y": 41743,
+      "y": 47386,
       "w": 1280,
       "h": 900,
       "title": "Payments",
@@ -1138,7 +1262,7 @@
     },
     "PaymentsPhone.dc.html": {
       "x": 5260,
-      "y": 41743,
+      "y": 47386,
       "w": 390,
       "h": 844,
       "title": "Payments (phone)",
@@ -1146,7 +1270,7 @@
     },
     "Dunning.dc.html": {
       "x": 5850,
-      "y": 41743,
+      "y": 47386,
       "w": 1280,
       "h": 1140,
       "title": "Dunning and statements",
@@ -1155,7 +1279,7 @@
     },
     "DunningPhone.dc.html": {
       "x": 7210,
-      "y": 41743,
+      "y": 47386,
       "w": 390,
       "h": 844,
       "title": "Dunning and statements (phone)",
@@ -1163,7 +1287,7 @@
     },
     "Tariffs.dc.html": {
       "x": 0,
-      "y": 43363,
+      "y": 49006,
       "w": 1280,
       "h": 1540,
       "title": "Tariffs, contracts, billing details",
@@ -1172,7 +1296,7 @@
     },
     "TariffsPhone.dc.html": {
       "x": 1360,
-      "y": 43363,
+      "y": 49006,
       "w": 390,
       "h": 844,
       "title": "Tariffs, contracts, billing details (phone)",
@@ -1180,7 +1304,7 @@
     },
     "FinanceExport.dc.html": {
       "x": 1950,
-      "y": 43363,
+      "y": 49006,
       "w": 1280,
       "h": 1690,
       "title": "Accounting export",
@@ -1189,7 +1313,7 @@
     },
     "FinanceExportPhone.dc.html": {
       "x": 3310,
-      "y": 43363,
+      "y": 49006,
       "w": 390,
       "h": 844,
       "title": "Accounting export (phone)",
@@ -1197,7 +1321,7 @@
     },
     "FamilyFinance.dc.html": {
       "x": 3900,
-      "y": 43363,
+      "y": 49006,
       "w": 1280,
       "h": 1320,
       "title": "Family: invoices",
@@ -1206,7 +1330,7 @@
     },
     "FamilyFinancePhone.dc.html": {
       "x": 5260,
-      "y": 43363,
+      "y": 49006,
       "w": 390,
       "h": 844,
       "title": "Family: invoices (phone)",
@@ -1214,7 +1338,7 @@
     },
     "QrBillPdf.dc.html": {
       "x": 5850,
-      "y": 43363,
+      "y": 49006,
       "w": 794,
       "h": 1123,
       "title": "PDF: invoice with QR-bill (A4)",
@@ -1222,7 +1346,7 @@
     },
     "CreditNotePdf.dc.html": {
       "x": 0,
-      "y": 45213,
+      "y": 50856,
       "w": 794,
       "h": 1123,
       "title": "PDF: credit note, storno, payout (A4)",
@@ -1230,7 +1354,7 @@
     },
     "StatementPdf.dc.html": {
       "x": 1074,
-      "y": 45213,
+      "y": 50856,
       "w": 794,
       "h": 1123,
       "title": "PDF: statement and dunning letter (A4)",
@@ -1343,6 +1467,21 @@
     "FinanceSettings.dc.html",
     "FinanceSettingsPhone.dc.html",
     "ChildcareCertificatePdf.dc.html",
+    "PayrollRuns.dc.html",
+    "PayrollRunsPhone.dc.html",
+    "PayrollRun.dc.html",
+    "PayrollRunPhone.dc.html",
+    "StaffPay.dc.html",
+    "StaffPayPhone.dc.html",
+    "PayrollSettings.dc.html",
+    "PayrollSettingsPhone.dc.html",
+    "PayrollYearEnd.dc.html",
+    "PayrollYearEndPhone.dc.html",
+    "MyPayslips.dc.html",
+    "MyPayslipsPhone.dc.html",
+    "PayslipPdf.dc.html",
+    "PayrollListPdf.dc.html",
+    "SalaryCertificatePdf.dc.html",
     "SettingsSchool.dc.html",
     "SettingsSchoolPhone.dc.html",
     "TimeWindows.dc.html",
@@ -1438,20 +1577,27 @@
     "t8": {
       "x": 0,
       "y": 33303,
-      "text": "Office: settings and governance",
+      "text": "Payroll",
       "kind": "title1",
       "maxW": 7600
     },
     "t9": {
       "x": 0,
-      "y": 37823,
+      "y": 38946,
+      "text": "Office: settings and governance",
+      "kind": "title1",
+      "maxW": 7600
+    },
+    "t10": {
+      "x": 0,
+      "y": 43466,
       "text": "Lunch: subscriptions, kitchen, shared devices",
       "kind": "title1",
       "maxW": 7344
     },
-    "t10": {
+    "t11": {
       "x": 0,
-      "y": 41443,
+      "y": 47086,
       "text": "Finance: invoices, payments, dunning",
       "kind": "title1",
       "maxW": 7600

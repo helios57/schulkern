@@ -90,7 +90,7 @@ a{color:inherit}
 
         <sc-if value="{{isStepUp}}" hint-placeholder-val="{{ false }}">
           <dl class="sk-kv" style="padding: 12px 14px; border-radius: var(--sk-r); background: var(--sk-sunken)">
-            <dt style="margin-top: 0">Aktion</dt><dd>Bankdatei importieren (camt.054)</dd>
+            <dt style="margin-top: 0">Aktion</dt><dd>{{action}}</dd>
             <dt>Danach</dt><dd>10 Minuten keine weitere Abfrage</dd>
           </dl>
         </sc-if>
@@ -149,20 +149,21 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"zustand":{"editor":"enum","default":"Einrichten","options":["Einrichten","Abfrage","Fehler","Step-up"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1240}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"zustand":{"editor":"enum","default":"Einrichten","options":["Einrichten","Abfrage","Fehler","Step-up","Step-up: Lohnlauf freigeben","Step-up: Zahlungsdatei"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1240}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
     this.state = { view: 'setup', recovery: false, done: false, copied: false };
   }
   renderVals() {
-    const zKey = { 'Einrichten': 'setup', 'Abfrage': 'challenge', 'Fehler': 'error', 'Step-up': 'stepup' }[this.props.zustand ?? 'Einrichten'];
+    const zKey = { 'Einrichten': 'setup', 'Abfrage': 'challenge', 'Fehler': 'error', 'Step-up': 'stepup', 'Step-up: Lohnlauf freigeben': 'stepup', 'Step-up: Zahlungsdatei': 'stepup' }[this.props.zustand ?? 'Einrichten'];
     if (this._z !== zKey) { this._z = zKey; Object.assign(this.state, { view: zKey, recovery: false, done: false, copied: false }); }
     const mode = this.props.scheme ?? 'light';
     const phone = this.props.frame === 'phone';
     const st = this.state;
     const view = (key, name) => ({ name: name, on: st.view === key, pick: () => this.setState({ view: key, recovery: false, done: false, copied: false }) });
     const stepUp = st.view === 'stepup';
+    const pay = { 'Step-up: Lohnlauf freigeben': ['Karin Tobler', 'Lohnlauf September 2027 freigeben', 'Danach ist der Lauf freigegeben und endgültig.', 'Bestätigt. Der Lauf ist freigegeben.'], 'Step-up: Zahlungsdatei': ['Thomas Frei', 'Zahlungsdatei September 2027 herunterladen', 'Der Download beginnt danach.', 'Bestätigt. Der Download beginnt.'] }[this.props.zustand];
     const error = st.view === 'error';
     const challenge = st.view === 'challenge' || error || stepUp;
     return {
@@ -174,10 +175,11 @@ class Component extends DCLogic {
       isSetup: st.view === 'setup',
       isChallenge: challenge,
       isStepUp: stepUp,
-      who: stepUp ? 'Angemeldet als Thomas Frei' : 'Angemeldet als Lukas Meier',
+      action: pay ? pay[1] : 'Bankdatei importieren (camt.054)',
+      who: stepUp ? 'Angemeldet als ' + (pay ? pay[0] : 'Thomas Frei') : 'Angemeldet als Lukas Meier',
       title: stepUp ? 'Bestätige, dass du es bist' : 'Code eingeben',
       lead: stepUp
-        ? 'Für diese Aktion brauchen wir deinen zweiten Faktor. Dein Import läuft danach weiter, ohne dass du die Datei nochmals hochlädst.'
+        ? 'Für diese Aktion brauchen wir deinen zweiten Faktor. ' + (pay ? pay[2] : 'Dein Import läuft danach weiter, ohne dass du die Datei nochmals hochlädst.')
         : 'Öffne deine Authenticator-App und gib den Code für «Spiel-Schule» ein.',
       useApp: challenge && !st.recovery,
       useRecovery: challenge && st.recovery,
@@ -188,7 +190,7 @@ class Component extends DCLogic {
       verify: () => this.setState({ done: true }),
       done: st.done,
       notDone: !st.done,
-      doneText: stepUp ? 'Bestätigt. Der Bankimport läuft weiter.' : 'Bestätigt. Du wirst angemeldet.',
+      doneText: stepUp ? (pay ? pay[3] : 'Bestätigt. Der Bankimport läuft weiter.') : 'Bestätigt. Du wirst angemeldet.',
       toggleRecovery: () => this.setState({ recovery: !st.recovery, done: false }),
       recoveryLabel: st.recovery ? 'Code aus der App verwenden' : 'Wiederherstellungscode verwenden',
       copy: () => this.setState({ copied: true }),

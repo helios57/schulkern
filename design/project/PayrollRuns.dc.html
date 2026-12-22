@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Lohn: Läufe</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 2 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">2</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von Thomas Frei"><span class="sk-avatar" aria-hidden="true">TF</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Thomas Frei</strong><span class="sk-xs sk-muted">Finanzen</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="Home.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
+    <a href="PayrollRuns.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h15v11H4zM4 8l11-4v4M15 12h5v3h-5z"/></svg>Lohn</a>
+    <a href="Account.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">TF</span><span><strong>Thomas Frei</strong><span class="sk-xs sk-muted">Finanzen</span></span></div>
+
+  <main class="sk-main">
+    <header class="sk-pagehead">
+      <div><h1 class="sk-h1">Lohn</h1></div>
+      <nav class="sk-seg" aria-label="Bereich Lohn" style="flex-wrap: wrap">
+        <a href="PayrollRuns.dc.html" aria-current="page">Läufe</a>
+        <a href="StaffPay.dc.html">Personal</a>
+        <a href="PayrollYearEnd.dc.html">Jahresende</a>
+        <a href="PayrollSettings.dc.html">Einstellungen</a>
+      </nav>
+    </header>
+    <sc-if value="{{hasNote}}" hint-placeholder-val="{{ false }}"><div class="sk-row sk-row--info sk-strong" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span class="sk-grow">{{note}}</span></div></sc-if>
+
+    <section class="sk-card sk-vstack" aria-labelledby="pr-start">
+      <h2 class="sk-h3" id="pr-start">Lauf starten</h2>
+      <div class="sk-field" style="max-width: 320px">
+        <label class="sk-label" for="pr-month">Monat</label>
+        <select class="sk-input" id="pr-month" value="{{next}}" onChange="{{setMonth}}"><sc-for list="{{months}}" as="o" hint-placeholder-count="2"><option value="{{o.v}}">{{o.v}}</option></sc-for></select>
+        <div class="sk-help sk-num">{{payday}}</div>
+      </div>
+      <sc-if value="{{ready}}" hint-placeholder-val="{{ true }}">
+        <p class="sk-sm" style="margin: 0">{{people}} mit einem gültigen Lohnprofil. Zuerst entsteht ein Entwurf; das Personal sieht noch nichts.</p>
+        <div class="sk-actions"><button type="button" class="sk-btn sk-btn--primary" onClick="{{start}}">Lauf {{next}} starten</button></div>
+      </sc-if>
+      <sc-if value="{{exists}}" hint-placeholder-val="{{ false }}">
+        <div class="sk-row sk-row--info" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8v.5"/></svg><span class="sk-grow"><strong>Den Lauf {{next}} gibt es schon.</strong> Karin Tobler hat ihn um 09:14 gestartet.</span></div>
+        <div class="sk-actions"><a href="PayrollRun.dc.html" class="sk-btn sk-btn--primary">Lauf {{next}} öffnen</a></div>
+      </sc-if>
+      <sc-if value="{{noRates}}" hint-placeholder-val="{{ false }}">
+        <div class="sk-banner" role="alert">
+          <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>
+          <div style="flex: 1; min-width: 0"><span class="sk-strong">Lohnsätze 2028 fehlen.</span> Ohne die Sätze des Jahres startet kein Lauf.</div>
+        </div>
+        <div class="sk-actions"><a href="PayrollSettings.dc.html" class="sk-btn sk-btn--primary">Sätze 2027 übernehmen und prüfen</a></div>
+      </sc-if>
+    </section>
+
+    <section class="sk-vstack" aria-labelledby="pr-runs">
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px">
+        <h2 class="sk-h2" id="pr-runs">Läufe {{year}}</h2>
+        <span class="sk-chip"><span class="sk-live" aria-hidden="true"></span>Live</span>
+      </div>
+      <sc-if value="{{hasRuns}}" hint-placeholder-val="{{ true }}">
+        <div class="sk-list">
+          <sc-for list="{{runs}}" as="r" hint-placeholder-count="9">
+            <a href="PayrollRun.dc.html">
+              <span class="sk-list-main">
+                <span class="sk-list-title">{{r.t}}</span>
+                <span class="sk-list-meta sk-num">{{r.m}}</span>
+              </span>
+              <span style="display: flex; flex-direction: column; align-items: flex-end; gap: 4px">
+                <span class="sk-num sk-strong" style="white-space: nowrap">{{r.a}}</span>
+                <sc-if value="{{r.draft}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--accent"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Entwurf</span></sc-if>
+                <sc-if value="{{r.done}}" hint-placeholder-val="{{ true }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Freigegeben</span></sc-if>
+              </span>
+            </a>
+          </sc-for>
+        </div>
+      </sc-if>
+      <sc-if value="{{noRuns}}" hint-placeholder-val="{{ false }}">
+        <div class="sk-empty sk-card"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h15v11H4zM4 8l11-4v4M15 12h5v3h-5z"/></svg><div class="sk-strong">Noch kein Lauf.</div><div>Prüfe zuerst die <a href="PayrollSettings.dc.html">Lohnsätze</a> und die <a href="StaffPay.dc.html">Lohnprofile</a>, dann starte den ersten Lauf.</div></div>
+      </sc-if>
+    </section>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Vor dem Start","options":["Vor dem Start","Entwurf","Freigegeben","Schon gestartet","Korrekturläufe","Sätze fehlen","Erster Lauf"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1120}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { started: false, month: '' }; }
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const stand = this.props.stand ?? 'Vor dem Start';
+    if (this._s !== stand) { this._s = stand; Object.assign(this.state, { started: false, month: '' }); }
+    const st = this.state;
+    const fmt = (c, sign) => (c < 0 ? '−' : (sign ? '+' : '')) + 'CHF ' + String(Math.floor(Math.abs(c) / 100)).replace(/\B(?=(\d{3})+$)/g, '’') + '.' + ('0' + (Math.abs(c) % 100)).slice(-2);
+    const N = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September'];
+    const D = ['25.01.', '25.02.', '25.03.', '23.04.', '25.05.', '25.06.', '23.07.', '25.08.', '24.09.'];
+    const T = [2975068, 2975068, 2975068, 2975068, 2975068, 2975068, 2975068, 2975068, 2958158];
+    const run = (i, draft) => ({ t: N[i] + ' 2027', m: '7 Personen · Zahltag ' + D[i] + '2027', a: fmt(T[i]), draft: !!draft, done: !draft });
+    const aug = N.slice(0, 8).map((x, i) => run(i)).reverse();
+    const corr = (t, who, d, draft) => ({ t: 'Korrektur ' + t, m: '1 Person · ' + who, a: fmt(d, true), draft: !!draft, done: !draft });
+    let next = 'September 2027', payday = 'Zahltag: Freitag, 24.09.2027 (der 25. ist ein Samstag)', people = '7 Personen', runs = aug, year = '2027', note = '', way = 'ready';
+    if (stand === 'Vor dem Start' && st.started) { runs = [run(8, true)].concat(aug); note = 'Lauf September 2027 gestartet. Entwurf mit 7 Lohnabrechnungen.'; }
+    if (stand === 'Entwurf') { runs = [run(8, true)].concat(aug); }
+    if (stand === 'Freigegeben') { runs = [run(8)].concat(aug); note = 'Karin Tobler hat den Lauf September 2027 freigegeben.'; }
+    if (stand === 'Schon gestartet') { runs = [run(8, true)].concat(aug); way = 'exists'; }
+    if (stand === 'Korrekturläufe') runs = [corr('September 2027', 'Andrea Brunner', 64068), run(8)].concat(aug);
+    if (stand === 'Sätze fehlen') { next = 'Januar 2028'; payday = 'Zahltag: Dienstag, 25.01.2028'; runs = []; year = '2028'; way = 'rates'; }
+    if (stand === 'Erster Lauf') { next = 'Januar 2027'; payday = 'Zahltag: Montag, 25.01.2027'; runs = []; }
+    if (st.started || stand === 'Entwurf' || stand === 'Freigegeben' || stand === 'Korrekturläufe') { next = 'Oktober 2027'; payday = 'Zahltag: Montag, 25.10.2027'; }
+    if (st.month) next = st.month;
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1120px',
+      next: next, payday: payday, people: people, year: year, runs: runs, note: note, hasNote: !!note,
+      months: [{ v: next }].concat(next === 'September 2027' ? [{ v: 'Oktober 2027' }] : []),
+      setMonth: (e) => this.setState({ month: e.target.value }),
+      ready: way === 'ready', exists: way === 'exists', noRates: way === 'rates',
+      hasRuns: runs.length > 0, noRuns: runs.length === 0,
+      start: () => this.setState({ started: true })
+    };
+  }
+}
+</script>
+</body>
+</html>

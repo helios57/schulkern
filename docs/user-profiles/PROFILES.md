@@ -102,7 +102,7 @@ Source of the generated authorization test (`REQ-TECH-QA-008`). **✓** full · 
 | Finance settings (end of the fiscal year, age limit of the childcare certificate, income bands) and the care share on a contract | – | – | – | – | – | – | – | – | – | ✓ | R | – | – | – |
 | Income declaration, its tax assessment and the level set from it (`REQ-CUST-FIN-014`; the reduced amount on the contract is visible without its reason) | ◐ own declaration (never the other debtor's) | – | – | – | – | – | – | – | – | ✓ step-up to set the level | – | – | – | – |
 | Childcare cost certificate (`REQ-CUST-FIN-016`) | ◐ own children, with `billing` | – | – | – | – | – | – | – | – | ✓ | R | – | – | – |
-| Payroll: rates, pay profiles (also their one-time import), runs (prepare, recompute), correction runs, payment files, withholding tax lists, salary certificates and AHV list of all staff (`payroll`) | – | – | – | – | – | – | – | – | – | ✓ | ✓ | – | – | – |
+| Payroll: settings and rates, pay profiles (also their one-time import), runs (prepare, recompute), correction runs, payment files (step-up), manual payments, withholding tax lists, run overviews, booking export, salary certificates, AHV list and insurers' list of all staff (`payroll`) | – | – | – | – | – | – | – | – | – | ✓ | ✓ | – | – | – |
 | Approve a payroll run or a correction run (step-up) | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
 | Own payslips and salary certificates (`payroll`) | – | – | – | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | – | – |
 | Applicant pipeline | – | – | – | ◐ trial feedback | – | ✓ | – | – | – | R deposit | ✓ offer | – | ◐ own | – |
@@ -249,7 +249,7 @@ Every change, decision, cancellation or override that affects other people write
 | Consent revoked; deletion, rectification or data request decided | The requester (and the guardian told what stays visible, `REQ-CUST-GOV-004`) |
 | **`payroll`** ([ADR-28](../DECISIONS.md)) | |
 | Payroll run or correction run approved (payslip ready); salary certificate issued or re-issued | Each person paid in it, about the own payslip or certificate only; the notice and the email carry no amount |
-| Run started or recomputed (until it is approved); one-off lines, hours, rates or pay profiles changed | Live only (finance and the school admin; the person sees the result on the next payslip, the salary itself is agreed outside the system) |
+| Run started or recomputed (until it is approved); one-off lines, hours, rates, payroll settings or pay profiles changed; pay profiles imported; a manual payment recorded | Live only (finance and the school admin; the person sees the result on the next payslip, the salary itself is agreed outside the system) |
 
 ### Notes
 

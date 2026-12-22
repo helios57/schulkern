@@ -36,6 +36,9 @@ SECTIONS = [
     ('Finance: reports, import and income', [
         ('FinanceOverviews', 'Finance overviews'), ('FinanceOverviewPdf', 'PDF: finance overviews (A4)'), ('YearEnd', 'Year-end report'), ('YearEndPdf', 'PDF: year-end report (A4)'),
         ('OpeningImport', 'Import of the open items (CSV)'), ('IncomeDeclaration', 'Income declaration'), ('FinanceSettings', 'Finance settings'), ('ChildcareCertificatePdf', 'PDF: childcare certificate (A4)')]),
+    ('Payroll', [
+        ('PayrollRuns', 'Payroll runs'), ('PayrollRun', 'One payroll run'), ('StaffPay', 'Pay profiles and import'), ('PayrollSettings', 'Payroll settings'),
+        ('PayrollYearEnd', 'Payroll year end'), ('MyPayslips', 'My payslips'), ('PayslipPdf', 'PDF: payslip (A4)'), ('PayrollListPdf', 'PDF: payroll lists (A4)'), ('SalaryCertificatePdf', 'PDF: salary certificate, form 11 (A4)')]),
     ('Office: settings and governance', [
         ('SettingsSchool', 'School settings'), ('TimeWindows', 'Time windows'), ('AuditTrail', 'Audit trail'),
         ('Requests', 'Requests'), ('Exports', 'Exports')]),

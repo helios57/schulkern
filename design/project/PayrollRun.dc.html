@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Lohn: Lauf</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+
+  <sc-if value="{{isFin}}" hint-placeholder-val="{{ true }}">
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 2 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">2</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von Thomas Frei"><span class="sk-avatar" aria-hidden="true">TF</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Thomas Frei</strong><span class="sk-xs sk-muted">Finanzen</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="Home.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
+    <a href="PayrollRuns.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h15v11H4zM4 8l11-4v4M15 12h5v3h-5z"/></svg>Lohn</a>
+    <a href="Account.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">TF</span><span><strong>Thomas Frei</strong><span class="sk-xs sk-muted">Finanzen</span></span></div>
+  </sc-if>
+  <sc-if value="{{isAdm}}" hint-placeholder-val="{{ false }}">
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 2 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">2</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von Karin Tobler"><span class="sk-avatar" aria-hidden="true">KT</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Karin Tobler</strong><span class="sk-xs sk-muted">Schulleitung</span></div><a href="MyPayslips.dc.html">Meine Lohnabrechnungen</a><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="Dashboard.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Übersicht</a>
+    <a href="People.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c1-3.500 3.500-5 6.500-5s5.500 1.500 6.500 5M16 5a3.500 3.500 0 0 1 0 6.500M18 15c2 .600 3.200 2.300 3.800 5"/></svg>Personen</a>
+    <a href="PayrollRuns.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h15v11H4zM4 8l11-4v4M15 12h5v3h-5z"/></svg>Lohn</a>
+    <a href="SettingsSchool.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="sk-only-desk">Einstellungen</span><span class="sk-only-phone">Schule</span></a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">KT</span><span><strong>Karin Tobler</strong><span class="sk-xs sk-muted">Schulleitung</span></span></div>
+  </sc-if>
+
+  <main class="sk-main">
+    <header class="sk-pagehead">
+      <div>
+        <a href="PayrollRuns.dc.html" class="sk-btn sk-btn--ghost sk-btn--flush" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Läufe</a>
+        <h1 class="sk-h1">{{title}}</h1>
+        <div class="sk-cluster">
+          <sc-if value="{{draft}}" hint-placeholder-val="{{ true }}"><span class="sk-chip sk-chip--accent"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Entwurf</span></sc-if>
+          <sc-if value="{{approved}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Freigegeben</span></sc-if>
+          <span class="sk-sm sk-muted sk-num">{{sub}}</span>
+        </div>
+      </div>
+      <sc-if value="{{draft}}" hint-placeholder-val="{{ true }}"><div class="sk-actions"><button type="button" class="sk-btn" onClick="{{recompute}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18H6zM9 7h6M9 12h.5M12 12h.5M15 12h.5M9 16h.5M12 16h.5M15 16h.5"/></svg>Neu berechnen</button></div></sc-if>
+    </header>
+    <sc-if value="{{hasNote}}" hint-placeholder-val="{{ false }}"><div class="sk-row sk-row--info sk-strong" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span class="sk-grow">{{note}}</span></div></sc-if>
+    <sc-if value="{{refused}}" hint-placeholder-val="{{ false }}">
+      <div class="sk-banner" role="alert">
+        <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3"/></svg>
+        <div style="flex: 1; min-width: 0"><span class="sk-strong">Nicht gespeichert: Dieser Lauf ist freigegeben und damit endgültig.</span> Abrechnungen und Zahlungsdatei bleiben, wie sie sind. Stimmt etwas nicht, starte einen Korrekturlauf.
+          <div class="sk-actions" style="margin-top: 10px"><button type="button" class="sk-btn" onClick="{{correct}}">Korrekturlauf starten</button></div>
+        </div>
+      </div>
+    </sc-if>
+
+    <div class="{{topCls}}">
+    <div class="sk-only-desk"><div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px">
+      <sc-for list="{{stats}}" as="s" hint-placeholder-count="3">
+        <div class="sk-card sk-stat"><span class="sk-over">{{s.label}}</span><span class="sk-stat-value sk-num">{{s.value}}</span><span class="sk-xs sk-muted sk-num">{{s.hint}}</span></div>
+      </sc-for>
+    </div></div>
+    <ul class="sk-list sk-only-phone">
+      <sc-for list="{{stats}}" as="s" hint-placeholder-count="3"><li style="min-height: 48px"><span class="sk-list-main"><span class="sk-strong">{{s.label}}</span><span class="sk-xs sk-muted sk-num">{{s.hint}}</span></span><span class="sk-num sk-strong" style="white-space: nowrap">{{s.value}}</span></li></sc-for>
+    </ul></div>
+
+    <sc-if value="{{showWarn}}" hint-placeholder-val="{{ true }}">
+      <div class="{{topCls}}"><section class="sk-card sk-vstack" aria-labelledby="pu-warn">
+        <h2 class="sk-h3" id="pu-warn">{{warnTitle}}</h2>
+        <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px">
+          <sc-for list="{{warnings}}" as="w" hint-placeholder-count="1">
+            <li>
+              <sc-if value="{{draft}}" hint-placeholder-val="{{ true }}"><div class="sk-banner"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0"><div class="sk-strong">{{w.t}}</div><div>{{w.d}}</div></div></div></sc-if>
+              <sc-if value="{{approved}}" hint-placeholder-val="{{ false }}"><div class="sk-sm" style="padding-top: 8px; border-top: 1px solid var(--sk-border)"><div class="sk-strong">{{w.t}}</div><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 4px"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Ausnahme</span><span>«{{w.r}}» · Karin Tobler</span></div></div></sc-if>
+            </li>
+          </sc-for>
+        </ul>
+        <sc-if value="{{draft}}" hint-placeholder-val="{{ true }}"><p class="sk-help" style="margin: 0">Warnungen halten den Lauf nicht auf. Die Schulleitung gibt ihn frei und begründet jede.</p></sc-if>
+      </section></div>
+    </sc-if>
+
+    <div class="sk-seg" role="group" aria-label="Ansicht" style="align-self: flex-start; flex-wrap: wrap">
+      <button type="button" aria-pressed="{{pSlips}}" onClick="{{tabSlips}}">{{slipsLabel}}</button>
+      <button type="button" aria-pressed="{{pTable}}" onClick="{{tabTable}}">Übersicht</button>
+      <sc-if value="{{approved}}" hint-placeholder-val="{{ false }}"><button type="button" aria-pressed="{{pFiles}}" onClick="{{tabFiles}}">Zahlung und Dateien</button></sc-if>
+    </div>
+
+    <sc-if value="{{isSlips}}" hint-placeholder-val="{{ true }}">
+      <div class="sk-split">
+        <div class="{{listCls}}">
+          <ul class="sk-list" aria-label="Lohnabrechnungen">
+            <sc-for list="{{rows}}" as="r" hint-placeholder-count="7">
+              <li style="display: block; padding: 0">
+                <button type="button" aria-current="{{r.cur}}" onClick="{{r.pick}}" style="{{r.style}}">
+                  <span class="sk-list-main"><span class="sk-list-title">{{r.n}}</span><span class="sk-list-meta sk-num">{{r.k}}</span><sc-if value="{{r.warn}}" hint-placeholder-val="{{ false }}"><span><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>{{r.warnText}}</span></span></sc-if></span>
+                  <span class="sk-num sk-strong" style="white-space: nowrap">{{r.a}}</span>
+                </button>
+              </li>
+            </sc-for>
+          </ul>
+          <sc-if value="{{canAdd}}" hint-placeholder-val="{{ false }}">
+            <section class="sk-card sk-vstack" aria-labelledby="pu-add" style="margin-top: 14px">
+              <h2 class="sk-h3" id="pu-add">Weitere Person korrigieren</h2>
+              <p class="sk-help" style="margin: 0">Wer ein geändertes Profil hat, steht schon in der Liste. Für andere Stunden oder Zeilen wählst du die Person.</p>
+              <div class="sk-field"><label class="sk-label" for="pu-person">Person</label><select class="sk-input" id="pu-person" value="{{addWho}}" onChange="{{setAdd}}"><option value="">Bitte wählen</option><option value="bz">Beat Zimmermann</option><option value="er">Elena Rossi</option><option value="lm">Lukas Meier</option><option value="sk">Sarah Kunz</option></select></div>
+              <div class="sk-actions"><button type="button" class="sk-btn" onClick="{{addPerson}}">Hinzufügen</button></div>
+            </section>
+          </sc-if>
+        </div>
+
+        <section class="{{detailCls}}" aria-labelledby="pu-name">
+          <div class="sk-below-desk"><button type="button" class="sk-btn sk-btn--ghost sk-btn--flush" onClick="{{close}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Alle Personen</button></div>
+          <div class="sk-card sk-vstack">
+            <div>
+              <h2 class="sk-h2" id="pu-name">{{d.n}}</h2>
+              <p class="sk-sm sk-muted sk-num" style="margin: 2px 0 0">{{d.k}}</p>
+            </div>
+
+            <sc-if value="{{isPlain}}" hint-placeholder-val="{{ true }}">
+              <sc-if value="{{d.none}}" hint-placeholder-val="{{ false }}"><p class="sk-sm" style="margin: 0">Keine Stunden erfasst. Für November entsteht keine Lohnabrechnung.</p></sc-if>
+              <sc-if value="{{d.has}}" hint-placeholder-val="{{ true }}">
+                <table style="width: 100%; border-collapse: collapse; font-size: var(--sk-fs-sm)">
+                  <caption class="sk-vh">Lohnabrechnung {{d.n}}</caption>
+                  <tbody>
+                    <sc-for list="{{d.lines}}" as="l" hint-placeholder-count="8">
+                      <tr class="{{l.cls}}"><th scope="row" style="{{l.th}}">{{l.t}}<sc-if value="{{l.sub}}" hint-placeholder-val="{{ true }}"><span class="sk-xs sk-muted sk-num" style="display: block; font-weight: 400">{{l.s}}</span></sc-if></th><td class="sk-num" style="{{l.td}}">{{l.a}}</td></tr>
+                    </sc-for>
+                  </tbody>
+                </table>
+                <details>
+                  <summary class="sk-sm sk-strong sk-num" style="display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; cursor: pointer"><span style="display: flex; align-items: center; gap: 4px; min-width: 0"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>Arbeitgeberbeiträge</span><span style="white-space: nowrap">{{d.eSum}}</span></summary>
+                  <table style="width: 100%; border-collapse: collapse; font-size: var(--sk-fs-sm)"><tbody><sc-for list="{{d.emp}}" as="e" hint-placeholder-count="7"><tr><th scope="row" style="padding: 5px 12px 5px 0; text-align: left; font-weight: 400">{{e.t}}</th><td class="sk-num" style="padding: 5px 0; text-align: right">{{e.a}}</td></tr></sc-for></tbody></table>
+                </details>
+              </sc-if>
+            </sc-if>
+
+            <sc-if value="{{isDiff}}" hint-placeholder-val="{{ false }}">
+              <table style="width: 100%; border-collapse: collapse; font-size: var(--sk-fs-sm)">
+                <caption class="sk-vh">Bisher und neu, {{d.n}}</caption>
+                <thead><tr><th scope="col" class="sk-xs sk-muted" style="padding: 4px 8px 6px 0; text-align: left">Bisher → neu</th><th scope="col" class="sk-xs sk-muted" style="padding: 4px 0 6px; text-align: right">Differenz</th></tr></thead>
+                <tbody>
+                  <sc-for list="{{diff}}" as="l" hint-placeholder-count="7">
+                    <tr class="{{l.cls}}"><th scope="row" style="{{l.th}}">{{l.t}}<span class="sk-num" style="display: block; font-weight: 400">{{l.old}} → {{l.neu}}</span></th><td class="sk-num" style="{{l.td}}">{{l.a}}</td></tr>
+                  </sc-for>
+                </tbody>
+              </table>
+              <p class="sk-sm" style="margin: 0">{{diffText}}</p>
+            </sc-if>
+
+            <sc-if value="{{editHours}}" hint-placeholder-val="{{ false }}">
+              <div class="sk-field" style="max-width: 240px">
+                <label class="sk-label" for="pu-hours">Stunden im {{monthName}}</label>
+                <input class="sk-input sk-num" id="pu-hours" type="text" inputmode="decimal" autocomplete="off" value="{{hours}}" onChange="{{setHours}}">
+                <div class="sk-help sk-num">{{hoursHelp}}</div>
+              </div>
+            </sc-if>
+
+            <sc-if value="{{editLines}}" hint-placeholder-val="{{ true }}">
+              <div class="sk-vstack" style="padding-top: 12px; border-top: 1px solid var(--sk-border)">
+                <h3 class="sk-h3">Einmalige Zeilen</h3>
+                <sc-if value="{{hasExtras}}" hint-placeholder-val="{{ false }}">
+                  <ul style="list-style: none; margin: 0; padding: 0">
+                    <sc-for list="{{extras}}" as="x" hint-placeholder-count="1"><li class="sk-sm" style="display: flex; align-items: center; gap: 8px; min-height: 48px; border-top: 1px solid var(--sk-border)"><span class="sk-list-main"><span class="sk-strong">{{x.t}}</span><span class="sk-xs sk-muted sk-num">{{x.s}}</span></span><span class="sk-num sk-strong" style="white-space: nowrap">{{x.a}}</span><button type="button" class="sk-btn sk-btn--ghost sk-btn--icon" aria-label="{{x.t}} entfernen" onClick="{{noop}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></li></sc-for>
+                  </ul>
+                </sc-if>
+                <sc-if value="{{formNone}}" hint-placeholder-val="{{ true }}">
+                  <div class="sk-actions"><button type="button" class="sk-btn" onClick="{{openLine}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Zeile hinzufügen</button><button type="button" class="sk-btn" onClick="{{openBenefit}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Taggeld erfassen</button></div>
+                </sc-if>
+                <sc-if value="{{formLine}}" hint-placeholder-val="{{ false }}">
+                  <div class="sk-form">
+                    <div class="sk-fieldrow">
+                      <div class="sk-field"><label class="sk-label" for="pu-lt">Bezeichnung</label><input class="sk-input" id="pu-lt" type="text" autocomplete="off" value="{{lt}}" onChange="{{noop}}"></div>
+                      <div class="sk-field"><label class="sk-label" for="pu-la">Betrag in CHF</label><input class="sk-input sk-num" id="pu-la" type="text" inputmode="decimal" autocomplete="off" value="{{la}}" onChange="{{noop}}" aria-describedby="pu-la-h"><div class="sk-help" id="pu-la-h">Mit Minus kürzt die Zeile den Lohn.</div></div>
+                    </div>
+                    <fieldset style="margin: 0; padding: 0; border: 0; min-width: 0"><legend class="sk-label" style="padding: 0">Gehört der Betrag zum AHV-Lohn?</legend>
+                      <div class="sk-seg"><button type="button" aria-pressed="{{ahvYes}}" onClick="{{setYes}}">AHV-pflichtig</button><button type="button" aria-pressed="{{ahvNo}}" onClick="{{setNo}}">Nicht AHV-pflichtig</button></div>
+                      <div class="sk-help">Der Ersatz von Spesen ist nicht AHV-pflichtig.</div>
+                    </fieldset>
+                    <div class="sk-actions"><button type="button" class="sk-btn" onClick="{{closeForm}}">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{saveLine}}">Zeile speichern</button></div>
+                  </div>
+                </sc-if>
+                <sc-if value="{{formBenefit}}" hint-placeholder-val="{{ false }}">
+                  <div class="sk-form">
+                    <div class="sk-fieldrow">
+                      <div class="sk-field"><label class="sk-label" for="pu-bd">Tage</label><input class="sk-input sk-num" id="pu-bd" type="text" inputmode="numeric" autocomplete="off" value="10" onChange="{{noop}}"></div>
+                      <div class="sk-field"><label class="sk-label" for="pu-br">Taggeld pro Tag in CHF</label><input class="sk-input sk-num" id="pu-br" type="text" inputmode="decimal" autocomplete="off" value="160.00" onChange="{{noop}}"></div>
+                    </div>
+                    <div class="sk-field"><label class="sk-label" for="pu-bt">Betrag laut Abrechnung der Versicherung in CHF</label><input class="sk-input sk-num" id="pu-bt" type="text" inputmode="decimal" autocomplete="off" value="2’000.00" onChange="{{noop}}" aria-describedby="pu-bt-h"><div class="sk-help" id="pu-bt-h">Was die Person für diese Tage bekommen soll. Der Netto-Ausgleich ist die Differenz zum Taggeld.</div></div>
+                    <div class="sk-row sk-row--info"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8v.5"/></svg><span class="sk-grow">Kürze auch den Lohn dieser Tage mit einer einmaligen Zeile. Ein Tag ist 1/30 des Monatslohns: CHF 200.00.</span></div>
+                    <div class="sk-actions"><button type="button" class="sk-btn" onClick="{{closeForm}}">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{saveBenefit}}">Taggeld speichern</button></div>
+                  </div>
+                </sc-if>
+              </div>
+            </sc-if>
+
+            <sc-if value="{{slipPdf}}" hint-placeholder-val="{{ false }}"><div class="sk-actions"><a href="PayslipPdf.dc.html" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>{{pdfLabel}}</a></div></sc-if>
+          </div>
+        </section>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{isTable}}" hint-placeholder-val="{{ false }}">
+      <section class="sk-vstack" aria-labelledby="pu-table">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px">
+          <h2 class="sk-h2" id="pu-table">Alle Personen</h2>
+          <div class="sk-actions"><button type="button" class="sk-btn" onClick="{{dlCsv}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>CSV</button><a href="PayrollListPdf.dc.html" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>PDF (A4 hoch)</a></div>
+        </div>
+        <table class="sk-table sk-only-wide" style="font-size: var(--sk-fs-xs)">
+          <thead><tr><sc-for list="{{cols}}" as="c" hint-placeholder-count="10"><th scope="col" style="{{c.style}}">{{c.t}}</th></sc-for></tr></thead>
+          <tbody>
+            <sc-for list="{{trs}}" as="t" hint-placeholder-count="8"><tr class="{{t.cls}}"><sc-for list="{{t.cells}}" as="c" hint-placeholder-count="10"><td class="sk-num" style="{{c.style}}">{{c.v}}</td></sc-for></tr></sc-for>
+          </tbody>
+        </table>
+        <ul class="sk-list sk-until-wide">
+          <sc-for list="{{trs}}" as="t" hint-placeholder-count="8"><li style="display: block; padding: 10px 12px"><div class="sk-strong">{{t.n}}</div><dl style="display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; margin: 4px 0 0; font-size: var(--sk-fs-sm)"><sc-for list="{{t.pairs}}" as="p" hint-placeholder-count="8"><dt class="sk-muted">{{p.t}}</dt><dd class="sk-num" style="margin: 0; text-align: right">{{p.v}}</dd></sc-for></dl></li></sc-for>
+        </ul>
+      </section>
+      <section class="sk-card sk-vstack" aria-labelledby="pu-emp" style="width: 100%; max-width: 560px">
+        <h2 class="sk-h3" id="pu-emp">Arbeitgeberbeiträge pro Kasse</h2>
+        <table style="width: 100%; border-collapse: collapse; font-size: var(--sk-fs-sm)"><tbody>
+          <sc-for list="{{emp}}" as="e" hint-placeholder-count="7"><tr class="{{e.cls}}"><th scope="row" style="padding: 7px 12px 7px 0; border-top: 1px solid var(--sk-border); text-align: left; font-weight: inherit">{{e.t}}</th><td class="sk-num" style="padding: 7px 0; border-top: 1px solid var(--sk-border); text-align: right">{{e.a}}</td></tr></sc-for>
+        </tbody></table>
+        <p class="sk-help" style="margin: 0">Ohne den Arbeitgeberanteil der Pensionskasse: Er steht auf der Rechnung der Kasse.</p>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{isFiles}}" hint-placeholder-val="{{ false }}">
+      <div class="sk-cols">
+        <div style="flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+          <sc-if value="{{hasPay}}" hint-placeholder-val="{{ true }}">
+            <section class="sk-card sk-vstack" aria-labelledby="pu-pay">
+              <h2 class="sk-h3" id="pu-pay">Zahlungsdatei</h2>
+              <dl class="sk-kv"><dt>Zahlungen</dt><dd class="sk-num">{{payN}}</dd><dt>Summe</dt><dd class="sk-num sk-strong">{{paySum}}</dd><dt>Ausführung</dt><dd class="sk-num">{{payDay}}</dd><dt>Lohnkonto</dt><dd class="sk-num">CH56 0483 5012 3456 7800 9</dd></dl>
+              <div class="sk-actions"><button type="button" class="sk-btn sk-btn--primary" onClick="{{dlPay}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Zahlungsdatei herunterladen</button></div>
+              <p class="sk-help" style="margin: 0">Fragt nach deinem zweiten Faktor. Lade die Datei danach im E-Banking der Schule hoch (pain.001).</p>
+              <div class="sk-sm sk-strong" role="status">{{payNote}}</div>
+            </section>
+          </sc-if>
+          <sc-if value="{{noPay}}" hint-placeholder-val="{{ false }}">
+            <section class="sk-card sk-vstack" aria-labelledby="pu-nopay"><h2 class="sk-h3" id="pu-nopay">Keine Zahlungsdatei</h2><p class="sk-sm sk-num" style="margin: 0">{{noPayText}}</p></section>
+          </sc-if>
+          <sc-if value="{{hasManual}}" hint-placeholder-val="{{ true }}">
+            <section class="sk-card sk-vstack" aria-labelledby="pu-man">
+              <h2 class="sk-h3" id="pu-man">Manuell auszahlen</h2>
+              <div class="sk-sm" style="display: flex; align-items: center; gap: 12px"><span class="sk-list-main"><span class="sk-strong">Claudia Schmid</span><span class="sk-xs sk-muted">keine IBAN</span></span><span class="sk-num sk-strong">CHF 3’706.40</span></div>
+              <sc-if value="{{manOpen}}" hint-placeholder-val="{{ true }}"><div class="sk-actions"><button type="button" class="sk-btn" onClick="{{openCash}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v10H3zM12 9.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5z"/></svg>Barzahlung erfassen</button></div></sc-if>
+              <sc-if value="{{manForm}}" hint-placeholder-val="{{ false }}">
+                <div class="sk-form">
+                  <div class="sk-field" style="max-width: 200px"><label class="sk-label" for="pu-cash">Bar ausbezahlt am</label><input class="sk-input sk-num" id="pu-cash" type="text" inputmode="numeric" autocomplete="off" placeholder="TT.MM.JJJJ" value="24.09.2027" onChange="{{noop}}"></div>
+                  <div class="sk-actions"><button type="button" class="sk-btn" onClick="{{closeCash}}">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{saveCash}}">Speichern</button></div>
+                </div>
+              </sc-if>
+              <sc-if value="{{manDone}}" hint-placeholder-val="{{ false }}"><div class="sk-cluster"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Bar ausbezahlt</span><span class="sk-xs sk-muted sk-num">am 24.09.2027 · erfasst von Thomas Frei</span></div></sc-if>
+            </section>
+          </sc-if>
+          <sc-if value="{{hasWht}}" hint-placeholder-val="{{ true }}">
+            <section class="sk-card sk-vstack" aria-labelledby="pu-wht">
+              <h2 class="sk-h3" id="pu-wht">Quellensteuerliste</h2>
+              <div class="sk-sm" style="display: flex; align-items: center; gap: 12px"><span class="sk-list-main"><span class="sk-strong">Elena Rossi</span><span class="sk-xs sk-muted sk-num">Tarif A0N · 6.95 % von 4’160.00</span></span><span class="sk-num sk-strong">CHF 289.10</span></div>
+              <div class="sk-actions"><button type="button" class="sk-btn" onClick="{{dlWht}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>CSV</button><a href="PayrollListPdf.dc.html" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>PDF (A4 hoch)</a></div>
+              <div class="sk-sm sk-strong" role="status">{{dlNote}}</div>
+            </section>
+          </sc-if>
+        </div>
+        <div style="flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+          <section class="sk-card sk-vstack" aria-labelledby="pu-book">
+            <h2 class="sk-h3" id="pu-book">Buchungen für die Buchhaltung</h2>
+            <sc-if value="{{noAcct}}" hint-placeholder-val="{{ false }}">
+              <div class="sk-banner" role="alert">
+                <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>
+                <div style="flex: 1; min-width: 0"><span class="sk-strong">Konto fehlt für: Familienzulagen</span><div>Es ist keine Datei entstanden. Ordne das Konto zu und exportiere noch einmal.</div><a href="PayrollSettings.dc.html" class="sk-btn" style="margin-top: 10px">Kontenzuordnung</a></div>
+              </div>
+            </sc-if>
+            <sc-if value="{{booked}}" hint-placeholder-val="{{ false }}">
+              <div class="sk-row sk-row--info sk-num" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span class="sk-grow"><strong>{{bookName}} heruntergeladen.</strong> Soll und Haben je {{bookSum}}.</span></div>
+              <ul class="sk-list">
+                <sc-for list="{{bookings}}" as="b" hint-placeholder-count="6"><li><span class="sk-list-main"><span class="sk-strong">{{b.t}}</span><span class="sk-xs sk-muted sk-num">{{b.s}}</span></span><span class="sk-num" style="white-space: nowrap">{{b.a}}</span></li></sc-for>
+              </ul>
+            </sc-if>
+            <div class="sk-actions"><button type="button" class="sk-btn" onClick="{{dlBook}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Buchungen exportieren (CSV)</button></div>
+          </section>
+          <sc-if value="{{canCorrect}}" hint-placeholder-val="{{ true }}">
+            <section class="sk-card sk-vstack" aria-labelledby="pu-corr"><h2 class="sk-h3" id="pu-corr">Etwas stimmt nicht?</h2><p class="sk-sm" style="margin: 0">Dieser Lauf ist endgültig. Ändere zuerst das Lohnprofil, dann starte einen Korrekturlauf.</p><div class="sk-actions"><button type="button" class="sk-btn" onClick="{{correct}}">Korrekturlauf starten</button></div></section>
+          </sc-if>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{canApprove}}" hint-placeholder-val="{{ false }}">
+      <section class="sk-card sk-vstack" aria-labelledby="pu-ok">
+        <h2 class="sk-h2" id="pu-ok">Freigeben</h2>
+        <div class="sk-form">
+          <sc-for list="{{warnings}}" as="w" hint-placeholder-count="1">
+            <div class="sk-field">
+              <label for="{{w.id}}" class="sk-label" style="display: flex; gap: 8px"><span style="flex: none; color: var(--sk-warn)"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg></span><span>{{w.t}}</span></label>
+              <textarea class="sk-input" id="{{w.id}}" rows="1" placeholder="Grund" value="{{w.r}}" onChange="{{w.set}}" aria-invalid="{{w.bad}}" aria-describedby="{{w.idE}}" style="min-height: 44px"></textarea>
+              <div id="{{w.idE}}"><sc-if value="{{w.err}}" hint-placeholder-val="{{ false }}"><div class="sk-error"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px"><circle cx="12" cy="12" r="8"/><path d="M9 9l6 6M15 9l-6 6"/></svg>Bitte einen Grund angeben.</div></sc-if></div>
+            </div>
+          </sc-for>
+          <p class="sk-sm" style="margin: 0">Danach ist der Lauf endgültig. Du bestätigst mit deinem zweiten Faktor.</p>
+          <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>{{told}}</span></div>
+          <div class="sk-actions"><button type="button" class="sk-btn sk-btn--primary" onClick="{{approve}}">{{approveLabel}}</button></div>
+        </div>
+      </section>
+    </sc-if>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Entwurf September","options":["Entwurf September","Stunden","Einmalige Zeile","Mit Spesen","Freigabe","Grund fehlt","Freigegeben","Zahlung und Dateien","Barzahlung erfassen","Bar ausbezahlt","Endgültig","Übersicht","Quellensteuer","Rentenalter","Familienzulagen","Buchungen","Konto fehlt","Korrekturlauf","Korrektur freigeben","Korrektur bezahlt","Korrektur mit Abzug","Korrektur ohne Zahlung","Korrektur Dezember","Oktober mit Korrektur","November: Warnungen","November: Status geändert","November: Freigabe","November: Marco","November: Kostenstelle","13. Monatslohn anteilig","Dezember","Taggeld erfassen","Taggeld","Taggeld mit Abzug","Taggeld ohne Versicherung"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1480}}'>
+// amounts in Rappen; per person: L = pay lines, D = deductions, T = lines without deductions, c = deductions, e = employer contributions
+const DATA = {"abDez":{"n":"Andrea Brunner","k":"Monatslohn, 60 %","L":[["Monatslohn","6’400.00","60 %",384000],["13. Monatslohn","3’840.00","1/12",32000]],"D":[["AHV/IV/EO","4’160.00","5.30 %",22050],["ALV","4’160.00","1.10 %",4575],["NBU","4’160.00","1.20 %",4990],["BVG (Pensionskasse)","","Betrag",15000]],"T":[],"g":416000,"net":369385,"out":369385,"c":[22050,4575,4990,0,15000,0],"e":[22050,4575,1895,9445,165,165,415,0]},"abVor":{"n":"Andrea Brunner","k":"Monatslohn, 50 %","L":[["Monatslohn","6’400.00","50 %",320000],["13. Monatslohn","3’200.00","1/12",26667]],"D":[["AHV/IV/EO","3’466.67","5.30 %",18375],["ALV","3’466.67","1.10 %",3815],["NBU","3’466.67","1.20 %",4160],["BVG (Pensionskasse)","","Betrag",14000]],"T":[],"g":346667,"net":306317,"out":306317,"c":[18375,3815,4160,0,14000,0],"e":[18375,3815,1580,7870,140,140,345,0]},"mbVor":{"n":"Marco Brun","k":"Monatslohn, 80 %","L":[["Monatslohn","7’500.00","80 %",600000],["Ferienentschädigung","6’000.00","8.33 %",49980]],"D":[["AHV/IV/EO","6’499.80","5.30 %",34450],["ALV","6’499.80","1.10 %",7150],["NBU","6’499.80","1.20 %",7800],["Krankentaggeldversicherung","6’499.80","0.50 %",3250],["BVG (Pensionskasse)","","Betrag",30000]],"T":[],"g":649980,"net":567330,"out":567330,"c":[34450,7150,7800,3250,30000,0],"e":[34450,7150,2965,14755,260,260,650,3250]},"sept":{"ab":{"n":"Andrea Brunner","k":"Monatslohn, 50 %","L":[["Monatslohn","6’400.00","50 %",320000],["13. Monatslohn","3’200.00","1/12",26667]],"D":[["AHV/IV/EO","3’466.67","5.30 %",18375],["ALV","3’466.67","1.10 %",3815],["NBU","3’466.67","1.20 %",4160],["BVG (Pensionskasse)","","Betrag",14000]],"T":[["Spesen","","",12000]],"g":346667,"net":306317,"out":318317,"c":[18375,3815,4160,0,14000,0],"e":[18375,3815,1580,7870,140,140,345,0]},"bz":{"n":"Beat Zimmermann","k":"Monatslohn, 50 %","L":[["Monatslohn","3’600.00","50 %",180000]],"D":[["AHV/IV/EO","400.00","5.30 %",2120,"Freibetrag 1’400.00 abgezogen"],["NBU","1’800.00","1.20 %",2160]],"T":[],"g":180000,"net":175720,"out":175720,"c":[2120,0,2160,0,0,0],"e":[2120,0,180,910,15,15,180,0]},"cs":{"n":"Claudia Schmid","k":"Monatslohn, 60 %","L":[["Monatslohn","6’000.00","60 %",360000]],"D":[["AHV/IV/EO","3’600.00","5.30 %",19080],["ALV","3’600.00","1.10 %",3960],["NBU","3’600.00","1.20 %",4320],["BVG (Pensionskasse)","","Betrag",15000]],"T":[["Familienzulagen","","",53000]],"g":360000,"net":317640,"out":370640,"c":[19080,3960,4320,0,15000,0],"e":[19080,3960,1640,8170,145,145,360,0],"noiban":1},"er":{"n":"Elena Rossi","k":"Monatslohn, 80 %","L":[["Monatslohn","5’200.00","80 %",416000]],"D":[["AHV/IV/EO","4’160.00","5.30 %",22050],["ALV","4’160.00","1.10 %",4575],["NBU","4’160.00","1.20 %",4990],["BVG (Pensionskasse)","","Betrag",18000],["Quellensteuer A0N","4’160.00","6.95 %",28910]],"T":[],"g":416000,"net":337475,"out":337475,"c":[22050,4575,4990,0,18000,28910],"e":[22050,4575,1895,9445,165,165,415,0]},"kt":{"n":"Karin Tobler","k":"Monatslohn, 100 %","L":[["Monatslohn","13’000.00","100 %",1300000]],"D":[["AHV/IV/EO","13’000.00","5.30 %",68900],["ALV","12’350.00","1.10 %",13585,"Höchstgrenze erreicht"],["NBU","12’350.00","1.20 %",14820,"Höchstlohn erreicht"],["BVG (Pensionskasse)","","Betrag",90000]],"T":[],"g":1300000,"net":1112695,"out":1112695,"c":[68900,13585,14820,0,90000,0],"e":[68900,13585,5925,29510,520,520,1235,0]},"lm":{"n":"Lukas Meier","k":"Monatslohn, 80 %","L":[["Monatslohn","8’000.00","80 %",640000]],"D":[["AHV/IV/EO","6’400.00","5.30 %",33920],["ALV","6’400.00","1.10 %",7040],["NBU","6’400.00","1.20 %",7680],["BVG (Pensionskasse)","","Betrag",41250]],"T":[],"g":640000,"net":550110,"out":550110,"c":[33920,7040,7680,0,41250,0],"e":[33920,7040,2915,14530,255,255,640,0]},"sk":{"n":"Sarah Kunz","k":"Stundenlohn","L":[["Stundenlohn","20 Std.","45.00",90000],["Ferienentschädigung","900.00","10.64 %",9576]],"D":[["AHV/IV/EO","995.76","5.30 %",5280],["ALV","995.76","1.10 %",1095]],"T":[],"g":99576,"net":93201,"out":93201,"c":[5280,1095,0,0,0,0],"e":[5280,1095,455,2260,40,40,100,0]}},"nov":{"ab":{"n":"Andrea Brunner","k":"Monatslohn, 60 %","L":[["Monatslohn","6’400.00","60 %",384000],["13. Monatslohn","3’840.00","1/12",32000]],"D":[["AHV/IV/EO","4’160.00","5.30 %",22050],["ALV","4’160.00","1.10 %",4575],["NBU","4’160.00","1.20 %",4990],["BVG (Pensionskasse)","","Betrag",14000]],"T":[],"g":416000,"net":370385,"out":370385,"c":[22050,4575,4990,0,14000,0],"e":[22050,4575,1895,9445,165,165,415,0]},"bz":{"n":"Beat Zimmermann","k":"Monatslohn, 50 %","L":[["Monatslohn","3’600.00","50 %",180000]],"D":[["AHV/IV/EO","400.00","5.30 %",2120,"Freibetrag 1’400.00 abgezogen"],["NBU","1’800.00","1.20 %",2160]],"T":[],"g":180000,"net":175720,"out":175720,"c":[2120,0,2160,0,0,0],"e":[2120,0,180,910,15,15,180,0]},"cs":{"n":"Claudia Schmid","k":"Monatslohn, 60 %","L":[["Monatslohn","6’000.00","60 %",360000]],"D":[["AHV/IV/EO","3’600.00","5.30 %",19080],["ALV","3’600.00","1.10 %",3960],["NBU","3’600.00","1.20 %",4320],["BVG (Pensionskasse)","","Betrag",15000]],"T":[["Familienzulagen","","",53000]],"g":360000,"net":317640,"out":370640,"c":[19080,3960,4320,0,15000,0],"e":[19080,3960,1640,8170,145,145,360,0],"noiban":1},"er":{"n":"Elena Rossi","k":"Monatslohn, 80 %","L":[["Monatslohn","5’200.00","80 %",416000]],"D":[["AHV/IV/EO","4’160.00","5.30 %",22050],["ALV","4’160.00","1.10 %",4575],["NBU","4’160.00","1.20 %",4990],["BVG (Pensionskasse)","","Betrag",18000],["Quellensteuer A0N","4’160.00","6.95 %",28910]],"T":[],"g":416000,"net":337475,"out":337475,"c":[22050,4575,4990,0,18000,28910],"e":[22050,4575,1895,9445,165,165,415,0]},"jr":{"n":"Jonas Rey","k":"Monatslohn, 100 %","L":[["Monatslohn","1’500.00","100 %",150000]],"D":[["AHV/IV/EO","1’500.00","5.30 %",7950],["ALV","1’500.00","1.10 %",1650],["NBU","1’500.00","1.20 %",1800]],"T":[],"g":150000,"net":138600,"out":138600,"c":[7950,1650,1800,0,0,0],"e":[7950,1650,685,3405,60,60,150,0]},"kt":{"n":"Karin Tobler","k":"Monatslohn, 100 %","L":[["Monatslohn","13’000.00","100 %",1300000]],"D":[["AHV/IV/EO","13’000.00","5.30 %",68900],["ALV","12’350.00","1.10 %",13585,"Höchstgrenze erreicht"],["NBU","12’350.00","1.20 %",14820,"Höchstlohn erreicht"],["BVG (Pensionskasse)","","Betrag",90000]],"T":[],"g":1300000,"net":1112695,"out":1112695,"c":[68900,13585,14820,0,90000,0],"e":[68900,13585,5925,29510,520,520,1235,0]},"lm":{"n":"Lukas Meier","k":"Monatslohn, 80 %","L":[["Monatslohn","8’000.00","80 %",640000]],"D":[["AHV/IV/EO","6’400.00","5.30 %",33920],["ALV","6’400.00","1.10 %",7040],["NBU","6’400.00","1.20 %",7680],["BVG (Pensionskasse)","","Betrag",41250]],"T":[],"g":640000,"net":550110,"out":550110,"c":[33920,7040,7680,0,41250,0],"e":[33920,7040,2915,14530,255,255,640,0]},"mb":{"n":"Marco Brun","k":"Monatslohn, 80 %","L":[["Monatslohn","7’500.00","80 %",600000],["Ferienentschädigung","6’000.00","8.33 %",49980],["13. Monatslohn","6’000.00","2 von 12 Monaten, beide Hälften",100000]],"D":[["AHV/IV/EO","7’499.80","5.30 %",39750],["ALV","7’499.80","1.10 %",8250],["NBU","7’499.80","1.20 %",9000],["Krankentaggeldversicherung","7’499.80","0.50 %",3750],["BVG (Pensionskasse)","","Betrag",30000]],"T":[],"g":749980,"net":659230,"out":659230,"c":[39750,8250,9000,3750,30000,0],"e":[39750,8250,3420,17025,300,300,750,3750]},"nr":{"n":"Nina Roos","k":"Monatslohn, 100 %","L":[["Monatslohn","3’500.00","100 %",350000]],"D":[["AHV/IV/EO","3’500.00","5.30 %",18550],["ALV","3’500.00","1.10 %",3850],["NBU","3’500.00","1.20 %",4200]],"T":[],"g":350000,"net":323400,"out":323400,"c":[18550,3850,4200,0,0,0],"e":[18550,3850,1595,7945,140,140,350,0]},"rw":{"n":"Rosa Wirz","k":"Monatslohn, 100 %","L":[["Monatslohn","1’800.00","100 %",180000]],"D":[["AHV/IV/EO","400.00","5.30 %",2120,"Freibetrag 1’400.00 abgezogen"],["NBU","1’800.00","1.20 %",2160]],"T":[],"g":180000,"net":175720,"out":175720,"c":[2120,0,2160,0,0,0],"e":[2120,0,180,910,15,15,180,0]}},"rosaR":{"n":"Rosa Wirz","k":"Monatslohn, 100 %","L":[["Monatslohn","1’800.00","100 %",180000]],"D":[["AHV/IV/EO","1’800.00","5.30 %",9540],["ALV","1’800.00","1.10 %",1980],["NBU","1’800.00","1.20 %",2160]],"T":[],"g":180000,"net":166320,"out":166320,"c":[9540,1980,2160,0,0,0],"e":[9540,1980,820,4085,70,70,180,0]},"help":{"ih":{"n":"Ivo Hug","k":"Monatslohn, 100 %","L":[["Monatslohn","2’400.00","100 %",240000],["13. Monatslohn, Hälfte Juni","2’400.00","1 von 12 Monaten",10000],["13. Monatslohn, Hälfte Dezember","2’400.00","1 von 12 Monaten",10000]],"D":[["AHV/IV/EO","2’600.00","5.30 %",13780],["ALV","2’600.00","1.10 %",2860],["NBU","2’600.00","1.20 %",3120]],"T":[],"g":260000,"net":240240,"out":240240,"c":[13780,2860,3120,0,0,0],"e":[13780,2860,1185,5900,105,105,260,0]},"lb":{"n":"Lea Brand","k":"Monatslohn, 100 %","L":[["Monatslohn","2’400.00","100 %",240000],["13. Monatslohn","2’400.00","1/12",20000]],"D":[["AHV/IV/EO","2’600.00","5.30 %",13780],["ALV","2’600.00","1.10 %",2860],["NBU","2’600.00","1.20 %",3120]],"T":[],"g":260000,"net":240240,"out":240240,"c":[13780,2860,3120,0,0,0],"e":[13780,2860,1185,5900,105,105,260,0]},"te":{"n":"Tom Egli","k":"Monatslohn, 100 %","L":[["Monatslohn","2’400.00","100 %",240000],["13. Monatslohn","2’400.00","1 von 12 Monaten",20000]],"D":[["AHV/IV/EO","2’600.00","5.30 %",13780],["ALV","2’600.00","1.10 %",2860],["NBU","2’600.00","1.20 %",3120]],"T":[],"g":260000,"net":240240,"out":240240,"c":[13780,2860,3120,0,0,0],"e":[13780,2860,1185,5900,105,105,260,0]}},"dez":{"ab":{"n":"Andrea Brunner","k":"Monatslohn, 60 %","L":[["Monatslohn","6’400.00","60 %",384000],["13. Monatslohn","3’840.00","1/12",32000]],"D":[["AHV/IV/EO","4’160.00","5.30 %",22050],["ALV","4’160.00","1.10 %",4575],["NBU","4’160.00","1.20 %",4990],["BVG (Pensionskasse)","","Betrag",14000]],"T":[],"g":416000,"net":370385,"out":370385,"c":[22050,4575,4990,0,14000,0],"e":[22050,4575,1895,9445,165,165,415,0]},"bz":{"n":"Beat Zimmermann","k":"Monatslohn, 50 %","L":[["Monatslohn","3’600.00","50 %",180000]],"D":[["AHV/IV/EO","400.00","5.30 %",2120,"Freibetrag 1’400.00 abgezogen"],["NBU","1’800.00","1.20 %",2160]],"T":[],"g":180000,"net":175720,"out":175720,"c":[2120,0,2160,0,0,0],"e":[2120,0,180,910,15,15,180,0]},"cs":{"n":"Claudia Schmid","k":"Monatslohn, 60 %","L":[["Monatslohn","6’000.00","60 %",360000]],"D":[["AHV/IV/EO","3’600.00","5.30 %",19080],["ALV","3’600.00","1.10 %",3960],["NBU","3’600.00","1.20 %",4320],["BVG (Pensionskasse)","","Betrag",15000]],"T":[["Familienzulagen","","",53000]],"g":360000,"net":317640,"out":370640,"c":[19080,3960,4320,0,15000,0],"e":[19080,3960,1640,8170,145,145,360,0],"noiban":1},"er":{"n":"Elena Rossi","k":"Monatslohn, 80 %","L":[["Monatslohn","5’200.00","80 %",416000]],"D":[["AHV/IV/EO","4’160.00","5.30 %",22050],["ALV","4’160.00","1.10 %",4575],["NBU","4’160.00","1.20 %",4990],["BVG (Pensionskasse)","","Betrag",18000],["Quellensteuer A0N","4’160.00","6.95 %",28910]],"T":[],"g":416000,"net":337475,"out":337475,"c":[22050,4575,4990,0,18000,28910],"e":[22050,4575,1895,9445,165,165,415,0]},"jr":{"n":"Jonas Rey","k":"Monatslohn, 100 %","L":[["Monatslohn","1’500.00","100 %",150000]],"D":[["AHV/IV/EO","1’500.00","5.30 %",7950],["ALV","1’500.00","1.10 %",1650],["NBU","1’500.00","1.20 %",1800]],"T":[],"g":150000,"net":138600,"out":138600,"c":[7950,1650,1800,0,0,0],"e":[7950,1650,685,3405,60,60,150,0]},"kt":{"n":"Karin Tobler","k":"Monatslohn, 100 %","L":[["Monatslohn","13’000.00","100 %",1300000],["13. Monatslohn","13’000.00","12 von 12 Monaten",1300000]],"D":[["AHV/IV/EO","26’000.00","5.30 %",137800],["ALV","12’350.00","1.10 %",13585,"Höchstgrenze erreicht"],["NBU","12’350.00","1.20 %",14820,"Höchstlohn erreicht"],["BVG (Pensionskasse)","","Betrag",90000]],"T":[],"g":2600000,"net":2343795,"out":2343795,"c":[137800,13585,14820,0,90000,0],"e":[137800,13585,11850,59020,1040,1040,1235,0]},"lm":{"n":"Lukas Meier","k":"Monatslohn, 80 %","L":[["Monatslohn","8’000.00","80 %",640000],["13. Monatslohn","6’400.00","12 von 12 Monaten",640000]],"D":[["AHV/IV/EO","12’800.00","5.30 %",67840],["ALV","12’800.00","1.10 %",14080],["NBU","12’800.00","1.20 %",15360],["BVG (Pensionskasse)","","Betrag",41250]],"T":[],"g":1280000,"net":1141470,"out":1141470,"c":[67840,14080,15360,0,41250,0],"e":[67840,14080,5835,29055,510,510,1280,0]},"mb":{"n":"Marco Brun","k":"Monatslohn, 80 %","L":[["Monatslohn","7’500.00","80 %",600000],["Ferienentschädigung","6’000.00","8.33 %",49980],["Lohnkürzung Krankheit","","",-200000],["Netto-Ausgleich","","",40000,"2’000.00 laut Abrechnung − 1’600.00 Taggeld"]],"D":[["AHV/IV/EO","4’899.80","5.30 %",25970],["ALV","4’899.80","1.10 %",5390],["NBU","4’899.80","1.20 %",5880],["Krankentaggeldversicherung","4’899.80","0.50 %",2450],["BVG (Pensionskasse)","","Betrag",30000]],"T":[["Taggeld","10 Tage","160.00",160000]],"g":489980,"net":420290,"out":580290,"c":[25970,5390,5880,2450,30000,0],"e":[25970,5390,2235,11125,195,195,490,2450]},"rw":{"n":"Rosa Wirz","k":"Monatslohn, 100 %","L":[["Monatslohn","1’800.00","100 %",180000]],"D":[["AHV/IV/EO","400.00","5.30 %",2120,"Freibetrag 1’400.00 abgezogen"],["NBU","1’800.00","1.20 %",2160]],"T":[],"g":180000,"net":175720,"out":175720,"c":[2120,0,2160,0,0,0],"e":[2120,0,180,910,15,15,180,0]},"sk":{"n":"Sarah Kunz","k":"Stundenlohn","L":[["Stundenlohn","20 Std.","45.00",90000],["Ferienentschädigung","900.00","10.64 %",9576]],"D":[["AHV/IV/EO","995.76","5.30 %",5280],["ALV","995.76","1.10 %",1095]],"T":[],"g":99576,"net":93201,"out":93201,"c":[5280,1095,0,0,0,0],"e":[5280,1095,455,2260,40,40,100,0]}},"dezLm":{"n":"Lukas Meier","k":"Monatslohn, 80 %","L":[["Monatslohn","8’000.00","80 %",640000],["13. Monatslohn","6’400.00","12 von 12 Monaten",640000]],"D":[["AHV/IV/EO","12’800.00","5.30 %",67840],["ALV","12’800.00","1.10 %",14080],["NBU","12’800.00","1.20 %",15360],["BVG (Pensionskasse)","","Betrag",41250]],"T":[["Taggeld","2 Tage","150.00",30000]],"g":1280000,"net":1141470,"out":1171470,"c":[67840,14080,15360,0,41250,0],"e":[67840,14080,5835,29055,510,510,1280,0]},"mbE22":{"n":"Marco Brun","k":"Monatslohn, 80 %","L":[["Monatslohn","7’500.00","80 %",600000],["Ferienentschädigung","6’000.00","8.33 %",49980],["Lohnkürzung Krankheit","","",-200000]],"D":[["AHV/IV/EO","4’499.80","5.30 %",23850],["ALV","4’499.80","1.10 %",4950],["NBU","4’499.80","1.20 %",5400],["Krankentaggeldversicherung","4’499.80","0.50 %",2250],["BVG (Pensionskasse)","","Betrag",30000]],"T":[["Taggeld","10 Tage","160.00",160000],["Netto-Ausgleich","","",-5000,"1’549.98 laut Abrechnung − 1’600.00 Taggeld"]],"g":449980,"net":383530,"out":538530,"c":[23850,4950,5400,2250,30000,0],"e":[23850,4950,2050,10215,180,180,450,2250]},"okt":{"ab":{"n":"Andrea Brunner","k":"Monatslohn, 60 %","L":[["Monatslohn","6’400.00","60 %",384000],["13. Monatslohn","3’840.00","1/12",32000]],"D":[["AHV/IV/EO","4’160.00","5.30 %",22050],["ALV","4’160.00","1.10 %",4575],["NBU","4’160.00","1.20 %",4990],["BVG (Pensionskasse)","","Betrag",14000]],"T":[],"g":416000,"net":370385,"out":370385,"c":[22050,4575,4990,0,14000,0],"e":[22050,4575,1895,9445,165,165,415,0]},"bz":{"n":"Beat Zimmermann","k":"Monatslohn, 50 %","L":[["Monatslohn","3’600.00","50 %",180000]],"D":[["AHV/IV/EO","400.00","5.30 %",2120,"Freibetrag 1’400.00 abgezogen"],["NBU","1’800.00","1.20 %",2160]],"T":[],"g":180000,"net":175720,"out":175720,"c":[2120,0,2160,0,0,0],"e":[2120,0,180,910,15,15,180,0]},"cs":{"n":"Claudia Schmid","k":"Monatslohn, 60 %","L":[["Monatslohn","6’000.00","60 %",360000]],"D":[["AHV/IV/EO","3’600.00","5.30 %",19080],["ALV","3’600.00","1.10 %",3960],["NBU","3’600.00","1.20 %",4320],["BVG (Pensionskasse)","","Betrag",15000]],"T":[["Familienzulagen","","",53000]],"g":360000,"net":317640,"out":370640,"c":[19080,3960,4320,0,15000,0],"e":[19080,3960,1640,8170,145,145,360,0],"noiban":1},"er":{"n":"Elena Rossi","k":"Monatslohn, 80 %","L":[["Monatslohn","5’200.00","80 %",416000]],"D":[["AHV/IV/EO","4’160.00","5.30 %",22050],["ALV","4’160.00","1.10 %",4575],["NBU","4’160.00","1.20 %",4990],["BVG (Pensionskasse)","","Betrag",18000],["Quellensteuer A0N","4’160.00","6.95 %",28910]],"T":[],"g":416000,"net":337475,"out":337475,"c":[22050,4575,4990,0,18000,28910],"e":[22050,4575,1895,9445,165,165,415,0]},"kt":{"n":"Karin Tobler","k":"Monatslohn, 100 %","L":[["Monatslohn","13’000.00","100 %",1300000]],"D":[["AHV/IV/EO","13’000.00","5.30 %",68900],["ALV","12’350.00","1.10 %",13585,"Höchstgrenze erreicht"],["NBU","12’350.00","1.20 %",14820,"Höchstlohn erreicht"],["BVG (Pensionskasse)","","Betrag",90000]],"T":[],"g":1300000,"net":1112695,"out":1112695,"c":[68900,13585,14820,0,90000,0],"e":[68900,13585,5925,29510,520,520,1235,0]},"lm":{"n":"Lukas Meier","k":"Monatslohn, 80 %","L":[["Monatslohn","8’000.00","80 %",640000]],"D":[["AHV/IV/EO","6’400.00","5.30 %",33920],["ALV","6’400.00","1.10 %",7040],["NBU","6’400.00","1.20 %",7680],["BVG (Pensionskasse)","","Betrag",41250]],"T":[],"g":640000,"net":550110,"out":550110,"c":[33920,7040,7680,0,41250,0],"e":[33920,7040,2915,14530,255,255,640,0]},"sk":{"n":"Sarah Kunz","k":"Stundenlohn","L":[["Stundenlohn","20 Std.","45.00",90000],["Ferienentschädigung","900.00","10.64 %",9576]],"D":[["AHV/IV/EO","995.76","5.30 %",5280],["ALV","995.76","1.10 %",1095]],"T":[["Korrektur September 2027","","",-9318]],"g":99576,"net":93201,"out":83883,"c":[5280,1095,0,0,0,0],"e":[5280,1095,455,2260,40,40,100,0]}},"abNeu":{"n":"Andrea Brunner","k":"Monatslohn, 60 %","L":[["Monatslohn","6’400.00","60 %",384000],["13. Monatslohn","3’840.00","1/12",32000]],"D":[["AHV/IV/EO","4’160.00","5.30 %",22050],["ALV","4’160.00","1.10 %",4575],["NBU","4’160.00","1.20 %",4990],["BVG (Pensionskasse)","","Betrag",14000]],"T":[["Spesen","","",12000]],"g":416000,"net":370385,"out":382385,"c":[22050,4575,4990,0,14000,0],"e":[22050,4575,1895,9445,165,165,415,0]},"skNeu":{"n":"Sarah Kunz","k":"Stundenlohn","L":[["Stundenlohn","18 Std.","45.00",81000],["Ferienentschädigung","810.00","10.64 %",8618]],"D":[["AHV/IV/EO","896.18","5.30 %",4750],["ALV","896.18","1.10 %",985]],"T":[],"g":89618,"net":83883,"out":83883,"c":[4750,985,0,0,0,0],"e":[4750,985,410,2035,35,35,90,0]}};
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = {}; }
+  scenario(stand) {
+    const novR = Object.assign({}, DATA.nov, { rw: DATA.rosaR });
+    const base = { title: 'Lohnlauf September 2027', month: 'September', sub: 'Zahltag Freitag, 24.09.2027 · gestartet am 20.09.2027 von Thomas Frei', set: DATA.sept, w: ['cs'], sel: 'lm', open: false, tab: 'slips' };
+    const mk = (...o) => Object.assign({}, base, ...o);
+    const OK = { ok: true, sub: 'Freigegeben am 21.09.2027 von Karin Tobler · Zahltag Freitag, 24.09.2027' };
+    const NOV = { title: 'Lohnlauf November 2027', month: 'November', sub: 'Zahltag Donnerstag, 25.11.2027 · gestartet am 03.11.2027 von Thomas Frei', set: DATA.nov, w: ['cs', 'jr', 'nr', 'sk'] };
+    const NOK = { ok: true, sub: 'Freigegeben am 04.11.2027 von Karin Tobler · Zahltag Donnerstag, 25.11.2027' };
+    const DEZ = { title: 'Lohnlauf Dezember 2027', month: 'Dezember', sub: 'Zahltag Freitag, 24.12.2027 · gestartet am 17.12.2027 von Thomas Frei', set: DATA.dez, w: ['cs', 'jr'], open: true };
+    const KOR = { title: 'Korrekturlauf September 2027', diff: true, sub: 'Zum Lauf vom 21.09.2027 · gestartet am 04.10.2027 von Thomas Frei', set: { ab: DATA.abNeu }, old: DATA.sept, w: [], sel: 'ab', open: true };
+    const SAR = { set: { sk: DATA.skNeu }, sel: 'sk', sub: 'Zum Lauf vom 21.09.2027 · gestartet am 18.10.2027 von Thomas Frei' };
+    const all = {
+      'Entwurf September': () => mk(), 'Stunden': () => mk({ sel: 'sk', open: true }), 'Einmalige Zeile': () => mk({ set: Object.assign({}, DATA.sept, { ab: DATA.abVor }), sel: 'ab', open: true, form: 'line' }),
+      'Freigabe': () => mk({ adm: true, reasons: true }), 'Grund fehlt': () => mk({ adm: true, bad: true }),
+      'Freigegeben': () => mk(OK, { adm: true, note: 'Freigegeben. 7 Lohnabrechnungen sind archiviert, 7 Personen sind informiert.' }),
+      'Zahlung und Dateien': () => mk(OK, { tab: 'files' }), 'Barzahlung erfassen': () => mk(OK, { tab: 'files', cash: 'form' }), 'Bar ausbezahlt': () => mk(OK, { tab: 'files', cash: 'done', paid: true }),
+      'Mit Spesen': () => mk({ sel: 'ab', open: true }), 'Endgültig': () => mk(OK, { refused: true }), 'Übersicht': () => mk(OK, { tab: 'table' }), 'Quellensteuer': () => mk(OK, { sel: 'er', open: true }), 'Rentenalter': () => mk({ sel: 'bz', open: true }), 'Familienzulagen': () => mk(OK, { sel: 'cs', open: true }),
+      'Buchungen': () => mk(OK, { tab: 'files', book: 'done' }), 'Konto fehlt': () => mk(OK, { tab: 'files', book: 'miss' }),
+      'Korrekturlauf': () => mk(KOR), 'Korrektur freigeben': () => mk(KOR, { adm: true }), 'Korrektur bezahlt': () => mk(KOR, { ok: true, sub: 'Freigegeben am 05.10.2027 von Karin Tobler', tab: 'files', pay: ['1', 'CHF 640.68', 'Mittwoch, 06.10.2027'] }),
+      'Korrektur mit Abzug': () => mk(KOR, SAR), 'Korrektur ohne Zahlung': () => mk(KOR, SAR, { ok: true, sub: 'Freigegeben am 18.10.2027 von Karin Tobler', tab: 'files', noPay: true }),
+      'Korrektur Dezember': () => mk(KOR, { title: 'Korrekturlauf Dezember 2027', month: 'Dezember', sub: 'Zum Lauf vom 17.12.2027 · gestartet am 07.02.2028 von Thomas Frei', set: { ab: DATA.abDez }, old: DATA.dez }),
+      'Oktober mit Korrektur': () => mk({ title: 'Lohnlauf Oktober 2027', month: 'Oktober', sub: 'Zahltag Montag, 25.10.2027 · gestartet am 19.10.2027 von Thomas Frei', set: DATA.okt, sel: 'sk', open: true }),
+      'November: Warnungen': () => mk(NOV, { set: novR, w: ['cs', 'jr', 'nr', 'rw', 'sk'], sel: 'rw' }), 'November: Status geändert': () => mk(NOV, { sel: 'rw', note: 'Neu berechnet. Rosa Wirz hat keine Warnung mehr.' }),
+      'November: Freigabe': () => mk(NOV, { adm: true, reasons: true, sel: 'nr' }), 'November: Marco': () => mk(NOV, NOK, { sel: 'mb', open: true }), 'November: Kostenstelle': () => mk(NOV, NOK, { tab: 'files', book: 'done' }),
+      '13. Monatslohn anteilig': () => mk(NOV, { set: DATA.help, w: [], sel: 'te', open: true }),
+      'Dezember': () => mk(DEZ, { sel: 'kt' }), 'Taggeld erfassen': () => mk(DEZ, { set: Object.assign({}, DATA.dez, { mb: DATA.mbVor }), sel: 'mb', form: 'benefit' }), 'Taggeld': () => mk(DEZ, { sel: 'mb' }),
+      'Taggeld mit Abzug': () => mk(DEZ, { set: Object.assign({}, DATA.dez, { mb: DATA.mbE22 }), sel: 'mb', target: '1’549.98' }), 'Taggeld ohne Versicherung': () => mk(DEZ, { set: Object.assign({}, DATA.dez, { lm: DATA.dezLm }), sel: 'lm', w: ['cs', 'jr', 'lm'], target: '300.00' })
+    };
+    return (all[stand] || all['Entwurf September'])();
+  }
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const stand = this.props.stand ?? 'Entwurf September'; const s = this.scenario(stand);
+    if (this._s !== stand) { this._s = stand; this.state = { sel: s.sel, open: s.open, tab: s.tab, form: s.form || '', note: s.note || '', cash: s.cash || 'open', book: s.book || '', reasons: {}, tried: !!s.bad, ahv: false, dl: '', payDl: !!s.paid, ok: !!s.ok, hours: s.diff ? '18' : '20', add: '' }; }
+    const st = this.state; const set = (o) => () => this.setState(o);
+    const W = {
+      cs: ['Claudia Schmid: keine IBAN', 'Der Betrag steht nach der Freigabe unter «Manuell auszahlen».', 'Claudia wird bar ausbezahlt', 'keine IBAN'],
+      sk: ['Sarah Kunz: keine Stunden', 'Ohne Stunden entsteht für November keine Lohnabrechnung.', 'Kein Einsatz im November', 'keine Stunden'],
+      nr: ['Nina Roos: BVG-Eintrittsschwelle (23’040.00) erreicht, aber kein BVG-Abzug', 'Jahreslohn 42’000.00.', 'Aufnahme in die Pensionskasse ab Januar', 'BVG prüfen'],
+      rw: ['Rosa Wirz: Jahrgang 1961, Rentenalter erreicht, AHV-Status ist «regulär»', 'Prüfe den Status im Lohnprofil und berechne neu.', 'Status folgt im Dezember', 'AHV-Status prüfen'],
+      jr: ['Jonas Rey: Jahrgang 2010, AHV-pflichtig erst ab 2028', 'Der AHV-Status ist «regulär».', 'Mit der Ausgleichskasse geklärt', 'AHV-Status prüfen'],
+      lm: ['Lukas Meier: nicht bei der Taggeldversicherung versichert', 'Im Entwurf steht trotzdem ein Taggeld.', 'Taggeld aus seiner eigenen Versicherung', 'Taggeld prüfen']
+    };
+    const fmt = (c, sign) => (c < 0 ? '−' : (sign && c > 0 ? '+' : '')) + String(Math.floor(Math.abs(c) / 100)).replace(/\B(?=(\d{3})+$)/g, '’') + '.' + ('0' + (Math.abs(c) % 100)).slice(-2);
+    const chf = (c, sign) => (c < 0 ? '−' : (sign && c > 0 ? '+' : '')) + 'CHF ' + fmt(Math.abs(c));
+    const EMP = ['AHV/IV/EO 5.30 %', 'ALV 1.10 %', 'Verwaltungskosten 4.30 %', 'Familienkasse 2.27 %', 'Berufsbildungsfonds 0.04 %', 'Fonds Kinderbetreuung 0.04 %', 'Berufsunfall BU 0.10 %', 'Krankentaggeldversicherung 0.50 %'];
+    const noSk = s.month === 'November' && s.w.includes('sk'); const Z = [0, 0, 0, 0, 0, 0, 0, 0];
+    const names = Object.assign({}, s.set); if (noSk) names.sk = { n: 'Sarah Kunz', k: 'Stundenlohn', none: 1, L: [], D: [], T: [], c: Z.slice(2), e: Z, g: 0, net: 0, out: 0 };
+    const keys = Object.keys(names).sort((a, b) => (names[a].n < names[b].n ? -1 : 1)); const real = keys.filter((k) => !names[k].none);
+    const draft = !st.ok; const isAdm = !!s.adm; const sum = (f) => real.reduce((a, k) => a + f(names[k]), 0);
+    // one payslip line: label, how it is computed, amount
+    const css = (strong, right) => 'padding: 7px ' + (right ? '0' : '12px 7px 0') + '; border-top: 1px solid var(--sk-border' + (strong ? '-strong' : '') + '); vertical-align: top; ' + (right ? 'text-align: right; white-space: nowrap' : 'text-align: left; font-weight: inherit; overflow-wrap: anywhere');
+    const line = (t, x, a, strong) => ({ t: t.replace('geldversicherung', 'geld­versicherung'), s: x, sub: !!x, a: a, cls: strong ? 'sk-strong' : '', th: css(strong), td: css(strong, true) });
+    const how = (l) => { const b = l[1], r = l[2]; const x = r === 'Betrag' ? 'laut Ausweis der Kasse' : !b ? r : !r ? b : l[0].startsWith('13.') ? r + ' von ' + b : r.includes('%') ? r + ' von ' + b : b + ' × ' + r; return [x.replace('Monaten von', 'Monaten ·').replace('Hälften von', 'Hälften ·'), l[4]].filter(Boolean).join(' · '); };
+    const p = names[st.sel] || names[keys[0]]; const old = s.diff ? s.old[st.sel] : null; const free = (l) => how(l) || (l[0].startsWith('Korrektur') ? 'aus dem Korrekturlauf' : 'nicht AHV-pflichtig');
+    const lines = p.none ? [] : [].concat(p.L.map((l) => line(l[0], how(l), fmt(l[3]))), [line('Bruttolohn', '', fmt(p.g), true)], p.D.map((l) => line(l[0], how(l), '−' + fmt(l[3]))), [line('Nettolohn', '', fmt(p.net), true)], p.T.map((l) => line(l[0], free(l), fmt(l[3]))), [line('Auszahlung', '', chf(p.out), true)]);
+    const diff = [];
+    if (old) {
+      const of = (q, t) => { const x = q.L.concat(q.D, q.T).find((l) => l[0] === t); return x ? x[3] : 0; };
+      const add = (t, a, b, strong, minus) => { if (a !== b) diff.push(Object.assign(line(t, '', fmt(minus ? a - b : b - a, true), strong), { old: fmt(a), neu: fmt(b) })); };
+      ['Monatslohn', 'Stundenlohn', 'Ferienentschädigung', '13. Monatslohn'].forEach((t) => add(t, of(old, t), of(p, t))); add('Bruttolohn', old.g, p.g, true);
+      ['AHV/IV/EO', 'ALV', 'NBU', 'BVG (Pensionskasse)'].forEach((t) => add(t, of(old, t), of(p, t), false, true)); add('Auszahlung', old.out, p.out, true);
+    }
+    const extras = (p.none || st.form ? [] : p.L.concat(p.T)).filter((l) => ['Spesen', 'Lohnkürzung Krankheit', 'Taggeld'].includes(l[0])).map((l) => ({ t: l[0], a: fmt(l[3]), s: l[0] === 'Taggeld' ? how(l) + ' · laut Abrechnung ' + (s.target || '2’000.00') : l[0] === 'Spesen' ? 'nicht AHV-pflichtig' : 'AHV-pflichtig, 10 × 200.00' }));
+    // overview table
+    const short = ['AHV/IV/EO', 'ALV', 'NBU', 'KTG', 'BVG', 'Quellenst.'], long = ['AHV/IV/EO', 'ALV', 'NBU', 'Krankentaggeldversicherung', 'BVG', 'Quellensteuer']; const cSum = [0, 1, 2, 3, 4, 5].map((i) => sum((q) => q.c[i])); const used = [0, 1, 2, 3, 4, 5].filter((i) => cSum[i] > 0);
+    const right = 'text-align: right; padding: 10px 6px; white-space: nowrap', left = 'text-align: left; padding: 10px 6px 10px 0'; const heads = (n) => ['Brutto'].concat(used.map((i) => n[i]), ['Netto', 'Zulagen, Spesen', 'Auszahlung']);
+    const row = (n, g, c, net, out, strong) => { const v = [g].concat(used.map((i) => c[i]), [net, out - net, out]).map((x) => (x ? fmt(x) : '–')); return { n: n, cls: strong ? 'sk-strong' : '', cells: [{ v: n, style: left }].concat(v.map((x) => ({ v: x, style: right }))), pairs: v.map((x, i) => ({ t: heads(long)[i], v: x })).filter((x) => x.v !== '–') }; };
+    const eSum = Z.map((x, i) => sum((q) => q.e[i])); const eAll = eSum.reduce((a, b) => a + b, 0); const emp = (e) => e.map((x, i) => ({ t: EMP[i], a: fmt(x), cls: '', n: x })).filter((x) => x.n);
+    // bookings: gross pay, allowances and expenses, each deduction, each employer contribution, net pay
+    const book = []; const put = (t, a, f) => { const mb = names.mb && s.month === 'November' ? f(names.mb) : 0; const x = sum(f) - mb; if (x) book.push({ t: t, s: a, a: fmt(x), n: x }); if (mb) book.push({ t: t, s: a + ' · Kostenstelle Sekundarstufe I', a: fmt(mb), n: mb, cc: 1 }); };
+    const tail = (t) => (q) => q.T.filter((l) => l[0] === t).reduce((a, l) => a + l[3], 0);
+    put('Bruttolöhne', '5000 an 1091', (q) => q.g); put('Familienzulagen', '2275 an 1091', tail('Familienzulagen')); put('Spesen', '5820 an 1091', tail('Spesen'));
+    [['Abzug AHV/IV/EO', 2270], ['Abzug ALV', 2270], ['Abzug NBU', 2273], ['Abzug Krankentaggeldversicherung', 2274], ['Abzug BVG', 2272], ['Abzug Quellensteuer', 2279]].forEach((x, i) => put(x[0], '1091 an ' + x[1], (q) => q.c[i]));
+    [['AHV/IV/EO Arbeitgeber', '5700 an 2270'], ['ALV Arbeitgeber', '5700 an 2270'], ['Verwaltungskosten', '5700 an 2270'], ['Familienkasse', '5710 an 2275'], ['Berufsbildungsfonds', '5710 an 2275'], ['Fonds Kinderbetreuung', '5710 an 2275'], ['Berufsunfall BU', '5730 an 2273'], ['Krankentaggeldversicherung Arbeitgeber', '5740 an 2274']].forEach((x, i) => put(x[0], x[1], (q) => q.e[i]));
+    put('Nettolöhne', '1091 an 1020', (q) => q.out);
+    const payers = real.filter((k) => !names[k].noiban && names[k].out > 0); const pay = s.pay || [String(payers.length), chf(payers.reduce((a, k) => a + names[k].out, 0)), s.month === 'November' ? 'Donnerstag, 25.11.2027' : 'Freitag, 24.09.2027 (der 25. ist ein Samstag)'];
+    const warnings = s.w.map((k) => { const w = W[k]; const r = st.reasons[k] !== undefined ? st.reasons[k] : (s.reasons || !draft ? w[2] : ''); return { t: w[0], d: w[1], r: r, id: 'pu-r-' + k, idE: 'pu-e-' + k, err: st.tried && !r, bad: String(st.tried && !r), set: (e) => this.setState({ reasons: Object.assign({}, st.reasons, { [k]: e.target.value }) }) }; });
+    const n = real.length; const dSum = s.diff ? real.reduce((a, k) => a + names[k].out - s.old[k].out, 0) : 0;
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1480px',
+      isFin: !isAdm, isAdm: isAdm, title: s.title, sub: s.sub, draft: draft, approved: !draft, note: st.note, hasNote: !!st.note, refused: !!s.refused, noop: () => {},
+      stats: s.diff ? [{ label: 'Personen', value: String(n), hint: 'nur wer anders abgerechnet wird' }, { label: 'Differenz', value: chf(dSum, true), hint: dSum < 0 ? 'Abzug im nächsten Lauf' : 'mit eigener Zahlungsdatei' }] : [{ label: 'Lohnabrechnungen', value: String(n), hint: noSk ? '1 Person ohne Stunden' : 'eine pro Person' }, { label: 'Auszahlung', value: chf(sum((q) => q.out)), hint: 'Brutto ' + fmt(sum((q) => q.g)) }, { label: 'Arbeitgeberbeiträge', value: chf(eAll), hint: 'ohne Pensionskasse' }],
+      warnings: warnings, showWarn: warnings.length > 0 && !(isAdm && draft), warnTitle: draft ? 'Warnungen (' + warnings.length + ')' : (warnings.length === 1 ? 'Mit einer Ausnahme freigegeben' : 'Mit ' + warnings.length + ' Ausnahmen freigegeben'),
+      slipsLabel: s.diff ? 'Korrekturen' : 'Abrechnungen', pSlips: String(st.tab === 'slips'), pTable: String(st.tab === 'table'), pFiles: String(st.tab === 'files'), isSlips: st.tab === 'slips', isTable: st.tab === 'table', isFiles: st.tab === 'files' && !draft,
+      tabSlips: set({ tab: 'slips' }), tabTable: set({ tab: 'table' }), tabFiles: set({ tab: 'files' }),
+      topCls: st.open ? 'sk-from-desk' : '', listCls: st.open ? 'sk-from-desk' : '', detailCls: st.open ? '' : 'sk-from-desk', close: set({ open: false }),
+      rows: keys.map((k) => ({ n: names[k].n, k: names[k].k, a: names[k].none ? '–' : s.diff ? fmt(names[k].out - s.old[k].out, true) : fmt(names[k].out), cur: String(k === st.sel), warn: s.w.includes(k), warnText: W[k] ? W[k][3] : '', pick: set({ sel: k, open: true, form: '' }), style: 'display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 12px; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; background: ' + (k === st.sel && !phone ? 'var(--sk-primary-soft)' : 'transparent') })),
+      d: { n: p.n, k: p.k + (st.sel === 'mb' ? ' · Stufe 5 · Sekundarstufe I' : st.sel === 'te' ? ' · Anstellung endet am 20.11.2027' : ''), none: !!p.none, has: !p.none, lines: lines, emp: emp(p.e), eSum: chf(p.e.reduce((a, b) => a + b, 0)) },
+      isPlain: !s.diff, isDiff: !!s.diff, diff: diff, diffText: dSum < 0 ? 'Die Differenz wird im nächsten Lauf abgezogen. Es gibt keine Zahlungsdatei.' : 'Die Differenz wird mit einer eigenen Zahlungsdatei bezahlt. Die Abrechnung vom ' + (s.month === 'Dezember' ? '17.12.2027' : '21.09.2027') + ' bleibt unverändert.',
+      monthName: s.month, editHours: draft && st.sel === 'sk', hours: p.none ? '' : st.hours, setHours: (e) => this.setState({ hours: e.target.value }), hoursHelp: s.diff ? 'Bisher 20 Stunden.' : 'Zum Satz von 45.00 pro Stunde.',
+      editLines: draft && !s.diff, extras: extras, hasExtras: extras.length > 0, formNone: !st.form, formLine: st.form === 'line', formBenefit: st.form === 'benefit', openLine: set({ form: 'line' }), openBenefit: set({ form: 'benefit' }), closeForm: set({ form: '' }),
+      lt: 'Spesen', la: '120.00', ahvYes: String(st.ahv), ahvNo: String(!st.ahv), setYes: set({ ahv: true }), setNo: set({ ahv: false }), saveLine: set({ form: '', note: 'Zeile gespeichert, Entwurf neu berechnet.' }), saveBenefit: set({ form: '', note: 'Taggeld gespeichert, Entwurf neu berechnet.' }),
+      slipPdf: !draft && !p.none, pdfLabel: s.diff ? 'Korrekturabrechnung (PDF)' : 'Lohnabrechnung (PDF)', canAdd: draft && !!s.diff && !isAdm, addWho: st.add, setAdd: (e) => this.setState({ add: e.target.value }), addPerson: set({ add: '' }),
+      cols: [{ t: 'Person', style: left }].concat(heads(short).map((t) => ({ t: t, style: right }))),
+      trs: real.map((k) => row(names[k].n, names[k].g, names[k].c, names[k].net, names[k].out)).concat([row('Total', sum((q) => q.g), cSum, sum((q) => q.net), sum((q) => q.out), true)]),
+      emp: emp(eSum).concat([{ t: 'Total', a: fmt(eAll), cls: 'sk-strong' }]),
+      noPayText: 'Die Differenz von ' + chf(dSum, true) + ' wird im nächsten Lauf abgezogen.', hasPay: !s.noPay, noPay: !!s.noPay, payN: pay[0], paySum: pay[1], payDay: pay[2], dlPay: set({ payDl: true }), payNote: st.payDl ? 'Heruntergeladen am 21.09.2027 um 15:20 von Thomas Frei.' : '',
+      hasManual: !s.diff, manOpen: st.cash === 'open', manForm: st.cash === 'form', manDone: st.cash === 'done', openCash: set({ cash: 'form' }), closeCash: set({ cash: 'open' }), saveCash: set({ cash: 'done' }),
+      hasWht: !s.diff, dlWht: set({ dl: 'Quellensteuerliste als CSV heruntergeladen.' }), dlCsv: set({ note: 'Übersicht als CSV heruntergeladen.' }), dlNote: st.dl,
+      noAcct: st.book === 'miss', booked: st.book === 'done', dlBook: set({ book: 'done' }), bookings: book, bookSum: chf(book.reduce((a, b) => a + b.n, 0)), bookName: s.month === 'November' ? 'lohn-2027-11.csv' : s.diff ? 'lohn-2027-09-korrektur.csv' : 'lohn-2027-09.csv',
+      canCorrect: !s.diff, correct: set({ note: 'Korrekturlauf September 2027 gestartet.' }), recompute: set({ note: 'Neu berechnet mit den aktuellen Profilen und Sätzen.' }),
+      canApprove: isAdm && draft, told: s.diff ? p.n + ' wird informiert: Die korrigierte Lohnabrechnung ist bereit. Die Mitteilung nennt keinen Betrag.' : n + ' Personen werden informiert: Ihre Lohnabrechnung ist bereit. Die Mitteilung nennt keinen Betrag.', approveLabel: s.diff ? 'Korrekturlauf freigeben' : 'Lauf freigeben',
+      approve: () => this.setState(warnings.some((w) => !w.r) ? { tried: true } : { ok: true, note: 'Freigegeben. ' + n + (n === 1 ? ' Person ist informiert.' : ' Personen sind informiert.') })
+    };
+  }
+}
+</script>
+</body>
+</html>

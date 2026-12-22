@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Lohn: Einstellungen</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 2 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">2</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von Thomas Frei"><span class="sk-avatar" aria-hidden="true">TF</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Thomas Frei</strong><span class="sk-xs sk-muted">Finanzen</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="Home.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
+    <a href="PayrollRuns.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h15v11H4zM4 8l11-4v4M15 12h5v3h-5z"/></svg>Lohn</a>
+    <a href="Account.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">TF</span><span><strong>Thomas Frei</strong><span class="sk-xs sk-muted">Finanzen</span></span></div>
+
+  <main class="sk-main">
+    <header class="sk-pagehead">
+      <div><h1 class="sk-h1">Lohn</h1></div>
+      <nav class="sk-seg" aria-label="Bereich Lohn" style="flex-wrap: wrap">
+        <a href="PayrollRuns.dc.html">Läufe</a>
+        <a href="StaffPay.dc.html">Personal</a>
+        <a href="PayrollYearEnd.dc.html">Jahresende</a>
+        <a href="PayrollSettings.dc.html" aria-current="page">Einstellungen</a>
+      </nav>
+    </header>
+    <sc-if value="{{hasNote}}" hint-placeholder-val="{{ false }}"><div class="sk-row sk-row--info sk-strong" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span class="sk-grow">{{note}}</span></div></sc-if>
+
+    <div class="sk-cols">
+      <section class="sk-card sk-vstack" aria-labelledby="ps-rates" style="flex: 1 1 380px; min-width: 0">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px">
+          <h2 class="sk-h2" id="ps-rates" style="flex: 1 1 auto">Lohnsätze {{year}}</h2>
+          <sc-if value="{{viewRates}}" hint-placeholder-val="{{ true }}"><button type="button" class="sk-btn" onClick="{{editRates}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Ändern</button></sc-if>
+        </div>
+        <sc-if value="{{viewRates}}" hint-placeholder-val="{{ true }}">
+          <div class="sk-seg" role="group" aria-label="Jahr" style="align-self: flex-start"><sc-for list="{{years}}" as="y" hint-placeholder-count="2"><button type="button" aria-pressed="{{y.on}}" onClick="{{y.pick}}">{{y.t}}</button></sc-for></div>
+          <sc-for list="{{groups}}" as="g" hint-placeholder-count="4">
+            <div>
+              <h3 class="sk-over" style="margin: 0 0 2px">{{g.t}}</h3>
+              <table style="width: 100%; border-collapse: collapse; font-size: var(--sk-fs-sm)"><caption class="sk-vh">{{g.t}}</caption><tbody>
+                <sc-for list="{{g.r}}" as="x" hint-placeholder-count="3"><tr><th scope="row" style="padding: 7px 12px 7px 0; border-top: 1px solid var(--sk-border); text-align: left; font-weight: 400">{{x.t}}</th><td class="sk-num sk-strong" style="padding: 7px 0; border-top: 1px solid var(--sk-border); text-align: right; white-space: nowrap">{{x.v}}</td></tr></sc-for>
+              </tbody></table>
+            </div>
+          </sc-for>
+          <sc-if value="{{canCopy}}" hint-placeholder-val="{{ true }}"><div class="sk-actions" style="padding-top: 4px"><button type="button" class="{{copyCls}}" onClick="{{copy}}">{{copyLabel}}</button></div></sc-if>
+        </sc-if>
+
+        <sc-if value="{{formRates}}" hint-placeholder-val="{{ false }}">
+          <div class="sk-form" style="max-width: none">
+            <sc-if value="{{isCopy}}" hint-placeholder-val="{{ true }}"><div class="sk-row sk-row--info"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8v.5"/></svg><span class="sk-grow">Kopie der Sätze {{fromYear}}. Prüfe jeden Wert mit den Briefen der Ausgleichskasse, der Familienkasse und der Versicherungen.</span></div></sc-if>
+            <sc-for list="{{pairs}}" as="p" hint-placeholder-count="3">
+              <fieldset style="margin: 0; padding: 0; border: 0; min-width: 0">
+                <legend class="sk-label" style="padding: 0">{{p.t}}</legend>
+                <div style="display: flex; gap: 12px">
+                  <sc-for list="{{p.f}}" as="f" hint-placeholder-count="2"><div class="sk-field" style="flex: 1 1 0"><label class="sk-xs sk-muted" for="{{f.id}}">{{f.t}}</label><input class="sk-input sk-num" id="{{f.id}}" type="text" inputmode="decimal" autocomplete="off" value="{{f.v}}" onChange="{{noop}}"></div></sc-for>
+                </div>
+                <sc-if value="{{p.hasHelp}}" hint-placeholder-val="{{ false }}"><div class="sk-help">{{p.help}}</div></sc-if>
+              </fieldset>
+            </sc-for>
+            <fieldset style="margin: 0; padding: 0; border: 0; min-width: 0">
+              <legend class="sk-label" style="padding: 0">Weitere Fonds, Arbeitgeber in %</legend>
+              <sc-for list="{{funds}}" as="f" hint-placeholder-count="2">
+                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px"><input class="sk-input" type="text" aria-label="{{f.l1}}" autocomplete="off" value="{{f.t}}" onChange="{{noop}}" style="flex: 1 1 200px; min-width: 0"><input class="sk-input sk-num" type="text" inputmode="decimal" aria-label="{{f.l2}}" autocomplete="off" value="0.04" onChange="{{noop}}" style="flex: 0 1 90px"><button type="button" class="sk-btn sk-btn--ghost sk-btn--icon" aria-label="{{f.l3}}" onClick="{{noop}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+              </sc-for>
+              <button type="button" class="sk-btn sk-btn--ghost sk-btn--flush" onClick="{{noop}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Fonds hinzufügen</button>
+            </fieldset>
+            <div class="sk-actions"><button type="button" class="sk-btn" onClick="{{cancel}}">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{saveRates}}">Sätze {{year}} speichern</button></div>
+          </div>
+        </sc-if>
+      </section>
+
+      <div style="flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+        <section class="sk-card sk-vstack" aria-labelledby="ps-emp">
+          <div style="display: flex; align-items: center; gap: 8px; min-height: 44px"><h2 class="sk-h3" id="ps-emp" style="flex: 1">Zahltag, Lohnkonto, Arbeitgeber</h2><sc-if value="{{viewEmp}}" hint-placeholder-val="{{ true }}"><button type="button" class="sk-btn sk-btn--ghost" aria-label="Zahltag, Lohnkonto und Arbeitgeber ändern" onClick="{{editEmp}}" style="padding: 0 4px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Ändern</button></sc-if></div>
+          <sc-if value="{{viewEmp}}" hint-placeholder-val="{{ true }}">
+            <dl class="sk-kv"><dt>Zahltag</dt><dd>am 25., am Wochenende der Freitag davor</dd><dt>Lohnkonto</dt><dd class="sk-num">CH56 0483 5012 3456 7800 9</dd><dt>Mitgliednummer</dt><dd class="sk-num">FR-000123 (Ausgleichskasse)</dd><dt>Arbeitgeber</dt><dd>Spiel-Schule, Schulweg 1, 3000 Spielhausen</dd><dt>Auskunft</dt><dd class="sk-num">Thomas Frei, Telefon 000 000 00 00</dd></dl>
+          </sc-if>
+          <sc-if value="{{formEmp}}" hint-placeholder-val="{{ false }}">
+            <div class="sk-form">
+              <div class="sk-field" style="max-width: 160px"><label class="sk-label" for="ps-day">Zahltag im Monat</label><input class="sk-input sk-num" id="ps-day" type="text" inputmode="numeric" autocomplete="off" value="25" onChange="{{noop}}"></div>
+              <div class="sk-field"><label class="sk-label" for="ps-iban">Lohnkonto der Schule (IBAN)</label><input class="sk-input sk-num" id="ps-iban" type="text" autocomplete="off" spellcheck="false" value="{{iban}}" onChange="{{noop}}" aria-invalid="{{qrP}}" aria-describedby="ps-iban-e" style="padding: 0 8px"><div id="ps-iban-e"><sc-if value="{{qr}}" hint-placeholder-val="{{ false }}"><div class="sk-error"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px"><circle cx="12" cy="12" r="8"/><path d="M9 9l6 6M15 9l-6 6"/></svg>Das ist eine QR-IBAN. Von ihr kann keine Zahlung ausgehen.</div></sc-if></div></div>
+              <div class="sk-field"><label class="sk-label" for="ps-mem">Mitgliednummer der Ausgleichskasse</label><input class="sk-input sk-num" id="ps-mem" type="text" autocomplete="off" value="FR-000123" onChange="{{noop}}"></div>
+              <div class="sk-field"><label class="sk-label" for="ps-name">Name des Arbeitgebers</label><input class="sk-input" id="ps-name" type="text" autocomplete="off" value="Spiel-Schule" onChange="{{noop}}"></div>
+              <div class="sk-field"><label class="sk-label" for="ps-str">Strasse und Hausnummer</label><input class="sk-input" id="ps-str" type="text" autocomplete="off" value="Schulweg 1" onChange="{{noop}}"></div>
+              <div style="display: flex; gap: 8px"><div class="sk-field" style="flex: 0 0 90px"><label class="sk-label" for="ps-zip">PLZ</label><input class="sk-input sk-num" id="ps-zip" type="text" inputmode="numeric" autocomplete="off" value="3000" onChange="{{noop}}"></div><div class="sk-field" style="flex: 1 1 0"><label class="sk-label" for="ps-town">Ort</label><input class="sk-input" id="ps-town" type="text" autocomplete="off" value="Spielhausen" onChange="{{noop}}"></div></div>
+              <div class="sk-field"><label class="sk-label" for="ps-who">Auskunft erteilt</label><input class="sk-input" id="ps-who" type="text" autocomplete="off" value="Thomas Frei" onChange="{{noop}}"></div>
+              <div class="sk-field"><label class="sk-label" for="ps-tel">Telefon</label><input class="sk-input sk-num" id="ps-tel" type="tel" autocomplete="off" value="000 000 00 00" onChange="{{noop}}"><div class="sk-help">Name, Adresse und Telefon stehen auf jedem Lohnausweis.</div></div>
+              <div class="sk-actions"><button type="button" class="sk-btn" onClick="{{cancel}}">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{saveEmp}}">Speichern</button></div>
+            </div>
+          </sc-if>
+        </section>
+
+        <section class="sk-card sk-vstack" aria-labelledby="ps-cc">
+          <h2 class="sk-h3" id="ps-cc">Kostenstellen</h2>
+          <sc-if value="{{hasCc}}" hint-placeholder-val="{{ true }}"><ul style="list-style: none; margin: 0; padding: 0"><li class="sk-sm" style="display: flex; align-items: center; gap: 8px; min-height: 48px; border-top: 1px solid var(--sk-border)"><span class="sk-list-main sk-strong">Sekundarstufe I</span><button type="button" class="sk-btn sk-btn--ghost sk-btn--icon" aria-label="Kostenstelle Sekundarstufe I entfernen" onClick="{{noop}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></li></ul></sc-if>
+          <sc-if value="{{noCc}}" hint-placeholder-val="{{ false }}"><p class="sk-sm sk-muted" style="margin: 0">Noch keine. Mit Kostenstellen siehst du die Lohnkosten pro Bereich in der Buchhaltung.</p></sc-if>
+          <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px"><div class="sk-field" style="flex: 1 1 190px"><label class="sk-label" for="ps-newcc">Neue Kostenstelle</label><input class="sk-input" id="ps-newcc" type="text" autocomplete="off" value="{{newCc}}" onChange="{{setCc}}"></div><button type="button" class="sk-btn" onClick="{{addCc}}">Hinzufügen</button></div>
+        </section>
+      </div>
+    </div>
+
+    <section class="sk-card sk-vstack" aria-labelledby="ps-map" id="kontenzuordnung">
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px"><div style="flex: 1 1 260px; min-width: 0"><h2 class="sk-h2" id="ps-map">Kontenzuordnung</h2><p class="sk-sm sk-muted" style="margin: 2px 0 0">Für die Buchungen jedes Laufs. Nummern aus dem Kontenplan der Schule.</p></div><sc-if value="{{viewMap}}" hint-placeholder-val="{{ true }}"><button type="button" class="sk-btn" onClick="{{editMap}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Ändern</button></sc-if></div>
+      <sc-if value="{{missing}}" hint-placeholder-val="{{ false }}"><div class="sk-banner" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0"><span class="sk-strong">Konto fehlt für: Familienzulagen.</span> Bis es zugeordnet ist, entsteht kein Export.</div></div></sc-if>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr)); gap: 0 32px">
+        <sc-for list="{{map}}" as="m" hint-placeholder-count="17">
+          <div style="display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 4px 0; border-top: 1px solid var(--sk-border)">
+            <span class="sk-sm" style="flex: 1 1 0; min-width: 0">{{m.t}}</span>
+            <sc-if value="{{viewMap}}" hint-placeholder-val="{{ true }}"><span class="sk-sm sk-num" style="white-space: nowrap"><sc-if value="{{m.ok}}" hint-placeholder-val="{{ true }}">{{m.s}} an {{m.h}}</sc-if><sc-if value="{{m.no}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Konto fehlt</span></sc-if></span></sc-if>
+            <sc-if value="{{formMap}}" hint-placeholder-val="{{ false }}"><input class="sk-input sk-num" type="text" inputmode="numeric" autocomplete="off" aria-label="{{m.l1}}" value="{{m.s}}" onChange="{{noop}}" style="flex: 0 0 60px; padding: 0 8px"><span class="sk-xs sk-muted">an</span><input class="sk-input sk-num" type="text" inputmode="numeric" autocomplete="off" aria-label="{{m.l2}}" value="{{m.h}}" onChange="{{noop}}" style="flex: 0 0 60px; padding: 0 8px"></sc-if>
+          </div>
+        </sc-for>
+      </div>
+      <sc-if value="{{formMap}}" hint-placeholder-val="{{ false }}"><p class="sk-help" style="margin: 0">Links steht das Konto im Soll, rechts das Konto im Haben.</p><div class="sk-actions"><button type="button" class="sk-btn" onClick="{{cancel}}">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{saveMap}}">Zuordnung speichern</button></div></sc-if>
+    </section>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Sätze 2027","options":["Sätze 2027","Sätze übernehmen","Vor dem Übernehmen","Taggeldsätze ergänzen","Kostenstelle","Sätze 2028","Arbeitgeber ändern","QR-IBAN","Kontenzuordnung","Konto fehlt","Konto zuordnen"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1500}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = {}; }
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const stand = this.props.stand ?? 'Sätze 2027';
+    const SC = {
+      'Sätze 2027': { ktg: 1, cc: 1 }, 'Sätze übernehmen': { edit: 'rates', copy: 1, map: 'none' }, 'Vor dem Übernehmen': { year: '2026', only: 1 }, 'Taggeldsätze ergänzen': { edit: 'rates', ktg: 1 }, 'Kostenstelle': { ktg: 1, newCc: 'Sekundarstufe I' }, 'Sätze 2028': { year: '2028', edit: 'rates', copy: 1, ktg: 1, cc: 1 },
+      'Arbeitgeber ändern': { edit: 'emp' }, 'QR-IBAN': { edit: 'emp', qr: 1 }, 'Kontenzuordnung': { edit: 'map' }, 'Konto fehlt': { miss: 1 }, 'Konto zuordnen': { miss: 1, edit: 'map' }
+    };
+    const s = SC[stand] || SC['Sätze 2027'];
+    if (this._s !== stand) { this._s = stand; this.state = { year: s.year || '2027', edit: s.edit || '', copy: !!s.copy, cc: !!s.cc, newCc: s.newCc || '', miss: !!s.miss, note: '', saved: false }; }
+    const st = this.state; const set = (o) => () => this.setState(o); const y = st.year; const old = y === '2026';
+    const r = (t, v) => ({ t: t, v: v });
+    const groups = [
+      { t: 'AHV und Arbeitslosenversicherung', r: [r('AHV/IV/EO, je Seite', '5.30 %'), r('ALV, je Seite', '1.10 %'), r('ALV bis zum Jahreslohn', '148’200.00'), r('Freibetrag nach dem Rentenalter pro Monat', '1’400.00'), r('Rentenalter für die Prüfung', '65')] },
+      { t: 'Unfall und Krankheit', r: [r('NBU, Arbeitnehmende', '1.20 %'), r('BU, Arbeitgeber', '0.10 %'), r('Versichert bis zum Jahreslohn', '148’200.00')].concat(s.ktg && !old ? [r('Krankentaggeld, je Seite', '0.50 %')] : [r('Krankentaggeld', 'keine Sätze')]) },
+      { t: 'Beiträge des Arbeitgebers', r: [r('Familienkasse', '2.27 %'), r('Berufsbildungsfonds', '0.04 %'), r('Fonds Kinderbetreuung', '0.04 %'), r('Verwaltungskosten, von den AHV/IV/EO-Beiträgen', '4.30 %')] },
+      { t: 'Pensionskasse', r: [r('BVG-Eintrittsschwelle pro Jahr', old ? '22’680.00' : '23’040.00')] }
+    ];
+    let n = 0; const F = (t, v) => ({ t: t, v: v, id: 'ps-f' + (++n) }); const G = (t, f, help) => ({ t: t, f: f, help: help || '', hasHelp: !!help });
+    const pairs = [
+      G('AHV/IV/EO in %', [F('Arbeitnehmende', '5.30'), F('Arbeitgeber', '5.30')]), G('ALV in %', [F('Arbeitnehmende', '1.10'), F('Arbeitgeber', '1.10')]), G('ALV-Höchstgrenze', [F('CHF pro Jahr', '148’200.00')]),
+      G('Nach dem Rentenalter', [F('Freibetrag CHF pro Monat', '1’400.00'), F('Rentenalter in Jahren', '65')], 'Das Alter dient nur der Warnung im Lauf. Den AHV-Status setzt du im Profil.'),
+      G('Unfallversicherung in %', [F('NBU, Arbeitnehmende', '1.20'), F('BU, Arbeitgeber', '0.10')]), G('Höchster versicherter Lohn', [F('CHF pro Jahr', '148’200.00')], 'Gilt für NBU, BU und Krankentaggeld.'),
+      G('Krankentaggeldversicherung in % (freiwillig)', [F('Arbeitnehmende', s.ktg ? '0.50' : ''), F('Arbeitgeber', s.ktg ? '0.50' : '')]), G('Weitere Beiträge des Arbeitgebers in %', [F('Familienkasse', '2.27'), F('Verwaltungskosten', '4.30')], 'Verwaltungskosten rechnen auf den AHV/IV/EO-Beiträgen beider Seiten.'),
+      G('BVG-Eintrittsschwelle', [F('CHF pro Jahr', '23’040.00')], 'Der Lauf warnt, wenn jemand sie ohne BVG-Abzug erreicht.')
+    ];
+    const M = [['Bruttolöhne', '5000', '1091'], ['Familienzulagen', '2275', '1091'], ['Spesen', '5820', '1091'], ['Taggeld', '2274', '1091'], ['Abzug AHV/IV/EO', '1091', '2270'], ['Abzug ALV', '1091', '2270'], ['Abzug NBU', '1091', '2273'], ['Abzug Krankentaggeldversicherung', '1091', '2274'], ['Abzug BVG', '1091', '2272'], ['Abzug Quellensteuer', '1091', '2279'], ['AHV/IV/EO Arbeitgeber', '5700', '2270'], ['ALV Arbeitgeber', '5700', '2270'], ['Verwaltungskosten', '5700', '2270'], ['Familienkasse', '5710', '2275'], ['Weitere Fonds', '5710', '2275'], ['Berufsunfall BU', '5730', '2273'], ['Krankentaggeldversicherung Arbeitgeber', '5740', '2274'], ['Nettolöhne', '1091', '1020']];
+    const map = M.map((m) => { const no = st.miss && m[0] === 'Familienzulagen' && st.edit !== 'map'; return { t: m[0], s: m[1], h: m[2], ok: !no, no: no, l1: 'Soll-Konto für ' + m[0], l2: 'Haben-Konto für ' + m[0] }; });
+    const all = s.only && !st.saved ? ['2026'] : (y === '2028' ? ['2026', '2027', '2028'] : ['2026', '2027']); const next = String(Number(all[all.length - 1]) + 1);
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1500px',
+      noop: () => {}, note: st.note, hasNote: !!st.note, year: y, fromYear: String(Number(y) - 1),
+      viewRates: st.edit !== 'rates', formRates: st.edit === 'rates', isCopy: st.copy, editRates: set({ edit: 'rates', copy: false }), years: all.map((t) => ({ t: t, on: String(t === y), pick: set({ year: t }) })), groups: groups, pairs: pairs,
+      funds: ['Berufsbildungsfonds', 'Fonds Kinderbetreuung'].map((t) => ({ t: t, l1: 'Name des Fonds ' + t, l2: 'Satz in % für ' + t, l3: t + ' entfernen' })),
+      canCopy: st.edit !== 'rates', copyLabel: 'Sätze ' + (Number(next) - 1) + ' übernehmen und prüfen', copyCls: s.only ? 'sk-btn sk-btn--primary' : 'sk-btn', copy: set({ year: next, edit: 'rates', copy: true, note: '' }),
+      cancel: set({ edit: '' }), saveRates: set({ edit: '', saved: true, note: 'Sätze ' + y + ' gespeichert.' }),
+      viewEmp: st.edit !== 'emp', formEmp: st.edit === 'emp', editEmp: set({ edit: 'emp', note: '' }), saveEmp: () => this.setState(s.qr ? {} : { edit: '', note: 'Zahltag, Lohnkonto und Arbeitgeber gespeichert.' }), qr: !!s.qr, qrP: String(!!s.qr), iban: s.qr ? 'CH44 3199 9123 0008 8901 2' : 'CH56 0483 5012 3456 7800 9',
+      hasCc: st.cc, noCc: !st.cc, newCc: st.newCc, setCc: (e) => this.setState({ newCc: e.target.value }), addCc: set({ cc: true, newCc: '', note: 'Kostenstelle hinzugefügt.' }),
+      viewMap: st.edit !== 'map', formMap: st.edit === 'map', editMap: set({ edit: 'map', note: '' }), saveMap: set({ edit: '', miss: false, note: 'Kontenzuordnung gespeichert.' }), missing: st.miss && st.edit !== 'map', map: map
+    };
+  }
+}
+</script>
+</body>
+</html>

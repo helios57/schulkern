@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Lohnlisten (PDF, A4)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk" data-scheme="light" style="--sk-h: {{hue}}; width: 794px; height: 1123px; overflow: hidden; display: flex; flex-direction: column; padding: 48px 52px 40px; background: #fff; color: #000; font-family: Helvetica, Arial, sans-serif; font-size: 10pt; line-height: 1.3">
+
+  <header style="display: flex; align-items: center; gap: 10px; padding-bottom: 10px; border-bottom: 2px solid var(--sk-primary)">
+    <div class="sk-logo" role="img" aria-label="Logo der Spiel-Schule" style="width: 30px; height: 30px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <div style="flex: 1; font-size: 12pt; font-weight: 700">Spiel-Schule</div>
+    <div style="font-size: 9pt">{{right}}</div>
+  </header>
+
+  <h1 style="margin: 18px 0 0; font-size: 17pt; font-weight: 700; line-height: 1.15">{{title}}</h1>
+  <div style="margin-top: 3px">{{sub}}</div>
+  <table style="width: 100%; margin-top: 18px; border-collapse: collapse; table-layout: fixed; font-size: {{size}}">
+    <thead><tr style="vertical-align: bottom"><sc-for list="{{cols}}" as="c" hint-placeholder-count="8"><th scope="col" style="{{c.s}}">{{c.t}}</th></sc-for></tr></thead>
+    <tbody><sc-for list="{{rows}}" as="r" hint-placeholder-count="8"><tr style="{{r.tr}}"><sc-for list="{{r.c}}" as="c" hint-placeholder-count="8"><td style="{{c.s}}">{{c.v}}</td></sc-for></tr></sc-for></tbody>
+  </table>
+  <sc-if value="{{hasEmp}}" hint-placeholder-val="{{ false }}">
+    <h2 style="margin: 22px 0 4px; font-size: 10.5pt; font-weight: 700">Arbeitgeberbeiträge pro Kasse</h2>
+    <table style="width: 50%; border-collapse: collapse; font-size: 9pt"><tbody><sc-for list="{{emp}}" as="e" hint-placeholder-count="7"><tr style="{{e.tr}}"><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3)">{{e.t}}</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); text-align: right; font-variant-numeric: tabular-nums">{{e.a}}</td></tr></sc-for></tbody></table>
+  </sc-if>
+  <div style="margin-top: 8px; font-size: 9pt">{{foot}}</div>
+  <footer style="margin-top: auto; display: flex; justify-content: space-between; padding-top: 6px; border-top: 1px solid #000; font-size: 9pt"><span>Spiel-Schule · {{title}}</span><span>Seite 1 von 1</span></footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"liste":{"editor":"enum","default":"Übersicht des Laufs","options":["Übersicht des Laufs","Quellensteuerliste","AHV-Jahresliste","Liste für die Versicherer"],"section":"Board state"},"$preview":{"width":794,"height":1123}}'>
+const LISTS = {"Übersicht des Laufs":{"title":"Lohnlauf September 2027","sub":"7 Personen · Beträge in CHF · Zahltag 24.09.2027 · freigegeben am 21.09.2027 von Karin Tobler","right":"Übersicht","size":"8pt","text":1,"w":["15%","","","7.5%","7.5%","","","","","11.5%"],"cols":["Person","Brutto","AHV/IV/EO","ALV","NBU","BVG","Quellen­steuer","Netto","Zulagen, Spesen","Auszahlung"],"rows":[["Andrea Brunner","3’466.67","183.75","38.15","41.60","140.00","–","3’063.17","120.00","3’183.17"],["Beat Zimmermann","1’800.00","21.20","–","21.60","–","–","1’757.20","–","1’757.20"],["Claudia Schmid","3’600.00","190.80","39.60","43.20","150.00","–","3’176.40","530.00","3’706.40"],["Elena Rossi","4’160.00","220.50","45.75","49.90","180.00","289.10","3’374.75","–","3’374.75"],["Karin Tobler","13’000.00","689.00","135.85","148.20","900.00","–","11’126.95","–","11’126.95"],["Lukas Meier","6’400.00","339.20","70.40","76.80","412.50","–","5’501.10","–","5’501.10"],["Sarah Kunz","995.76","52.80","10.95","–","–","–","932.01","–","932.01"],["Total","33’422.43","1’697.25","340.70","381.30","1’782.50","289.10","28’931.58","650.00","29’581.58"]],"emp":[["AHV/IV/EO 5.30 %","1’697.25"],["ALV 1.10 %","340.70"],["Verwaltungskosten 4.30 %","145.90"],["Familienkasse 2.27 %","726.95"],["Berufsbildungsfonds 0.04 %","12.80"],["Fonds Kinderbetreuung 0.04 %","12.80"],["Berufsunfall BU 0.10 %","32.75"],["Total","2’969.15"]],"foot":"Ohne den Arbeitgeberanteil der Pensionskasse: Er steht auf der Rechnung der Kasse."},"Quellensteuerliste":{"title":"Quellensteuer September 2027","sub":"1 Person · Beträge in CHF · aus dem Lohnlauf vom 21.09.2027","right":"Schulweg 1, 3000 Spielhausen","size":"9pt","text":3,"w":["22%","22%","12%"],"cols":["Person","AHV-Nummer","Tarifcode","Steuerbarer Lohn","Satz","Quellensteuer"],"rows":[["Elena Rossi","756.1234.5678.97","A0N","4’160.00","6.95 %","289.10"],["Total","","","4’160.00","","289.10"]],"foot":""},"AHV-Jahresliste":{"title":"AHV-Lohnliste 2027","sub":"Mitgliednummer FR-000123 · 10 Personen · Beträge in CHF","right":"Schulweg 1, 3000 Spielhausen","size":"9pt","text":4,"w":["19%","19%","13%","20%"],"cols":["Person","AHV-Nummer","Geburtsdatum","Zeitraum","AHV-Lohn","ALV-Lohn"],"rows":[["Andrea Brunner","756.1234.5678.97","30.06.1979","01.01.–31.12.2027","44’373.36","44’373.36"],["Beat Zimmermann","756.1234.5678.97","17.02.1960","01.01.–31.12.2027","4’800.00","–"],["Claudia Schmid","756.1234.5678.97","03.10.1986","01.01.–31.12.2027","43’200.00","43’200.00"],["Elena Rossi","756.1234.5678.97","21.05.1990","01.01.–31.12.2027","49’920.00","49’920.00"],["Jonas Rey","756.1234.5678.97","02.12.2010","01.11.–31.12.2027","3’000.00","3’000.00"],["Karin Tobler","756.1234.5678.97","08.11.1975","01.01.–31.12.2027","169’000.00","148’200.00"],["Lukas Meier","756.1234.5678.97","12.03.1984","01.01.–31.12.2027","83’200.00","83’200.00"],["Marco Brun","756.1234.5678.97","19.04.1991","01.11.–31.12.2027","12’399.60","12’399.60"],["Rosa Wirz","756.1234.5678.97","14.09.1961","01.11.–31.12.2027","800.00","–"],["Sarah Kunz","756.1234.5678.97","26.08.1995","01.01.–31.12.2027","11’949.12","11’949.12"],["Total","","","","422’642.08","396’242.08"]],"foot":"Nach dem Rentenalter zählt der Lohn über dem Freibetrag von 1’400.00 pro Monat; ALV fällt weg. Taggelder sind kein Lohn."},"Liste für die Versicherer":{"title":"Lohnliste für die Versicherer 2027","sub":"Unfall und Krankentaggeld · versichert bis 148’200.00 im Jahr · 10 Personen · Beträge in CHF","right":"Schulweg 1, 3000 Spielhausen","size":"9pt","text":4,"w":["19%","19%","8%","10%"],"cols":["Person","AHV-Nummer","NBU","Taggeld","AHV-Lohn","Versicherter Lohn","Beschäfti­gung"],"rows":[["Andrea Brunner","756.1234.5678.97","ja","nein","44’373.36","44’373.36","60 %"],["Beat Zimmermann","756.1234.5678.97","ja","nein","4’800.00","21’600.00","50 %"],["Claudia Schmid","756.1234.5678.97","ja","nein","43’200.00","43’200.00","60 %"],["Elena Rossi","756.1234.5678.97","ja","nein","49’920.00","49’920.00","80 %"],["Jonas Rey","756.1234.5678.97","ja","nein","3’000.00","3’000.00","100 %"],["Karin Tobler","756.1234.5678.97","ja","nein","169’000.00","148’200.00","100 %"],["Lukas Meier","756.1234.5678.97","ja","nein","83’200.00","83’200.00","80 %"],["Marco Brun","756.1234.5678.97","ja","ja","12’399.60","12’399.60","80 %"],["Rosa Wirz","756.1234.5678.97","ja","nein","800.00","3’600.00","100 %"],["Sarah Kunz","756.1234.5678.97","nein","nein","11’949.12","11’949.12","Stundenlohn"],["Total","","","","422’642.08","421’442.08",""]],"foot":"Nach dem Rentenalter ist der ganze Lohn versichert, ohne den AHV-Freibetrag."}};
+class Component extends DCLogic {
+  renderVals() {
+    const l = LISTS[this.props.liste ?? 'Übersicht des Laufs'] || LISTS['Übersicht des Laufs']; const n = l.text; // the first n columns are text
+    const st = (i, head, last) => (l.w[i] && head ? 'width: ' + l.w[i] + '; ' : '') + 'padding: ' + (head ? '2px' : '5px') + ' 0 ' + (head ? '3px' : '5px') + ' ' + (i ? '6px' : '0') + '; border-bottom: 1px solid ' + (head || last ? '#000' : 'rgb(0 0 0 / .3)') + '; text-align: ' + (i < n ? 'left' : 'right') + (head ? '' : '; font-variant-numeric: tabular-nums');
+    return {
+      hue: this.props.hue ?? 220, title: l.title, sub: l.sub, right: l.right, foot: l.foot, size: l.size,
+      cols: l.cols.map((t, i) => ({ t: t, s: st(i, true) })), rows: l.rows.map((r, k) => ({ tr: k === l.rows.length - 1 ? 'font-weight: 700' : '', c: r.map((v, i) => ({ v: v, s: st(i, false, k >= l.rows.length - 2) })) })),
+      hasEmp: !!l.emp, emp: (l.emp || []).map((e, i) => ({ t: e[0], a: e[1], tr: i === l.emp.length - 1 ? 'font-weight: 700' : '' }))
+    };
+  }
+}
+</script>
+</body>
+</html>
