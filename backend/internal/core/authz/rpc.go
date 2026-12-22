@@ -74,6 +74,8 @@ var rpcRules = map[string]Action{
 	"/schulkern.account.v1.AccountService/ListSessions":   ActionOwnSession,
 	"/schulkern.account.v1.AccountService/EndSession":     ActionOwnSession,
 	"/schulkern.account.v1.AccountService/EndAllSessions": ActionOwnSession,
+	// The own passkeys (slice 5C.1): removing one needs a step-up or a fresh sign-in.
+	"/schulkern.account.v1.AccountService/RemovePasskey": ActionOwnSession,
 	// The own API keys (slice 1D.20): every signed-in person, her own keys only; the service checks the school's
 	// setting and the step-up. A key never calls them (BrowserOnlyRPC).
 	"/schulkern.account.v1.AccountService/CreateApiKey": ActionOwnSession,

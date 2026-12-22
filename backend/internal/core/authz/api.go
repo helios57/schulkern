@@ -20,6 +20,7 @@ var browserOnly = map[string]bool{
 	"/schulkern.account.v1.AccountService/ListSessions":                 true,
 	"/schulkern.account.v1.AccountService/EndSession":                   true,
 	"/schulkern.account.v1.AccountService/EndAllSessions":               true,
+	"/schulkern.account.v1.AccountService/RemovePasskey":       true,
 	"/schulkern.account.v1.AccountService/SetAppearance":                true,
 	"/schulkern.core.v1.FeedbackService/Send":                           true,
 	"/schulkern.core.v1.FeedbackService/ListMine":                       true,

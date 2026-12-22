@@ -25,7 +25,7 @@
         type="email"
         name="email"
         inputmode="email"
-        autocomplete="email"
+        autocomplete="email webauthn"
         autocapitalize="none"
         spellcheck="false"
         [placeholder]="i18n.t('auth.login.email.placeholder')"
@@ -99,6 +99,24 @@
       <sk-icon name="alert" />
       {{ i18n.t(answer === 'not_invited' ? 'auth.login.oauth.notInvited' : 'auth.failed') }}
     </p>
+  }
+  @if (passkeys.supported) {
+    <button
+      skButton
+      block
+      type="button"
+      class="sk-btn--wrap"
+      [disabled]="sending()"
+      (click)="usePasskey()"
+      data-e2e="auth.login.passkey"
+    >
+      <sk-icon name="key" />{{ i18n.t('auth.login.passkey') }}
+    </button>
+    @if (problem() === 'passkey') {
+      <p class="sk-error sk-m0" role="alert" data-e2e="auth.login.passkey.wrong">
+        <sk-icon name="alert" /> {{ i18n.t('auth.login.passkey.wrong') }}
+      </p>
+    }
   }
   @for (provider of school.providers(); track provider) {
     <a

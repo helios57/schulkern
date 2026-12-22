@@ -46,6 +46,7 @@
 - /api/v1/schulkern.account.v1.AccountService/ListNotifications  [read only; every role]: The caller's notification list: her own entries, newest first, read ones included, each with its text rendered on the server in the requested language through the renderer of its kind.
 - /api/v1/schulkern.account.v1.AccountService/ListSessions  [browser only]: The caller's sessions: device, browser and last activity, the current one first, and whether her account has a second factor.
 - /api/v1/schulkern.account.v1.AccountService/MarkNotificationsRead  [every role]: Marks the caller's own entries read: the given ones, or every listed one with all.
+- /api/v1/schulkern.account.v1.AccountService/RemovePasskey  [browser only]: Removes one of the caller's passkeys.
 - /api/v1/schulkern.account.v1.AccountService/RevokeApiKey  [browser only]: Revokes one of the caller's keys at once; a call with it then answers 401.
 - /api/v1/schulkern.account.v1.AccountService/SetAppearance  [browser only]: Stores the caller's appearance and language (users.appearance, users.preferred_locale) and tells the caller's other open devices live (AppearanceChanged, scope user:<id>).
 - /api/v1/schulkern.account.v1.AccountService/SetNotificationPreference  [every role]: Saves the caller's own choice for one topic: IMMEDIATE (the neutral email at once), DAILY (one summary at 18:00 with everything collected, neutral too) or PORTAL (no email).

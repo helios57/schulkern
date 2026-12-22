@@ -28,6 +28,7 @@ import { AccountApi } from './account.api';
 import { CalendarExport } from './calendar-export';
 import { browserName, deviceName } from './device-names';
 import { NotificationChoicePanel } from './notification-choice';
+import { PasskeyMethod } from './passkey-method';
 
 /** Each language's name in its own language (the language switch's names). */
 const LANGUAGE_NAMES: Readonly<Record<Locale, I18nKey>> = {
@@ -62,7 +63,7 @@ type Problem = 'too_short' | 'too_long' | 'current_required' | 'sign_in_again' |
     Input,
     NgComponentOutlet,
     NotificationChoicePanel,
-    RouterLink,
+    PasskeyMethod, RouterLink,
   ],
   providers: [AccountApi],
   templateUrl: './account.page.html',
@@ -115,6 +116,14 @@ export class AccountPage {
     return me ? `${me.firstName} ${me.lastName}` : '';
   });
   protected readonly language = computed(() => this.i18n.t(LANGUAGE_NAMES[this.i18n.locale()]));
+  /** The name offered for a new passkey: *iPhone von Mirjam*. */
+  protected readonly passkeyName = computed(() => {
+    const here = this.sessions()?.find((s) => s.current);
+    const me = this.session.me();
+    return here && me
+      ? this.i18n.t('account.passkey.label.default', { device: this.device(here), name: me.firstName })
+      : '';
+  });
   protected readonly since = computed(() => {
     const at = this.methods()?.passwordSetAt;
     return at ? zurichDay(at.toISOString()) : '';
@@ -158,6 +167,12 @@ export class AccountPage {
           this.commPanel.set(m.PhoneShareCard),
         );
     });
+    void this.load();
+    void this.loadSessions();
+  }
+
+  /** A passkey came or went: the list, and with a removal the other devices. */
+  protected reload(): void {
     void this.load();
     void this.loadSessions();
   }

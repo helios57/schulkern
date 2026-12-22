@@ -75,6 +75,9 @@
   "stepUp.submit": "Confirmer et continuer",
   "stepUp.useRecovery": "Utiliser un code de récupération",
   "stepUp.useApp": "Utiliser le code de l’application",
+  "stepUp.passkey.use": "Utiliser la clé d’accès",
+  "stepUp.passkey.hint": "Ton appareil demande l’empreinte, le visage ou le code.",
+  "stepUp.passkey.wrong": "La clé d’accès n’a pas fonctionné. Réessaie ou choisis un autre moyen.",
   "stepUp.cancel": "Annuler",
   "stepUp.recovery.placeholder": "XXXX-XXXX",
   "palette.0": "Aucune couleur",
@@ -97,5 +100,8 @@
   "nav.daysheet": "Blocs",
   "nav.daysheet.short": "Blocs",
   "nav.coachees": "Coachés",
-  "stepUp.action.apiKey": "Créer une clé API"
+  "stepUp.action.apiKey": "Créer une clé API",
+  "stepUp.action.passkeyAdd": "Ajouter une clé d’accès",
+  "stepUp.action.passkeyRemove": "Supprimer une clé d’accès",
+  "stepUp.action.factor": "Configurer le deuxième facteur"
 }

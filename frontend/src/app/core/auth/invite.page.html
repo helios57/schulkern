@@ -168,6 +168,28 @@
       </form>
     </section>
   }
+  @case ('passkey') {
+    <section class="sk-auth-section" data-e2e="auth.invite.passkey">
+      <ol class="sk-steps" [attr.aria-label]="i18n.t('auth.invite.progress')">
+        <li data-done="true">{{ i18n.t('auth.invite.step1') }}</li>
+        <li aria-current="step">{{ i18n.t('auth.invite.step2') }}</li>
+      </ol>
+      <sk-passkey-setup (stored)="stored($event)" />
+      <button
+        skButton
+        variant="ghost"
+        block
+        type="button"
+        (click)="state.set('accepted')"
+        data-e2e="auth.invite.passkey.back"
+      >
+        {{ i18n.t('auth.invite.passkey.back') }}
+      </button>
+    </section>
+  }
+  @case ('codes') {
+    <sk-recovery-codes [codes]="recoveryCodes()" (kept)="leave()" />
+  }
   @case ('expired') {
     <section class="sk-auth-section" aria-labelledby="sk-invite-expired-title" data-e2e="auth.invite.expired">
       <div class="sk-badge-icon sk-badge-icon--warn" aria-hidden="true"><sk-icon name="clock" /></div>

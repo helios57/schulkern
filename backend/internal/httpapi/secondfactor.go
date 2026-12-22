@@ -57,7 +57,7 @@ func (a *authAPI) sessionFor(w http.ResponseWriter, r *http.Request, what string
 }
 
 // answerSecondFactor answers the error of a second-factor step: 409 for a step that does not fit
-// the session, 422 for a wrong or used code, 401 for a wrong current password and 429 while its
+// the session, 403 step_up_required when the account's own factor must confirm it first, 422 for a wrong or used code, 401 for a wrong current password and 429 while its
 // address is locked out.
 func (a *authAPI) answerSecondFactor(w http.ResponseWriter, r *http.Request, err error, what string) {
 	var locked *auth.LockedError
@@ -68,6 +68,8 @@ func (a *authAPI) answerSecondFactor(w http.ResponseWriter, r *http.Request, err
 		answerLocked(w, locked)
 	case errors.Is(err, auth.ErrNoSession):
 		writeJSON(w, http.StatusUnauthorized, problem{Error: "no_session"})
+	case errors.Is(err, auth.ErrStepUpRequired):
+		writeJSON(w, http.StatusForbidden, problem{Error: "step_up_required"})
 	case errors.Is(err, auth.ErrWrongState):
 		writeJSON(w, http.StatusConflict, problem{Error: "wrong_state"})
 	case errors.Is(err, auth.ErrCodeInvalid):
@@ -121,7 +123,7 @@ func (a *authAPI) totpQR(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	setup, err := a.auth.PendingSetup(r.Context(), id)
-	if errors.Is(err, auth.ErrWrongState) {
+	if errors.Is(err, auth.ErrWrongState) || errors.Is(err, auth.ErrStepUpRequired) {
 		writeJSON(w, http.StatusNotFound, problem{Error: "no_setup"})
 		return
 	}

@@ -1,6 +1,7 @@
 import { Injectable, signal } from '@angular/core';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import type { I18nKey } from '../i18n/i18n';
+import { AuthError } from './auth.service';
 
 /** The message of the server's answer to a sensitive action whose second factor is too old. */
 export const STEP_UP_REQUIRED = 'STEP_UP_REQUIRED';
@@ -10,10 +11,13 @@ export class StepUpCancelled extends Error {
   override readonly name = 'StepUpCancelled';
 }
 
-/** Whether an RPC failed because the action needs the second factor again. */
+/** Whether an RPC (or a request under /auth/) failed because the action needs the second factor again. */
 export function needsStepUp(error: unknown): boolean {
   return (
-    error instanceof GrpcError && error.code === GrpcStatus.FAILED_PRECONDITION && error.message === STEP_UP_REQUIRED
+    (error instanceof GrpcError &&
+      error.code === GrpcStatus.FAILED_PRECONDITION &&
+      error.message === STEP_UP_REQUIRED) ||
+    (error instanceof AuthError && error.code === 'STEP_UP_REQUIRED')
   );
 }
 

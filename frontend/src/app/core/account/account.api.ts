@@ -25,6 +25,15 @@ export class AccountApi {
     );
   }
 
+  /** Entfernen of a passkey (slice 5C.1, UJ-11.S18): a sensitive action, with the step-up when it is owed. */
+  async removePasskey(passkeyId: string): Promise<void> {
+    const request = { idempotencyKey: crypto.randomUUID(), passkeyId };
+    await this.stepUp.run(
+      () => firstValueFrom(this.transport.request(this.service, this.service.methods.removePasskey, request)),
+      'shell.stepUp.action.passkeyRemove',
+    );
+  }
+
   /**
    * Überall abmelden: every own session ends, this one too. With a second factor it is a sensitive
    * action: the step-up prompt opens first and the same request is sent again (UJ-11.S12).

@@ -85,6 +85,12 @@ export interface HarnessOptions {
    * message on to Mailpit. Empty: straight to Mailpit.
    */
   refuseMail: readonly string[];
+  /**
+   * The name the server is reached by: '' for its address 127.0.0.1, 'localhost' for the passkeys
+   * (SCHULKERN_E2E_HOST): a browser makes none for an IP address. The stored sessions belong to the
+   * address, so such a test signs in itself.
+   */
+  host: '' | 'localhost';
 }
 
 /** What a test asks of its server besides the features. */
@@ -99,6 +105,7 @@ export type ServerOptions = Pick<
   | 'fresh'
   | 'withoutLastEpoch'
   | 'refuseMail'
+  | 'host'
 >;
 
 const NO_OPTIONS: ServerOptions = {
@@ -111,6 +118,7 @@ const NO_OPTIONS: ServerOptions = {
   fresh: false,
   withoutLastEpoch: false,
   refuseMail: [],
+  host: '',
 };
 
 /**
@@ -249,6 +257,7 @@ async function start(
       // The race detector waits a second at every exit for reports still being written; the server has stopped everything by then.
       GORACE: 'atexit_sleep_ms=50',
       SCHULKERN_E2E_ENV: options.env,
+      SCHULKERN_E2E_HOST: options.host,
       SCHULKERN_DEMO: options.demo ? '1' : '',
       SCHULKERN_DEMO_VIDEOS_URL: options.videosUrl,
       SCHULKERN_DEMO_MAIL_DOMAIN: options.mailDomain,
@@ -440,9 +449,10 @@ export const test = base.extend<
   fresh: [false, { option: true }],
   withoutLastEpoch: [false, { option: true }],
   refuseMail: [[], { option: true }],
+  host: ['', { option: true }],
 
   server: async (
-    { features, env, demo, videosUrl, mailDomain, sessions, saveSessions, fresh, withoutLastEpoch, refuseMail },
+    { features, env, demo, videosUrl, mailDomain, sessions, saveSessions, fresh, withoutLastEpoch, refuseMail, host },
     use,
     testInfo,
   ) => {
@@ -456,6 +466,7 @@ export const test = base.extend<
       fresh,
       withoutLastEpoch,
       refuseMail,
+      host,
     });
     try {
       await use(server);
@@ -467,7 +478,7 @@ export const test = base.extend<
   // A further server of the same kind for tests that need two (isolation, restarts). Each has its
   // own clone and clock and goes through the same leak check and shutdown as the test's server.
   launch: async (
-    { features, env, demo, videosUrl, mailDomain, sessions, fresh, withoutLastEpoch, refuseMail },
+    { features, env, demo, videosUrl, mailDomain, sessions, fresh, withoutLastEpoch, refuseMail, host },
     use,
     testInfo,
   ) => {
@@ -484,6 +495,7 @@ export const test = base.extend<
           fresh,
           withoutLastEpoch,
           refuseMail,
+          host,
           ...options,
         });
         extra.push(started);

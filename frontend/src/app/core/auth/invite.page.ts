@@ -12,8 +12,11 @@ import { Icon } from '../../ui/icon';
 import { SchoolLogo } from '../school-logo';
 import { Field, Input } from '../../ui/field';
 import { AuthService, Invitation, PASSWORD_MAX, PASSWORD_MIN, Person, SignInMethod, homeOf } from './auth.service';
+import { PasskeySetup } from './passkey-setup';
+import { Passkeys } from './passkeys';
+import { RecoveryCodes } from './recovery-codes';
 
-type State = 'checking' | 'invite' | 'accepted' | 'password' | 'expired' | 'failed';
+type State = 'checking' | 'invite' | 'accepted' | 'password' | 'passkey' | 'codes' | 'expired' | 'failed';
 
 /** The role names of the invitation page, in the order a person with several is named by. */
 const ROLE_ORDER = [
@@ -49,6 +52,12 @@ const METHODS: Readonly<Record<SignInMethod, { title: I18nKey; meta: I18nKey; fi
     finish: 'auth.invite.finish.microsoft',
     hint: 'auth.invite.finish.provider.hint',
   },
+  PASSKEY: {
+    title: 'auth.invite.method.passkey',
+    meta: 'auth.invite.method.passkey.meta',
+    finish: 'auth.invite.finish.passkey',
+    hint: 'auth.invite.finish.passkey.hint',
+  },
   PASSWORD: {
     title: 'auth.invite.method.password',
     meta: 'auth.invite.method.password.meta',
@@ -71,12 +80,13 @@ const LANGUAGE_KEYS: Readonly<Record<Locale, I18nKey>> = {
  * which children or class, until when, and the language, which opens as the one the school has
  * for the person and switches at once; only the click "Einladung annehmen" redeems the invitation,
  * stores the language and signs in this device. Step 2 offers the sign-in methods for next time;
- * *Passwort* (slice 1C.1) leads to a last step that sets it (at least 12 characters, UJ-11.S14).
+ * *Passwort* (slice 1C.1) leads to a last step that sets it (at least 12 characters, UJ-11.S14), *Passkey*
+ * (slice 5C.1, UJ-11.S18) to one that names it; for staff it is the second factor too, with its recovery codes.
  * An unknown, used, replaced or expired invitation shows one generic state without account data.
  */
 @Component({
   selector: 'sk-invite-page',
-  imports: [Button, Chip, Field, Icon, Input, LanguageSwitch, RouterLink, SchoolLogo],
+  imports: [Button, Chip, Field, Icon, Input, LanguageSwitch, PasskeySetup, RecoveryCodes, RouterLink, SchoolLogo],
   templateUrl: './invite.page.html',
   host: { class: 'sk-auth sk-auth--tight' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -88,6 +98,7 @@ export class InvitePage {
   private readonly router = inject(Router);
   private readonly appearance = inject(Appearance);
   private readonly document = inject(DOCUMENT);
+  private readonly passkeys = inject(Passkeys);
   private token = '';
 
   protected readonly state = signal<State>('checking');
@@ -124,7 +135,9 @@ export class InvitePage {
   protected readonly locale = computed(() => this.i18n.locale());
   protected readonly languageName = computed(() => this.i18n.t(LANGUAGE_KEYS[this.i18n.locale()]));
   protected readonly methods = computed(() =>
-    (this.invitation()?.methods ?? []).map((m) => ({ key: m, ...METHODS[m] })),
+    (this.invitation()?.methods ?? [])
+      .filter((m) => m !== 'PASSKEY' || this.passkeys.supported)
+      .map((m) => ({ key: m, ...METHODS[m] })),
   );
   protected readonly chosen = computed(() => METHODS[this.method()]);
 
@@ -189,7 +202,11 @@ export class InvitePage {
   protected async finish(): Promise<void> {
     const method = this.method();
     if (method === 'LINK') {
-      await this.router.navigateByUrl(this.person ? homeOf(this.person) : '/', { replaceUrl: true });
+      await this.leave();
+      return;
+    }
+    if (method === 'PASSKEY') {
+      this.state.set('passkey');
       return;
     }
     if (method === 'PASSWORD') {
@@ -201,6 +218,21 @@ export class InvitePage {
     // The provider is connected to the account this page just signed in (slice 1C.4): the browser goes
     // to Google or Microsoft and comes back to the start page.
     this.document.defaultView?.location.assign(`/auth/oauth/${method.toLowerCase()}/link`);
+  }
+
+  protected readonly recoveryCodes = signal<string[]>([]);
+
+  /** The passkey is stored: a staff member puts her recovery codes away first, everyone else goes on. */
+  protected async stored(codes: string[]): Promise<void> {
+    this.person = this.auth.person() ?? this.person;
+    if (codes.length === 0) return this.leave();
+    this.recoveryCodes.set(codes);
+    this.state.set('codes');
+  }
+
+  /** Into the portal, or to what the session still needs. */
+  protected async leave(): Promise<void> {
+    await this.router.navigateByUrl(this.person ? homeOf(this.person) : '/', { replaceUrl: true });
   }
 
   /** The last step of *Passwort*: sets it, then opens the start page (or the second factor's set-up for staff). */
@@ -225,7 +257,7 @@ export class InvitePage {
         this.passwordProblem.set('failed');
         return;
       }
-      await this.router.navigateByUrl(this.person ? homeOf(this.person) : '/', { replaceUrl: true });
+      await this.leave();
     } catch {
       this.passwordProblem.set('failed');
     } finally {

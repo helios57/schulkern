@@ -456,6 +456,16 @@ func (s *Service) sendFactorNotice(ctx context.Context, job jobs.Job) error {
 	return s.sendMethodNotice(ctx, job, i18n.MailFactorAddedSubject, i18n.MailFactorAddedBody)
 }
 
+// sendPasskeyAdded and sendPasskeyRemoved are the handlers of JobPasskeyAdded and JobPasskeyRemoved: the emails that a
+// passkey was added to the account or removed from it, with what to do if it was not her (UJ-11.S18).
+func (s *Service) sendPasskeyAdded(ctx context.Context, job jobs.Job) error {
+	return s.sendMethodNotice(ctx, job, i18n.MailPasskeyAddedSubject, i18n.MailPasskeyAddedBody)
+}
+
+func (s *Service) sendPasskeyRemoved(ctx context.Context, job jobs.Job) error {
+	return s.sendMethodNotice(ctx, job, i18n.MailPasskeyRemovedSubject, i18n.MailPasskeyRemovedBody)
+}
+
 // sendMethodNotice mails the person of a user job the email of a new sign-in method in her language.
 func (s *Service) sendMethodNotice(ctx context.Context, job jobs.Job, subject, body i18n.Key) error {
 	userID, _, err := decodeUserJob(job.Payload)

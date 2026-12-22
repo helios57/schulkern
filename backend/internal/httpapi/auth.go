@@ -59,6 +59,7 @@ func (a *authAPI) register(mux *http.ServeMux, demo *Demo) {
 	post("/auth/invite/accept", a.acceptInvitation)
 	a.registerSecondFactor(mux, post)
 	a.registerPassword(post)
+	a.registerPasskeys(post)
 	// No provider on a demo instance: its personas are shared by every visitor (oauth.go).
 	if demo == nil {
 		a.registerOAuth(mux)
@@ -167,10 +168,20 @@ type person struct {
 	Device string `json:"device,omitempty"`
 	// IdleMinutes: this session is on a shared tablet and ends after so many minutes without use.
 	IdleMinutes int `json:"idle_minutes,omitempty"`
+	// Factors are the ways the account can confirm its second factor: TOTP, PASSKEY (left out without one, and
+	// for a sign-in link that is only looked at).
+	Factors []string `json:"factors,omitempty"`
 }
 
 func personOf(id auth.Identity) person {
-	return person{Name: id.DisplayName(), Email: id.Email, Locale: id.Locale, State: string(id.State), IdleMinutes: id.IdleMinutes}
+	p := person{Name: id.DisplayName(), Email: id.Email, Locale: id.Locale, State: string(id.State), IdleMinutes: id.IdleMinutes}
+	if id.HasTOTP {
+		p.Factors = append(p.Factors, "TOTP")
+	}
+	if id.HasPasskey {
+		p.Factors = append(p.Factors, "PASSKEY")
+	}
+	return p
 }
 
 type tokenRequest struct {

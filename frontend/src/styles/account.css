@@ -92,6 +92,25 @@
   flex: 1 1 100%;
 }
 
+/* Board Account, "Passkey" (slice 5C.1): the passkeys below their row, and the boxes that open there. */
+.sk-pk-head {
+  padding: 0;
+}
+
+.sk-pk,
+.sk-pk + .sk-pk {
+  min-height: 44px;
+  padding: 4px 0 4px 12px;
+  border-top: 0;
+  border-left: 2px solid var(--sk-border);
+}
+
+.sk-pk-box {
+  padding: 12px;
+  border-radius: var(--sk-r);
+  background: var(--sk-sunken);
+}
+
 .sk-account-card {
   flex: 1 1 340px;
   min-width: 0;

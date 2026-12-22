@@ -40,8 +40,8 @@ const (
 )
 
 // stateOf decides the state: staff need a second factor on every personal session
-// (AUTH-AND-SECURITY §1); for guardians and students it is optional, and once they have set one up
-// their sign-in asks for it too (UJ-11.S12).
+// (AUTH-AND-SECURITY §1); for guardians and students it is optional, and once they have set up the
+// authenticator app their sign-in asks for it too (UJ-11.S12).
 func stateOf(roles authz.Role, passed, hasFactor bool) State {
 	switch {
 	case passed:
@@ -56,13 +56,14 @@ func stateOf(roles authz.Role, passed, hasFactor bool) State {
 }
 
 // canSetUp reports whether a session may set up a second factor: a staff session that must
-// (MFA_SETUP_REQUIRED), or a full personal session of a guardian or student without one, who may
-// (UJ-11.S12). A demo session never does: its visitors share the persona's account.
+// (MFA_SETUP_REQUIRED), or a full personal session of an account without the authenticator app: a
+// guardian or student, who may (UJ-11.S12), or a staff member whose factor is a passkey. A demo
+// session never does: its visitors share the persona's account.
 func canSetUp(id Identity) bool {
 	if id.State == StateSetupRequired {
 		return true
 	}
-	return id.State == StateFull && !id.HasFactor && !id.Roles.Staff() && !id.Demo
+	return id.State == StateFull && !id.HasTOTP && !id.Demo
 }
 
 // provePresence is the proof a full session gives before it sets up a second factor: a session
@@ -73,12 +74,18 @@ func canSetUp(id Identity) bool {
 // when it was set before the session opened: one the session set itself proves nothing. A staff
 // session in MFA_SETUP_REQUIRED needs no proof: it can do nothing else.
 //
+// An account that owes a second factor proves itself with that factor (ErrStepUpRequired when it is
+// older than StepUpWindow), never with the password: one factor alone adds no other.
+//
 // checked reports that the proof was the password: the caller then reads the lock of the address
 // again, under FOR UPDATE, in the transaction that answers (lockedMeanwhile), so guesses that ran
 // at the same time and locked it make a right password count for nothing.
 func (s *Service) provePresence(ctx context.Context, id Identity, current string) (checked bool, err error) {
 	if id.State != StateFull {
 		return false, nil
+	}
+	if id.HasFactor {
+		return false, StepUp(ctx, s.pool, id.SessionID, s.clock.Now())
 	}
 	var opened time.Time
 	err = s.pool.QueryRow(ctx, `SELECT created_at FROM auth_sessions WHERE session_id = $1::uuid`, id.SessionID).Scan(&opened)
@@ -319,8 +326,14 @@ func (s *Service) ActivateTOTP(ctx context.Context, id Identity, code, current s
 		// The account's row first: a ticket being issued for one of its sessions holds it FOR SHARE
 		// (Tickets.Issue), so that ticket is either committed before the deletion below or refused
 		// after this commit.
-		if err := lockAccount(ctx, tx, id.UserID); err != nil {
+		// What the session is now, not when the request came: one that had to set up a factor owes the
+		// passkey another session added meanwhile (passkey.go), and activates none of its own.
+		held, err := lockedIdentity(ctx, tx, id, now)
+		if err != nil {
 			return err
+		}
+		if held.State != id.State {
+			return ErrWrongState
 		}
 		tag, err := tx.Exec(ctx, `
 			UPDATE auth_totp SET confirmed_at = $2, last_used_totp_step = $3
@@ -331,15 +344,8 @@ func (s *Service) ActivateTOTP(ctx context.Context, id Identity, code, current s
 		if tag.RowsAffected() != 1 {
 			return ErrCodeInvalid // activated meanwhile by another request
 		}
-		if _, err := tx.Exec(ctx, `DELETE FROM auth_recovery_codes WHERE user_id = $1::uuid`, id.UserID); err != nil {
+		if err := storeRecoveryCodes(ctx, tx, id.UserID, hashes, now); err != nil {
 			return err
-		}
-		for _, hash := range hashes {
-			if _, err := tx.Exec(ctx, `
-				INSERT INTO auth_recovery_codes (user_id, code_hash, created_at) VALUES ($1::uuid, $2, $3)`,
-				id.UserID, hash, now); err != nil {
-				return err
-			}
 		}
 		if id.State == StateFull {
 			if err := jobs.Enqueue(ctx, tx, now, jobs.New{Feature: jobs.FeatureCore, Kind: JobFactorNotice, Payload: encodeUserJob(id.UserID)}); err != nil {
@@ -466,6 +472,20 @@ func (s *Service) UseRecoveryCode(ctx context.Context, id Identity, code string)
 		}
 		return passSession(ctx, tx, id.SessionID, now)
 	})
+}
+
+// storeRecoveryCodes replaces the account's recovery codes.
+func storeRecoveryCodes(ctx context.Context, tx dbtx, userID string, hashes []string, now time.Time) error {
+	if _, err := tx.Exec(ctx, `DELETE FROM auth_recovery_codes WHERE user_id = $1::uuid`, userID); err != nil {
+		return err
+	}
+	for _, hash := range hashes {
+		if _, err := tx.Exec(ctx, `
+			INSERT INTO auth_recovery_codes (user_id, code_hash, created_at) VALUES ($1::uuid, $2, $3)`, userID, hash, now); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // passSession marks a session as having passed its second factor at now: it is full from here

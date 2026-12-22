@@ -1,4 +1,5 @@
 import { GrpcError, GrpcStatus } from 'nggorpc';
+import { AuthError } from './auth.service';
 import { STEP_UP_REQUIRED, StepUp, StepUpCancelled, needsStepUp } from './step-up';
 
 describe('StepUp', () => {
@@ -13,6 +14,9 @@ describe('StepUp', () => {
     expect(needsStepUp(new GrpcError(GrpcStatus.FAILED_PRECONDITION, 'last_admin'))).toBe(false);
     expect(needsStepUp(new GrpcError(GrpcStatus.PERMISSION_DENIED, STEP_UP_REQUIRED))).toBe(false);
     expect(needsStepUp(new Error(STEP_UP_REQUIRED))).toBe(false);
+    // The requests under /auth/ (passkeys, the authenticator app beside one) ask the same way.
+    expect(needsStepUp(new AuthError('STEP_UP_REQUIRED', 'again'))).toBe(true);
+    expect(needsStepUp(new AuthError('UNAVAILABLE', 'down'))).toBe(false);
   });
 
   it('runs a command that needs no step-up once, without a prompt', async () => {

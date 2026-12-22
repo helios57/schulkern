@@ -22,6 +22,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/go-webauthn/webauthn/webauthn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
@@ -72,8 +73,12 @@ type Identity struct {
 	// State is how far the session has come (empty for a sign-in link that is only looked at):
 	// only StateFull may open a socket (UJ-01.S3).
 	State State
-	// HasFactor is whether the account has an active second factor (a step-up then asks for it).
+	// HasFactor is whether the account owes its second factor on every sign-in (a step-up then asks for it): an
+	// active authenticator app, for staff also a passkey (passkey.go).
 	HasFactor bool
+	// HasTOTP and HasPasskey are the ways the account has to enter one.
+	HasTOTP    bool
+	HasPasskey bool
 	// Demo is whether the session is a demo session (SCHULKERN_DEMO=1): it shares the persona's
 	// account with other visitors and never sets up a second factor for it.
 	Demo bool
@@ -99,6 +104,8 @@ type Service struct {
 	demo    bool
 	// oauth are the configured sign-in providers by name (oauth.go); empty without any.
 	oauth map[string]*oidc.Client
+	// webauthn is the relying party of the passkeys (passkey.go); nil where none are possible.
+	webauthn *webauthn.WebAuthn
 
 	endMu      sync.Mutex
 	onEnd      func(sessionID string)
@@ -139,7 +146,7 @@ func New(o Options) *Service {
 		wake = func() {}
 	}
 	s := &Service{pool: o.Pool, clock: o.Clock, log: o.Log, mailer: o.Mailer, baseURL: strings.TrimSuffix(o.BaseURL, "/"), wake: wake, keys: o.FieldKeys, demo: o.Demo,
-		oauth: map[string]*oidc.Client{}}
+		oauth: map[string]*oidc.Client{}, webauthn: newWebAuthn(o.BaseURL)}
 	for _, p := range o.OAuth {
 		s.oauth[p.Name] = oidc.NewClient(p, nil, o.Clock)
 	}
@@ -171,6 +178,8 @@ func (s *Service) Register(r *jobs.Runner) {
 	r.Register(JobProviderNotice, s.sendProviderNotice)
 	r.Register(JobProviderOff, s.sendProviderOff)
 	r.Register(JobFactorNotice, s.sendFactorNotice)
+	r.Register(JobPasskeyAdded, s.sendPasskeyAdded)
+	r.Register(JobPasskeyRemoved, s.sendPasskeyRemoved)
 	r.Register(JobSessionEnded, s.sendSessionEnded)
 	r.Register(JobRecoveryLink, s.sendRecoveryLink)
 	r.Register(JobAdminRecovered, s.sendAdminRecovered)

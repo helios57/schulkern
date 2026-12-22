@@ -27,7 +27,12 @@ export interface Person {
   device?: string;
   /** A person on a shared tablet: her session ends after so many minutes without use. */
   idle_minutes?: number;
+  /** The ways the account can confirm its second factor; absent without one. */
+  factors?: Factor[];
 }
+
+/** A second factor of an account: the authenticator app, or a passkey (slice 5C.1). */
+export type Factor = 'TOTP' | 'PASSKEY';
 
 /** Where a session in a state goes: the set-up, the code prompt, or the signed-in area. */
 export function homeOf(person: Person): string {
@@ -37,7 +42,7 @@ export function homeOf(person: Person): string {
 }
 
 /** A sign-in method step 2 of an invitation offers. */
-export type SignInMethod = 'LINK' | 'GOOGLE' | 'MICROSOFT' | 'PASSWORD';
+export type SignInMethod = 'LINK' | 'GOOGLE' | 'MICROSOFT' | 'PASSKEY' | 'PASSWORD';
 
 /** An invitation as its page shows it before it is accepted (board Invite, step 1). */
 export interface Invitation {
@@ -120,7 +125,7 @@ export interface DemoProfile {
 /** A request that did not get its answer: a status name, and a message for the log, never for a person. */
 export class AuthError extends Error {
   constructor(
-    readonly code: 'INVALID_EMAIL' | 'UNAVAILABLE',
+    readonly code: 'INVALID_EMAIL' | 'STEP_UP_REQUIRED' | 'UNAVAILABLE',
     message: string,
     options?: ErrorOptions,
   ) {
@@ -277,6 +282,7 @@ export class AuthService {
    */
   async startTotpSetup(current = ''): Promise<SetupAnswer> {
     const response = await this.post('/auth/totp/setup', current ? { current } : {});
+    this.checkStepUp(response);
     const refused = await this.presenceProblem(response);
     if (refused) return refused;
     return { ok: true, setup: await this.json<TotpSetup>(response) };
@@ -288,11 +294,17 @@ export class AuthService {
    */
   async activateTotp(code: string, current = ''): Promise<ActivateAnswer> {
     const response = await this.post('/auth/totp/activate', current ? { code, current } : { code });
+    this.checkStepUp(response);
     const refused = await this.presenceProblem(response);
     if (refused) return refused;
     if (response.status === 422) return { ok: false, problem: 'wrong' };
     const body = await this.json<{ recovery_codes: string[] }>(response);
     return { ok: true, value: body.recovery_codes };
+  }
+
+  /** 403: an account whose factor is a passkey confirms with it before it adds the app (StepUp.run). */
+  private checkStepUp(response: Response): void {
+    if (response.status === 403) throw new AuthError('STEP_UP_REQUIRED', 'The set-up needs the second factor again');
   }
 
   /** 409 wrong_state, 401 invalid_credentials and 429 of a step that proves presence; null for any other answer. */
@@ -409,6 +421,28 @@ export class AuthService {
     }
   }
 
+  /** The person has signed in on this page. */
+  signedIn(person: Person): void {
+    this.person.set(person);
+    this.pending.set(null);
+  }
+
+  /**
+   * A POST of a page that may have been open for a while (Passkeys): a session cookie that has run out is
+   * renewed once and the request sent again.
+   */
+  async postAsSession(path: string, body: unknown): Promise<Response> {
+    const response = await this.post(path, body);
+    if (response.status !== 401) return response;
+    const { error } = (await response
+      .clone()
+      .json()
+      .catch(() => ({}))) as { error?: string };
+    if (error !== 'no_session') return response;
+    await this.send('/auth/refresh', { method: 'POST' });
+    return this.post(path, body);
+  }
+
   private post(path: string, body: unknown): Promise<Response> {
     return this.send(path, { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify(body) });
   }
@@ -421,7 +455,8 @@ export class AuthService {
     }
   }
 
-  private async json<T>(response: Response): Promise<T> {
+  /** The JSON of a good answer; AuthError UNAVAILABLE for any other. */
+  async json<T>(response: Response): Promise<T> {
     if (!response.ok) throw new AuthError('UNAVAILABLE', `The server answered ${response.status}`);
     try {
       return (await response.json()) as T;

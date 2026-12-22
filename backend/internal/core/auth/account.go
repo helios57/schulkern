@@ -36,8 +36,8 @@ type Querier interface {
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
 
-// StepUp decides whether the session may do a sensitive action at now: nil when its account has no
-// second factor (guardians and students without one are never asked, UJ-11.S12) or when the session
+// StepUp decides whether the session may do a sensitive action at now: nil when its account owes no
+// second factor (guardians and students without the authenticator app are never asked, UJ-11.S12) or when the session
 // passed it at most StepUpWindow ago; ErrStepUpRequired otherwise; ErrNoSession for a session that
 // has ended.
 func StepUp(ctx context.Context, db Querier, sessionID string, now time.Time) error {
@@ -61,8 +61,7 @@ func stepUp(ctx context.Context, db Querier, sessionID string, now time.Time, lo
 	var at *time.Time
 	var hasFactor bool
 	err := db.QueryRow(ctx, `
-		SELECT s.second_factor_at,
-		       EXISTS (SELECT 1 FROM auth_totp t WHERE t.user_id = s.user_id AND t.confirmed_at IS NOT NULL)
+		SELECT s.second_factor_at, `+hasFactorSQL+`
 		FROM auth_sessions s JOIN users u USING (user_id)
 		WHERE s.session_id = NULLIF($1, '')::uuid AND s.refresh_expires_at > $2 AND u.status = 'ACTIVE'`+lock,
 		sessionID, now).Scan(&at, &hasFactor)
@@ -203,10 +202,11 @@ func (s *Service) Sessions(ctx context.Context, userID, currentID string) (list 
 //     FOR KEY SHARE by the foreign key of every insert into student_guardians, guardian_link_history and
 //     the like, which waits for a stronger lock on it; the accounts follow the students,
 //  3. the account's users row (lockAccount, FOR NO KEY UPDATE or stronger; FOR SHARE for Tickets.Issue),
-//  4. the credential rows: auth_passwords, auth_totp, auth_recovery_codes, auth_oauth_links,
+//  4. the credential rows: auth_passwords, auth_totp, auth_recovery_codes, auth_passkeys, auth_oauth_links,
 //     auth_email_tokens, invitations, then field_overrides (people data, written under an account lock),
-//  5. auth_sessions (the deletion of a session cascades to its tickets and to its auth_oauth_states),
-//  6. auth_ws_tickets and auth_oauth_states, the cascade children of a session.
+//  5. auth_sessions (the deletion of a session cascades to its tickets, its auth_oauth_states
+//     and its auth_passkey_ceremonies),
+//  6. auth_ws_tickets, auth_oauth_states and auth_passkey_ceremonies, the cascade children of a session.
 //
 // A statement that waits holds nothing that a holder of a later row of the list could want, so no cycle
 // can form. A transaction that locks one session or ticket row and nothing before or after it (Redeem,

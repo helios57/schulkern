@@ -51,6 +51,15 @@ service AccountService {
   // (POST /auth/password), because the invitation's method step sets it for a staff session that has no
   // socket yet.
   rpc GetSignInMethods(GetSignInMethodsRequest) returns (GetSignInMethodsResponse);
+  // Removes one of the caller's passkeys (slice 5C.1; REQ-CUST-GOV-012; UJ-11.S18). It signs nobody in any more, her
+  // other sessions end (their sockets close with 1008) and she gets the email "Anmeldemethode entfernt: Passkey".
+  // FAILED_PRECONDITION "STEP_UP_REQUIRED" with a second factor older than 10 minutes (staff, or an authenticator
+  // app), "SIGN_IN_AGAIN" for everyone else from a session that is older than 10 minutes, "last_factor" for a staff
+  // member's only second factor, "demo" in a demo session; nothing is removed then. NOT_FOUND "not found" for a
+  // passkey that is not hers or whose id is not a UUID. INVALID_ARGUMENT "idempotency_key" (not a UUID, or already
+  // used for another command). Adding one is plain HTTP (POST /auth/passkey/begin and /finish), because the
+  // invitation's method step does it for a session without a socket.
+  rpc RemovePasskey(RemovePasskeyRequest) returns (RemovePasskeyResponse);
   // The caller's sessions (slice 1C.3; REQ-CUST-GOV-012, REQ-TECH-SEC-010; UJ-11.S1): device, browser
   // and last activity, the current one first, and whether her account has a second factor. Raises no
   // error of its own; a call with an API key is refused before it (PERMISSION_DENIED "browser_only").
@@ -155,7 +164,30 @@ message GetSignInMethodsResponse {
   // The provider accounts connected to the account (slice 1C.4): "MICROSOFT", "GOOGLE", the school
   // account first.
   repeated string providers = 5;
+  // The passkeys of the account, the oldest first (slice 5C.1).
+  repeated Passkey passkeys = 6;
 }
+
+// A passkey of the caller as the account page lists it: never its key.
+message Passkey {
+  // The id of the passkey (UUID).
+  string id = 1;
+  // The name the person gave it, e.g. "iPhone von Mirjam".
+  string label = 2;
+  // When it was added.
+  google.protobuf.Timestamp created_at = 3;
+}
+
+// Asks to remove one of the caller's passkeys.
+message RemovePasskeyRequest {
+  // A UUID per confirmation: the retry after the step-up sends the same one, and a repeat removes nothing twice.
+  string idempotency_key = 1;
+  // The id of the passkey (UUID); it must be one of the caller's.
+  string passkey_id = 2;
+}
+
+// Confirms the removal; carries no fields.
+message RemovePasskeyResponse {}
 
 // Asks for the caller's sessions; carries no fields.
 message ListSessionsRequest {}

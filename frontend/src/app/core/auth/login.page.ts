@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Appearance } from '../appearance/appearance';
 import { LanguageSwitch } from '../appearance/language-switch';
@@ -10,9 +10,10 @@ import { Chip } from '../../ui/chip';
 import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
 import { SchoolLogo } from '../school-logo';
-import { AuthError, AuthService, homeOf } from './auth.service';
+import { AuthError, AuthService, Person, homeOf } from './auth.service';
+import { Passkeys } from './passkeys';
 
-type Problem = 'email' | 'server' | 'wrong' | 'limited';
+type Problem = 'email' | 'server' | 'wrong' | 'limited' | 'passkey';
 
 /** A plain address: something, an at sign, a domain with a dot. The server decides the rest. */
 const ADDRESS = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -23,7 +24,8 @@ const ADDRESS = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  * the person's own language applies. *Mit Passwort anmelden* switches the form to the address and a
  * password (UJ-11.S14); a staff member is then asked for her second factor, as after a link. The
  * buttons of the providers the school offers lead to Google or Microsoft (UJ-01.S2, S7); an account
- * the school has not connected comes back with one generic answer (UJ-01.E1, E10).
+ * the school has not connected comes back with one generic answer (UJ-01.E1, E10). *Mit Passkey anmelden* asks the
+ * device (UJ-11.S18); a browser that can also offers the passkeys in the list under the address field.
  */
 @Component({
   selector: 'sk-login-page',
@@ -38,6 +40,7 @@ export class LoginPage {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly appearance = inject(Appearance);
+  protected readonly passkeys = inject(Passkeys);
 
   protected readonly email = signal('');
   protected readonly sending = signal(false);
@@ -53,6 +56,46 @@ export class LoginPage {
    * school has not connected) or "failed".
    */
   protected readonly oauthProblem = signal<'not_invited' | 'failed' | null>(oauthAnswer(inject(ActivatedRoute)));
+
+  /** Ends the browser's waiting offer of passkeys: only one prompt can be open. */
+  private waiting = new AbortController();
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.waiting.abort());
+    void this.offer();
+  }
+
+  /** The passkeys in the list under the address field; picking one signs in, anything else changes nothing. */
+  private async offer(): Promise<void> {
+    try {
+      if (!(await this.passkeys.conditional()) || this.waiting.signal.aborted) return;
+      const answer = await this.passkeys.signIn(true, this.waiting.signal);
+      if (answer.ok) await this.enter(answer.person);
+      else if (answer.problem === 'refused') this.problem.set('passkey');
+    } catch {
+      // The offer is an extra: the button and the other ways stay.
+    }
+  }
+
+  protected async usePasskey(): Promise<void> {
+    if (this.sending()) return;
+    this.waiting.abort();
+    this.sending.set(true);
+    this.problem.set(null);
+    try {
+      const answer = await this.passkeys.signIn();
+      if (answer.ok) await this.enter(answer.person);
+      else if (answer.problem === 'refused') this.problem.set('passkey');
+    } catch {
+      this.problem.set('server');
+    } finally {
+      this.sending.set(false);
+    }
+  }
+
+  private async enter(person: Person): Promise<void> {
+    await this.router.navigateByUrl(homeOf(person), { replaceUrl: true });
+  }
 
   protected language(locale: Locale): Promise<void> {
     return this.appearance.choose({ locale });
@@ -91,7 +134,7 @@ export class LoginPage {
   private async signIn(address: string): Promise<void> {
     const answer = await this.auth.signInWithPassword(address, this.password());
     if (answer.ok) {
-      await this.router.navigateByUrl(homeOf(answer.person), { replaceUrl: true });
+      await this.enter(answer.person);
       return;
     }
     if (answer.problem === 'limited') this.freeAt.set(answer.nextAt ? zurichTime(answer.nextAt) : '');

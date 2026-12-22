@@ -48,6 +48,15 @@
             <span skChip tone="ok"><sk-icon name="check" />{{ i18n.t('account.signin.active') }}</span>
           </li>
         }
+        <li class="sk-method" data-e2e="account.passkey">
+          <sk-passkey-method
+            [passkeys]="m.passkeys"
+            [suggestion]="passkeyName()"
+            [hasApp]="secondFactor()"
+            [demo]="!m.canSetPassword"
+            (changed)="reload()"
+          />
+        </li>
         <li class="sk-method" data-e2e="account.signin.password">
           <div class="sk-method-text">
             <div class="sk-sm sk-strong">{{ i18n.t('account.signin.password') }}</div>

@@ -216,17 +216,19 @@ func (s *Service) SignOut(ctx context.Context, session, refresh string) error {
 }
 
 // sessionIdentityColumns is identityColumns followed by the session's ID and what decides its
-// state (State): whether the session has passed a second factor, and whether the account has an
-// active one. For a users row named u and an auth_sessions row named s.
-const sessionIdentityColumns = identityColumns + `, s.session_id::text, s.second_factor_at IS NOT NULL,
-	EXISTS (SELECT 1 FROM auth_totp t WHERE t.user_id = u.user_id AND t.confirmed_at IS NOT NULL), s.method = 'DEMO', coalesce(s.idle_minutes, 0)`
+// state (State): whether the session has passed a second factor, whether the account owes one, and
+// which it has. For a users row named u and an auth_sessions row named s.
+var sessionIdentityColumns = identityColumns + `, s.session_id::text, s.second_factor_at IS NOT NULL, ` + hasFactorSQL + `,
+	EXISTS (SELECT 1 FROM auth_totp t WHERE t.user_id = u.user_id AND t.confirmed_at IS NOT NULL),
+	EXISTS (SELECT 1 FROM auth_passkeys k WHERE k.user_id = u.user_id), s.method = 'DEMO', coalesce(s.idle_minutes, 0)`
 
 // scanSessionIdentity reads sessionIdentityColumns.
 func scanSessionIdentity(row pgx.Row) (Identity, error) {
 	var id Identity
 	var roles int32
 	var passed bool
-	err := row.Scan(&id.UserID, &id.Email, &id.FirstName, &id.LastName, &roles, &id.Locale, &id.SessionID, &passed, &id.HasFactor, &id.Demo, &id.IdleMinutes)
+	err := row.Scan(&id.UserID, &id.Email, &id.FirstName, &id.LastName, &roles, &id.Locale, &id.SessionID, &passed, &id.HasFactor,
+		&id.HasTOTP, &id.HasPasskey, &id.Demo, &id.IdleMinutes)
 	id.Roles = authz.Role(roles)
 	id.State = stateOf(id.Roles, passed, id.HasFactor)
 	return id, err

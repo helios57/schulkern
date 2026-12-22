@@ -29,6 +29,7 @@ const (
 	AccountService_GetNotificationPreferences_FullMethodName = "/schulkern.account.v1.AccountService/GetNotificationPreferences"
 	AccountService_SetNotificationPreference_FullMethodName  = "/schulkern.account.v1.AccountService/SetNotificationPreference"
 	AccountService_GetSignInMethods_FullMethodName           = "/schulkern.account.v1.AccountService/GetSignInMethods"
+	AccountService_RemovePasskey_FullMethodName              = "/schulkern.account.v1.AccountService/RemovePasskey"
 	AccountService_ListSessions_FullMethodName               = "/schulkern.account.v1.AccountService/ListSessions"
 	AccountService_EndSession_FullMethodName                 = "/schulkern.account.v1.AccountService/EndSession"
 	AccountService_EndAllSessions_FullMethodName             = "/schulkern.account.v1.AccountService/EndAllSessions"
@@ -81,6 +82,15 @@ type AccountServiceClient interface {
 	// (POST /auth/password), because the invitation's method step sets it for a staff session that has no
 	// socket yet.
 	GetSignInMethods(ctx context.Context, in *GetSignInMethodsRequest, opts ...grpc.CallOption) (*GetSignInMethodsResponse, error)
+	// Removes one of the caller's passkeys (slice 5C.1; REQ-CUST-GOV-012; UJ-11.S18). It signs nobody in any more, her
+	// other sessions end (their sockets close with 1008) and she gets the email "Anmeldemethode entfernt: Passkey".
+	// FAILED_PRECONDITION "STEP_UP_REQUIRED" with a second factor older than 10 minutes (staff, or an authenticator
+	// app), "SIGN_IN_AGAIN" for everyone else from a session that is older than 10 minutes, "last_factor" for a staff
+	// member's only second factor, "demo" in a demo session; nothing is removed then. NOT_FOUND "not found" for a
+	// passkey that is not hers or whose id is not a UUID. INVALID_ARGUMENT "idempotency_key" (not a UUID, or already
+	// used for another command). Adding one is plain HTTP (POST /auth/passkey/begin and /finish), because the
+	// invitation's method step does it for a session without a socket.
+	RemovePasskey(ctx context.Context, in *RemovePasskeyRequest, opts ...grpc.CallOption) (*RemovePasskeyResponse, error)
 	// The caller's sessions (slice 1C.3; REQ-CUST-GOV-012, REQ-TECH-SEC-010; UJ-11.S1): device, browser
 	// and last activity, the current one first, and whether her account has a second factor. Raises no
 	// error of its own; a call with an API key is refused before it (PERMISSION_DENIED "browser_only").
@@ -182,6 +192,16 @@ func (c *accountServiceClient) GetSignInMethods(ctx context.Context, in *GetSign
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(GetSignInMethodsResponse)
 	err := c.cc.Invoke(ctx, AccountService_GetSignInMethods_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *accountServiceClient) RemovePasskey(ctx context.Context, in *RemovePasskeyRequest, opts ...grpc.CallOption) (*RemovePasskeyResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RemovePasskeyResponse)
+	err := c.cc.Invoke(ctx, AccountService_RemovePasskey_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -292,6 +312,15 @@ type AccountServiceServer interface {
 	// (POST /auth/password), because the invitation's method step sets it for a staff session that has no
 	// socket yet.
 	GetSignInMethods(context.Context, *GetSignInMethodsRequest) (*GetSignInMethodsResponse, error)
+	// Removes one of the caller's passkeys (slice 5C.1; REQ-CUST-GOV-012; UJ-11.S18). It signs nobody in any more, her
+	// other sessions end (their sockets close with 1008) and she gets the email "Anmeldemethode entfernt: Passkey".
+	// FAILED_PRECONDITION "STEP_UP_REQUIRED" with a second factor older than 10 minutes (staff, or an authenticator
+	// app), "SIGN_IN_AGAIN" for everyone else from a session that is older than 10 minutes, "last_factor" for a staff
+	// member's only second factor, "demo" in a demo session; nothing is removed then. NOT_FOUND "not found" for a
+	// passkey that is not hers or whose id is not a UUID. INVALID_ARGUMENT "idempotency_key" (not a UUID, or already
+	// used for another command). Adding one is plain HTTP (POST /auth/passkey/begin and /finish), because the
+	// invitation's method step does it for a session without a socket.
+	RemovePasskey(context.Context, *RemovePasskeyRequest) (*RemovePasskeyResponse, error)
 	// The caller's sessions (slice 1C.3; REQ-CUST-GOV-012, REQ-TECH-SEC-010; UJ-11.S1): device, browser
 	// and last activity, the current one first, and whether her account has a second factor. Raises no
 	// error of its own; a call with an API key is refused before it (PERMISSION_DENIED "browser_only").
@@ -356,6 +385,9 @@ func (UnimplementedAccountServiceServer) SetNotificationPreference(context.Conte
 }
 func (UnimplementedAccountServiceServer) GetSignInMethods(context.Context, *GetSignInMethodsRequest) (*GetSignInMethodsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetSignInMethods not implemented")
+}
+func (UnimplementedAccountServiceServer) RemovePasskey(context.Context, *RemovePasskeyRequest) (*RemovePasskeyResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method RemovePasskey not implemented")
 }
 func (UnimplementedAccountServiceServer) ListSessions(context.Context, *ListSessionsRequest) (*ListSessionsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListSessions not implemented")
@@ -504,6 +536,24 @@ func _AccountService_GetSignInMethods_Handler(srv interface{}, ctx context.Conte
 	return interceptor(ctx, in, info, handler)
 }
 
+func _AccountService_RemovePasskey_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RemovePasskeyRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AccountServiceServer).RemovePasskey(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AccountService_RemovePasskey_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AccountServiceServer).RemovePasskey(ctx, req.(*RemovePasskeyRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _AccountService_ListSessions_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(ListSessionsRequest)
 	if err := dec(in); err != nil {
@@ -642,6 +692,10 @@ var AccountService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetSignInMethods",
 			Handler:    _AccountService_GetSignInMethods_Handler,
+		},
+		{
+			MethodName: "RemovePasskey",
+			Handler:    _AccountService_RemovePasskey_Handler,
 		},
 		{
 			MethodName: "ListSessions",

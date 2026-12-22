@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"reflect"
 	"regexp"
 	"strconv"
 	"strings"
@@ -186,7 +187,7 @@ func TestAuth_signInWithALink_cookiesAndSession(t *testing.T) {
 	if res.StatusCode != 200 || len(res.Cookies()) != 0 {
 		t.Fatalf("check: %d with %d cookies", res.StatusCode, len(res.Cookies()))
 	}
-	if who := decode[person](t, res); who != (person{Name: seed.Mirjam.Name(), Email: seed.Mirjam.Email, Locale: "de-CH"}) {
+	if who := decode[person](t, res); !reflect.DeepEqual(who, person{Name: seed.Mirjam.Name(), Email: seed.Mirjam.Email, Locale: "de-CH"}) {
 		t.Fatalf("check: %+v", who)
 	}
 	if n := s.count(`SELECT count(*) FROM auth_sessions`); n != 0 {

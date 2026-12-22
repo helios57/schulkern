@@ -46,7 +46,7 @@ func setup(t *testing.T) *fixture {
 	runner := jobs.NewRunner(pool, clk, log)
 	a := auth.New(auth.Options{Pool: pool, Clock: clk, Log: log, Mailer: box, BaseURL: "https://schule.example.ch"})
 	a.Register(runner)
-	return &fixture{pool: pool, clock: clk, auth: a, runner: runner, box: box, svc: account.NewService(pool, clk, log)}
+	return &fixture{pool: pool, clock: clk, auth: a, runner: runner, box: box, svc: account.NewService(pool, clk, log).WithSessions(a)}
 }
 
 // signIn opens a real session with a sign-in link and returns the context of a call on its socket.

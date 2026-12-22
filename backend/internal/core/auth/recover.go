@@ -16,7 +16,7 @@ import (
 )
 
 // The locked-out sole admin (REQ-CUST-GOV-012, REQ-TECH-SEC-011; AUTH-AND-SECURITY §4; UJ-11.S16):
-// the operator runs `schulkern recover-admin --email …`. Her sessions, password, connected Google and Microsoft accounts and second factor are revoked,
+// the operator runs `schulkern recover-admin --email …`. Her sessions, password, passkeys, connected Google and Microsoft accounts and second factor are revoked,
 // a single-use recovery link (RecoveryTTL) goes to her email, the DPO is told by email, and one
 // admin_audit_log row names the operator as the actor. The link signs her in like a sign-in link;
 // her session is MFA_SETUP_REQUIRED, so nothing works until she has set up a new second factor and
@@ -70,14 +70,41 @@ func RecoverAdmin(ctx context.Context, tx pgx.Tx, now time.Time, address string)
 	if others > 0 {
 		return nil, ErrOtherAdmin
 	}
+	ended, err := revokeAccess(ctx, tx, userID, now)
+	if err != nil {
+		return nil, err
+	}
+	if status != string(StatusActive) {
+		if _, err := tx.Exec(ctx, `UPDATE users SET status = 'ACTIVE', status_before_lock = NULL, updated_at = $2 WHERE user_id = $1::uuid`, userID, now); err != nil {
+			return nil, fmt.Errorf("auth: activating the account: %w", err)
+		}
+	}
+	if err := audit.Append(ctx, tx, now, audit.Entry{Action: audit.AdminRecovered, SubjectKind: audit.KindStaff, SubjectID: userID,
+		Field: "status", Before: status, After: string(StatusActive)}); err != nil {
+		return nil, err
+	}
+	for _, kind := range []string{JobRecoveryLink, JobAdminRecovered} {
+		if err := jobs.Enqueue(ctx, tx, now, jobs.New{Feature: jobs.FeatureCore, Kind: kind, Payload: encodeUserJob(userID, ended...)}); err != nil {
+			return nil, err
+		}
+	}
+	return ended, nil
+}
+
+// revokeAccess takes away every way into an account whose row the caller has locked (lockAccount): the
+// password, the second factors, the recovery codes, the connected providers, open links and invitations, the
+// personal API keys and every session with its tickets. It returns the ended sessions: the caller closes their
+// sockets after the commit.
+func revokeAccess(ctx context.Context, tx pgx.Tx, userID string, now time.Time) ([]string, error) {
 	for _, q := range []string{
-		`DELETE FROM auth_totp WHERE user_id = $1::uuid`,
 		// The password too: else it alone would sign in before she opens the link, and its
 		// MFA_SETUP_REQUIRED session could set up a factor of its own (AUTH-AND-SECURITY §4).
 		`DELETE FROM auth_passwords WHERE user_id = $1::uuid`,
+		`DELETE FROM auth_totp WHERE user_id = $1::uuid`,
 		`DELETE FROM auth_recovery_codes WHERE user_id = $1::uuid`,
-		// A connected Google or Microsoft account signs in without any email: it goes too, else it would
-		// open a session before she opens the link (slice 1C.4).
+		// A passkey signs in by itself, and a connected Google or Microsoft account without any email: they go
+		// too, else one of them would open a session before she opens the link (slices 5C.1, 1C.4).
+		`DELETE FROM auth_passkeys WHERE user_id = $1::uuid`,
 		`DELETE FROM auth_oauth_links WHERE user_id = $1::uuid`,
 		`DELETE FROM auth_email_tokens WHERE user_id = $1::uuid`,
 		`DELETE FROM invitations WHERE user_id = $1::uuid`,
@@ -98,20 +125,6 @@ func RecoverAdmin(ctx context.Context, tx pgx.Tx, now time.Time, address string)
 	ended, err := pgx.CollectRows(rows, pgx.RowTo[string])
 	if err != nil {
 		return nil, fmt.Errorf("auth: ending the sessions: %w", err)
-	}
-	if status != string(StatusActive) {
-		if _, err := tx.Exec(ctx, `UPDATE users SET status = 'ACTIVE', status_before_lock = NULL, updated_at = $2 WHERE user_id = $1::uuid`, userID, now); err != nil {
-			return nil, fmt.Errorf("auth: activating the account: %w", err)
-		}
-	}
-	if err := audit.Append(ctx, tx, now, audit.Entry{Action: audit.AdminRecovered, SubjectKind: audit.KindStaff, SubjectID: userID,
-		Field: "status", Before: status, After: string(StatusActive)}); err != nil {
-		return nil, err
-	}
-	for _, kind := range []string{JobRecoveryLink, JobAdminRecovered} {
-		if err := jobs.Enqueue(ctx, tx, now, jobs.New{Feature: jobs.FeatureCore, Kind: kind, Payload: encodeUserJob(userID, ended...)}); err != nil {
-			return nil, err
-		}
 	}
 	return ended, nil
 }

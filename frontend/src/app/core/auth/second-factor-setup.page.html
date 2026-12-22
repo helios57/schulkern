@@ -143,22 +143,29 @@
           {{ i18n.t('auth.setup.codes.note') }}</span
         >
       </div>
+      @if (!optional && passkeys.supported) {
+        <button
+          skButton
+          variant="ghost"
+          block
+          class="sk-btn--wrap"
+          (click)="state.set('passkey')"
+          data-e2e="auth.setup.passkey.use"
+        >
+          {{ i18n.t('auth.setup.passkey.use') }}
+        </button>
+      }
     </section>
   }
   @case ('codes') {
-    <section class="sk-auth-section" aria-labelledby="sk-codes-title" data-e2e="auth.codes.card">
-      <div class="sk-note sk-note--ok sk-sm" role="status" data-e2e="auth.setup.done">
-        <sk-icon name="check" /><span>{{ i18n.t('auth.setup.done') }}</span>
-      </div>
-      <h1 class="sk-h2" id="sk-codes-title" data-e2e="auth.codes.title">{{ i18n.t('auth.setup.codes.title') }}</h1>
-      <p class="sk-sm sk-muted sk-m0">{{ i18n.t('auth.setup.codes.once') }}</p>
-      <ol class="sk-recovery-codes sk-num" data-e2e="auth.codes.list">
-        @for (code of recoveryCodes(); track code) {
-          <li data-e2e="auth.codes.code">{{ code }}</li>
-        }
-      </ol>
-      <button skButton variant="primary" block (click)="continue()" data-e2e="auth.codes.continue">
-        {{ i18n.t('auth.setup.continue') }}
+    <sk-recovery-codes [codes]="recoveryCodes()" (kept)="continue()" />
+  }
+  @case ('passkey') {
+    <section class="sk-auth-section" data-e2e="auth.setup.passkey">
+      <div class="sk-over">{{ i18n.t('auth.mfa.who', { name: auth.person()?.name ?? '' }) }}</div>
+      <sk-passkey-setup (stored)="stored($event)" />
+      <button skButton variant="ghost" block class="sk-btn--wrap" (click)="load()" data-e2e="auth.setup.passkey.useApp">
+        {{ i18n.t('auth.setup.passkey.useApp') }}
       </button>
     </section>
   }

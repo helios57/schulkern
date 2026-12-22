@@ -75,6 +75,9 @@
   "stepUp.submit": "Bestätigen und fortfahren",
   "stepUp.useRecovery": "Wiederherstellungscode verwenden",
   "stepUp.useApp": "Code aus der App verwenden",
+  "stepUp.passkey.use": "Passkey verwenden",
+  "stepUp.passkey.hint": "Dein Gerät fragt nach Fingerabdruck, Gesicht oder PIN.",
+  "stepUp.passkey.wrong": "Der Passkey hat nicht funktioniert. Versuche es nochmals oder nimm einen anderen Weg.",
   "stepUp.cancel": "Abbrechen",
   "stepUp.recovery.placeholder": "XXXX-XXXX",
   "palette.0": "Keine Farbe",
@@ -97,5 +100,8 @@
   "nav.daysheet": "Blockzeiten",
   "nav.daysheet.short": "Blöcke",
   "nav.coachees": "Coachees",
-  "stepUp.action.apiKey": "API-Schlüssel erstellen"
+  "stepUp.action.apiKey": "API-Schlüssel erstellen",
+  "stepUp.action.passkeyAdd": "Passkey hinzufügen",
+  "stepUp.action.passkeyRemove": "Passkey entfernen",
+  "stepUp.action.factor": "Zweiten Faktor einrichten"
 }

@@ -9,6 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/helios57/schulkern/backend/internal/core/auth"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 )
@@ -247,7 +248,7 @@ const staffColumns = `u.roles,
 	 WHERE e.active_period @> $1::date AND coalesce(e.coach_user_id, c.class_teacher_user_id) = u.user_id),
 	coalesce((SELECT array_agg(c.name ORDER BY c.name) FROM classes c JOIN academic_years y USING (academic_year_id)
 	          WHERE c.class_teacher_user_id = u.user_id AND c.archived_at IS NULL AND y.period @> $1::date), '{}'),
-	EXISTS (SELECT 1 FROM auth_totp t WHERE t.user_id = u.user_id AND t.confirmed_at IS NOT NULL)`
+	` + auth.AnyFactorSQL
 
 func listStaff(ctx context.Context, db Querier, today time.Time, f Filter) ([]Row, int, error) {
 	rows, err := db.Query(ctx, `
@@ -363,7 +364,7 @@ func getStudent(ctx context.Context, db Querier, today time.Time, id string) (Pe
 		       coalesce(e.grade, -1), coalesce(c.name, ''), coalesce(ct.first_name || ' ' || ct.last_name, ''),
 		       coalesce(co.first_name || ' ' || co.last_name, ''), e.coach_user_id IS NULL, coalesce(co.user_id::text, ''),
 		       `+studentStatus+`, u.user_id IS NOT NULL, u.last_sign_in_at,
-		       EXISTS (SELECT 1 FROM auth_totp t WHERE t.user_id = u.user_id AND t.confirmed_at IS NOT NULL)
+		       `+auth.AnyFactorSQL+`
 		FROM students s
 		LEFT JOIN users u ON u.user_id = s.user_id
 		LEFT JOIN users cb ON cb.user_id = s.created_by
@@ -428,7 +429,7 @@ func getStudent(ctx context.Context, db Querier, today time.Time, id string) (Pe
 // accountColumns are the account fields of a users row u, with who created it (cb).
 const accountColumns = `u.first_name, u.last_name, u.email::text, u.preferred_locale, ` + accountStatus + `,
 	coalesce(u.external_id, ''), u.external_synced_at, coalesce(cb.first_name || ' ' || cb.last_name, ''), u.created_at,
-	u.last_sign_in_at, EXISTS (SELECT 1 FROM auth_totp t WHERE t.user_id = u.user_id AND t.confirmed_at IS NOT NULL)`
+	u.last_sign_in_at, ` + auth.AnyFactorSQL
 
 func (p *Person) scanAccount(row pgx.Row, more ...any) error {
 	var status string

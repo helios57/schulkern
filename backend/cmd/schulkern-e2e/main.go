@@ -20,6 +20,7 @@
 // SCHULKERN_DEMO_MAIL_DOMAIN when that is set; it is cloned from the demo template, which
 // `schulkern-e2e demo-templates <domain>…` builds ahead of a run), optional SCHULKERN_E2E_FRESH=1 (a
 // school before its first roster sync: students, guardians and classes are removed, fresh.go), optional
+// SCHULKERN_E2E_HOST=localhost (the base URL names localhost: passkeys need a domain), optional
 // SCHULKERN_E2E_WITHOUT_LAST_EPOCH=1 (the last epoch of the school year is removed, fresh.go), optional
 // SCHULKERN_E2E_PROFILE_DIR (CPU, heap and allocation profiles of the process
 // are written there, ci/profile.sh), optional SCHULKERN_TEST_SMTP_ADDR (the
@@ -280,7 +281,18 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 	if err != nil {
 		return err
 	}
+	// SCHULKERN_E2E_HOST=localhost: the same listener under a name instead of its address, because a browser
+	// makes no passkey for an IP address (UJ-11.S18).
 	baseURL := "http://" + listener.Addr().String()
+	switch host := getenv("SCHULKERN_E2E_HOST"); host {
+	case "":
+	case "localhost":
+		_, port, _ := net.SplitHostPort(listener.Addr().String())
+		baseURL = "http://localhost:" + port
+	default:
+		listener.Close()
+		return fmt.Errorf("SCHULKERN_E2E_HOST must be localhost, not %q", host)
+	}
 	smtpHost, smtpPort := "mail.invalid", "25" // without SCHULKERN_TEST_SMTP_ADDR nothing is sent (taggedMailer)
 	smtpAddr := getenv("SCHULKERN_TEST_SMTP_ADDR")
 	if smtpAddr != "" {

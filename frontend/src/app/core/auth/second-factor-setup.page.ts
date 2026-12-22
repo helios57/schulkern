@@ -6,19 +6,25 @@ import { Button } from '../../ui/button';
 import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
 import { AuthService, TotpSetup } from './auth.service';
+import { PasskeySetup } from './passkey-setup';
+import { Passkeys } from './passkeys';
+import { RecoveryCodes } from './recovery-codes';
+import { StepUp, StepUpCancelled } from './step-up';
 
-type State = 'loading' | 'presence' | 'setup' | 'codes' | 'failed';
+type State = 'loading' | 'presence' | 'setup' | 'passkey' | 'codes' | 'failed';
 type Problem = { kind: 'wrong' } | { kind: 'wrongPassword' } | { kind: 'limited'; time: string } | { kind: 'server' };
 
 /**
  * The set-up of the second factor (board Totp, "Einrichten"): the only page a staff session reaches
  * before it has one (UJ-01.S3). The QR code is an image the server renders from the otpauth
  * address; the same secret is shown for typing by hand. The first right code activates the factor,
- * and the 10 recovery codes are shown this one time (UJ-01.S8).
+ * and the 10 recovery codes are shown this one time (UJ-01.S8). A staff member may set up a passkey
+ * instead (*Lieber einen Passkey einrichten*, UJ-11.S18); one whose factor is a passkey adds the app
+ * from *Konto* and confirms with the passkey first.
  */
 @Component({
   selector: 'sk-second-factor-setup-page',
-  imports: [Button, Field, Icon, Input],
+  imports: [Button, Field, Icon, Input, PasskeySetup, RecoveryCodes],
   templateUrl: './second-factor-setup.page.html',
   host: { class: 'sk-auth sk-auth--tight' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -26,6 +32,8 @@ type Problem = { kind: 'wrong' } | { kind: 'wrongPassword' } | { kind: 'limited'
 export class SecondFactorSetupPage implements OnInit {
   protected readonly i18n = inject(I18n);
   protected readonly auth = inject(AuthService);
+  protected readonly passkeys = inject(Passkeys);
+  private readonly stepUp = inject(StepUp);
   private readonly router = inject(Router);
   /** Where the page goes after the codes: the start page, or the account page of a guardian (route data done). */
   private readonly done: string = inject(ActivatedRoute).snapshot.data['done'] ?? '/';
@@ -49,10 +57,13 @@ export class SecondFactorSetupPage implements OnInit {
     void this.load();
   }
 
-  private async load(): Promise<void> {
+  protected async load(): Promise<void> {
     this.problem.set(null);
     try {
-      const answer = await this.auth.startTotpSetup(this.current());
+      const answer = await this.stepUp.run(
+        () => this.auth.startTotpSetup(this.current()),
+        'shell.stepUp.action.factor',
+      );
       if (answer.ok) {
         this.setup.set(answer.setup);
         this.showQr.set(this.current() === '');
@@ -60,7 +71,9 @@ export class SecondFactorSetupPage implements OnInit {
       } else {
         this.refused(answer);
       }
-    } catch {
+    } catch (error) {
+      // She closed the step-up prompt: nothing was set up, back to where she came from.
+      if (error instanceof StepUpCancelled) return this.continue();
       this.state.set('failed');
     }
   }
@@ -119,7 +132,10 @@ export class SecondFactorSetupPage implements OnInit {
     this.busy.set(true);
     this.problem.set(null);
     try {
-      const answer = await this.auth.activateTotp(this.code().trim(), this.current());
+      const answer = await this.stepUp.run(
+        () => this.auth.activateTotp(this.code().trim(), this.current()),
+        'shell.stepUp.action.factor',
+      );
       if (answer.ok) {
         this.recoveryCodes.set(answer.value);
         this.current.set('');
@@ -127,11 +143,17 @@ export class SecondFactorSetupPage implements OnInit {
       } else {
         this.refused(answer);
       }
-    } catch {
-      this.problem.set({ kind: 'server' });
+    } catch (error) {
+      if (!(error instanceof StepUpCancelled)) this.problem.set({ kind: 'server' });
     } finally {
       this.busy.set(false);
     }
+  }
+
+  /** The passkey is stored: with it come the recovery codes. */
+  protected stored(codes: string[]): void {
+    this.recoveryCodes.set(codes);
+    this.state.set('codes');
   }
 
   protected async continue(): Promise<void> {

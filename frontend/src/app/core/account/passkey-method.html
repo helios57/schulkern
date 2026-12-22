@@ -1,0 +1,162 @@
+<div class="sk-method sk-pk-head">
+  <div class="sk-method-text">
+    <div class="sk-sm sk-strong">{{ i18n.t('account.passkey.title') }}</div>
+    <div class="sk-xs sk-muted" data-e2e="account.passkey.meta">
+      {{
+        i18n.t(
+          demo() ? 'account.signin.password.demo' : supported ? 'account.passkey.meta' : 'account.passkey.unsupported'
+        )
+      }}
+    </div>
+  </div>
+  @if (passkeys().length > 0) {
+    <span skChip tone="ok" data-e2e="account.passkey.active"
+      ><sk-icon name="check" />{{ i18n.t('account.signin.active') }}</span
+    >
+  }
+  @if (supported && !demo() && open() !== 'name') {
+    <button
+      skButton
+      type="button"
+      [attr.aria-label]="i18n.t('account.passkey.addLabel')"
+      (click)="start()"
+      data-e2e="account.passkey.add"
+    >
+      {{ i18n.t('account.passkey.add') }}
+    </button>
+  }
+</div>
+
+@if (open() === 'name') {
+  <form class="sk-form sk-pk-box" novalidate (submit)="save($event)" data-e2e="account.passkey.form">
+    <sk-field
+      [label]="i18n.t('account.passkey.label')"
+      [help]="i18n.t('account.passkey.label.help')"
+      [error]="labelMissing() ? i18n.t('account.passkey.label.missing', { max: max }) : undefined"
+    >
+      <input
+        #name
+        skInput
+        type="text"
+        name="passkey-label"
+        autocomplete="off"
+        [value]="label()"
+        (input)="label.set(name.value)"
+        data-e2e="account.passkey.label"
+      />
+    </sk-field>
+    <div class="sk-actions">
+      <button
+        skButton
+        variant="primary"
+        type="submit"
+        [disabled]="busy()"
+        [attr.aria-busy]="busy() ? 'true' : null"
+        data-e2e="account.passkey.save"
+      >
+        {{ i18n.t('account.passkey.save') }}
+      </button>
+      <button skButton type="button" (click)="close()" data-e2e="account.passkey.cancel">
+        {{ i18n.t('account.signin.password.cancel') }}
+      </button>
+    </div>
+  </form>
+}
+@if (open() === 'refused') {
+  <div class="sk-banner sk-vstack" role="alert" data-e2e="account.passkey.refused">
+    <p class="sk-sm sk-m0">
+      <span class="sk-strong">{{ i18n.t('account.passkey.refused.title') }}</span>
+      {{ i18n.t('account.passkey.refused.text') }}
+    </p>
+    <div class="sk-actions">
+      <button skButton type="button" (click)="start()" data-e2e="account.passkey.retry">
+        {{ i18n.t('account.passkey.retry') }}
+      </button>
+      @if (!hasApp()) {
+        <a skButton routerLink="/account/factor" data-e2e="account.passkey.app">{{ i18n.t('account.passkey.app') }}</a>
+      }
+    </div>
+  </div>
+}
+
+@if (passkeys().length > 0) {
+  <ul class="sk-method-list">
+    @for (key of passkeys(); track key.id) {
+      <li class="sk-method sk-pk" data-e2e="account.passkey.row">
+        <div class="sk-method-text">
+          <div class="sk-sm" data-e2e="account.passkey.name">{{ key.label }}</div>
+          <div class="sk-xs sk-muted sk-num" data-e2e="account.passkey.since">
+            {{ i18n.t('account.passkey.since', { date: since(key) }) }}
+          </div>
+        </div>
+        @if (!demo()) {
+          <button
+            skButton
+            variant="ghost"
+            type="button"
+            [attr.aria-label]="i18n.t('account.passkey.removeLabel', { name: key.label })"
+            (click)="ask(key)"
+            data-e2e="account.passkey.remove"
+          >
+            {{ i18n.t('account.passkey.remove') }}
+          </button>
+        }
+      </li>
+    }
+  </ul>
+}
+@if (removing(); as key) {
+  <div class="sk-vstack sk-pk-box" role="group" aria-labelledby="ac-pk-rm" data-e2e="account.passkey.confirm">
+    <div class="sk-sm sk-strong" id="ac-pk-rm">{{ i18n.t('account.passkey.confirm.title', { name: key.label }) }}</div>
+    <p class="sk-sm sk-m0" data-e2e="account.passkey.confirm.text">{{ i18n.t('account.passkey.confirm.text') }}</p>
+    <div class="sk-actions">
+      <button skButton type="button" (click)="close()" data-e2e="account.passkey.confirm.cancel">
+        {{ i18n.t('account.signin.password.cancel') }}
+      </button>
+      <button
+        skButton
+        variant="danger"
+        type="button"
+        [disabled]="busy()"
+        [attr.aria-busy]="busy() ? 'true' : null"
+        (click)="remove(key)"
+        data-e2e="account.passkey.confirm.remove"
+      >
+        {{ i18n.t('account.passkey.remove') }}
+      </button>
+    </div>
+  </div>
+}
+@switch (problem()) {
+  @case ('known') {
+    <p class="sk-error sk-m0" role="alert" data-e2e="account.passkey.problem">{{ i18n.t('account.passkey.known') }}</p>
+  }
+  @case ('too_many') {
+    <p class="sk-error sk-m0" role="alert" data-e2e="account.passkey.problem">
+      {{ i18n.t('account.passkey.tooMany') }}
+    </p>
+  }
+  @case ('last_factor') {
+    <p class="sk-error sk-m0" role="alert" data-e2e="account.passkey.problem">
+      {{ i18n.t('account.passkey.lastFactor') }}
+    </p>
+  }
+  @case ('sign_in_again') {
+    <div class="sk-vstack" role="alert" data-e2e="account.passkey.problem">
+      <p class="sk-sm sk-m0">{{ i18n.t('account.passkey.signInAgain') }}</p>
+      <div class="sk-actions">
+        <button skButton type="button" (click)="signInAgain()" data-e2e="account.passkey.signInAgain">
+          {{ i18n.t('account.passkey.signInAgain.action') }}
+        </button>
+      </div>
+    </div>
+  }
+  @case ('failed') {
+    <p class="sk-error sk-m0" role="alert" data-e2e="account.passkey.problem">{{ i18n.t('account.signin.failed') }}</p>
+  }
+}
+<div class="sk-xs sk-muted" role="status" data-e2e="account.passkey.note">
+  @if (note(); as done) {
+    {{ i18n.t(done === 'saved' ? 'account.passkey.saved' : 'account.passkey.removed') }}
+  }
+</div>

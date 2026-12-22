@@ -146,6 +146,30 @@ export interface GetSignInMethodsResponse {
    * account first.
    */
   providers: string[];
+  /** The passkeys of the account, the oldest first (slice 5C.1). */
+  passkeys: Passkey[];
+}
+
+/** A passkey of the caller as the account page lists it: never its key. */
+export interface Passkey {
+  /** The id of the passkey (UUID). */
+  id: string;
+  /** The name the person gave it, e.g. "iPhone von Mirjam". */
+  label: string;
+  /** When it was added. */
+  createdAt: Date | undefined;
+}
+
+/** Asks to remove one of the caller's passkeys. */
+export interface RemovePasskeyRequest {
+  /** A UUID per confirmation: the retry after the step-up sends the same one, and a repeat removes nothing twice. */
+  idempotencyKey: string;
+  /** The id of the passkey (UUID); it must be one of the caller's. */
+  passkeyId: string;
+}
+
+/** Confirms the removal; carries no fields. */
+export interface RemovePasskeyResponse {
 }
 
 /** Asks for the caller's sessions; carries no fields. */
@@ -964,7 +988,7 @@ export const GetSignInMethodsRequest: MessageFns<GetSignInMethodsRequest> = {
 };
 
 function createBaseGetSignInMethodsResponse(): GetSignInMethodsResponse {
-  return { email: "", password: false, passwordSetAt: undefined, canSetPassword: false, providers: [] };
+  return { email: "", password: false, passwordSetAt: undefined, canSetPassword: false, providers: [], passkeys: [] };
 }
 
 export const GetSignInMethodsResponse: MessageFns<GetSignInMethodsResponse> = {
@@ -983,6 +1007,9 @@ export const GetSignInMethodsResponse: MessageFns<GetSignInMethodsResponse> = {
     }
     for (const v of message.providers) {
       writer.uint32(42).string(v!);
+    }
+    for (const v of message.passkeys) {
+      Passkey.encode(v!, writer.uint32(50).fork()).join();
     }
     return writer;
   },
@@ -1040,6 +1067,14 @@ export const GetSignInMethodsResponse: MessageFns<GetSignInMethodsResponse> = {
             message.providers.push(reader.string());
             continue;
           }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.passkeys.push(Passkey.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1069,6 +1104,7 @@ export const GetSignInMethodsResponse: MessageFns<GetSignInMethodsResponse> = {
       providers: globalThis.Array.isArray(object?.providers)
         ? object.providers.map((e: any) => globalThis.String(e))
         : [],
+      passkeys: globalThis.Array.isArray(object?.passkeys) ? object.passkeys.map((e: any) => Passkey.fromJSON(e)) : [],
     };
   },
 
@@ -1089,6 +1125,9 @@ export const GetSignInMethodsResponse: MessageFns<GetSignInMethodsResponse> = {
     if (message.providers?.length) {
       obj.providers = message.providers;
     }
+    if (message.passkeys?.length) {
+      obj.passkeys = message.passkeys.map((e) => Passkey.toJSON(e));
+    }
     return obj;
   },
 
@@ -1102,6 +1141,257 @@ export const GetSignInMethodsResponse: MessageFns<GetSignInMethodsResponse> = {
     message.passwordSetAt = object.passwordSetAt ?? undefined;
     message.canSetPassword = object.canSetPassword ?? false;
     message.providers = object.providers?.map((e) => e) || [];
+    message.passkeys = object.passkeys?.map((e) => Passkey.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBasePasskey(): Passkey {
+  return { id: "", label: "", createdAt: undefined };
+}
+
+export const Passkey: MessageFns<Passkey> = {
+  encode(message: Passkey, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.id !== "") {
+      writer.uint32(10).string(message.id);
+    }
+    if (message.label !== "") {
+      writer.uint32(18).string(message.label);
+    }
+    if (message.createdAt !== undefined) {
+      Timestamp.encode(toTimestamp(message.createdAt), writer.uint32(26).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): Passkey {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBasePasskey();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.id = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.label = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.createdAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): Passkey {
+    return {
+      id: isSet(object.id) ? globalThis.String(object.id) : "",
+      label: isSet(object.label) ? globalThis.String(object.label) : "",
+      createdAt: isSet(object.createdAt)
+        ? fromJsonTimestamp(object.createdAt)
+        : isSet(object.created_at)
+        ? fromJsonTimestamp(object.created_at)
+        : undefined,
+    };
+  },
+
+  toJSON(message: Passkey): unknown {
+    const obj: any = {};
+    if (message.id !== "") {
+      obj.id = message.id;
+    }
+    if (message.label !== "") {
+      obj.label = message.label;
+    }
+    if (message.createdAt !== undefined) {
+      obj.createdAt = message.createdAt.toISOString();
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<Passkey>): Passkey {
+    return Passkey.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<Passkey>): Passkey {
+    const message = createBasePasskey();
+    message.id = object.id ?? "";
+    message.label = object.label ?? "";
+    message.createdAt = object.createdAt ?? undefined;
+    return message;
+  },
+};
+
+function createBaseRemovePasskeyRequest(): RemovePasskeyRequest {
+  return { idempotencyKey: "", passkeyId: "" };
+}
+
+export const RemovePasskeyRequest: MessageFns<RemovePasskeyRequest> = {
+  encode(message: RemovePasskeyRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.passkeyId !== "") {
+      writer.uint32(18).string(message.passkeyId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): RemovePasskeyRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseRemovePasskeyRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.passkeyId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): RemovePasskeyRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      passkeyId: isSet(object.passkeyId)
+        ? globalThis.String(object.passkeyId)
+        : isSet(object.passkey_id)
+        ? globalThis.String(object.passkey_id)
+        : "",
+    };
+  },
+
+  toJSON(message: RemovePasskeyRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.passkeyId !== "") {
+      obj.passkeyId = message.passkeyId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<RemovePasskeyRequest>): RemovePasskeyRequest {
+    return RemovePasskeyRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<RemovePasskeyRequest>): RemovePasskeyRequest {
+    const message = createBaseRemovePasskeyRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.passkeyId = object.passkeyId ?? "";
+    return message;
+  },
+};
+
+function createBaseRemovePasskeyResponse(): RemovePasskeyResponse {
+  return {};
+}
+
+export const RemovePasskeyResponse: MessageFns<RemovePasskeyResponse> = {
+  encode(_: RemovePasskeyResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): RemovePasskeyResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseRemovePasskeyResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): RemovePasskeyResponse {
+    return {};
+  },
+
+  toJSON(_: RemovePasskeyResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create(base?: DeepPartial<RemovePasskeyResponse>): RemovePasskeyResponse {
+    return RemovePasskeyResponse.fromPartial(base ?? {});
+  },
+  fromPartial(_: DeepPartial<RemovePasskeyResponse>): RemovePasskeyResponse {
+    const message = createBaseRemovePasskeyResponse();
     return message;
   },
 };
@@ -3019,6 +3309,24 @@ export const AccountServiceDefinition = {
       requestType: GetSignInMethodsRequest as typeof GetSignInMethodsRequest,
       requestStream: false,
       responseType: GetSignInMethodsResponse as typeof GetSignInMethodsResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Removes one of the caller's passkeys (slice 5C.1; REQ-CUST-GOV-012; UJ-11.S18). It signs nobody in any more, her
+     * other sessions end (their sockets close with 1008) and she gets the email "Anmeldemethode entfernt: Passkey".
+     * FAILED_PRECONDITION "STEP_UP_REQUIRED" with a second factor older than 10 minutes (staff, or an authenticator
+     * app), "SIGN_IN_AGAIN" for everyone else from a session that is older than 10 minutes, "last_factor" for a staff
+     * member's only second factor, "demo" in a demo session; nothing is removed then. NOT_FOUND "not found" for a
+     * passkey that is not hers or whose id is not a UUID. INVALID_ARGUMENT "idempotency_key" (not a UUID, or already
+     * used for another command). Adding one is plain HTTP (POST /auth/passkey/begin and /finish), because the
+     * invitation's method step does it for a session without a socket.
+     */
+    removePasskey: {
+      name: "RemovePasskey",
+      requestType: RemovePasskeyRequest as typeof RemovePasskeyRequest,
+      requestStream: false,
+      responseType: RemovePasskeyResponse as typeof RemovePasskeyResponse,
       responseStream: false,
       options: {},
     },

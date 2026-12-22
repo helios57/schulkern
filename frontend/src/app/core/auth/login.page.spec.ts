@@ -41,7 +41,7 @@ describe('LoginPage', () => {
     );
     const input = el.querySelector<HTMLInputElement>('input')!;
     expect(input.type).toBe('email');
-    expect(input.autocomplete).toBe('email');
+    expect(input.getAttribute('autocomplete')).toBe('email webauthn');
     expect(input.placeholder).toBe('name@example.ch');
 
     await i18n.use('en');

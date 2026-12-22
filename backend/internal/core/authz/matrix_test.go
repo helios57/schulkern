@@ -132,6 +132,8 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.account.v1.AccountService/ListSessions":   everyone,
 	"/schulkern.account.v1.AccountService/EndSession":     everyone,
 	"/schulkern.account.v1.AccountService/EndAllSessions": everyone,
+	// Own passkeys (slice 5C.1): every signed-in person, her own (another person's answers NOT_FOUND).
+	"/schulkern.account.v1.AccountService/RemovePasskey": everyone,
 	// Own API keys (slice 1D.20): every signed-in person, her own keys (the school's setting decides in the service).
 	"/schulkern.account.v1.AccountService/CreateApiKey": everyone,
 	"/schulkern.account.v1.AccountService/ListApiKeys":  everyone,

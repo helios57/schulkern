@@ -332,7 +332,7 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 		}
 		// Everyone but the testers starts signed out, without a second factor and without a password.
 		// The visitors' notices go too (slice 1A.8).
-		for _, table := range []string{"auth_sessions", "auth_email_tokens", "auth_totp", "auth_recovery_codes", "auth_passwords", "notifications"} {
+		for _, table := range []string{"auth_sessions", "auth_email_tokens", "auth_totp", "auth_recovery_codes", "auth_passkeys", "auth_passwords", "notifications"} {
 			if _, err := tx.Exec(ctx, `DELETE FROM `+table+` WHERE NOT (user_id = ANY($1::uuid[]))`, bound); err != nil {
 				return err
 			}

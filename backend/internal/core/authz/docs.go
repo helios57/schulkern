@@ -89,6 +89,7 @@ var stepUp = map[string]bool{
 	"/schulkern.epochs.v1.CatalogImportService/ApplyCatalogImport": true,
 	"/schulkern.meals.v1.MealImportService/ApplyMealImport":        true,
 	"/schulkern.account.v1.AccountService/EndAllSessions":          true,
+	"/schulkern.account.v1.AccountService/RemovePasskey":           true,
 	"/schulkern.account.v1.AccountService/CreateApiKey":            true,
 	"/schulkern.account.v1.DeviceService/PairDevice":               true,
 }
