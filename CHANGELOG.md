@@ -2,6 +2,10 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-22: slice 2F.11, the weekly and epoch reflection with the school's questions (issue 169, wish 164)
+
+The weekly reflection asks for the satisfaction with each module and for the statements of the school, the epoch reflection for the questions of the school. The school admin keeps the statements, their answers and the questions in the settings (*Reflexion*, `REQ-CUST-ACAD-057`; migration 0158, `reflection_catalogs`): each save is a new version, so what is answered keeps its wording, and entries with the three earlier questions stay readable. Two admins who edit at once never drop each other's questions, and an answer the server refuses is named with its text while the others are saved. Two reads of the self-reflection that answer in the other order no longer show the older state. Steps `UJ-15.S47`, `E33`, `E34`, `UJ-17.S94`, `E94`, `E95`.
+
 ## 2026-12-22: demo data ready to test (issue 217)
 
 The demo school can be tested at once after the nightly reset: the OS classes use the grid *Oberstufe Lernwil* (five windows of 60 minutes, *Auch sichtbar für* the *6. Klasse*), every grid has coloured *Arten*, every grid a student uses has released offerings, and *Coaching-Termine* are set per grid with some appointments entered. The reset also puts the default grid back (name, *Arten*, coaching settings). Steps `UJ-13.S18`, `S19`, `S20`, slice 2F.9f.
