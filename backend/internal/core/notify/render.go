@@ -1,6 +1,7 @@
 package notify
 
 import (
+	"maps"
 	"strings"
 	"time"
 
@@ -277,6 +278,9 @@ func renderChore(l i18n.Locale, v View) Text {
 func (r *Registry) Register(kind string, renderer Renderer) {
 	r.renderers[kind] = renderer
 }
+
+// Kinds are the registered renderers by kind, for a test that judges every one of them.
+func (r *Registry) Kinds() map[string]Renderer { return maps.Clone(r.renderers) }
 
 func (r *Registry) lookup(kind string) (Renderer, bool) {
 	renderer, ok := r.renderers[kind]

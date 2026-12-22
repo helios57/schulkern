@@ -1194,8 +1194,8 @@ func (s *Service) ReleaseOffering(ctx context.Context, req *epochsv1.ReleaseOffe
 }
 
 // tellCircle tells the circle of a personal offering that it is released: its student, her guardians and
-// her coach, nobody else (PROFILES §3, "Personal offering released"). The text names the module, not
-// the child.
+// her coach, nobody else (PROFILES §3, "Personal offering released"). It is about the student, so the coach's
+// link leads to her (plans.StaffLinks); the text names the module, not the child.
 func tellCircle(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, o *epochsv1.Offering) error {
 	if o.PersonalStudentId == "" {
 		return nil
@@ -1205,11 +1205,9 @@ func tellCircle(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Ti
 		return err
 	}
 	b := notify.NewBatch(p.UserID, now)
-	for _, u := range circle {
-		if _, err := b.Add(ctx, tx, notify.Notice{Kind: KindPersonalOffering, SubjectKind: notify.SubjectAccount, SubjectID: u,
-			RelatedID: o.Id, Params: notify.Params{After: o.ModuleTitle}}, u); err != nil {
-			return err
-		}
+	if _, err := b.Add(ctx, tx, notify.Notice{Kind: KindPersonalOffering, SubjectKind: notify.SubjectStudent, SubjectID: o.PersonalStudentId,
+		RelatedID: o.Id, Params: notify.Params{After: o.ModuleTitle}}, circle...); err != nil {
+		return err
 	}
 	return b.Close(ctx, tx)
 }
@@ -1668,7 +1666,7 @@ func Renderers() map[string]notify.Renderer {
 				What: i18n.T(l, i18n.NoticeOfferingCancelledPlan, map[string]string{"module": v.Params.Before, "time": timeText(l, v.Params.After), "note": note}),
 				Link: "/"}
 		}},
-		KindPersonalOffering: {Render: func(l i18n.Locale, v notify.View) notify.Text {
+		KindPersonalOffering: {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
 			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicOfferings, nil),
 				What: i18n.T(l, i18n.NoticePersonalOffering, map[string]string{"module": v.Params.After}), Link: "/plan"}
 		}},

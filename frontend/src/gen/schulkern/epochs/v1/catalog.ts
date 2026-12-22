@@ -356,7 +356,7 @@ export interface CopyEpochOfferingsResponse {
   leftOut: LeftOutOffering[];
   /**
    * The offerings of the source whose drafts have no lead teacher, because theirs does not teach any more; the school admin names one
-   * (SaveOffering with a teacher_id), and Offering.no_lead marks them until then.
+   * (UpdateOffering with a teacher_id), and Offering.no_lead marks them until then.
    */
   withoutLead: LeftOutOffering[];
 }

@@ -7,7 +7,7 @@ import { Observable, of, throwError } from 'rxjs';
 import { Role, WhoAmIResponse } from '../../../gen/schulkern/core/v1/session';
 import { SessionStore } from '../rpc/session.store';
 import { sendView } from '../rpc/view';
-import { VIEW_CHOSEN, familyOrBehalf, familyStart, officeOnly, officeStart, teacherOnly, teacherStart } from './office';
+import { familyOrBehalf, familyStart, officeOnly, officeStart, teacherOnly, teacherStart } from './office';
 
 @Component({ template: '' })
 class Page {}
@@ -36,7 +36,7 @@ describe('the views of a person with several roles', () => {
           page('people', officeOnly),
           page('coachees', teacherOnly),
           page('plan', familyOrBehalf),
-          page('plan/search', familyOrBehalf),
+          ...['search', 'completions', 'report', 'reflections'].map((p) => page(`plan/${p}`, familyOrBehalf)),
           { path: '**', redirectTo: '' },
         ]),
       ],
@@ -55,6 +55,15 @@ describe('the views of a person with several roles', () => {
     };
   }
 
+  /** Another view chosen in the account menu, as Shell.choose does it. */
+  async function choose(role: Role) {
+    const [store, router] = [TestBed.inject(SessionStore), TestBed.inject(Router)];
+    const info = { viewBefore: store.view() };
+    store.choose(role);
+    await router.navigateByUrl(router.url.split('?')[0]!, { onSameUrlNavigation: 'reload', info });
+    return [router.url, store.view()];
+  }
+
   afterEach(() => sessionStorage.removeItem('schulkern.view'));
 
   it('opens a page of another view of hers in that view, and the start page in the one she is in', async () => {
@@ -69,13 +78,23 @@ describe('the views of a person with several roles', () => {
   it('does not switch her back when she has just chosen her view on a page of the other one', async () => {
     const open = await setUp(ROLE_GUARDIAN, ROLE_TEACHER);
     expect(await open('/coachees')).toEqual(['/coachees', 'coachees', ROLE_TEACHER]);
-    const [store, router] = [TestBed.inject(SessionStore), TestBed.inject(Router)];
-    store.choose(ROLE_GUARDIAN);
-    await router.navigateByUrl('/coachees', { onSameUrlNavigation: 'reload', info: VIEW_CHOSEN });
-    expect([router.url, store.view()]).toEqual(['/', ROLE_GUARDIAN]);
+    expect(await choose(ROLE_GUARDIAN)).toEqual(['/', ROLE_GUARDIAN]);
     // A link does, as before.
     expect((await open('/coachees'))[2]).toBe(ROLE_TEACHER);
   });
+
+  it.each(['completions', 'report', 'reflections'])(
+    'takes the own child along into no view as staff (from /plan/%s), and a student she acts for into the next one',
+    async (tab) => {
+      const open = await setUp(ROLE_GUARDIAN, ROLE_TEACHER, ROLE_SCHOOL_ADMIN);
+      TestBed.inject(SessionStore).choose(ROLE_GUARDIAN);
+      expect((await open(`/plan/${tab}?student=mia`))[2]).toBe(ROLE_GUARDIAN);
+      expect(await choose(ROLE_TEACHER)).toEqual(['/', ROLE_TEACHER]);
+      await open(`/plan/${tab}?student=nora`);
+      expect(await choose(ROLE_SCHOOL_ADMIN)).toEqual([`/plan/${tab}?student=nora`, ROLE_SCHOOL_ADMIN]);
+      expect(await choose(ROLE_GUARDIAN)).toEqual([`/plan/${tab}`, ROLE_GUARDIAN]);
+    },
+  );
 
   it('switches to no view she does not have', async () => {
     const open = await setUp(ROLE_GUARDIAN, ROLE_TEACHER);

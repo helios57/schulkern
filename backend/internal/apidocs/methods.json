@@ -11464,7 +11464,7 @@
       "name": "without_lead",
       "json": "withoutLead",
       "type": "LeftOutOffering[]",
-      "description": "The offerings of the source whose drafts have no lead teacher, because theirs does not teach any more; the school admin names one (SaveOffering with a teacher_id), and Offering.no_lead marks them until then."
+      "description": "The offerings of the source whose drafts have no lead teacher, because theirs does not teach any more; the school admin names one (UpdateOffering with a teacher_id), and Offering.no_lead marks them until then."
      }
     ]
    },

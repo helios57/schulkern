@@ -9,6 +9,7 @@ import (
 	"google.golang.org/grpc"
 
 	"github.com/helios57/schulkern/backend/internal/core/feature"
+	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/calendar"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/completions"
@@ -147,62 +148,31 @@ func Feature() feature.Feature {
 				r.Notices.Register(plans.KindEnrolmentOpen, plans.Renderer())
 				r.Notices.Register(catalog.KindEpochChanged, catalog.Renderer())
 				r.Notices.Register(catalog.KindYearPlanningOpen, catalog.YearRenderer())
-				for kind, renderer := range offerings.Renderers() {
-					r.Notices.Register(kind, renderer)
-				}
-				for kind, renderer := range modules.Renderers() {
-					r.Notices.Register(kind, renderer)
-				}
-				for kind, renderer := range offerings.WindowRenderers() {
-					r.Notices.Register(kind, renderer)
-				}
-				for kind, renderer := range plans.StaffLinks(plans.DrawRenderers()) {
-					r.Notices.Register(kind, renderer)
-				}
-				for kind, renderer := range plans.StaffLinks(plans.CoachRenderers()) {
-					r.Notices.Register(kind, renderer)
-				}
-				for kind, renderer := range plans.StaffLinks(plans.CoachingRenderers()) {
-					r.Notices.Register(kind, renderer)
-				}
-				for kind, renderer := range plans.StaffLinks(plans.DecisionRenderers()) {
-					r.Notices.Register(kind, renderer)
-				}
-				for kind, renderer := range plans.StaffLinks(plans.PlanRenderers()) {
-					r.Notices.Register(kind, renderer)
-				}
-				for kind, renderer := range plans.StaffLinks(plans.SelfRenderers()) {
-					r.Notices.Register(kind, renderer)
-				}
-				for kind, renderer := range plans.StaffLinks(plans.GridUnlockRenderers()) {
-					r.Notices.Register(kind, renderer)
-				}
-				for kind, renderer := range plans.StaffLinks(plans.GridRuleRenderers()) {
-					r.Notices.Register(kind, renderer)
-				}
-				for kind, renderer := range plans.StaffLinks(plans.ReminderRenderers()) {
-					r.Notices.Register(kind, renderer)
-				}
-				for kind, renderer := range plans.StaffLinks(plans.CoachReminderRenderers()) {
-					r.Notices.Register(kind, renderer)
-				}
-				for kind, renderer := range plans.StaffLinks(plans.RequestRenderers()) {
-					r.Notices.Register(kind, renderer)
-				}
-				for kind, renderer := range plans.StaffLinks(plans.RemarkRenderers()) {
-					r.Notices.Register(kind, renderer)
-				}
-				for kind, renderer := range completions.Renderers() {
-					r.Notices.Register(kind, renderer)
-				}
-				for kind, renderer := range evaluation.Renderers() {
-					r.Notices.Register(kind, renderer)
-				}
-				for kind, renderer := range surveys.Renderers() {
-					r.Notices.Register(kind, renderer)
-				}
-				for kind, renderer := range offerings.RequestRenderers() {
-					r.Notices.Register(kind, renderer)
+				for _, renderers := range []map[string]notify.Renderer{
+					offerings.Renderers(),
+					modules.Renderers(),
+					offerings.WindowRenderers(),
+					plans.DrawRenderers(),
+					plans.CoachRenderers(),
+					plans.CoachingRenderers(),
+					plans.DecisionRenderers(),
+					plans.PlanRenderers(),
+					plans.SelfRenderers(),
+					plans.GridUnlockRenderers(),
+					plans.GridRuleRenderers(),
+					plans.ReminderRenderers(),
+					plans.CoachReminderRenderers(),
+					plans.RequestRenderers(),
+					plans.RemarkRenderers(),
+					completions.Renderers(),
+					evaluation.Renderers(),
+					surveys.Renderers(),
+					offerings.RequestRenderers(),
+				} {
+					// Whoever reads a notice as staff never finds her own child behind its link.
+					for kind, renderer := range plans.StaffLinks(renderers) {
+						r.Notices.Register(kind, renderer)
+					}
 				}
 			}
 			// The confirmed modules of a student and the offerings of a teacher in the calendar files and subscriptions (slice 2E.2).

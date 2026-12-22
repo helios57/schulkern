@@ -30,8 +30,14 @@ export const viewIs =
     return fits(session.view());
   };
 
-/** The `info` of the navigation after a person chose another view in the account menu (Shell.choose). */
-export const VIEW_CHOSEN = 'view-chosen';
+/** The `info` of the navigation after a person chose another view in the account menu (Shell.choose): the view she was in before. */
+export interface ViewChosen {
+  readonly viewBefore: Role;
+}
+
+/** The view before the one she has just chosen; undefined for every other navigation. */
+const viewBefore = (router: Router): Role | undefined =>
+  (router.currentNavigation()?.extras.info as ViewChosen | undefined)?.viewBefore;
 
 /**
  * A match guard for a page of one view: a link leads there whichever view is open, from an email too. A person who has the role is
@@ -43,7 +49,7 @@ export const viewFor =
   (fits: (role: Role) => boolean): CanMatchFn =>
   async () => {
     const session = inject(SessionStore);
-    const chosen = inject(Router).currentNavigation()?.extras.info === VIEW_CHOSEN;
+    const chosen = viewBefore(inject(Router)) !== undefined;
     if (session.me() === null) await session.start();
     if (fits(session.view())) return true;
     if (chosen) return false;
@@ -98,20 +104,23 @@ export const teacherOnly = viewFor(teacherView);
 
 /**
  * The family's pages (/plan). Staff open the plan of a student they act for with ?student= (slice 2C.3) in their own view. This guard
- * alone keeps the student while they move about in the area: no link, filter or search of its pages has to name her.
+ * alone keeps the student while they move about in the area: no link, filter or search of its pages has to name her. The student in the
+ * address of a family's view is the own child, whom nobody takes along into a view as staff.
  */
 export const familyOrBehalf: CanMatchFn = async (route, segments, ...rest) => {
   const session = inject(SessionStore);
   const injector = inject(Injector);
   const router = inject(Router);
   const navigation = router.currentNavigation();
+  const before = viewBefore(router);
   if (session.me() === null) await session.start();
   if (navigation && !familyView(session.view())) {
     const target = navigation.initialUrl;
     if (target.queryParamMap.has('student')) return true;
     const here = router.parseUrl(router.url);
     const student = here.queryParamMap.get('student');
-    if (student && here.root.children['primary']?.segments[0]?.path === 'plan') {
+    const behalf = before === undefined || !familyView(before);
+    if (behalf && student && here.root.children['primary']?.segments[0]?.path === 'plan') {
       const kept = router.parseUrl(router.serializeUrl(target));
       kept.queryParams = { ...kept.queryParams, student };
       const { state, replaceUrl, info } = navigation.extras;

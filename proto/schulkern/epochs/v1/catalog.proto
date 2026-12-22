@@ -502,7 +502,7 @@ message CopyEpochOfferingsResponse {
   // The offerings of the source that could not be copied, in the order of the source; empty when all were.
   repeated LeftOutOffering left_out = 2;
   // The offerings of the source whose drafts have no lead teacher, because theirs does not teach any more; the school admin names one
-  // (SaveOffering with a teacher_id), and Offering.no_lead marks them until then.
+  // (UpdateOffering with a teacher_id), and Offering.no_lead marks them until then.
   repeated LeftOutOffering without_lead = 3;
 }
 

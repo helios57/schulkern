@@ -2,6 +2,7 @@ package epochs_test
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"testing"
 
@@ -12,9 +13,12 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/clock/clocktest"
 	"github.com/helios57/schulkern/backend/internal/core/feature"
+	"github.com/helios57/schulkern/backend/internal/core/halfdays"
+	"github.com/helios57/schulkern/backend/internal/core/ical"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/override"
+	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/offerings"
@@ -155,5 +159,33 @@ func TestFeature_startQueuesTheRemindersBackfillOnce(t *testing.T) {
 	}
 	if err := on.Start(deps, registrar{}, jobs.NewRunner(nil, nil, nil)); err == nil {
 		t.Fatal("a start that cannot queue the backfill was fine")
+	}
+}
+
+// Enabled, the feature takes its places in core: its topic among the choices of how to be mailed, the start of an epoch for a change of
+// half-days (slice 5B.3), and what a teacher who leaves hands over, her modules here (slice 5C.3; UJ-11.S4).
+func TestFeature_takesItsPlacesInCore(t *testing.T) {
+	on, err := feature.New([]feature.Feature{epochs.Feature()}, []string{epochs.Name})
+	if err != nil {
+		t.Fatal(err)
+	}
+	topics, half, staff := notify.NewTopics(), &halfdays.Hooks{}, &people.Hooks{}
+	if err := on.Start(feature.Deps{Topics: topics, HalfDays: half, People: staff, Calendar: &ical.Sources{}}, registrar{}, jobs.NewRunner(nil, nil, nil)); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := topics.Find(epochs.Name); !ok {
+		t.Error("no topic of its notices")
+	}
+	ctx, pool, now := context.Background(), testfx.NewPool(t), testfx.FixtureStart()
+	if first, ok, err := half.NextEpochStart(ctx, pool, now); err != nil || !ok || !first.After(now) {
+		t.Errorf("the next start of an epoch: %v, %v, %v", first, ok, err)
+	}
+	var owner string
+	if err := pool.QueryRow(ctx, `SELECT owner_user_id::text FROM modules WHERE owner_user_id IS NOT NULL AND archived_at IS NULL LIMIT 1`).Scan(&owner); err != nil {
+		t.Fatal(err)
+	}
+	units, err := staff.Units(ctx, pool, owner, now)
+	if err != nil || !slices.ContainsFunc(units, func(u people.HandoverUnit) bool { return u.Kind == "modules" }) {
+		t.Errorf("what she hands over: %v, %v", units, err)
 	}
 }

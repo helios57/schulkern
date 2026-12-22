@@ -27,7 +27,7 @@ import { I18n, I18nKey } from '../i18n/i18n';
 import { SessionStore } from '../rpc/session.store';
 import { School } from '../school';
 import { loadStyles } from '../styles';
-import { VIEW_CHOSEN, mealStaffView, officeView, staffMealView } from '../people/office';
+import { ViewChosen, mealStaffView, officeView, staffMealView } from '../people/office';
 import { NotificationStore } from '../notifications/notifications.store';
 import { numericDate } from '../people/labels';
 import { mealExportOn } from './features';
@@ -333,9 +333,10 @@ export class Shell {
   protected async choose(role: Role): Promise<void> {
     this.closeMenu();
     if (role === this.session.view() || !(await this.unsaved.mayLeave())) return;
+    const info: ViewChosen = { viewBefore: this.session.view() };
     this.session.choose(role);
     const address = this.router.url.split(/[?#]/)[0]!;
-    await this.router.navigateByUrl(address, { onSameUrlNavigation: 'reload', info: VIEW_CHOSEN });
+    await this.router.navigateByUrl(address, { onSameUrlNavigation: 'reload', info });
   }
 
   protected closeMenu(): void {

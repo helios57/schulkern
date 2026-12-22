@@ -1621,7 +1621,7 @@ type CopyEpochOfferingsResponse struct {
 	// The offerings of the source that could not be copied, in the order of the source; empty when all were.
 	LeftOut []*LeftOutOffering `protobuf:"bytes,2,rep,name=left_out,json=leftOut,proto3" json:"left_out,omitempty"`
 	// The offerings of the source whose drafts have no lead teacher, because theirs does not teach any more; the school admin names one
-	// (SaveOffering with a teacher_id), and Offering.no_lead marks them until then.
+	// (UpdateOffering with a teacher_id), and Offering.no_lead marks them until then.
 	WithoutLead   []*LeftOutOffering `protobuf:"bytes,3,rep,name=without_lead,json=withoutLead,proto3" json:"without_lead,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
