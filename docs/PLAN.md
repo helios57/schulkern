@@ -648,7 +648,7 @@ Milestone issue: [#227](https://github.com/helios57/schulkern/issues/227) (its s
 | **5C.1** Passkey in the account | Story, acceptance criteria, tests and definition of done: [#245](https://github.com/helios57/schulkern/issues/245) | `UJ-11.S18`, `E5`, `S46`–`S48`, `E46` | — | — | — | K2, K5, 1A.3 |
 | **5C.2** Lost phone: four-eyes recovery | Story, acceptance criteria, tests and definition of done: [#246](https://github.com/helios57/schulkern/issues/246) | `UJ-11.S3`, `E2`, `S40`, `E41`, `E47` (`go`), `E48` | — | — | — | 5C.1, 1A.1, 1A.9, 1B.3 |
 | **5C.3** Exit of a staff member with handover | Story, acceptance criteria, tests and definition of done: [#247](https://github.com/helios57/schulkern/issues/247) | `UJ-11.S4`, `E4`, `E1` (`go`), `S41`, `E40`, `S49`, `E49` | — | — | — | K2, 1A.1, 1A.9, 2C.4 |
-| **5C.4** Several roles: switching the view | Story, acceptance criteria, tests and definition of done: [#248](https://github.com/helios57/schulkern/issues/248) | `UJ-11.S5`, `E50` | — | — | — | K10 |
+| **5C.4** Several roles: switching the view | Story, acceptance criteria, tests and definition of done: [#248](https://github.com/helios57/schulkern/issues/248) | `UJ-11.S5`, `E50` | — | — | — | K10, 2C.1, 2C.4 |
 
 ### Milestone 6A: Health: Profile, Audit Schema, Key Rotation (12 Steps)
 
@@ -666,7 +666,7 @@ Milestone issue: [#229](https://github.com/helios57/schulkern/issues/229) (its s
 
 | Slice | Goal | Steps | Backend | Frontend (boards) | Extra | Needs |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **6B.2** The school's template and a report by hand | Story, acceptance criteria, tests and definition of done: [#256](https://github.com/helios57/schulkern/issues/256) | `UJ-02.S80`, `S81`, `S82`, `S83`, `E80`, `E95` | — | — | — | — |
+| **6B.2** The school's template and a report by hand | Story, acceptance criteria, tests and definition of done: [#256](https://github.com/helios57/schulkern/issues/256) | `UJ-02.S80`, `S81`, `S82`, `S83`, `E80`, `E95` | — | — | — | 1A.1, 1B.1 |
 | **6B.3** Finish, PDF, family, print | Story, acceptance criteria, tests and definition of done: [#260](https://github.com/helios57/schulkern/issues/260) | `UJ-02.S93`, `S94`, `S95`, `E87`, `E88`, `E97` | — | — | — | 6B.2, 1A.1, 1A.9 |
 | **6B.4** Feedbacks of modules and offerings with an opening sentence | Story, acceptance criteria, tests and definition of done: [#377](https://github.com/helios57/schulkern/issues/377) | `UJ-02.S84`, `S85`, `S86`, `E81`, `E16`, `E18` | — | — | — | 6B.3, 2F.12, 2F.13 |
 | **6B.5** Running text with suggestions, feedbacks beside it | Story, acceptance criteria, tests and definition of done: [#378](https://github.com/helios57/schulkern/issues/378) | `UJ-02.S96`, `S18`, `E94` | — | — | — | 6B.4 |
