@@ -118,12 +118,16 @@ a{color:inherit}
         </section>
 
         <section class="sk-card" aria-labelledby="ts-t-logo" style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px">
-          <div class="sk-logo" style="width: 56px; height: 56px"><svg class="sk-i" style="width: 30px; height: 30px" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+          <div class="sk-logo" style="width: 56px; height: 56px"><svg class="sk-i" style="width: 30px; height: 30px" viewBox="0 0 24 24" aria-hidden="true"><path d="{{logoPath}}"/></svg></div>
           <div style="flex: 1 1 160px; min-width: 0">
             <h2 class="sk-h3" id="ts-t-logo">Logo</h2>
             <div class="sk-sm sk-muted">PNG, höchstens 200 KB (ein SVG wird beim Hochladen in ein PNG umgewandelt). Ohne Logo zeigt die App die Initialen. Der Kurzname wird geändert in den <a href="SettingsSchool.dc.html">Einstellungen</a>.</div>
           </div>
-          <button type="button" class="sk-btn">Datei wählen</button>
+          <button type="button" class="sk-btn" onClick="{{pickLogo}}" aria-describedby="ts-logo-state">Datei wählen</button>
+          <div id="ts-logo-state" role="status" style="flex: 1 1 100%">
+            <sc-if value="{{logoNew}}" hint-placeholder-val="{{ false }}"><span class="sk-sm sk-num"><span class="sk-strong">schullogo.svg</span> · als PNG, 40 KB</span></sc-if>
+            <sc-if value="{{logoBig}}" hint-placeholder-val="{{ false }}"><div class="sk-banner"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0"><span class="sk-strong">Das Logo ist zu gross.</span> plakat.png hat 1 MB, erlaubt sind höchstens 200 KB. Das bisherige Logo bleibt, deine übrigen Änderungen auch.</div></div></sc-if>
+          </div>
         </section>
       </div>
 
@@ -136,7 +140,7 @@ a{color:inherit}
                 <div class="sk-over">{{v.label}}</div>
                 <div class="sk" role="img" aria-label="{{v.alt}}" data-scheme="{{v.scheme}}" style="{{vars}}; border: 1px solid var(--sk-border-strong); border-radius: 24px; overflow: hidden; display: flex; flex-direction: column">
                   <div class="sk-topbar">
-                    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+                    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{logoPath}}"/></svg></div>
                     <div class="sk-sm sk-strong" style="flex: 1">Spiel-Schule</div>
                     <div class="sk-avatar">NK</div>
                   </div>
@@ -207,11 +211,11 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1320}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"logo":{"editor":"enum","default":"Bisheriges Logo","options":["Bisheriges Logo","Neues Logo","Zu gross"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1380}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { h: null, c: 0.11, ah: 70, corners: 'soft', font: 'inter', def: 'auto', saved: false, dirty: false };
+    this.state = { h: null, c: 0.11, ah: 70, corners: 'soft', font: 'inter', def: 'auto', logo: 'old', saved: false, dirty: false };
   }
   luminance(L, C, hDeg) {
     const h = hDeg * Math.PI / 180, a = C * Math.cos(h), b = C * Math.sin(h);
@@ -232,6 +236,8 @@ class Component extends DCLogic {
     const mode = this.props.scheme ?? 'light';
     const phone = this.props.frame === 'phone';
     const st = this.state;
+    const L = { 'Bisheriges Logo': 'old', 'Neues Logo': 'new', 'Zu gross': 'big' }[this.props.logo ?? 'Bisheriges Logo'];
+    if (this._l !== L) { this._l = L; Object.assign(st, { logo: L, dirty: L === 'new' }); }
     const base = this.props.hue ?? 220;
     const h = st.h === null ? base : st.h;
     const set = (patch) => () => this.setState(Object.assign({ saved: false, dirty: true }, patch));
@@ -254,13 +260,16 @@ class Component extends DCLogic {
     return {
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
-      frameStyle: vars + '; ' + (phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1320px'),
+      frameStyle: vars + '; ' + (phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1380px'),
       vars: vars,
       hue: h,
       saved: st.saved, unsaved: !st.saved,
       hint: st.dirty ? 'Nicht gespeichert. Die Vorschau zeigt die Auswahl; für alle anderen gilt noch das bisherige Erscheinungsbild.' : 'Das Speichern wird im Protokoll vermerkt.',
       setHue: (e) => this.setState({ h: Number(e.target.value), saved: false, dirty: true }),
-      reset: () => this.setState({ h: null, c: 0.11, ah: 70, corners: 'soft', font: 'inter', def: 'auto', saved: false, dirty: false }),
+      logoNew: st.logo === 'new', logoBig: st.logo === 'big',
+      logoPath: st.logo === 'new' ? 'M12 21V9M12 13c-4 0-6-2-7-6 4 0 6 2 7 6zM12 9c0-3 2-5 6-6 0 4-2 6-6 6z' : 'M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0',
+      pickLogo: () => this.setState({ logo: 'new', saved: false, dirty: true }),
+      reset: () => this.setState({ h: null, logo: 'old', c: 0.11, ah: 70, corners: 'soft', font: 'inter', def: 'auto', saved: false, dirty: false }),
       save: () => this.setState({ saved: true, dirty: false }),
       ramp: ramp,
       presets: presets.map((p) => ({

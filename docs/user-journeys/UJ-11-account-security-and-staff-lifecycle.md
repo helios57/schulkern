@@ -4,7 +4,7 @@
 - **Requirements:** `REQ-CUST-COMM-005`, `REQ-CUST-COMM-009`–`REQ-CUST-COMM-011`, `REQ-CUST-COMM-012`, `REQ-CUST-GOV-001`, `REQ-CUST-GOV-012`, `REQ-CUST-GOV-013`, `REQ-CUST-GOV-015`, `REQ-CUST-GOV-016`, `REQ-CUST-GOV-020`, `REQ-CUST-GOV-022`, `REQ-CUST-GOV-023`, `REQ-CUST-GOV-027`, `REQ-CUST-GOV-031`, `REQ-TECH-RPC-004`, `REQ-TECH-RPC-008`, `REQ-TECH-RPC-009`, `REQ-TECH-RPC-012`, `REQ-TECH-RPC-014`, `REQ-TECH-DB-010`, `REQ-TECH-SEC-001`–`REQ-TECH-SEC-004`, `REQ-TECH-SEC-009`–`REQ-TECH-SEC-011`, `REQ-TECH-SEC-014`
 - **Features:** core for every step; S6, E6, E26 and E27 use `meals`; S10, S11 and E10 use `epochs` (its notification category and timetable). Phase 1: S1, S2, S8, S9, S12, S13, S14, S16, S17, S19–S22, E3, E9, E11, E12–E15, E18–E25 (password sign-in comes right after the sign-in link, owner 2026-12-08; further sign-in addresses and linked accounts and the personal API keys, milestone 1D). Phase 2: S10, S11, E10. Phase 3: S6, E6, E26, E27 (the kitchen tablet, with `meals`). Phase 5: S3–S5, S7, S15, S18, E1, E2, E4, E5, E7, E8, E16, E17 (the school theme by the admin and passkeys are Phase 5; tokens, the default theme and personal appearance are Phase 1).
 - **Preconditions:** `UP-01` is signed in on an iPhone (home-screen app), desktop Chrome and an iPad last used 3 days ago; no second factor. School theme: preset *Aare*, soft corners, font Inter, default scheme *Wie das Gerät*. `UP-04`: TOTP (from Phase 5 also a passkey). `UP-09`: last second factor 25 min ago. Sign-in settings and the local OAuth2/JWKS test IdP as in `UJ-01` (Google and Microsoft on); Reto's Google account (`reto@example.ch`) is linked to his account (`UJ-01.S2`).
-- **Phone (390 px):** S1, S6, S8, S10, S11, S13, S15, S17, S19, S22 also run in the phone project (boards `Account`, `Devices`, `DevicePairing`, `Kitchen`, `Appearance`, `ThemeStudio`, `Notifications`, `ApiAccess`).
+- **Phone (390 px):** S1, S6, S7, S8, S10, S11, S13, S15, S17, S19, S22 also run in the phone project (boards `Account`, `Devices`, `DevicePairing`, `Kitchen`, `Appearance`, `ThemeStudio`, `Notifications`, `ApiAccess`).
 
 "Live" means within 2 s without reload (AGENTS.md §6). A step without `(screens: …)` is a Go integration test on the real binary; a clause marked *(Go)* is asserted by a Go test with the same step tag ([matrix](00-TRACEABILITY-MATRIX.md)).
 
@@ -35,7 +35,7 @@
 2. **Expected:** Before, the list reads *Noch kein Gerät gekoppelt.* After the code the tablet shows the live kitchen view by itself, without personal login and without navigation, and survives a restart of the tablet and of the server; it is listed as *Küchentablet* with its view, who paired it and its last activity, and the pairing is audited. *Darstellung* on the tablet changes only this device; *Persönlich anmelden* opens the login page. Revoking closes its socket live (`1008`), the tablet returns to the pairing screen (*Dieses Gerät ist nicht mehr gekoppelt.*) with a new code, and the revocation is audited.
 
 ### `UJ-11.S7` — School Theme by the Administrator
-1. **Action:** `UP-09` opens *Einstellungen → Erscheinungsbild*, picks the preset *Wald*, corners *Rund*, uploads the school logo (the studio turns the chosen SVG or PNG into a PNG in the browser, 40 KB) and saves. `UP-01` (phone) and `UP-04` (desktop) have the app open (screens: `ThemeStudio`).
+1. **Action:** `UP-09` opens *Einstellungen → Erscheinungsbild*, picks the preset *Wald*, corners *Rund*, uploads the school logo (the studio turns the chosen SVG or PNG into a PNG in the browser, 40 KB) and saves. `UP-01` (phone) and `UP-04` (desktop) have the app open (screens: `ThemeStudio`, `Login`).
 2. **Expected:** Before saving, the preview shows the theme in light and dark side by side and *Lesbarkeit* reads *AA erfüllt* for both. After saving (*"Gespeichert · bei allen aktiv"*), both open clients restyle live without reload; `GET /theme.css` has a new `ETag`; the login page and the next email carry the logo and colour; one admin audit row (before, after).
 
 ### `UJ-11.S8` — Personal Appearance on Every Device
@@ -67,7 +67,7 @@
 2. **Expected:** *Passwort* reads *Aktiv*; the sign-in works with her email address and the password (Argon2id, `MigrateOnLogin`), a staff member is then asked for the second factor as after a sign-in link. An email tells her about the new method. From this slice the invitation's method step also offers *Passwort* (`UJ-01.S5`).
 
 ### `UJ-11.S15` — Theme Details: Colour, Shape, Font, Default Scheme
-1. **Action:** `UP-09` sets the hue to `300`, intensity *Kräftig*, accent *Türkis*, corners *Eckig*, font *Atkinson* and *Standard für neue Konten: Dunkel*, and saves (screens: `ThemeStudio`).
+1. **Action:** `UP-09` sets the hue to `300`, intensity *Kräftig*, accent *Türkis*, corners *Eckig*, font *Atkinson* and *Standard für neue Konten: Dunkel*, and saves (screens: `ThemeStudio`, `Invite`).
 2. **Expected:** The preview follows every control before saving. After saving, `/theme.css` carries the five values; open clients restyle live and load only the Atkinson font file. A person who accepts an invitation afterwards starts in the dark scheme; existing users keep their own choice.
 
 ### `UJ-11.S16` — Locked-Out Sole Admin: `recover-admin`

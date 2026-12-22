@@ -105,7 +105,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"person":{"editor":"enum","default":"Elternteil (Mirjam)","options":["Elternteil (Mirjam)","Schülerin (Nora)"],"section":"Board state"},"schritt":{"editor":"enum","default":"1 · Einladung","options":["1 · Einladung","2 · Anmeldung"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1060}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"person":{"editor":"enum","default":"Elternteil (Mirjam)","options":["Elternteil (Mirjam)","Schülerin (Nora)"],"section":"Board state"},"schritt":{"editor":"enum","default":"1 · Einladung","options":["1 · Einladung","2 · Anmeldung"],"section":"Board state"},"angebot":{"editor":"enum","default":"Alles an","options":["Alles an","Ohne Italiano und Google"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1060}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -117,6 +117,7 @@ class Component extends DCLogic {
     const mode = this.props.scheme ?? 'light';
     const phone = this.props.frame === 'phone';
     const st = this.state;
+    const less = this.props.angebot === 'Ohne Italiano und Google';
     const guardian = st.who === 'guardian';
     const P = guardian
       ? { welcome: 'Willkommen, Mirjam', lead: 'Die Spiel-Schule lädt dich zu ihrem Schulportal ein. Hier siehst du die Module und den Wochenplan deiner Kinder.',
@@ -133,6 +134,7 @@ class Component extends DCLogic {
       password: { title: 'Passwort', meta: 'Selbst gewählt, mindestens 12 Zeichen.', finish: 'Passwort festlegen', hint: 'Im nächsten Schritt wählst du dein Passwort.' }
     };
     const order = guardian ? ['link', 'passkey', 'google', 'password'] : ['microsoft', 'link', 'passkey', 'password'];
+    if (less && guardian) order.splice(order.indexOf('google'), 1);
     const chosen = order.indexOf(st.method) >= 0 ? st.method : order[0];
     const setWho = (who) => () => this.setState({ who: who, method: '' });
     return Object.assign({
@@ -150,7 +152,7 @@ class Component extends DCLogic {
       ],
       isStep1: st.step === 1,
       isStep2: st.step === 2,
-      langs: [lang('de', 'DE', 'Deutsch'), lang('fr', 'FR', 'Français'), lang('it', 'IT', 'Italiano'), lang('en', 'EN', 'English')],
+      langs: [lang('de', 'DE', 'Deutsch'), lang('fr', 'FR', 'Français'), lang('it', 'IT', 'Italiano'), lang('en', 'EN', 'English')].filter((l) => !less || l.locale !== 'it'),
       langHelp: 'App und E-Mails erscheinen auf ' + langNames[st.lang] + '. Du kannst die Sprache später unter «Konto» ändern.',
       accept: () => this.setState({ step: 2 }),
       methods: order.map((key) => ({ title: all[key].title, meta: all[key].meta, on: chosen === key, pick: () => this.setState({ method: key }) })),

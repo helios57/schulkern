@@ -76,7 +76,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"rolle":{"editor":"enum","default":"Schülerin","options":["Schülerin","Elternteil","Lehrperson","Schulleitung"],"section":"Board state"},"liste":{"editor":"enum","default":"Mit Einträgen","options":["Mit Einträgen","Leer"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1320}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"rolle":{"editor":"enum","default":"Schülerin","options":["Schülerin","Elternteil","Elternteil (Einstellungen der Schule)","Lehrperson","Schulleitung"],"section":"Board state"},"liste":{"editor":"enum","default":"Mit Einträgen","options":["Mit Einträgen","Leer"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1320}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -109,6 +109,11 @@ class Component extends DCLogic {
         ['n2', 1, 'Gestern, 16:10', 'Nora · Schnuppern in Handarbeit', 'Wartet auf Entscheid → angenommen', 'Lukas Meier (Coach)', 'Zwei Wochen sind in Ordnung.', 'Zum Modul', 'OfferingInfo.dc.html'],
         ['n3', 1, '26.10.2026, 08:05', 'Leo · Werken', 'Nicht eingeschrieben → eingeschrieben (in Vertretung)', 'Lukas Meier (Coach)', '', 'Zu Leos Woche', 'MyWeek.dc.html'],
         ['n4', 0, '07.10.2026, 09:15', 'Nora · Plan für Epoche 2', 'Eingereicht → bestätigt', 'Lukas Meier (Coach)', '', 'Zu Noras Woche', 'MyWeek.dc.html']
+      ] },
+      'Elternteil (Einstellungen der Schule)': { who: 'Mirjam Keller', ini: 'MK', menu: family, items: [
+        ['n1', 1, 'Heute, 09:12', 'Sprache', 'Italiano wird nicht mehr angeboten. Deine Sprache ist jetzt Deutsch.', 'Karin Tobler (Schulleitung)', '', 'Zur Darstellung', 'Appearance.dc.html'],
+        ['n2', 1, 'Heute, 09:05', 'Anmeldung mit Google', 'Ist ausgeschaltet. Melde dich mit dem Anmeldelink per E-Mail an.', 'Karin Tobler (Schulleitung)', '', 'Zum Konto', 'Account.dc.html'],
+        ['n3', 0, 'Gestern, 16:20', 'Leo · Kalender-Link', 'Wurde erneuert. Der alte Link funktioniert nicht mehr.', 'Karin Tobler (Schulleitung)', '', 'Zum Konto', 'Account.dc.html']
       ] },
       'Lehrperson': { who: 'Lukas Meier', ini: 'LM', menu: [m('TeacherWeek.dc.html', 'home', 'Start'), m('CoachPlans.dc.html', 'people', 'Coachees'), m('Modules.dc.html', 'grid', 'Module'), m('Account.dc.html', 'user', 'Konto')], items: [
         ['n1', 1, 'Heute, 10:26', 'Module für Epoche 3', 'Importiert: 12 Angebote als Entwurf', 'Karin Tobler (Schulleitung)', 'Bitte prüfen und freigeben.', 'Zu meinen Modulen', 'Modules.dc.html'],

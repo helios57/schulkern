@@ -34,7 +34,7 @@ a{color:inherit}
 
       <div style="display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center">
         <div class="sk-logo" style="width: 64px; height: 64px">
-          <svg class="sk-i" style="width: 34px; height: 34px" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg>
+          <svg class="sk-i" style="width: 34px; height: 34px" viewBox="0 0 24 24" aria-hidden="true"><path d="{{logoPath}}"/></svg>
         </div>
         <h1 class="sk-h1">Spiel-Schule</h1>
         <p class="sk-muted" style="margin: 0">{{tLead}}</p>
@@ -57,7 +57,9 @@ a{color:inherit}
 
       <div style="display: flex; flex-direction: column; gap: 10px">
         <button type="button" class="sk-btn sk-btn--block" style="white-space: normal; line-height: 1.25; padding: 8px 16px">{{tMicrosoft}}</button>
-        <button type="button" class="sk-btn sk-btn--block" style="white-space: normal; line-height: 1.25; padding: 8px 16px">{{tGoogle}}</button>
+        <sc-if value="{{google}}" hint-placeholder-val="{{ true }}">
+          <button type="button" class="sk-btn sk-btn--block" style="white-space: normal; line-height: 1.25; padding: 8px 16px">{{tGoogle}}</button>
+        </sc-if>
         <a href="#passwort" class="sk-btn sk-btn--ghost sk-btn--block" style="white-space: normal; line-height: 1.25; padding: 8px 16px">{{tPassword}}</a>
       </div>
 
@@ -73,7 +75,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":960}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"sprachen":{"editor":"enum","default":"Alle vier","options":["Alle vier","Ohne Italiano, Standard Français"],"section":"Board state"},"anmeldung":{"editor":"enum","default":"Alle Anmeldearten","options":["Alle Anmeldearten","Ohne Google"],"section":"Board state"},"design":{"editor":"enum","default":"Aare","options":["Aare","Wald mit neuem Logo"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":960}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -83,6 +85,9 @@ class Component extends DCLogic {
     const mode = this.props.scheme ?? 'light';
     const phone = this.props.frame === 'phone';
     const st = this.state;
+    const fr = this.props.sprachen === 'Ohne Italiano, Standard Français';
+    const wald = this.props.design === 'Wald mit neuem Logo';
+    if (this._s !== this.props.sprachen) { this._s = this.props.sprachen; st.lang = fr ? 'fr' : 'de'; }
     const T = {
       de: {
         locale: 'de-CH', tLang: 'Sprache',
@@ -130,8 +135,10 @@ class Component extends DCLogic {
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
-      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 960px',
-      langs: [lang('de', 'DE', 'Deutsch', 'de'), lang('fr', 'FR', 'Français', 'fr'), lang('it', 'IT', 'Italiano', 'it'), lang('en', 'EN', 'English', 'en')]
+      frame: (phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 960px') + (wald ? '; --sk-h: 155; --sk-c: .1; --sk-ah: 60; --sk-r: 18px' : ''),
+      google: this.props.anmeldung !== 'Ohne Google',
+      logoPath: wald ? 'M12 21V9M12 13c-4 0-6-2-7-6 4 0 6 2 7 6zM12 9c0-3 2-5 6-6 0 4-2 6-6 6z' : 'M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0',
+      langs: [lang('de', 'DE', 'Deutsch', 'de'), lang('fr', 'FR', 'Français', 'fr'), lang('it', 'IT', 'Italiano', 'it'), lang('en', 'EN', 'English', 'en')].filter((l) => !fr || l.locale !== 'it')
     }, T[st.lang]);
   }
 }

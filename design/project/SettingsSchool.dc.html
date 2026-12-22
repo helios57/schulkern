@@ -215,10 +215,10 @@ a{color:inherit}
               <fieldset style="border: 0; margin: 0; padding: 0; min-width: 0">
                 <legend class="sk-label" style="padding: 0">Angebotene Sprachen</legend>
                 <sc-for list="{{langChecks}}" as="l" hint-placeholder-count="4">
-                  <label class="sk-check"><input type="checkbox" checked="{{l.on}}" onChange="{{l.toggle}}">{{l.name}}</label>
+                  <label class="sk-check"><input type="checkbox" checked="{{l.on}}" onChange="{{l.toggle}}"><span style="flex: 1; min-width: 0">{{l.name}}</span><sc-if value="{{l.isDef}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--primary">Standard</span></sc-if></label>
                 </sc-for>
                 <sc-if value="{{errLangs}}" hint-placeholder-val="{{ false }}">
-                  <div class="sk-error" role="alert">Mindestens eine Sprache bleibt aktiv.</div>
+                  <div class="sk-error" role="alert">{{errLangsText}}</div>
                 </sc-if>
               </fieldset>
               <div class="sk-field">
@@ -231,6 +231,9 @@ a{color:inherit}
                 </select>
                 <div class="sk-help">Gilt für neue Konten und die Anmeldeseite. Die Standardsprache ist immer aktiv.</div>
               </div>
+              <sc-if value="{{langsTell}}" hint-placeholder-val="{{ false }}">
+                <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>{{langsTellText}}</span></div>
+              </sc-if>
               <div class="sk-actions">
                 <button type="button" class="sk-btn" onClick="{{cancel}}">Abbrechen</button>
                 <button type="button" class="sk-btn sk-btn--primary" onClick="{{saveLangs}}">Speichern</button>
@@ -286,6 +289,9 @@ a{color:inherit}
                 </select>
                 <div class="sk-help">Ab dieser Klasse laden wir Schülerinnen und Schüler mit einem eigenen Login ein. Für jüngere Kinder planen die Eltern.</div>
               </div>
+              <sc-if value="{{signinTell}}" hint-placeholder-val="{{ false }}">
+                <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>{{signinTellText}}</span></div>
+              </sc-if>
               <div class="sk-actions">
                 <button type="button" class="sk-btn" onClick="{{cancel}}">Abbrechen</button>
                 <button type="button" class="sk-btn sk-btn--primary" onClick="{{saveSignin}}">Speichern</button>
@@ -645,7 +651,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"listen":{"editor":"enum","default":"ansehen","options":["ansehen","Räume bearbeiten","Fächer bearbeiten"],"section":"Board state"},"apiKeys":{"editor":"enum","default":"zwei Schlüssel","options":["zwei Schlüssel","keine Schlüssel"],"section":"Board state"},"mittagstisch":{"editor":"enum","default":"ansehen","options":["ansehen","Mittagstisch bearbeiten"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1800}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"listen":{"editor":"enum","default":"ansehen","options":["ansehen","Räume bearbeiten","Fächer bearbeiten"],"section":"Board state"},"apiKeys":{"editor":"enum","default":"zwei Schlüssel","options":["zwei Schlüssel","keine Schlüssel"],"section":"Board state"},"mittagstisch":{"editor":"enum","default":"ansehen","options":["ansehen","Mittagstisch bearbeiten"],"section":"Board state"},"umstellen":{"editor":"enum","default":"ansehen","options":["ansehen","Italiano aus, Standard Français","Letzte Sprache abwählen","Google aus"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1800}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -665,8 +671,8 @@ class Component extends DCLogic {
           { id: 8, name: 'Sommerferien', from: '2027-07-05', to: '2027-08-13' }
         ]
       },
-      langs: { on: { de: true, fr: true, it: false, en: true }, def: 'de' },
-      signin: { ms: true, google: false, grade: '9' },
+      langs: { on: { de: true, fr: true, it: true, en: true }, def: 'de' },
+      signin: { ms: true, google: true, grade: '9' },
       bands: { list: [{ from: '16', to: '18' }, { from: '22', to: '24' }, { from: '28', to: '28' }] },
       // levels with completion sheets: show modules marked «Zählt nicht» on the report (default no); a level with Rückmeldung has none
       excl: { Unterstufe: null, Mittelstufe: null, Oberstufe: false }
@@ -675,6 +681,16 @@ class Component extends DCLogic {
   renderVals() {
     const lKey = { 'ansehen': '', 'Räume bearbeiten': 'rooms', 'Fächer bearbeiten': 'subs' }[this.props.listen ?? 'ansehen'];
     if (this._l !== lKey) { this._l = lKey; Object.assign(this.state, { lists: lKey, listMsg: '' }); }
+    const gKey = this.props.umstellen ?? 'ansehen';
+    if (this._g !== gKey) {
+      this._g = gKey;
+      const D = {
+        'Italiano aus, Standard Français': ['langs', { on: { de: true, fr: true, it: false, en: true }, def: 'fr' }, ''],
+        'Letzte Sprache abwählen': ['langs', { on: { de: true, fr: false, it: false, en: false }, def: 'de' }, 'langs'],
+        'Google aus': ['signin', { ms: true, google: false, grade: '9' }, '']
+      }[gKey];
+      if (D) Object.assign(this.state, { edit: D[0], draft: D[1], err: D[2], saved: '' });
+    }
     const aKey = this.props.apiKeys ?? 'zwei Schlüssel';
     if (this._a !== aKey) {
       this._a = aKey;
@@ -742,10 +758,15 @@ class Component extends DCLogic {
 
     const toggleLang = (code) => () => {
       const on = Object.assign({}, d.on, { [code]: !d.on[code] });
-      const left = LANGS.filter((l) => on[l[0]]);
-      if (!left.length) { this.setState({ err: 'langs' }); return; }
-      setD({ on: on, def: on[d.def] ? d.def : left[0][0] });
+      // the default language is always active: unticking it is refused
+      if (!on[d.def]) { this.setState({ err: LANGS.some((l) => on[l[0]]) ? 'langdef' : 'langs' }); return; }
+      setD({ on: on });
     };
+    const LANG_USERS = { de: 96, fr: 21, it: 3, en: 5 };
+    const people = (n) => (n === 1 ? '1 Person' : n + ' Personen');
+    const langsOff = is('langs') ? LANGS.filter((l) => st.langs.on[l[0]] && !d.on[l[0]]) : [];
+    const langsHit = langsOff.reduce((s, l) => s + LANG_USERS[l[0]], 0);
+    const signinOff = is('signin') ? [['ms', 'Microsoft', 38], ['google', 'Google', 12]].filter((m) => st.signin[m[0]] && !d[m[0]]) : [];
 
     const setBand = (i, patch) => setD({ list: d.list.map((b, j) => (j === i ? Object.assign({}, b, patch) : b)) });
     const saveBands = only('bands', () => {
@@ -798,8 +819,13 @@ class Component extends DCLogic {
 
       langs: LANGS.map((l) => ({ name: l[1], on: !!st.langs.on[l[0]], off: !st.langs.on[l[0]], isDef: st.langs.def === l[0] })),
       viewLangs: !is('langs'), editLangs: is('langs'), savedLangs: st.saved === 'langs', openLangs: open('langs'),
-      langChecks: is('langs') ? LANGS.map((l) => ({ name: l[1], on: !!d.on[l[0]], toggle: toggleLang(l[0]) })) : [],
-      errLangs: st.err === 'langs',
+      langChecks: is('langs') ? LANGS.map((l) => ({ name: l[1], on: !!d.on[l[0]], isDef: d.def === l[0], toggle: toggleLang(l[0]) })) : [],
+      errLangs: st.err === 'langs' || st.err === 'langdef',
+      errLangsText: st.err === 'langs' ? 'Mindestens eine Sprache bleibt aktiv.' : 'Die Standardsprache bleibt aktiv. Wähle zuerst eine andere Standardsprache.',
+      langsTell: langsHit > 0,
+      langsTellText: langsHit ? people(langsHit) + (langsHit === 1 ? ' nutzt ' : ' nutzen ') + langsOff.map((l) => l[1]).join(', ') + '. Danach gilt ' + LANGS.find((l) => l[0] === d.def)[1] + '. Sie werden informiert.' : '',
+      signinTell: signinOff.length > 0,
+      signinTellText: signinOff.map((m) => people(m[2]) + ' haben ihr ' + m[1] + '-Konto verknüpft.').join(' ') + ' Sie kommen mit dem Link per E-Mail weiter hinein und werden informiert.',
       dDefLang: is('langs') ? d.def : 'de',
       setDefLang: only('langs', (e) => setD({ def: e.target.value, on: Object.assign({}, d.on, { [e.target.value]: true }) })),
       saveLangs: only('langs', () => commit('langs', copy(d))),
