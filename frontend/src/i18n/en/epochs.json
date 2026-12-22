@@ -864,6 +864,7 @@
   "coaching.saved": "Saved.",
   "coaching.summary": "Coaching appointments: {windows} · {max} · {parents}",
   "coaching.summary.off": "Coaching appointments: off",
+  "coaching.windowsOne": "1 window selectable",
   "coaching.windowsN": "{n} windows selectable",
   "coaching.allTimes": "all times",
   "coaching.maxN": "at most {n} per week",

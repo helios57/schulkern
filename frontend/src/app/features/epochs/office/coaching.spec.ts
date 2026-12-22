@@ -1,6 +1,6 @@
 import { TimeWindow, TimeWindowKind } from '../../../../gen/schulkern/core/v1/settings';
 import { CoachingSettings } from '../../../../gen/schulkern/epochs/v1/catalog';
-import { draftOf, isDirty, parseMax, toSettings, windowRows } from './coaching';
+import { draftOf, isDirty, parseMax, switched, toSettings, windowRows, windowsKey } from './coaching';
 
 const stored = (extra: Partial<CoachingSettings> = {}): CoachingSettings => ({
   gridId: 'g1',
@@ -44,6 +44,20 @@ describe('the coaching settings of a grid (slice 2F.9c)', () => {
     expect(toSettings('g1', draftOf(stored()))).toEqual({ ...stored(), windowIds: ['w1', 'w2'] });
     expect(toSettings('g1', { ...draftOf(stored()), max: '0' })).toBeNull();
     expect(toSettings('g1', { ...draftOf(stored()), max: '' })?.maxPerWeek).toBe(0);
+  });
+
+  it('gives a bad maximum up when it is switched off, for the field is hidden then, and keeps a good one', () => {
+    const saved = draftOf(stored());
+    const off = switched({ ...saved, max: '0' }, false, saved);
+    expect(off).toEqual({ ...saved, enabled: false, max: '2' });
+    expect(toSettings('g1', off)?.enabled).toBe(false);
+    expect(switched({ ...saved, max: '3' }, false, saved).max).toBe('3');
+    expect(switched({ ...saved, enabled: false, max: '0' }, true, saved).max).toBe('0');
+  });
+
+  it('says one window in the singular', () => {
+    expect(windowsKey(1)).toBe('epochs.coaching.windowsOne');
+    expect(windowsKey(2)).toBe('epochs.coaching.windowsN');
   });
 
   it('knows a change of each field', () => {

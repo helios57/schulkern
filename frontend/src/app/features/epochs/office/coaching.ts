@@ -38,6 +38,16 @@ export function toSettings(gridId: string, d: CoachingDraft): CoachingSettings |
   return { gridId, enabled: d.enabled, windowIds: [...d.windowIds].sort(), maxPerWeek: max, notifyGuardians: d.notify };
 }
 
+/** The form switched on or off: switched off it hides the maximum, so a text that is not valid goes back to the stored one. */
+export function switched(d: CoachingDraft, enabled: boolean, saved: CoachingDraft): CoachingDraft {
+  return { ...d, enabled, max: !enabled && parseMax(d.max) === null ? saved.max : d.max };
+}
+
+/** The key of "n windows selectable" for a number from 1 on. */
+export function windowsKey(n: number): 'epochs.coaching.windowsOne' | 'epochs.coaching.windowsN' {
+  return n === 1 ? 'epochs.coaching.windowsOne' : 'epochs.coaching.windowsN';
+}
+
 /** Whether the form differs from the stored settings. */
 export function isDirty(d: CoachingDraft, saved: CoachingDraft): boolean {
   return (

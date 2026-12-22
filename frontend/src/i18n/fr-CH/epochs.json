@@ -864,6 +864,7 @@
   "coaching.saved": "Enregistré.",
   "coaching.summary": "Rendez-vous de coaching : {windows} · {max} · {parents}",
   "coaching.summary.off": "Rendez-vous de coaching : désactivés",
+  "coaching.windowsOne": "1 plage possible",
   "coaching.windowsN": "{n} plages possibles",
   "coaching.allTimes": "toutes les heures",
   "coaching.maxN": "au plus {n} par semaine",

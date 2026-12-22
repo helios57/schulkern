@@ -10,7 +10,17 @@ import { Button } from '../../../ui/button';
 import { Field, Input } from '../../../ui/field';
 import { epochsDictionary } from '../epochs.i18n';
 import { CoachingApi } from './coaching.api';
-import { CoachingDraft, WindowRow, draftOf, isDirty, parseMax, toSettings, windowRows } from './coaching';
+import {
+  CoachingDraft,
+  WindowRow,
+  draftOf,
+  isDirty,
+  parseMax,
+  switched,
+  toSettings,
+  windowRows,
+  windowsKey,
+} from './coaching';
 
 /**
  * The coaching settings of one time grid on the page *Zeitfenster* (board TimeWindows, slice 2F.9c; UJ-17.S90, E74;
@@ -110,7 +120,7 @@ export class CoachingPanel {
     if (!c?.enabled) return this.i18n.t('epochs.coaching.summary.off');
     const n = c.windowIds.length;
     return this.i18n.t('epochs.coaching.summary', {
-      windows: n === 0 ? this.i18n.t('epochs.coaching.allTimes') : this.i18n.t('epochs.coaching.windowsN', { n }),
+      windows: n === 0 ? this.i18n.t('epochs.coaching.allTimes') : this.i18n.t(windowsKey(n), { n }),
       max:
         c.maxPerWeek > 0
           ? this.i18n.t('epochs.coaching.maxN', { n: c.maxPerWeek })
@@ -145,7 +155,8 @@ export class CoachingPanel {
   }
 
   protected setEnabled(enabled: boolean): void {
-    this.change({ enabled });
+    this.change(switched(this.draft(), enabled, draftOf(this.saved())));
+    this.maxError.set('');
   }
 
   protected setNotify(notify: boolean): void {

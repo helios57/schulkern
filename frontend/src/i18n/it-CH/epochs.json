@@ -864,6 +864,7 @@
   "coaching.saved": "Salvato.",
   "coaching.summary": "Appuntamenti di coaching: {windows} · {max} · {parents}",
   "coaching.summary.off": "Appuntamenti di coaching: disattivati",
+  "coaching.windowsOne": "1 fascia selezionabile",
   "coaching.windowsN": "{n} fasce selezionabili",
   "coaching.allTimes": "tutti gli orari",
   "coaching.maxN": "al massimo {n} per settimana",

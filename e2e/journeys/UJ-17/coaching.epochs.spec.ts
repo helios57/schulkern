@@ -83,6 +83,10 @@ test.describe('UJ-17 coaching settings of a time grid', () => {
     await expect(page.getByTestId('tw.row.coaching')).toHaveCount(0);
     await expect(page.getByTestId('tw.row.label')).toHaveValue('Coaching');
     await expect(day('Mittwoch').getByTestId('coaching.fixed')).toHaveCount(1);
+    // The week preview names the same two windows.
+    await expect(
+      page.getByTestId('tw.preview').getByTestId('ui.weekgrid.block').filter({ hasText: 'Coaching wählbar' }),
+    ).toHaveCount(2);
     await shot('UJ-17.S90', 'TimeWindows');
     // The second window follows without a reload.
     await expect(second.getByTestId('coaching.summary')).toHaveText(summary);

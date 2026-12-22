@@ -864,6 +864,7 @@
   "coaching.saved": "Gespeichert.",
   "coaching.summary": "Coaching-Termine: {windows} · {max} · {parents}",
   "coaching.summary.off": "Coaching-Termine: aus",
+  "coaching.windowsOne": "1 Fenster wählbar",
   "coaching.windowsN": "{n} Fenster wählbar",
   "coaching.allTimes": "alle Zeiten",
   "coaching.maxN": "höchstens {n} pro Woche",
