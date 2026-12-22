@@ -2,6 +2,10 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-22: completions after an epoch, feedback instead of a completion sheet, the year summary (slices 2F.10, 2F.12, 2F.13; issues 168, 170, 171)
+
+A teacher gets up to three reminders of open completions on the days the school sets; when every module of the epoch has a status, the student and the coach get one notice, and the coach tells the guardians with *Eltern benachrichtigen* (migration 0155). The school sets per level whether children get an *Abschlussblatt* or a *Rückmeldung*, with or without a part in the *Jahresbericht*; the feedback of an offering has a general part and personal sentences for the coach and the teachers (migration 0156). The teachers of an offering write a *Jahreszusammenfassung* for the *Jahresbericht* (migration 0157). When two teachers fill in the same sheet, the second is told and nothing is overwritten. The demo school has the feedback on *Basisstufe* and *Mittelstufe*.
+
 ## 2026-12-22: two admins on one settings card (issue 364)
 
 When two admins change the same class, site, *Art*, grade rule, coaching setting or range of weekly hours, the second is told, keeps what she typed and can load the new state; nobody's change is overwritten. *Neuen Stand laden* puts the cursor into the form.

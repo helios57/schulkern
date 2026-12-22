@@ -1760,7 +1760,9 @@ type MyCompletion struct {
 	// The upgrades of the sheet in their order (slice 2F.9); none for a self module.
 	Upgrades []*Upgrade `protobuf:"bytes,17,rep,name=upgrades,proto3" json:"upgrades,omitempty"`
 	// The kind of the module (SELF for a self module): STUDY_TIME counts as no module, OFFER counts as one without WS.
-	ModuleKind    ModuleKind `protobuf:"varint,25,opt,name=module_kind,json=moduleKind,proto3,enum=schulkern.epochs.v1.ModuleKind" json:"module_kind,omitempty"`
+	ModuleKind ModuleKind `protobuf:"varint,25,opt,name=module_kind,json=moduleKind,proto3,enum=schulkern.epochs.v1.ModuleKind" json:"module_kind,omitempty"`
+	// True for study time (*Lernzeit*), which has no completion sheet and is never open (slice 2F.10).
+	NoSheet       bool `protobuf:"varint,18,opt,name=no_sheet,json=noSheet,proto3" json:"no_sheet,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1907,6 +1909,13 @@ func (x *MyCompletion) GetModuleKind() ModuleKind {
 	return ModuleKind_MODULE_KIND_UNSPECIFIED
 }
 
+func (x *MyCompletion) GetNoSheet() bool {
+	if x != nil {
+		return x.NoSheet
+	}
+	return false
+}
+
 // One epoch with its modules and tiles.
 type MyEpochCompletions struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -1915,9 +1924,15 @@ type MyEpochCompletions struct {
 	// The modules of the epoch in the order of the plan, self modules last.
 	Rows []*MyCompletion `protobuf:"bytes,2,rep,name=rows,proto3" json:"rows,omitempty"`
 	// The tiles of the epoch.
-	Totals        *CompletionTotals `protobuf:"bytes,3,opt,name=totals,proto3" json:"totals,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Totals *CompletionTotals `protobuf:"bytes,3,opt,name=totals,proto3" json:"totals,omitempty"`
+	// How many modules that take a completion have none yet (slice 2F.10).
+	Open int32 `protobuf:"varint,4,opt,name=open,proto3" json:"open,omitempty"`
+	// How many modules take a completion: study time has none (slice 2F.10).
+	WithSheet int32 `protobuf:"varint,5,opt,name=with_sheet,json=withSheet,proto3" json:"with_sheet,omitempty"`
+	// The number of the next epoch, on whose first day whoever was not told gets the notice; 0 while it is not saved (slice 2F.10).
+	NextEpochNumber int32 `protobuf:"varint,6,opt,name=next_epoch_number,json=nextEpochNumber,proto3" json:"next_epoch_number,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *MyEpochCompletions) Reset() {
@@ -1969,6 +1984,27 @@ func (x *MyEpochCompletions) GetTotals() *CompletionTotals {
 		return x.Totals
 	}
 	return nil
+}
+
+func (x *MyEpochCompletions) GetOpen() int32 {
+	if x != nil {
+		return x.Open
+	}
+	return 0
+}
+
+func (x *MyEpochCompletions) GetWithSheet() int32 {
+	if x != nil {
+		return x.WithSheet
+	}
+	return 0
+}
+
+func (x *MyEpochCompletions) GetNextEpochNumber() int32 {
+	if x != nil {
+		return x.NextEpochNumber
+	}
+	return 0
 }
 
 // The completions of one student.
@@ -4647,7 +4683,7 @@ const file_schulkern_epochs_v1_completions_proto_rawDesc = "" +
 	"\x0fenrolled_tenths\x18\x01 \x01(\x05R\x0eenrolledTenths\x12)\n" +
 	"\x10completed_tenths\x18\x02 \x01(\x05R\x0fcompletedTenths\x12\x18\n" +
 	"\amodules\x18\x03 \x01(\x05R\amodules\x12+\n" +
-	"\x11completed_modules\x18\x04 \x01(\x05R\x10completedModules\"\xc5\x06\n" +
+	"\x11completed_modules\x18\x04 \x01(\x05R\x10completedModules\"\xe0\x06\n" +
 	"\fMyCompletion\x12!\n" +
 	"\fenrolment_id\x18\x01 \x01(\tR\venrolmentId\x12$\n" +
 	"\x0eself_module_id\x18\x02 \x01(\tR\fselfModuleId\x12\x14\n" +
@@ -4667,15 +4703,20 @@ const file_schulkern_epochs_v1_completions_proto_rawDesc = "" +
 	"recordedOn\x128\n" +
 	"\bupgrades\x18\x11 \x03(\v2\x1c.schulkern.epochs.v1.UpgradeR\bupgrades\x12@\n" +
 	"\vmodule_kind\x18\x19 \x01(\x0e2\x1f.schulkern.epochs.v1.ModuleKindR\n" +
-	"moduleKindB\x10\n" +
+	"moduleKind\x12\x19\n" +
+	"\bno_sheet\x18\x12 \x01(\bR\anoSheetB\x10\n" +
 	"\x0e_tests_percentB\x16\n" +
 	"\x14_assignments_percentB\x13\n" +
 	"\x11_required_percentJ\x04\b\n" +
-	"\x10\vJ\x04\b\r\x10\x0e\"\xbc\x01\n" +
+	"\x10\vJ\x04\b\r\x10\x0e\"\x9b\x02\n" +
 	"\x12MyEpochCompletions\x120\n" +
 	"\x05epoch\x18\x01 \x01(\v2\x1a.schulkern.epochs.v1.EpochR\x05epoch\x125\n" +
 	"\x04rows\x18\x02 \x03(\v2!.schulkern.epochs.v1.MyCompletionR\x04rows\x12=\n" +
-	"\x06totals\x18\x03 \x01(\v2%.schulkern.epochs.v1.CompletionTotalsR\x06totals\"\x8e\x03\n" +
+	"\x06totals\x18\x03 \x01(\v2%.schulkern.epochs.v1.CompletionTotalsR\x06totals\x12\x12\n" +
+	"\x04open\x18\x04 \x01(\x05R\x04open\x12\x1d\n" +
+	"\n" +
+	"with_sheet\x18\x05 \x01(\x05R\twithSheet\x12*\n" +
+	"\x11next_epoch_number\x18\x06 \x01(\x05R\x0fnextEpochNumber\"\x8e\x03\n" +
 	"\x18GetMyCompletionsResponse\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x1d\n" +

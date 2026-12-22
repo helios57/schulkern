@@ -566,6 +566,8 @@ export interface MyCompletion {
   upgrades: Upgrade[];
   /** The kind of the module (SELF for a self module): STUDY_TIME counts as no module, OFFER counts as one without WS. */
   moduleKind: ModuleKind;
+  /** True for study time (*Lernzeit*), which has no completion sheet and is never open (slice 2F.10). */
+  noSheet: boolean;
 }
 
 /** One epoch with its modules and tiles. */
@@ -577,7 +579,15 @@ export interface MyEpochCompletions {
   /** The modules of the epoch in the order of the plan, self modules last. */
   rows: MyCompletion[];
   /** The tiles of the epoch. */
-  totals: CompletionTotals | undefined;
+  totals:
+    | CompletionTotals
+    | undefined;
+  /** How many modules that take a completion have none yet (slice 2F.10). */
+  open: number;
+  /** How many modules take a completion: study time has none (slice 2F.10). */
+  withSheet: number;
+  /** The number of the next epoch, on whose first day whoever was not told gets the notice; 0 while it is not saved (slice 2F.10). */
+  nextEpochNumber: number;
 }
 
 /** The completions of one student. */
@@ -3723,6 +3733,7 @@ function createBaseMyCompletion(): MyCompletion {
     recordedOn: undefined,
     upgrades: [],
     moduleKind: 0,
+    noSheet: false,
   };
 }
 
@@ -3775,6 +3786,9 @@ export const MyCompletion: MessageFns<MyCompletion> = {
     }
     if (message.moduleKind !== 0) {
       writer.uint32(200).int32(message.moduleKind);
+    }
+    if (message.noSheet !== false) {
+      writer.uint32(144).bool(message.noSheet);
     }
     return writer;
   },
@@ -3920,6 +3934,14 @@ export const MyCompletion: MessageFns<MyCompletion> = {
             message.moduleKind = reader.int32() as any;
             continue;
           }
+          case 18: {
+            if (tag !== 144) {
+              break;
+            }
+
+            message.noSheet = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3994,6 +4016,11 @@ export const MyCompletion: MessageFns<MyCompletion> = {
         : isSet(object.module_kind)
         ? moduleKindFromJSON(object.module_kind)
         : 0,
+      noSheet: isSet(object.noSheet)
+        ? globalThis.Boolean(object.noSheet)
+        : isSet(object.no_sheet)
+        ? globalThis.Boolean(object.no_sheet)
+        : false,
     };
   },
 
@@ -4047,6 +4074,9 @@ export const MyCompletion: MessageFns<MyCompletion> = {
     if (message.moduleKind !== 0) {
       obj.moduleKind = moduleKindToJSON(message.moduleKind);
     }
+    if (message.noSheet !== false) {
+      obj.noSheet = message.noSheet;
+    }
     return obj;
   },
 
@@ -4075,12 +4105,13 @@ export const MyCompletion: MessageFns<MyCompletion> = {
       : undefined;
     message.upgrades = object.upgrades?.map((e) => Upgrade.fromPartial(e)) || [];
     message.moduleKind = object.moduleKind ?? 0;
+    message.noSheet = object.noSheet ?? false;
     return message;
   },
 };
 
 function createBaseMyEpochCompletions(): MyEpochCompletions {
-  return { epoch: undefined, rows: [], totals: undefined };
+  return { epoch: undefined, rows: [], totals: undefined, open: 0, withSheet: 0, nextEpochNumber: 0 };
 }
 
 export const MyEpochCompletions: MessageFns<MyEpochCompletions> = {
@@ -4093,6 +4124,15 @@ export const MyEpochCompletions: MessageFns<MyEpochCompletions> = {
     }
     if (message.totals !== undefined) {
       CompletionTotals.encode(message.totals, writer.uint32(26).fork()).join();
+    }
+    if (message.open !== 0) {
+      writer.uint32(32).int32(message.open);
+    }
+    if (message.withSheet !== 0) {
+      writer.uint32(40).int32(message.withSheet);
+    }
+    if (message.nextEpochNumber !== 0) {
+      writer.uint32(48).int32(message.nextEpochNumber);
     }
     return writer;
   },
@@ -4134,6 +4174,30 @@ export const MyEpochCompletions: MessageFns<MyEpochCompletions> = {
             message.totals = CompletionTotals.decode(reader, reader.uint32());
             continue;
           }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.open = reader.int32();
+            continue;
+          }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.withSheet = reader.int32();
+            continue;
+          }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.nextEpochNumber = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4151,6 +4215,17 @@ export const MyEpochCompletions: MessageFns<MyEpochCompletions> = {
       epoch: isSet(object.epoch) ? Epoch.fromJSON(object.epoch) : undefined,
       rows: globalThis.Array.isArray(object?.rows) ? object.rows.map((e: any) => MyCompletion.fromJSON(e)) : [],
       totals: isSet(object.totals) ? CompletionTotals.fromJSON(object.totals) : undefined,
+      open: isSet(object.open) ? globalThis.Number(object.open) : 0,
+      withSheet: isSet(object.withSheet)
+        ? globalThis.Number(object.withSheet)
+        : isSet(object.with_sheet)
+        ? globalThis.Number(object.with_sheet)
+        : 0,
+      nextEpochNumber: isSet(object.nextEpochNumber)
+        ? globalThis.Number(object.nextEpochNumber)
+        : isSet(object.next_epoch_number)
+        ? globalThis.Number(object.next_epoch_number)
+        : 0,
     };
   },
 
@@ -4165,6 +4240,15 @@ export const MyEpochCompletions: MessageFns<MyEpochCompletions> = {
     if (message.totals !== undefined) {
       obj.totals = CompletionTotals.toJSON(message.totals);
     }
+    if (message.open !== 0) {
+      obj.open = Math.round(message.open);
+    }
+    if (message.withSheet !== 0) {
+      obj.withSheet = Math.round(message.withSheet);
+    }
+    if (message.nextEpochNumber !== 0) {
+      obj.nextEpochNumber = Math.round(message.nextEpochNumber);
+    }
     return obj;
   },
 
@@ -4178,6 +4262,9 @@ export const MyEpochCompletions: MessageFns<MyEpochCompletions> = {
     message.totals = (object.totals !== undefined && object.totals !== null)
       ? CompletionTotals.fromPartial(object.totals)
       : undefined;
+    message.open = object.open ?? 0;
+    message.withSheet = object.withSheet ?? 0;
+    message.nextEpochNumber = object.nextEpochNumber ?? 0;
     return message;
   },
 };
@@ -8921,8 +9008,8 @@ export const CompletionServiceDefinition = {
     },
     /**
      * Records or changes the completion of an approved self module (once per idempotency key): the status and a comment. Shown as
-     * recorded by the caller; the student, her guardians and her coach (never the caller) are told in the same transaction and
-     * follow live. An entry equal to the saved completion changes nothing and tells nobody. Errors: PERMISSION_DENIED "self_module"
+     * recorded by the caller; the entry tells nobody and the screens follow live, and the entry that completes the student's epoch sends the
+     * one notice of the epoch. An entry equal to the saved completion changes nothing. Errors: PERMISSION_DENIED "self_module"
      * for a teacher who is neither the student's coach nor the school admin, and "permission denied" for every other role;
      * NOT_FOUND "self_module"; INVALID_ARGUMENT "idempotency_key", "self_module_id", "status" (neither COMPLETED nor NOT_COMPLETED)
      * or "comment" (more than 500 characters after trimming spaces).

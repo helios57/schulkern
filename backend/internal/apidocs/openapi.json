@@ -6114,6 +6114,101 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.CompletionProgress": {
+        "description": "How far the completions of one student's epoch are.",
+        "properties": {
+          "completedNotified": {
+            "description": "True once the student and the coach were told.",
+            "type": "boolean"
+          },
+          "due": {
+            "description": "True from the first day of the closing week, or as soon as nothing is open: the coach's plan shows the card then.",
+            "type": "boolean"
+          },
+          "epochId": {
+            "description": "The ID of the epoch (UUID).",
+            "type": "string"
+          },
+          "epochNumber": {
+            "description": "The number of the epoch in its school year.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "guardianNames": {
+            "description": "The display names of the guardians *Eltern benachrichtigen* tells.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "modules": {
+            "description": "The modules of the epoch that take a completion: her confirmed enrolments (trials and study time left out) and her approved self modules.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "nextEpochFirstDay": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The first day of the next epoch, when the server tells whoever was not told; unset while it is not saved."
+          },
+          "nextEpochNumber": {
+            "description": "The number of the next epoch (also of the next school year), 0 while it is not saved.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "open": {
+            "description": "Those without a status, or waiting for the removal after *Bitte abmelden*.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "parentsNotifiedBy": {
+            "description": "The display name of the person who told them; empty when the server did on the next epoch's first day.",
+            "type": "string"
+          },
+          "parentsNotifiedOn": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day the guardians were told; unset while they were not."
+          },
+          "studentId": {
+            "description": "The ID of the student (UUID).",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.CompletionReminders": {
+        "description": "The reminders a teacher with open completions gets after an epoch.",
+        "properties": {
+          "count": {
+            "description": "How many reminders there are, 0 to 3; the first ones count.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "firstDays": {
+            "description": "The first reminder: days after the last day of the closing week, 1 to 99.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "rowVersion": {
+            "description": "The version of the saved setting, 0 while none is saved; a save sends the one it read.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "secondDays": {
+            "description": "The second reminder: days after the first, 1 to 99.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "thirdDays": {
+            "description": "The third reminder: days before the first day of the next epoch, 1 to 99.",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.CompletionRow": {
         "description": "One participant with her completion, or none.",
         "properties": {
@@ -7214,6 +7309,33 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.EpochFeedback": {
+        "description": "The feedback of one epoch beside the editor of a year summary.",
+        "properties": {
+          "epochNumber": {
+            "description": "The number of the epoch.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "generalText": {
+            "description": "The general part; empty while none is written.",
+            "type": "string"
+          },
+          "offeringId": {
+            "description": "The ID of the offering (UUID).",
+            "type": "string"
+          },
+          "text": {
+            "description": "The personal sentences; empty while none are written.",
+            "type": "string"
+          },
+          "title": {
+            "description": "The title of the module with the group.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.EpochOverlap": {
         "description": "The other epoch the dates overlap and the days both would run.",
         "properties": {
@@ -7412,6 +7534,76 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.FeedbackEntry": {
+        "description": "The personal sentences of one participant as the screen sends them.",
+        "properties": {
+          "rowVersion": {
+            "description": "The version of the sentences the caller read (FeedbackRow.row_version).",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "studentId": {
+            "description": "The ID of the student (UUID).",
+            "type": "string"
+          },
+          "text": {
+            "description": "The sentences, at most 400 characters after trimming spaces; empty for none.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.FeedbackRow": {
+        "description": "One participant of an offering on a feedback level.",
+        "properties": {
+          "className": {
+            "description": "The name of the student's class; empty when she has none.",
+            "type": "string"
+          },
+          "firstName": {
+            "description": "The student's first name.",
+            "type": "string"
+          },
+          "mode": {
+            "description": "The evaluation of the student's level: FEEDBACK or FEEDBACK_YEAR_REPORT.",
+            "enum": [
+              "LEVEL_EVALUATION_MODE_UNSPECIFIED",
+              "LEVEL_EVALUATION_MODE_COMPLETION_SHEET",
+              "LEVEL_EVALUATION_MODE_FEEDBACK",
+              "LEVEL_EVALUATION_MODE_FEEDBACK_YEAR_REPORT"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "description": "The student's display name.",
+            "type": "string"
+          },
+          "rowVersion": {
+            "description": "The version of the sentences, 0 while none were saved.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "studentId": {
+            "description": "The ID of the student (UUID).",
+            "type": "string"
+          },
+          "text": {
+            "description": "The personal sentences, at most 400 characters; empty while none are written.",
+            "type": "string"
+          },
+          "writtenByName": {
+            "description": "The display name of the person who wrote them last; empty for none.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.FindStudentsRequest": {
         "description": "Asks for the students enrolled today whose name matches a text.",
         "properties": {
@@ -7563,6 +7755,45 @@
           "studentId": {
             "description": "UUID of the student.",
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.GetCompletionProgressRequest": {
+        "description": "Asks how far the completions of a student's epoch are.",
+        "properties": {
+          "epochId": {
+            "description": "The ID of the epoch (UUID).",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The ID of the student (UUID).",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.GetCompletionProgressResponse": {
+        "description": "How far the completions are.",
+        "properties": {
+          "progress": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.CompletionProgress",
+            "description": "The progress."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.GetCompletionRemindersRequest": {
+        "description": "Asks for the reminders of the school.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.epochs.v1.GetCompletionRemindersResponse": {
+        "description": "The reminders of the school.",
+        "properties": {
+          "reminders": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.CompletionReminders",
+            "description": "The reminders that hold."
           }
         },
         "type": "object"
@@ -7910,6 +8141,10 @@
       "schulkern.epochs.v1.GetMyCompletionsRequest": {
         "description": "The request of GetMyCompletions.",
         "properties": {
+          "epochId": {
+            "description": "An epoch of the school year to read (the link of a notice); empty for the current school year, in the summer the one that ended.",
+            "type": "string"
+          },
           "studentId": {
             "description": "The student; empty for the caller's own record.",
             "type": "string"
@@ -7921,11 +8156,11 @@
         "description": "The completions of one student.",
         "properties": {
           "className": {
-            "description": "Her class today; empty for none.",
+            "description": "Her class today, for a school year that has ended on its last day; empty for none.",
             "type": "string"
           },
           "coachName": {
-            "description": "Her coach of the day; empty for none.",
+            "description": "Her coach of that day; empty for none.",
             "type": "string"
           },
           "epochs": {
@@ -7954,6 +8189,26 @@
           "yearLast": {
             "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
             "description": "The school year's last day."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.GetMyEvaluationRequest": {
+        "description": "Asks whether a student has completions.",
+        "properties": {
+          "studentId": {
+            "description": "The ID of the student (UUID); empty for the caller's own record.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.GetMyEvaluationResponse": {
+        "description": "Whether a student has completions.",
+        "properties": {
+          "completions": {
+            "description": "True when her level has completion sheets, today or in an epoch of the school year that has started.",
+            "type": "boolean"
           }
         },
         "type": "object"
@@ -8062,6 +8317,26 @@
               "$ref": "#/components/schemas/schulkern.epochs.v1.Participant"
             },
             "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.GetOfferingFeedbackRequest": {
+        "description": "Asks for the feedback of an offering.",
+        "properties": {
+          "offeringId": {
+            "description": "The ID of the offering (UUID).",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.GetOfferingFeedbackResponse": {
+        "description": "The feedback of an offering.",
+        "properties": {
+          "feedback": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.OfferingFeedback",
+            "description": "The feedback."
           }
         },
         "type": "object"
@@ -8436,6 +8711,50 @@
           "title": {
             "description": "The title of the module of the series.",
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.GetStudentFeedbackRequest": {
+        "description": "Asks for the feedback of a student's offerings in an epoch.",
+        "properties": {
+          "epochId": {
+            "description": "The ID of the epoch (UUID).",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The ID of the student (UUID).",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.GetStudentFeedbackResponse": {
+        "description": "The feedback of a student's offerings in an epoch.",
+        "properties": {
+          "mode": {
+            "description": "The evaluation of the student's level in the epoch.",
+            "enum": [
+              "LEVEL_EVALUATION_MODE_UNSPECIFIED",
+              "LEVEL_EVALUATION_MODE_COMPLETION_SHEET",
+              "LEVEL_EVALUATION_MODE_FEEDBACK",
+              "LEVEL_EVALUATION_MODE_FEEDBACK_YEAR_REPORT"
+            ],
+            "type": "string"
+          },
+          "offerings": {
+            "description": "Her offerings in the order of the week; none while her level has completion sheets.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.StudentFeedback"
+            },
+            "type": "array"
+          },
+          "summaries": {
+            "description": "The year summaries written for her in the epoch's school year, by title; none unless her level prints them.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.YearSummary"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -8888,6 +9207,30 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.GetYearSummaryRequest": {
+        "description": "Asks for the year summary of a participant of an offering.",
+        "properties": {
+          "offeringId": {
+            "description": "The ID of an offering of the module in the school year (UUID).",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The ID of the student (UUID).",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.GetYearSummaryResponse": {
+        "description": "The year summary of a participant.",
+        "properties": {
+          "summary": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.YearSummary",
+            "description": "The summary; its text is empty while none is written."
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.GoalRating": {
         "description": "One learning goal with its rating.",
         "properties": {
@@ -9118,6 +9461,30 @@
           "own": {
             "description": "The school admin has set bands for this level; false while it uses the defaults.",
             "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.LevelEvaluation": {
+        "description": "One level of the school with its evaluation.",
+        "properties": {
+          "levelId": {
+            "description": "The ID of the level (UUID).",
+            "type": "string"
+          },
+          "mode": {
+            "description": "The evaluation.",
+            "enum": [
+              "LEVEL_EVALUATION_MODE_UNSPECIFIED",
+              "LEVEL_EVALUATION_MODE_COMPLETION_SHEET",
+              "LEVEL_EVALUATION_MODE_FEEDBACK",
+              "LEVEL_EVALUATION_MODE_FEEDBACK_YEAR_REPORT"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "description": "The name of the level; ignored in a request.",
+            "type": "string"
           }
         },
         "type": "object"
@@ -9383,6 +9750,24 @@
             "description": "By grade, then site.",
             "items": {
               "$ref": "#/components/schemas/schulkern.epochs.v1.GridGradeRule"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.ListLevelEvaluationsRequest": {
+        "description": "Asks for the evaluation of every level.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.epochs.v1.ListLevelEvaluationsResponse": {
+        "description": "The evaluation of every level.",
+        "properties": {
+          "levels": {
+            "description": "The levels in the order of their grades.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.LevelEvaluation"
             },
             "type": "array"
           }
@@ -9909,6 +10294,10 @@
             ],
             "type": "string"
           },
+          "noSheet": {
+            "description": "True for study time (*Lernzeit*), which has no completion sheet and is never open.",
+            "type": "boolean"
+          },
           "recordedByName": {
             "description": "The display name of the person who recorded the completion last; empty while nothing is recorded.",
             "type": "string"
@@ -9974,6 +10363,16 @@
             "$ref": "#/components/schemas/schulkern.epochs.v1.Epoch",
             "description": "The epoch."
           },
+          "nextEpochNumber": {
+            "description": "The number of the next epoch, on whose first day whoever was not told gets the notice; 0 while it is not saved.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "open": {
+            "description": "How many modules that take a completion have none yet.",
+            "format": "int32",
+            "type": "integer"
+          },
           "rows": {
             "description": "The modules of the epoch in the order of the plan, self modules last.",
             "items": {
@@ -9984,6 +10383,11 @@
           "totals": {
             "$ref": "#/components/schemas/schulkern.epochs.v1.CompletionTotals",
             "description": "The tiles of the epoch."
+          },
+          "withSheet": {
+            "description": "How many modules take a completion: study time has none.",
+            "format": "int32",
+            "type": "integer"
           }
         },
         "type": "object"
@@ -10045,6 +10449,34 @@
           "windowId": {
             "description": "The window (UUID).",
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.NotifyParentsRequest": {
+        "description": "Asks to tell the guardians of a student.",
+        "properties": {
+          "epochId": {
+            "description": "The ID of the epoch (UUID).",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "UUID that makes the command repeatable: a repeat with the same key returns the same result and tells nobody twice.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The ID of the student (UUID).",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.NotifyParentsResponse": {
+        "description": "The progress after the call.",
+        "properties": {
+          "progress": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.CompletionProgress",
+            "description": "The progress, with who told the guardians and when."
           }
         },
         "type": "object"
@@ -10238,6 +10670,61 @@
           "notifies": {
             "description": "The change of time, room or teachers tells the families, coaches and teachers.",
             "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.OfferingFeedback": {
+        "description": "The feedback of an offering in its epoch.",
+        "properties": {
+          "canWrite": {
+            "description": "True when the caller may write: a teacher of the offering and the school admin.",
+            "type": "boolean"
+          },
+          "epoch": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.Epoch",
+            "description": "The offering's epoch."
+          },
+          "generalByName": {
+            "description": "The display name of the person who wrote the general part last; empty for none.",
+            "type": "string"
+          },
+          "generalText": {
+            "description": "The general part, the same for every child, at most 1000 characters; empty while none is written.",
+            "type": "string"
+          },
+          "generalVersion": {
+            "description": "The version of the general part, 0 while none was saved.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "offeringId": {
+            "description": "The ID of the offering (UUID).",
+            "type": "string"
+          },
+          "rows": {
+            "description": "One row per confirmed participant on a feedback level (trial enrolments excluded), by class and name.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.FeedbackRow"
+            },
+            "type": "array"
+          },
+          "title": {
+            "description": "The title of the module with the group.",
+            "type": "string"
+          },
+          "withSheet": {
+            "description": "How many confirmed participants have a completion sheet instead.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "written": {
+            "description": "How many of the rows have personal sentences.",
+            "format": "int32",
+            "type": "integer"
           }
         },
         "type": "object"
@@ -11684,6 +12171,34 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.SaveCompletionRemindersRequest": {
+        "description": "Asks to save the reminders of the school.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "UUID that makes the command repeatable: a repeat with the same key returns the same result and changes nothing twice.",
+            "type": "string"
+          },
+          "reminders": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.CompletionReminders",
+            "description": "The reminders; the days of a reminder beyond the count are kept as they are saved and not checked."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SaveCompletionRemindersResponse": {
+        "description": "The reminders after the call.",
+        "properties": {
+          "reminders": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.CompletionReminders",
+            "description": "The reminders that hold."
+          },
+          "savedAt": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When they were saved."
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.SaveEpochRequest": {
         "description": "Creates or changes an epoch.",
         "properties": {
@@ -11781,6 +12296,40 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.SaveLevelEvaluationRequest": {
+        "description": "Asks to save the evaluation of levels.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "UUID that makes the command repeatable: a repeat with the same key returns the same result and changes nothing twice.",
+            "type": "string"
+          },
+          "levels": {
+            "description": "The levels to change, each once; the others stay as they are.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.LevelEvaluation"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SaveLevelEvaluationResponse": {
+        "description": "The levels after the call.",
+        "properties": {
+          "levels": {
+            "description": "Every level in the order of its grades.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.LevelEvaluation"
+            },
+            "type": "array"
+          },
+          "savedAt": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When they were saved."
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.SaveLevelWorkloadBandsRequest": {
         "description": "Asks to save the bands of one level.",
         "properties": {
@@ -11848,6 +12397,49 @@
           "goal": {
             "$ref": "#/components/schemas/schulkern.epochs.v1.MyGoal",
             "description": "The goal as saved."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SaveOfferingFeedbackRequest": {
+        "description": "Asks to save parts of a feedback.",
+        "properties": {
+          "entries": {
+            "description": "The sentences of some participants, each once.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.FeedbackEntry"
+            },
+            "type": "array"
+          },
+          "generalText": {
+            "description": "The general part, at most 1000 characters after trimming spaces; unset leaves the saved one.",
+            "type": "string"
+          },
+          "generalVersion": {
+            "description": "The version of the general part the caller read (OfferingFeedback.general_version); ignored without general_text.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "idempotencyKey": {
+            "description": "UUID that makes the command repeatable: a repeat with the same key returns the same result and saves nothing twice.",
+            "type": "string"
+          },
+          "offeringId": {
+            "description": "The ID of the offering (UUID).",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SaveOfferingFeedbackResponse": {
+        "description": "The feedback after the call.",
+        "properties": {
+          "feedback": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.OfferingFeedback",
+            "description": "The feedback."
           }
         },
         "type": "object"
@@ -12193,6 +12785,50 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.SaveYearSummaryRequest": {
+        "description": "Asks to save a year summary.",
+        "properties": {
+          "academicYearId": {
+            "description": "The ID of the school year (UUID).",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "UUID that makes the command repeatable: a repeat with the same key returns the same result and tells nobody twice.",
+            "type": "string"
+          },
+          "moduleId": {
+            "description": "The ID of the module (UUID).",
+            "type": "string"
+          },
+          "rowVersion": {
+            "description": "The version of the text the caller read (YearSummary.row_version).",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "studentId": {
+            "description": "The ID of the student (UUID).",
+            "type": "string"
+          },
+          "text": {
+            "description": "The text, at most 1000 characters after trimming spaces.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SaveYearSummaryResponse": {
+        "description": "The year summary after the call.",
+        "properties": {
+          "summary": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.YearSummary",
+            "description": "The summary."
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.SavedWeek": {
         "description": "The texts of one week to save.",
         "properties": {
@@ -12466,6 +13102,10 @@
           "comment": {
             "description": "The comment, at most 500 characters; empty for none.",
             "type": "string"
+          },
+          "feedbackLevel": {
+            "description": "True when the student's level gets a feedback instead of completions: her self modules have none.",
+            "type": "boolean"
           },
           "recordedByName": {
             "description": "The display name of the person who recorded it last; empty while nothing is recorded.",
@@ -13019,6 +13659,32 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.StudentFeedback": {
+        "description": "The feedback of one offering for one student.",
+        "properties": {
+          "generalText": {
+            "description": "The general part; empty while none is written.",
+            "type": "string"
+          },
+          "offeringId": {
+            "description": "The ID of the offering (UUID).",
+            "type": "string"
+          },
+          "teachers": {
+            "description": "The display names of the offering's teachers.",
+            "type": "string"
+          },
+          "text": {
+            "description": "The personal sentences; empty while none are written.",
+            "type": "string"
+          },
+          "title": {
+            "description": "The title of the module with the group.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.StudentOption": {
         "description": "A student one can name for a personal offering.",
         "properties": {
@@ -13518,6 +14184,75 @@
               "type": "string"
             },
             "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.YearSummary": {
+        "description": "The year summary of a module for one student.",
+        "properties": {
+          "academicYearId": {
+            "description": "The ID of the school year (UUID).",
+            "type": "string"
+          },
+          "canEdit": {
+            "description": "True when the caller may write it today.",
+            "type": "boolean"
+          },
+          "changed": {
+            "description": "True when another person than the first writer changed it last.",
+            "type": "boolean"
+          },
+          "epochs": {
+            "description": "The feedback of the epochs she attended the module in that have started, in their order.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.EpochFeedback"
+            },
+            "type": "array"
+          },
+          "firstDay": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The first day it can be written: that of the year's last epoch; unset while the year has no epoch."
+          },
+          "informs": {
+            "description": "True when a change by the caller tells its last writer.",
+            "type": "boolean"
+          },
+          "lastDay": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The last day it can be written: that of the school year."
+          },
+          "moduleId": {
+            "description": "The ID of the module (UUID).",
+            "type": "string"
+          },
+          "rowVersion": {
+            "description": "The version of the text, 0 while none was saved.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "studentId": {
+            "description": "The ID of the student (UUID).",
+            "type": "string"
+          },
+          "text": {
+            "description": "The text, at most 1000 characters; empty while none is written.",
+            "type": "string"
+          },
+          "title": {
+            "description": "The title of the module.",
+            "type": "string"
+          },
+          "updatedByName": {
+            "description": "The display name of the person who changed it last; empty for none.",
+            "type": "string"
+          },
+          "writtenByName": {
+            "description": "The display name of the person who wrote it first; empty for none.",
+            "type": "string"
           }
         },
         "type": "object"
@@ -22948,7 +23683,8 @@
           "content": {
             "application/json": {
               "example": {
-                "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+                "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.GetMyCompletionsRequest"
@@ -23500,7 +24236,7 @@
     },
     "/api/v1/schulkern.epochs.v1.CompletionService/RecordSelfModuleCompletion": {
       "post": {
-        "description": "Records or changes the completion of an approved self module (once per idempotency key): the status and a comment. Shown as recorded by the caller; the student, her guardians and her coach (never the caller) are told in the same transaction and follow live. An entry equal to the saved completion changes nothing and tells nobody. Errors: PERMISSION_DENIED \"self_module\" for a teacher who is neither the student's coach nor the school admin, and \"permission denied\" for every other role; NOT_FOUND \"self_module\"; INVALID_ARGUMENT \"idempotency_key\", \"self_module_id\", \"status\" (neither COMPLETED nor NOT_COMPLETED) or \"comment\" (more than 500 characters after trimming spaces).\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Confirm an epoch plan, send it back, set the target band\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "Records or changes the completion of an approved self module (once per idempotency key): the status and a comment. Shown as recorded by the caller; the entry tells nobody and the screens follow live, and the entry that completes the student's epoch sends the one notice of the epoch. An entry equal to the saved completion changes nothing. Errors: PERMISSION_DENIED \"self_module\" for a teacher who is neither the student's coach nor the school admin, and \"permission denied\" for every other role; NOT_FOUND \"self_module\"; INVALID_ARGUMENT \"idempotency_key\", \"self_module_id\", \"status\" (neither COMPLETED nor NOT_COMPLETED) or \"comment\" (more than 500 characters after trimming spaces).\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Confirm an epoch plan, send it back, set the target band\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "CompletionService_RecordSelfModuleCompletion",
         "parameters": [
           {
@@ -25159,6 +25895,983 @@
           "idempotency_key"
         ],
         "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.EvaluationService/GetCompletionProgress": {
+      "post": {
+        "description": "How far the completions of a student's epoch are and whether her guardians were told: for her coach, the coach's deputy during her period and the school admin; while the student is not enrolled (the summer) for those of the epoch's last day. Errors: INVALID_ARGUMENT \"student_id\" or \"epoch_id\" for a malformed ID; NOT_FOUND \"epoch\"; PERMISSION_DENIED \"coachee\" for another teacher.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Confirm an epoch plan, send it back, set the target band\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "EvaluationService_GetCompletionProgress",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.GetCompletionProgressRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.GetCompletionProgressResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "How far the completions of a student's epoch are and whether her guardians were told: for her coach, the coach's deputy during her period and the school admin; while the student is not enrolled (the summer) for those of the epoch's last day.",
+        "tags": [
+          "EvaluationService"
+        ],
+        "x-schulkern-action": "epochs.coach.plans",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND",
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Confirm an epoch plan, send it back, set the target band",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "student_id",
+          "epoch_id",
+          "epoch",
+          "coachee"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.EvaluationService/GetCompletionReminders": {
+      "post": {
+        "description": "The reminders of open completions as the school set them, or the defaults (three: 7 days after the closing week, 14 days after the first, 7 days before the next epoch). Every signed-in role reads them. Errors: UNAUTHENTICATED \"no session\".\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, KITCHEN_STAFF, CARE_STAFF, BUS_DRIVER, FINANCE_ADMIN, SCHOOL_ADMIN, DPO_AUDITOR (row \"School settings, rooms, subjects\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "EvaluationService_GetCompletionReminders",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {},
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.GetCompletionRemindersRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.GetCompletionRemindersResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The reminders of open completions as the school set them, or the defaults (three: 7 days after the closing week, 14 days after the first, 7 days before the next epoch).",
+        "tags": [
+          "EvaluationService"
+        ],
+        "x-schulkern-action": "settings.read",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "UNAUTHENTICATED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "School settings, rooms, subjects",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "STUDENT_OS",
+          "TEACHER",
+          "SECRETARY",
+          "KITCHEN_STAFF",
+          "CARE_STAFF",
+          "BUS_DRIVER",
+          "FINANCE_ADMIN",
+          "SCHOOL_ADMIN",
+          "DPO_AUDITOR"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.EvaluationService/GetMyEvaluation": {
+      "post": {
+        "description": "Whether a student has completions (*Meine Abschlüsse*): false on a feedback level. For the student (student_id empty), her guardians with custody or academic view and her coach. Errors: INVALID_ARGUMENT \"student_id\"; PERMISSION_DENIED \"student\" for anyone else.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epoch plan: build and submit\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "EvaluationService_GetMyEvaluation",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.GetMyEvaluationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.GetMyEvaluationResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Whether a student has completions (*Meine Abschlüsse*): false on a feedback level.",
+        "tags": [
+          "EvaluationService"
+        ],
+        "x-schulkern-action": "epochs.plan.build",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Epoch plan: build and submit",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "student_id",
+          "student"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "STUDENT_OS",
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.EvaluationService/GetOfferingFeedback": {
+      "post": {
+        "description": "The feedback of a released offering: the general part and one row per participant on a feedback level, for every teacher and the school admin; can_write is set for the offering's teachers and the school admin. The student and her guardians never read it. Errors: INVALID_ARGUMENT \"offering_id\"; NOT_FOUND \"offering\"; PERMISSION_DENIED \"permission denied\".\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Plan of any student, read-only, in any epoch\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "EvaluationService_GetOfferingFeedback",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "offeringId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.GetOfferingFeedbackRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.GetOfferingFeedbackResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The feedback of a released offering: the general part and one row per participant on a feedback level, for every teacher and the school admin; can_write is set for the offering's teachers and the school admin.",
+        "tags": [
+          "EvaluationService"
+        ],
+        "x-schulkern-action": "epochs.plans.read",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND",
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Plan of any student, read-only, in any epoch",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "offering_id",
+          "offering"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.EvaluationService/GetStudentFeedback": {
+      "post": {
+        "description": "The feedback of the offerings a student attends in an epoch, read-only, for her coach, every teacher and the school admin; none while her level has completion sheets. Errors: INVALID_ARGUMENT \"student_id\" or \"epoch_id\"; NOT_FOUND \"epoch\"; PERMISSION_DENIED \"permission denied\".\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Plan of any student, read-only, in any epoch\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "EvaluationService_GetStudentFeedback",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.GetStudentFeedbackRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.GetStudentFeedbackResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The feedback of the offerings a student attends in an epoch, read-only, for her coach, every teacher and the school admin; none while her level has completion sheets.",
+        "tags": [
+          "EvaluationService"
+        ],
+        "x-schulkern-action": "epochs.plans.read",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND",
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Plan of any student, read-only, in any epoch",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "student_id",
+          "epoch_id",
+          "epoch"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.EvaluationService/GetYearSummary": {
+      "post": {
+        "description": "The year summary (*Jahreszusammenfassung*) of a participant of an offering, for the offering's module and school year, with the feedback of the epochs she attended it in: for every teacher and the school admin. Errors: INVALID_ARGUMENT \"student_id\" or \"offering_id\"; NOT_FOUND \"offering\", or \"summary\" for a student who did not attend the module that year; FAILED_PRECONDITION \"no_year_summary\" for a student whose level does not print it; PERMISSION_DENIED \"permission denied\".\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Plan of any student, read-only, in any epoch\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "EvaluationService_GetYearSummary",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "offeringId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.GetYearSummaryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.GetYearSummaryResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The year summary (*Jahreszusammenfassung*) of a participant of an offering, for the offering's module and school year, with the feedback of the epochs she attended it in: for every teacher and the school admin.",
+        "tags": [
+          "EvaluationService"
+        ],
+        "x-schulkern-action": "epochs.plans.read",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND",
+          "FAILED_PRECONDITION",
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Plan of any student, read-only, in any epoch",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "student_id",
+          "offering_id",
+          "offering",
+          "summary",
+          "no_year_summary"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.EvaluationService/ListLevelEvaluations": {
+      "post": {
+        "description": "How the modules of each level's students are evaluated, in the order of the levels' grades (the school admin). A level the school set nothing for has completion sheets. Errors: PERMISSION_DENIED \"permission denied\".\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "EvaluationService_ListLevelEvaluations",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {},
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.ListLevelEvaluationsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.ListLevelEvaluationsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "How the modules of each level's students are evaluated, in the order of the levels' grades (the school admin).",
+        "tags": [
+          "EvaluationService"
+        ],
+        "x-schulkern-action": "settings.write",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "School settings, rooms, subjects",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.EvaluationService/NotifyParents": {
+      "post": {
+        "description": "*Eltern benachrichtigen*: tells the guardians with custody or academic view (never an information-only one) that the completions of the epoch are recorded, at most once per epoch (once per idempotency key). Errors: as GetCompletionProgress, and INVALID_ARGUMENT \"idempotency_key\"; FAILED_PRECONDITION \"completions_open\" while a module of the epoch has no status (or waits for the removal after *Bitte abmelden*) and \"already_sent\" once the guardians were told, by the coach or on the next epoch's first day, and \"feedback_level\" for a student whose level gets a feedback instead of completions.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Confirm an epoch plan, send it back, set the target band\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "EvaluationService_NotifyParents",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "\u003cid from a List... answer\u003e",
+                "epochId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.NotifyParentsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.NotifyParentsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "*Eltern benachrichtigen*: tells the guardians with custody or academic view (never an information-only one) that the completions of the epoch are recorded, at most once per epoch (once per idempotency key).",
+        "tags": [
+          "EvaluationService"
+        ],
+        "x-schulkern-action": "epochs.coach.plans",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Confirm an epoch plan, send it back, set the target band",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "idempotency_key",
+          "completions_open",
+          "already_sent",
+          "feedback_level"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.EvaluationService/SaveCompletionReminders": {
+      "post": {
+        "description": "Saves the reminders (the school admin; once per idempotency key): how many there are and their days. The jobs of every epoch are queued for the new days; a reminder that went out stays sent and none goes out for a day that has passed. A change is one audit row and a live event; nobody is told. Errors: INVALID_ARGUMENT \"idempotency_key\", \"count\" (outside 0 to 3), \"first_days\", \"second_days\" or \"third_days\" (outside 1 to 99, for a reminder the count holds); ABORTED \"stale\" when row_version is not the saved one and the reminders differ from the saved ones.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "EvaluationService_SaveCompletionReminders",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "reminders": {
+                  "count": "\u003cnumber\u003e",
+                  "firstDays": "\u003cnumber\u003e",
+                  "secondDays": "\u003cnumber\u003e",
+                  "thirdDays": "\u003cnumber\u003e",
+                  "rowVersion": "\u003cnumber\u003e"
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.SaveCompletionRemindersRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.SaveCompletionRemindersResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Saves the reminders (the school admin; once per idempotency key): how many there are and their days.",
+        "tags": [
+          "EvaluationService"
+        ],
+        "x-schulkern-action": "settings.write",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "ABORTED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "School settings, rooms, subjects",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "idempotency_key",
+          "count",
+          "first_days",
+          "second_days",
+          "third_days",
+          "stale"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.EvaluationService/SaveLevelEvaluation": {
+      "post": {
+        "description": "Saves the evaluation of one or several levels in one step (the school admin; once per idempotency key). It is read when it is used, so it holds for every epoch at once; saved sheets and feedback are kept. A change is one audit row and a live event; nobody is told. Errors: INVALID_ARGUMENT \"idempotency_key\", \"level_id\" (none, malformed or twice) or \"mode\" (unset or unknown); NOT_FOUND \"level\"; PERMISSION_DENIED \"permission denied\".\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "EvaluationService_SaveLevelEvaluation",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "levels": [
+                  {
+                    "levelId": "\u003cid from a List... answer\u003e",
+                    "name": "\u003cname\u003e",
+                    "mode": "\u003cone of: LEVEL_EVALUATION_MODE_COMPLETION_SHEET, LEVEL_EVALUATION_MODE_FEEDBACK, LEVEL_EVALUATION_MODE_FEEDBACK_YEAR_REPORT\u003e"
+                  }
+                ]
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.SaveLevelEvaluationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.SaveLevelEvaluationResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Saves the evaluation of one or several levels in one step (the school admin; once per idempotency key).",
+        "tags": [
+          "EvaluationService"
+        ],
+        "x-schulkern-action": "settings.write",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND",
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "School settings, rooms, subjects",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "idempotency_key",
+          "level_id",
+          "mode",
+          "level"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.EvaluationService/SaveOfferingFeedback": {
+      "post": {
+        "description": "Saves the parts of a feedback a request carries (once per idempotency key; the screen saves as the teacher types); the others stay. Nothing is required and nobody is told; the readers follow live. Errors: INVALID_ARGUMENT \"idempotency_key\", \"offering_id\", \"general_text\" (more than 1000 characters after trimming spaces), \"text\" (more than 400), \"student\" (malformed, twice or no participant) or \"entries\" (nothing to save); NOT_FOUND \"offering\"; PERMISSION_DENIED \"offering\" for another teacher and \"permission denied\" for every other role; FAILED_PRECONDITION \"sheet_level\" for a participant with a completion sheet, and for the general part of an offering without a participant on a feedback level; ABORTED \"stale\" when another person saved a part since the caller read it and it differs from the one sent: nothing is saved then.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Module completion\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "EvaluationService_SaveOfferingFeedback",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "offeringId": "\u003cid from a List... answer\u003e",
+                "generalText": "\u003cgeneral text\u003e",
+                "entries": [
+                  {
+                    "studentId": "\u003cid from a List... answer\u003e",
+                    "text": "\u003ctext\u003e",
+                    "rowVersion": "\u003cnumber\u003e"
+                  }
+                ],
+                "generalVersion": "\u003cnumber\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.SaveOfferingFeedbackRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.SaveOfferingFeedbackResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Saves the parts of a feedback a request carries (once per idempotency key; the screen saves as the teacher types); the others stay.",
+        "tags": [
+          "EvaluationService"
+        ],
+        "x-schulkern-action": "epochs.completions.record",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND",
+          "PERMISSION_DENIED",
+          "FAILED_PRECONDITION",
+          "ABORTED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Module completion",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "idempotency_key",
+          "offering_id",
+          "general_text",
+          "text",
+          "student",
+          "entries",
+          "offering",
+          "sheet_level",
+          "stale"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.EvaluationService/SaveYearSummary": {
+      "post": {
+        "description": "Saves a year summary (once per idempotency key): a teacher of an offering of the module in the school year, the student's coach (and her deputy during her period) and the school admin, from the first day of the year's last epoch to the year's last day. When another person changes the text, its last writer is told in the same transaction; the family never is. Errors: INVALID_ARGUMENT \"idempotency_key\", \"student_id\", \"module_id\", \"academic_year_id\" or \"text\" (more than 1000 characters after trimming spaces); NOT_FOUND \"summary\"; PERMISSION_DENIED \"summary\" for another teacher and \"permission denied\" for every other role; FAILED_PRECONDITION \"no_year_summary\" and \"summary_closed\" outside its time; ABORTED \"stale\" when another person saved a different text since the caller read it.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Module completion\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "EvaluationService_SaveYearSummary",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "\u003cid from a List... answer\u003e",
+                "moduleId": "\u003cid from a List... answer\u003e",
+                "academicYearId": "\u003cid from a List... answer\u003e",
+                "text": "\u003ctext\u003e",
+                "rowVersion": "\u003cnumber\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.SaveYearSummaryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.SaveYearSummaryResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Saves a year summary (once per idempotency key): a teacher of an offering of the module in the school year, the student's coach (and her deputy during her period) and the school admin, from the first day of the year's last epoch to the year's last day.",
+        "tags": [
+          "EvaluationService"
+        ],
+        "x-schulkern-action": "epochs.completions.record",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND",
+          "PERMISSION_DENIED",
+          "FAILED_PRECONDITION",
+          "ABORTED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Module completion",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "idempotency_key",
+          "student_id",
+          "module_id",
+          "academic_year_id",
+          "text",
+          "summary",
+          "no_year_summary",
+          "summary_closed",
+          "stale"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
@@ -28552,7 +30265,7 @@
     },
     "/api/v1/schulkern.epochs.v1.TeacherService/GetTeacherOffering": {
       "post": {
-        "description": "One released offering with its participants and its enrolments. Errors: INVALID_ARGUMENT \"offering_id\" for a malformed id; NOT_FOUND \"offering\" for an offering that does not exist or is not RELEASED (a draft or cancelled one). A teacher who does not teach the offering gets it with read_only set; no PERMISSION_DENIED of its own.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Plan of any student, read-only, in any epoch\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "One released offering with its participants and its enrolments. Errors: INVALID_ARGUMENT \"offering_id\" for a malformed id; NOT_FOUND \"offering\" for an offering that does not exist or is not RELEASED (a draft or cancelled one). A teacher who does not teach the offering gets it with read_only set; no PERMISSION_DENIED of its own. An offering of a school year that ended comes with its participants and without actions (nothing pending, can_enrol false), for the completions and the feedback entered in the summer.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Plan of any student, read-only, in any epoch\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "TeacherService_GetTeacherOffering",
         "requestBody": {
           "content": {
@@ -29126,6 +30839,10 @@
     {
       "description": "The RPCs of schulkern.epochs.v1.EnrolmentAdminService.",
       "name": "EnrolmentAdminService"
+    },
+    {
+      "description": "The RPCs of schulkern.epochs.v1.EvaluationService.",
+      "name": "EvaluationService"
     },
     {
       "description": "The RPCs of schulkern.epochs.v1.ExportService.",
