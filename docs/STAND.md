@@ -118,7 +118,7 @@ Diese kleineren Funktionen werden nach Absprache eingeschoben:
 
 1. **Phase 3, Rechnungen und Verpflegung:** Schulgeld mit Aufteilung auf mehrere Zahlende, QR-Rechnungen, Abgleich mit dem Bankkonto, Mahnungen, Gutschriften, Bescheinigung der Betreuungskosten; vom Mittagstisch noch der Menüplan mit den Essen für Mitarbeitende und Gäste. Abos, einzelne Tage und das Küchentablet sind gebaut.
 2. **Phase 4, Lohn:** Ansätze pro Jahr, monatlicher Lohnlauf mit Freigabe, Lohnabrechnungen als PDF, Zahlungsdatei für die Bank, Quellensteuer-Liste, Lohnausweise und AHV-Jahresliste.
-3. **Phase 5, weitere Anmeldung:** Anmeldung mit Passkey, Klassenliste jede Nacht automatisch von einer Adresse der Schule abholen statt hochladen.
+3. **Phase 5, weitere Anmeldung:** Klassenliste jede Nacht automatisch von einer Adresse der Schule abholen statt hochladen.
 4. **Phase 6, Gesundheit, Absenzen, Bus und Betreuung:** Gesundheitsangaben mit Einwilligung (verschlüsselt), Förderangaben, eine Absenz meldet das Kind in einem Schritt auch bei Küche, Bus und Betreuung ab; Stellvertretungen bei Krankheit.
 5. **Phase 7, Sicherheit:** Anwesenheitskontrolle, Alarm wenn ein Kind fehlt, spätes Kommen und frühes Abholen, Urlaubsgesuche, Notfallmeldung, Evakuation mit Zählung, Ausflugsmodus, Abholberechtigungen.
 6. **Phase 8, Kommunikation:** der Rest nach dem ersten Teil: Nachrichten mit Ruhezeiten, Einwilligungen für Fotos, Helferdienste, Kalender des Kindes mit den Terminen aller Bereiche.

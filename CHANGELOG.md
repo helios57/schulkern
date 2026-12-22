@@ -2,6 +2,10 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-22: milestone 5C, passkeys, recovery, exit of staff, several roles (issues 245 to 248)
+
+A person adds, names and removes passkeys in her account, signs in with one and, as staff, uses one as the second factor. A staff member who has lost every second factor gets back in with two people: the office opens the recovery after a check in person, a school admin approves it. The exit of a staff member is planned with a last day and a successor; on that day classes, coachees, offerings and modules go over, and everyone concerned is told. A person with several roles switches between her views, and a notice opens the view it belongs to.
+
 ## 2026-12-22: the demo has the size of a real school (issue 192)
 
 Every past epoch of the demo school has confirmed plans, completions and feedbacks, so *Abschlüsse*, *Auswertung*, *Auswertungen* and *Rückmeldungen* can be tried with believable figures. Milestone 2G is complete.
