@@ -14,7 +14,17 @@ import { Field, Input } from '../../../ui/field';
 import { Icon } from '../../../ui/icon';
 import { date } from './offering-labels';
 import { CompletionApi } from './completion.api';
-import { Draft, LEVELS, STATUS_CHOICES, carryLevels, draftOf, entryOf, recorded, stateKeyOf } from './completion';
+import {
+  Draft,
+  LEVELS,
+  STATUS_CHOICES,
+  carryLevels,
+  draftOf,
+  entryOf,
+  recorded,
+  sameSheet,
+  stateKeyOf,
+} from './completion';
 import { GoalsEditor } from './goals-editor';
 
 /**
@@ -53,6 +63,8 @@ export class CompletionPanel {
   protected readonly passMark = computed(() => this.data()?.passPercent);
   /** The saves of each participant run one after the other, so a value typed during a save is sent after it. */
   private readonly queue = new Map<string, Promise<void>>();
+  /** The sheets sent without an answer, per participant: one of them may be on the server. */
+  private readonly unanswered = new Map<string, Draft[]>();
   /** Moves with every change typed on the screen and every save that was answered: a read that began before it is older than the screen. */
   private version = 0;
 
@@ -113,6 +125,7 @@ export class CompletionPanel {
         dirty: false,
         rev: 0,
         sheet: false,
+        base: 0n,
       }
     );
   }
@@ -195,6 +208,33 @@ export class CompletionPanel {
             ),
           }
         : draftOf(saved, draft.sheet, this.data()?.passPercent),
+    }));
+  }
+
+  /** Another person saved this sheet while it was being filled in: nothing was overwritten, and the person decides. */
+  protected stale(id: string): boolean {
+    return (this.errors()[id] ?? []).includes('sheet');
+  }
+
+  /** Who saved it, for the message. */
+  protected staleText(r: CompletionRow): string {
+    return this.i18n.t('epochs.cmp.stale', { name: r.recordedByName });
+  }
+
+  /** What is typed replaces the saved sheet. */
+  protected keep(r: CompletionRow): void {
+    this.patch(r.studentId, { base: r.rowVersion });
+    this.clear(r.studentId);
+    void this.save(r.studentId);
+  }
+
+  /** The saved sheet replaces what is typed. */
+  protected take(r: CompletionRow): void {
+    this.version++;
+    this.clear(r.studentId);
+    this.drafts.update((all) => ({
+      ...all,
+      [r.studentId]: draftOf(r, this.draft(r.studentId).sheet, this.data()?.passPercent),
     }));
   }
 
@@ -296,13 +336,25 @@ export class CompletionPanel {
       const out = await this.api.record(this.offeringId(), [entry]);
       this.version++;
       this.data.set(out.completions);
+      const row = out.completions?.rows.find((r) => r.studentId === id);
+      const sent = this.unanswered.get(id) ?? [];
+      this.unanswered.delete(id);
+      if (row && out.errors.some((e) => e.studentId === id && e.code === 'stale')) {
+        // The teacher's own earlier save arrived, only its answer was lost: she goes on from it.
+        const held = draftOf(row, false, this.data()?.passPercent);
+        if (sent.some((x) => sameSheet(x, held))) {
+          this.patch(id, { base: row.rowVersion }, false);
+          return this.send(id);
+        }
+      }
       const problems = [...bad, ...out.errors.filter((e) => e.studentId === id).map(errorKey)];
       this.errors.update((all) => {
         const rest = Object.fromEntries(Object.entries(all).filter(([k]) => k !== id));
         return problems.length > 0 ? { ...rest, [id]: problems } : rest;
       });
-      const row = out.completions?.rows.find((r) => r.studentId === id);
       const unchanged = this.draft(id).rev === d.rev;
+      // The values that fit are saved, so what is still typed starts from this sheet; a refused sheet keeps its older start.
+      if (row && !problems.includes('sheet')) this.patch(id, { base: row.rowVersion }, false);
       if (problems.length === 0 && unchanged && row) {
         this.drafts.update((all) => ({ ...all, [id]: draftOf(row, this.draft(id).sheet, this.data()?.passPercent) }));
         this.savedRows.update((s) => new Set(s).add(id));
@@ -313,6 +365,7 @@ export class CompletionPanel {
       this.merge(out.completions?.rows ?? []);
       this.failed.set(false);
     } catch {
+      this.unanswered.set(id, [...(this.unanswered.get(id) ?? []), d]);
       this.failed.set(true);
     }
   }

@@ -273,6 +273,8 @@ export interface CompletionRow {
    * upgrade, and a COMPLETED one with a second attempt as COMPLETED_UPGRADE.
    */
   upgrades: Upgrade[];
+  /** The version of the saved sheet, 0 while nothing is recorded (slice 2F.10); an entry sends the one its row was opened with. */
+  rowVersion: bigint;
 }
 
 /** One learning goal with its rating. */
@@ -349,6 +351,12 @@ export interface CompletionEntry {
    * percent 0–100. The list replaces the saved one; an upgrade with an error is left out and comes back in `errors` with its index.
    */
   upgrades: Upgrade[];
+  /**
+   * The version of the sheet the caller read (CompletionRow.row_version, slice 2F.10). When another person saved the sheet since, the
+   * entry is not saved and comes back in `errors` with the field "sheet" and the code "stale", unless it equals what is saved; the other
+   * entries are saved. Unset: no check.
+   */
+  rowVersion?: bigint | undefined;
 }
 
 /** Asks to record the completions of some participants. */
@@ -367,7 +375,7 @@ export interface CompletionEntryError {
   studentId: string;
   /**
    * The field: "tests_percent", "assignments_percent", "required_percent", "assessed_on", "goal_levels", "comment", "upgrade_on",
-   * "upgrade_percent", "upgrades" or "student" (not a participant of the offering).
+   * "upgrade_percent", "upgrades", "student" (not a participant of the offering) or "sheet" (another person saved it meanwhile).
    */
   field: string;
   /**
@@ -375,7 +383,8 @@ export interface CompletionEntryError {
    * "too_long" for a comment over 500 characters, "not_participant" for a student who is not a confirmed, non-trial participant
    * (the whole entry is not saved), "before_assessment" for an upgrade dated before the assessment (field "upgrade_on"), "invalid"
    * for a date that does not exist (fields "assessed_on" and "upgrade_on"), "range" also for goal_levels with more entries than
-   * the module has goals (field "goal_levels") and "too_many" for more than 50 upgrades (field "upgrades").
+   * the module has goals (field "goal_levels") and "too_many" for more than 50 upgrades (field "upgrades"); "stale"
+   * when row_version is not that of the saved sheet (field "sheet", the whole entry is not saved).
    */
   code: string;
   /** The position (from 0) of the upgrade in the entry's list for the fields "upgrade_on" and "upgrade_percent"; 0 otherwise. */
@@ -1275,6 +1284,7 @@ function createBaseCompletionRow(): CompletionRow {
     individual: false,
     goalsOpen: false,
     upgrades: [],
+    rowVersion: 0n,
   };
 }
 
@@ -1327,6 +1337,12 @@ export const CompletionRow: MessageFns<CompletionRow> = {
     }
     for (const v of message.upgrades) {
       Upgrade.encode(v!, writer.uint32(154).fork()).join();
+    }
+    if (message.rowVersion !== 0n) {
+      if (BigInt.asIntN(64, message.rowVersion) !== message.rowVersion) {
+        throw new globalThis.Error("value provided for field message.rowVersion of type int64 too large");
+      }
+      writer.uint32(160).int64(message.rowVersion);
     }
     return writer;
   },
@@ -1472,6 +1488,14 @@ export const CompletionRow: MessageFns<CompletionRow> = {
             message.upgrades.push(Upgrade.decode(reader, reader.uint32()));
             continue;
           }
+          case 20: {
+            if (tag !== 160) {
+              break;
+            }
+
+            message.rowVersion = reader.int64() as bigint;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1546,6 +1570,11 @@ export const CompletionRow: MessageFns<CompletionRow> = {
       upgrades: globalThis.Array.isArray(object?.upgrades)
         ? object.upgrades.map((e: any) => Upgrade.fromJSON(e))
         : [],
+      rowVersion: isSet(object.rowVersion)
+        ? BigInt(object.rowVersion)
+        : isSet(object.row_version)
+        ? BigInt(object.row_version)
+        : 0n,
     };
   },
 
@@ -1599,6 +1628,9 @@ export const CompletionRow: MessageFns<CompletionRow> = {
     if (message.upgrades?.length) {
       obj.upgrades = message.upgrades.map((e) => Upgrade.toJSON(e));
     }
+    if (message.rowVersion !== 0n) {
+      obj.rowVersion = message.rowVersion.toString();
+    }
     return obj;
   },
 
@@ -1627,6 +1659,9 @@ export const CompletionRow: MessageFns<CompletionRow> = {
     message.individual = object.individual ?? false;
     message.goalsOpen = object.goalsOpen ?? false;
     message.upgrades = object.upgrades?.map((e) => Upgrade.fromPartial(e)) || [];
+    message.rowVersion = (object.rowVersion !== undefined && object.rowVersion !== null)
+      ? BigInt(object.rowVersion)
+      : 0n;
     return message;
   },
 };
@@ -1983,6 +2018,7 @@ function createBaseCompletionEntry(): CompletionEntry {
     requiredPercent: undefined,
     goalLevels: [],
     upgrades: [],
+    rowVersion: undefined,
   };
 }
 
@@ -2018,6 +2054,12 @@ export const CompletionEntry: MessageFns<CompletionEntry> = {
     }
     for (const v of message.upgrades) {
       Upgrade.encode(v!, writer.uint32(90).fork()).join();
+    }
+    if (message.rowVersion !== undefined) {
+      if (BigInt.asIntN(64, message.rowVersion) !== message.rowVersion) {
+        throw new globalThis.Error("value provided for field message.rowVersion of type int64 too large");
+      }
+      writer.uint32(96).int64(message.rowVersion);
     }
     return writer;
   },
@@ -2117,6 +2159,14 @@ export const CompletionEntry: MessageFns<CompletionEntry> = {
             message.upgrades.push(Upgrade.decode(reader, reader.uint32()));
             continue;
           }
+          case 12: {
+            if (tag !== 96) {
+              break;
+            }
+
+            message.rowVersion = reader.int64() as bigint;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2164,6 +2214,11 @@ export const CompletionEntry: MessageFns<CompletionEntry> = {
         ? object.goal_levels.map((e: any) => goalLevelFromJSON(e))
         : [],
       upgrades: globalThis.Array.isArray(object?.upgrades) ? object.upgrades.map((e: any) => Upgrade.fromJSON(e)) : [],
+      rowVersion: isSet(object.rowVersion)
+        ? BigInt(object.rowVersion)
+        : isSet(object.row_version)
+        ? BigInt(object.row_version)
+        : undefined,
     };
   },
 
@@ -2196,6 +2251,9 @@ export const CompletionEntry: MessageFns<CompletionEntry> = {
     if (message.upgrades?.length) {
       obj.upgrades = message.upgrades.map((e) => Upgrade.toJSON(e));
     }
+    if (message.rowVersion !== undefined) {
+      obj.rowVersion = message.rowVersion.toString();
+    }
     return obj;
   },
 
@@ -2215,6 +2273,9 @@ export const CompletionEntry: MessageFns<CompletionEntry> = {
     message.requiredPercent = object.requiredPercent ?? undefined;
     message.goalLevels = object.goalLevels?.map((e) => e) || [];
     message.upgrades = object.upgrades?.map((e) => Upgrade.fromPartial(e)) || [];
+    message.rowVersion = (object.rowVersion !== undefined && object.rowVersion !== null)
+      ? BigInt(object.rowVersion)
+      : undefined;
     return message;
   },
 };

@@ -16,7 +16,8 @@ const (
 )
 
 // KindRemovalRequested is the notice to the coach (and her deputy) that a teacher set a student to *Bitte abmelden* (slice 2F.9;
-// subject the student, related the offering; Params.Before the offering's title, Subject the teacher's name, Message her comment).
+// subject the student, related the offering; Params.Before the offering's title, After the ID of its epoch
+// ("" in a notice stored before), Subject the teacher's name, Message her comment).
 const KindRemovalRequested = "epochs.removal_requested"
 
 // The notices of the individual learning goals of a participant (slice 2F.5; subject the student, related the offering;
@@ -92,6 +93,9 @@ func Renderers() map[string]notify.Renderer {
 			return t
 		}
 		t.Link = "/coachees?student=" + v.Student.ID
+		if v.Params.After != "" {
+			t.Link = "/coachees?epoch=" + v.Params.After + "&student=" + v.Student.ID
+		}
 		key := i18n.NoticeRemovalRequested
 		if v.Params.Message != "" {
 			key = i18n.NoticeRemovalRequestedWith

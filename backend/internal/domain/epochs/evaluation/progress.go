@@ -80,7 +80,7 @@ func (s *Service) GetCompletionProgress(ctx context.Context, req *epochsv1.GetCo
 	if err != nil {
 		return nil, s.done("finding the epoch", err)
 	}
-	if err := actsFor(ctx, s.pool, p, now, req.GetStudentId(), e); err != nil {
+	if err := actsFor(ctx, s.pool, p, now, req.GetStudentId()); err != nil {
 		return nil, s.done("finding the coachee", err)
 	}
 	progress, err := progressOf(ctx, s.pool, now, req.GetStudentId(), e)
@@ -120,7 +120,7 @@ func (s *Service) NotifyParents(ctx context.Context, req *epochsv1.NotifyParents
 		if err != nil {
 			return err
 		}
-		if err := actsFor(ctx, tx, p, now, student, e); err != nil {
+		if err := actsFor(ctx, tx, p, now, student); err != nil {
 			return err
 		}
 		modes, err := ModesIn(ctx, tx, now, e, student)

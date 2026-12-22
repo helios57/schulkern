@@ -4,6 +4,8 @@ import (
 	"context"
 	"io"
 	"log/slog"
+	"strconv"
+	"sync"
 	"testing"
 	"time"
 	"uuid"
@@ -748,5 +750,61 @@ func TestTheModulformAngebotCountsAsAModule(t *testing.T) {
 	ep := got.Epochs[len(got.Epochs)-1]
 	if len(ep.Rows) != 3 || ep.Totals.Modules != 2 || ep.Totals.CompletedModules != 1 || ep.Totals.EnrolledTenths == 0 || ep.Totals.CompletedTenths != 0 {
 		t.Errorf("rows %d, totals %v", len(ep.Rows), ep.Totals)
+	}
+}
+
+// Two teachers of one offering: a row that was opened before the other one saved is refused alone and overwrites nothing, the other rows are saved,
+// and an entry without a version (a client of before) or equal to the saved sheet is never refused. At the same moment exactly one wins.
+func TestAStaleSheetIsRefusedAlone(t *testing.T) {
+	s := newSite(t)
+	ben, tim := s.student("Ben", "Kaufmann"), s.student("Tim", "Aebi")
+	off := s.offering("Holzwerkstatt III", 4, 1, 2, ben, tim)
+	s.at(2026, 12, 15)
+	lukas := s.user("Lukas", "Meier")
+	on := func(e *epochsv1.CompletionEntry, version int64) *epochsv1.CompletionEntry {
+		e.RowVersion = &version
+		return e
+	}
+	row := func(out *epochsv1.GetCompletionsResponse, student string) *epochsv1.CompletionRow {
+		for _, r := range out.GetRows() {
+			if r.StudentId == student {
+				return r
+			}
+		}
+		return nil
+	}
+	first, err := s.record(lukas, off, on(entry(ben, done, "von Lukas", nil, nil), 0))
+	if err != nil || len(first.Errors) != 0 || row(first.Completions, ben).RowVersion != 1 || row(first.Completions, tim).RowVersion != 0 {
+		t.Fatalf("the first save: %v %v", first, err)
+	}
+	// Ben's row was opened while nothing was recorded; its bad percent is not reported either, for nothing of the entry counts.
+	got, err := s.record(lukas, off, on(entry(ben, done, "alt", pct(300), nil), 0), on(entry(tim, done, "neu", nil, nil), 0))
+	if err != nil || got.Saved != 1 || len(got.Errors) != 1 || got.Errors[0].Field != "sheet" || got.Errors[0].Code != "stale" || got.Errors[0].StudentId != ben {
+		t.Fatalf("an older row: %v %v", got, err)
+	}
+	if row(got.Completions, ben).Comment != "von Lukas" || row(got.Completions, tim).Comment != "neu" {
+		t.Errorf("saved: %v", got.Completions)
+	}
+	for name, e := range map[string]*epochsv1.CompletionEntry{"equal to what holds": on(entry(ben, done, "von Lukas", nil, nil), 0), "without a version": entry(ben, done, "ohne", nil, nil)} {
+		if got, err := s.record(lukas, off, e); err != nil || len(got.Errors) != 0 {
+			t.Errorf("%s: %v %v", name, got.GetErrors(), err)
+		}
+	}
+	for round := range 6 {
+		held, err := s.svc.GetCompletions(lukas, &epochsv1.GetCompletionsRequest{OfferingId: off})
+		if err != nil {
+			t.Fatal(err)
+		}
+		texts, outs := []string{"a" + strconv.Itoa(round), "b" + strconv.Itoa(round)}, make([]*epochsv1.RecordCompletionsResponse, 2)
+		var wg sync.WaitGroup
+		for i := range texts {
+			wg.Go(func() {
+				outs[i], _ = s.record(lukas, off, on(entry(ben, done, texts[i], nil, nil), row(held, ben).RowVersion))
+			})
+		}
+		wg.Wait()
+		if outs[0] == nil || outs[1] == nil || len(outs[0].Errors)+len(outs[1].Errors) != 1 {
+			t.Fatalf("round %d: %v %v", round, outs[0], outs[1])
+		}
 	}
 }

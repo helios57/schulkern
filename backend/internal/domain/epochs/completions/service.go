@@ -132,7 +132,7 @@ func view(ctx context.Context, db catalog.DB, p session.Principal, now time.Time
 		SELECT en.enrolment_id::text, en.individual_goals, mc.enrolment_id IS NOT NULL,
 		       st.student_id::text, st.first_name || ' ' || st.last_name, coalesce(c.name, ''), coalesce(mc.status, ''), coalesce(mc.comment, ''),
 		       mc.tests_percent, mc.tasks_percent,
-		       coalesce(u.first_name || ' ' || u.last_name, ''), mc.recorded_at,
+		       coalesce(u.first_name || ' ' || u.last_name, ''), mc.recorded_at, coalesce(mc.row_version, 0),
 		       mc.assessed_on, mc.required_percent, `+upgradeCols+`, mc.goal_ratings, sr.payload
 		FROM enrolments en
 		JOIN epoch_plans pl ON pl.plan_id = en.plan_id
@@ -144,7 +144,7 @@ func view(ctx context.Context, db catalog.DB, p session.Principal, now time.Time
 		LEFT JOIN users u ON u.user_id = mc.recorded_by
 		WHERE en.offering_id = $1::uuid AND en.status = 'CONFIRMED' AND NOT en.trial
 		ORDER BY c.name COLLATE "und-x-icu", st.last_name COLLATE "und-x-icu", st.first_name COLLATE "und-x-icu", st.student_id`,
-		offering, dateText(catalog.Day(now)))
+		offering, dateText(evaluation.DayIn(e, now)))
 	if err != nil {
 		return nil, err
 	}
@@ -157,7 +157,7 @@ func view(ctx context.Context, db catalog.DB, p session.Principal, now time.Time
 		var own []string
 		var recorded bool
 		sh := sheet{}
-		if err := r.Scan(&row.EnrolmentId, &own, &recorded, &row.StudentId, &row.Name, &row.ClassName, &st, &row.Comment, &tests, &tasks, &row.RecordedByName, &at,
+		if err := r.Scan(&row.EnrolmentId, &own, &recorded, &row.StudentId, &row.Name, &row.ClassName, &st, &row.Comment, &tests, &tasks, &row.RecordedByName, &at, &row.RowVersion,
 			&assessed, &required, &sh.raw, &sh.has, &sh.retakeOn, &sh.retakePct, &stored, &reflected); err != nil {
 			return nil, err
 		}
@@ -387,6 +387,8 @@ type participant struct {
 	enrolment, plan string
 	goals           []string
 	current         *saved
+	// version is that of the saved sheet, 0 for none.
+	version int64
 }
 
 // participants reads the participants of the offering by student, with their saved sheets (nil for none).
@@ -394,7 +396,8 @@ func participants(ctx context.Context, tx pgx.Tx, offering string) (map[string]p
 	people := map[string]participant{}
 	found, err := tx.Query(ctx, `
 		SELECT pl.student_id::text, en.enrolment_id::text, pl.plan_id::text, coalesce(mc.status, ''), coalesce(mc.comment, ''), mc.tests_percent, mc.tasks_percent,
-		       coalesce(mc.assessed_on::text, ''), mc.required_percent, `+upgradeCols+`, mc.goal_ratings, coalesce(en.individual_goals, m.learning_goals)
+		       coalesce(mc.assessed_on::text, ''), mc.required_percent, `+upgradeCols+`, mc.goal_ratings, coalesce(en.individual_goals, m.learning_goals),
+		       coalesce(mc.row_version, 0)
 		FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
 		JOIN module_offerings o ON o.offering_id = en.offering_id JOIN modules m ON m.module_id = o.module_id
 		LEFT JOIN module_completions mc ON mc.enrolment_id = en.enrolment_id
@@ -407,10 +410,11 @@ func participants(ctx context.Context, tx pgx.Tx, offering string) (map[string]p
 		var student, enrolment, plan string
 		var cur saved
 		var goals []string
+		var version int64
 		var tests, tasks, required *int16
 		sh := sheet{}
 		if err := found.Scan(&student, &enrolment, &plan, &sh.status, &cur.comment, &tests, &tasks, &cur.assessed, &required,
-			&sh.raw, &sh.has, &sh.retakeOn, &sh.retakePct, &cur.ratings, &goals); err != nil {
+			&sh.raw, &sh.has, &sh.retakeOn, &sh.retakePct, &cur.ratings, &goals, &version); err != nil {
 			return nil, err
 		}
 		var err error
@@ -429,7 +433,7 @@ func participants(ctx context.Context, tx pgx.Tx, offering string) (map[string]p
 			v := int32(*required)
 			cur.required = &v
 		}
-		pt := participant{enrolment: enrolment, plan: plan, goals: goals}
+		pt := participant{enrolment: enrolment, plan: plan, goals: goals, version: version}
 		if cur.status != "" {
 			pt.current = &cur
 		}
@@ -537,7 +541,7 @@ func (s *Service) RecordCompletions(ctx context.Context, req *epochsv1.RecordCom
 		}
 		var changes []change
 		for _, en := range entries {
-			student := en.GetStudentId()
+			student, errs := en.GetStudentId(), len(out.Errors)
 			bad := func(field, code string, index int) {
 				out.Errors = append(out.Errors, &epochsv1.CompletionEntryError{StudentId: student, Field: field, Code: code, Index: int32(index)})
 			}
@@ -591,6 +595,12 @@ func (s *Service) RecordCompletions(ctx context.Context, req *epochsv1.RecordCom
 			if pt.current != nil && pt.current.same(next) {
 				continue
 			}
+			if en.RowVersion != nil && en.GetRowVersion() != pt.version {
+				// Another person saved the sheet since this row was opened: nothing of the entry is saved, the other entries are.
+				out.Errors = out.Errors[:errs]
+				bad("sheet", "stale", 0)
+				continue
+			}
 			raw, err := marshalUpgrades(next.upgrades)
 			if err != nil {
 				return err
@@ -627,7 +637,7 @@ func (s *Service) RecordCompletions(ctx context.Context, req *epochsv1.RecordCom
 				}
 			}
 			if c.now.status == RemovalRequested && c.was != RemovalRequested {
-				if err := s.askRemoval(ctx, tx, batch, p, now, c.student, offering, f.title, c.now.comment); err != nil {
+				if err := s.askRemoval(ctx, tx, batch, p, now, c.student, offering, f.epochID, f.title, c.now.comment); err != nil {
 					return err
 				}
 			}
@@ -660,18 +670,21 @@ func (s *Service) RecordCompletions(ctx context.Context, req *epochsv1.RecordCom
 	return out, nil
 }
 
-// askRemoval tells the student's coach and every deputy of her day that a teacher asks to take the student out of the module
+// askRemoval tells the student's coach (catalog.CoachFor: in the summer the one at the end of the school year) and every deputy of the day that a teacher asks to take the student out of the module
 // (*Bitte abmelden*, slice 2F.9; UJ-16.S50); never the person who set the status. The family is not told: it hears of the removal
 // when the coach acts. The to-do *Abmelden* of the coach follows from the saved status.
-func (s *Service) askRemoval(ctx context.Context, tx pgx.Tx, batch *notify.Batch, p session.Principal, now time.Time, student, offering, title, comment string) error {
-	var coach, teacher string
+func (s *Service) askRemoval(ctx context.Context, tx pgx.Tx, batch *notify.Batch, p session.Principal, now time.Time, student, offering, epoch, title, comment string) error {
+	var teacher string
 	var deputies []string
+	coach, err := catalog.CoachFor(ctx, tx, catalog.Day(now), student)
+	if err != nil {
+		return err
+	}
 	if err := tx.QueryRow(ctx, `
-		SELECT coalesce(`+catalog.CoachSQL("$1::uuid", "$2::date")+`::text, ''),
-		       coalesce((SELECT array_agg(d.deputy_user_id::text ORDER BY d.deputy_user_id) FROM coach_deputies d WHERE d.period @> $2::date
-		                 AND d.coach_user_id = `+catalog.CoachSQL("$1::uuid", "$2::date")+`), '{}'),
+		SELECT coalesce((SELECT array_agg(d.deputy_user_id::text ORDER BY d.deputy_user_id) FROM coach_deputies d WHERE d.period @> $2::date
+		                 AND d.coach_user_id = NULLIF($1, '')::uuid), '{}'),
 		       (SELECT first_name || ' ' || last_name FROM users WHERE user_id = $3::uuid)`,
-		student, dateText(catalog.Day(now)), p.UserID).Scan(&coach, &deputies, &teacher); err != nil {
+		coach, dateText(catalog.Day(now)), p.UserID).Scan(&deputies, &teacher); err != nil {
 		return err
 	}
 	var to []string
@@ -683,8 +696,8 @@ func (s *Service) askRemoval(ctx context.Context, tx pgx.Tx, batch *notify.Batch
 	if len(to) == 0 {
 		return nil
 	}
-	_, err := batch.Add(ctx, tx, notify.Notice{Kind: KindRemovalRequested, SubjectKind: notify.SubjectStudent, SubjectID: student, RelatedID: offering,
-		Params: notify.Params{Before: title, Subject: teacher, Message: comment}}, to...)
+	_, err = batch.Add(ctx, tx, notify.Notice{Kind: KindRemovalRequested, SubjectKind: notify.SubjectStudent, SubjectID: student, RelatedID: offering,
+		Params: notify.Params{Before: title, After: epoch, Subject: teacher, Message: comment}}, to...)
 	return err
 }
 

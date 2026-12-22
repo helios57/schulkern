@@ -6051,6 +6051,14 @@
             "format": "int32",
             "type": "integer"
           },
+          "rowVersion": {
+            "description": "The version of the sheet the caller read (CompletionRow.row_version). When another person saved the sheet since, the entry is not saved and comes back in `errors` with the field \"sheet\" and the code \"stale\", unless it equals what is saved; the other entries are saved. Unset: no check.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
           "status": {
             "description": "One of the six statuses; UNSPECIFIED is refused.",
             "enum": [
@@ -6087,11 +6095,11 @@
         "description": "A value of an entry that was not saved (slice 2F.9: only that value; the other values of the entry are saved).",
         "properties": {
           "code": {
-            "description": "\"range\" for a percent outside 0–100 (fields \"tests_percent\", \"assignments_percent\", \"required_percent\" and \"upgrade_percent\"), \"too_long\" for a comment over 500 characters, \"not_participant\" for a student who is not a confirmed, non-trial participant (the whole entry is not saved), \"before_assessment\" for an upgrade dated before the assessment (field \"upgrade_on\"), \"invalid\" for a date that does not exist (fields \"assessed_on\" and \"upgrade_on\"), \"range\" also for goal_levels with more entries than the module has goals (field \"goal_levels\") and \"too_many\" for more than 50 upgrades (field \"upgrades\").",
+            "description": "\"range\" for a percent outside 0–100 (fields \"tests_percent\", \"assignments_percent\", \"required_percent\" and \"upgrade_percent\"), \"too_long\" for a comment over 500 characters, \"not_participant\" for a student who is not a confirmed, non-trial participant (the whole entry is not saved), \"before_assessment\" for an upgrade dated before the assessment (field \"upgrade_on\"), \"invalid\" for a date that does not exist (fields \"assessed_on\" and \"upgrade_on\"), \"range\" also for goal_levels with more entries than the module has goals (field \"goal_levels\") and \"too_many\" for more than 50 upgrades (field \"upgrades\"); \"stale\" when row_version is not that of the saved sheet (field \"sheet\", the whole entry is not saved).",
             "type": "string"
           },
           "field": {
-            "description": "The field: \"tests_percent\", \"assignments_percent\", \"required_percent\", \"assessed_on\", \"goal_levels\", \"comment\", \"upgrade_on\", \"upgrade_percent\", \"upgrades\" or \"student\" (not a participant of the offering).",
+            "description": "The field: \"tests_percent\", \"assignments_percent\", \"required_percent\", \"assessed_on\", \"goal_levels\", \"comment\", \"upgrade_on\", \"upgrade_percent\", \"upgrades\", \"student\" (not a participant of the offering) or \"sheet\" (another person saved it meanwhile).",
             "type": "string"
           },
           "index": {
@@ -6161,6 +6169,14 @@
             "description": "*Verlangt*: the percent required for this student; unset until the teacher sets it (the screen shows the offering's pass mark).",
             "format": "int32",
             "type": "integer"
+          },
+          "rowVersion": {
+            "description": "The version of the saved sheet, 0 while nothing is recorded; an entry sends the one its row was opened with.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
           },
           "status": {
             "description": "UNSPECIFIED while nothing is recorded (*Offen*).",
@@ -23412,7 +23428,8 @@
                       {
                         "percent": "\u003cnumber\u003e"
                       }
-                    ]
+                    ],
+                    "rowVersion": "\u003cnumber\u003e"
                   }
                 ]
               },

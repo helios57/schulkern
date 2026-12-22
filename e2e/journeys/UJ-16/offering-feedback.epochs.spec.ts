@@ -200,7 +200,7 @@ test.describe('UJ-16 the feedback of an offering', () => {
     }
     // Ruth's text is too long and therefore not saved when the school admin saves another one.
     await ruth.getByTestId('fb.general.text').fill('a'.repeat(1001));
-    await expect(ruth.getByText('Höchstens 1000 Zeichen.')).toBeVisible();
+    await expect(ruth.getByText('Höchstens 1000 Zeichen.', { exact: true })).toHaveCount(1);
     await admin.getByTestId('fb.general.text').fill('Ein Stück über den Winter.');
     await expect(admin.getByTestId('fb.general.status')).toHaveText('Gespeichert');
     await ruth.getByTestId('fb.general.text').fill(GENERAL);

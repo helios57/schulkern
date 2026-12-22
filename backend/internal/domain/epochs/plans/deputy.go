@@ -20,17 +20,28 @@ import (
 // asCoach tells whether the user acts as the student's coach on the day of now: her coach or that coach's deputy of the
 // day (authz.Relations.CoachOf).
 func asCoach(ctx context.Context, db people.Querier, now time.Time, student, user string) (bool, error) {
+	return asCoachAt(ctx, db, catalog.Day(now), now, student, user)
+}
+
+// asCoachAt is asCoach for the enrolment of another day (the end of the school year in the summer, catalog.SchoolDay); a deputy acts only
+// during her own period, so she is asked for now.
+func asCoachAt(ctx context.Context, db people.Querier, day, now time.Time, student, user string) (bool, error) {
 	if !isUUID(student) || !isUUID(user) {
 		return false, nil
 	}
-	r, err := people.CoachRelations(ctx, db, catalog.Day(now), user, student)
+	r, err := people.CoachRelationsAt(ctx, db, day, catalog.Day(now), user, student)
 	return err == nil && r.CoachOf(student), err
 }
 
 // coacheeIDs lists the students the user acts as coach for on the day of now (authz.Relations.CoachOf), for the lists that
 // show a coach her to-dos.
 func coacheeIDs(ctx context.Context, db people.Querier, now time.Time, user string) ([]string, error) {
-	r, err := people.CoachRelations(ctx, db, catalog.Day(now), user)
+	return coacheeIDsAt(ctx, db, catalog.Day(now), now, user)
+}
+
+// coacheeIDsAt is coacheeIDs for the enrolments of another day (asCoachAt).
+func coacheeIDsAt(ctx context.Context, db people.Querier, day, now time.Time, user string) ([]string, error) {
+	r, err := people.CoachRelationsAt(ctx, db, day, catalog.Day(now), user)
 	if err != nil {
 		return nil, err
 	}

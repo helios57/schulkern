@@ -185,55 +185,43 @@ func TestOfferingScopes_formerGrid(t *testing.T) {
 	}
 }
 
-// The coach who looks after what an epoch left open: the one of the day while the student is enrolled, else the one of the epoch's last day; a
-// child who left before it has none.
+// The coach who looks after the completions of a student: the one of the day, in the summer the one at the end of the school year; a student who
+// left has none, neither in the summer nor in the next school year.
 func TestCoachFor(t *testing.T) {
 	s := newSite(t)
 	ctx := context.Background()
 	in := at(2026, time.October, 6, 9, 0)
-	var student, coach, id string
+	var student, coach string
 	if err := s.pool.QueryRow(ctx, `
-		SELECT se.student_id::text, coalesce(se.coach_user_id, c.class_teacher_user_id)::text, (SELECT epoch_id::text FROM epochs ORDER BY number DESC LIMIT 1)
-		FROM student_enrollments se JOIN classes c USING (class_id)
+		SELECT se.student_id::text, coalesce(se.coach_user_id, c.class_teacher_user_id)::text FROM student_enrollments se JOIN classes c USING (class_id)
 		WHERE se.active_period @> $1::date AND coalesce(se.coach_user_id, c.class_teacher_user_id) IS NOT NULL
-		ORDER BY se.student_id LIMIT 1`, in.Format(time.DateOnly)).Scan(&student, &coach, &id); err != nil {
+		ORDER BY se.student_id LIMIT 1`, in.Format(time.DateOnly)).Scan(&student, &coach); err != nil {
 		t.Fatal(err)
 	}
-	e, err := catalog.Find(ctx, s.pool, id)
-	if err != nil {
-		t.Fatal(err)
-	}
-	on := func(day time.Time) string {
+	exec := func(sql string, args ...any) {
 		t.Helper()
-		got, err := catalog.CoachFor(ctx, s.pool, day, e, student)
-		if err != nil {
+		if _, err := s.pool.Exec(ctx, sql, args...); err != nil {
 			t.Fatal(err)
 		}
-		return got
 	}
-	if got := on(catalog.Day(in)); got != coach {
-		t.Errorf("while she is enrolled: %q", got)
-	}
-	if got := on(e.Last.AddDate(0, 0, 3)); got != coach {
-		t.Errorf("in the summer: %q", got)
-	}
-	if _, err := s.pool.Exec(ctx, `UPDATE student_enrollments SET active_period = daterange(lower(active_period), $2::date) WHERE student_id = $1::uuid`,
-		student, e.Last.Format(time.DateOnly)); err != nil {
-		t.Fatal(err)
-	}
-	for _, day := range []time.Time{e.Last.AddDate(0, 0, -1), e.Last, e.Last.AddDate(0, 0, 3)} {
-		want := ""
-		if day.Before(e.Last) {
-			want = coach
-		}
-		if got := on(day); got != want {
-			t.Errorf("she left on the last day of the epoch, %s: %q", day.Format(time.DateOnly), got)
+	check := func(name string, day time.Time, want string) {
+		t.Helper()
+		if got, err := catalog.CoachFor(ctx, s.pool, day, student); err != nil || got != want {
+			t.Errorf("%s: %q, %v", name, got, err)
 		}
 	}
-	if _, err := s.pool.Exec(ctx, `ALTER TABLE student_enrollments RENAME TO gone`); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := catalog.CoachFor(ctx, s.pool, e.Last, e, student); err == nil {
-		t.Error("a coach without the enrolments")
+	exec(`INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-07-08)')`)
+	july, august := at(2027, time.July, 5, 0, 0), at(2027, time.August, 16, 0, 0)
+	check("enrolled", catalog.Day(in), coach)
+	check("in the summer", july, coach)
+	check("in the next school year, after she left", august, "")
+	exec(`UPDATE student_enrollments SET active_period = daterange(lower(active_period), '2027-04-01') WHERE student_id = $1::uuid`, student)
+	check("in the summer, after she left in spring", july, "")
+	for _, table := range []string{"student_enrollments", "academic_years"} {
+		exec(`ALTER TABLE ` + table + ` RENAME TO gone`)
+		if _, err := catalog.CoachFor(ctx, s.pool, july, student); err == nil {
+			t.Errorf("a coach without %s", table)
+		}
+		exec(`ALTER TABLE gone RENAME TO ` + table)
 	}
 }

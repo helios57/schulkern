@@ -35,16 +35,14 @@ async function noraRecorded(
   newPage: () => Promise<Page>,
   before?: (w: CoachWorld) => Promise<void>,
 ): Promise<CoachWorld> {
-  const w = await coachWorld(server, mail, newPage, { mirjam: true });
+  const w = await coachWorld(server, mail, newPage);
   const self = await proposeSelf(w.nora, server, { title: 'Solar-Wetterstation', tenths: 15 });
   await decideSelf(w.lukas, server, self, true);
   await before?.(w);
   await closingWeek(server, w.office);
   await recordAllBut(w, server, 'theater', self);
   await onTheDay(server, '2026-12-17T10:40:00+01:00');
-  const office = await newPage();
-  await useSession(office, 'karin');
-  await record(office, server, w.world.offerings['theater']!, [entry(w.studentIds.nora, DONE)]);
+  await record(w.office, server, w.world.offerings['theater']!, [entry(w.studentIds.nora, DONE)]);
   await onTheDay(server, '2026-12-18T08:15:00+01:00');
   return w;
 }
@@ -57,13 +55,13 @@ test.describe('UJ-16 Eltern benachrichtigen', () => {
     shot,
   }) => {
     const w = await noraRecorded(server, mail, newPage);
-    const lukas = await newPage();
-    await useSession(lukas, 'lukas');
+    const lukas = w.lukas;
     const [nora, mirjam] = await Promise.all([
       signedIn(newPage, server, mail, seed.people.nora.email),
       signedIn(newPage, server, mail, seed.people.mirjam.email),
     ]);
-    const before = { nora: await noticeList(nora), lukas: await noticeList(lukas), mirjam: await noticeList(mirjam) };
+    const [ofNora, ofLukas, ofMirjam] = await Promise.all([nora, lukas, mirjam].map(noticeList));
+    const before = { nora: ofNora!, lukas: ofLukas!, mirjam: ofMirjam! };
 
     await lukas.goto(`/coachees?student=${w.studentIds.nora}&epoch=${w.world.epoch}`);
     const card = lukas.getByTestId('coach.done');
@@ -98,8 +96,9 @@ test.describe('UJ-16 Eltern benachrichtigen', () => {
       signedIn(newPage, server, mail, seed.people.nora.email),
       signedIn(newPage, server, mail, seed.people.mirjam.email),
     ]);
-    expect(done(await noticeList(noraLater))).toHaveLength(1);
-    expect(done(await noticeList(mirjamLater))).toEqual([TOLD]);
+    const [nowNora, nowMirjam] = await Promise.all([noraLater, mirjamLater].map(noticeList));
+    expect(done(nowNora!)).toHaveLength(1);
+    expect(done(nowMirjam!)).toEqual([TOLD]);
   });
 
   test('Elin has one module open: the action is unavailable and the call refused; a second call for Nora and Petra Lang’s are refused @UJ-16.E45', async ({

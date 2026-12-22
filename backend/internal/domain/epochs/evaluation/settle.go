@@ -72,7 +72,7 @@ func doneNotice(student, epoch string, number, open int) notify.Notice {
 
 // tellStudentAndCoach writes the notice to the student and her coach (catalog.CoachFor), marks the plan and returns whom it told.
 func tellStudentAndCoach(ctx context.Context, tx pgx.Tx, batch *notify.Batch, now time.Time, planID, student string, e catalog.Epoch, open int) ([]string, error) {
-	coach, err := catalog.CoachFor(ctx, tx, catalog.Day(now), e, student)
+	coach, err := catalog.CoachFor(ctx, tx, catalog.Day(now), student)
 	if err != nil {
 		return nil, err
 	}

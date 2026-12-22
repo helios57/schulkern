@@ -574,9 +574,9 @@ func (c *SelfModuleService) GetSelfModule(ctx context.Context, req *epochsv1.Get
 	}
 	_, canAct, staff, err := studentFor(ctx, s.pool, now, p, m.StudentId)
 	if status.Code(err) == codes.PermissionDenied {
-		// While she is not enrolled (the summer) her coach of the epoch's last day records the completion here (slice 2F.10).
+		// In the summer her coach at the end of the school year records the completion here (slice 2F.10).
 		var ok bool
-		if ok, err = coachOfEpoch(ctx, s.pool, now, p, m.StudentId, e); err == nil && !ok {
+		if ok, err = summerCoach(ctx, s.pool, now, p, m.StudentId); err == nil && !ok {
 			err = status.Error(codes.PermissionDenied, "student")
 		}
 		canAct, staff = false, true
@@ -616,17 +616,17 @@ func (c *SelfModuleService) GetSelfModule(ctx context.Context, req *epochsv1.Get
 	return out, nil
 }
 
-// coachOfEpoch tells whether the caller is the coach who looks after what the epoch left open for the student (catalog.CoachDay), or that
-// coach's deputy.
-func coachOfEpoch(ctx context.Context, db catalog.DB, now time.Time, p session.Principal, student string, e catalog.Epoch) (bool, error) {
+// summerCoach tells whether the caller is the student's coach (or that coach's deputy of today), in the summer the one at the end of the school
+// year that ended (catalog.SchoolDay).
+func summerCoach(ctx context.Context, db catalog.DB, now time.Time, p session.Principal, student string) (bool, error) {
 	if !p.Roles.Has(authz.RoleTeacher) {
 		return false, nil
 	}
-	day, err := catalog.CoachDay(ctx, db, catalog.Day(now), e, student)
+	day, err := catalog.SchoolDay(ctx, db, catalog.Day(now))
 	if err != nil {
 		return false, err
 	}
-	return asCoach(ctx, db, day, student, p.UserID)
+	return asCoachAt(ctx, db, day, now, student, p.UserID)
 }
 
 // pendingSelfModules lists the proposals the caller may decide in the epochs: those of her coachees, for the

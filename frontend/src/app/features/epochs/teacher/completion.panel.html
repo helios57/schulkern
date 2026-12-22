@@ -56,6 +56,19 @@
             }
           </select>
         </div>
+        @if (stale(r.studentId)) {
+          <div class="sk-vstack sk-vstack--tight sk-cmp-wide" role="alert" data-e2e="cmp.stale">
+            <p class="sk-error sk-m0">{{ staleText(r) }}</p>
+            <div class="sk-actions">
+              <button type="button" class="sk-btn" (click)="take(r)" data-e2e="cmp.stale.take">
+                {{ i18n.t('epochs.cmp.stale.take') }}
+              </button>
+              <button type="button" class="sk-btn sk-btn--primary" (click)="keep(r)" data-e2e="cmp.stale.keep">
+                {{ i18n.t('epochs.cmp.stale.keep') }}
+              </button>
+            </div>
+          </div>
+        }
         @if (d.status === st.COMPLETION_STATUS_REMOVAL_REQUESTED) {
           <p class="sk-xs sk-muted sk-m0 sk-cmp-wide" data-e2e="cmp.removal.hint">
             {{ i18n.t(holding().has(r.studentId) ? 'epochs.cmp.removal.holding' : 'epochs.cmp.removal.hint') }}

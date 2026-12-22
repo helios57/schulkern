@@ -45,11 +45,7 @@ func selfFactsOf(ctx context.Context, db catalog.DB, p session.Principal, now ti
 	if err != nil {
 		return f, err
 	}
-	e, err := catalog.Find(ctx, db, f.epoch)
-	if err != nil {
-		return f, err
-	}
-	coach, err := catalog.CoachFor(ctx, db, catalog.Day(now), e, f.student)
+	coach, err := catalog.CoachFor(ctx, db, catalog.Day(now), f.student)
 	if err != nil {
 		return f, err
 	}

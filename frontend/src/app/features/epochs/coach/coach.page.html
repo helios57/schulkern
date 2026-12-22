@@ -536,7 +536,9 @@
                               >
                             }
                             @if (
-                              !readOnly() && (h.enrolment.trial || (canRemoveCells() && !h.offering.series?.wholeYear))
+                              canRemoveReported(h.enrolment.id) ||
+                              (!readOnly() &&
+                                (h.enrolment.trial || (canRemoveCells() && !h.offering.series?.wholeYear)))
                             ) {
                               @if (removing() === h.enrolment.id) {
                                 <span class="sk-xs" data-e2e="coach.remove.ask">{{

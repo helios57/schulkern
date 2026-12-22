@@ -34,7 +34,12 @@ func (m Modes) Feedback(student string) bool { return m.Of(student) != ModeSheet
 // ModesIn reads the evaluation of students in an epoch: that of the level each has in the epoch, on today while the epoch runs, else on
 // its nearest day. The setting is read when it is used, so a change holds for every epoch at once.
 func ModesIn(ctx context.Context, db catalog.DB, now time.Time, e catalog.Epoch, students ...string) (Modes, error) {
-	return modesOn(ctx, db, e.First, within(catalog.Day(now), e.First, e.Last), catalog.Day(now), students...)
+	return modesOn(ctx, db, e.First, DayIn(e, now), catalog.Day(now), students...)
+}
+
+// DayIn is the day of an epoch whose classes and levels its lists show: today while it runs, else its nearest day.
+func DayIn(e catalog.Epoch, now time.Time) time.Time {
+	return within(catalog.Day(now), e.First, e.Last)
 }
 
 // within is the day nearest to `day` from first to last.

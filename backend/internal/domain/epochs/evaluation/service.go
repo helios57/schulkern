@@ -114,10 +114,12 @@ func (s *Service) command(ctx context.Context, p session.Principal, key, method 
 	})
 }
 
-// actsFor checks that the caller acts for the student's epoch as her coach: the coach of today, the coach's deputy of today or the school
-// admin; while the student is not enrolled today those of the epoch's last day (catalog.CoachDay); else PERMISSION_DENIED "coachee".
-func actsFor(ctx context.Context, db catalog.DB, p session.Principal, now time.Time, student string, e catalog.Epoch) error {
-	day, err := catalog.CoachDay(ctx, db, catalog.Day(now), e, student)
+// actsFor checks that the caller acts for the student as her coach: her coach of today, that coach's deputy of today or the school admin;
+// in the summer the coach at the end of the school year that ended (catalog.SchoolDay), a deputy only during her own period. A student
+// who left has none; else PERMISSION_DENIED "coachee".
+func actsFor(ctx context.Context, db catalog.DB, p session.Principal, now time.Time, student string) error {
+	today := catalog.Day(now)
+	day, err := catalog.SchoolDay(ctx, db, today)
 	if err != nil {
 		return err
 	}
@@ -132,7 +134,7 @@ func actsFor(ctx context.Context, db catalog.DB, p session.Principal, now time.T
 		}
 		return status.Error(codes.PermissionDenied, "coachee")
 	}
-	r, err := people.CoachRelations(ctx, db, day, p.UserID, student)
+	r, err := people.CoachRelationsAt(ctx, db, day, today, p.UserID, student)
 	if err != nil {
 		return err
 	}

@@ -159,7 +159,7 @@ func (s *Service) remind(ctx context.Context, tx pgx.Tx, now time.Time, e catalo
 		}
 	}
 	for _, m := range selves {
-		coach, err := catalog.CoachFor(ctx, tx, catalog.Day(now), e, m.student)
+		coach, err := catalog.CoachFor(ctx, tx, catalog.Day(now), m.student)
 		if err != nil {
 			return err
 		}

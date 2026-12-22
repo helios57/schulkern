@@ -59,6 +59,10 @@ export class FeedbackPanel {
 
   constructor() {
     effect(() => {
+      this.api.connects();
+      untracked(() => [this.general, ...this.fields.values()].forEach((f) => f.resume()));
+    });
+    effect(() => {
       const f = this.feedback();
       untracked(() => {
         this.general.fill(generalOf(f));

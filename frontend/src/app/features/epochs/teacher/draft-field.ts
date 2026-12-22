@@ -25,6 +25,8 @@ export class DraftField {
   readonly other = signal<SavedText | undefined>(undefined);
   /** The version this screen's text is based on. */
   private version = 0n;
+  /** The texts sent since the last answer: a save whose answer was lost may still be on the server. */
+  private unanswered: string[] = [];
   private readonly autosave: Autosave;
 
   constructor(
@@ -35,11 +37,26 @@ export class DraftField {
   ) {
     this.autosave = new Autosave(async () => {
       if (this.other()) return;
+      const text = this.text().trim();
+      const send = async (): Promise<void> => {
+        this.unanswered.push(text);
+        this.version = (await save(text, this.version)).version;
+        this.unanswered = [];
+      };
       try {
-        this.version = (await save(this.text().trim(), this.version)).version;
+        await send();
       } catch (e) {
         if (!isStale(e)) throw e;
-        this.other.set(await latest());
+        const held = await latest();
+        // Her own earlier save arrived, only its answer was lost: she goes on from it. Nobody else changed the text.
+        const own = this.unanswered.slice(0, -1).includes(held.text);
+        this.unanswered = [];
+        if (!own) {
+          this.other.set(held);
+          return;
+        }
+        this.version = held.version;
+        await send();
       }
     });
   }
@@ -49,6 +66,11 @@ export class DraftField {
   type(text: string): void {
     this.text.set(text);
     if (!this.tooLong() && !this.other()) this.autosave.touch();
+  }
+
+  /** The connection is back: what could not be saved meanwhile is sent once. */
+  resume(): void {
+    if (this.autosave.pending && !this.autosave.running && !this.tooLong() && !this.other()) void this.autosave.flush();
   }
 
   /** The server's text after a load. An answer that is not newer than this screen, such as one read before the last save, changes nothing. */

@@ -58,8 +58,8 @@ type CoachService struct {
 func NewCoachService(s *Service) *CoachService { return &CoachService{s: s} }
 
 // coachee checks that the caller may act for the student: her coachee, or the caller is the school
-// admin. It returns the student's name and class.
-func (c *CoachService) coachee(ctx context.Context, db people.Querier, p session.Principal, now time.Time, student string) (name, class string, err error) {
+// admin. It returns the student's name and class. day is the day of her enrolment: today, or see readingDay.
+func (c *CoachService) coachee(ctx context.Context, db people.Querier, p session.Principal, day, now time.Time, student string) (name, class string, err error) {
 	if !isUUID(student) {
 		return "", "", status.Error(codes.InvalidArgument, "student_id")
 	}
@@ -68,7 +68,7 @@ func (c *CoachService) coachee(ctx context.Context, db people.Querier, p session
 		SELECT st.first_name || ' ' || st.last_name, c.name, coalesce(se.coach_user_id, c.class_teacher_user_id)::text
 		FROM students st JOIN student_enrollments se ON se.student_id = st.student_id AND se.active_period @> $2::date
 		JOIN classes c ON c.class_id = se.class_id WHERE st.student_id = $1::uuid`,
-		student, catalog.Day(now).Format(time.DateOnly)).Scan(&name, &class, &coach)
+		student, day.Format(time.DateOnly)).Scan(&name, &class, &coach)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", "", status.Error(codes.PermissionDenied, "coachee")
 	}
@@ -76,7 +76,7 @@ func (c *CoachService) coachee(ctx context.Context, db people.Querier, p session
 		return "", "", err
 	}
 	if !p.Roles.Has(authz.RoleSchoolAdmin) {
-		ok, err := asCoach(ctx, db, now, student, p.UserID)
+		ok, err := asCoachAt(ctx, db, day, now, student, p.UserID)
 		if err != nil {
 			return "", "", err
 		}
@@ -87,13 +87,13 @@ func (c *CoachService) coachee(ctx context.Context, db people.Querier, p session
 	return name, class, nil
 }
 
-// readingDay is the day whose coach reads the plans of an epoch: now, or in the summer, when nobody is enrolled, the last day of the school
+// readingDay is the day whose coach reads the plans of an epoch: today, or in the summer, when nobody is enrolled, the last day of the school
 // year for an epoch that has begun (catalog.SchoolDay, slice 2F.10): the coach tells the parents of the last epoch then. Nothing is
-// changed on that day: the plans of the past school year are read-only.
+// changed on that day: the plans of the past school year are read-only, except for what a teacher reported (removeReported).
 func (c *CoachService) readingDay(ctx context.Context, now time.Time, e catalog.Epoch) (time.Time, error) {
 	day, err := catalog.SchoolDay(ctx, c.s.pool, catalog.Day(now))
-	if err != nil || day.Equal(catalog.Day(now)) || e.First.After(day) {
-		return now, err
+	if err != nil || e.First.After(day) {
+		return catalog.Day(now), err
 	}
 	return day, nil
 }
@@ -119,7 +119,7 @@ func (c *CoachService) ListCoachees(ctx context.Context, req *epochsv1.ListCoach
 	if err != nil {
 		return nil, c.s.done("finding the school year", err)
 	}
-	ids, err := coacheeIDs(ctx, c.s.pool, day, p.UserID)
+	ids, err := coacheeIDsAt(ctx, c.s.pool, day, now, p.UserID)
 	if err != nil {
 		return nil, c.s.done("listing the coachees", err)
 	}
@@ -300,7 +300,7 @@ func (c *CoachService) GetCoacheePlan(ctx context.Context, req *epochsv1.GetCoac
 	if err != nil {
 		return nil, c.s.done("finding the school year", err)
 	}
-	if _, _, err := c.coachee(ctx, c.s.pool, p, day, req.GetStudentId()); err != nil {
+	if _, _, err := c.coachee(ctx, c.s.pool, p, day, now, req.GetStudentId()); err != nil {
 		return nil, c.s.done("finding the coachee", err)
 	}
 	out, err := planView(ctx, c.s.pool, now, req.GetStudentId(), e)
@@ -458,7 +458,7 @@ func (c *CoachService) ConfirmPlan(ctx context.Context, req *epochsv1.ConfirmPla
 	}
 	out := &epochsv1.ConfirmPlanResponse{}
 	err = c.s.command(ctx, p, req.GetIdempotencyKey(), "ConfirmPlan", out, func(tx pgx.Tx, now time.Time) error {
-		if _, _, err := c.coachee(ctx, tx, p, now, req.GetStudentId()); err != nil {
+		if _, _, err := c.coachee(ctx, tx, p, catalog.Day(now), now, req.GetStudentId()); err != nil {
 			return err
 		}
 		e, err := epochOf(ctx, tx, now, req.GetEpochId())
@@ -530,7 +530,7 @@ func (c *CoachService) ReturnPlan(ctx context.Context, req *epochsv1.ReturnPlanR
 	}
 	out := &epochsv1.ReturnPlanResponse{}
 	err = c.s.command(ctx, p, req.GetIdempotencyKey(), "ReturnPlan", out, func(tx pgx.Tx, now time.Time) error {
-		if _, _, err := c.coachee(ctx, tx, p, now, req.GetStudentId()); err != nil {
+		if _, _, err := c.coachee(ctx, tx, p, catalog.Day(now), now, req.GetStudentId()); err != nil {
 			return err
 		}
 		e, err := epochOf(ctx, tx, now, req.GetEpochId())
@@ -582,7 +582,7 @@ func (c *CoachService) SetTargetBand(ctx context.Context, req *epochsv1.SetTarge
 	}
 	out := &epochsv1.SetTargetBandResponse{}
 	err = c.s.command(ctx, p, req.GetIdempotencyKey(), "SetTargetBand", out, func(tx pgx.Tx, now time.Time) error {
-		if _, _, err := c.coachee(ctx, tx, p, now, req.GetStudentId()); err != nil {
+		if _, _, err := c.coachee(ctx, tx, p, catalog.Day(now), now, req.GetStudentId()); err != nil {
 			return err
 		}
 		e, err := epochOf(ctx, tx, now, req.GetEpochId())

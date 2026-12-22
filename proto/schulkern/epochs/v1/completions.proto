@@ -226,6 +226,8 @@ message CompletionRow {
   // The upgrades in the order they were entered (slice 2F.9). A sheet saved before slice 2F.9 shows its second attempt as the first
   // upgrade, and a COMPLETED one with a second attempt as COMPLETED_UPGRADE.
   repeated Upgrade upgrades = 19;
+  // The version of the saved sheet, 0 while nothing is recorded (slice 2F.10); an entry sends the one its row was opened with.
+  int64 row_version = 20;
 }
 
 // The rating of a learning goal on three levels.
@@ -298,6 +300,10 @@ message CompletionEntry {
   // The upgrades in their order (slice 2F.9): any number, each with an optional date (not before assessed_on) and an optional
   // percent 0–100. The list replaces the saved one; an upgrade with an error is left out and comes back in `errors` with its index.
   repeated Upgrade upgrades = 11;
+  // The version of the sheet the caller read (CompletionRow.row_version, slice 2F.10). When another person saved the sheet since, the
+  // entry is not saved and comes back in `errors` with the field "sheet" and the code "stale", unless it equals what is saved; the other
+  // entries are saved. Unset: no check.
+  optional int64 row_version = 12;
 }
 
 // Asks to record the completions of some participants.
@@ -316,13 +322,14 @@ message CompletionEntryError {
   // The ID of the student (UUID) of the entry.
   string student_id = 1;
   // The field: "tests_percent", "assignments_percent", "required_percent", "assessed_on", "goal_levels", "comment", "upgrade_on",
-  // "upgrade_percent", "upgrades" or "student" (not a participant of the offering).
+  // "upgrade_percent", "upgrades", "student" (not a participant of the offering) or "sheet" (another person saved it meanwhile).
   string field = 2;
   // "range" for a percent outside 0–100 (fields "tests_percent", "assignments_percent", "required_percent" and "upgrade_percent"),
   // "too_long" for a comment over 500 characters, "not_participant" for a student who is not a confirmed, non-trial participant
   // (the whole entry is not saved), "before_assessment" for an upgrade dated before the assessment (field "upgrade_on"), "invalid"
   // for a date that does not exist (fields "assessed_on" and "upgrade_on"), "range" also for goal_levels with more entries than
-  // the module has goals (field "goal_levels") and "too_many" for more than 50 upgrades (field "upgrades").
+  // the module has goals (field "goal_levels") and "too_many" for more than 50 upgrades (field "upgrades"); "stale"
+  // when row_version is not that of the saved sheet (field "sheet", the whole entry is not saved).
   string code = 3;
   // The position (from 0) of the upgrade in the entry's list for the fields "upgrade_on" and "upgrade_percent"; 0 otherwise.
   int32 index = 4;

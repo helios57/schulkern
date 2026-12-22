@@ -1,6 +1,6 @@
 import { DestroyRef, Injector, runInInjectionContext } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { NG_GO_RPC_CLIENT } from 'nggorpc';
+import { ConnectionState, NG_GO_RPC_CLIENT } from 'nggorpc';
 import { Subject } from 'rxjs';
 import { describe, expect, it } from 'vitest';
 import { EventStream } from '../../../core/rpc/events';
@@ -14,10 +14,11 @@ describe('the live events of the evaluation', () => {
   it('moves a screen for its own offering and student only', () => {
     const events = new Map<string, Subject<{ entityId: string }>>();
     const of = (type: string) => events.get(type) ?? events.set(type, new Subject()).get(type)!;
+    const state = new Subject<ConnectionState>();
     TestBed.configureTestingModule({
       providers: [
         EvaluationApi,
-        { provide: NG_GO_RPC_CLIENT, useValue: { createTransport: () => ({}) } },
+        { provide: NG_GO_RPC_CLIENT, useValue: { createTransport: () => ({}), connectionState$: state } },
         { provide: EventStream, useValue: { of, snapshots: new Subject<void>() } },
       ],
     });
@@ -35,5 +36,9 @@ describe('the live events of the evaluation', () => {
     expect([shown(), api.changes()]).toEqual([2, 0]);
     of(`${V1}CompletionsChanged`).next({ entityId: 'x' });
     expect(api.changes()).toBe(1);
+    state.next(ConnectionState.Reconnecting);
+    expect(api.connects()).toBe(0);
+    state.next(ConnectionState.Connected);
+    expect(api.connects()).toBe(1);
   });
 });

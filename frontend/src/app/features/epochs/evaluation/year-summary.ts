@@ -75,6 +75,10 @@ export class YearSummaryEditor {
   });
 
   constructor() {
+    effect(() => {
+      this.api.connects();
+      untracked(() => this.field.resume());
+    });
     // The feedback of the epochs beside the text, and the summaries of this child.
     const texts = this.api.follow(
       {

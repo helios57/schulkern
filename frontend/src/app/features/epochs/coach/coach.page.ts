@@ -251,10 +251,15 @@ export class CoachPage {
     return this.detail()?.removalRequests.find((r) => r.enrolmentId === enrolmentId);
   }
 
+  /** In the read-only plan of a school year that ended the coach still takes out what a teacher reported in the summer. */
+  protected canRemoveReported(enrolmentId: string): boolean {
+    return this.readOnly() && this.asCoach() && !!this.askedOf(enrolmentId);
+  }
+
   /** *Definitiv einschreiben* on a trial, or, after the confirmation, *Ausschreiben* of a trial or an enrolment (slice 2F.8). */
   protected async decideEnrolment(enrolmentId: string, convert: boolean): Promise<void> {
     const d = this.detail();
-    if (!d || this.busy() || this.readOnly()) return;
+    if (!d || this.busy() || (this.readOnly() && !this.canRemoveReported(enrolmentId))) return;
     this.busy.set(true);
     this.lowHint.set('');
     try {

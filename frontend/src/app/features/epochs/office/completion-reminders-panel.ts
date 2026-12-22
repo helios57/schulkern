@@ -10,6 +10,7 @@ import { Icon } from '../../../ui/icon';
 import { epochsDictionary } from '../epochs.i18n';
 import { EvaluationApi } from '../evaluation/evaluation.api';
 import { isStale } from '../teacher/draft-field';
+import { Typing } from '../teacher/typing';
 import { REMINDERS, daysOf, parseDays, remindersOf } from './completion-reminders';
 
 /**
@@ -43,6 +44,7 @@ export class CompletionRemindersPanel {
   /** Another person saved the reminders meanwhile: what is typed stays, the new state shows, and the next *Speichern* replaces it. */
   protected readonly stale = signal(false);
   private version = 0n;
+  private readonly typing = new Typing();
   protected readonly savedAt = signal('');
   /** The reminders that hold: "1. Erinnerung: 7 Tage nach der Abschlusswoche". */
   protected readonly rows = computed(() => {
@@ -100,7 +102,13 @@ export class CompletionRemindersPanel {
     this.editing.set(false);
   }
 
+  protected setCount(n: number): void {
+    this.count.set(n);
+    this.typing.touch();
+  }
+
   protected setDays(index: number, text: string): void {
+    this.typing.touch();
     this.days.update((d) => d.map((v, i) => (i === index ? text : v)));
   }
 
@@ -109,12 +117,16 @@ export class CompletionRemindersPanel {
     const reminders = remindersOf(this.count(), this.days());
     if (!reminders || this.saving()) return;
     this.saving.set(true);
+    const mark = this.typing.mark();
     try {
       const saved = await this.api.saveReminders(this.key, { ...reminders, rowVersion: this.version });
       this.current.set(saved.reminders);
       this.savedAt.set(saved.savedAt ? zurichTime(saved.savedAt.toISOString()) : '');
       this.saveFailed.set(false);
-      this.editing.set(false);
+      this.version = saved.reminders.rowVersion;
+      this.key = crypto.randomUUID();
+      // Something changed while the save ran: the form stays open with it.
+      if (this.typing.saved(mark)) this.editing.set(false);
     } catch (error) {
       console.warn('the reminders were not saved', error);
       this.saveFailed.set(true);

@@ -1159,6 +1159,9 @@ func (s *Service) Withdraw(ctx context.Context, req *epochsv1.WithdrawRequest) (
 	}
 	out := &epochsv1.WithdrawResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "Withdraw", out, func(tx pgx.Tx, now time.Time) error {
+		if done, err := s.removeReported(ctx, tx, now, p, req, out); err != nil || done {
+			return err
+		}
 		if err := wholeYearFirst(ctx, tx, now, p, req.GetStudentId(), req.GetEnrolmentId()); err != nil {
 			return err
 		}

@@ -68,4 +68,101 @@ describe('the tab Abschluss: a stale read', () => {
     await settle();
     expect(select().value).toBe(String(CompletionStatus.COMPLETION_STATUS_COMPLETED));
   });
+
+  /** Two teachers of one offering: a server with one sheet, which refuses an entry that is based on another version. */
+  async function twoTeachers() {
+    const s = {
+      row: CompletionRow.fromPartial({ studentId: 's1', name: 'Lara Wenger', enrolmentId: 'e1' }),
+      lose: false,
+      changes: signal(0),
+    };
+    const respond = () => GetCompletionsResponse.fromPartial({ offeringId: 'o1', canRecord: true, rows: [s.row] });
+    const save = (status: CompletionStatus, comment: string, by: string) =>
+      (s.row = CompletionRow.fromPartial({
+        ...s.row,
+        status,
+        comment,
+        recordedByName: by,
+        rowVersion: s.row.rowVersion + 1n,
+      }));
+    const api = {
+      changes: s.changes,
+      get: () => Promise.resolve(respond()),
+      record: (_o: string, entries: { status: CompletionStatus; comment: string; rowVersion?: bigint }[]) => {
+        const e = entries[0]!;
+        const stale = e.rowVersion !== s.row.rowVersion;
+        if (!stale) save(e.status, e.comment, 'Ruth Ammann');
+        if (s.lose) return Promise.reject(new Error('connection closed'));
+        const errors = stale ? [{ studentId: 's1', field: 'sheet', code: 'stale', index: 0 }] : [];
+        return Promise.resolve({ completions: respond(), errors, saved: stale ? 0 : 1 });
+      },
+    };
+    TestBed.overrideComponent(CompletionPanel, { set: { providers: [{ provide: CompletionApi, useValue: api }] } });
+    const i18n = TestBed.inject(I18n);
+    await i18n.use('de-CH');
+    await i18n.register('epochs', epochsDictionary);
+    const fixture = TestBed.createComponent(CompletionPanel);
+    fixture.componentRef.setInput('offeringId', 'o1');
+    const settle = async () => {
+      for (let round = 0; round < 6; round++) {
+        fixture.detectChanges();
+        await fixture.whenStable();
+        for (let tick = 0; tick < 5; tick++) await Promise.resolve();
+      }
+      fixture.detectChanges();
+    };
+    await settle();
+    const at = (id: string) =>
+      (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(`[data-e2e="cmp.${id}"]`);
+    const choose = async (status: CompletionStatus) => {
+      const select = at('select') as HTMLSelectElement;
+      select.value = String(status);
+      select.dispatchEvent(new Event('change'));
+      await settle();
+    };
+    return { s, save, at, choose, settle };
+  }
+  const { COMPLETION_STATUS_COMPLETED: DONE, COMPLETION_STATUS_NOT_COMPLETED: NOT } = CompletionStatus;
+  const REMOVAL = CompletionStatus.COMPLETION_STATUS_REMOVAL_REQUESTED;
+
+  it('does not overwrite a sheet that another teacher saved while a row waits, and lets the person choose', async () => {
+    const t = await twoTeachers();
+    // *Bitte abmelden* waits for its comment; meanwhile Daniel Ryser saves the sheet, and it arrives live.
+    await t.choose(REMOVAL);
+    t.save(DONE, 'sicher', 'Daniel Ryser');
+    t.s.changes.set(1);
+    await t.settle();
+    await t.choose(NOT);
+    expect(t.s.row).toMatchObject({ status: DONE, comment: 'sicher' });
+    expect(t.at('stale')!.textContent).toContain('Inzwischen hat Daniel Ryser dieses Blatt geändert');
+    expect((t.at('select') as HTMLSelectElement).value).toBe(String(NOT));
+    t.at('stale.keep')!.click();
+    await t.settle();
+    expect(t.s.row).toMatchObject({ status: NOT, recordedByName: 'Ruth Ammann' });
+    expect(t.at('stale')).toBeNull();
+    expect(t.at('row.saved')).not.toBeNull();
+  });
+
+  it('takes the saved sheet instead', async () => {
+    const t = await twoTeachers();
+    await t.choose(REMOVAL);
+    t.save(DONE, 'sicher', 'Daniel Ryser');
+    await t.choose(NOT);
+    t.at('stale.take')!.click();
+    await t.settle();
+    expect((t.at('select') as HTMLSelectElement).value).toBe(String(DONE));
+    expect(t.at('stale')).toBeNull();
+    await t.choose(NOT);
+    expect(t.s.row.status).toBe(NOT);
+  });
+
+  it('goes on from the own save when only its answer was lost', async () => {
+    const t = await twoTeachers();
+    t.s.lose = true;
+    await t.choose(DONE);
+    t.s.lose = false;
+    await t.choose(NOT);
+    expect(t.at('stale')).toBeNull();
+    expect(t.s.row).toMatchObject({ status: NOT, rowVersion: 2n });
+  });
 });

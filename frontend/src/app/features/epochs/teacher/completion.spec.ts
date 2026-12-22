@@ -31,6 +31,7 @@ const row = (p: Partial<CompletionRow>): CompletionRow => ({
   enrolmentId: 'e',
   individual: false,
   goalsOpen: true,
+  rowVersion: 0n,
   ...p,
 });
 
@@ -65,6 +66,7 @@ describe('completion', () => {
       dirty: false,
       rev: 0,
       sheet: false,
+      base: 0n,
     });
     expect(draftOf(row({}), true).sheet).toBe(true);
   });

@@ -393,7 +393,9 @@ type CompletionRow struct {
 	GoalsOpen bool `protobuf:"varint,18,opt,name=goals_open,json=goalsOpen,proto3" json:"goals_open,omitempty"`
 	// The upgrades in the order they were entered (slice 2F.9). A sheet saved before slice 2F.9 shows its second attempt as the first
 	// upgrade, and a COMPLETED one with a second attempt as COMPLETED_UPGRADE.
-	Upgrades      []*Upgrade `protobuf:"bytes,19,rep,name=upgrades,proto3" json:"upgrades,omitempty"`
+	Upgrades []*Upgrade `protobuf:"bytes,19,rep,name=upgrades,proto3" json:"upgrades,omitempty"`
+	// The version of the saved sheet, 0 while nothing is recorded (slice 2F.10); an entry sends the one its row was opened with.
+	RowVersion    int64 `protobuf:"varint,20,opt,name=row_version,json=rowVersion,proto3" json:"row_version,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -538,6 +540,13 @@ func (x *CompletionRow) GetUpgrades() []*Upgrade {
 		return x.Upgrades
 	}
 	return nil
+}
+
+func (x *CompletionRow) GetRowVersion() int64 {
+	if x != nil {
+		return x.RowVersion
+	}
+	return 0
 }
 
 // One learning goal with its rating.
@@ -765,7 +774,11 @@ type CompletionEntry struct {
 	GoalLevels []GoalLevel `protobuf:"varint,10,rep,packed,name=goal_levels,json=goalLevels,proto3,enum=schulkern.epochs.v1.GoalLevel" json:"goal_levels,omitempty"`
 	// The upgrades in their order (slice 2F.9): any number, each with an optional date (not before assessed_on) and an optional
 	// percent 0–100. The list replaces the saved one; an upgrade with an error is left out and comes back in `errors` with its index.
-	Upgrades      []*Upgrade `protobuf:"bytes,11,rep,name=upgrades,proto3" json:"upgrades,omitempty"`
+	Upgrades []*Upgrade `protobuf:"bytes,11,rep,name=upgrades,proto3" json:"upgrades,omitempty"`
+	// The version of the sheet the caller read (CompletionRow.row_version, slice 2F.10). When another person saved the sheet since, the
+	// entry is not saved and comes back in `errors` with the field "sheet" and the code "stale", unless it equals what is saved; the other
+	// entries are saved. Unset: no check.
+	RowVersion    *int64 `protobuf:"varint,12,opt,name=row_version,json=rowVersion,proto3,oneof" json:"row_version,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -863,6 +876,13 @@ func (x *CompletionEntry) GetUpgrades() []*Upgrade {
 	return nil
 }
 
+func (x *CompletionEntry) GetRowVersion() int64 {
+	if x != nil && x.RowVersion != nil {
+		return *x.RowVersion
+	}
+	return 0
+}
+
 // Asks to record the completions of some participants.
 type RecordCompletionsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -933,13 +953,14 @@ type CompletionEntryError struct {
 	// The ID of the student (UUID) of the entry.
 	StudentId string `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
 	// The field: "tests_percent", "assignments_percent", "required_percent", "assessed_on", "goal_levels", "comment", "upgrade_on",
-	// "upgrade_percent", "upgrades" or "student" (not a participant of the offering).
+	// "upgrade_percent", "upgrades", "student" (not a participant of the offering) or "sheet" (another person saved it meanwhile).
 	Field string `protobuf:"bytes,2,opt,name=field,proto3" json:"field,omitempty"`
 	// "range" for a percent outside 0–100 (fields "tests_percent", "assignments_percent", "required_percent" and "upgrade_percent"),
 	// "too_long" for a comment over 500 characters, "not_participant" for a student who is not a confirmed, non-trial participant
 	// (the whole entry is not saved), "before_assessment" for an upgrade dated before the assessment (field "upgrade_on"), "invalid"
 	// for a date that does not exist (fields "assessed_on" and "upgrade_on"), "range" also for goal_levels with more entries than
-	// the module has goals (field "goal_levels") and "too_many" for more than 50 upgrades (field "upgrades").
+	// the module has goals (field "goal_levels") and "too_many" for more than 50 upgrades (field "upgrades"); "stale"
+	// when row_version is not that of the saved sheet (field "sheet", the whole entry is not saved).
 	Code string `protobuf:"bytes,3,opt,name=code,proto3" json:"code,omitempty"`
 	// The position (from 0) of the upgrade in the entry's list for the fields "upgrade_on" and "upgrade_percent"; 0 otherwise.
 	Index         int32 `protobuf:"varint,4,opt,name=index,proto3" json:"index,omitempty"`
@@ -4490,7 +4511,7 @@ const file_schulkern_epochs_v1_completions_proto_rawDesc = "" +
 	"\bupgrades\x18\x01 \x03(\v2\x1c.schulkern.epochs.v1.UpgradeR\bupgrades\"8\n" +
 	"\x15GetCompletionsRequest\x12\x1f\n" +
 	"\voffering_id\x18\x01 \x01(\tR\n" +
-	"offeringId\"\x9a\x06\n" +
+	"offeringId\"\xbb\x06\n" +
 	"\rCompletionRow\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x12\n" +
@@ -4515,7 +4536,9 @@ const file_schulkern_epochs_v1_completions_proto_rawDesc = "" +
 	"individual\x12\x1d\n" +
 	"\n" +
 	"goals_open\x18\x12 \x01(\bR\tgoalsOpen\x128\n" +
-	"\bupgrades\x18\x13 \x03(\v2\x1c.schulkern.epochs.v1.UpgradeR\bupgradesB\x10\n" +
+	"\bupgrades\x18\x13 \x03(\v2\x1c.schulkern.epochs.v1.UpgradeR\bupgrades\x12\x1f\n" +
+	"\vrow_version\x18\x14 \x01(\x03R\n" +
+	"rowVersionB\x10\n" +
 	"\x0e_tests_percentB\x16\n" +
 	"\x14_assignments_percentB\x13\n" +
 	"\x11_required_percentJ\x04\b\b\x10\tJ\x04\b\r\x10\x0eJ\x04\b\x0e\x10\x0f\"\x95\x01\n" +
@@ -4536,7 +4559,7 @@ const file_schulkern_epochs_v1_completions_proto_rawDesc = "" +
 	"\tread_only\x18\x05 \x01(\bR\breadOnly\x126\n" +
 	"\x04rows\x18\x06 \x03(\v2\".schulkern.epochs.v1.CompletionRowR\x04rows\x12&\n" +
 	"\fpass_percent\x18\a \x01(\x05H\x00R\vpassPercent\x88\x01\x01B\x0f\n" +
-	"\r_pass_percentJ\x04\b\x03\x10\x04\"\xa0\x04\n" +
+	"\r_pass_percentJ\x04\b\x03\x10\x04\"\xd6\x04\n" +
 	"\x0fCompletionEntry\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12=\n" +
@@ -4550,10 +4573,13 @@ const file_schulkern_epochs_v1_completions_proto_rawDesc = "" +
 	"\vgoal_levels\x18\n" +
 	" \x03(\x0e2\x1e.schulkern.epochs.v1.GoalLevelR\n" +
 	"goalLevels\x128\n" +
-	"\bupgrades\x18\v \x03(\v2\x1c.schulkern.epochs.v1.UpgradeR\bupgradesB\x10\n" +
+	"\bupgrades\x18\v \x03(\v2\x1c.schulkern.epochs.v1.UpgradeR\bupgrades\x12$\n" +
+	"\vrow_version\x18\f \x01(\x03H\x03R\n" +
+	"rowVersion\x88\x01\x01B\x10\n" +
 	"\x0e_tests_percentB\x16\n" +
 	"\x14_assignments_percentB\x13\n" +
-	"\x11_required_percentJ\x04\b\b\x10\tJ\x04\b\t\x10\n" +
+	"\x11_required_percentB\x0e\n" +
+	"\f_row_versionJ\x04\b\b\x10\tJ\x04\b\t\x10\n" +
 	"\"\xaa\x01\n" +
 	"\x18RecordCompletionsRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1f\n" +

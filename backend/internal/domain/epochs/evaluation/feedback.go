@@ -64,7 +64,7 @@ type child struct {
 }
 
 // childrenOf reads the confirmed, non-trial participants of an offering by class and name; study time has none.
-func childrenOf(ctx context.Context, db catalog.DB, now time.Time, offering string) ([]child, error) {
+func childrenOf(ctx context.Context, db catalog.DB, now time.Time, f offeringFacts) ([]child, error) {
 	rows, err := db.Query(ctx, `
 		SELECT en.enrolment_id::text, st.student_id::text, st.first_name, st.last_name, coalesce(c.name, ''), coalesce(fe.text, ''),
 		       coalesce(u.first_name || ' ' || u.last_name, ''), coalesce(fe.row_version, 0)
@@ -79,7 +79,7 @@ func childrenOf(ctx context.Context, db catalog.DB, now time.Time, offering stri
 		LEFT JOIN users u ON u.user_id = fe.updated_by
 		WHERE en.offering_id = $1::uuid AND en.status = 'CONFIRMED' AND NOT en.trial
 		ORDER BY c.name COLLATE "und-x-icu", st.last_name COLLATE "und-x-icu", st.first_name COLLATE "und-x-icu", st.student_id`,
-		offering, dayText(catalog.Day(now)))
+		f.id, dayText(DayIn(f.epoch, now)))
 	if err != nil {
 		return nil, err
 	}
@@ -118,7 +118,7 @@ func feedbackOf(ctx context.Context, db catalog.DB, now time.Time, p session.Pri
 
 // evaluated are the participants of an offering with their evaluation.
 func evaluated(ctx context.Context, db catalog.DB, now time.Time, f offeringFacts) ([]child, Modes, error) {
-	list, err := childrenOf(ctx, db, now, f.id)
+	list, err := childrenOf(ctx, db, now, f)
 	if err != nil {
 		return nil, nil, err
 	}

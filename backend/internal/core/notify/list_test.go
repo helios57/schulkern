@@ -262,3 +262,43 @@ func TestRegistry_aFeatureRegistersItsKind(t *testing.T) {
 		t.Fatalf("%q, %v", whats(got), err)
 	}
 }
+
+// In the summer nobody is enrolled: staff still find a notice about a student who was there at the end of the school year, but not one about a
+// student who left in spring.
+func TestTheListInTheSummer(t *testing.T) {
+	pool := testfx.NewPool(t)
+	ctx := context.Background()
+	id := func(sql string, args ...any) (id string) {
+		t.Helper()
+		if err := pool.QueryRow(ctx, sql, args...).Scan(&id); err != nil {
+			t.Fatal(err)
+		}
+		return id
+	}
+	teacher, admin := id(`SELECT user_id::text FROM users WHERE first_name = 'Lukas' AND last_name = 'Meier'`), id(`SELECT user_id::text FROM users WHERE roles & $1 <> 0 LIMIT 1`, int32(authz.RoleSchoolAdmin))
+	stayed, left := studentID(t, pool, "Tim", "Aebi"), studentID(t, pool, "Finn", "Gerber")
+	if _, err := pool.Exec(ctx, `UPDATE student_enrollments SET active_period = daterange(lower(active_period), '2027-04-01') WHERE student_id = $1::uuid`, left); err != nil {
+		t.Fatal(err)
+	}
+	july := time.Date(2027, 7, 5, 0, 0, 0, 0, time.UTC)
+	for _, student := range []string{stayed, left} {
+		write(t, pool, admin, july, notify.Notice{Kind: notify.KindCoachChanged, SubjectKind: notify.SubjectStudent, SubjectID: student}, teacher)
+	}
+	list := func(day time.Time) (n int) {
+		t.Helper()
+		entries, _, err := notify.NewReader(notify.NewRegistry()).List(ctx, pool, roles(t, pool, teacher), day, i18n.DeCH, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return len(entries)
+	}
+	if n := list(july); n != 1 {
+		t.Errorf("in July: %d entries, want only the student who was there at the end", n)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-07-08)')`); err != nil {
+		t.Fatal(err)
+	}
+	if n := list(time.Date(2027, 8, 16, 0, 0, 0, 0, time.UTC)); n != 0 {
+		t.Errorf("in the new school year, where neither is enrolled: %d entries", n)
+	}
+}

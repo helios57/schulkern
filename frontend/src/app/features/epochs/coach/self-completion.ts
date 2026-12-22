@@ -6,6 +6,7 @@ import { Field, Input } from '../../../ui/field';
 import { Icon } from '../../../ui/icon';
 import { date } from '../teacher/offering-labels';
 import { CompletionApi } from '../teacher/completion.api';
+import { Typing } from '../teacher/typing';
 
 /**
  * The block *Abschluss* of an approved self module (board SelfModuleReview, slice 2F.2; REQ-CUST-ACAD-018): the coach (and the school
@@ -30,7 +31,8 @@ export class SelfCompletion {
   protected readonly savedNote = signal(false);
   protected readonly choice = signal(CompletionStatus.COMPLETION_STATUS_UNSPECIFIED);
   protected readonly comment = signal('');
-  protected readonly dirty = signal(false);
+  private readonly typing = new Typing();
+  protected readonly dirty = this.typing.dirty;
   protected readonly st = CompletionStatus;
   protected readonly canRecord = computed(() => this.data()?.canRecord ?? false);
   protected readonly stateText = computed(() => {
@@ -95,13 +97,13 @@ export class SelfCompletion {
 
   protected pick(status: CompletionStatus): void {
     this.choice.set(status);
-    this.dirty.set(true);
+    this.typing.touch();
     this.savedNote.set(false);
   }
 
   protected typed(ev: Event): void {
     this.comment.set((ev.target as HTMLTextAreaElement).value);
-    this.dirty.set(true);
+    this.typing.touch();
     this.savedNote.set(false);
   }
 
@@ -109,12 +111,13 @@ export class SelfCompletion {
     if (this.saving() || this.choice() === CompletionStatus.COMPLETION_STATUS_UNSPECIFIED) return;
     this.saving.set(true);
     this.version++;
+    const mark = this.typing.mark();
     try {
       const saved = await this.api.recordSelf(this.selfModuleId(), this.choice(), this.comment());
       this.version++;
       this.data.set(saved);
-      this.dirty.set(false);
-      this.savedNote.set(true);
+      // What was typed while the save ran is not saved yet: it stays, and the line says so.
+      this.savedNote.set(this.typing.saved(mark));
       this.failed.set(false);
     } catch {
       this.failed.set(true);

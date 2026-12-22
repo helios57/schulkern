@@ -116,4 +116,38 @@ describe('the feedback of a student', () => {
     expect(held).toMatchObject({ text: 'grossen Mut', rowVersion: 3n });
     expect(c.at('coach.summary.text')!.textContent).toBe('grossen Mut');
   });
+
+  it('stays open with what was typed while the save ran', async () => {
+    let held = { ...summary, rowVersion: 1n };
+    let answer: () => void = () => undefined;
+    const c = await card(
+      () => ({ summaries: [held] }),
+      async (text, version) => {
+        held = { ...held, text, rowVersion: version + 1n };
+        const saved = held;
+        await new Promise<void>((r) => (answer = r));
+        return saved;
+      },
+    );
+    c.at('coach.summary.edit')!.click();
+    await c.settle();
+    const type = async (text: string) => {
+      const input = c.at('coach.summary.input') as HTMLTextAreaElement;
+      input.value = text;
+      input.dispatchEvent(new Event('input'));
+      await c.settle();
+    };
+    await type('grossen Mut');
+    c.at('coach.summary.save')!.click();
+    await type('grossen Mut und Humor');
+    answer();
+    await c.settle();
+    expect((c.at('coach.summary.input') as HTMLTextAreaElement).value).toBe('grossen Mut und Humor');
+    c.at('coach.summary.save')!.click();
+    await c.settle();
+    answer();
+    await c.settle();
+    expect(held).toMatchObject({ text: 'grossen Mut und Humor', rowVersion: 3n });
+    expect(c.at('coach.summary.input')).toBeNull();
+  });
 });

@@ -43,7 +43,7 @@
               <button
                 type="button"
                 [attr.aria-pressed]="count() === n"
-                (click)="count.set(n)"
+                (click)="setCount(n)"
                 [attr.data-e2e]="`settings.reminders.count.${n}`"
               >
                 {{ n === 0 ? i18n.t('epochs.rem.count.none') : n }}

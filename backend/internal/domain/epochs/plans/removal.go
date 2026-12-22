@@ -2,10 +2,16 @@ package plans
 
 import (
 	"context"
+	"errors"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/evaluation"
+	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
 
 // removalAsked tells whether a teacher set the enrolment to *Bitte abmelden* on its completion sheet (slice 2F.9; REQ-CUST-ACAD-018).
@@ -61,3 +67,51 @@ func removalsOf(ctx context.Context, db catalog.DB, students []string, day strin
 
 // removal is one enrolment that waits for the coach's *Abmelden*.
 type removal struct{ enrolment, epoch, student, name, title, teacher, comment string }
+
+// removeReported is *Abmelden* after *Bitte abmelden* in a school year that ended (slice 2F.10; REQ-CUST-ACAD-018, UJ-16.E61): the plans of that
+// year are read-only, but a sheet filled in in the summer may still report a wrong enrolment. The student's coach (summerCoach) and the
+// school admin take the student out entirely; there is no window, no waitlist and no later epoch of a series any more. done is false for
+// any other removal and any other caller, whom Withdraw answers as always.
+func (s *Service) removeReported(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, req *epochsv1.WithdrawRequest, out *epochsv1.WithdrawResponse) (done bool, err error) {
+	var student, plan, epoch, offering string
+	err = tx.QueryRow(ctx, `
+		SELECT pl.student_id::text, pl.plan_id::text, pl.epoch_id::text, en.offering_id::text
+		FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id JOIN epochs e ON e.epoch_id = pl.epoch_id
+		JOIN academic_years y ON y.academic_year_id = e.academic_year_id JOIN module_completions mc ON mc.enrolment_id = en.enrolment_id
+		WHERE en.enrolment_id = $1::uuid AND ($2 = '' OR pl.student_id::text = $2) AND upper(y.period) <= $3::date
+		  AND en.status = 'CONFIRMED' AND mc.status = 'REMOVAL_REQUESTED'`,
+		req.GetEnrolmentId(), req.GetStudentId(), catalog.Day(now).Format(time.DateOnly)).Scan(&student, &plan, &epoch, &offering)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	if !p.Roles.Has(authz.RoleSchoolAdmin) {
+		if ok, err := summerCoach(ctx, tx, now, p, student); err != nil || !ok {
+			return false, err
+		}
+	}
+	if err := lockForEnrolment(ctx, tx, req.GetEnrolmentId(), student); err != nil {
+		return false, err
+	}
+	// The teacher may have taken the report back while this waited for the plan.
+	tag, err := tx.Exec(ctx, `
+		UPDATE enrolments en SET status = 'CANCELLED', cancelled_at = $2, cancel_reason = 'REMOVED', updated_at = $2, row_version = row_version + 1
+		WHERE enrolment_id = $1::uuid AND status = 'CONFIRMED'
+		  AND EXISTS (SELECT 1 FROM module_completions mc WHERE mc.enrolment_id = en.enrolment_id AND mc.status = 'REMOVAL_REQUESTED')`, req.GetEnrolmentId(), now)
+	if err != nil || tag.RowsAffected() == 0 {
+		return false, err
+	}
+	if err := evaluation.SettleAlone(ctx, tx, p.UserID, now, plan); err != nil {
+		return false, err
+	}
+	if err := s.touched(ctx, tx, now, student, offering); err != nil {
+		return false, err
+	}
+	if err := s.onBehalfRemoved(ctx, tx, p, now, student, offering); err != nil {
+		return false, err
+	}
+	out.Plan, err = planOf(ctx, tx, now, student, epoch)
+	return true, err
+}

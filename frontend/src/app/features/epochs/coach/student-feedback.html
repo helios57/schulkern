@@ -35,7 +35,7 @@
                 skInput
                 rows="5"
                 [value]="draft()"
-                (input)="draft.set(value($event))"
+                (input)="type(value($event))"
                 data-e2e="coach.summary.input"
               ></textarea>
             </sk-field>

@@ -49,6 +49,8 @@ export interface Draft {
   /** Counts the changes made on the screen, so an answer to an older save does not replace what was typed since. */
   rev: number;
   sheet: boolean;
+  /** The version of the saved sheet these values started from (slice 2F.10): a save on an older one is refused. */
+  base: bigint;
 }
 
 /** `2026-12-15` of a day, empty for none. */
@@ -80,7 +82,28 @@ export function draftOf(row: CompletionRow, sheet = false, pass?: number): Draft
     dirty: false,
     rev: 0,
     sheet,
+    base: row.rowVersion,
   };
+}
+
+/** Whether two drafts hold the same sheet, whatever the spaces, the screen or the version. */
+export function sameSheet(a: Draft, b: Draft): boolean {
+  const values = (d: Draft) => {
+    const levels = [...d.levels];
+    while (levels.at(-1) === GoalLevel.GOAL_LEVEL_UNSPECIFIED) levels.pop();
+    const upgrades = d.upgrades.map((u) => [u.on, u.pct.trim()]);
+    return JSON.stringify([
+      d.status,
+      d.comment.trim(),
+      d.tests.trim(),
+      d.tasks.trim(),
+      d.assessed,
+      d.required.trim(),
+      upgrades,
+      levels,
+    ]);
+  };
+  return values(a) === values(b);
 }
 
 /** A percent as typed: undefined for none, the number for digits, NaN for anything else. */
@@ -159,6 +182,7 @@ export function entryOf(
       requiredPercent: pick(d.required, 'required_percent', saved?.requiredPercent),
       goalLevels: d.levels,
       upgrades,
+      rowVersion: d.base,
     },
   };
 }

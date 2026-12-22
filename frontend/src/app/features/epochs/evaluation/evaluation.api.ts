@@ -1,5 +1,5 @@
 import { DestroyRef, Injectable, Signal, inject, signal } from '@angular/core';
-import { NG_GO_RPC_CLIENT } from 'nggorpc';
+import { ConnectionState, NG_GO_RPC_CLIENT } from 'nggorpc';
 import { firstValueFrom } from 'rxjs';
 import {
   CompletionProgress,
@@ -42,15 +42,24 @@ const EVENTS = [
  */
 @Injectable()
 export class EvaluationApi {
-  private readonly transport = inject(NG_GO_RPC_CLIENT).createTransport();
+  private readonly client = inject(NG_GO_RPC_CLIENT);
+  private readonly transport = this.client.createTransport();
   private readonly service = EvaluationServiceDefinition;
   private readonly events = inject(EventStream, { optional: true });
   readonly changes = signal(0);
+  /** Moves each time the socket is connected (again): a text that could not be saved meanwhile is sent then (DraftField.resume). */
+  readonly connects = signal(0);
 
   constructor() {
     const events = this.events;
     const bump = () => this.changes.update((n) => n + 1);
-    const subs = [...EVENTS.map((e) => events?.of(e).subscribe(bump)), events?.snapshots.subscribe(bump)];
+    const subs = [
+      ...EVENTS.map((e) => events?.of(e).subscribe(bump)),
+      events?.snapshots.subscribe(bump),
+      this.client.connectionState$.subscribe(
+        (state) => state === ConnectionState.Connected && this.connects.update((n) => n + 1),
+      ),
+    ];
     inject(DestroyRef).onDestroy(() => subs.forEach((s) => s?.unsubscribe()));
   }
 

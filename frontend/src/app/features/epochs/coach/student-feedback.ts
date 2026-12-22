@@ -19,6 +19,7 @@ import { Icon } from '../../../ui/icon';
 import { EvaluationApi } from '../evaluation/evaluation.api';
 import { MAX_SUMMARY, summaryBy } from '../evaluation/year-summary';
 import { isStale } from '../teacher/draft-field';
+import { Typing } from '../teacher/typing';
 
 /**
  * *Rückmeldungen* of the offerings a student on a feedback level attends in an epoch, read-only (board CoachPlans, slice 2F.12;
@@ -49,6 +50,7 @@ export class StudentFeedbackCard {
   /** The module whose summary is being changed, "" for none, and its text as typed. */
   protected readonly editing = signal('');
   protected readonly draft = signal('');
+  private readonly typing = new Typing();
   protected readonly tooLong = computed(() => [...this.draft().trim()].length > MAX_SUMMARY);
   protected readonly saving = signal(false);
   protected readonly failed = signal(false);
@@ -85,7 +87,13 @@ export class StudentFeedbackCard {
     return summaryBy(this.i18n, y);
   }
 
+  protected type(text: string): void {
+    this.draft.set(text);
+    this.typing.touch();
+  }
+
   protected edit(y: YearSummary): void {
+    this.typing.reset();
     this.draft.set(y.text);
     this.version = y.rowVersion;
     this.failed.set(false);
@@ -96,12 +104,17 @@ export class StudentFeedbackCard {
   protected async save(y: YearSummary): Promise<void> {
     if (this.saving() || this.tooLong()) return;
     this.saving.set(true);
+    const mark = this.typing.mark();
     try {
       const saved = await this.api.saveSummary(y, this.draft(), this.version);
       this.data.update((d) =>
         d ? { ...d, summaries: d.summaries.map((s) => (s.moduleId === saved.moduleId ? saved : s)) } : d,
       );
-      this.editing.set('');
+      this.version = saved.rowVersion;
+      this.failed.set(false);
+      this.stale.set(false);
+      // Something typed while the save ran: the field stays open with it.
+      if (this.typing.saved(mark)) this.editing.set('');
     } catch (e) {
       console.warn('the year summary did not save', e);
       this.failed.set(true);

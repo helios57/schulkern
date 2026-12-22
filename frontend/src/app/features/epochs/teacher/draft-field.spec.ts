@@ -147,4 +147,39 @@ describe('two people who write one text', () => {
     await tick();
     expect(s.saved).toEqual({ text: 'von Petra und Lukas', version: 3n });
   });
+
+  it('goes on from her own save when only its answer was lost, and nobody is blamed', async () => {
+    const s = server('eins', 1n);
+    const f = s.field();
+    f.fill(s.saved);
+    // The server takes both saves, the answers are lost on the way.
+    s.refuse = new Error('connection closed');
+    f.type('eins zwei');
+    await tick();
+    s.saved = { text: 'eins zwei', version: 2n };
+    f.type('eins zwei drei');
+    await tick();
+    expect(f.state()).toBe('failed');
+    s.refuse = undefined;
+    f.resume();
+    await tick();
+    expect(f.other()).toBeUndefined();
+    expect(s.saved).toEqual({ text: 'eins zwei drei', version: 3n });
+    expect(f.state()).toBe('saved');
+  });
+
+  it('sends what could not be saved once when the connection is back, and nothing when all is saved', async () => {
+    const s = server();
+    const f = s.field();
+    s.refuse = new Error('connection closed');
+    f.type('ab');
+    await tick();
+    s.refuse = undefined;
+    f.resume();
+    await tick();
+    expect(s.saved).toEqual({ text: 'ab', version: 1n });
+    f.resume();
+    await tick();
+    expect(s.saved.version).toBe(1n);
+  });
 });

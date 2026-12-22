@@ -19,7 +19,7 @@ func Relations(ctx context.Context, db Querier, today time.Time, userID string) 
 	if err != nil {
 		return authz.Relations{}, err
 	}
-	if err := coachFacts(ctx, db, today, userID, nil, &r); err != nil {
+	if err := coachFacts(ctx, db, today, today, userID, nil, &r); err != nil {
 		return authz.Relations{}, err
 	}
 	return r, nil
@@ -53,6 +53,12 @@ func GuardianRelations(ctx context.Context, db Querier, today time.Time, userID 
 // CoachRelations reads only the coach facts of Relations (Coachees and ClassMembers) for the students given, every student
 // when none is given. A coach check asks authz.Relations.CoachOf with them.
 func CoachRelations(ctx context.Context, db Querier, today time.Time, userID string, students ...string) (authz.Relations, error) {
+	return CoachRelationsAt(ctx, db, today, today, userID, students...)
+}
+
+// CoachRelationsAt is CoachRelations for the enrolments of another day: in the summer, when nobody is enrolled, those at the end of the
+// school year. A deputy acts only during her own period, so she is asked for today.
+func CoachRelationsAt(ctx context.Context, db Querier, enrolled, today time.Time, userID string, students ...string) (authz.Relations, error) {
 	r := authz.Relations{Coachees: map[string]bool{}, ClassMembers: map[string]bool{}}
 	if !isUUID(userID) {
 		return r, nil
@@ -62,7 +68,7 @@ func CoachRelations(ctx context.Context, db Querier, today time.Time, userID str
 			return r, nil
 		}
 	}
-	if err := coachFacts(ctx, db, today, userID, students, &r); err != nil {
+	if err := coachFacts(ctx, db, enrolled, today, userID, students, &r); err != nil {
 		return authz.Relations{}, err
 	}
 	return r, nil
@@ -71,21 +77,22 @@ func CoachRelations(ctx context.Context, db Querier, today time.Time, userID str
 // coachFacts adds to r the students enrolled today that the user acts as coach for and those of the classes she teaches
 // as class teacher. She acts as coach for a student whose coach she is (the student's own assignment, else the class
 // teacher) or whose coach she stands in for as the deputy of today: the SQL rule acts_as_coach (slice 2D.19), asked with
-// the day of the injected clock, so a deputy's period starts and ends without a job. students limits the rows (nil: all).
-func coachFacts(ctx context.Context, db Querier, today time.Time, userID string, students []string, r *authz.Relations) error {
+// the day of the injected clock, so a deputy's period starts and ends without a job. enrolled is the day of the enrolments (today, or
+// see CoachRelationsAt); students limits the rows (nil: all).
+func coachFacts(ctx context.Context, db Querier, enrolled, today time.Time, userID string, students []string, r *authz.Relations) error {
 	if students == nil {
 		students = []string{}
 	}
 	rows, err := db.Query(ctx, `
 		SELECT e.student_id::text,
-		       coalesce(acts_as_coach(coalesce(e.coach_user_id, c.class_teacher_user_id), $1::uuid, $2::date), false),
+		       coalesce(acts_as_coach(coalesce(e.coach_user_id, c.class_teacher_user_id), $1::uuid, $4::date), false),
 		       coalesce(c.class_teacher_user_id = $1::uuid, false)
 		FROM student_enrollments e JOIN classes c USING (class_id)
 		WHERE e.active_period @> $2::date AND (cardinality($3::uuid[]) = 0 OR e.student_id = ANY($3::uuid[]))
 		  AND (e.coach_user_id = $1::uuid OR c.class_teacher_user_id = $1::uuid
 		       OR coalesce(e.coach_user_id, c.class_teacher_user_id) IN (
-		          SELECT d.coach_user_id FROM coach_deputies d WHERE d.deputy_user_id = $1::uuid AND d.period @> $2::date))`,
-		userID, today.Format(time.DateOnly), students)
+		          SELECT d.coach_user_id FROM coach_deputies d WHERE d.deputy_user_id = $1::uuid AND d.period @> $4::date))`,
+		userID, enrolled.Format(time.DateOnly), students, today.Format(time.DateOnly))
 	if err != nil {
 		return fmt.Errorf("people: reading relations: %w", err)
 	}
