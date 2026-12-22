@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"bytes"
 	"compress/gzip"
 	"context"
 	"errors"
@@ -237,6 +238,37 @@ func TestFrontend_notBuilt(t *testing.T) {
 	}
 	if res, _ := get(t, h, "GET", "/healthz"); res.StatusCode != 200 {
 		t.Fatalf("/healthz without a build: %d", res.StatusCode)
+	}
+}
+
+// The gzip form the build made is what travels, and it is no file of its own.
+func TestFrontend_packedByTheBuild(t *testing.T) {
+	const text = "export const text = 'Schulkern';\n"
+	var packed bytes.Buffer
+	zw := gzip.NewWriter(&packed)
+	zw.Name = "by the build" // told apart from what the server would pack itself
+	_, _ = zw.Write([]byte(text))
+	_ = zw.Close()
+	h := NewHandler(Options{Web: fstest.MapFS{
+		"index.html":                   {Data: []byte("<!doctype html>")},
+		"i18n/main-AB12CD34.js":        {Data: []byte(text)},
+		".gz/i18n/main-AB12CD34.js.gz": {Data: packed.Bytes()},
+	}})
+	fetch := func(target, accept string) *httptest.ResponseRecorder {
+		rec := httptest.NewRecorder()
+		req := httptest.NewRequest("GET", target, nil)
+		req.Header.Set("Accept-Encoding", accept)
+		h.ServeHTTP(rec, req)
+		return rec
+	}
+	if res := fetch("/i18n/main-AB12CD34.js", "gzip"); res.Header().Get("Content-Encoding") != "gzip" || !bytes.Equal(res.Body.Bytes(), packed.Bytes()) {
+		t.Errorf("the packed file: %v", res.Header())
+	}
+	if res := fetch("/i18n/main-AB12CD34.js", ""); res.Header().Get("Content-Encoding") != "" || res.Body.String() != text {
+		t.Errorf("the plain file: %v", res.Header())
+	}
+	if res := fetch("/.gz/i18n/main-AB12CD34.js.gz", ""); bytes.Contains(res.Body.Bytes(), []byte("by the build")) {
+		t.Errorf("the packed file is served under its own path: %d", res.Code)
 	}
 }
 

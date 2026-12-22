@@ -35,6 +35,10 @@ type asset struct {
 	etag string
 }
 
+// packedDir holds the gzip form of the text assets as the build writes them (frontend/scripts/embed.mjs): ".gz/main-AB12CD34.js.gz". Its
+// name starts with a dot, so nothing in it is served under its own path.
+const packedDir = ".gz/"
+
 // assets holds every servable file of the build, prepared once at start: the
 // bundle budget (REQ-TECH-SYS-004) is a transfer size, and the server must not
 // depend on a proxy in front to reach it. It is read-only after start.
@@ -54,7 +58,7 @@ func prepare(web fs.FS) assets {
 			fingerprinted[name] = true
 		}
 	}
-	// One writer for all files: a gzip writer at the best level allocates about 1 MB of tables, which
+	// A text asset the build did not pack is packed here. One writer for all files: a gzip writer at the best level allocates about 1 MB of tables, which
 	// per file was the largest allocation of a server start (profile of slice K1).
 	var zw *gzip.Writer
 	_ = fs.WalkDir(web, ".", func(name string, d fs.DirEntry, err error) error {
@@ -71,6 +75,11 @@ func prepare(web fs.FS) assets {
 			a.etag = hex.EncodeToString(sum[:12])
 		}
 		if _, ok := compressible[path.Ext(name)]; ok {
+			if packed, err := fs.ReadFile(web, packedDir+name+".gz"); err == nil {
+				a.gz = packed
+				out[name] = a
+				return nil
+			}
 			var buf bytes.Buffer
 			if zw == nil {
 				zw, _ = gzip.NewWriterLevel(&buf, gzip.BestCompression)
