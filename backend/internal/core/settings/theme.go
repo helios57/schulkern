@@ -21,10 +21,13 @@ import (
 // page, the emails and the printouts all read them here.
 
 // The limits of a logo: the size of the file and the pixels of a side. The pixels are read from the header before anything
-// is decoded, so a small file never unpacks to a huge picture.
+// is decoded, so a small file never unpacks to a huge picture. A logo is written again before it is stored, which can make it larger
+// than the file (Go writes some kinds of pixels less densely): MaxStoredLogoBytes is the room for that, the same as the CHECK of the
+// column (migration 0201).
 const (
-	MaxLogoBytes = 200 << 10
-	MaxLogoSide  = 1024
+	MaxLogoBytes       = 200 << 10
+	MaxStoredLogoBytes = 1 << 20
+	MaxLogoSide        = 1024
 )
 
 // The range of the intensity (OKLCH chroma in hundredths): from subtle to strong (design/README §3).
@@ -145,7 +148,7 @@ func CleanLogo(raw []byte) ([]byte, error) {
 	if err := enc.Encode(&out, img); err != nil {
 		return nil, fmt.Errorf("settings: writing the logo: %w", err)
 	}
-	if out.Len() > MaxLogoBytes {
+	if out.Len() > MaxStoredLogoBytes {
 		return nil, invalid("logo_size")
 	}
 	return out.Bytes(), nil

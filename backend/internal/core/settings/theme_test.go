@@ -2,8 +2,11 @@ package settings_test
 
 import (
 	"bytes"
+	"compress/zlib"
 	"context"
+	"encoding/binary"
 	"errors"
+	"hash/crc32"
 	"image"
 	"image/color"
 	"image/jpeg"
@@ -165,6 +168,54 @@ func TestTheme_theStylesheetOfATheme(t *testing.T) {
 	}
 	if got := settings.PrimaryHex(settings.DefaultTheme()); got != "#00708e" {
 		t.Errorf("the main colour of Aare: %s", got)
+	}
+}
+
+// greyPNG is a square PNG of random greys, each with its (full) opacity: Go writes such a picture again with three colours a pixel, much
+// larger than the file.
+func greyPNG(t *testing.T, side int) []byte {
+	t.Helper()
+	noise := rand.New(rand.NewPCG(3, 4))
+	var data bytes.Buffer
+	z := zlib.NewWriter(&data)
+	for range side {
+		row := []byte{0}
+		for range side {
+			row = append(row, uint8(noise.Uint32()), 255)
+		}
+		if _, err := z.Write(row); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := z.Close(); err != nil {
+		t.Fatal(err)
+	}
+	out := []byte("\x89PNG\r\n\x1a\n")
+	chunk := func(name string, content []byte) {
+		out = binary.BigEndian.AppendUint32(out, uint32(len(content)))
+		body := append([]byte(name), content...)
+		out = binary.BigEndian.AppendUint32(append(out, body...), crc32.ChecksumIEEE(body))
+	}
+	header := binary.BigEndian.AppendUint32(binary.BigEndian.AppendUint32(nil, uint32(side)), uint32(side))
+	chunk("IHDR", append(header, 8, 4, 0, 0, 0)) // 8 bits, grey with opacity
+	chunk("IDAT", data.Bytes())
+	chunk("IEND", nil)
+	return out
+}
+
+// A logo under the limit is kept also when the server's own writing of its pixels is larger than the limit (UJ-11.S7).
+func TestLogo_largerWhenWrittenAgain(t *testing.T) {
+	ctx, pool := context.Background(), testfx.NewPool(t)
+	raw := greyPNG(t, 400)
+	logo, err := settings.CleanLogo(raw)
+	if err != nil || len(raw) > settings.MaxLogoBytes || len(logo) <= settings.MaxLogoBytes {
+		t.Fatalf("a file of %d bytes, written again %d: %v", len(raw), len(logo), err)
+	}
+	if _, _, _, err := settings.SaveTheme(ctx, pool, testfx.FixtureStart(), 0, settings.DefaultTheme(), settings.LogoChange{New: logo}); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := settings.ReadLogo(ctx, pool); err != nil || !bytes.Equal(got, logo) {
+		t.Errorf("the stored logo: %d bytes, %v", len(got), err)
 	}
 }
 

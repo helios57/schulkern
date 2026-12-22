@@ -115,7 +115,7 @@ type SettingsServiceClient interface {
 	// of PROFILES §3). One audit row (field theme, before and after), nobody gets a notice, and every open client restyles
 	// live (SchoolThemeChanged, scope school); a save that changes nothing writes nothing. INVALID_ARGUMENT names the field:
 	// hue, accent_hue (outside 0-360), chroma (outside 5-16), corners, font, default_scheme (not set), logo_size (over 200 KB,
-	// also after writing it again), logo_type (no PNG), logo_dimensions (over 1024 pixels on a side), logo_png (together with
+	// or over 1 MB after writing it again), logo_type (no PNG), logo_dimensions (over 1024 pixels on a side), logo_png (together with
 	// remove_logo), idempotency_key (not a UUID, or used for another command). ABORTED "stale" when the theme is not at
 	// expected_version. FAILED_PRECONDITION "demo_logo" for a new logo on the public demo, whose login page everyone sees, and
 	// "not initialised" as for GetSchoolSettings.
@@ -291,7 +291,7 @@ type SettingsServiceServer interface {
 	// of PROFILES §3). One audit row (field theme, before and after), nobody gets a notice, and every open client restyles
 	// live (SchoolThemeChanged, scope school); a save that changes nothing writes nothing. INVALID_ARGUMENT names the field:
 	// hue, accent_hue (outside 0-360), chroma (outside 5-16), corners, font, default_scheme (not set), logo_size (over 200 KB,
-	// also after writing it again), logo_type (no PNG), logo_dimensions (over 1024 pixels on a side), logo_png (together with
+	// or over 1 MB after writing it again), logo_type (no PNG), logo_dimensions (over 1024 pixels on a side), logo_png (together with
 	// remove_logo), idempotency_key (not a UUID, or used for another command). ABORTED "stale" when the theme is not at
 	// expected_version. FAILED_PRECONDITION "demo_logo" for a new logo on the public demo, whose login page everyone sees, and
 	// "not initialised" as for GetSchoolSettings.
