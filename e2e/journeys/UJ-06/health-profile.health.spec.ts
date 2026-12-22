@@ -91,6 +91,7 @@ test.describe('UJ-06 health data', () => {
     await expect(page.getByTestId('health.form.note')).toHaveValue('Neue Notiz');
     // Life-threatening, and not which allergy: the form asks, and nothing is saved.
     await page.getByTestId('health.form.add').click();
+    await expect(page.getByTestId('health.form.life')).toHaveCount(2);
     await page.getByTestId('health.form.life').last().check();
     await page.getByTestId('health.form.save').click();
     await expect(page.getByTestId('health.form.which')).toContainText(

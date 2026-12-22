@@ -73,6 +73,12 @@ export class SessionEnd {
     return lose;
   }
 
+  /** What waits and what is typed goes, after she was asked (mayLose); her session goes on. */
+  async lose(): Promise<void> {
+    this.unsaved.release();
+    await Promise.all([...this.kept].map((k) => k.end('left')));
+  }
+
   async end(reason: EndReason = 'left'): Promise<void> {
     this.over.set(true);
     this.ends.forEach((end) => end());

@@ -16,7 +16,7 @@ const TEXTS: Readonly<Record<NotOpenedPage['why'], I18nKey>> = {
   imports: [Button, Icon],
   template: `
     @if (navigation.note(); as page) {
-      <div class="sk-banner" [class.sk-dv-note]="tablet()" role="alert" data-e2e="shell.notOpened">
+      <div [class]="'sk-banner ' + look()" role="alert" data-e2e="shell.notOpened">
         <sk-icon name="alert" /><span data-e2e="shell.notOpened.why">{{ i18n.t(texts[page.why]) }}</span>
         @if (onward() || page.why !== 'offline') {
           <button skButton (click)="navigation.again(page)" data-e2e="shell.notOpened.again">
@@ -34,8 +34,8 @@ export class NotOpened {
   protected readonly texts = TEXTS;
   /** The page behind the note leads nowhere by itself: the way on stands here also without a connection. */
   readonly onward = input(false);
-  /** In the frame of a tablet, whose notes stand apart from its edges. */
-  readonly tablet = input(false);
+  /** A class of the frame it stands in. */
+  readonly look = input('');
   /** There is a connection: once it is back, nothing keeps her from trying again. */
   readonly connected = input(false);
 

@@ -16,6 +16,7 @@ import {
 import { adminOnly } from '../../core/settings/admin';
 import { OFFLINE_READY } from '../../core/shell/offline-ready';
 import { loadStyles } from '../../core/styles';
+import { KeptLists } from './kept-lists';
 import { MealsApi } from './meals.api';
 import { MenuApi } from './menu.api';
 import type { MenuPage } from './menu.page';
@@ -77,7 +78,7 @@ export const kitchenRoutes: Routes = [
   {
     path: '',
     data: OFFLINE_READY,
-    providers: [MealsApi, MenuApi],
+    providers: [MealsApi, MenuApi, KeptLists],
     resolve: { texts, styles: () => loadStyles(mealsCss) },
     canMatch: [kitchenOnly],
     children: [
@@ -107,7 +108,7 @@ export const tabletRoutes: Routes = [
   {
     path: '',
     data: OFFLINE_READY,
-    providers: [MealsApi],
+    providers: [MealsApi, KeptLists],
     resolve: { texts, styles: () => loadStyles(mealsCss) },
     loadComponent: () => import('./kitchen.page').then((m) => m.KitchenPage),
   },

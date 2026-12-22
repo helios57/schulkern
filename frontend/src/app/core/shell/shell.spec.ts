@@ -306,6 +306,19 @@ describe('Shell', () => {
     expect(at('shell.signedOut.login')).not.toBeNull();
   });
 
+  it('takes nobody back who has gone on while the page of another view was loading', async () => {
+    const { at, store } = await render([Role.ROLE_GUARDIAN, Role.ROLE_TEACHER]);
+    const before = store.view();
+    const target = before === Role.ROLE_TEACHER ? Role.ROLE_GUARDIAN : Role.ROLE_TEACHER;
+    let there: () => void = () => undefined;
+    vi.spyOn(TestBed.inject(OfflineReady), 'loadPage').mockReturnValue(new Promise((resolve) => (there = resolve)));
+    at(`shell.account.role-${target}`)!.click();
+    await TestBed.inject(Router).navigateByUrl('/overview');
+    there();
+    for (let i = 0; i < 20; i++) await Promise.resolve();
+    expect([store.view(), TestBed.inject(Router).url]).toEqual([before, '/overview']);
+  });
+
   it('gives up nothing typed for another view whose page does not come', async () => {
     const { at, store, fixture } = await render([Role.ROLE_GUARDIAN, Role.ROLE_TEACHER]);
     const before = store.view();

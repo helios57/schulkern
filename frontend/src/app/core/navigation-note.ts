@@ -16,7 +16,7 @@ export interface NotOpenedPage {
 }
 
 /**
- * The pages that did not open (#399). The one she is on stays, and the frame around it says why (NotOpened): it is not on this device and there is no
+ * The pages that did not open (issue 399). The one she is on stays, and the frame around it says why (NotOpened): it is not on this device and there is no
  * network, the server is away, or its files are gone because a new version of the app is out, which is loaded then. Any other error of a
  * navigation is a defect and is reported as one.
  */
@@ -81,7 +81,10 @@ export class NavigationNote {
 
   /** A full load loses what is typed, and what waits to be sent (core/offline-vault): both are asked for first. */
   private async mayLoad(): Promise<boolean> {
-    return (await this.unsaved.mayLeave()) && (await this.sessionEnd.mayLose());
+    if (!(await this.unsaved.mayLeave()) || !(await this.sessionEnd.mayLose())) return false;
+    // She has answered: the browser does not ask once more when the page closes.
+    await this.sessionEnd.lose();
+    return true;
   }
 
   private offline(): boolean {

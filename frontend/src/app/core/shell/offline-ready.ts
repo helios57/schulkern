@@ -39,13 +39,16 @@ export class OfflineReady {
     for (const route of routes) {
       const path = (route.path ?? '').split('/').filter(Boolean);
       const any = route.path === '**';
-      if (!any && (path.length > address.length || !path.every((p, i) => p.startsWith(':') || p === address[i]))) continue;
+      if (!any && (path.length > address.length || !path.every((p, i) => p.startsWith(':') || p === address[i])))
+        continue;
       const rest = any ? [] : address.slice(path.length);
       if ((route.pathMatch === 'full' && rest.length > 0) || !(await this.allowed(route, view))) continue;
       if (typeof route.redirectTo === 'string') {
         const to = route.redirectTo.split('/').filter(Boolean);
         return to.join('/') !== address.join('/') && this.follow(pages, pages, to, view);
       }
+      // A page takes the whole address, only an area leaves some of it to its children.
+      if (rest.length > 0 && !route.loadChildren && !route.children) continue;
       const children = await this.loadRoute(route);
       if (rest.length === 0 && children.length === 0) return true;
       if (await this.follow(pages, children, rest, view)) return true;

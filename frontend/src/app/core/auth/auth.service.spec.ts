@@ -58,7 +58,9 @@ describe('AuthService', () => {
 
   it('moves nobody on while a sign-out is due, in no tab', () => {
     const stored = new Map<string, string>();
-    TestBed.configureTestingModule({ providers: [{ provide: DOCUMENT, useValue: fakeDocument({ opened: [], stored }) }] });
+    TestBed.configureTestingModule({
+      providers: [{ provide: DOCUMENT, useValue: fakeDocument({ opened: [], stored }) }],
+    });
     const auth = TestBed.inject(AuthService);
     auth.person.set({ id: 'mirjam', name: 'Mirjam Keller', email: 'mirjam@example.ch', locale: 'de-CH' });
     expect(auth.movesOn('FULL')).toBe(true);

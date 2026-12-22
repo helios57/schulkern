@@ -146,7 +146,7 @@ export class AuthError extends Error {
 /** Nobody answered: no network, or a server that is away for the moment. It says nothing about the session. */
 export class NoAnswer extends AuthError {
   constructor(path: string, options?: ErrorOptions) {
-    super('UNAVAILABLE', `The server did not answer ${path}`, options);
+    super('UNAVAILABLE', path, options);
   }
 }
 
@@ -508,12 +508,18 @@ export class AuthService {
   }
 
   /**
-   * Whether the person of this page moves on between its pages while the server cannot be asked (#399): the page was opened for her in this very
+   * Whether the person of this page moves on between its pages while the server cannot be asked (issue 399): the page was opened for her in this very
    * state, and her session has not ended here. Whoever has a short session on a shared tablet waits: nobody would end it.
    */
   movesOn(state: SessionState): boolean {
     const person = this.person();
-    return !!person && !this.sessionEnd.ended && !this.owner.signOutDue && !person.idle_minutes && (person.state ?? 'FULL') === state;
+    return (
+      !!person &&
+      !this.sessionEnd.ended &&
+      !this.owner.signOutDue &&
+      !person.idle_minutes &&
+      (person.state ?? 'FULL') === state
+    );
   }
 
   /** The JSON of a good answer; AuthError UNAVAILABLE for any other. */

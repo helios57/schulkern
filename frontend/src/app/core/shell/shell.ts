@@ -13,7 +13,15 @@ import {
   viewChild,
 } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
-import { ActivatedRoute, NavigationEnd, NavigationError, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import {
+  ActivatedRoute,
+  NavigationEnd,
+  NavigationError,
+  Router,
+  RouterLink,
+  RouterLinkActive,
+  RouterOutlet,
+} from '@angular/router';
 import feedbackCss from '../../../styles/feedback.css' with { loader: 'file' };
 import { Role } from '../../../gen/schulkern/core/v1/session';
 import { Button } from '../../ui/button';
@@ -394,7 +402,8 @@ export class Shell {
     } catch (error) {
       return this.navigation.failed(new NavigationError(0, address, error));
     }
-    if (!(await this.unsaved.mayLeave())) return;
+    // She has gone on to another page meanwhile: nothing takes her back to this one.
+    if (this.router.url.split(/[?#]/)[0] !== address || !(await this.unsaved.mayLeave())) return;
     const info: ViewChosen = { viewBefore: this.session.view() };
     this.session.choose(role);
     await this.router.navigateByUrl(address, { onSameUrlNavigation: 'reload', info });
@@ -425,7 +434,8 @@ export class Shell {
     await this.sessionEnd.end();
     this.leaving.set(true);
     try {
-      if (await this.auth.signOut()) this.document.location.assign('/');
+      // Whatever becomes of the request, she is out of this page.
+      if (await this.auth.signOut().catch(() => false)) this.document.location.assign('/');
       else await this.toSignIn();
     } finally {
       this.leaving.set(false);

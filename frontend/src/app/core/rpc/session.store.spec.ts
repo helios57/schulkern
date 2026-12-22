@@ -218,6 +218,32 @@ describe('SessionStore', () => {
     });
   });
 
+  it('takes no late WhoAmI for a new session once she has signed out', async () => {
+    let answer: (me: WhoAmIResponse) => void = () => undefined;
+    class SlowClient extends AnsweringClient {
+      override createTransport(): ReturnType<NgGoRpcClient['createTransport']> {
+        const asked = new Observable<WhoAmIResponse>((out) => {
+          answer = (me) => (out.next(me), out.complete());
+        });
+        return { request: () => asked } as unknown as ReturnType<NgGoRpcClient['createTransport']>;
+      }
+    }
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: NG_GO_RPC_CLIENT, useValue: new SlowClient(() => mirjam) },
+        { provide: DOCUMENT, useValue: fakeDocument({ opened: [] }) },
+        SessionStore,
+      ],
+    });
+    const store = TestBed.inject(SessionStore);
+    const started = store.start();
+    await TestBed.inject(SessionEnd).end('ended');
+    answer(mirjam);
+    await expect(started).resolves.toBe(false);
+    expect([store.me(), TestBed.inject(SessionEnd).ended]).toEqual([null, true]);
+  });
+
   it('gives up on a shared socket that stays in auth_failed after asking it to reconnect', async () => {
     vi.useFakeTimers();
     try {

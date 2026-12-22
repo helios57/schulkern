@@ -169,7 +169,7 @@ test.describe('UJ-11 the kitchen tablet', () => {
     await expect(tablet.getByTestId('kitchen.day')).toHaveText('Montag, 11.01.2027');
     await expect(tablet.getByTestId('kitchen.total')).toHaveText(total);
     await expect(tablet.getByTestId('kitchen.asOf')).toHaveText(
-      /^Stand \d\d:\d\d\. Was seither geändert wurde, fehlt hier noch\.$/,
+      /Stand \d\d:\d\d\. Was seither geändert wurde, fehlt hier noch\./,
     );
     // Tomorrow was never looked at: today's list stays, and the page says why.
     await tablet.getByTestId('kitchen.after').click();

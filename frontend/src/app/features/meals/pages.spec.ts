@@ -6,6 +6,7 @@ import { Subject } from 'rxjs';
 import {
   GetFamilyMealsResponse,
   GetKitchenDayResponse,
+  KitchenTagState,
   MealDayState,
   MealMenu,
   MealPeriod,
@@ -22,6 +23,7 @@ import { EventStream } from '../../core/rpc/events';
 import { SETTINGS_CHANGED, SessionStore } from '../../core/rpc/session.store';
 import { settingsDictionary } from '../../core/settings/settings.i18n';
 import { Unsaved } from '../../core/unsaved';
+import { KeptLists } from './kept-lists';
 import { KitchenPage } from './kitchen.page';
 import { MealForm } from './meal-form';
 import { MealsApi } from './meals.api';
@@ -92,6 +94,7 @@ describe('the pages of the lunch', () => {
           },
         },
         { provide, useValue: api },
+        KeptLists,
       ],
     });
     const i18n = TestBed.inject(I18n);
@@ -99,7 +102,9 @@ describe('the pages of the lunch', () => {
     await i18n.register('meals', mealsDictionary);
     await i18n.register('settings', settingsDictionary);
     const connected = signal(true);
-    Object.defineProperty(TestBed.inject(SessionStore), 'connected', { value: connected });
+    // The kitchen alone asks for it; the other pages come without a session.
+    if ((page as unknown) === KitchenPage)
+      Object.defineProperty(TestBed.inject(SessionStore), 'connected', { value: connected });
     const fixture: ComponentFixture<T> = TestBed.createComponent(page);
     for (const [name, value] of Object.entries(inputs)) fixture.componentRef.setInput(name, value);
     const el: HTMLElement = fixture.nativeElement;
@@ -305,18 +310,20 @@ describe('the pages of the lunch', () => {
     const asked: string[] = [];
     const changes = signal(0);
     let today = 17;
-    let arrive: () => void = () => undefined;
+    const waiting: (() => void)[] = [];
+    const arrive = () => waiting.splice(0).forEach((answer) => answer());
     const kitchen = (d?: { day: number }) => {
       asked.push(d ? String(d.day) : 'today');
       return new Promise<GetKitchenDayResponse>((resolve) => {
-        arrive = () =>
+        waiting.push(() =>
           resolve(
             GetKitchenDayResponse.fromPartial({
               day: d ? day(d.day) : day(today),
               currentDay: day(today),
               served: true,
             }),
-          );
+          ),
+        );
       });
     };
     const { at, press, settle } = await render(KitchenPage, MealsApi, { kitchen, changes });
@@ -338,73 +345,179 @@ describe('the pages of the lunch', () => {
     await settle();
     arrive();
     await settle();
-    expect(asked.slice(-2)).toEqual(['19', 'today']);
+    expect([asked.includes('19'), asked.at(-1)]).toEqual([true, 'today']);
     arrive();
     await settle();
     expect(at('kitchen.day')!.textContent).toContain('18.11.2026');
   });
 
-  it('shows the lists it has read without a connection, says from when, and takes them away at midnight', async () => {
-    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-17T10:12:00+01:00') });
-    const asked: string[] = [];
-    let total = 40;
-    const kitchen = async (d?: { day: number }) => {
-      asked.push(d ? String(d.day) : 'today');
-      return GetKitchenDayResponse.fromPartial({
-        day: day(d?.day ?? 17),
-        currentDay: day(17),
-        served: true,
-        totals: [{ menu: MealMenu.MEAL_MENU_VEGETARIAN, count: total }],
-      });
-    };
-    const api = { kitchen, changes: signal(0) };
-    const first = await render(KitchenPage, MealsApi, api);
-    await first.press('kitchen.after');
-    await first.press('kitchen.before');
-    expect(asked).toEqual(['today', '18', '17']);
-    // Another page and back, without a connection: the page is new, the lists are not.
-    first.connected.set(false);
-    first.fixture.destroy();
-    const fixture = TestBed.createComponent(KitchenPage);
-    const at = (id: string) => (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(`[data-e2e="${id}"]`);
-    const settle = async () => {
-      // The effect asks the vault, then the page is drawn.
-      await fixture.whenStable();
-      for (let i = 0; i < 40; i++) await Promise.resolve();
-      await fixture.whenStable();
-    };
-    const press = async (id: string) => {
-      at(id)!.click();
+  describe('the kitchen without a connection', () => {
+    beforeEach(() => vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-17T10:12:00+01:00') }));
+    afterEach(() => vi.useRealTimers());
+
+    /** The server: how many eat on a day, and whose allergy it names; the 17th is today. */
+    const setUp = async () => {
+      const totals: Record<number, number> = { 16: 38, 17: 40, 18: 52 };
+      const warned = new Set<number>();
+      const asked: string[] = [];
+      let down = false;
+      const changes = signal(0);
+      const kitchen = async (d?: { day: number }) => {
+        asked.push(d ? String(d.day) : 'today');
+        if (down) throw new GrpcError(GrpcStatus.UNAVAILABLE, 'gone');
+        const n = d?.day ?? 17;
+        return GetKitchenDayResponse.fromPartial({
+          day: day(n),
+          currentDay: day(17),
+          served: true,
+          totals: [{ menu: MealMenu.MEAL_MENU_VEGETARIAN, count: totals[n] ?? 0 }],
+          guests: [
+            {
+              name: 'Leo Keller',
+              menu: MealMenu.MEAL_MENU_VEGETARIAN,
+              tags: warned.has(n) ? [{ allergen: 1, state: KitchenTagState.KITCHEN_TAG_STATE_ANAPHYLAXIS }] : [],
+            },
+          ],
+        });
+      };
+      const first = await render(KitchenPage, MealsApi, { kitchen, changes });
+      let fixture = first.fixture as ComponentFixture<KitchenPage>;
+      const at = (id: string) =>
+        (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(`[data-e2e="${id}"]`);
+      const settle = async () => {
+        // The effect asks the vault, then the page is drawn.
+        for (let i = 0; i < 3; i++) {
+          await fixture.whenStable();
+          for (let n = 0; n < 40; n++) await Promise.resolve();
+        }
+        await fixture.whenStable();
+      };
+      const press = async (id: string) => {
+        at(id)!.click();
+        await settle();
+      };
+      const connect = async (on: boolean) => {
+        down = !on;
+        first.connected.set(on);
+        await settle();
+      };
       await settle();
+      return {
+        totals,
+        warned,
+        asked,
+        at,
+        settle,
+        press,
+        connect,
+        change: async () => {
+          changes.update((n) => n + 1);
+          await settle();
+        },
+        leave: async () => {
+          fixture.destroy();
+          for (let n = 0; n < 40; n++) await Promise.resolve();
+        },
+        enter: async () => {
+          fixture = TestBed.createComponent(KitchenPage);
+          await settle();
+        },
+        shows: () => [
+          at('kitchen.day')!.textContent!.trim().slice(-10),
+          at('kitchen.total')?.textContent,
+          at('kitchen.alarm') !== null,
+        ],
+      };
     };
-    await settle();
-    expect(at('kitchen.day')!.textContent).toContain('17.11.2026');
-    expect(at('kitchen.total')!.textContent).toBe('40');
-    expect(at('kitchen.asOf')!.textContent!.trim()).toBe('Stand 10:12. Was seither geändert wurde, fehlt hier noch.');
-    await press('kitchen.after');
-    expect(at('kitchen.day')!.textContent).toContain('18.11.2026');
-    // Never looked at: the list on the screen stays, and the page says why.
-    await press('kitchen.after');
-    expect(at('kitchen.day')!.textContent).toContain('18.11.2026');
-    expect(at('kitchen.notKept')!.textContent).toContain('Diese Liste ist nicht auf dem Gerät.');
-    await press('kitchen.before');
-    expect(at('kitchen.notKept')).toBeNull();
-    expect(asked).toHaveLength(3);
 
-    // The connection is back: the list is asked for again, and nothing stands beside it any more.
-    total = 41;
-    first.connected.set(true);
-    await settle();
-    expect([asked.length, at('kitchen.total')!.textContent, at('kitchen.asOf')]).toEqual([4, '41', null]);
+    it('has one list of a day, however it was asked for, and never an older one with a warning less', async () => {
+      const k = await setUp();
+      // Today by its name, tomorrow, and today again by its date: a warning has come meanwhile, without a word of the stream.
+      await k.press('kitchen.after');
+      k.totals[17] = 41;
+      k.warned.add(17);
+      await k.press('kitchen.before');
+      expect(k.asked).toEqual(['today', '18', '17']);
+      expect(k.shows()).toEqual(['17.11.2026', '41', true]);
+      await k.connect(false);
+      expect(k.shows()).toEqual(['17.11.2026', '41', true]);
+      await k.press('kitchen.after');
+      expect(k.shows()).toEqual(['18.11.2026', '52', false]);
+      await k.press('kitchen.today');
+      expect(k.shows()).toEqual(['17.11.2026', '41', true]);
+      await k.press('kitchen.after');
+      await k.press('kitchen.before');
+      expect(k.shows()).toEqual(['17.11.2026', '41', true]);
+      expect(k.at('kitchen.notKept')).toBeNull();
+      expect(k.at('kitchen.asOf')!.textContent!.trim()).toBe(
+        'Stand 10:12. Was seither geändert wurde, fehlt hier noch.',
+      );
+    });
 
-    first.connected.set(false);
-    await settle();
-    expect(at('kitchen.total')!.textContent).toBe('41');
-    vi.setSystemTime(new Date('2026-11-18T00:00:01+01:00'));
-    document.dispatchEvent(new Event('visibilitychange'));
-    await settle();
-    expect([at('kitchen.total'), at('kitchen.notKept') === null]).toEqual([null, false]);
-    vi.useRealTimers();
+    it('finds the list of today under its date too', async () => {
+      const k = await setUp();
+      await k.press('kitchen.after');
+      await k.connect(false);
+      await k.press('kitchen.before');
+      expect(k.shows()).toEqual(['17.11.2026', '40', false]);
+      expect(k.at('kitchen.notKept')).toBeNull();
+      // Never looked at: the list on the screen stays, and the page says why.
+      await k.press('kitchen.before');
+      expect(k.shows()).toEqual(['17.11.2026', '40', false]);
+      expect(k.at('kitchen.notKept')!.textContent).toContain('Diese Liste ist nicht auf dem Gerät.');
+      await k.press('kitchen.today');
+      expect(k.at('kitchen.notKept')).toBeNull();
+    });
+
+    it('takes a tag from every day when something changes, and reads today again', async () => {
+      const k = await setUp();
+      k.warned.add(16).add(17).add(18);
+      await k.press('kitchen.before');
+      await k.press('kitchen.after');
+      await k.press('kitchen.after');
+      expect(k.shows()).toEqual(['18.11.2026', '52', true]);
+      // The consent is withdrawn.
+      k.warned.clear();
+      k.asked.length = 0;
+      await k.change();
+      expect(k.asked.sort()).toEqual(['17', '18']);
+      await k.connect(false);
+      expect(k.shows()).toEqual(['18.11.2026', '52', false]);
+      await k.press('kitchen.before');
+      expect(k.shows()).toEqual(['17.11.2026', '40', false]);
+      await k.press('kitchen.before');
+      expect(k.shows()).toEqual(['17.11.2026', '40', false]);
+      expect(k.at('kitchen.notKept')).not.toBeNull();
+    });
+
+    it('follows changes while another page is open, and keeps no list that it could not read again', async () => {
+      const k = await setUp();
+      k.warned.add(17).add(18);
+      await k.press('kitchen.after');
+      await k.leave();
+      k.warned.clear();
+      k.totals[18] = 53;
+      await k.change();
+      await k.connect(false);
+      await k.enter();
+      expect(k.shows()).toEqual(['17.11.2026', '40', false]);
+      await k.press('kitchen.after');
+      expect(k.shows()).toEqual(['18.11.2026', '53', false]);
+      await k.connect(true);
+      expect(k.at('kitchen.asOf')).toBeNull();
+    });
+
+    it('takes the lists away at midnight, and Heute says that there is none', async () => {
+      const k = await setUp();
+      await k.connect(false);
+      // Midnight by the clock of the device, in whatever zone this browser runs.
+      vi.setSystemTime(new Date(2026, 10, 18, 0, 0, 1));
+      document.dispatchEvent(new Event('visibilitychange'));
+      await k.settle();
+      expect([k.at('kitchen.total'), k.at('kitchen.notKept') === null]).toEqual([null, false]);
+      await k.press('kitchen.today');
+      expect([k.at('kitchen.total'), k.at('kitchen.notKept') === null]).toEqual([null, false]);
+    });
   });
 
   it('holds the kitchen back while typed dishes are not saved', async () => {

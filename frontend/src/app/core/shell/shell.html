@@ -2,7 +2,7 @@
   <div class="sk-app sk-app--bare" data-e2e="shell.signedOut">
     <main class="sk-main">
       <sk-not-opened />
-      <section class="sk-page sk-vstack sk-measure">
+      <section class="sk-page sk-vstack">
         <h1 class="sk-h1 sk-m0">{{ i18n.t('shell.signedOut.title') }}</h1>
         <p class="sk-m0" role="status">{{ i18n.t(lost() ? 'shell.signedOut.offline' : 'shell.signedOut.wait') }}</p>
         <button skButton class="sk-self-start" (click)="toSignIn()" data-e2e="shell.signedOut.login">

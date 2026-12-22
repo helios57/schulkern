@@ -10,7 +10,7 @@ import { AuthService, NoAnswer, SESSION_WAIT_MS, SessionState, homeOf } from './
  * without its second factor reaches only the set-up or the code prompt (UJ-01.S3). On a demo instance
  * someone who is not signed in goes to the demo start page instead (UJ-13.S11).
  *
- * When nobody answers, the person of this page moves on between its pages (#399, UJ-06.E65). Nothing goes out in her name before the server knows
+ * When nobody answers, the person of this page moves on between its pages (issue 399, UJ-06.E65). Nothing goes out in her name before the server knows
  * her again: every connection takes a new ticket, and every request says whose page sends it (PageOwner); a session that ended leads to the
  * login page, another person's to a new page. Everything else without an answer fails, and the page she is on stays (NavigationNote).
  */

@@ -111,17 +111,19 @@ describe('NavigationNote', () => {
   it('asks before a full load loses what waits to be sent', async () => {
     const { why, failed, opened } = setUp();
     const end = TestBed.inject(SessionEnd);
-    end.keep({ waiting: () => 2, end: async () => undefined });
+    const ended: string[] = [];
+    end.keep({ waiting: () => 2, end: async (reason) => void ended.push(reason) });
     failed(GONE);
     await settle();
     for (const lose of [false, true]) {
       const again = why.again(why.note()!);
       await vi.waitUntil(() => end.question() !== undefined);
-      expect(opened).toEqual([]);
+      expect([opened, ended]).toEqual([[], []]);
       end.question()!.answer(lose);
       await again;
     }
-    expect(opened).toEqual(['/health']);
+    // Nothing is left that the browser would ask about once more; her session goes on.
+    expect([opened, ended, end.ended]).toEqual([['/health'], ['left'], false]);
   });
 
   it('leads to the sign-in after a session that ended, whatever page was asked for', async () => {

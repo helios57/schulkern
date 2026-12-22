@@ -37,7 +37,7 @@ import { OfflineReady } from '../shell/offline-ready';
           <sk-icon name="alert" /><span>{{ i18n.t('shell.connection.lost') }}</span>
         </div>
       }
-      <sk-not-opened [tablet]="true" [connected]="!lost()" />
+      <sk-not-opened look="sk-dv-note" [connected]="!lost()" />
       <main class="sk-main" data-e2e="shell.main">
         @if (session.me()) {
           <router-outlet />

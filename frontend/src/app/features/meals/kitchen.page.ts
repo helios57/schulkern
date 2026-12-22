@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import { LocalDate } from '../../../gen/schulkern/common/v1/types';
 import {
   Allergen,
@@ -18,9 +27,6 @@ import { KeptLists } from './kept-lists';
 import { addDays, menuName, weekdayName, weekdayOf } from './labels';
 import { allergenName, allergensText } from './menu-plan';
 import { MealsApi } from './meals.api';
-
-/** The name of a list on the device: *Heute* is a name of its own, because only the server knows which day that is. */
-const listName = (day: LocalDate | undefined, site: string): string => `${day ? numericDate(day) : 'today'} ${site}`;
 
 /** The kitchen list of a day (board Kitchen; UJ-03.S11): the totals and who eats, live. It shows names, menus,
  * *Personal* or *Gast* and the tags a consent covers, nothing else. */
@@ -54,6 +60,7 @@ export class KitchenPage {
   /** What the list on the screen was asked with. */
   private shown: { day: LocalDate | undefined; site: string } = { day: undefined, site: '' };
   private asked = 0;
+  private readonly tapped = signal(0);
   /** Today as the server said it last. */
   private current = '';
 
@@ -72,12 +79,15 @@ export class KitchenPage {
   );
 
   constructor() {
+    this.lists.open = true;
+    inject(DestroyRef).onDestroy(() => (this.lists.open = false));
     effect(() => {
       this.api.changes();
       // Asked again when the connection is back; while it is gone the lists on the device stand in.
       const connected = this.connected();
       const day = this.day();
       const site = this.site();
+      this.tapped();
       untracked(() => void (connected ? this.load(day, site) : this.loadKept(day, site)));
     });
     // Midnight without a connection: the list of the day before is no list any more.
@@ -103,7 +113,7 @@ export class KitchenPage {
       this.show(d, day, site);
       this.failed.set(false);
       this.notKept.set(false);
-      const at = await this.lists.keep(listName(day, site), d);
+      const at = await this.lists.keep(d, site);
       if (n === this.asked) this.asOf.set(at);
     } catch {
       // Without a connection the page says that, and asks again when it is back.
@@ -114,7 +124,7 @@ export class KitchenPage {
   /** The list as it was read last; one that was never read leaves the one on the screen. */
   private async loadKept(day: LocalDate | undefined, site: string): Promise<void> {
     const n = ++this.asked;
-    const kept = await this.lists.find(listName(day, site));
+    const kept = await this.lists.find(day, site);
     if (n !== this.asked) return;
     if (kept) {
       this.show(kept.list, day, site);
@@ -156,6 +166,8 @@ export class KitchenPage {
   protected today(): void {
     this.notKept.set(false);
     this.day.set(undefined);
+    // Also when it stands on today already: without a connection the page says again that there is no list.
+    this.tapped.update((n) => n + 1);
   }
 
   protected move(by: number): void {

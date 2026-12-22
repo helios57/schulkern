@@ -84,7 +84,7 @@ export class EmergencyCardsPage {
   private readonly api = inject(HealthApi);
   protected readonly value = value;
   protected readonly data = signal<ListEmergencyCardsResponse | null>(null);
-  /** Whether she is on duty the server says; without a connection the way stands open, for 144 and what to do (#399). */
+  /** Whether she is on duty the server says; without a connection the way stands open, for 144 and what to do (issue 399). */
   protected readonly toEmergency = computed(() => this.data()?.onDuty ?? !this.api.connected());
   protected readonly failed = signal(false);
   protected readonly search = signal('');

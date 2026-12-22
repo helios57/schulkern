@@ -219,6 +219,7 @@ export class SessionStore {
       const me = await firstValueFrom(
         this.transport.request(SessionServiceDefinition, SessionServiceDefinition.methods.whoAmI, {}),
       );
+      if (this.owner.signOutDue || this.sessionEnd.ended) return;
       await this.owner.mine(me.userId);
       await this.appearance.adopt(fromWire(me.appearance, me.locale), me.appearanceVersion);
       setOwnGradeLabels(me.gradeLabels);
@@ -239,6 +240,7 @@ export class SessionStore {
    * Resolves false when the server does not answer with a session. For another person than before it loads the page anew and never resolves.
    */
   async start(): Promise<boolean> {
+    const over = this.sessionEnd.ended;
     const state = this.client.connectionState();
     if (
       state !== ConnectionState.Connected &&
@@ -274,6 +276,8 @@ export class SessionStore {
       setOwnGradeLabels([]);
       return false;
     }
+    // She signed out while the question was on its way: the answer is about a session that is over.
+    if (this.owner.signOutDue || (this.sessionEnd.ended && !over)) return false;
     // Another person in the same tab: her page is loaded anew, so nothing the one before her typed, read or asked for is left in it.
     await this.owner.mine(me.userId);
     this.owner.claim(me.userId);

@@ -12,6 +12,9 @@ const SIGN_OUT_KEY = 'schulkern.sign-out';
 /** How long somebody waits for a server that says nothing, where the page can go on without its answer. */
 export const SERVER_WAIT_MS = 3000;
 
+/** What asks with the cookies who is there, or goes on as that person. */
+const OF_THE_SESSION = /^\/auth\/(session|refresh|ws-ticket)$/;
+
 /** Rejects when the server has not begun its answer in time. */
 async function inTime(sent: Promise<unknown>, limitMs: number): Promise<void> {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -47,7 +50,7 @@ export class PageOwner {
   private owner = '';
   /** How she is called, for a question to somebody else. */
   private name = '';
-  /** See signOut(); used only where the browser has no storage for it. */
+  /** See signOut(); set only where the browser stored nothing. */
   private due: string | null = null;
   private leavingNow: Promise<Response> | undefined;
 
@@ -89,6 +92,8 @@ export class PageOwner {
     if (!account) return;
     this.owner ||= account;
     if (account === this.owner) this.name = name || this.name;
+    // Somebody has signed in: her sign-in has ended the session that was to end.
+    if (this.signOutDue) this.forgetSignOut();
     this.sessionEnd.began();
   }
 
@@ -111,7 +116,7 @@ export class PageOwner {
     const headers = new Headers(init.headers);
     if (this.owner) headers.set(ACCOUNT_HEADER, this.owner);
     const send = () => fetch(path, { credentials: 'same-origin', cache: 'no-store', ...init, headers });
-    const sent = this.signOutDue ? this.finishSignOut().then(send) : send();
+    const sent = this.signOutDue ? this.beforeAnything(path).then(send) : send();
     const answer = sent.then((response) => this.checked(response));
     if (limitMs !== undefined) {
       answer.catch(() => undefined);
@@ -147,9 +152,30 @@ export class PageOwner {
   /** The account whose sign-out the server has not heard; null for none. What another tab has sent is no longer due here either. */
   private dueSignOut(): string | null {
     try {
-      return this.document.defaultView!.localStorage.getItem(SIGN_OUT_KEY);
+      return this.document.defaultView!.localStorage.getItem(SIGN_OUT_KEY) ?? this.due;
     } catch {
       return this.due;
+    }
+  }
+
+  /**
+   * Sends the sign-out that is due before a request. What only the cookies of whoever left can answer waits for it; everything else goes on when the
+   * server does not take it in time: a new sign-in ends the former session itself.
+   */
+  private async beforeAnything(path: string): Promise<void> {
+    try {
+      await this.finishSignOut();
+    } catch (error) {
+      if (OF_THE_SESSION.test(path)) throw error;
+    }
+  }
+
+  private forgetSignOut(): void {
+    this.due = null;
+    try {
+      this.document.defaultView!.localStorage.removeItem(SIGN_OUT_KEY);
+    } catch {
+      // Nothing was stored.
     }
   }
 
@@ -173,12 +199,7 @@ export class PageOwner {
     }).finally(() => clearTimeout(timer));
     // A refusal is an answer: with another person's cookies (409) her session has ended already.
     if (response.status >= 500) throw new Error(`the sign-out was answered ${response.status}`);
-    this.due = null;
-    try {
-      this.document.defaultView!.localStorage.removeItem(SIGN_OUT_KEY);
-    } catch {
-      // Nothing was stored.
-    }
+    this.forgetSignOut();
     return response;
   }
 

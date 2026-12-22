@@ -146,16 +146,59 @@ describe('PageOwner', () => {
     }
   });
 
+  it('lets somebody sign in although the sign-out before is never answered, and forgets it then', async () => {
+    vi.useFakeTimers();
+    const stored = new Map([['schulkern.sign-out', 'mirjam']]);
+    const owner = setUp({ opened: [], stored });
+    const fetched = vi.spyOn(window, 'fetch').mockImplementation(async (path, init) => {
+      if (path !== '/auth/logout') return Response.json({ id: 'sandra' });
+      return new Promise((_, reject) =>
+        init!.signal!.addEventListener('abort', () => reject(new DOMException('', 'AbortError'))),
+      );
+    });
+    try {
+      let refused = false;
+      void owner.fetch('/auth/session').catch(() => (refused = true));
+      let signedIn = false;
+      void owner.fetch('/auth/password/verify', { method: 'POST' }).then(() => (signedIn = true));
+      await vi.advanceTimersByTimeAsync(SERVER_WAIT_MS);
+      expect([refused, signedIn, owner.signOutDue]).toEqual([true, true, true]);
+      owner.claim('sandra');
+      expect([owner.signOutDue, stored.size]).toEqual([false, 0]);
+    } finally {
+      fetched.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
+  it('remembers a sign-out itself when the browser stores nothing', async () => {
+    const stored = new Map<string, string>();
+    vi.spyOn(stored, 'set').mockImplementation(() => {
+      throw new DOMException('', 'QuotaExceededError');
+    });
+    const owner = setUp({ opened: [], stored });
+    owner.claim('mirjam');
+    const fetched = vi.spyOn(window, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'));
+    await expect(owner.signOut()).rejects.toThrow();
+    expect(owner.signOutDue).toBe(true);
+    fetched.mockResolvedValue(new Response(null, { status: 204 }));
+    await owner.fetch('/auth/session');
+    expect(owner.signOutDue).toBe(false);
+    fetched.mockRestore();
+  });
+
   it('waits three seconds for a silent server, then the sign-out stays due and the page goes on', async () => {
     vi.useFakeTimers();
     const owner = setUp({ opened: [] });
     owner.claim('mirjam');
-    const fetched = vi.spyOn(window, 'fetch').mockImplementation(
-      (_, init) =>
-        new Promise((_resolve, reject) =>
-          init!.signal!.addEventListener('abort', () => reject(new DOMException('', 'AbortError'))),
-        ),
-    );
+    const fetched = vi
+      .spyOn(window, 'fetch')
+      .mockImplementation(
+        (_, init) =>
+          new Promise((_resolve, reject) =>
+            init!.signal!.addEventListener('abort', () => reject(new DOMException('', 'AbortError'))),
+          ),
+      );
     try {
       let failed = false;
       void owner.signOut().catch(() => (failed = true));

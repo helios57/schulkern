@@ -30,7 +30,7 @@
       <sk-call-list [contacts]="c.contacts" [large]="true" />
     </section>
     <!-- She asked for another child from here: this card stays, and the page says how it stands. -->
-    @if (wanted() || failed()) {
+    @if (wanted() || waiting() || failed()) {
       <ng-container [ngTemplateOutlet]="states" />
     }
     <div class="sk-row sk-row--info sk-hp-info" role="status">
@@ -132,7 +132,7 @@
     </div>
   }
   <div role="status">
-    @if (busy() && !card()) {
+    @if (busy() && (!card() || waiting())) {
       <p class="sk-m0 sk-strong" data-e2e="emergency.opening">{{ i18n.t('health.emergency.opening') }}</p>
     }
   </div>

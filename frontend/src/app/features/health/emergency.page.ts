@@ -163,8 +163,10 @@ export class EmergencyPage {
   private readonly seen = new WeakMap<Change, Change>();
   /** A change came while the card was loading: it is read once more. */
   private again = false;
-  /** The child tapped while the card of another one was still loading. */
-  private waiting = '';
+  /** The child tapped while a call for another one was on its way. */
+  protected readonly waiting = signal('');
+  /** The children whose card she has read: what became of a later call for them is no question any more. */
+  private readonly known = new Set<string>();
   /** The child tapped without a connection, or whose card was on its way when it went. */
   protected readonly wanted = signal('');
   protected readonly wantedName = computed(() =>
@@ -192,7 +194,7 @@ export class EmergencyPage {
   }
 
   private takeBack(): void {
-    this.waiting = '';
+    this.waiting.set('');
     this.wanted.set('');
     if (!this.answer()) this.shown.set('');
     this.stop.next();
@@ -211,13 +213,11 @@ export class EmergencyPage {
 
   private async choose(id: string): Promise<void> {
     if (this.gone) return;
-    if (this.busy() && id !== this.shown()) {
-      this.shown.set('');
-      this.waiting = id;
+    if (this.busy()) {
+      // The next child waits for the call that is on its way; a second tap on the one whose card loads is the same opening.
+      this.waiting.set(id === this.shown() ? '' : id);
       return;
     }
-    // A second tap on the same child while her card loads is the same opening.
-    if (this.busy()) return;
     if (!this.connected()) {
       // It already tries for this child: another tap would only begin the handshake anew.
       if (this.wanted() !== id) this.api.reconnect();
@@ -244,20 +244,24 @@ export class EmergencyPage {
     if (this.read() !== id) this.answer.set(null);
     try {
       const answer = await this.api.emergency(key, id, this.stop);
-      // She went on to another child meanwhile: a late answer never brings this one back.
-      const here = this.shown() === id;
-      if (here) this.answer.set(answer);
+      // She went on to another child meanwhile: a late answer never brings this one back, but a card that stands is kept up to date.
+      const here = this.shown() === id && (!this.waiting() || this.read() === id);
+      if (here) {
+        this.answer.set(answer);
+        this.known.add(id);
+      }
       this.pass(id, here ? null : { id, answer });
     } catch (error) {
       // The server refused or failed: nothing was opened. Anything else may have reached it, whatever she taps next.
       const answered = error instanceof GrpcError && error.code !== GrpcStatus.UNAVAILABLE;
-      if (!answered && this.read() !== id && !this.passed().some((p) => p.id === id)) this.pass(id, { id });
-      if (this.shown() === id) this.fail(error);
+      if (!answered && !this.known.has(id) && !this.passed().some((p) => p.id === id)) this.pass(id, { id });
+      if (this.shown() === id && (!this.waiting() || refusedWith(error, GrpcStatus.PERMISSION_DENIED)))
+        this.fail(error);
     } finally {
       this.busy.set(false);
     }
-    const next = this.waiting;
-    this.waiting = '';
+    const next = this.waiting();
+    this.waiting.set('');
     if (next) await this.choose(next);
     else if (this.again && this.shown() === id && this.answer()) await this.open(id, key);
   }
@@ -279,6 +283,7 @@ export class EmergencyPage {
     if (this.answer()) this.keys.delete(this.shown());
     this.answer.set(null);
     this.shown.set('');
+    this.waiting.set('');
     this.wanted.set('');
     this.search.set('');
     this.failed.set(false);
