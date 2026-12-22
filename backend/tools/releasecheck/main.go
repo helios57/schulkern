@@ -8,9 +8,11 @@
 //     fixture template, and answers /healthz and /readyz with 200;
 //   - it has exactly one listening socket, the TCP port it was told to use: no
 //     debug port, no control listener, no second way in (read from /proc);
+//   - ready and without a request, it takes less memory than the limit
+//     (REQ-TECH-SYS-001; idleRssBytes in ci/budgets.json);
 //   - on SIGTERM it exits with status 0.
 //
-// Usage: go run ./tools/releasecheck <path of the schulkern binary>
+// Usage: go run ./tools/releasecheck <path of the schulkern binary> <limit of the idle memory in bytes>
 // Exit codes: 0 fine, 1 a finding, 2 nothing was measured.
 package main
 
@@ -38,11 +40,15 @@ import (
 type notMeasured struct{ error }
 
 func main() {
-	if len(os.Args) != 2 {
-		fmt.Fprintln(os.Stderr, "usage: releasecheck <path of the schulkern binary>")
+	limit := 0
+	if len(os.Args) == 3 {
+		limit, _ = strconv.Atoi(os.Args[2])
+	}
+	if limit <= 0 {
+		fmt.Fprintln(os.Stderr, "usage: releasecheck <path of the schulkern binary> <limit of the idle memory in bytes>")
 		os.Exit(2)
 	}
-	summary, err := check(os.Args[1])
+	summary, err := check(os.Args[1], limit)
 	if err != nil {
 		var skipped notMeasured
 		if errors.As(err, &skipped) {
@@ -55,7 +61,7 @@ func main() {
 	fmt.Println("releasecheck: ok (" + summary + ")")
 }
 
-func check(binary string) (summary string, err error) {
+func check(binary string, idleLimit int) (summary string, err error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
@@ -157,6 +163,18 @@ func check(binary string) (summary string, err error) {
 	}
 	client.CloseIdleConnections()
 
+	proc, err := os.ReadFile(filepath.Join("/proc", strconv.Itoa(cmd.Process.Pid), "status"))
+	if err != nil {
+		return "", notMeasured{fmt.Errorf("reading the memory of the binary: %w", err)}
+	}
+	idle, err := residentBytes(string(proc))
+	if err != nil {
+		return "", notMeasured{err}
+	}
+	if idle >= idleLimit {
+		return fail("the idle binary takes %.1f MB of memory, the limit is %.1f MB (idleRssBytes in ci/budgets.json)", mb(idle), mb(idleLimit))
+	}
+
 	sockets, err := listeningSockets(cmd.Process.Pid)
 	if err != nil {
 		return "", notMeasured{err}
@@ -178,7 +196,20 @@ func check(binary string) (summary string, err error) {
 	case <-ctx.Done():
 		return fail("the binary did not exit on SIGTERM in time")
 	}
-	return fmt.Sprintf("ran with the environment of an installation on %s: /healthz and /readyz 200, one listening socket (%s), exit 0 on SIGTERM", database, want), nil
+	return fmt.Sprintf("ran with the environment of an installation on %s: /healthz and /readyz 200, one listening socket (%s), %.1f MB of memory idle, exit 0 on SIGTERM", database, want, mb(idle)), nil
+}
+
+func mb(bytes int) float64 { return float64(bytes) / (1 << 20) }
+
+// residentBytes reads VmRSS of /proc/<pid>/status: the memory of the process that is in RAM, its own and the pages of the binary it read.
+func residentBytes(status string) (int, error) {
+	for _, line := range strings.Split(status, "\n") {
+		if f := strings.Fields(line); len(f) == 3 && f[0] == "VmRSS:" && f[2] == "kB" {
+			kb, err := strconv.Atoi(f[1])
+			return kb << 10, err
+		}
+	}
+	return 0, errors.New("/proc/<pid>/status names no VmRSS")
 }
 
 // listeningSockets lists the sockets of process pid that accept connections or

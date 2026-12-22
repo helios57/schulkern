@@ -164,7 +164,7 @@ func spa(web fs.FS) http.Handler {
 				} else {
 					w.Header().Set("Cache-Control", "no-cache")
 				}
-				a.serve(w, r, name, files)
+				a.serve(w, r, web, name, files)
 				return
 			}
 			if hidden(name) || assetExtensions[strings.ToLower(path.Ext(name))] {
@@ -177,6 +177,6 @@ func spa(web fs.FS) http.Handler {
 			return
 		}
 		w.Header().Set("Cache-Control", "no-cache")
-		index.serve(w, r, "index.html", indexFile)
+		index.serve(w, r, web, "index.html", indexFile)
 	})
 }

@@ -369,7 +369,7 @@ release_binary() {
   sh "$ROOT/ci/check-listeners.sh"
   echo "release binary: no test build, no test fixtures, no settable clock, no control listener, no pprof, no quic-go or webtransport ($(wc -l < "$OUT/release-deps.txt") packages linked)"
   # ... and in the running binary: started the way an installation starts it, on a database clone.
-  go run ./tools/releasecheck "$OUT/schulkern"
+  go run ./tools/releasecheck "$OUT/schulkern" "$(node -p 'require("../ci/budgets.json").idleRssBytes')"
   echo "the image itself (deploy/Dockerfile) is judged by the gate \"image\" of ci/gates.sh, on the host"
 }
 

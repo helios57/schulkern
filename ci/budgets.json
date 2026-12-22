@@ -1,6 +1,7 @@
 {
-  "comment": "Thresholds of the size gates. Orchestrator only (AGENTS.md \u00a710). initialBundleGzipBytes: REQ-TECH-SYS-004 (target < 100 KB; fixed after the first measurement). binaryBytes: AGENTS.md \u00a74 (< 50 MB, owner 2026-12-10). imageBytes: the files of the release image (binary and CA bundle), AGENTS.md \u00a74 (< 50 MB).",
+  "comment": "Thresholds of the size gates. Orchestrator only (AGENTS.md \u00a710). initialBundleGzipBytes: REQ-TECH-SYS-004 (target < 100 KB; fixed after the first measurement). binaryBytes: AGENTS.md \u00a74 (< 50 MB, owner 2026-12-10). idleRssBytes: the memory of the release binary right after its start, REQ-TECH-SYS-001 (< 40 MB). imageBytes: the files of the release image (binary and CA bundle), AGENTS.md \u00a74 (< 50 MB).",
   "initialBundleGzipBytes": 102400,
   "binaryBytes": 52428800,
+  "idleRssBytes": 41943040,
   "imageBytes": 52428800
 }

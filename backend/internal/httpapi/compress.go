@@ -5,6 +5,7 @@ import (
 	"compress/gzip"
 	"crypto/sha256"
 	"encoding/hex"
+	"io"
 	"io/fs"
 	"net/http"
 	"path"
@@ -28,7 +29,9 @@ var compressible = map[string]string{
 
 // asset is what the server knows about one file of the frontend build.
 type asset struct {
-	// gz is the gzip form of a text asset, nil when the file is not text or does not shrink.
+	// packed: the build holds the gzip form of this text asset in packedDir; it is read from there for every answer and never copied.
+	packed bool
+	// gz is the gzip form of a text asset the server packed itself, nil when the file is not text or does not shrink.
 	gz []byte
 	// etag is the validator of a file the build did not fingerprint (index.html, the favicon):
 	// a browser revalidates those on every use and gets 304 while they are unchanged.
@@ -41,7 +44,9 @@ const packedDir = ".gz/"
 
 // assets holds every servable file of the build, prepared once at start: the
 // bundle budget (REQ-TECH-SYS-004) is a transfer size, and the server must not
-// depend on a proxy in front to reach it. It is read-only after start.
+// depend on a proxy in front to reach it. It is read-only after start, and holds
+// no content the binary has already: the idle memory (REQ-TECH-SYS-001) counts
+// a copy of a file, and also every page of the binary that was read.
 type assets map[string]asset
 
 // hidden reports whether a path has an element that starts with a dot. Such
@@ -65,21 +70,26 @@ func prepare(web fs.FS) assets {
 		if err != nil || d.IsDir() || hidden(name) {
 			return nil
 		}
+		var a asset
+		_, text := compressible[path.Ext(name)]
+		if text {
+			_, err := fs.Stat(web, packedDir+name+".gz")
+			a.packed = err == nil
+		}
+		pack := text && !a.packed
+		if fingerprinted[name] && !pack {
+			out[name] = a // nothing to learn from its content
+			return nil
+		}
 		raw, err := fs.ReadFile(web, name)
 		if err != nil {
 			return nil
 		}
-		var a asset
 		if !fingerprinted[name] {
 			sum := sha256.Sum256(raw)
 			a.etag = hex.EncodeToString(sum[:12])
 		}
-		if _, ok := compressible[path.Ext(name)]; ok {
-			if packed, err := fs.ReadFile(web, packedDir+name+".gz"); err == nil {
-				a.gz = packed
-				out[name] = a
-				return nil
-			}
+		if pack {
 			var buf bytes.Buffer
 			if zw == nil {
 				zw, _ = gzip.NewWriterLevel(&buf, gzip.BestCompression)
@@ -101,9 +111,10 @@ func prepare(web fs.FS) assets {
 // serve answers a request for the file name of the build: 304 when the client
 // holds the current version, the gzip form when there is one and the client
 // accepts it, else the file through fallback. The caller has set Cache-Control.
-func (a asset) serve(w http.ResponseWriter, r *http.Request, name string, fallback http.Handler) {
-	zipped := a.gz != nil && acceptsGzip(r)
-	if a.gz != nil {
+func (a asset) serve(w http.ResponseWriter, r *http.Request, web fs.FS, name string, fallback http.Handler) {
+	hasZip := a.packed || a.gz != nil
+	zipped := hasZip && acceptsGzip(r)
+	if hasZip {
 		w.Header().Add("Vary", "Accept-Encoding")
 	}
 	if a.etag != "" {
@@ -125,12 +136,28 @@ func (a asset) serve(w http.ResponseWriter, r *http.Request, name string, fallba
 		fallback.ServeHTTP(w, r)
 		return
 	}
+	var body io.Reader = bytes.NewReader(a.gz)
+	size := int64(len(a.gz))
+	if a.packed {
+		file, err := web.Open(packedDir + name + ".gz")
+		if err != nil {
+			writeText(w, http.StatusInternalServerError, "internal error")
+			return
+		}
+		defer file.Close()
+		info, err := file.Stat()
+		if err != nil {
+			writeText(w, http.StatusInternalServerError, "internal error")
+			return
+		}
+		body, size = file, info.Size()
+	}
 	w.Header().Set("Content-Type", compressible[path.Ext(name)])
 	w.Header().Set("Content-Encoding", "gzip")
-	w.Header().Set("Content-Length", strconv.Itoa(len(a.gz)))
+	w.Header().Set("Content-Length", strconv.FormatInt(size, 10))
 	w.WriteHeader(http.StatusOK)
 	if r.Method != http.MethodHead {
-		_, _ = w.Write(a.gz)
+		_, _ = io.Copy(w, body)
 	}
 }
 
