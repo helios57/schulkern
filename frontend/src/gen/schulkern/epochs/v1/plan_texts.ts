@@ -78,7 +78,14 @@ export interface SavePlanTextRequest {
   /** The text, at most 80 characters after trimming spaces; empty removes it. */
   text: string;
   /** The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles. */
-  view?: Role | undefined;
+  view?:
+    | Role
+    | undefined;
+  /**
+   * With week unset: the Monday of the week whose own text this text takes the place of, so the week shows the text of the epoch again.
+   * Unset: every single week keeps its own.
+   */
+  insteadOfWeek: LocalDate | undefined;
 }
 
 /** The text field after the call. */
@@ -530,7 +537,15 @@ export const ListPlanTextsResponse: MessageFns<ListPlanTextsResponse> = {
 };
 
 function createBaseSavePlanTextRequest(): SavePlanTextRequest {
-  return { idempotencyKey: "", studentId: "", enrolmentId: "", week: undefined, text: "", view: undefined };
+  return {
+    idempotencyKey: "",
+    studentId: "",
+    enrolmentId: "",
+    week: undefined,
+    text: "",
+    view: undefined,
+    insteadOfWeek: undefined,
+  };
 }
 
 export const SavePlanTextRequest: MessageFns<SavePlanTextRequest> = {
@@ -552,6 +567,9 @@ export const SavePlanTextRequest: MessageFns<SavePlanTextRequest> = {
     }
     if (message.view !== undefined) {
       writer.uint32(48).int32(message.view);
+    }
+    if (message.insteadOfWeek !== undefined) {
+      LocalDate.encode(message.insteadOfWeek, writer.uint32(58).fork()).join();
     }
     return writer;
   },
@@ -617,6 +635,14 @@ export const SavePlanTextRequest: MessageFns<SavePlanTextRequest> = {
             message.view = reader.int32() as any;
             continue;
           }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.insteadOfWeek = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -649,6 +675,11 @@ export const SavePlanTextRequest: MessageFns<SavePlanTextRequest> = {
       week: isSet(object.week) ? LocalDate.fromJSON(object.week) : undefined,
       text: isSet(object.text) ? globalThis.String(object.text) : "",
       view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
+      insteadOfWeek: isSet(object.insteadOfWeek)
+        ? LocalDate.fromJSON(object.insteadOfWeek)
+        : isSet(object.instead_of_week)
+        ? LocalDate.fromJSON(object.instead_of_week)
+        : undefined,
     };
   },
 
@@ -672,6 +703,9 @@ export const SavePlanTextRequest: MessageFns<SavePlanTextRequest> = {
     if (message.view !== undefined) {
       obj.view = roleToJSON(message.view);
     }
+    if (message.insteadOfWeek !== undefined) {
+      obj.insteadOfWeek = LocalDate.toJSON(message.insteadOfWeek);
+    }
     return obj;
   },
 
@@ -686,6 +720,9 @@ export const SavePlanTextRequest: MessageFns<SavePlanTextRequest> = {
     message.week = (object.week !== undefined && object.week !== null) ? LocalDate.fromPartial(object.week) : undefined;
     message.text = object.text ?? "";
     message.view = object.view ?? undefined;
+    message.insteadOfWeek = (object.insteadOfWeek !== undefined && object.insteadOfWeek !== null)
+      ? LocalDate.fromPartial(object.insteadOfWeek)
+      : undefined;
     return message;
   },
 };
@@ -1032,7 +1069,7 @@ export const PlanTextServiceDefinition = {
      * Saves the text of an enrolment for every week of the epoch, or for one week, which then goes before it (once per idempotency key); an
      * empty text removes it, so a week shows the text of the epoch again. The plan keeps its state and nobody is told; open pages follow
      * live. Errors: INVALID_ARGUMENT "idempotency_key", "student_id", "text" (more than 80 characters after trimming spaces) or "week" (not
-     * the Monday of a week of the epoch); NOT_FOUND "enrolment" (none of the student's, or no longer active); PERMISSION_DENIED "student" for
+     * the Monday of a week of the epoch, also in instead_of_week, or both are set); NOT_FOUND "enrolment" (none of the student's, or no longer active); PERMISSION_DENIED "student" for
      * everyone but the student and her coach; FAILED_PRECONDITION "no_text" when the Art of the offering has no such text and "epoch_over"
      * once the epoch has ended.
      */

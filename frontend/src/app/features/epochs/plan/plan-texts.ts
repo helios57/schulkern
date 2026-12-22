@@ -96,8 +96,11 @@ export class PlanTexts {
     }
   }
 
-  /** Saves the text of a field for a week ('' for every week of the epoch); an empty one removes it. */
-  async save(idempotencyKey: string, enrolmentId: string, text: string, week: string): Promise<void> {
+  /**
+   * Saves the text of a field for a week ('' for every week of the epoch); an empty one removes it. `insteadOf` is the week whose own text
+   * a text for every week takes the place of.
+   */
+  async save(idempotencyKey: string, enrolmentId: string, text: string, week: string, insteadOf = ''): Promise<void> {
     const of = this.of();
     const { text: field } = await firstValueFrom(
       this.transport.request(this.service, this.service.methods.savePlanText, {
@@ -105,6 +108,7 @@ export class PlanTexts {
         studentId: of?.studentId ?? '',
         enrolmentId,
         week: this.weeks().find((w) => w.key === week)?.date,
+        insteadOfWeek: this.weeks().find((w) => w.key === insteadOf)?.date,
         text,
       }),
     );

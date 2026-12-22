@@ -297,7 +297,10 @@ type SavePlanTextRequest struct {
 	// The text, at most 80 characters after trimming spaces; empty removes it.
 	Text string `protobuf:"bytes,5,opt,name=text,proto3" json:"text,omitempty"`
 	// The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
-	View          *v11.Role `protobuf:"varint,6,opt,name=view,proto3,enum=schulkern.core.v1.Role,oneof" json:"view,omitempty"`
+	View *v11.Role `protobuf:"varint,6,opt,name=view,proto3,enum=schulkern.core.v1.Role,oneof" json:"view,omitempty"`
+	// With week unset: the Monday of the week whose own text this text takes the place of, so the week shows the text of the epoch again.
+	// Unset: every single week keeps its own.
+	InsteadOfWeek *v1.LocalDate `protobuf:"bytes,7,opt,name=instead_of_week,json=insteadOfWeek,proto3" json:"instead_of_week,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -372,6 +375,13 @@ func (x *SavePlanTextRequest) GetView() v11.Role {
 		return *x.View
 	}
 	return v11.Role(0)
+}
+
+func (x *SavePlanTextRequest) GetInsteadOfWeek() *v1.LocalDate {
+	if x != nil {
+		return x.InsteadOfWeek
+	}
+	return nil
 }
 
 // The text field after the call.
@@ -598,7 +608,7 @@ const file_schulkern_epochs_v1_plan_texts_proto_rawDesc = "" +
 	"\x05texts\x18\x01 \x03(\v2\x1d.schulkern.epochs.v1.PlanTextR\x05texts\x124\n" +
 	"\x05weeks\x18\x02 \x03(\v2\x1e.schulkern.common.v1.LocalDateR\x05weeks\x122\n" +
 	"\x04week\x18\x03 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x04week\x12\x1b\n" +
-	"\tcan_write\x18\x04 \x01(\bR\bcanWrite\"\x83\x02\n" +
+	"\tcan_write\x18\x04 \x01(\bR\bcanWrite\"\xcb\x02\n" +
 	"\x13SavePlanTextRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1d\n" +
 	"\n" +
@@ -606,7 +616,8 @@ const file_schulkern_epochs_v1_plan_texts_proto_rawDesc = "" +
 	"\fenrolment_id\x18\x03 \x01(\tR\venrolmentId\x122\n" +
 	"\x04week\x18\x04 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x04week\x12\x12\n" +
 	"\x04text\x18\x05 \x01(\tR\x04text\x120\n" +
-	"\x04view\x18\x06 \x01(\x0e2\x17.schulkern.core.v1.RoleH\x00R\x04view\x88\x01\x01B\a\n" +
+	"\x04view\x18\x06 \x01(\x0e2\x17.schulkern.core.v1.RoleH\x00R\x04view\x88\x01\x01\x12F\n" +
+	"\x0finstead_of_week\x18\a \x01(\v2\x1e.schulkern.common.v1.LocalDateR\rinsteadOfWeekB\a\n" +
 	"\x05_view\"I\n" +
 	"\x14SavePlanTextResponse\x121\n" +
 	"\x04text\x18\x01 \x01(\v2\x1d.schulkern.epochs.v1.PlanTextR\x04text\";\n" +
@@ -660,20 +671,21 @@ var file_schulkern_epochs_v1_plan_texts_proto_depIdxs = []int32{
 	9,  // 5: schulkern.epochs.v1.ListPlanTextsResponse.week:type_name -> schulkern.common.v1.LocalDate
 	9,  // 6: schulkern.epochs.v1.SavePlanTextRequest.week:type_name -> schulkern.common.v1.LocalDate
 	10, // 7: schulkern.epochs.v1.SavePlanTextRequest.view:type_name -> schulkern.core.v1.Role
-	1,  // 8: schulkern.epochs.v1.SavePlanTextResponse.text:type_name -> schulkern.epochs.v1.PlanText
-	7,  // 9: schulkern.epochs.v1.ListOfferingTextsResponse.texts:type_name -> schulkern.epochs.v1.ParticipantText
-	9,  // 10: schulkern.epochs.v1.ListOfferingTextsResponse.week:type_name -> schulkern.common.v1.LocalDate
-	2,  // 11: schulkern.epochs.v1.PlanTextService.ListPlanTexts:input_type -> schulkern.epochs.v1.ListPlanTextsRequest
-	4,  // 12: schulkern.epochs.v1.PlanTextService.SavePlanText:input_type -> schulkern.epochs.v1.SavePlanTextRequest
-	6,  // 13: schulkern.epochs.v1.PlanTextService.ListOfferingTexts:input_type -> schulkern.epochs.v1.ListOfferingTextsRequest
-	3,  // 14: schulkern.epochs.v1.PlanTextService.ListPlanTexts:output_type -> schulkern.epochs.v1.ListPlanTextsResponse
-	5,  // 15: schulkern.epochs.v1.PlanTextService.SavePlanText:output_type -> schulkern.epochs.v1.SavePlanTextResponse
-	8,  // 16: schulkern.epochs.v1.PlanTextService.ListOfferingTexts:output_type -> schulkern.epochs.v1.ListOfferingTextsResponse
-	14, // [14:17] is the sub-list for method output_type
-	11, // [11:14] is the sub-list for method input_type
-	11, // [11:11] is the sub-list for extension type_name
-	11, // [11:11] is the sub-list for extension extendee
-	0,  // [0:11] is the sub-list for field type_name
+	9,  // 8: schulkern.epochs.v1.SavePlanTextRequest.instead_of_week:type_name -> schulkern.common.v1.LocalDate
+	1,  // 9: schulkern.epochs.v1.SavePlanTextResponse.text:type_name -> schulkern.epochs.v1.PlanText
+	7,  // 10: schulkern.epochs.v1.ListOfferingTextsResponse.texts:type_name -> schulkern.epochs.v1.ParticipantText
+	9,  // 11: schulkern.epochs.v1.ListOfferingTextsResponse.week:type_name -> schulkern.common.v1.LocalDate
+	2,  // 12: schulkern.epochs.v1.PlanTextService.ListPlanTexts:input_type -> schulkern.epochs.v1.ListPlanTextsRequest
+	4,  // 13: schulkern.epochs.v1.PlanTextService.SavePlanText:input_type -> schulkern.epochs.v1.SavePlanTextRequest
+	6,  // 14: schulkern.epochs.v1.PlanTextService.ListOfferingTexts:input_type -> schulkern.epochs.v1.ListOfferingTextsRequest
+	3,  // 15: schulkern.epochs.v1.PlanTextService.ListPlanTexts:output_type -> schulkern.epochs.v1.ListPlanTextsResponse
+	5,  // 16: schulkern.epochs.v1.PlanTextService.SavePlanText:output_type -> schulkern.epochs.v1.SavePlanTextResponse
+	8,  // 17: schulkern.epochs.v1.PlanTextService.ListOfferingTexts:output_type -> schulkern.epochs.v1.ListOfferingTextsResponse
+	15, // [15:18] is the sub-list for method output_type
+	12, // [12:15] is the sub-list for method input_type
+	12, // [12:12] is the sub-list for extension type_name
+	12, // [12:12] is the sub-list for extension extendee
+	0,  // [0:12] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_epochs_v1_plan_texts_proto_init() }

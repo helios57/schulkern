@@ -20588,6 +20588,10 @@
             "description": "UUID that makes the command repeatable: a repeat with the same key returns the same result and changes nothing twice.",
             "type": "string"
           },
+          "insteadOfWeek": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "With week unset: the Monday of the week whose own text this text takes the place of, so the week shows the text of the epoch again. Unset: every single week keeps its own."
+          },
           "studentId": {
             "description": "The student (UUID); empty for the caller's own plan.",
             "type": "string"
@@ -52001,7 +52005,7 @@
     },
     "/api/v1/schulkern.epochs.v1.PlanTextService/SavePlanText": {
       "post": {
-        "description": "Saves the text of an enrolment for every week of the epoch, or for one week, which then goes before it (once per idempotency key); an empty text removes it, so a week shows the text of the epoch again. The plan keeps its state and nobody is told; open pages follow live. Errors: INVALID_ARGUMENT \"idempotency_key\", \"student_id\", \"text\" (more than 80 characters after trimming spaces) or \"week\" (not the Monday of a week of the epoch); NOT_FOUND \"enrolment\" (none of the student's, or no longer active); PERMISSION_DENIED \"student\" for everyone but the student and her coach; FAILED_PRECONDITION \"no_text\" when the Art of the offering has no such text and \"epoch_over\" once the epoch has ended.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epoch plan: build and submit\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "Saves the text of an enrolment for every week of the epoch, or for one week, which then goes before it (once per idempotency key); an empty text removes it, so a week shows the text of the epoch again. The plan keeps its state and nobody is told; open pages follow live. Errors: INVALID_ARGUMENT \"idempotency_key\", \"student_id\", \"text\" (more than 80 characters after trimming spaces) or \"week\" (not the Monday of a week of the epoch, also in instead_of_week, or both are set); NOT_FOUND \"enrolment\" (none of the student's, or no longer active); PERMISSION_DENIED \"student\" for everyone but the student and her coach; FAILED_PRECONDITION \"no_text\" when the Art of the offering has no such text and \"epoch_over\" once the epoch has ended.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epoch plan: build and submit\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "PlanTextService_SavePlanText",
         "parameters": [
           {
@@ -52027,7 +52031,12 @@
                   "day": "\u003cnumber\u003e"
                 },
                 "text": "\u003ctext\u003e",
-                "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
+                "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e",
+                "insteadOfWeek": {
+                  "year": "\u003cnumber\u003e",
+                  "month": "\u003cnumber\u003e",
+                  "day": "\u003cnumber\u003e"
+                }
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.SavePlanTextRequest"

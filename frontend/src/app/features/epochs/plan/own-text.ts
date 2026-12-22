@@ -3,7 +3,7 @@ import { I18n } from '../../../core/i18n/i18n';
 import { value } from '../../../core/people/labels';
 import { Attempt } from '../../../core/rpc/attempt';
 import { Icon } from '../../../ui/icon';
-import { PlanTexts, textIn } from './plan-texts';
+import { PlanTexts, textIn, weekKey } from './plan-texts';
 
 /** The longest text, in characters. */
 export const MAX_TEXT = 80;
@@ -37,6 +37,10 @@ export class OwnText {
     const field = this.field();
     return field ? textIn(field, this.week()) : '';
   });
+  /** The shown week has a text of its own. */
+  private readonly hasOwn = computed(
+    () => this.week() !== '' && !!this.field()?.weeks.some((w) => weekKey(w.week) === this.week()),
+  );
   protected readonly canWrite = computed(() => !!this.field() && !!this.texts?.canWrite());
   protected readonly weekLabel = computed(() => this.texts?.weeks().find((w) => w.key === this.week())?.label ?? '');
 
@@ -49,9 +53,8 @@ export class OwnText {
   private readonly attempt = new Attempt();
 
   protected open(): void {
-    const field = this.field();
     // A week with a text of its own is changed as such.
-    this.single.set(!!field && this.week() !== '' && textIn(field, this.week()) !== field.text);
+    this.single.set(this.hasOwn());
     this.draft.set(this.text());
     this.failed.set(false);
     this.editing.set(true);
@@ -61,10 +64,18 @@ export class OwnText {
     if (this.busy() || !this.texts) return;
     const text = this.draft().trim();
     const week = this.single() ? this.week() : '';
+    // Without the tick the text holds for the shown week too, also when that one had a text of its own.
+    const insteadOf = this.single() || !this.hasOwn() ? '' : this.week();
     this.busy.set(true);
     try {
       const id = this.enrolment();
-      await this.texts.save(this.attempt.keyFor(id, JSON.stringify([week, text])), id, text, week);
+      await this.texts.save(
+        this.attempt.keyFor(id, JSON.stringify([week, insteadOf, text])),
+        id,
+        text,
+        week,
+        insteadOf,
+      );
       this.attempt.done();
       this.editing.set(false);
       this.failed.set(false);

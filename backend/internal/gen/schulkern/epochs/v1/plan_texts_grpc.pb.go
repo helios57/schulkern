@@ -44,7 +44,7 @@ type PlanTextServiceClient interface {
 	// Saves the text of an enrolment for every week of the epoch, or for one week, which then goes before it (once per idempotency key); an
 	// empty text removes it, so a week shows the text of the epoch again. The plan keeps its state and nobody is told; open pages follow
 	// live. Errors: INVALID_ARGUMENT "idempotency_key", "student_id", "text" (more than 80 characters after trimming spaces) or "week" (not
-	// the Monday of a week of the epoch); NOT_FOUND "enrolment" (none of the student's, or no longer active); PERMISSION_DENIED "student" for
+	// the Monday of a week of the epoch, also in instead_of_week, or both are set); NOT_FOUND "enrolment" (none of the student's, or no longer active); PERMISSION_DENIED "student" for
 	// everyone but the student and her coach; FAILED_PRECONDITION "no_text" when the Art of the offering has no such text and "epoch_over"
 	// once the epoch has ended.
 	SavePlanText(ctx context.Context, in *SavePlanTextRequest, opts ...grpc.CallOption) (*SavePlanTextResponse, error)
@@ -108,7 +108,7 @@ type PlanTextServiceServer interface {
 	// Saves the text of an enrolment for every week of the epoch, or for one week, which then goes before it (once per idempotency key); an
 	// empty text removes it, so a week shows the text of the epoch again. The plan keeps its state and nobody is told; open pages follow
 	// live. Errors: INVALID_ARGUMENT "idempotency_key", "student_id", "text" (more than 80 characters after trimming spaces) or "week" (not
-	// the Monday of a week of the epoch); NOT_FOUND "enrolment" (none of the student's, or no longer active); PERMISSION_DENIED "student" for
+	// the Monday of a week of the epoch, also in instead_of_week, or both are set); NOT_FOUND "enrolment" (none of the student's, or no longer active); PERMISSION_DENIED "student" for
 	// everyone but the student and her coach; FAILED_PRECONDITION "no_text" when the Art of the offering has no such text and "epoch_over"
 	// once the epoch has ended.
 	SavePlanText(context.Context, *SavePlanTextRequest) (*SavePlanTextResponse, error)

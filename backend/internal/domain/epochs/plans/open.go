@@ -195,6 +195,7 @@ func DrawRenderers() map[string]notify.Renderer {
 		outcomeTrialBack:            {i18n.NoticeTrialBackOwn, i18n.NoticeTrialBack},
 		outcomeBehalfClash:          {i18n.NoticeStaffBehalfClashOwn, i18n.NoticeStaffBehalfClash},
 		outcomeBehalfSwapped:        {i18n.NoticeStaffSwappedOwn, i18n.NoticeStaffSwapped},
+		outcomeBehalfSwappedPending: {i18n.NoticeStaffSwappedWaitOwn, i18n.NoticeStaffSwappedWait},
 	}
 	return map[string]notify.Renderer{
 		KindStaffEnrolment: {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {

@@ -46,6 +46,7 @@ const save = (page: Page, server: Server, w: TextWorld, enrolmentId: string, tex
         studentId: w.nora,
         enrolmentId,
         week: undefined,
+        insteadOfWeek: undefined,
         text,
       }),
     ).then(
@@ -149,6 +150,16 @@ test.describe('UJ-02 the own text in the study time', () => {
     await study(page).getByTestId('ownText.input').fill('');
     await study(page).getByTestId('ownText.save').click();
     await expect(study(page).getByTestId('ownText.text')).toHaveText(HISTORY);
+    // Without the tick the new text holds for every week, also for the shown one, which had a text of its own.
+    await write(study(page), TALK, true);
+    await expect(study(page).getByTestId('ownText.text')).toHaveText(TALK);
+    await study(page).getByTestId('ownText.edit').click();
+    await study(page).getByTestId('ownText.single').uncheck();
+    await study(page).getByTestId('ownText.input').fill('Aufträge für Mathematik');
+    await study(page).getByTestId('ownText.save').click();
+    await expect(study(page).getByTestId('ownText.text')).toHaveText('Aufträge für Mathematik');
+    await week.selectOption({ label: '16.11.–20.11.' });
+    await expect(study(page).getByTestId('ownText.text')).toHaveText('Aufträge für Mathematik');
   });
 
   test('the school switches the text on for another Art of the time grid, and off for the study time @UJ-02.S106 @phone', async ({

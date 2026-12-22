@@ -35,6 +35,8 @@ const (
 	// outcomeBehalfSwapped tells the family of a student whom only the coach enrols of one change of the confirmed plan: Params.Subject are
 	// the modules that went, Params.After the one that came.
 	outcomeBehalfSwapped = "behalf_swapped"
+	// outcomeBehalfSwappedPending is the same while the one that came waits for a decision.
+	outcomeBehalfSwappedPending = "behalf_swapped_pending"
 )
 
 // deciderOf tells whether the caller may decide about an enrolment of the student in the offering: the school
@@ -108,12 +110,16 @@ func (s *Service) onBehalf(ctx context.Context, tx pgx.Tx, p session.Principal, 
 	if len(swapped) == 0 {
 		return nil
 	}
-	return s.tellSwap(ctx, tx, p, now, student, offering, gone, []string{title}, swapped)
+	return s.tellSwap(ctx, tx, p, now, student, offering, gone, []string{title}, e.pending, swapped)
 }
 
-// tellSwap tells the family of a swap in the confirmed plan once: what went, what came and who did it.
-func (s *Service) tellSwap(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, student, offering string, gone, came, to []string) error {
-	params := notify.Params{Before: outcomeBehalfSwapped, After: strings.Join(came, ", "), Subject: strings.Join(gone, ", ")}
+// tellSwap tells the family of a swap in the confirmed plan once: what went, what came, whether that waits for a decision, and who did it.
+func (s *Service) tellSwap(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, student, offering string, gone, came []string, pending bool, to []string) error {
+	outcome := outcomeBehalfSwapped
+	if pending {
+		outcome = outcomeBehalfSwappedPending
+	}
+	params := notify.Params{Before: outcome, After: strings.Join(came, ", "), Subject: strings.Join(gone, ", ")}
 	if err := tx.QueryRow(ctx, `SELECT first_name || ' ' || last_name FROM users WHERE user_id = $1::uuid`, p.UserID).Scan(&params.Message); err != nil {
 		return err
 	}

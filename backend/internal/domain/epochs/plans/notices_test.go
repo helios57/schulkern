@@ -14,8 +14,11 @@ import (
 func TestStaffLinks_neverTheOwnChild(t *testing.T) {
 	both := authz.RoleTeacher | authz.RoleGuardian
 	seen := 0
+	// The notices of an entry by staff, a move, the waitlist and the series (issue 434).
+	named := map[string]bool{plans.KindStaffEnrolment: true, plans.KindMoved: true, plans.KindPromoted: true, plans.KindSeriesRemoved: true,
+		plans.KindSeriesEpochRemoved: true, plans.KindSeriesAdded: true, plans.KindSeriesLoosened: true}
 	for _, renderers := range []map[string]notify.Renderer{plans.DrawRenderers(), plans.CoachRenderers(), plans.DecisionRenderers(), plans.PlanRenderers(),
-		plans.GridUnlockRenderers(), plans.GridRuleRenderers(), plans.ReminderRenderers(), plans.RequestRenderers()} {
+		plans.GridUnlockRenderers(), plans.GridRuleRenderers(), plans.ReminderRenderers(), plans.RequestRenderers(), plans.CoachReminderRenderers(), plans.RemarkRenderers()} {
 		for kind, r := range plans.StaffLinks(renderers) {
 			if !r.AboutStudent {
 				continue
@@ -27,6 +30,7 @@ func TestStaffLinks_neverTheOwnChild(t *testing.T) {
 				continue
 			}
 			seen++
+			delete(named, kind)
 			if got := link(both, authz.StudentSight{Enrolled: true}); got != "/coachees?student=nora" {
 				t.Errorf("%s for a coach who is a mother: %s", kind, got)
 			}
@@ -37,6 +41,9 @@ func TestStaffLinks_neverTheOwnChild(t *testing.T) {
 				t.Errorf("%s for the student: %s", kind, got)
 			}
 		}
+	}
+	if len(named) > 0 {
+		t.Errorf("not led to the coachee: %v", named)
 	}
 	if seen < 10 {
 		t.Errorf("%d notices lead to the plan, fewer than there are", seen)

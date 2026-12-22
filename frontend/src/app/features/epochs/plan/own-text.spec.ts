@@ -107,7 +107,13 @@ describe('the own text of a student', () => {
     await type('  Mathe  ');
     all('save')[0]!.click();
     await settle();
-    expect(saved()).toMatchObject({ studentId: 'nora', enrolmentId: 'study', text: 'Mathe', week: undefined });
+    expect(saved()).toMatchObject({
+      studentId: 'nora',
+      enrolmentId: 'study',
+      text: 'Mathe',
+      week: undefined,
+      insteadOfWeek: undefined,
+    });
     expect(all('form')).toHaveLength(0);
     all('edit')[0]!.click();
     await settle();
@@ -116,6 +122,22 @@ describe('the own text of a student', () => {
     all('save')[0]!.click();
     await settle();
     expect(saved()).toMatchObject({ text: 'Mathe', week: monday(2) });
+  });
+
+  it('without the tick of a week with a text of its own, the text for every week takes its place', async () => {
+    await open();
+    const week = all('week')[0] as HTMLSelectElement;
+    week.value = '2026-11-09';
+    week.dispatchEvent(new Event('change'));
+    await settle();
+    all('edit')[0]!.click();
+    await settle();
+    expect((all('single')[0] as HTMLInputElement).checked).toBe(true);
+    all('single')[0]!.click();
+    await type('Mathe');
+    all('save')[0]!.click();
+    await settle();
+    expect(saved()).toMatchObject({ text: 'Mathe', week: undefined, insteadOfWeek: monday(9) });
   });
 
   it('has no choice of the week where the page shows the epoch', async () => {

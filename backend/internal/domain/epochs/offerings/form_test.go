@@ -167,6 +167,12 @@ func TestForm_withEnrolments(t *testing.T) {
 			t.Errorf("below the target: %v, want %v", short, want)
 		}
 	}
+	// The hours of a module that does not count are in no total: nobody loses any (issue 434).
+	s.exec(`UPDATE modules SET excluded_from_evaluation = true WHERE module_id = $1::uuid`, s.module)
+	if p, err := s.change(o, half, &epochsv1.UpdateOfferingRequest{Preview: true}); err != nil || p.Effect.HoursStudents != 0 || len(p.Effect.Short) != 0 || len(p.Warnings) != 0 {
+		t.Fatalf("a module that does not count: %v %v", p, err)
+	}
+	s.exec(`UPDATE modules SET excluded_from_evaluation = false WHERE module_id = $1::uuid`, s.module)
 	held, err := s.change(o, half, &epochsv1.UpdateOfferingRequest{})
 	if err != nil || len(held.Warnings) != 1 || held.Offering.ModuleKind != guided || s.count(`SELECT count(*) FROM notifications WHERE kind = $1`, offerings.KindOfferingChanged) != 0 {
 		t.Fatalf("held back without a reason: %v %v", held, err)

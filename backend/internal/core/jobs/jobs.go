@@ -30,7 +30,7 @@ import (
 )
 
 const (
-	// PollInterval is the pause between two looks of Run when nothing wakes it.
+	// PollInterval is the pause between two looks of the runner when nothing wakes it.
 	PollInterval = 10 * time.Second
 	// MaxAttempts is how often a job is tried before it is DEAD.
 	MaxAttempts = 5
@@ -170,15 +170,15 @@ type Runner struct {
 	batch sync.Mutex // one RunDue at a time: Quiesce waits for a batch of the loop
 	loop  Loop
 
-	onStep func() // set by tests only (export_test.go): called after every look of Run
+	onStep func() // set by tests only (export_test.go): called after every look of the runner
 }
 
-// NewRunner returns a runner without handlers. Register them before Run or RunDue.
+// NewRunner returns a runner without handlers. Register them before Start or RunDue.
 func NewRunner(pool *pgxpool.Pool, c clock.Clock, log *slog.Logger) *Runner {
 	return &Runner{pool: pool, clock: c, log: log, handlers: map[string]Handler{}, limits: map[string]time.Duration{}}
 }
 
-// Register sets the handler of a kind. Not safe for use next to Run or RunDue.
+// Register sets the handler of a kind. Not safe for use next to Start or RunDue.
 func (r *Runner) Register(kind string, h Handler) {
 	if _, dup := r.handlers[kind]; dup {
 		panic("jobs: two handlers for the kind " + kind)

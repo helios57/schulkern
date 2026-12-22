@@ -257,15 +257,40 @@ func TestEnrolmentRules_theFamilyHearsOnce(t *testing.T) {
 		t.Fatalf("the undo of the swap: %d notices, want 4", total())
 	}
 	says("the undo", "Töpfern", "Zeichnen")
+	// The module that comes waits for a decision, as when an undo brings back what the secretary had entered: the notice says so (issue 434).
+	agreed := r.offer("Theater", 1, 1, 1, 0, true)
+	swapFor := func(from, to string) *epochsv1.EnrolResponse {
+		t.Helper()
+		got, err := r.site.svc.Enrol(r.lukas, &epochsv1.EnrolRequest{IdempotencyKey: key(), StudentId: r.leo, OfferingId: to,
+			ReplaceEnrolmentId: r.id(`SELECT enrolment_id::text FROM enrolments WHERE offering_id = $1::uuid AND status IN ('CONFIRMED', 'PENDING')`, from)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got
+	}
+	swapFor(clay, agreed)
+	r.exec(`UPDATE enrolments SET status = 'PENDING', warnings = '{RULE_AGREEMENT}', decided_by = NULL, decided_at = NULL WHERE offering_id = $1::uuid`, agreed)
+	swapped := swapFor(agreed, clay)
+	if back, err := r.site.svc.RestoreEnrolments(r.lukas, &epochsv1.RestoreEnrolmentsRequest{IdempotencyKey: key(), StudentId: r.leo, RemovalId: swapped.RemovalId}); err != nil ||
+		back.Modules[0].Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_PENDING {
+		t.Fatalf("the undo of a waiting module: %v %v", back, err)
+	}
+	says("the undo of a waiting module", "behalf_swapped_pending", "Töpfern")
+	swapFor(agreed, clay)
+	told := total()
 	// In the confirmed plan a move to another group is told as well.
 	group := r.offer("Töpfern", 2, 1, 1, 0, true)
-	if err := r.moveLeo(clay, group); err != nil || total() != 5 {
-		t.Fatalf("the move: %v, %d notices, want 5", err, total())
+	if err := r.moveLeo(clay, group); err != nil || total() != told+1 {
+		t.Fatalf("the move: %v, %d notices, want one more than %d", err, total(), told)
 	}
 	view := notify.View{Kind: plans.KindStaffEnrolment, Student: &notify.Student{ID: r.leo, FirstName: "Leo", LastName: "Keller", Sight: authz.StudentSight{Guardian: true}},
 		Params: notify.Params{Before: "behalf_swapped", After: "Zeichnen", Subject: "Töpfern", Message: "Lukas Meier"}}
 	if got := plans.DrawRenderers()[plans.KindStaffEnrolment].Render(i18n.DeCH, view).What; got != "Lukas Meier hat im bestätigten Plan von Leo «Töpfern» durch «Zeichnen» ersetzt." {
 		t.Errorf("the swap reads %q", got)
+	}
+	view.Params.Before = "behalf_swapped_pending"
+	if got := plans.DrawRenderers()[plans.KindStaffEnrolment].Render(i18n.DeCH, view).What; !strings.HasSuffix(got, "ersetzt. «Zeichnen» wartet noch auf Entscheid.") {
+		t.Errorf("the waiting swap reads %q", got)
 	}
 	view.Params = notify.Params{Before: "2"}
 	if got := plans.CoachRenderers()[plans.KindPlanConfirmed].Render(i18n.DeCH, view); got.Link != "/?epoch=2&student="+r.leo {

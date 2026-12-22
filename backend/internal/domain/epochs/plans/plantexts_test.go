@@ -92,6 +92,23 @@ func TestPlanTexts(t *testing.T) {
 	if got, err := w.save(w.noraCtx, w.study, "", w.week3); err != nil || len(got.Weeks) != 1 {
 		t.Fatalf("taken back: %v %v", got, err)
 	}
+	// A text for every week that takes the place of the one of a week: that week shows it, the others keep theirs.
+	if _, err := w.save(w.noraCtx, w.study, "Mathe", w.week3); err != nil {
+		t.Fatal(err)
+	}
+	replace := func(week, instead *commonv1.LocalDate) (*epochsv1.PlanText, error) {
+		got, err := w.texts.SavePlanText(w.noraCtx, &epochsv1.SavePlanTextRequest{IdempotencyKey: key(), StudentId: w.nora, EnrolmentId: w.study,
+			Text: "Aufträge für Geschichte 1", Week: week, InsteadOfWeek: instead})
+		return got.GetText(), err
+	}
+	if got, err := replace(nil, w.week3); err != nil || got.Text != "Aufträge für Geschichte 1" || len(got.Weeks) != 1 || !proto.Equal(got.Weeks[0].Week, w.week2) {
+		t.Fatalf("instead of a week: %v %v", got, err)
+	}
+	for _, c := range [][2]*commonv1.LocalDate{{w.week2, w.week3}, {nil, cday(2026, 11, 3)}} {
+		if _, err := replace(c[0], c[1]); code(err) != codes.InvalidArgument {
+			t.Errorf("instead of %v: %v", c, err)
+		}
+	}
 	// The PDF of a week prints the text of that week, the one without a week that of the week shown first.
 	print := func(ctx context.Context, week *commonv1.LocalDate) []byte {
 		t.Helper()

@@ -338,12 +338,14 @@ func (s *Service) RestoreEnrolments(ctx context.Context, req *epochsv1.RestoreEn
 		}
 		if len(swap.to) > 0 {
 			var came []string
+			waits := false
 			for _, m := range out.Modules {
 				if m.Back {
 					came = append(came, m.Title)
+					waits = waits || m.Status == epochsv1.EnrolmentStatus_ENROLMENT_STATUS_PENDING
 				}
 			}
-			if err := s.tellSwap(ctx, tx, p, now, student, swap.offering, []string{swap.title}, came, swap.to); err != nil {
+			if err := s.tellSwap(ctx, tx, p, now, student, swap.offering, []string{swap.title}, came, waits, swap.to); err != nil {
 				return err
 			}
 		}

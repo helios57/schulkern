@@ -86,9 +86,12 @@ const (
 	NoticeStaffRemovedOwn              Key = "notice.staff_removed_own"
 	NoticeStaffSwapped                 Key = "notice.staff_swapped"
 	NoticeStaffSwappedOwn              Key = "notice.staff_swapped_own"
-	NoticeStaffRemoved                 Key = "notice.staff_removed"
-	NoticeStaffSubmittedOwn            Key = "notice.staff_submitted_own"
-	NoticeStaffSubmitted               Key = "notice.staff_submitted"
+	// NoticeStaffSwappedWait*: the module that came waits for a decision (issue 434).
+	NoticeStaffSwappedWait    Key = "notice.staff_swapped_wait"
+	NoticeStaffSwappedWaitOwn Key = "notice.staff_swapped_wait_own"
+	NoticeStaffRemoved        Key = "notice.staff_removed"
+	NoticeStaffSubmittedOwn   Key = "notice.staff_submitted_own"
+	NoticeStaffSubmitted      Key = "notice.staff_submitted"
 	// A freed place went to the first waitlisted student (slice 2B.6): {student} and {module}.
 	NoticePromotedOwn Key = "notice.promoted_own"
 	NoticePromoted    Key = "notice.promoted"
@@ -229,6 +232,8 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeStaffRemovedOwn:              "{actor} hat dich aus «{module}» abgemeldet.",
 		NoticeStaffSwapped:                 "{actor} hat im bestätigten Plan von {student} «{other}» durch «{module}» ersetzt.",
 		NoticeStaffSwappedOwn:              "{actor} hat in deinem bestätigten Plan «{other}» durch «{module}» ersetzt.",
+		NoticeStaffSwappedWait:             "{actor} hat im bestätigten Plan von {student} «{other}» durch «{module}» ersetzt. «{module}» wartet noch auf Entscheid.",
+		NoticeStaffSwappedWaitOwn:          "{actor} hat in deinem bestätigten Plan «{other}» durch «{module}» ersetzt. «{module}» wartet noch auf Entscheid.",
 		NoticeStaffRemoved:                 "{actor} hat {student} aus «{module}» abgemeldet.",
 		NoticeStaffSubmittedOwn:            "{actor} hat deinen Plan für Epoche {epoch} eingereicht.",
 		NoticeStaffSubmitted:               "{actor} hat den Plan von {student} für Epoche {epoch} eingereicht.",
@@ -333,6 +338,8 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeStaffRemovedOwn:              "{actor} t'a désinscrit de « {module} ».",
 		NoticeStaffSwapped:                 "{actor} a remplacé « {other} » par « {module} » dans le plan confirmé de {student}.",
 		NoticeStaffSwappedOwn:              "{actor} a remplacé « {other} » par « {module} » dans ton plan confirmé.",
+		NoticeStaffSwappedWait:             "{actor} a remplacé « {other} » par « {module} » dans le plan confirmé de {student}. « {module} » attend encore une décision.",
+		NoticeStaffSwappedWaitOwn:          "{actor} a remplacé « {other} » par « {module} » dans ton plan confirmé. « {module} » attend encore une décision.",
 		NoticeStaffRemoved:                 "{actor} a désinscrit {student} de « {module} ».",
 		NoticeStaffSubmittedOwn:            "{actor} a envoyé ton plan de l'époque {epoch}.",
 		NoticeStaffSubmitted:               "{actor} a envoyé le plan de {student} pour l'époque {epoch}.",
@@ -437,6 +444,8 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeStaffRemovedOwn:              "{actor} ti ha cancellato da «{module}».",
 		NoticeStaffSwapped:                 "{actor} ha sostituito «{other}» con «{module}» nel piano confermato di {student}.",
 		NoticeStaffSwappedOwn:              "{actor} ha sostituito «{other}» con «{module}» nel tuo piano confermato.",
+		NoticeStaffSwappedWait:             "{actor} ha sostituito «{other}» con «{module}» nel piano confermato di {student}. «{module}» attende ancora una decisione.",
+		NoticeStaffSwappedWaitOwn:          "{actor} ha sostituito «{other}» con «{module}» nel tuo piano confermato. «{module}» attende ancora una decisione.",
 		NoticeStaffRemoved:                 "{actor} ha cancellato {student} da «{module}».",
 		NoticeStaffSubmittedOwn:            "{actor} ha inviato il tuo piano dell'epoca {epoch}.",
 		NoticeStaffSubmitted:               "{actor} ha inviato il piano di {student} per l'epoca {epoch}.",
@@ -541,6 +550,8 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeStaffRemovedOwn:              "{actor} removed you from “{module}”.",
 		NoticeStaffSwapped:                 "{actor} replaced “{other}” with “{module}” in the confirmed plan of {student}.",
 		NoticeStaffSwappedOwn:              "{actor} replaced “{other}” with “{module}” in your confirmed plan.",
+		NoticeStaffSwappedWait:             "{actor} replaced “{other}” with “{module}” in the confirmed plan of {student}. “{module}” still waits for a decision.",
+		NoticeStaffSwappedWaitOwn:          "{actor} replaced “{other}” with “{module}” in your confirmed plan. “{module}” still waits for a decision.",
 		NoticeStaffRemoved:                 "{actor} removed {student} from “{module}”.",
 		NoticeStaffSubmittedOwn:            "{actor} submitted your plan for epoch {epoch}.",
 		NoticeStaffSubmitted:               "{actor} submitted the plan of {student} for epoch {epoch}.",

@@ -5,6 +5,7 @@ package plans
 // it, nobody else. It is no enrolment: the plan keeps its state, also a confirmed one, and nobody is told.
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"maps"
@@ -257,16 +258,23 @@ func (t *PlanTextService) SavePlanText(ctx context.Context, req *epochsv1.SavePl
 			return status.Error(codes.FailedPrecondition, "epoch_over")
 		}
 		week := ""
-		if req.GetWeek() != nil {
+		if named := cmp.Or(req.GetWeek(), req.GetInsteadOfWeek()); named != nil {
 			weeks, err := offerings.SchoolWeeks(ctx, tx, epoch)
 			if err != nil {
 				return err
 			}
-			i := slices.IndexFunc(weeks, func(w time.Time) bool { return sameDay(w, req.GetWeek()) })
-			if i < 0 {
+			i := slices.IndexFunc(weeks, func(w time.Time) bool { return sameDay(w, named) })
+			if i < 0 || req.GetWeek() != nil && req.GetInsteadOfWeek() != nil {
 				return status.Error(codes.InvalidArgument, "week")
 			}
 			week = weeks[i].Format(time.DateOnly)
+		}
+		if req.GetInsteadOfWeek() != nil {
+			// The text of the epoch takes the place of the one this week had.
+			if _, err := tx.Exec(ctx, `DELETE FROM plan_texts WHERE enrolment_id = $1::uuid AND week_start = $2::date`, req.GetEnrolmentId(), week); err != nil {
+				return err
+			}
+			week = ""
 		}
 		if text == "" {
 			_, err = tx.Exec(ctx, `DELETE FROM plan_texts WHERE enrolment_id = $1::uuid AND week_start IS NOT DISTINCT FROM nullif($2, '')::date`, req.GetEnrolmentId(), week)
