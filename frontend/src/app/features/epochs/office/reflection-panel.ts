@@ -10,7 +10,8 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { ReflectionCatalog } from '../../../../gen/schulkern/epochs/v1/reflections';
+import { GrpcError, GrpcStatus } from 'nggorpc';
+import { ReflectionCatalog, type ReflectionItem } from '../../../../gen/schulkern/epochs/v1/reflections';
 import { zurichTime } from '../../../core/format/zurich-time';
 import { I18n } from '../../../core/i18n/i18n';
 import { value } from '../../../core/people/labels';
@@ -20,7 +21,7 @@ import { Field, Input } from '../../../ui/field';
 import { Icon } from '../../../ui/icon';
 import { itemText } from '../plan/reflection-entry';
 import { reflectionDictionary } from '../plan/reflection.i18n';
-import { Draft, LISTS, ListKind, draftErrors, moved, toItem } from './reflection-draft';
+import { Draft, LISTS, ListKind, draftErrors, missingIn, moved, sameSet, toItem } from './reflection-draft';
 import { ReflectionApi } from './reflection.api';
 
 type Drafts = Readonly<Record<ListKind['name'], readonly Draft[]>>;
@@ -29,7 +30,8 @@ const NONE: Drafts = { scale: [], statements: [], questions: [] };
 /**
  * *Reflexion* in the school settings (board SettingsSchool, slice 2F.11; UJ-17.S94, E94; REQ-CUST-ACAD-057): the statements of the weekly
  * reflection with their answers and the questions of the epoch reflection. The school admin rewords, adds, removes and moves them, or
- * restores the built-in set; a save is a new version, and what is answered keeps its questions. The settings page loads this component
+ * restores the built-in set; a save is a new version, and what is answered keeps its questions. When somebody else saves while the form is
+ * open, the form says what changed, keeps what is typed and asks which one holds (UJ-17.E95). The settings page loads this component
  * only when the feature epochs is on.
  */
 @Component({
@@ -53,6 +55,15 @@ export class ReflectionPanel {
   private readonly defaults = signal<ReflectionCatalog | undefined>(undefined);
   protected readonly editing = signal(false);
   protected readonly drafts = signal<Drafts>(NONE);
+  /** The version the form was opened with, or that the admin decided to replace. */
+  private readonly opened = signal<ReflectionCatalog>(ReflectionCatalog.fromPartial({}));
+  /** Somebody else's change since then: the texts that are new and gone (both empty when only the order changed). */
+  protected readonly newer = computed(() => {
+    const [was, is] = [this.opened(), this.catalog()];
+    if (!this.editing() || !is || sameSet(was, is)) return undefined;
+    const texts = (items: ReflectionItem[]) => items.map((i) => `«${itemText(this.i18n, i)}»`).join(', ');
+    return { added: texts(missingIn(is, was)), gone: texts(missingIn(was, is)) };
+  });
   protected readonly tried = signal(false);
   protected readonly saving = signal(false);
   protected readonly saveFailed = signal(false);
@@ -103,13 +114,20 @@ export class ReflectionPanel {
     return e && this.i18n.t(`reflection.set.e.${e}`, { n: list.longest });
   }
 
+  /** Opens the form with the version that holds: also *Neuen Stand laden* while it is open. */
   protected open(): void {
+    this.keep();
     this.fill(this.catalog());
     this.tried.set(false);
     this.saveFailed.set(false);
     this.savedAt.set('');
     this.key = crypto.randomUUID();
     this.editing.set(true);
+  }
+
+  /** *Eigene Eingaben behalten*: the next save replaces the newer version knowingly. */
+  protected keep(): void {
+    this.opened.set(this.catalog() ?? ReflectionCatalog.fromPartial({}));
   }
 
   /** *Vorgabe wiederherstellen*: the built-in set in the form; it holds once it is saved. */
@@ -166,11 +184,12 @@ export class ReflectionPanel {
   protected async save(): Promise<void> {
     this.tried.set(true);
     const e = this.errors();
-    if (this.saving() || this.fewAnswers() || e.scale.size + e.statements.size + e.questions.size > 0) return;
+    if (this.saving() || this.newer() || this.fewAnswers() || e.scale.size + e.statements.size + e.questions.size > 0)
+      return;
     this.saving.set(true);
     const d = this.drafts();
     try {
-      const r = await this.api.save(this.key, {
+      const r = await this.api.save(this.key, this.opened().catalogId, {
         scale: d.scale.map(toItem),
         statements: d.statements.map(toItem),
         questions: d.questions.map(toItem),
@@ -181,9 +200,11 @@ export class ReflectionPanel {
       this.editing.set(false);
     } catch (error) {
       console.warn('the questions of the reflection were not saved', error);
-      this.saveFailed.set(true);
       // A changed form is another command.
       this.key = crypto.randomUUID();
+      // Somebody else saved meanwhile: the read shows what, and the form keeps what is typed.
+      if (error instanceof GrpcError && error.code === GrpcStatus.ABORTED) await this.load();
+      this.saveFailed.set(!this.newer());
     } finally {
       this.saving.set(false);
     }

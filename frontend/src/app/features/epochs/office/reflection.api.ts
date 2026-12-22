@@ -40,10 +40,14 @@ export class ReflectionApi {
     return firstValueFrom(this.transport.request(this.service, this.service.methods.getReflectionCatalog, {}));
   }
 
-  /** Saves the whole set. */
-  save(idempotencyKey: string, lists: QuestionLists): Promise<SaveReflectionCatalogResponse> {
+  /** Saves the whole set; `catalogId` is the version that was opened (ABORTED `stale` when another one holds meanwhile). */
+  save(idempotencyKey: string, catalogId: string, lists: QuestionLists): Promise<SaveReflectionCatalogResponse> {
     return firstValueFrom(
-      this.transport.request(this.service, this.service.methods.saveReflectionCatalog, { idempotencyKey, ...lists }),
+      this.transport.request(this.service, this.service.methods.saveReflectionCatalog, {
+        idempotencyKey,
+        catalogId,
+        ...lists,
+      }),
     );
   }
 }

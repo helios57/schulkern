@@ -17,6 +17,8 @@ const EVENTS = [
   'schulkern.epochs.v1.TimeLogChanged',
   // The completion of a self module recorded locks its time log.
   'schulkern.epochs.v1.CompletionsChanged',
+  // An enrolment, a withdrawal or a decision on a self module changes the modules of the weekly reflection.
+  'schulkern.epochs.v1.PlanChanged',
   // The school changed the questions of the reflection (slice 2F.11): an entry without an answer shows the new ones.
   'schulkern.epochs.v1.ReflectionCatalogChanged',
 ];

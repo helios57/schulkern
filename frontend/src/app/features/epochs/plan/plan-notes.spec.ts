@@ -1,9 +1,11 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
-import { GrpcError, GrpcStatus } from 'nggorpc';
+import { GrpcError, GrpcStatus, NG_GO_RPC_CLIENT } from 'nggorpc';
+import { Subject } from 'rxjs';
 import { MyGoal, ReflectionWeek, TimeLog } from '../../../../gen/schulkern/epochs/v1/completions';
 import { I18n } from '../../../core/i18n/i18n';
+import { EventStream } from '../../../core/rpc/events';
 import { SessionStore } from '../../../core/rpc/session.store';
 import { MyGoalField } from './my-goal';
 import { PlanApi } from './plan.api';
@@ -266,5 +268,22 @@ describe('the helpers of the notes', () => {
     expect(initialWeek(weeks, day(2026, 10, 1))).toBe('2026-11-02');
     expect(initialWeek(weeks, day(2027, 1, 4))).toBe('2026-11-16');
     expect(initialWeek([], day(2026, 11, 13))).toBe('');
+  });
+});
+
+describe('the live events of the notes', () => {
+  it('reads again when the plan of the student changes, for the modules of the weekly reflection (UJ-15.E33)', () => {
+    const streams = new Map<string, Subject<unknown>>();
+    const of = (type: string) => streams.set(type, streams.get(type) ?? new Subject()).get(type)!;
+    TestBed.configureTestingModule({
+      providers: [
+        PlanNotesApi,
+        { provide: NG_GO_RPC_CLIENT, useValue: { createTransport: () => ({}) } },
+        { provide: EventStream, useValue: { of, snapshots: new Subject<void>() } },
+      ],
+    });
+    const api = TestBed.inject(PlanNotesApi);
+    of('schulkern.epochs.v1.PlanChanged').next({});
+    expect(api.changes()).toBe(1);
   });
 });

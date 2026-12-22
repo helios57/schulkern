@@ -1,9 +1,14 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { GrpcError, GrpcStatus } from 'nggorpc';
 import { ReflectionCatalog } from '../../../../gen/schulkern/epochs/v1/reflections';
 import de from '../../../../i18n/de-CH/reflection.json';
+import en from '../../../../i18n/en/reflection.json';
+import fr from '../../../../i18n/fr-CH/reflection.json';
+import it_ from '../../../../i18n/it-CH/reflection.json';
 import { I18n } from '../../../core/i18n/i18n';
 import { settingsDictionary } from '../../../core/settings/settings.i18n';
+import frozen from '../plan/reflection-built-in.frozen.json';
 import { Draft, clean, draftErrors, moved, toItem } from './reflection-draft';
 import { ReflectionPanel } from './reflection-panel';
 import { QuestionLists, ReflectionApi } from './reflection.api';
@@ -31,15 +36,14 @@ describe('the lists of the reflection in the form', () => {
     expect(moved(['a', 'b'], 1, 1)).toEqual(['a', 'b']);
   });
 
-  // Answers are kept as positions in a version whose built-in entries are only keys: another wording needs another key.
-  it('never changes the text of a built-in key', () => {
-    expect([1, 2, 3, 4].map((n) => de[`scale.${n}` as 'scale.1'])).toEqual(['Immer', 'Meistens', 'Selten', 'Nie']);
-    expect(de['statement.1']).toBe('Ich weiss, welche Module ich wann habe.');
-    expect(de['statement.9']).toBe('Ich arbeite konzentriert.');
-    expect(de['statement.16']).toBe('Ich bin zufrieden mit meiner Arbeit in der letzten Woche.');
-    expect(de['question.6']).toBe(
-      'Gibt es etwas, was Du in der nächsten Epoche anders machen möchtest? Schreibe es hier auf.',
-    );
+  // Answers are kept as positions in a version whose built-in entries are only keys, so another wording would change answers already
+  // given: it needs another key. The frozen file is only ever added to.
+  it('never changes the text of a built-in key, in no language', () => {
+    for (const [locale, dictionary] of Object.entries({ 'de-CH': de, 'fr-CH': fr, 'it-CH': it_, en })) {
+      const builtIn = Object.entries(dictionary).filter(([key]) => /^(scale|statement|question)\./.test(key));
+      expect(Object.fromEntries(builtIn), locale).toEqual((frozen as Record<string, unknown>)[locale]);
+      expect(builtIn).toHaveLength(26);
+    }
   });
 });
 
@@ -51,14 +55,18 @@ describe('the card Reflexion', () => {
       questions: [{ key: 'question.4' }],
     });
     const saves: QuestionLists[] = [];
-    const outcome: { fail: boolean } = { fail: false };
+    const from: string[] = [];
+    const changes = signal(0);
+    const server = { catalog: builtIn };
+    const outcome: { fail: unknown } = { fail: undefined };
     const api = {
-      changes: signal(0),
-      read: () => Promise.resolve({ catalog: builtIn, defaults: builtIn }),
-      save: (_key: string, lists: QuestionLists) => {
+      changes,
+      read: () => Promise.resolve({ catalog: server.catalog, defaults: builtIn }),
+      save: (_key: string, catalogId: string, lists: QuestionLists) => {
         saves.push(lists);
+        from.push(catalogId);
         return outcome.fail
-          ? Promise.reject(new Error('connection closed'))
+          ? Promise.reject(outcome.fail as Error)
           : Promise.resolve({
               catalog: ReflectionCatalog.fromPartial({ catalogId: 'v2', ...lists }),
               savedAt: new Date('2026-11-13T08:00:00Z'),
@@ -92,7 +100,13 @@ describe('the card Reflexion', () => {
       fields()[nth]!.dispatchEvent(new Event('input'));
       await settle();
     };
-    return { all, click, type, fields, saves, outcome, el };
+    /** Another admin saves `text` as the only statement; `live` tells this window at once. */
+    const elsewhere = async (text: string, live: boolean) => {
+      server.catalog = ReflectionCatalog.fromPartial({ ...builtIn, catalogId: 'v2', statements: [{ text }] });
+      if (live) changes.update((n) => n + 1);
+      await settle();
+    };
+    return { all, click, type, fields, saves, from, outcome, el, elsewhere };
   }
 
   it('saves the changed entry as the text of the school, a new one and the order, and shows them', async () => {
@@ -139,9 +153,42 @@ describe('the card Reflexion', () => {
     await page.click('.restore');
     expect(page.fields().map((f) => f.value)[2]).toBe('Ich arbeite konzentriert.');
     expect(page.saves).toEqual([]);
-    page.outcome.fail = true;
+    page.outcome.fail = new Error('connection closed');
     await page.click('.save');
     expect(page.all('.failed')[0]!.textContent).toContain('Nicht gespeichert');
     expect(page.fields().length).toBe(4);
+  });
+
+  it('says what somebody else saved while the form is open, keeps what is typed and replaces it only knowingly (UJ-17.E95)', async () => {
+    const page = await render();
+    await page.click('.edit');
+    await page.type(2, 'Von mir.');
+    await page.elsewhere('Von Beat.', true);
+    expect(page.fields()[2]!.value).toBe('Von mir.');
+    expect(page.all('.newer.added')[0]!.textContent).toContain('«Von Beat.»');
+    expect(page.all('.newer.gone')[0]!.textContent).toContain('«Ich arbeite konzentriert.»');
+    await page.click('.save');
+    expect(page.saves).toEqual([]);
+    await page.click('.newer.keep');
+    expect(page.all('.newer')).toEqual([]);
+    await page.click('.save');
+    expect(page.from).toEqual(['v2']);
+    expect(page.saves[0]!.statements).toEqual([{ key: '', text: 'Von mir.' }]);
+  });
+
+  it('shows the newer version when the server refuses the save as stale, and loads it on request', async () => {
+    const page = await render();
+    await page.click('.edit');
+    await page.type(2, 'Von mir.');
+    await page.elsewhere('Von Beat.', false);
+    page.outcome.fail = new GrpcError(GrpcStatus.ABORTED, 'stale');
+    await page.click('.save');
+    expect(page.from).toEqual(['']);
+    expect(page.fields()[2]!.value).toBe('Von mir.');
+    expect(page.all('.newer')).toHaveLength(1);
+    expect(page.all('.failed')).toEqual([]);
+    await page.click('.newer.load');
+    expect(page.fields()[2]!.value).toBe('Von Beat.');
+    expect(page.all('.newer')).toEqual([]);
   });
 });

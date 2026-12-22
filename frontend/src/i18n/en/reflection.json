@@ -69,6 +69,14 @@
   "set.e.long": "At most {n} characters.",
   "set.e.double": "This text is already in the list.",
   "set.e.scale": "At least two answers are needed.",
+  "lost": "These answers are not saved, because your plan, the epoch or the questions changed meanwhile:",
+  "lost.close": "Got it",
+  "set.newer": "Somebody changed the reflection meanwhile. Your own entries are still here and are not saved.",
+  "set.newer.added": "New: {texts}",
+  "set.newer.gone": "Gone: {texts}",
+  "set.newer.help": "Keeping your own entries and saving replaces the new state.",
+  "set.newer.load": "Load the new state",
+  "set.newer.keep": "Keep my entries",
   "set.failed.load": "The reflection could not be loaded.",
   "set.failed.save": "Not saved. Please try again."
 }

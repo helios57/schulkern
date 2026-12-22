@@ -6,6 +6,7 @@ import { PlanReflections } from '../../../../gen/schulkern/epochs/v1/completions
 import type { Satisfaction } from '../../../../gen/schulkern/epochs/v1/reflections';
 import { I18n } from '../../../core/i18n/i18n';
 import { SessionStore } from '../../../core/rpc/session.store';
+import { Button } from '../../../ui/button';
 import { Chip } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
 import { Autosave } from './autosave';
@@ -13,7 +14,18 @@ import { MyGoalField } from './my-goal';
 import { PlanApi } from './plan.api';
 import { PlanNotesApi } from './plan-notes.api';
 import { initialWeek, weekKey, weekRange } from './plan-notes';
-import { MAX_ANSWER, Patch, catalogOf, patchKey, patchedWeek } from './reflection-entry';
+import {
+  Lost,
+  MAX_ANSWER,
+  Patch,
+  catalogOf,
+  isEmpty,
+  itemId,
+  itemText,
+  patchKey,
+  patchedWeek,
+  withoutRefused,
+} from './reflection-entry';
 import { ReflectionEpochEntry } from './reflection-epoch';
 import { ReflectionWeekEntry } from './reflection-week';
 
@@ -28,7 +40,7 @@ import { ReflectionWeekEntry } from './reflection-week';
  */
 @Component({
   selector: 'sk-reflections-page',
-  imports: [Chip, Icon, MyGoalField, ReflectionEpochEntry, ReflectionWeekEntry, RouterLink],
+  imports: [Button, Chip, Icon, MyGoalField, ReflectionEpochEntry, ReflectionWeekEntry, RouterLink],
   providers: [PlanNotesApi],
   templateUrl: './reflections.page.html',
   host: { class: 'sk-page' },
@@ -51,12 +63,14 @@ export class ReflectionsPage {
   protected readonly week = signal('');
   /** The answers that wait for their save, by `patchKey`. */
   private readonly waiting = signal<Readonly<Record<string, Patch>>>({});
-  /** The texts of the epoch reflection as typed in this visit, by the position of the question: also one that is too long to save. */
-  private readonly typed = signal<Readonly<Record<number, string>>>({});
+  /** The texts of the epoch reflection as typed in this visit, by question (`itemId`): also one that is too long to save. */
+  private readonly typed = signal<Readonly<Record<string, string>>>({});
+  /** What the server refused or what lost its question, so nobody loses a text without knowing: shown until it is closed. */
+  protected readonly lost = signal<readonly Lost[]>([]);
   private readonly save = new Autosave(
     () => this.saveWaiting(),
-    ['epoch_over', 'catalog_changed', 'module_gone'],
-    () => this.reloadAfterLock(),
+    [],
+    () => Promise.resolve(),
     () => this.reloadIfIdle(),
   );
   /** Counts the reads: only the answer of the newest one is shown, whichever comes in last. */
@@ -78,9 +92,10 @@ export class ReflectionsPage {
     const d = this.data();
     if (!d) return [];
     const waiting = this.waiting()[patchKey(d.epochId, undefined)]?.texts ?? {};
+    const questions = this.epochCatalog().questions;
     return d.epochTexts.map((saved, i) => {
-      const typed = this.typed()[i + 1];
-      if (typed === undefined) return saved;
+      const typed = this.typed()[itemId(questions[i]!)];
+      if (typed === undefined || !d.canEdit) return saved;
       return i + 1 in waiting || tooLong(typed) || typed.trim() === saved ? typed : saved;
     });
   });
@@ -100,7 +115,9 @@ export class ReflectionsPage {
   /** The status line under the answers. */
   protected readonly status = computed(() => {
     if (!this.canEdit()) return this.i18n.t(this.data()?.over ? 'plan.nt.status.over' : 'plan.nt.status.read');
-    return this.i18n.t(`plan.nt.status.${this.save.state()}`);
+    // *Gespeichert* would be wrong next to what was not saved.
+    const state = this.save.state();
+    return this.i18n.t(`plan.nt.status.${state === 'saved' && this.lost().length > 0 ? 'idle' : state}`);
   });
 
   constructor() {
@@ -145,8 +162,9 @@ export class ReflectionsPage {
   }
 
   protected write(question: number, text: string): void {
-    if (!this.canEdit()) return;
-    this.typed.update((t) => ({ ...t, [question]: text }));
+    const item = this.epochCatalog().questions[question - 1];
+    if (!this.canEdit() || !item) return;
+    this.typed.update((t) => ({ ...t, [itemId(item)]: text }));
     if (tooLong(text)) {
       // Said next to the field and not saved: the earlier text stays.
       this.take(question);
@@ -161,7 +179,15 @@ export class ReflectionsPage {
     if (!d || !this.canEdit()) return;
     const key = patchKey(d.epochId, weekStart);
     const catalogId = weekStart ? (this.shown()?.catalogId ?? '') : d.epochCatalogId;
-    const start: Patch = { epochId: d.epochId, catalogId, weekStart, modules: {}, statements: {}, texts: {} };
+    const start: Patch = {
+      source: d,
+      epochId: d.epochId,
+      catalogId,
+      weekStart,
+      modules: {},
+      statements: {},
+      texts: {},
+    };
     this.waiting.update((all) => ({ ...all, [key]: change(all[key] ?? start) }));
     this.save.touch();
   }
@@ -177,28 +203,81 @@ export class ReflectionsPage {
     if (this.save.running) this.save.touch();
   }
 
-  /** Saves what waits. An answer given meanwhile keeps everything waiting: the save runs again with it. */
+  /**
+   * Saves what waits. An answer given meanwhile keeps everything waiting: the save runs again with it. An answer the server refuses for
+   * good is taken out and named on the page, and the save runs again with the rest.
+   */
   private async saveWaiting(): Promise<void> {
     const sent = this.waiting();
     let answer: PlanReflections | undefined;
-    for (const p of Object.values(sent)) {
-      const saved = await this.api.saveReflection(this.plan.child(), p.epochId, p.weekStart, {
-        catalogId: p.catalogId,
-        moduleLevels: Object.entries(p.modules).map(([moduleId, level]) => ({ moduleId, level })),
-        statements: Object.entries(p.statements).map(([statement, a]) => ({ statement: Number(statement), answer: a })),
-        texts: Object.entries(p.texts).map(([question, text]) => ({ question: Number(question), text })),
-      });
-      if (saved.epochId === this.data()?.epochId) answer = saved;
+    const refused: [string, string][] = [];
+    for (const [key, p] of Object.entries(sent)) {
+      const saved = await this.send(p);
+      if (typeof saved === 'string') refused.push([key, saved]);
+      else if (saved.epochId === this.data()?.epochId) answer = saved;
+    }
+    if (refused.length > 0) {
+      await this.drop(refused);
+      return;
     }
     if (this.waiting() !== sent) return;
     if (answer) this.data.set(answer);
     this.waiting.set({});
   }
 
-  private async reloadAfterLock(): Promise<void> {
-    this.waiting.set({});
-    this.typed.set({});
-    await this.load();
+  /** Saves the answers of one entry: the state after it, or why the server refuses them for good. */
+  private async send(p: Patch): Promise<PlanReflections | string> {
+    try {
+      return await this.api.saveReflection(this.plan.child(), p.epochId, p.weekStart, {
+        catalogId: p.catalogId,
+        moduleLevels: Object.entries(p.modules).map(([moduleId, level]) => ({ moduleId, level })),
+        statements: Object.entries(p.statements).map(([statement, a]) => ({ statement: Number(statement), answer: a })),
+        texts: Object.entries(p.texts).map(([question, text]) => ({ question: Number(question), text })),
+      });
+    } catch (e) {
+      if (e instanceof GrpcError && e.code === GrpcStatus.FAILED_PRECONDITION && REFUSED.includes(e.message))
+        return e.message;
+      throw e;
+    }
+  }
+
+  /** Takes the refused answers out of what waits, names them, and saves the rest. */
+  private async drop(refused: readonly [string, string][]): Promise<void> {
+    for (const [key, reason] of refused) {
+      const now = await this.api.reflections(this.plan.child(), this.waiting()[key]!.epochId);
+      // As it is after the read: an answer given meanwhile is in it.
+      const p = this.waiting()[key]!;
+      const { left, lost } = withoutRefused(this.i18n, p, reason, now);
+      this.waiting.update((all) =>
+        Object.fromEntries(Object.entries({ ...all, [key]: left }).filter(([, x]) => !isEmpty(x))),
+      );
+      if (left.texts !== p.texts) {
+        const gone = Object.keys(p.texts).map((n) =>
+          itemId(catalogOf(p.source, p.catalogId).questions[Number(n) - 1]!),
+        );
+        this.typed.update((t) => Object.fromEntries(Object.entries(t).filter(([id]) => !gone.includes(id))));
+      }
+      this.lost.update((l) => [...l, ...lost]);
+    }
+    this.reloadWanted = true;
+    if (Object.keys(this.waiting()).length > 0) this.save.touch();
+  }
+
+  /** A text that is too long to save has no field any more when the school took its question out or the epoch is over: it is named. */
+  private rescueTyped(r: PlanReflections): void {
+    const before = this.epochCatalog().questions;
+    const now = catalogOf(r, r.epochCatalogId).questions.map(itemId);
+    const kept = (id: string) => r.canEdit && now.includes(id);
+    const homeless = Object.entries(this.typed()).filter(([id, text]) => tooLong(text) && !kept(id));
+    if (homeless.length === 0) return;
+    this.lost.update((l) => [
+      ...l,
+      ...homeless.map(([id, answer]) => {
+        const item = before.find((q) => itemId(q) === id);
+        return { asked: item ? itemText(this.i18n, item) : id, answer };
+      }),
+    ]);
+    this.typed.update((t) => Object.fromEntries(Object.entries(t).filter(([id]) => kept(id))));
   }
 
   private reloadIfIdle(): void {
@@ -224,6 +303,7 @@ export class ReflectionsPage {
         this.reloadIfIdle();
         return;
       }
+      this.rescueTyped(r);
       this.data.set(r);
       if (!this.week()) this.week.set(initialWeek(r.weeks, this.session.me()?.today));
     } catch (e) {
@@ -234,6 +314,9 @@ export class ReflectionsPage {
     }
   }
 }
+
+/** The refusals that no retry changes. */
+const REFUSED = ['epoch_over', 'catalog_changed', 'module_gone'];
 
 function tooLong(text: string): boolean {
   return [...text.trim()].length > MAX_ANSWER;

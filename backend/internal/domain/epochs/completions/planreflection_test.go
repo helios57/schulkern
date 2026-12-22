@@ -160,9 +160,64 @@ func TestTwoGuardiansAnswerAtOnce(t *testing.T) {
 	}
 }
 
+// questions saves a set that was opened as the one that holds now.
 func (s *site) questions(ctx context.Context, scale, statements, questions []*epochsv1.ReflectionItem) (*epochsv1.ReflectionCatalog, error) {
-	r, err := completions.NewQuestionService(s.svc).SaveReflectionCatalog(ctx, &epochsv1.SaveReflectionCatalogRequest{IdempotencyKey: key(), Scale: scale, Statements: statements, Questions: questions})
+	return s.questionsFrom(ctx, s.id(`SELECT coalesce((SELECT catalog_id::text FROM reflection_catalogs ORDER BY version DESC LIMIT 1), '')`), scale, statements, questions)
+}
+
+// questionsFrom saves a set that was opened as the version `opened`.
+func (s *site) questionsFrom(ctx context.Context, opened string, scale, statements, questions []*epochsv1.ReflectionItem) (*epochsv1.ReflectionCatalog, error) {
+	r, err := completions.NewQuestionService(s.svc).SaveReflectionCatalog(ctx, &epochsv1.SaveReflectionCatalogRequest{IdempotencyKey: key(), CatalogId: opened,
+		Scale: scale, Statements: statements, Questions: questions})
 	return r.GetCatalog(), err
+}
+
+// UJ-17.E95: a save from a version that no longer holds is refused and drops nobody's change; of two admins who save at the same moment
+// one is refused. A student's first answer, which only gives the built-in set its ID, makes no save stale.
+func TestReflectionCatalogStale(t *testing.T) {
+	s := newSite(t)
+	s.at(2026, 11, 13)
+	admin := s.staff(authz.RoleSchoolAdmin)
+	scale := []*epochsv1.ReflectionItem{own("Ja"), own("Nein")}
+	stale := func(err error) bool { return code(err) == codes.Aborted && strings.HasSuffix(err.Error(), " stale") }
+	if _, err := s.saveWeek(s.studentCtx(s.student("Tim", "Aebi")), "", ld(2026, 11, 9), "", 1, 1); err != nil {
+		t.Fatal(err)
+	}
+	first, err := s.questionsFrom(admin, "", scale, []*epochsv1.ReflectionItem{own("Von Karin.")}, nil)
+	if err != nil {
+		t.Fatalf("after a student's first answer: %v", err)
+	}
+	if _, err := s.questionsFrom(admin, "", scale, []*epochsv1.ReflectionItem{own("Von Beat.")}, nil); !stale(err) {
+		t.Errorf("opened before Karin's save: %v, want ABORTED stale", err)
+	}
+	if _, err := s.questionsFrom(admin, key(), scale, nil, nil); code(err) != codes.Aborted {
+		t.Errorf("an unknown version: %v", err)
+	}
+	if _, err := s.questionsFrom(admin, "x", scale, nil, nil); code(err) != codes.InvalidArgument {
+		t.Errorf("no UUID: %v", err)
+	}
+	// Sent again after a lost answer, from the old version: it is what holds, so nothing is lost.
+	if same, err := s.questionsFrom(admin, "", scale, []*epochsv1.ReflectionItem{own("Von Karin.")}, nil); err != nil || same.CatalogId != first.CatalogId {
+		t.Errorf("the same set again: %v %v", same, err)
+	}
+	if n := s.count(`SELECT count(*) FROM reflection_catalogs`); n != "2" {
+		t.Fatalf("versions: %s, want 2", n)
+	}
+
+	var wg sync.WaitGroup
+	errs := make([]error, 2)
+	for i, text := range []string{"Zuerst.", "Zugleich."} {
+		wg.Go(func() {
+			_, errs[i] = s.questionsFrom(admin, first.CatalogId, scale, []*epochsv1.ReflectionItem{own(text)}, nil)
+		})
+	}
+	wg.Wait()
+	if (errs[0] == nil) == (errs[1] == nil) || !stale(errs[0]) && !stale(errs[1]) {
+		t.Errorf("two saves at once: %v and %v, want one of them ABORTED stale", errs[0], errs[1])
+	}
+	if n := s.count(`SELECT count(*) FROM reflection_catalogs`); n != "3" {
+		t.Errorf("versions: %s, want 3", n)
+	}
 }
 
 // UJ-17.S94: a change of the questions is a new version; an answered week and epoch keep theirs, an empty one shows the new one, also

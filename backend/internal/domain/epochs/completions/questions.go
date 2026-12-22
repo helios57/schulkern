@@ -190,6 +190,10 @@ func (q *QuestionService) SaveReflectionCatalog(ctx context.Context, req *epochs
 	if !authz.Allow(authz.Subject{UserID: p.UserID, Roles: p.Roles}, authz.ActionSettings) {
 		return nil, status.Error(codes.PermissionDenied, "permission denied")
 	}
+	opened := req.GetCatalogId()
+	if opened != "" && !isUUID(opened) {
+		return nil, status.Error(codes.InvalidArgument, "catalog_id")
+	}
 	next, err := checkQuestions(req)
 	if err != nil {
 		return nil, err
@@ -199,7 +203,7 @@ func (q *QuestionService) SaveReflectionCatalog(ctx context.Context, req *epochs
 		if _, err := tx.Exec(ctx, questionsLock); err != nil {
 			return err
 		}
-		found, today, err := versionsOf(ctx, tx, nil)
+		found, today, err := versionsOf(ctx, tx, []string{opened})
 		if err != nil {
 			return err
 		}
@@ -208,6 +212,15 @@ func (q *QuestionService) SaveReflectionCatalog(ctx context.Context, req *epochs
 		if proto.Equal(was.set, next) {
 			out.Catalog = was.proto()
 			return nil
+		}
+		// The set that was opened must still be the one that holds, or this save would drop another person's change (DATA-MODEL §1.6).
+		// The sets are compared, not the IDs: the built-in set gets its ID with the first answer of a student, which changes nothing.
+		from := version{set: builtIn()}
+		if opened != "" {
+			from = found[opened]
+		}
+		if !proto.Equal(from.set, was.set) {
+			return status.Error(codes.Aborted, "stale")
 		}
 		// The built-in set is always version 1, also when the school changes it before anyone has answered it.
 		if today == "" {

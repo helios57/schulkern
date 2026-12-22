@@ -13,7 +13,8 @@ import { newestAudit, noticeCount } from '../../fixtures/weekplans';
 
 // UJ-17.S94, E94 (slice 2F.11, feature epochs, boards SettingsSchool and SelfReflection; REQ-CUST-ACAD-057): the school admin changes the
 // statements of the weekly reflection, their answers and the questions of the epoch reflection; what Nora has answered keeps its
-// wording, an empty week shows the new one; the secretary and a teacher are refused.
+// wording, an empty week shows the new one; the secretary and a teacher are refused. E95: two windows with the form open, neither drops
+// the other's change unseen.
 
 const catalog = ReflectionCatalogServiceDefinition;
 const DAY = '2026-11-13T09:00:00+01:00';
@@ -84,7 +85,9 @@ test.describe('UJ-17 the questions of the reflection', () => {
     await shot('UJ-17.S94', 'SelfReflection', nora);
     await nora.locator('[data-e2e="nt.week"][data-week="2026-11-09"]').click();
     await expect(nora.getByTestId('rw.statement.text')).toHaveText(numbered(STATEMENTS));
-    await expect(nora.getByTestId('nt.week.card').locator('[aria-pressed="true"]')).toHaveText('Meistens');
+    await expect(nora.getByTestId('nt.week.card').locator('[aria-pressed="true"]')).toHaveCount(1);
+    await expect(statement(9).getByTestId('rw.statement.text')).toHaveText('9. Ich arbeite konzentriert.');
+    await expect(pick(statement(9), 'Meistens')).toHaveAttribute('aria-pressed', 'true');
     await nora.getByTestId('nt.tab.epoch').click();
     await expect(nora.getByTestId('nt.epoch.card').locator('label')).toHaveText(numbered(QUESTIONS.slice(0, 5)));
 
@@ -139,6 +142,7 @@ test.describe('UJ-17 the questions of the reflection', () => {
         firstValueFrom(
           rpc.transport.request(catalog, catalog.methods.saveReflectionCatalog, {
             idempotencyKey: crypto.randomUUID(),
+            catalogId: before.catalogId,
             scale: before.scale,
             statements: [],
             questions: [],
@@ -152,5 +156,68 @@ test.describe('UJ-17 the questions of the reflection', () => {
     }
     expect(await read()).toEqual(before);
     expect(await newestAudit(page)).toBe(auditBefore);
+  });
+
+  test('two open forms: the one saved second says what changed, keeps what is typed and replaces it only knowingly; a raw save from the old version is ABORTED stale @UJ-17.E95', async ({
+    page,
+    newPage,
+    server,
+    shot,
+  }) => {
+    await server.clock.set(DAY);
+    await server.quiesce();
+    await useSession(page, 'karin');
+    const other = await newPage();
+    await useSession(other, 'karin');
+    const mine = page.getByTestId('settings.reflection');
+    const theirs = other.getByTestId('settings.reflection');
+    for (const [window, card] of [
+      [page, mine],
+      [other, theirs],
+    ] as const) {
+      await window.goto('/settings');
+      await card.getByTestId('settings.reflection.edit').click();
+    }
+    await mine.getByLabel('Aussage 1', { exact: true }).fill('Ich kenne meinen Plan.');
+    await theirs.getByLabel('Aussage 2', { exact: true }).fill('Ich bin pünktlich.');
+    await theirs.getByTestId('settings.reflection.save').click();
+    await expect(theirs.getByTestId('settings.reflection.saved')).toContainText('Gespeichert');
+
+    // The first window says it live and keeps the typed text; saving does nothing before the choice.
+    const newer = mine.getByTestId('settings.reflection.newer');
+    await expect(newer).toContainText('Inzwischen hat jemand die Reflexion geändert.');
+    await expect(newer.getByTestId('settings.reflection.newer.added')).toHaveText('Neu: «Ich bin pünktlich.»');
+    await expect(newer.getByTestId('settings.reflection.newer.gone')).toHaveText(`Nicht mehr da: «${STATEMENTS[1]}»`);
+    await expect(mine.getByLabel('Aussage 1', { exact: true })).toHaveValue('Ich kenne meinen Plan.');
+    await shot('UJ-17.E95', 'SettingsSchool');
+    const stale = await withRpc(page, server, (rpc) =>
+      firstValueFrom(
+        rpc.transport.request(catalog, catalog.methods.saveReflectionCatalog, {
+          idempotencyKey: crypto.randomUUID(),
+          catalogId: '',
+          scale: [
+            { key: 'scale.1', text: '' },
+            { key: 'scale.4', text: '' },
+          ],
+          statements: [],
+          questions: [],
+        }),
+      ).then(
+        () => 'saved',
+        (e: { code: number; message: string }) => `${e.code} ${e.message}`,
+      ),
+    );
+    expect(stale).toBe(`${GrpcStatus.ABORTED} stale`);
+
+    // She loads the new state, enters hers again and saves: both changes hold.
+    await newer.getByTestId('settings.reflection.newer.load').click();
+    await expect(newer).toHaveCount(0);
+    await expect(mine.getByLabel('Aussage 2', { exact: true })).toHaveValue('Ich bin pünktlich.');
+    await mine.getByLabel('Aussage 1', { exact: true }).fill('Ich kenne meinen Plan.');
+    await mine.getByTestId('settings.reflection.save').click();
+    await expect(mine.getByTestId('settings.reflection.saved')).toContainText('Gespeichert');
+    await expect(
+      theirs.getByTestId('settings.reflection.statements').getByTestId('settings.reflection.shown'),
+    ).toHaveText(['Ich kenne meinen Plan.', 'Ich bin pünktlich.', ...STATEMENTS.slice(2)]);
   });
 });

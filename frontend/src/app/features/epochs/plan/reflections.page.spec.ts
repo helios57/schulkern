@@ -44,14 +44,25 @@ describe('the weekly and epoch reflection', () => {
       levels: [Satisfaction.SATISFACTION_UNSPECIFIED, Satisfaction.SATISFACTION_UNSPECIFIED],
       texts: ['', ''],
       earlier: ['', '', ''],
+      modules: [
+        { id: 'm1', title: 'Holzwerkstatt II', subject: 'Werken', workloadTenths: 20 },
+        { id: 'm2', title: 'Lernzeit' },
+      ],
     };
     const calls = { reads: 0, saves: [] as (Given & { week: number })[] };
-    const outcome: { fail: unknown; gate?: Promise<void>; readGate?: Promise<void> } = { fail: undefined };
+    const outcome: {
+      fail: unknown;
+      /** Why the server refuses a save for good, if it does. */
+      refuse?: (week: number, given: Given) => string | undefined;
+      gate?: Promise<void>;
+      readGate?: Promise<void>;
+    } = { fail: undefined };
     const catalog = (catalogId: string, first: string) => ({
       catalogId,
       scale: [{ key: 'scale.1' }, { text: 'Fast nie' }],
       statements: [{ text: first }, { key: 'statement.9' }],
-      questions: [{ key: 'question.1' }, { text: 'Was noch?' }],
+      // The school took question 1 out of version 2.
+      questions: catalogId === 'v1' ? [{ key: 'question.1' }, { text: 'Was noch?' }] : [{ text: 'Was noch?' }],
     });
     const state = () =>
       PlanReflections.fromPartial({
@@ -61,10 +72,7 @@ describe('the weekly and epoch reflection', () => {
         canEdit: !server.over,
         over: server.over,
         catalogs: [catalog('v1', 'Ich lerne.'), catalog('v2', 'Ich übe.')],
-        modules: [
-          { id: 'm1', title: 'Holzwerkstatt II', subject: 'Werken', workloadTenths: 20 },
-          { id: 'm2', title: 'Lernzeit' },
-        ],
+        modules: server.modules,
         totalTenths: 20,
         weeks: [9, 16].map((d, i) => ({
           weekStart: day(2026, 11, d),
@@ -76,7 +84,7 @@ describe('the weekly and epoch reflection', () => {
           filled: server.statements[i]!.some((a) => a > 0) || server.levels[i]! > 0,
         })),
         epochCatalogId: server.texts.some((t) => t) ? 'v1' : server.catalogId,
-        epochTexts: [...server.texts],
+        epochTexts: server.texts.some((t) => t) || server.catalogId === 'v1' ? [...server.texts] : [''],
         epochAnswers: ['', '', ''],
       });
     const api = {
@@ -93,6 +101,8 @@ describe('the weekly and epoch reflection', () => {
         const { fail, gate } = outcome;
         await gate;
         if (fail !== undefined) throw fail as Error;
+        const refusal = outcome.refuse?.(start?.day ?? 0, given);
+        if (refusal) throw new GrpcError(GrpcStatus.FAILED_PRECONDITION, refusal);
         const i = start?.day === 16 ? 1 : 0;
         for (const a of given.statements) server.statements[i]![a.statement - 1] = a.answer;
         for (const m of given.moduleLevels) server.levels[i] = m.level;
@@ -140,6 +150,8 @@ describe('the weekly and epoch reflection', () => {
     /** The answers chosen in the shown week, one per statement ("" for none). */
     const chosen = () =>
       all('rw.statement').map((s) => s.querySelector('[aria-pressed="true"]')?.textContent?.trim() ?? '');
+    /** What the page names as not saved: the question and the answer. */
+    const lost = () => all('nt.lost.item').map((e) => [...e.children].map((c) => c.textContent!));
     const field = (n: number) => all(`re.answer.${n}`)[0] as HTMLTextAreaElement;
     const type = async (n: number, text: string) => {
       field(n).value = text;
@@ -155,7 +167,7 @@ describe('the weekly and epoch reflection', () => {
       const gate = new Promise<void>((r) => (release = r));
       return { gate, release };
     };
-    return { all, texts, click, chosen, field, type, reload, settle, hold, server, calls, outcome };
+    return { all, texts, lost, click, chosen, field, type, reload, settle, hold, server, calls, outcome };
   }
 
   it('shows the modules with subject, hours and total, the statements of the school, and saves one answer at a time', async () => {
@@ -291,12 +303,71 @@ describe('the weekly and epoch reflection', () => {
   it('drops what is given and loads again when the epoch ended meanwhile (epoch_over)', async () => {
     const page = await render();
     page.server.over = true;
+    page.outcome.refuse = () => 'epoch_over';
     page.server.earlier = ['Alt.', '', ''];
-    page.outcome.fail = new GrpcError(GrpcStatus.FAILED_PRECONDITION, 'epoch_over');
     await page.click('rw.answer.1');
     expect(page.all('rw.answer.1')).toEqual([]);
     expect(page.texts('rw.answer.shown')).toEqual(['Keine Antwort.', 'Keine Antwort.']);
-    // The answers to the earlier questions stay readable.
+    // The answers to the earlier questions stay readable, and the page names the answer that came too late.
     expect(page.texts('rw.earlier')[0]).toContain('Alt.');
+    expect(page.lost()).toEqual([['Ich lerne.', 'Immer']]);
+  });
+
+  it('drops only the level of a module that left the plan, names it, and saves everything else that waits (module_gone)', async () => {
+    const page = await render();
+    // Offline she answers two weeks and a question.
+    page.outcome.fail = new Error('connection closed');
+    await page.click('rw.level.1', 0);
+    await page.click('rw.level.2', 1);
+    await page.click('rw.answer.1');
+    await page.click('nt.week', 1);
+    await page.click('rw.answer.2', 1);
+    await page.click('nt.tab.epoch');
+    await page.type(1, 'Sägen.');
+    // Meanwhile the coach took her out of Holzwerkstatt II.
+    page.server.modules = page.server.modules.slice(1);
+    page.outcome.fail = undefined;
+    page.outcome.refuse = (_week, given) =>
+      given.moduleLevels.some((m) => m.moduleId === 'm1') ? 'module_gone' : undefined;
+    await page.reload();
+    expect(page.server.statements).toEqual([
+      [1, 0],
+      [0, 2],
+    ]);
+    expect(page.server.levels[0]).toBe(Satisfaction.SATISFACTION_SATISFIED);
+    expect(page.server.texts[0]).toBe('Sägen.');
+    expect(page.lost()).toEqual([['Holzwerkstatt II', 'sehr zufrieden']]);
+    expect(page.texts('nt.status')[0]).not.toContain('Gespeichert');
+    await page.click('nt.lost.close');
+    expect(page.all('nt.lost')).toEqual([]);
+    expect(page.texts('nt.status')).toEqual(['Gespeichert.']);
+  });
+
+  it('names a text that was given to other questions and saves the week next to it (catalog_changed)', async () => {
+    const page = await render();
+    page.outcome.fail = new Error('connection closed');
+    await page.click('rw.answer.1');
+    await page.click('nt.tab.epoch');
+    await page.type(2, 'Mein ganzer Text.');
+    page.outcome.fail = undefined;
+    page.server.catalogId = 'v2';
+    page.outcome.refuse = (week) => (week === 0 ? 'catalog_changed' : undefined);
+    await page.reload();
+    expect(page.server.statements[0]).toEqual([1, 0]);
+    expect(page.lost()).toEqual([['Was noch?', 'Mein ganzer Text.']]);
+    expect(page.field(1).value).toBe('');
+  });
+
+  it('keeps a text that is too long with its question when the school takes another one out, and names one without a field', async () => {
+    const page = await render();
+    const [first, second] = ['a'.repeat(2001), 'b'.repeat(2001)];
+    await page.click('nt.tab.epoch');
+    await page.type(1, first);
+    await page.type(2, second);
+    page.server.catalogId = 'v2';
+    await page.reload();
+    expect(page.all('re.answer.2')).toEqual([]);
+    expect(page.field(1).value).toBe(second);
+    expect(page.lost().map(([, answer]) => answer)).toEqual([first]);
   });
 });

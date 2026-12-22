@@ -381,7 +381,9 @@ type SaveReflectionCatalogRequest struct {
 	// The statements, at most 30.
 	Statements []*ReflectionItem `protobuf:"bytes,3,rep,name=statements,proto3" json:"statements,omitempty"`
 	// The questions, at most 12.
-	Questions     []*ReflectionItem `protobuf:"bytes,4,rep,name=questions,proto3" json:"questions,omitempty"`
+	Questions []*ReflectionItem `protobuf:"bytes,4,rep,name=questions,proto3" json:"questions,omitempty"`
+	// The version that was opened for the change, as read (empty for the built-in set of a school that has no version yet).
+	CatalogId     string `protobuf:"bytes,5,opt,name=catalog_id,json=catalogId,proto3" json:"catalog_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -442,6 +444,13 @@ func (x *SaveReflectionCatalogRequest) GetQuestions() []*ReflectionItem {
 		return x.Questions
 	}
 	return nil
+}
+
+func (x *SaveReflectionCatalogRequest) GetCatalogId() string {
+	if x != nil {
+		return x.CatalogId
+	}
+	return ""
 }
 
 // The questions after a save.
@@ -826,14 +835,16 @@ const file_schulkern_epochs_v1_reflections_proto_rawDesc = "" +
 	"\x1bGetReflectionCatalogRequest\"\xa4\x01\n" +
 	"\x1cGetReflectionCatalogResponse\x12@\n" +
 	"\acatalog\x18\x01 \x01(\v2&.schulkern.epochs.v1.ReflectionCatalogR\acatalog\x12B\n" +
-	"\bdefaults\x18\x02 \x01(\v2&.schulkern.epochs.v1.ReflectionCatalogR\bdefaults\"\x8a\x02\n" +
+	"\bdefaults\x18\x02 \x01(\v2&.schulkern.epochs.v1.ReflectionCatalogR\bdefaults\"\xa9\x02\n" +
 	"\x1cSaveReflectionCatalogRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x129\n" +
 	"\x05scale\x18\x02 \x03(\v2#.schulkern.epochs.v1.ReflectionItemR\x05scale\x12C\n" +
 	"\n" +
 	"statements\x18\x03 \x03(\v2#.schulkern.epochs.v1.ReflectionItemR\n" +
 	"statements\x12A\n" +
-	"\tquestions\x18\x04 \x03(\v2#.schulkern.epochs.v1.ReflectionItemR\tquestions\"\x98\x01\n" +
+	"\tquestions\x18\x04 \x03(\v2#.schulkern.epochs.v1.ReflectionItemR\tquestions\x12\x1d\n" +
+	"\n" +
+	"catalog_id\x18\x05 \x01(\tR\tcatalogId\"\x98\x01\n" +
 	"\x1dSaveReflectionCatalogResponse\x12@\n" +
 	"\acatalog\x18\x01 \x01(\v2&.schulkern.epochs.v1.ReflectionCatalogR\acatalog\x125\n" +
 	"\bsaved_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\asavedAt\"9\n" +

@@ -95,11 +95,8 @@ test.describe('UJ-15 the epoch reflection', () => {
     const w = await coachWorld(server, mail, newPage);
     const band = await schulband(w, server);
     await solar(w, server);
-    // Epoch 2 runs: her coach takes her out of Schulband.
+    // Epoch 2 runs: she has the week open while her coach takes her out of Schulband.
     await server.clock.set('2026-11-10T09:00:00+01:00');
-    await server.quiesce();
-    await band.withdraw();
-    await server.clock.set('2026-11-13T09:00:00+01:00');
     await server.quiesce();
     const nora = await newPage();
     await signIn(nora, server, mail, seed.people.nora.email);
@@ -108,6 +105,9 @@ test.describe('UJ-15 the epoch reflection', () => {
     const week = nora.getByTestId('nt.week.card');
     const gone = moduleRow(week, nora, 'Schulband');
     await expect(gone.getByTestId('rw.module.ws')).toHaveText('1');
+    await expect(gone.getByTestId('rw.module.withdrawn')).toHaveText('–');
+    await expect(nora.getByTestId('rw.total')).toHaveText('Module belegt für total 21,5 Wochenstunden');
+    await band.withdraw();
     await expect(gone.getByTestId('rw.module.withdrawn')).toHaveText('Ja');
     const own = moduleRow(week, nora, 'Solar-Wetterstation');
     await expect(own.getByTestId('rw.module.subject')).toHaveText('Selbstmodul');

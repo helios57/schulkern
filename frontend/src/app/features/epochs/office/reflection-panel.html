@@ -122,6 +122,33 @@
         <p class="sk-notice-line" role="note" data-e2e="settings.reflection.kept">
           <sk-icon name="info" /><span>{{ i18n.t('reflection.set.kept') }}</span>
         </p>
+        @if (newer(); as n) {
+          <div class="sk-banner sk-st-newer" role="alert" data-e2e="settings.reflection.newer">
+            <sk-icon name="alert" />
+            <div class="sk-vstack sk-vstack--tight">
+              <strong>{{ i18n.t('reflection.set.newer') }}</strong>
+              @if (n.added) {
+                <span data-e2e="settings.reflection.newer.added">{{
+                  i18n.t('reflection.set.newer.added', { texts: n.added })
+                }}</span>
+              }
+              @if (n.gone) {
+                <span data-e2e="settings.reflection.newer.gone">{{
+                  i18n.t('reflection.set.newer.gone', { texts: n.gone })
+                }}</span>
+              }
+              <span>{{ i18n.t('reflection.set.newer.help') }}</span>
+              <div class="sk-actions">
+                <button skButton type="button" (click)="open()" data-e2e="settings.reflection.newer.load">
+                  {{ i18n.t('reflection.set.newer.load') }}
+                </button>
+                <button skButton type="button" (click)="keep()" data-e2e="settings.reflection.newer.keep">
+                  {{ i18n.t('reflection.set.newer.keep') }}
+                </button>
+              </div>
+            </div>
+          </div>
+        }
         @if (saveFailed()) {
           <p class="sk-error sk-m0" role="alert" data-e2e="settings.reflection.failed">
             {{ i18n.t('reflection.set.failed.save') }}

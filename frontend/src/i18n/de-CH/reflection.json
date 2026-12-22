@@ -69,6 +69,14 @@
   "set.e.long": "Höchstens {n} Zeichen.",
   "set.e.double": "Dieser Text steht schon in der Liste.",
   "set.e.scale": "Es braucht mindestens zwei Antworten.",
+  "lost": "Diese Antworten sind nicht gespeichert, weil sich dein Plan, die Epoche oder die Fragen inzwischen geändert haben:",
+  "lost.close": "Verstanden",
+  "set.newer": "Inzwischen hat jemand die Reflexion geändert. Die eigenen Eingaben stehen noch hier und sind nicht gespeichert.",
+  "set.newer.added": "Neu: {texts}",
+  "set.newer.gone": "Nicht mehr da: {texts}",
+  "set.newer.help": "Wer die eigenen Eingaben behält und speichert, ersetzt den neuen Stand.",
+  "set.newer.load": "Neuen Stand laden",
+  "set.newer.keep": "Eigene Eingaben behalten",
   "set.failed.load": "Die Reflexion konnte nicht geladen werden.",
   "set.failed.save": "Nicht gespeichert. Bitte versuche es noch einmal."
 }

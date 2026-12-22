@@ -129,6 +129,8 @@ export interface SaveReflectionCatalogRequest {
   statements: ReflectionItem[];
   /** The questions, at most 12. */
   questions: ReflectionItem[];
+  /** The version that was opened for the change, as read (empty for the built-in set of a school that has no version yet). */
+  catalogId: string;
 }
 
 /** The questions after a save. */
@@ -646,7 +648,7 @@ export const GetReflectionCatalogResponse: MessageFns<GetReflectionCatalogRespon
 };
 
 function createBaseSaveReflectionCatalogRequest(): SaveReflectionCatalogRequest {
-  return { idempotencyKey: "", scale: [], statements: [], questions: [] };
+  return { idempotencyKey: "", scale: [], statements: [], questions: [], catalogId: "" };
 }
 
 export const SaveReflectionCatalogRequest: MessageFns<SaveReflectionCatalogRequest> = {
@@ -662,6 +664,9 @@ export const SaveReflectionCatalogRequest: MessageFns<SaveReflectionCatalogReque
     }
     for (const v of message.questions) {
       ReflectionItem.encode(v!, writer.uint32(34).fork()).join();
+    }
+    if (message.catalogId !== "") {
+      writer.uint32(42).string(message.catalogId);
     }
     return writer;
   },
@@ -711,6 +716,14 @@ export const SaveReflectionCatalogRequest: MessageFns<SaveReflectionCatalogReque
             message.questions.push(ReflectionItem.decode(reader, reader.uint32()));
             continue;
           }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.catalogId = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -737,6 +750,11 @@ export const SaveReflectionCatalogRequest: MessageFns<SaveReflectionCatalogReque
       questions: globalThis.Array.isArray(object?.questions)
         ? object.questions.map((e: any) => ReflectionItem.fromJSON(e))
         : [],
+      catalogId: isSet(object.catalogId)
+        ? globalThis.String(object.catalogId)
+        : isSet(object.catalog_id)
+        ? globalThis.String(object.catalog_id)
+        : "",
     };
   },
 
@@ -754,6 +772,9 @@ export const SaveReflectionCatalogRequest: MessageFns<SaveReflectionCatalogReque
     if (message.questions?.length) {
       obj.questions = message.questions.map((e) => ReflectionItem.toJSON(e));
     }
+    if (message.catalogId !== "") {
+      obj.catalogId = message.catalogId;
+    }
     return obj;
   },
 
@@ -766,6 +787,7 @@ export const SaveReflectionCatalogRequest: MessageFns<SaveReflectionCatalogReque
     message.scale = object.scale?.map((e) => ReflectionItem.fromPartial(e)) || [];
     message.statements = object.statements?.map((e) => ReflectionItem.fromPartial(e)) || [];
     message.questions = object.questions?.map((e) => ReflectionItem.fromPartial(e)) || [];
+    message.catalogId = object.catalogId ?? "";
     return message;
   },
 };
@@ -1373,7 +1395,8 @@ export const ReflectionCatalogServiceDefinition = {
      * Saves the whole set (once per idempotency key). A save is a new version: a reflection that already holds an answer to a
      * statement or a question keeps the version it was answered with, every other one shows the new version. A save that changes
      * nothing writes nothing. One audit row; tells nobody, the open screens follow live. Errors: PERMISSION_DENIED for every other
-     * role; INVALID_ARGUMENT "idempotency_key", "scale" (not 2 to 6 answers), "statements" (more than 30), "questions" (more than 12),
+     * role; ABORTED "stale" when the set in catalog_id is no longer the one that holds (somebody else changed it meanwhile): nothing is
+     * saved, read it again; INVALID_ARGUMENT "idempotency_key", "catalog_id" (no UUID), "scale" (not 2 to 6 answers), "statements" (more than 30), "questions" (more than 12),
      * "item_empty" (an entry without a text), "item_long" (an answer of the scale of more than 30, a statement of more than 200 or a
      * question of more than 300 characters), "item_double" (the same entry twice in one list) or "item_key" (a built-in text that does
      * not exist in that list, or one with a text of its own).

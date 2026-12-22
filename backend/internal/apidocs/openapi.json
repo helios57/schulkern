@@ -11665,6 +11665,10 @@
       "schulkern.epochs.v1.SaveReflectionCatalogRequest": {
         "description": "Saves the questions.",
         "properties": {
+          "catalogId": {
+            "description": "The version that was opened for the change, as read (empty for the built-in set of a school that has no version yet).",
+            "type": "string"
+          },
           "idempotencyKey": {
             "description": "A UUID chosen by the caller; once per key.",
             "type": "string"
@@ -27425,7 +27429,7 @@
     },
     "/api/v1/schulkern.epochs.v1.ReflectionCatalogService/SaveReflectionCatalog": {
       "post": {
-        "description": "Saves the whole set (once per idempotency key). A save is a new version: a reflection that already holds an answer to a statement or a question keeps the version it was answered with, every other one shows the new version. A save that changes nothing writes nothing. One audit row; tells nobody, the open screens follow live. Errors: PERMISSION_DENIED for every other role; INVALID_ARGUMENT \"idempotency_key\", \"scale\" (not 2 to 6 answers), \"statements\" (more than 30), \"questions\" (more than 12), \"item_empty\" (an entry without a text), \"item_long\" (an answer of the scale of more than 30, a statement of more than 200 or a question of more than 300 characters), \"item_double\" (the same entry twice in one list) or \"item_key\" (a built-in text that does not exist in that list, or one with a text of its own).\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "Saves the whole set (once per idempotency key). A save is a new version: a reflection that already holds an answer to a statement or a question keeps the version it was answered with, every other one shows the new version. A save that changes nothing writes nothing. One audit row; tells nobody, the open screens follow live. Errors: PERMISSION_DENIED for every other role; ABORTED \"stale\" when the set in catalog_id is no longer the one that holds (somebody else changed it meanwhile): nothing is saved, read it again; INVALID_ARGUMENT \"idempotency_key\", \"catalog_id\" (no UUID), \"scale\" (not 2 to 6 answers), \"statements\" (more than 30), \"questions\" (more than 12), \"item_empty\" (an entry without a text), \"item_long\" (an answer of the scale of more than 30, a statement of more than 200 or a question of more than 300 characters), \"item_double\" (the same entry twice in one list) or \"item_key\" (a built-in text that does not exist in that list, or one with a text of its own).\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "ReflectionCatalogService_SaveReflectionCatalog",
         "parameters": [
           {
@@ -27460,7 +27464,8 @@
                     "key": "\u003ckey\u003e",
                     "text": "\u003ctext\u003e"
                   }
-                ]
+                ],
+                "catalogId": "\u003cid from a List... answer\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.SaveReflectionCatalogRequest"
@@ -27504,6 +27509,7 @@
         "x-schulkern-browser-only": false,
         "x-schulkern-codes": [
           "PERMISSION_DENIED",
+          "ABORTED",
           "INVALID_ARGUMENT"
         ],
         "x-schulkern-command": true,
@@ -27511,7 +27517,9 @@
         "x-schulkern-profiles-row": "School settings, rooms, subjects",
         "x-schulkern-read-only": false,
         "x-schulkern-reasons": [
+          "stale",
           "idempotency_key",
+          "catalog_id",
           "scale",
           "statements",
           "questions",

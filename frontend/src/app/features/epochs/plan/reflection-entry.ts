@@ -67,8 +67,21 @@ export function moduleWs(m: ReflectionModule, locale: string): string {
   return m.workloadTenths === undefined ? '–' : formatWs(m.workloadTenths, locale);
 }
 
+/** What names a question wherever it stands: its built-in key or the school's text. */
+export function itemId(item: ReflectionItem): string {
+  return item.key || item.text;
+}
+
+/** An answer that was not saved, as the page says it: what was asked and what was answered. */
+export interface Lost {
+  readonly asked: string;
+  readonly answer: string;
+}
+
 /** Answers given on the screen and not saved yet, of one week or of the epoch reflection. */
 export interface Patch {
+  /** The state the answers were given to: it names the modules, statements and questions. */
+  readonly source: PlanReflections;
   readonly epochId: string;
   /** The version of the questions that was on the screen. */
   readonly catalogId: string;
@@ -94,6 +107,50 @@ export function patchedWeek(
     moduleLevels: modules.map((m, i) => p.modules[m.id] ?? w.moduleLevels[i] ?? Satisfaction.SATISFACTION_UNSPECIFIED),
     statements: w.statements.map((a, i) => p.statements[i + 1] ?? a),
   };
+}
+
+/** Whether nothing is left to save. */
+export function isEmpty(p: Patch): boolean {
+  return [p.modules, p.statements, p.texts].every((part) => Object.keys(part).length === 0);
+}
+
+/**
+ * Takes the refused answers out of a patch: with `module_gone` the levels of the modules that `now` no longer lists, with
+ * `catalog_changed` the answers to statements and questions, with `epoch_over` every one. The rest stays to be saved.
+ */
+export function withoutRefused(
+  i18n: I18n,
+  p: Patch,
+  reason: string,
+  now: PlanReflections,
+): { left: Patch; lost: Lost[] } {
+  const listed = Object.keys(p.modules).filter((id) => now.modules.some((m) => m.id === id));
+  // The refusal does not say which module: the ones that are not listed. When all are listed (one just came back) none is kept, so a
+  // refused save never runs again unchanged.
+  const stay = reason === 'module_gone' && listed.length < Object.keys(p.modules).length ? listed : [];
+  const modules = reason === 'catalog_changed' ? p.modules : Object.fromEntries(stay.map((id) => [id, p.modules[id]!]));
+  const texts = reason === 'module_gone';
+  const left: Patch = { ...p, modules, statements: texts ? p.statements : {}, texts: texts ? p.texts : {} };
+  const catalog = catalogOf(p.source, p.catalogId);
+  const asked = (item: ReflectionItem | undefined) => (item ? itemText(i18n, item) : '');
+  const none = i18n.t('reflection.none');
+  const lost: Lost[] = [
+    ...Object.entries(p.modules)
+      .filter(([id]) => !(id in left.modules))
+      .map(([id, level]) => ({
+        asked: p.source.modules.find((m) => m.id === id)?.title ?? '',
+        answer: i18n.t(LEVELS.find((l) => l.level === level)?.key ?? 'reflection.none'),
+      })),
+    ...Object.entries(left.statements === p.statements ? {} : p.statements).map(([n, a]) => ({
+      asked: asked(catalog.statements[Number(n) - 1]),
+      answer: asked(catalog.scale[a - 1]) || none,
+    })),
+    ...Object.entries(left.texts === p.texts ? {} : p.texts).map(([n, text]) => ({
+      asked: asked(catalog.questions[Number(n) - 1]),
+      answer: text.trim() || none,
+    })),
+  ];
+  return { left, lost };
 }
 
 /** The key of a patch: the epoch and the Monday, or `epoch`. */

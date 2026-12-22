@@ -766,6 +766,12 @@
   }
 }
 
+/* Answers that were not saved: what was asked above what was answered. */
+.sk-nt-lost {
+  padding-left: 20px;
+  overflow-wrap: anywhere;
+}
+
 /* The time log of a self module (slice 2F.4, boards SelfModule and SelfModuleReview). */
 .sk-tl-list {
   list-style: none;

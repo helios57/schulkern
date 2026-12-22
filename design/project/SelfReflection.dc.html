@@ -182,6 +182,9 @@ a{color:inherit}
       </section>
       </sc-if>
 
+      <sc-if value="{{whole}}" hint-placeholder-val="{{ false }}">
+      <div class="sk-banner" role="alert"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="display: flex; flex-direction: column; gap: 4px"><strong>Diese Antworten sind nicht gespeichert, weil sich dein Plan, die Epoche oder die Fragen inzwischen geändert haben:</strong><ul style="margin: 0; padding-left: 20px"><li><strong>Holzwerkstatt II</strong><br>sehr zufrieden</li></ul><button type="button" class="sk-btn" style="align-self: flex-start">Verstanden</button></div></div>
+      </sc-if>
       <div class="sk-sm sk-muted" role="status" style="display: flex; align-items: center; gap: 6px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px"><path d="M5 12l5 5 9-10"/></svg>Gespeichert.</div>
       <p class="sk-xs sk-muted" style="margin: 0">Du musst nichts ausfüllen. Dein Coach, deine Lehrpersonen und deine Eltern können die Einträge lesen.</p>
     </div>

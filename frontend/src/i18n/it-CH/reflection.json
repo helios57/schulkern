@@ -69,6 +69,14 @@
   "set.e.long": "Al massimo {n} caratteri.",
   "set.e.double": "Questo testo è già nell’elenco.",
   "set.e.scale": "Servono almeno due risposte.",
+  "lost": "Queste risposte non sono salvate, perché nel frattempo il tuo piano, l’epoca o le domande sono cambiati:",
+  "lost.close": "Ho capito",
+  "set.newer": "Nel frattempo qualcuno ha modificato la riflessione. Le proprie modifiche sono ancora qui e non sono salvate.",
+  "set.newer.added": "Nuovo: {texts}",
+  "set.newer.gone": "Non più presente: {texts}",
+  "set.newer.help": "Chi mantiene le proprie modifiche e salva sostituisce il nuovo stato.",
+  "set.newer.load": "Carica il nuovo stato",
+  "set.newer.keep": "Mantieni le proprie modifiche",
   "set.failed.load": "Impossibile caricare la riflessione.",
   "set.failed.save": "Non salvato. Riprova."
 }

@@ -69,6 +69,14 @@
   "set.e.long": "Au maximum {n} caractères.",
   "set.e.double": "Ce texte figure déjà dans la liste.",
   "set.e.scale": "Il faut au moins deux réponses.",
+  "lost": "Ces réponses ne sont pas enregistrées, car ton plan, l’époque ou les questions ont changé entre-temps :",
+  "lost.close": "Compris",
+  "set.newer": "Entre-temps, quelqu’un a modifié la réflexion. Les propres saisies sont encore ici et ne sont pas enregistrées.",
+  "set.newer.added": "Nouveau : {texts}",
+  "set.newer.gone": "Supprimé : {texts}",
+  "set.newer.help": "Garder les propres saisies et enregistrer remplace le nouvel état.",
+  "set.newer.load": "Charger le nouvel état",
+  "set.newer.keep": "Garder les propres saisies",
   "set.failed.load": "La réflexion n’a pas pu être chargée.",
   "set.failed.save": "Non enregistré. Essaie encore une fois."
 }

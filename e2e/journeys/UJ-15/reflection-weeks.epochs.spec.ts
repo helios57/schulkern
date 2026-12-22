@@ -84,6 +84,11 @@ test.describe('UJ-15 the weekly reflection', () => {
     await pick(moduleRow(week, nora, 'Deutsch: Rechtschreibung'), 'wenig zufrieden').click();
     await pick(statement(nora, 1), 'Immer').click();
     await pick(statement(nora, 9), 'Meistens').click();
+    // The same answer clicked again takes it back.
+    await pick(statement(nora, 2), 'Nie').click();
+    await expect(pick(statement(nora, 2), 'Nie')).toHaveAttribute('aria-pressed', 'true');
+    await pick(statement(nora, 2), 'Nie').click();
+    await expect(pick(statement(nora, 2), 'Nie')).toHaveAttribute('aria-pressed', 'false');
     await expect(nora.locator(`[data-e2e="nt.week"][data-week="${WEEK}"] [data-e2e="nt.week.state"]`)).toHaveText(
       'ausgefüllt',
     );

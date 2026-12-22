@@ -1,4 +1,4 @@
-import type { ReflectionItem } from '../../../../gen/schulkern/epochs/v1/reflections';
+import type { ReflectionCatalog, ReflectionItem } from '../../../../gen/schulkern/epochs/v1/reflections';
 import type { I18nKey } from '../../../core/i18n/i18n';
 
 /** The three lists of the reflection as the settings edit them (slice 2F.11; the limits are those of reflections.proto). */
@@ -73,6 +73,22 @@ export function draftErrors(
     seen.add(text);
   });
   return errors;
+}
+
+/** The entries of one set that the other does not have, over all three lists: what a newer version added, or dropped. */
+export function missingIn(has: ReflectionCatalog, other: ReflectionCatalog): ReflectionItem[] {
+  return LISTS.flatMap(({ name }) =>
+    has[name].filter((i) => !other[name].some((o) => o.key === i.key && o.text === i.text)),
+  );
+}
+
+/** Whether two versions hold the same entries in the same order. The IDs may differ: the built-in set gets its ID with the first answer. */
+export function sameSet(a: ReflectionCatalog, b: ReflectionCatalog): boolean {
+  return LISTS.every(
+    ({ name }) =>
+      a[name].length === b[name].length &&
+      a[name].every((i, n) => i.key === b[name][n]!.key && i.text === b[name][n]!.text),
+  );
 }
 
 /** The list with the entry at `i` moved by one place. */
