@@ -62,7 +62,7 @@ a{color:inherit}
         <tr style="vertical-align: bottom">
           <th scope="col" style="width: 164px; padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: left">Modul</th>
           <th scope="col" style="width: 70px; padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: left">Fach</th>
-          <th scope="col" style="width: 136px; padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: left">Art</th>
+          <th scope="col" style="width: 136px; padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: left">Modulform</th>
           <th scope="col" style="width: 26px; padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: right">WS</th>
           <th scope="col" style="width: 172px; padding: 2px 6px 3px 8px; border-bottom: 1px solid #000; text-align: left">Status</th>
           <th scope="col" style="width: 62px; padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: right">Lern-<br>kontrollen</th>
@@ -78,9 +78,7 @@ a{color:inherit}
             <td style="padding: 2px 6px 2px 0; border-bottom: 1px solid rgb(0 0 0 / .3); text-align: right; font-variant-numeric: tabular-nums">{{r.ws}}</td>
             <td style="padding: 2px 6px 2px 8px; border-bottom: 1px solid rgb(0 0 0 / .3); {{r.statusStyle}}">
               <span style="display: inline-flex; align-items: center; gap: 4px; white-space: nowrap">
-                <sc-if value="{{r.ok}}" hint-placeholder-val="{{ true }}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 11px; height: 11px; stroke-width: 2.6"><path d="M5 12l5 5 9-10"/></svg>{{r.okLabel}}</sc-if>
-                <sc-if value="{{r.not}}" hint-placeholder-val="{{ false }}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 11px; height: 11px; stroke-width: 2.6"><path d="M6 6l12 12M18 6L6 18"/></svg>nicht abgeschlossen</sc-if>
-                <sc-if value="{{r.open}}" hint-placeholder-val="{{ false }}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 11px; height: 11px; stroke-width: 2.6"><circle cx="12" cy="12" r="8"/></svg>offen</sc-if>
+                <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 11px; height: 11px; stroke-width: 2.6"><path d="{{r.icon}}"/></svg>{{r.statusText}}
               </span>
             </td>
             <td style="padding: 2px 6px 2px 0; border-bottom: 1px solid rgb(0 0 0 / .3); text-align: right; font-variant-numeric: tabular-nums">{{r.tests}}</td>
@@ -89,7 +87,7 @@ a{color:inherit}
         </sc-for>
       </tbody>
     </table>
-    <p style="margin: 4px 0 0; font-size: 9pt"><span style="font-weight: 700">Nicht gezählt:</span> Schulband · abgebrochen am 10.11.2026 · 1 WS. Handarbeit · Schnuppern · ohne WS und ohne Abschluss.</p>
+    <p style="margin: 4px 0 0; font-size: 9pt"><span style="font-weight: 700">Nicht gezählt:</span> {{uncounted}}</p>
   </section>
 
   <sc-if value="{{prelim}}" hint-placeholder-val="{{ false }}">
@@ -135,7 +133,7 @@ a{color:inherit}
   </footer>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"stand":{"editor":"enum","default":"Epoche 2 abgeschlossen","options":["Epoche 2 abgeschlossen","Epoche 2 läuft (vorläufig)"],"section":"Board state"},"$preview":{"width":794,"height":1123}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"stand":{"editor":"enum","default":"Epoche 2 abgeschlossen","options":["Epoche 2 abgeschlossen","Epoche 2 läuft (vorläufig)"],"section":"Board state"},"klassenrat":{"editor":"enum","default":"zählt","options":["zählt","zählt nicht","zählt nicht, auf der Auswertung gezeigt"],"section":"Board state"},"$preview":{"width":794,"height":1123}}'>
 class Component extends DCLogic {
   renderVals() {
     const prelim = (this.props.stand ?? 'Epoche 2 abgeschlossen') !== 'Epoche 2 abgeschlossen';
@@ -144,7 +142,8 @@ class Component extends DCLogic {
     const TP = 'Treffpunkt', TA = 'Treffpunkt mit Aufträgen', SM = 'Selbstmodul';
     const LM = 'Lukas Meier', PL = 'Petra Lang', CH = 'Daniel Ryser', SG = 'Simon Hunziker', JB = 'Miriam Hofer';
     const band = [22, 24];
-    // row: title, subject ('' = self module), kind, WS, teacher, completed, tests %, assignments %, teacher's comment
+    // row: title, subject ('' = self module), kind, WS, teacher, status (true done, false not, 'up' with an upgrade, 'att' attended, 'miss' work missing), tests %, assignments %, teacher's comment
+    const rat = this.props.klassenrat ?? 'zählt';
     const data = [
       ['Geschichte: Entdeckungen', 'Geschichte', TA, 1.5, PL, true, 80, 85, ''],
       ['Englisch A2', 'Englisch', TA, 1.5, CH, true, 75, 90, 'Spricht frei und sicher.'],
@@ -160,16 +159,18 @@ class Component extends DCLogic {
       ['Deutsch: Rechtschreibung', 'Deutsch', TA, 1.5, PL, false, 45, 60, 'Drei Aufträge fehlen, der Abschlusstest liegt unter dem Ziel.'],
       ['Klassenrat', 'ohne Fach', TP, 1, LM, true, null, null, ''],
       ['Selbstmodul «Solar-Wetterstation»', '', SM, 1.5, LM, true, null, null, 'Die Station läuft, die Messreihe ist vollständig.']
-    ];
-    const open = prelim ? { 'Chor': 1, 'Naturlehre: Wasser · G1': 1, 'Theater': 1, 'Klassenrat': 1, 'Selbstmodul «Solar-Wetterstation»': 1 } : {};
+    ].filter((r) => rat === 'zählt' || r[0] !== 'Klassenrat');
+    const open = prelim ? { 'Deutsch: Rechtschreibung': 1 } : {};
+    const OK = 'M5 12l5 5 9-10', CROSS = 'M6 6l12 12M18 6L6 18';
+    const LOOK = { done: ['abgeschlossen', OK], up: ['abgeschlossen mit Upgrade', OK], att: ['besucht', OK], not: ['nicht abgeschlossen', CROSS], miss: ['LK oder Produkt fehlt', CROSS], open: ['offen', 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16z'] };
     const rows = data.map((r) => {
-      const status = open[r[0]] ? 'open' : (r[5] ? 'ok' : 'not');
+      const status = open[r[0]] ? 'open' : (r[5] === true ? 'done' : (r[5] === false ? 'not' : r[5]));
       const rec = status !== 'open';
       return {
         title: r[0], short: r[2] === SM ? r[0].replace('Selbstmodul ', '') : r[0], subject: r[1] || '–', bucket: r[1] || 'Selbstmodule', kind: r[2], isSelf: r[2] === SM, wsN: r[3], ws: fmt(r[3]), teacher: r[4],
-        ok: status === 'ok', not: status === 'not', open: status === 'open',
-        okLabel: r[0] === 'Französisch B1' ? 'abgeschlossen (2. Versuch)' : 'abgeschlossen',
-        statusStyle: status === 'not' ? 'font-weight: 700' : '',
+        ok: status === 'done' || status === 'up' || status === 'att', not: status === 'not' || status === 'miss', open: status === 'open',
+        statusText: LOOK[status][0], icon: LOOK[status][1],
+        statusStyle: status === 'not' || status === 'miss' ? 'font-weight: 700' : '',
         tests: rec && r[6] !== null ? r[6] + ' %' : '–', tasks: rec && r[7] !== null ? r[7] + ' %' : '–',
         comment: rec ? r[8] : ''
       };
@@ -191,14 +192,15 @@ class Component extends DCLogic {
       prelim: prelim, today: prelim ? '16.12.2026' : '21.12.2026',
       figures: [
         { label: 'WS eingeschrieben', value: fmt(enr) + ' WS', text: rows.length + ' Module' },
-        { label: prelim ? 'Bisher abgeschlossen' : 'WS abgeschlossen', value: fmt(done) + ' WS', text: prelim ? fmt(openWs) + ' WS offen, ' + fmt(notWs) + ' WS nicht abgeschlossen' : fmt(notWs) + ' WS nicht abgeschlossen' },
-        { label: 'Module abgeschlossen', value: nDone + ' von ' + rows.length, text: prelim ? nOpen + ' Abschlüsse offen' : (rows.length - nDone) + ' nicht abgeschlossen' },
+        { label: prelim ? 'Bisher abgeschlossen' : 'WS abgeschlossen', value: fmt(done) + ' WS', text: prelim ? fmt(openWs) + ' WS offen' : (notWs ? fmt(notWs) + ' WS fehlen' : 'alles abgeschlossen') },
+        { label: 'Module abgeschlossen', value: nDone + ' von ' + rows.length, text: prelim ? nOpen + (nOpen === 1 ? ' Abschluss offen' : ' Abschlüsse offen') : (rows.length - nDone) + ' nicht abgeschlossen' },
         prelim
           ? { label: 'Ziel 22–24 WS', value: 'offen', text: 'nach der Abschlusswoche' }
           : { label: 'Ziel 22–24 WS', value: fmt(done) + ' WS', text: done >= band[0] ? 'im Ziel' : fmt(band[0] - done) + ' WS unter dem Ziel', isOk: done >= band[0], isUnder: done < band[0] }
       ],
       rows: rows,
-      openText: nOpen + ' Abschlüsse sind noch nicht eingetragen: ' + rows.filter((r) => r.open).map((r) => r.title).join(', ') + '. Die Epoche läuft bis 18.12.2026, die Zahlen können sich noch ändern.',
+      uncounted: (rat === 'zählt nicht, auf der Auswertung gezeigt' ? 'Klassenrat · zählt nicht · abgeschlossen. ' : '') + 'Lernzeit · ohne WS. Schulband · abgebrochen am 10.11.2026 · 1 WS. Handarbeit · Schnuppern.',
+      openText: (nOpen === 1 ? '1 Abschluss ist' : nOpen + ' Abschlüsse sind') + ' noch nicht eingetragen: ' + rows.filter((r) => r.open).map((r) => r.title).join(', ') + '. Die Epoche läuft bis 18.12.2026, die Zahlen können sich noch ändern.',
       comments: rows.filter((r) => r.comment).map((r) => ({ title: r.title, teacher: r.teacher, text: r.comment })),
       subjects: order.map((x) => ({ name: x.name, value: fmt(x.done) + ' von ' + fmt(x.enr), track: 'width: ' + pct(x.enr / max), fill: 'width: ' + pct(x.done / x.enr) })),
       remark: prelim

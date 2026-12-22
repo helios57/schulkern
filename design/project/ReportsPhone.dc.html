@@ -19,7 +19,7 @@ a{color:inherit}
 <dc-import name="Reports" frame="phone" hue="{{ hue }}" scheme="{{ scheme }}" viewer="{{ viewer }}" stand="{{ stand }}" hint-size="390px,844px"></dc-import>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"viewer":{"editor":"enum","default":"Schülerin","options":["Schülerin","Elternteil"],"section":"Board state"},"stand":{"editor":"enum","default":"Epoche 2 abgeschlossen","options":["Epoche 2 abgeschlossen","Epoche 2 läuft (vorläufig)","Schuljahr abgeschlossen"],"section":"Board state"},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"viewer":{"editor":"enum","default":"Schülerin","options":["Schülerin","Elternteil","Elternteil, Kind ohne Wochenstunden","Schulleitung"],"section":"Board state"},"stand":{"editor":"enum","default":"Epoche 2 abgeschlossen","options":["Epoche 2 abgeschlossen","Epoche 2 läuft (vorläufig)","Schuljahr abgeschlossen"],"section":"Board state"},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
   renderVals() {
     return {

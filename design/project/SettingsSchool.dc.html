@@ -547,6 +547,41 @@ a{color:inherit}
             <div class="sk-xs sk-muted" role="status">Gespeichert um 14:02</div>
           </sc-if>
         </section>
+
+        <section class="sk-card" aria-labelledby="ss-t-excl" style="display: flex; flex-direction: column; gap: 12px">
+          <div style="display: flex; align-items: center; gap: 8px; min-height: 44px">
+            <h2 class="sk-h3" id="ss-t-excl" style="flex: 1">Module, die nicht zählen <span class="sk-chip" style="margin-left: 6px">nur mit Modulen</span></h2>
+            <sc-if value="{{viewExcl}}" hint-placeholder-val="{{ true }}">
+              <button type="button" class="sk-btn sk-btn--ghost" style="padding: 0 4px" aria-label="Module, die nicht zählen, bearbeiten" onClick="{{openExcl}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Bearbeiten</button>
+            </sc-if>
+          </div>
+          <p class="sk-help" style="margin: 0">Ein Modul mit «Zählt nicht in der Auswertung» zählt nie in einer Summe. Hier steht pro Stufe, ob es auf der Epochen- und Jahresauswertung trotzdem aufgeführt ist. Im Plan, auf den Listen und auf dem Abschlussblatt ist es immer sichtbar.</p>
+          <sc-if value="{{viewExcl}}" hint-placeholder-val="{{ true }}">
+            <ul aria-label="Auf der Auswertung zeigen, pro Stufe" style="list-style: none; margin: 0; padding: 0">
+              <sc-for list="{{exclRows}}" as="x" hint-placeholder-count="3">
+                <li class="sk-sm" style="display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 6px 0; border-top: 1px solid var(--sk-border)"><span class="sk-muted" style="width: 96px; flex: none">{{x.level}}</span><span class="{{x.cls}}" style="flex: 1; min-width: 0">{{x.text}}</span></li>
+              </sc-for>
+            </ul>
+          </sc-if>
+          <sc-if value="{{editExcl}}" hint-placeholder-val="{{ false }}">
+            <div class="sk-form">
+              <fieldset style="border: 0; margin: 0; padding: 0; min-width: 0">
+                <legend class="sk-label" style="padding: 0">Module, die nicht zählen, auf der Auswertung zeigen</legend>
+                <sc-for list="{{exclForm}}" as="x" hint-placeholder-count="2">
+                  <label class="sk-check"><input type="checkbox" checked="{{x.on}}" onChange="{{x.toggle}}">{{x.level}}</label>
+                </sc-for>
+              </fieldset>
+              <div class="sk-help" style="margin-top: 0">{{exclSkipped}} Die Änderung gilt sofort für alle Epochen; niemand wird benachrichtigt.</div>
+              <div class="sk-actions">
+                <button type="button" class="sk-btn" onClick="{{cancel}}">Abbrechen</button>
+                <button type="button" class="sk-btn sk-btn--primary" onClick="{{saveExcl}}">Speichern</button>
+              </div>
+            </div>
+          </sc-if>
+          <sc-if value="{{savedExcl}}" hint-placeholder-val="{{ false }}">
+            <div class="sk-xs sk-muted" role="status">Gespeichert um 14:02</div>
+          </sc-if>
+        </section>
       </div>
     </div>
   </main>
@@ -575,7 +610,9 @@ class Component extends DCLogic {
       },
       langs: { on: { de: true, fr: true, it: false, en: true }, def: 'de' },
       signin: { ms: true, google: false, grade: '9' },
-      bands: { list: [{ from: '16', to: '18' }, { from: '22', to: '24' }, { from: '28', to: '28' }] }
+      bands: { list: [{ from: '16', to: '18' }, { from: '22', to: '24' }, { from: '28', to: '28' }] },
+      // levels with completion sheets: show modules marked «Zählt nicht» on the report (default no); a level with Rückmeldung has none
+      excl: { Unterstufe: null, Mittelstufe: null, Oberstufe: false }
     };
   }
   renderVals() {
@@ -651,6 +688,8 @@ class Component extends DCLogic {
       if (d.list.some(badBand)) { this.setState({ err: 'bands' }); return; }
       commit('bands', { list: d.list.map((b) => ({ from: fmt(num(b.from)), to: fmt(num(b.to)) })) });
     });
+    const saveExcl = only('excl', () => commit('excl', Object.assign({}, d)));
+    const exclLevels = Object.keys(st.excl);
     const bandNums = st.bands.list.map((b) => ({ a: num(b.from), z: num(b.to) }));
     const minWs = Math.min.apply(null, bandNums.map((b) => b.a));
 
@@ -748,7 +787,11 @@ class Component extends DCLogic {
         setFrom: (e) => setBand(i, { from: e.target.value }),
         setTo: (e) => setBand(i, { to: e.target.value })
       })) : [],
-      saveBands: saveBands
+      saveBands: saveBands,
+      viewExcl: !is('excl'), editExcl: is('excl'), savedExcl: st.saved === 'excl', openExcl: open('excl'), saveExcl: saveExcl,
+      exclRows: exclLevels.map((l) => ({ level: l, cls: st.excl[l] === null ? 'sk-muted' : 'sk-strong', text: st.excl[l] === null ? 'Rückmeldung, keine Auswertung' : (st.excl[l] ? 'Auf der Auswertung gezeigt, ohne WS' : 'Nicht auf der Auswertung') })),
+      exclForm: is('excl') ? exclLevels.filter((l) => d[l] !== null).map((l) => ({ level: l, on: d[l], toggle: () => setD({ [l]: !d[l] }) })) : [],
+      exclSkipped: exclLevels.filter((l) => st.excl[l] === null).join(' und ') + ' haben Rückmeldungen und darum keine Auswertung.'
     };
   }
 }

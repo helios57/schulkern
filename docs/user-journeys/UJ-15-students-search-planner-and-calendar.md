@@ -1,7 +1,7 @@
 # User Journey `UJ-15`: Students and Guardians Search, Plan the Week, Enrol and Export the Calendar
 
 - **Actors:** `UP-03` (OS Student Nora), `UP-01` (Parent Mirjam), `UP-02` (Separated Parents Reto & Sandra), `UP-14` (Info-only father Daniel), `UP-04` (Teacher/Coach Lukas), `UP-09` (School Admin), students Jonas, Finn, Mia and Elin (Lukas's coachees), teacher Daniel Ryser (*Theater*)
-- **Requirements:** `REQ-CUST-ACAD-001`, `REQ-CUST-ACAD-002`, `REQ-CUST-ACAD-006`, `REQ-CUST-ACAD-007`, `REQ-CUST-ACAD-008`–`REQ-CUST-ACAD-010`, `REQ-CUST-ACAD-012`, `REQ-CUST-ACAD-018`–`REQ-CUST-ACAD-021`, `REQ-CUST-ACAD-023`–`REQ-CUST-ACAD-025`, `REQ-CUST-ACAD-036`–`REQ-CUST-ACAD-039`, `REQ-CUST-ACAD-042`, `REQ-CUST-ACAD-045`–`REQ-CUST-ACAD-047`, `REQ-CUST-ACAD-050`, `REQ-CUST-ACAD-053`, `REQ-CUST-ACAD-054`, `REQ-CUST-COMM-005`, `REQ-CUST-COMM-008`, `REQ-CUST-COMM-009`, `REQ-CUST-GOV-021`, `REQ-TECH-SEC-004`, `REQ-TECH-SEC-009`, `REQ-TECH-SYS-011`
+- **Requirements:** `REQ-CUST-ACAD-001`, `REQ-CUST-ACAD-002`, `REQ-CUST-ACAD-006`, `REQ-CUST-ACAD-007`, `REQ-CUST-ACAD-008`–`REQ-CUST-ACAD-010`, `REQ-CUST-ACAD-012`, `REQ-CUST-ACAD-018`–`REQ-CUST-ACAD-021`, `REQ-CUST-ACAD-023`–`REQ-CUST-ACAD-025`, `REQ-CUST-ACAD-036`–`REQ-CUST-ACAD-039`, `REQ-CUST-ACAD-042`, `REQ-CUST-ACAD-045`–`REQ-CUST-ACAD-047`, `REQ-CUST-ACAD-050`, `REQ-CUST-ACAD-051`, `REQ-CUST-ACAD-053`, `REQ-CUST-ACAD-054`, `REQ-CUST-COMM-005`, `REQ-CUST-COMM-008`, `REQ-CUST-COMM-009`, `REQ-CUST-GOV-021`, `REQ-TECH-SEC-004`, `REQ-TECH-SEC-009`, `REQ-TECH-SYS-011`
 - **Features:** core + `epochs` for every step (Phase 2). Nora's plan from submission to report is `UJ-02`; decisions by coach and teacher are `UJ-16`.
 - **Preconditions:**
   1. School, time windows, Epoch 2 and offerings as in `UJ-02`; today is `2026-10-06` (`clock.Clock`), the enrolment window is open until `2026-10-09 18:00`.
@@ -11,7 +11,7 @@
   5. Subject colours: the setup of these steps sets *Werken* orange and *Mathematik* blue through `SetSubjectColour` (the same values as the result of `UJ-17.S63`, which itself starts from none); every other subject has none (neutral).
   6. For `UJ-15.S5`: the setup also releases the module *Lesecafé* without a subject (*ohne Fach*; Ruth Ammann, Fri W2, 1 WS, no maximum) in Epoch 2.
   7. For the steps dated before `2026-09-15` (the year planning and the series): the accounts of the staff, of the students with a login and of the guardians already exist and are active; the setup creates them so.
-- **Phone (390 px):** S1–S5, S9, S10, S13, S16–S20, S27, S28, S29, S32, S33, S34, S35, S36, S37, S38, S39, S40, S41, S42, S44, S45, S46, S47, S48, S49, E2 and E21 also run in the phone project (boards `Planner`, `Browse`, `OfferingInfo`, `MyWeek`, `Completions`, `SelfModule`, `SelfReflection`, `CoachPlans`); on the phone the planner shows one day at a time with the day tabs.
+- **Phone (390 px):** S1–S5, S9, S10, S13, S16–S20, S27, S28, S29, S32, S33, S34, S35, S36, S37, S38, S39, S40, S41, S42, S44, S45, S46, S47, S48, S49, S68, E2 and E21 also run in the phone project (boards `Planner`, `Browse`, `OfferingInfo`, `MyWeek`, `Completions`, `Reports`, `SelfModule`, `SelfReflection`, `CoachPlans`); on the phone the planner shows one day at a time with the day tabs.
 
 "Live" means within 2 s without reload (AGENTS.md §6). A step without `(screens: …)` is a Go integration test on the real binary; a clause marked *(Go)* is asserted by a Go test with the same step tag ([matrix](00-TRACEABILITY-MATRIX.md)).
 
@@ -214,6 +214,15 @@
 1. **Action:** With the settings of `UJ-17.S90` and an appointment of `UP-04` for Nora alone on Tue W3 (`11:00–12:00`), *wöchentlich*, from `2026-10-20`, with the note *"Gruppenraum"* (set up by this step), on `2026-10-20` `UP-03` opens *Meine Woche* and downloads the week plan PDF of Epoch 2; `UP-01` opens Nora's week (screens: `MyWeek`, `WeekPlanPdf`).
 2. **Expected:** Nora's week shows on Tuesday `11:00–12:00` the card *"Coaching · Lukas Meier · Gruppenraum"* in the coaching style (no subject or *Art* colour, no WS); the fixed block *Coaching* on Wednesday and Friday stays. `UP-01` sees the same. The PDF shows the same card without WS, and its WS total equals the plan's (`19 WS`). Opening the week and downloading the PDF send no notice.
 
+### `UJ-15.S68` — A Child Whose Level Has No Report
+1. **Action:** On `2026-12-19`, with the evaluations of `UJ-17.S89` (Leo's *Mittelstufe* on *Rückmeldung, im Jahresbericht*, Nora's *Oberstufe* on *Abschlussblatt*), `UP-01` opens *Auswertung* for Nora and switches to *Leo · 3. Klasse*; then she clicks *Zu Leos Woche* and calls `GetEpochReport` for Leo through the raw RPC (screens: `Reports`, `MyWeek`).
+2. **Expected:** Nora's report stands as in `UJ-02.S8`. For Leo the page reads *"Für Leo gibt es keine Auswertung."* and *"Auf der Stufe von Leo gibt es keine Abschlüsse und keine Epochenauswertung. Wie es Leo geht, besprecht ihr mit dem Coach."*, without figures and without *Als PDF exportieren*; nothing says that a feedback exists. In Leo's week the tabs *Abschlüsse* and *Auswertung* are gone; switched back to Nora they are there. The call answers `FAILED_PRECONDITION` `feedback_level`.
+
+### `UJ-15.S69` — A Report Without Weekly Hours
+1. **Action:** Mael Wyss (*4. Klasse*; every level on *Abschlussblatt*) has five Epoch 2 modules of the *Modulform* *Angebot*, which counts no WS (set up by this step): *Kochen*, *Tanzen* and *Wald* `COMPLETED`, *Malen* `ATTENDED`, *Werken* `WORK_MISSING` with the comment *"Das Vogelhaus ist noch nicht fertig."*. On `2026-12-19` his father Reto (`UP-02`) opens Mael's *Auswertung* for Epoch 2 and switches to *Schuljahr* (screens: `Reports`).
+2. **Expected:** Epoch 2 reads *5 Module* enrolled (*ohne Wochenstunden*), *4 von 5* completed and *80 %* of the modules completed; there is no figure in WS, no *Ziel* and no *Unter dem Ziel*. The summary counts modules by subject, and every module has its status and comment without a column WS. *Schuljahr* lists each module with *ohne WS* in the column of its status and under Epoch 2 *"80 % der Module abgeschlossen (4 von 5)"*. *(Go)* A plan with modules of both kinds counts WS, and a module without WS reads «–» and counts as a module.
+
+## Edge Cases
 
 | Case ID | Trigger | Expected |
 | :--- | :--- | :--- |

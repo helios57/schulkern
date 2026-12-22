@@ -68,12 +68,12 @@ Source of the generated authorization test (`REQ-TECH-QA-008`). **✓** full · 
 | *Mein Ziel* of an epoch plan: write / view | ◐ write (children without login: every guardian with `custody` or `academic_view`, in every household); R others with `custody` or `academic_view` | – | ◐ own | R every student | – | – | – | – | – | – | ✓ | – | – | – |
 | Module completion (with a participant's individual learning goals): record / view | R own children | – | R own | ◐ record own offerings and the self modules of own coachees; *Abmelden* after *Bitte abmelden* and *Eltern benachrichtigen* for own coachees; R every student | – | – | – | – | – | – | ✓ | – | – | – |
 | Offering feedback (*Rückmeldung*) and year summary (`REQ-CUST-ACAD-051`, `-052`): write / view | – | – | – | ◐ write own offerings (whoever runs an offering, care staff included, does so as one of its teachers with the teacher role and writes its feedback; the year summary: a teacher of the module's offerings that school year; the coach also changes her coachees' summaries); R every student | – | – | – | – | – | – | ✓ | – | – | – |
-| Evaluation per level (`REQ-CUST-ACAD-051`): set | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
+| Evaluation per level, and whether its reports show modules that do not count (`REQ-CUST-ACAD-051`): set | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
 | Self-reflection: fill in / view | ◐ fill in (children without login: every guardian with `custody` or `academic_view`, in every household); R others | – | ◐ own | R every student | – | – | – | – | – | – | ✓ | – | – | – |
 | Weekly and epoch reflection, self-module time log: write / view | ◐ write (children without login: every guardian with `custody` or `academic_view`, in every household); R others | – | ◐ own | R every student | – | – | – | – | – | – | ✓ | – | – | – |
 | *My week* and the week plan PDF | ◐ | ◐ | ◐ own | R every student | – | – | – | – | – | – | ✓ | – | – | – |
 | Plan of any student, read-only, in any epoch (*Wochenplan ansehen*: the coach's plan view without its actions, personal offerings included; `REQ-CUST-ACAD-041`) | – | – | – | R any student | – | – | – | – | – | – | ✓ | – | – | – |
-| Epoch and year reports (view, PDF) | R own children (`custody` or `academic_view`) | – | R own | ◐ own coachees (remark, group PDFs); R every student | – | – | – | – | – | – | ✓ | – | – | – |
+| Epoch and year reports (view, PDF) | R own children (`custody` or `academic_view`) | – | R own | ◐ own coachees and, as deputy, the coach's (remark, group PDFs); R every student | – | – | – | – | – | – | ✓ | – | – | – |
 | School statistics (whole school, per subject, grade filter); a teacher's students of the year | – | – | – | R | – | – | – | – | – | – | ✓ | – | – | – |
 | Surveys (`epochs`): answer an offering or coach survey (one answer per student) | ◐ children without login | – | ◐ own | – | – | – | – | – | – | – | – | – | – | – |
 | Surveys (`epochs`): open, remind, read who has answered (names) | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
@@ -212,7 +212,7 @@ Every change, decision, cancellation or override that affects other people write
 | Completions or feedback still open 7 days after the closing week, 14 days after that and 7 days before the next epoch (`REQ-CUST-ACAD-018`; a job each, once per epoch) | Each offering's teacher with open entries, and the coach for an open self-module completion; nobody else |
 | Offering feedback (*Rückmeldung*) saved | Live only (the coach and every teacher read it; never the family) |
 | Year summary (*Jahreszusammenfassung*) changed by another person than its last writer | Its last writer; never the family |
-| Evaluation of a level changed (*Abschlussblatt*, *Rückmeldung*, *Rückmeldung, im Jahresbericht*) | Nobody (audit row; open views follow live) |
+| Evaluation of a level changed (*Abschlussblatt*, *Rückmeldung*, *Rückmeldung, im Jahresbericht*); modules that do not count shown on its reports or not | Nobody (audit row; open views follow live) |
 | Coach's remark on a report saved | Family |
 | Individual learning goals of a participant set, changed or reset | Family and the coach (never the person who made the change) |
 | Self-reflection, weekly or epoch reflection, or a self-module time entry saved | Live only (the coach sees them; the offering's teachers see the module self-reflection) |

@@ -417,6 +417,7 @@ textarea.sk-input{min-height:96px;padding:10px 12px;line-height:1.45;resize:vert
   .sk-table--cards td::before{content:none}
   .sk-table--cards td:first-child{font-size:inherit}
   .sk-table--compact td{color:inherit;font-size:inherit}
+  .sk-table--compact td:empty{display:table-cell}
 }
 @container sk (min-width:900px){
   .sk-only-wide{display:revert}

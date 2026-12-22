@@ -50,16 +50,16 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-ACAD-016` | SHOULD | Special needs (*Förderplanung*) | `UP-04`, `UP-01`, `UP-05`, `UP-08` | `UJ-02.S6`, `UJ-02.E8` |
 | `REQ-CUST-ACAD-017` | COULD | Rooms | `UP-09` | `UJ-02.E7` |
 | `REQ-CUST-ACAD-018` | MUST | Module completion & workload statistics | `UP-04`, `UP-03`, `UP-01` | `UJ-02.S7`, `UJ-15.S20`, `UJ-16.S11`, `UJ-16.S12`, `UJ-16.S13`, `UJ-02.E9`, `UJ-16.E6`, `UJ-16.E7`, `UJ-14.S21`, `UJ-16.S21`, `UJ-16.S22`, `UJ-16.S23`, `UJ-16.E11`, `UJ-16.E12`, `UJ-16.S50`, `UJ-16.S51`, `UJ-16.S52`, `UJ-16.E40`, `UJ-16.E41`, `UJ-15.S46`, `UJ-15.E32`, `UJ-16.S55`, `UJ-16.E45` |
-| `REQ-CUST-ACAD-019` | MUST | Epoch & year reports (PDF) | `UP-03`, `UP-01`, `UP-04` | `UJ-02.S8`, `UJ-02.S11`, `UJ-02.S12`, `UJ-16.S15`, `UJ-16.S16`, `UJ-16.S17`, `UJ-16.S18`, `UJ-16.S19`, `UJ-16.S20`, `UJ-02.E10`, `UJ-02.E12`, `UJ-02.E13`, `UJ-02.E15`, `UJ-16.E9`, `UJ-15.E11`, `UJ-16.S22` |
+| `REQ-CUST-ACAD-019` | MUST | Epoch & year reports (PDF) | `UP-03`, `UP-01`, `UP-04` | `UJ-02.S8`, `UJ-02.S11`, `UJ-02.S12`, `UJ-16.S15`, `UJ-16.S16`, `UJ-16.S17`, `UJ-16.S18`, `UJ-16.S19`, `UJ-16.S20`, `UJ-02.E10`, `UJ-02.E12`, `UJ-02.E13`, `UJ-02.E15`, `UJ-16.E9`, `UJ-15.E11`, `UJ-16.S22`, `UJ-15.S68`, `UJ-15.S69`, `UJ-16.S76`, `UJ-16.S77` |
 | `REQ-CUST-ACAD-020` | MUST | Self-reflection (*Selbstreflexion*) | `UP-03`, `UP-04` | `UJ-15.S27`, `UJ-15.E12`, `UJ-15.E15`, `UJ-15.E16`, `UJ-16.E17` |
 | `REQ-CUST-ACAD-021` | MUST | Trial participation (*Schnuppern*) | `UP-03`, `UP-04` | `UJ-15.S28`, `UJ-15.S29`, `UJ-15.E13`, `UJ-16.S46`, `UJ-16.S47`, `UJ-16.E38`, `UJ-16.E39` |
 | `REQ-CUST-ACAD-022` | MUST | Catalog import | `UP-09` | `UJ-17.S48`, `UJ-17.E23`, `UJ-17.E24`, `UJ-17.E67`, `UJ-17.E68`, `UJ-17.E69`, `UJ-17.E70` |
 | `REQ-CUST-ACAD-023` | MUST | Epoch printouts: control sheet, week plan, coach overview and catalogue | `UP-04`, `UP-03`, `UP-01`, `UP-09`, `UP-12` | `UJ-16.S26`, `UJ-15.S31`, `UJ-16.S29`, `UJ-15.S34`, `UJ-16.E13`, `UJ-15.E23`, `UJ-15.S49` |
 | `REQ-CUST-ACAD-024` | MUST | Weekly and epoch reflection | `UP-03`, `UP-04`, `UP-01` | `UJ-15.S32`, `UJ-15.E17`, `UJ-15.E24`, `UJ-15.S47`, `UJ-15.E33`, `UJ-15.E34` |
 | `REQ-CUST-ACAD-025` | MUST | Time log for self modules (*Zeiterfassung*) | `UP-03`, `UP-04` | `UJ-15.S33`, `UJ-15.E18`, `UJ-15.E25` |
-| `REQ-CUST-ACAD-026` | MUST | School statistics and a teacher's students of the year | `UP-09`, `UP-04` | `UJ-17.S56`, `UJ-16.S27`, `UJ-16.E14` |
+| `REQ-CUST-ACAD-026` | MUST | School statistics and a teacher's students of the year | `UP-09`, `UP-04` | `UJ-17.S56`, `UJ-16.S27`, `UJ-16.E14`, `UJ-17.S109` |
 | `REQ-CUST-ACAD-027` | MUST | Enrol several students at once | `UP-09`, `UP-12`, `UP-04`, `UP-03` | `UJ-17.S57`, `UJ-17.E29`, `UJ-17.S66`, `UJ-17.E37`, `UJ-16.S36`, `UJ-16.S37`, `UJ-16.E30`, `UJ-16.S42`, `UJ-16.E34`, `UJ-16.S45`, `UJ-16.E37` |
-| `REQ-CUST-ACAD-028` | SHOULD | Module not counted in the evaluation | `UP-04`, `UP-03` | `UJ-14.S22`, `UJ-14.E15` |
+| `REQ-CUST-ACAD-028` | SHOULD | Module not counted in the evaluation | `UP-04`, `UP-03` | `UJ-14.S22`, `UJ-14.E15`, `UJ-17.S108` |
 | `REQ-CUST-ACAD-029` | SHOULD | Delete or archive a module | `UP-04`, `UP-09` | `UJ-14.S23`, `UJ-14.E14` |
 | `REQ-CUST-ACAD-030` | MUST | Week programme of an offering (*Wochenprogramm*) | `UP-04`, `UP-03` | `UJ-14.S24`, `UJ-14.E16`, `UJ-14.E19`, `UJ-14.E20` |
 | `REQ-CUST-ACAD-031` | MUST | Individual learning goals for one participant | `UP-04`, `UP-03` | `UJ-16.S28`, `UJ-16.E15`, `UJ-16.E16`, `UJ-16.E17`, `UJ-16.E18`, `UJ-16.E19` |
@@ -82,7 +82,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-ACAD-048` | MUST | Workload targets per level and per student | `UP-09`, `UP-04`, `UP-01`, `UP-02`, `UP-03` | `UJ-17.S83`, `UJ-17.E64`, `UJ-16.S40`, `UJ-16.S41`, `UJ-16.E32`, `UJ-16.E33`, `UJ-16.S48` |
 | `REQ-CUST-ACAD-049` | MUST | Modules and offerings of one level at one site | `UP-04`, `UP-09`, `UP-12`, `UP-03`, `UP-01` | `UJ-16.S43`, `UJ-16.S44`, `UJ-16.E35`, `UJ-16.E36` |
 | `REQ-CUST-ACAD-050` | MUST | Travel time between sites | `UP-09`, `UP-12`, `UP-03`, `UP-04` | `UJ-17.S87`, `UJ-17.E71`, `UJ-15.S45`, `UJ-15.E31`, `UJ-14.E30` |
-| `REQ-CUST-ACAD-051` | MUST | Evaluation per level and offering feedback (*Rückmeldung*) | `UP-09`, `UP-12`, `UP-04` | `UJ-17.S89`, `UJ-17.E73`, `UJ-16.S53`, `UJ-16.E42`, `UJ-16.E43` |
+| `REQ-CUST-ACAD-051` | MUST | Evaluation per level and offering feedback (*Rückmeldung*) | `UP-09`, `UP-12`, `UP-04` | `UJ-17.S89`, `UJ-17.E73`, `UJ-16.S53`, `UJ-16.E42`, `UJ-16.E43`, `UJ-15.S68`, `UJ-16.S77`, `UJ-17.S108`, `UJ-17.S109` |
 | `REQ-CUST-ACAD-052` | MUST | Year summary of an offering (*Jahreszusammenfassung*) | `UP-04`, `UP-01` | `UJ-16.S54`, `UJ-16.E44`, `UJ-02.S18` |
 | `REQ-CUST-ACAD-053` | MUST | The block *Ohne feste Zeit* above the week grid | `UP-03`, `UP-01`, `UP-04` | `UJ-15.S48`, `UJ-15.E35` |
 | `REQ-CUST-ACAD-054` | MUST | Coaching appointments set by the coach (*Coaching-Termine*) | `UP-09`, `UP-04`, `UP-03`, `UP-01`, `UP-02` | `UJ-17.S90`, `UJ-17.E74`, `UJ-16.S56`, `UJ-16.S57`, `UJ-16.S58`, `UJ-16.S59`, `UJ-16.E46`, `UJ-16.E47`, `UJ-16.E48`, `UJ-15.S49`, `UJ-15.E36` |

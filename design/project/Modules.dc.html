@@ -22,16 +22,23 @@ a{color:inherit}
     <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
     <span style="flex: 1">Spiel-Schule</span>
     <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
-    <details class="sk-acct"><summary aria-label="Konto von Lukas Meier"><span class="sk-avatar" aria-hidden="true">LM</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Lukas Meier</strong><span class="sk-xs sk-muted">Lehrperson und Coach</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <details class="sk-acct"><summary aria-label="Konto von {{meName}}"><span class="sk-avatar" aria-hidden="true">{{meInit}}</span></summary><div class="sk-account"><div class="sk-account-head"><strong>{{meName}}</strong><span class="sk-xs sk-muted">{{meRole}}</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
     <div class="sk-vh" role="status" aria-live="polite"></div>
   </header>
-  <nav class="sk-menu" aria-label="Hauptnavigation">
+  <sc-if value="{{isTeacher}}" hint-placeholder-val="{{ true }}"><nav class="sk-menu" aria-label="Hauptnavigation">
     <a href="TeacherWeek.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
     <a href="CoachPlans.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5 6.5-5s5.5 1.5 6.5 5M16 5a3.5 3.5 0 0 1 0 6.5M18 15c2 .6 3.2 2.3 3.8 5"/></svg>Coachees</a>
     <a href="Modules.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
     <a href="Account.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Konto</a>
-  </nav>
-  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">LM</span><span><strong>Lukas Meier</strong><span class="sk-xs sk-muted">Lehrperson und Coach</span></span></div>
+  </nav></sc-if>
+  <sc-if value="{{isAdmin}}" hint-placeholder-val="{{ false }}"><nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="Dashboard.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Übersicht</a>
+    <a href="People.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5 6.5-5s5.5 1.5 6.5 5M16 5a3.5 3.5 0 0 1 0 6.5M18 15c2 .6 3.2 2.3 3.8 5"/></svg>Personen</a>
+    <a href="Catalog.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <a href="Exports.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Exporte</a>
+    <a href="SettingsSchool.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="sk-only-desk">Einstellungen</span><span class="sk-only-phone">Schule</span></a>
+  </nav></sc-if>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">{{meInit}}</span><span><strong>{{meName}}</strong><span class="sk-xs sk-muted">{{meRole}}</span></span></div>
 
   <main class="sk-main">
     <div class="sk-pagehead">
@@ -39,16 +46,53 @@ a{color:inherit}
         <div class="sk-over">{{epochLine}}</div>
         <h1 class="sk-h1">{{title}}</h1>
       </div>
-      <div class="sk-actions">
+      <div class="{{headActions}}">
         <a href="Catalog.dc.html" class="sk-btn">Angebote der Epoche</a>
         <a href="ModuleEdit.dc.html" class="sk-btn sk-btn--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Modul erstellen</a>
       </div>
     </div>
 
-    <div class="sk-seg" role="group" aria-label="Ansicht" style="display: flex; max-width: 460px">
+    <sc-if value="{{isTeacher}}" hint-placeholder-val="{{ true }}"><div class="sk-seg" role="group" aria-label="Ansicht" style="display: flex; max-width: 560px">
       <button type="button" aria-pressed="{{mineOn}}" onClick="{{showMine}}" style="padding: 0 8px">Meine Module</button>
       <button type="button" aria-pressed="{{allOn}}" onClick="{{showAll}}" style="padding: 0 8px">Alle Module<span class="sk-only-desk"> der Schule</span></button>
-    </div>
+      <button type="button" aria-pressed="{{yearOn}}" onClick="{{showYear}}" style="padding: 0 8px" aria-label="Schuljahr: Meine Schülerinnen und Schüler im Schuljahr">Schuljahr</button>
+    </div></sc-if>
+
+    <sc-if value="{{yearOn}}" hint-placeholder-val="{{ false }}">
+      <section aria-labelledby="mod-year" style="display: flex; flex-direction: column; gap: 14px">
+        <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 16px">
+          <div class="sk-field" style="flex: 1 1 240px; max-width: 360px">
+            <label class="sk-label" for="mod-teacher">Lehrperson</label>
+            <select class="sk-input" id="mod-teacher" value="{{teacher}}"><sc-for list="{{teachers}}" as="t" hint-placeholder-count="6"><option value="{{t.name}}">{{t.name}}</option></sc-for></select>
+          </div>
+          <div class="sk-actions" style="margin-left: auto">
+            <button type="button" class="sk-btn sk-btn--primary" onClick="{{csv}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Liste als CSV</button>
+          </div>
+        </div>
+        <div>
+          <h2 class="sk-h3" id="mod-year">{{yearHead}}</h2>
+          <div class="sk-sm sk-muted">{{yearCount}}</div>
+        </div>
+        <div class="sk-sm" role="status">{{csvStatus}}</div>
+        <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px">
+          <sc-for list="{{yearRows}}" as="p" hint-placeholder-count="4">
+            <li class="sk-card" style="display: flex; flex-direction: column; gap: 4px">
+              <div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px"><h3 class="sk-h3" style="margin: 0">{{p.name}}</h3><span class="sk-sm sk-muted">{{p.meta}}</span></div>
+              <ul style="list-style: none; margin: 0; padding: 0">
+                <sc-for list="{{p.items}}" as="m" hint-placeholder-count="3">
+                  <li style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 14px; padding: 8px 0; border-top: 1px solid var(--sk-border)">
+                    <span style="flex: 1 1 220px; min-width: 0"><span class="sk-xs sk-muted sk-num" style="display: block">Epoche {{m.epoch}}</span><span class="sk-sm sk-strong" style="display: block">{{m.title}}</span></span>
+                    <span style="flex: 0 1 200px"><span class="{{m.chipCls}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{m.icon}}"/></svg>{{m.state}}</span></span>
+                    <span class="sk-sm" style="flex: 2 1 280px; min-width: 0">{{m.text}}</span>
+                  </li>
+                </sc-for>
+              </ul>
+            </li>
+          </sc-for>
+        </ul>
+        <p class="sk-xs sk-muted" style="margin: 0">Alle mit mindestens einer Einschreibung in einem Angebot dieser Lehrperson, ohne Schnuppern, nach Klasse und Name. Kommentare und Rückmeldungen sind nur für Mitarbeitende.</p>
+      </section>
+    </sc-if>
 
     <sc-if value="{{mineOn}}" hint-placeholder-val="{{ true }}">
       <div class="sk-cluster">
@@ -211,12 +255,12 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1300}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Meine Module","options":["Meine Module","Schuljahr"],"section":"Board state"},"rolle":{"editor":"enum","default":"Lehrperson","options":["Lehrperson","Schulleitung"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1300}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
     this.state = {
-      tab: 'mine', epoch: 2, q: '', subject: '', kind: '', toast: '',
+      tab: '', csv: false, epoch: 2, q: '', subject: '', kind: '', toast: '',
       mods: [
         { id: 'velo', title: 'Werkstatt: Velo flicken', meta: 'Technik · Treffpunkt · 1 WS', rules: 0, st: 'draft', line: 'Mo 14:45–15:45 · Werkraum', sub: 'Höchstens 8 Plätze · noch nicht sichtbar für Schülerinnen und Schüler' },
         { id: 'holz1', title: 'Holzwerkstatt I', meta: 'Werken · Treffpunkt · 2 WS', rules: 1, rulesText: 'Ab OS 7', st: 'none', line: 'Zuletzt in Epoche 1: Do 13:30–15:45', sub: 'Werkraum · 12 Teilnehmende', last: 'Do 13:30–15:45 · Werkraum' },
@@ -263,7 +307,26 @@ class Component extends DCLogic {
     const q = st.q.trim().toLowerCase();
     const rows = school.filter((r) => (!q || r.title.toLowerCase().indexOf(q) >= 0 || r.code.toLowerCase().indexOf(q) >= 0) && (!st.subject || r.subject === st.subject) && (!st.kind || r.k === st.kind));
     const uniq = (list) => list.filter((v, i) => list.indexOf(v) === i).sort();
-    const mine = st.tab === 'mine';
+    const isAdmin = this.props.rolle === 'Schulleitung';
+    const tab = isAdmin ? 'year' : (st.tab || (this.props.ansicht === 'Schuljahr' ? 'year' : 'mine'));
+    const mine = tab === 'mine';
+    // the students of the school year of one teacher (closing week of epoch 5); a level with Rückmeldung shows the feedback instead of a status
+    const OK = 'M5 12l5 5 9-10', CROSS = 'M6 6l12 12M18 6L6 18', WARN = 'M12 4l9 16H3zM12 10v4M12 17v.5', TALK = 'M5 5h14v10H10l-5 4z', WAIT = 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4l3 2';
+    const SL = {
+      done: ['Abgeschlossen', 'sk-chip sk-chip--ok', OK], up: ['Abgeschlossen mit Upgrade', 'sk-chip sk-chip--ok', OK], att: ['Besucht', 'sk-chip sk-chip--ok', OK], not: ['Nicht abgeschlossen', 'sk-chip sk-chip--danger', CROSS],
+      miss: ['LK oder Produkt fehlt', 'sk-chip sk-chip--warn', WARN], gone: ['Abgebrochen', 'sk-chip', CROSS], open: ['Offen', 'sk-chip', WAIT], fb: ['Rückmeldung', 'sk-chip sk-chip--primary', TALK]
+    };
+    const WG = 'Allgemein: Wir haben gesägt, gebohrt und geschliffen und ein Vogelhaus gebaut.';
+    const students = isAdmin ? [
+      ['Lina Graf', 'OS 7 · Coach Petra Lang', [[1, 'Deutsch: Lesen', 'done', 'Liest viel und gern.'], [2, 'Geografie: Alpen', 'done', ''], [5, 'Deutsch: Vortragen', 'open', '']]],
+      ['Nora Keller', 'OS 8 · Coach Lukas Meier', [[1, 'Deutsch: Lesen', 'done', ''], [2, 'Deutsch: Rechtschreibung', 'not', 'Drei Aufträge fehlen, der Abschlusstest liegt unter dem Ziel.'], [3, 'Deutsch: Rechtschreibung', 'done', 'Alle Aufträge abgegeben, gut aufgeholt.']]]
+    ] : [
+      ['Leo Keller', '3. Klasse · Coach Lukas Meier', [[1, 'Werken', 'fb', WG + ' Persönlich: Leo arbeitet ausdauernd und hilft anderen.'], [2, 'Werken', 'fb', WG + ' Persönlich: Er hat sein Vogelhaus sauber geschliffen.'], [5, 'Werken', 'fb', 'Noch keine Rückmeldung geschrieben.']]],
+      ['Lara Wenger', 'OS 7 · Coach Lukas Meier', [[1, 'Holzwerkstatt I', 'att', ''], [3, 'Geometrie: Kreis', 'up', 'Den Test im zweiten Anlauf gut gelöst.']]],
+      ['Luca Bianchi', 'OS 8 · Coach Lukas Meier', [[2, 'Mathematik: Prozentrechnen', 'miss', 'Der Abschlusstest fehlt.'], [2, 'Klassenrat', 'gone', '']]],
+      ['Nora Keller', 'OS 8 · Coach Lukas Meier', [[1, 'Holzwerkstatt I', 'done', 'Sicherer Umgang mit den Handwerkzeugen.'], [2, 'Holzwerkstatt II', 'done', 'Sorgfältig gearbeitet, die Zinken sitzen sauber.'], [2, 'Mathematik: Prozentrechnen', 'done', ''], [5, 'Werken: Abschlussarbeit', 'open', '']]],
+      ['Jonas Flury', 'OS 9 · Coach Lukas Meier', [[2, 'Holzwerkstatt II', 'not', 'Das Werkstück ist noch nicht fertig.']]]
+    ];
     // epoch 3 is planned: last epoch's released offerings can be taken over, drafts stay drafts
     const e3 = st.epoch === 3;
     const mods = e3 ? st.mods.map((m) => (m.st3 ? Object.assign({}, m, { st: m.st3, line: m.line3 || m.line, sub: m.sub3 || m.sub }) : (m.st === 'released' ? Object.assign({}, m, { st: 'none', last: m.line, line: 'Zuletzt in Epoche 2: ' + m.line, sub: 'Für Epoche 3 noch nicht angeboten', more: [] }) : Object.assign({}, m, { st: 'none', more: [] })))) : st.mods;
@@ -273,11 +336,18 @@ class Component extends DCLogic {
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
       frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1300px',
-      title: mine ? 'Meine Module' : 'Alle Module der Schule',
-      mineOn: mine, allOn: !mine,
+      title: isAdmin ? 'Schülerinnen und Schüler einer Lehrperson' : (tab === 'all' ? 'Alle Module der Schule' : 'Meine Module'),
+      mineOn: mine, allOn: tab === 'all', yearOn: tab === 'year', isAdmin: isAdmin, isTeacher: !isAdmin,
+      meName: isAdmin ? 'Karin Tobler' : 'Lukas Meier', meInit: isAdmin ? 'KT' : 'LM', meRole: isAdmin ? 'Schulleitung' : 'Lehrperson und Coach', headActions: isAdmin ? 'sk-vh' : 'sk-actions',
+      showYear: () => this.setState({ tab: 'year', csv: false }), teacher: isAdmin ? 'Petra Lang' : 'Lukas Meier',
+      teachers: ['Lukas Meier', 'Petra Lang', 'Simon Hunziker', 'Ruth Ammann', 'Daniel Ryser', 'Miriam Hofer'].map((n) => ({ name: n })),
+      yearHead: isAdmin ? 'Schülerinnen und Schüler von Petra Lang im Schuljahr 2026/27' : 'Meine Schülerinnen und Schüler im Schuljahr 2026/27',
+      yearCount: students.length + ' Schülerinnen und Schüler · Epoche 1–5 · Stand 28.06.2027', csv: () => this.setState({ csv: true }),
+      csvStatus: st.csv ? 'CSV erstellt: eine Zeile pro Person, Epoche und Modul.' : '',
+      yearRows: students.map((s) => ({ name: s[0], meta: s[1], items: s[2].map((m) => ({ epoch: m[0], title: m[1], state: SL[m[2]][0], chipCls: SL[m[2]][1], icon: SL[m[2]][2], text: m[3] || 'Kein Kommentar' })) })),
       showMine: () => this.setState({ tab: 'mine' }), showAll: () => this.setState({ tab: 'all' }),
       hasToast: !!st.toast, toast: st.toast,
-      epochLine: e3 ? 'Epoche 3 · 11.01.–05.03.2027 · Einschreibung ab Mo, 30.11.2026' : 'Epoche 2 · 26.10.–18.12.2026 · Einschreibung offen bis Fr, 09.10., 18:00',
+      epochLine: tab === 'year' ? 'Schuljahr 2026/27' : e3 ? 'Epoche 3 · 11.01.–05.03.2027 · Einschreibung ab Mo, 30.11.2026' : 'Epoche 2 · 26.10.–18.12.2026 · Einschreibung offen bis Fr, 09.10., 18:00',
       e2On: !e3, e3On: e3, pickE2: () => this.setState({ epoch: 2, toast: '' }), pickE3: () => this.setState({ epoch: 3, toast: '' }),
       offerLabel: 'Für Epoche ' + st.epoch + ' anbieten', hasFilter: !!(st.q || st.subject || st.kind),
       mine: mods.map((m) => Object.assign({}, m, looks[m.st], {

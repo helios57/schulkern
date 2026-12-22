@@ -99,6 +99,11 @@ a{color:inherit}
       </div>
 
       <div class="sk-field">
+        <label class="sk-check"><input type="checkbox" checked="{{excluded}}" onChange="{{toggleExcluded}}" aria-describedby="me-excl-help">Zählt nicht in der Auswertung</label>
+        <div class="sk-help" id="me-excl-help" style="margin-top: 0">Zum Beispiel für den Klassenrat oder Blockzeiten. Das Modul bleibt im Plan, auf den Listen und auf dem Abschlussblatt, zählt aber in keiner Summe und steht nicht auf der Auswertung. Ob eine Stufe solche Module dort trotzdem zeigt, stellt die Schulleitung ein.</div>
+      </div>
+
+      <div class="sk-field">
         <label class="sk-label" for="me-desc">Beschreibung</label>
         <textarea class="sk-input" id="me-desc" rows="5" value="{{descVal}}" aria-invalid="{{titleInv}}" aria-describedby="me-desc-err"></textarea>
         <div id="me-desc-err"><sc-if value="{{showErr}}" hint-placeholder-val="{{ false }}"><div class="sk-error"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v5M12 16v.5"/></svg>Bitte kurz beschreiben, worum es geht.</div></sc-if></div>
@@ -284,11 +289,12 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"view":{"editor":"enum","default":"simple","options":["simple","cycle error","new","new with errors","office"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1100}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"view":{"editor":"enum","default":"simple","options":["simple","cycle error","new","new with errors","office","does not count"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1100}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { kind: 'T', ws: '2', rules: null, adding: false, addKind: 'grade', addFrom: '8', addTo: '9', addMod: '', more: false, status: '', tried: false, about: false,
+    const rat = !!props && props.view === 'does not count';
+    this.state = { kind: 'T', ws: rat ? '1' : '2', excluded: rat, rules: rat ? [] : null, adding: false, addKind: 'grade', addFrom: '8', addTo: '9', addMod: '', more: false, status: '', tried: false, about: false,
       criteria: 'Anwesenheit, Werkstück, Lernkontrolle', info: 'Arbeitskleidung mitbringen',
       goals: ['Ich kann genau messen und anreissen.', 'Ich kann sicher sägen und feilen.', 'Ich kann eine Holzverbindung herstellen.'] };
   }
@@ -297,6 +303,7 @@ class Component extends DCLogic {
     const phone = this.props.frame === 'phone';
     const st = this.state;
     const view = this.props.view ?? 'simple';
+    const isRat = view === 'does not count';
     const isNew = view === 'new' || view === 'new with errors';
     const cur = 'WER-002';
     const names = {
@@ -367,6 +374,7 @@ class Component extends DCLogic {
       setKind: (ev) => this.setState({ kind: ev.target.value, status: '' }),
       hasWs: st.kind !== 'L', noWs: st.kind === 'L',
       wsOptions: ['1', '1,5', '2', '3'].map((w) => ({ label: w, on: st.ws === w, pick: () => this.setState({ ws: w, status: '' }) })),
+      excluded: st.excluded, toggleExcluded: () => this.setState({ excluded: !st.excluded, status: '' }),
       noRules: rules.length === 0,
       rules: rules.map((r, i) => {
         const err = cycle(r);
@@ -408,12 +416,12 @@ class Component extends DCLogic {
       more: st.more, moreChev: st.more ? icons.up : icons.down, toggleMore: () => this.setState({ more: !st.more }),
       canOffer: !hasCycle, isNew: isNew, isEdit: !isNew, isOffice: view === 'office', notOffice: view !== 'office', backLabel: view === 'office' ? 'Modulkatalog' : 'Meine Module', backHref: view === 'office' ? 'Catalog.dc.html' : 'Modules.dc.html',
       pageTitle: isNew ? 'Neues Modul' : 'Modul bearbeiten',
-      titleVal: isNew ? '' : 'Holzwerkstatt II', subjectVal: isNew ? 'Deutsch' : 'Werken',
-      descVal: isNew ? '' : 'Wir bauen ein eigenes Möbelstück aus Massivholz: planen, zuschneiden, verbinden, ölen. Du arbeitest mit Stechbeitel, Japansäge und Ständerbohrmaschine.',
+      titleVal: isNew ? '' : (isRat ? 'Klassenrat' : 'Holzwerkstatt II'), subjectVal: isNew ? 'Deutsch' : (isRat ? 'ohne Fach' : 'Werken'),
+      descVal: isNew ? '' : isRat ? 'Wir besprechen, was die Klasse beschäftigt, und entscheiden gemeinsam.' : 'Wir bauen ein eigenes Möbelstück aus Massivholz: planen, zuschneiden, verbinden, ölen. Du arbeitest mit Stechbeitel, Japansäge und Ständerbohrmaschine.',
       showErr: view === 'new with errors', titleInv: view === 'new with errors' ? 'true' : 'false',
       subjects: ['Deutsch', 'Englisch', 'Französisch', 'Geografie', 'Geschichte', 'Gestalten', 'Mathematik', 'Musik', 'Naturlehre', 'Sport', 'Technik', 'Theater', 'Werken', 'ohne Fach'].map((v) => ({ v: v })),
       gradeOptions: [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => ({ v: String(n), label: n >= 7 ? 'OS ' + n : n + '. Klasse' })),
-      codeLine: isNew ? 'Code: wird beim Speichern vergeben' : 'Code WER-002, automatisch vergeben', codeText: isNew ? 'wird beim Speichern vergeben' : 'WER-002',
+      codeLine: isNew ? 'Code: wird beim Speichern vergeben' : 'Code ' + (isRat ? 'KLA-001' : 'WER-002') + ', automatisch vergeben', codeText: isNew ? 'wird beim Speichern vergeben' : (isRat ? 'KLA-001' : 'WER-002'),
       save: save,
       status: st.status,
       statusCls: st.tried && hasCycle ? 'sk-error' : 'sk-xs sk-muted'

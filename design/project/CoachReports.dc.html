@@ -43,21 +43,35 @@ a{color:inherit}
   <main class="sk-main">
     <header class="sk-pagehead">
       <div>
-        <div class="sk-over">Schuljahr 2026/27 · 10 Coachees</div>
+        <div class="sk-over">{{overLine}}</div>
         <h1 class="sk-h1">Auswertungen</h1>
-        <sc-if value="{{isAdmin}}" hint-placeholder-val="{{ false }}">
-          <div class="sk-field" style="margin-top: 8px; max-width: 320px">
+      </div>
+      <sc-if value="{{isCoachShell}}" hint-placeholder-val="{{ true }}">
+        <nav class="sk-seg" aria-label="Coachees">
+          <a href="CoachPlans.dc.html">Pläne</a>
+          <a href="#auswertungen" aria-current="page">Auswertungen</a>
+        </nav>
+      </sc-if>
+    </header>
+
+    <div class="{{scopeCls}}">
+      <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px">
+        <div class="sk-seg" role="group" aria-label="Umfang" style="flex: 0 1 340px; min-width: 0">
+          <button type="button" aria-pressed="{{isGroup}}" onClick="{{showGroup}}" style="padding: 0 8px">{{groupLabel}}</button>
+          <button type="button" aria-pressed="{{isSchool}}" onClick="{{showSchool}}" style="padding: 0 8px">Ganze Schule</button>
+        </div>
+        <sc-if value="{{hasCoachPick}}" hint-placeholder-val="{{ false }}">
+          <div class="sk-field" style="flex: 1 1 260px; max-width: 420px">
             <label class="sk-label" for="cr-coach">Coach</label>
-            <select class="sk-input" id="cr-coach"><option>Lukas Meier (10 Coachees)</option><option>Petra Lang (11)</option><option>Simon Hunziker (9)</option><option>Ruth Ammann (7)</option><option>Daniel Ryser (8)</option><option>Miriam Hofer (10)</option></select>
-            <div class="sk-help">Die Schulleitung sieht die Auswertungen aller Coaches. Die Bemerkung schreibt der Coach.</div>
+            <select class="sk-input" id="cr-coach" aria-describedby="cr-coach-help"><sc-for list="{{coachOptions}}" as="o" hint-placeholder-count="6"><option>{{o.label}}</option></sc-for></select>
           </div>
+          <div class="sk-help" id="cr-coach-help" style="flex: 1 1 100%; margin-top: 0">{{coachHelp}}</div>
+        </sc-if>
+        <sc-if value="{{isAdmin}}" hint-placeholder-val="{{ false }}">
+          <a href="Modules.dc.html" class="sk-btn sk-btn--ghost sk-btn--flush" style="flex: 1 1 100%; justify-content: flex-start">Schülerinnen und Schüler einer Lehrperson im Schuljahr<svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
         </sc-if>
       </div>
-      <nav class="sk-seg" aria-label="Coachees">
-        <a href="CoachPlans.dc.html">Pläne</a>
-        <a href="#auswertungen" aria-current="page">Auswertungen</a>
-      </nav>
-    </header>
+    </div>
 
     <div class="{{listCls}}">
       <div style="display: flex; flex-direction: column; gap: 16px">
@@ -107,7 +121,7 @@ a{color:inherit}
         </sc-if>
 
         <sc-if value="{{hasData}}" hint-placeholder-val="{{ true }}">
-          <section aria-label="Kennzahlen der Gruppe">
+          <section aria-label="{{tilesLabel}}">
             <ul style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 132px), 1fr)); gap: 12px">
               <sc-for list="{{tiles}}" as="t" hint-placeholder-count="4">
                 <li class="sk-card sk-stat">
@@ -122,6 +136,83 @@ a{color:inherit}
             </ul>
           </section>
 
+          <sc-if value="{{isSchool}}" hint-placeholder-val="{{ false }}">
+            <section aria-labelledby="cr-school" style="display: flex; flex-direction: column; gap: 12px">
+              <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 16px">
+                <div class="sk-seg" role="group" aria-label="Ansicht" style="flex: 0 1 300px; min-width: 0">
+                  <button type="button" aria-pressed="{{byPerson}}" onClick="{{showPerson}}">Pro Person</button>
+                  <button type="button" aria-pressed="{{bySubject}}" onClick="{{showSubject}}">Pro Fach</button>
+                </div>
+                <div class="sk-actions" style="margin-left: auto">
+                  <button type="button" class="sk-btn sk-btn--primary" onClick="{{exportSchool}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Als PDF</button>
+                </div>
+              </div>
+              <div role="group" aria-labelledby="cr-grades" style="display: flex; flex-direction: column; gap: 6px">
+                <span class="sk-label" id="cr-grades" style="margin: 0">Klassenstufen</span>
+                <div class="sk-chiprow" style="flex-wrap: wrap; overflow: visible">
+                  <button type="button" class="sk-btn" aria-pressed="{{allGrades}}" onClick="{{pickAll}}" style="{{allStyle}}">Alle</button>
+                  <sc-for list="{{gradeChips}}" as="g" hint-placeholder-count="5">
+                    <button type="button" class="sk-btn" aria-pressed="{{g.on}}" onClick="{{g.pick}}" style="{{g.style}}">{{g.label}}</button>
+                  </sc-for>
+                </div>
+              </div>
+              <div>
+                <h3 class="sk-h3" id="cr-school">{{schoolTitle}}</h3>
+                <div class="sk-sm sk-muted" role="status">{{schoolCount}}</div>
+              </div>
+              <div class="sk-sm" role="status">{{exportStatus}}</div>
+              <sc-if value="{{showPersonTable}}" hint-placeholder-val="{{ true }}">
+                <table class="sk-table sk-table--cards">
+                  <thead>
+                    <tr><th scope="col">Name</th><th scope="col">Klasse</th><th scope="col">Coach</th><th scope="col">Ziel</th><th scope="col">WS ein-<br>geschrieben</th><th scope="col">WS ab-<br>geschlossen</th><th scope="col">Nicht ab-<br>geschlossen</th><th scope="col">Ab-<br>gebrochen</th><th scope="col">Stand</th></tr>
+                  </thead>
+                  <tbody>
+                    <sc-for list="{{schoolRows}}" as="c" hint-placeholder-count="13">
+                      <tr>
+                        <td data-label="Name"><a href="Reports.dc.html" class="sk-btn sk-btn--ghost" aria-label="{{c.openLabel}}" style="justify-content: flex-start; margin-left: -10px; padding: 0 10px; color: var(--sk-text); font-size: inherit; text-align: left">{{c.name}}</a></td>
+                        <td data-label="Klasse">{{c.cls}}</td>
+                        <td data-label="Coach">{{c.coach}}</td>
+                        <td data-label="Ziel" class="sk-num">{{c.band}}</td>
+                        <td data-label="WS eingeschrieben" class="sk-num">{{c.enr}}</td>
+                        <td data-label="WS abgeschlossen" class="sk-num"><span><span class="sk-strong">{{c.done}}</span> <span class="sk-xs sk-muted">{{c.doneSub}}</span></span></td>
+                        <td data-label="Nicht abgeschlossen" class="sk-num">{{c.notText}}</td>
+                        <td data-label="Abgebrochen" class="sk-num">{{c.withdrawn}}</td>
+                        <td data-label="Stand"><span class="{{c.chipCls}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{c.chipIcon}}"/></svg>{{c.chipText}}</span></td>
+                      </tr>
+                    </sc-for>
+                  </tbody>
+                </table>
+              </sc-if>
+              <sc-if value="{{showSubjectTable}}" hint-placeholder-val="{{ false }}">
+                <table class="sk-table sk-table--cards">
+                  <thead>
+                    <tr><th scope="col">Fach</th><th scope="col">Angebote</th><th scope="col">Einschreibungen</th><th scope="col">Abgeschlossen</th><th scope="col">Nicht abgeschlossen</th><th scope="col">WS abgeschlossen</th></tr>
+                  </thead>
+                  <tbody>
+                    <sc-for list="{{subjectRows}}" as="s" hint-placeholder-count="13">
+                      <tr>
+                        <td data-label="Fach">{{s.name}}</td>
+                        <td data-label="Angebote" class="sk-num">{{s.offers}}</td>
+                        <td data-label="Einschreibungen" class="sk-num">{{s.enr}}</td>
+                        <td data-label="Abgeschlossen" class="sk-num">{{s.done}}</td>
+                        <td data-label="Nicht abgeschlossen" class="sk-num">{{s.not}}</td>
+                        <td data-label="WS abgeschlossen" class="sk-num">{{s.ws}}</td>
+                      </tr>
+                    </sc-for>
+                  </tbody>
+                </table>
+              </sc-if>
+              <sc-if value="{{schoolEmpty}}" hint-placeholder-val="{{ false }}">
+                <div class="sk-empty" style="border: 1px dashed var(--sk-border-strong); border-radius: var(--sk-r)">
+                  <div class="sk-strong">Keine Auswertung für diese Klassenstufen.</div>
+                  <div>Ihre Stufe schreibt Rückmeldungen statt Abschlussblätter.</div>
+                </div>
+              </sc-if>
+              <p class="sk-xs sk-muted" style="margin: 0">{{schoolNote}}</p>
+            </section>
+          </sc-if>
+
+          <sc-if value="{{showGroupList}}" hint-placeholder-val="{{ true }}">
           <section aria-labelledby="cr-list" style="display: flex; flex-direction: column; gap: 10px">
             <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
               <div style="flex: 1 1 220px; min-width: 0">
@@ -160,7 +251,7 @@ a{color:inherit}
                       <sc-if value="{{c.isOk}}" hint-placeholder-val="{{ true }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Im Ziel</span></sc-if>
                       <sc-if value="{{c.isUnder}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>Unter dem Ziel</span></sc-if>
                       <sc-if value="{{c.isOpen}}" hint-placeholder-val="{{ false }}"><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Noch offen</span></sc-if>
-                      <sc-if value="{{c.isNone}}" hint-placeholder-val="{{ false }}"><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Ohne Ziel</span></sc-if>
+                      <sc-if value="{{c.isNone}}" hint-placeholder-val="{{ false }}"><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM8 12h8"/></svg>Ohne Ziel</span></sc-if>
                       <sc-if value="{{c.isPlan}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM4 10h16M8 3v4M16 3v4"/></svg>Geplant</span></sc-if>
                     </td>
                   </tr>
@@ -173,11 +264,38 @@ a{color:inherit}
               <span><span class="sk-key sk-key--tick" aria-hidden="true"></span>persönliches Ziel (untere Grenze)</span>
             </div>
           </section>
+          </sc-if>
+
+          <sc-if value="{{hasFeedback}}" hint-placeholder-val="{{ false }}">
+            <section aria-labelledby="cr-fb" style="display: flex; flex-direction: column; gap: 10px">
+              <div>
+                <h3 class="sk-h3" id="cr-fb">Mit Rückmeldung</h3>
+                <div class="sk-xs sk-muted">Auf diesen Stufen gibt es keine Abschlüsse, kein Ziel und keinen Bericht als PDF. Gezählt wird, für wie viele Angebote die Lehrperson schon persönliche Sätze geschrieben hat.</div>
+              </div>
+              <table class="sk-table sk-table--cards">
+                <thead>
+                  <tr><th scope="col">Name</th><th scope="col">Klasse</th><sc-if value="{{isSchool}}" hint-placeholder-val="{{ false }}"><th scope="col">Coach</th></sc-if><th scope="col">Angebote</th><th scope="col">Rückmeldungen</th><th scope="col">Lesen</th></tr>
+                </thead>
+                <tbody>
+                  <sc-for list="{{feedbackRows}}" as="f" hint-placeholder-count="2">
+                    <tr>
+                      <td data-label="Name">{{f.name}}</td>
+                      <td data-label="Klasse">{{f.cls}}</td>
+                      <sc-if value="{{isSchool}}" hint-placeholder-val="{{ false }}"><td data-label="Coach">{{f.coach}}</td></sc-if>
+                      <td data-label="Angebote" class="sk-num">{{f.offers}}</td>
+                      <td data-label="Rückmeldungen"><span class="{{f.chipCls}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{f.chipIcon}}"/></svg>{{f.text}}</span></td>
+                      <td><a href="CoachPlans.dc.html" class="sk-btn sk-btn--ghost sk-btn--flush" aria-label="{{f.readLabel}}">Rückmeldungen lesen</a></td>
+                    </tr>
+                  </sc-for>
+                </tbody>
+              </table>
+            </section>
+          </sc-if>
         </sc-if>
       </div>
     </div>
 
-    <sc-if value="{{hasData}}" hint-placeholder-val="{{ true }}">
+    <sc-if value="{{showDetail}}" hint-placeholder-val="{{ true }}">
       <div class="{{detailCls}}">
         <div class="sk-only-phone" style="margin-bottom: 8px">
           <button type="button" class="sk-btn sk-btn--ghost" onClick="{{back}}" style="margin-left: -12px; padding: 0 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Alle Coachees</button>
@@ -192,7 +310,7 @@ a{color:inherit}
             <sc-if value="{{dIsOk}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Im Ziel</span></sc-if>
             <sc-if value="{{dIsUnder}}" hint-placeholder-val="{{ true }}"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>Unter dem Ziel</span></sc-if>
             <sc-if value="{{dIsOpen}}" hint-placeholder-val="{{ false }}"><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Noch offen</span></sc-if>
-            <sc-if value="{{dIsNone}}" hint-placeholder-val="{{ false }}"><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Ohne Ziel</span></sc-if>
+            <sc-if value="{{dIsNone}}" hint-placeholder-val="{{ false }}"><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM8 12h8"/></svg>Ohne Ziel</span></sc-if>
             <sc-if value="{{dIsPlan}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM4 10h16M8 3v4M16 3v4"/></svg>Geplant</span></sc-if>
           </div>
 
@@ -225,8 +343,9 @@ a{color:inherit}
               <sc-if value="{{dShowRemark}}" hint-placeholder-val="{{ true }}">
                 <div class="sk-field">
                   <label class="sk-label" for="cr-remark">Bemerkung des Coachs</label>
-                  <textarea class="sk-input" id="cr-remark" rows="4" style="field-sizing: content" aria-describedby="cr-remark-help" value="{{remark}}" onChange="{{setRemark}}"></textarea>
-                  <div class="sk-help" id="cr-remark-help">{{remarkHelp}}</div>
+                  <textarea class="sk-input" id="cr-remark" rows="4" style="field-sizing: content" aria-invalid="{{remarkBad}}" aria-describedby="cr-remark-err cr-remark-help" value="{{remark}}" onChange="{{setRemark}}"></textarea>
+                  <div id="cr-remark-err"><sc-if value="{{remarkBad}}" hint-placeholder-val="{{ false }}"><div class="sk-error"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Höchstens 500 Zeichen. Gespeichert ist noch die bisherige Bemerkung.</div></sc-if></div>
+                  <div class="sk-help" id="cr-remark-help"><span class="sk-num">{{remarkCount}}</span> · {{remarkHelp}}</div>
                 </div>
               </sc-if>
               <sc-if value="{{dShowNote}}" hint-placeholder-val="{{ false }}">
@@ -234,7 +353,7 @@ a{color:inherit}
               </sc-if>
               <sc-if value="{{isYear}}" hint-placeholder-val="{{ false }}">
                 <div style="display: flex; flex-direction: column; gap: 10px">
-                  <h3 class="sk-h3">Wochenstunden pro Epoche</h3>
+                  <h3 class="sk-h3">{{dEpochTitle}}</h3>
                   <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px">
                     <sc-for list="{{dEpochs}}" as="b" hint-placeholder-count="5">
                       <li style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px">
@@ -254,7 +373,7 @@ a{color:inherit}
               <div style="display: flex; flex-direction: column; gap: 6px">
                 <div class="sk-actions">
                   <sc-if value="{{dShowRemark}}" hint-placeholder-val="{{ true }}">
-                    <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Die Bemerkung steht im Bericht; das Kind und die Eltern werden informiert.</span></div>
+                    <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>{{remarkTell}}</span></div>
                     <button type="button" class="sk-btn" onClick="{{saveRemark}}">Bemerkung speichern</button>
                   </sc-if>
                   <a href="Reports.dc.html" class="sk-btn">{{openLabel}}</a>
@@ -276,13 +395,13 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Epoche 2 abgeschlossen","options":["Epoche 2 abgeschlossen","Epoche 2 läuft (vorläufig)","Schuljahr abgeschlossen"],"section":"Board state"},"rolle":{"editor":"enum","default":"Coach","options":["Coach","Schulleitung"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1660}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Epoche 2 abgeschlossen","options":["Epoche 2 abgeschlossen","Epoche 2 läuft (vorläufig)","Schuljahr abgeschlossen"],"section":"Board state"},"rolle":{"editor":"enum","default":"Coach","options":["Coach","Stellvertretung","Schulleitung"],"section":"Board state"},"stufen":{"editor":"enum","default":"alle mit Abschlussblatt","options":["alle mit Abschlussblatt","Mittelstufe mit Rückmeldung"],"section":"Board state"},"bemerkung":{"editor":"enum","default":"normal","options":["normal","zu lang"],"section":"Board state"},"umfang":{"editor":"enum","default":"Gruppe","options":["Gruppe","Ganze Schule","Ganze Schule, pro Fach"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1800}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
     this.state = {
       view: 'epoch', epoch: 2, sel: 'nora', open: !(props && props.frame === 'phone'),
-      exported: '', saved: '', remarks: {}
+      exported: '', saved: '', remarks: {}, scope: '', by: '', grades: ['OS 7', 'OS 8', 'OS 9']
     };
   }
   renderVals() {
@@ -290,7 +409,15 @@ class Component extends DCLogic {
     const phone = this.props.frame === 'phone';
     const st = this.state;
     const stand = this.props.stand ?? 'Epoche 2 abgeschlossen';
-    const isAdmin = (this.props.rolle ?? 'Coach') === 'Schulleitung';
+    const role = this.props.rolle ?? 'Coach';
+    const isAdmin = role === 'Schulleitung';
+    const isDeputy = role === 'Stellvertretung';
+    const umfang = this.props.umfang ?? 'Gruppe';
+    const scope = st.scope || (umfang === 'Gruppe' ? 'group' : 'school');
+    const by = st.by || (umfang === 'Ganze Schule, pro Fach' ? 'subject' : 'person');
+    const isSchool = scope === 'school';
+    // levels are settings of the school: with «Mittelstufe mit Rückmeldung» her classes have feedback instead of completion sheets
+    const fbLevels = this.props.stufen === 'Mittelstufe mit Rückmeldung' ? ['3. Klasse', '4. Klasse', '5. Klasse', '6. Klasse'] : [];
     // the board's "today": closing week of epoch 2, after epoch 2, or after the school year
     const now = stand === 'Schuljahr abgeschlossen' ? 'year' : (stand === 'Epoche 2 abgeschlossen' ? 'done' : 'run');
     const today = { run: '16.12.2026', done: '21.12.2026', year: '05.07.2027' }[now];
@@ -306,7 +433,7 @@ class Component extends DCLogic {
     ];
     // per epoch: WS enrolled, modules, modules not completed [title, WS, teacher's comment]; open = completions not yet recorded in the running epoch 2 [modules, WS]
     const people = [
-      { id: 'nora', name: 'Nora Keller', cls: 'OS 8', band: [22, 24], open: [5, 7], e: [
+      { id: 'nora', name: 'Nora Keller', cls: 'OS 8', band: [22, 24], open: [1, 1.5], openNot: true, e: [
         [19.5, 13, [['Französisch A2', 1.5, 'Die mündlichen Aufträge fehlen.']]],
         [20.5, 14, [['Deutsch: Rechtschreibung', 1.5, 'Drei Aufträge fehlen, der Abschlusstest liegt unter dem Ziel.']]],
         [22, 14, []],
@@ -327,15 +454,32 @@ class Component extends DCLogic {
         [17, 12, []], [18, 12, []],
         [18, 12, [['Englisch B1', 1.5, 'Drei Aufträge fehlen.']]],
         [18, 12, []], [17.5, 12, []]] },
-      { id: 'mia', name: 'Mia Roth', cls: 'OS 9', band: [28, 28], open: [7, 9], e: [[28, 20, []], [28, 20, []], [28, 20, []], [28, 20, []], [28, 20, []]] },
+      { id: 'mia', name: 'Mia Roth', cls: 'OS 9', band: [28, 28], open: [4, 5.5], e: [[28, 20, []], [28, 20, []], [28, 20, []], [28, 20, []], [28, 20, []]] },
       { id: 'tim', name: 'Tim Aebi', cls: 'OS 7', band: [22, 24], open: [5, 7], e: [[22, 15, []], [22, 16, []], [22.5, 16, []], [22, 15, []], [22, 15, []]] },
-      // primary pupils: no target band is set for their classes
-      { id: 'leo', name: 'Leo Keller', cls: '3. Klasse', band: null, open: [2, 2.5], e: [[8.5, 7, []], [8.5, 7, []], [9.5, 8, []], [9.5, 8, []], [8.5, 7, []]] },
-      { id: 'mael', name: 'Mael Wyss', cls: '4. Klasse', band: null, open: [2, 2.5], e: [[9, 8, []], [9, 8, []], [10, 9, [['Französisch: Start', 1, 'Zwei Aufträge fehlen.']]], [10, 9, []], [9, 8, []]] }
+      // their modules are all of the kind Angebot, which counts no hours: modules are counted, no target is judged
+      { id: 'leo', name: 'Leo Keller', cls: '3. Klasse', band: null, open: [1, 0], fb: [[2, 2], [4, 3], [0, 0], [3, 3], [3, 3]], e: [[0, 3, []], [0, 4, []], [0, 3, []], [0, 3, []], [0, 3, []]] },
+      { id: 'mael', name: 'Mael Wyss', cls: '4. Klasse', band: null, open: [1, 0], fb: [[3, 3], [5, 5], [0, 0], [3, 3], [3, 3]], e: [[0, 3, []], [0, 5, [['Werken', 0, 'Das Vogelhaus ist noch nicht fertig.']]], [0, 3, []], [0, 3, []], [0, 3, []]] }
     ];
+    people.forEach((p) => { p.coach = 'Lukas Meier'; p.gone = p.id === 'luca' ? 1 : 0; });
+    const same = (ws, n) => [[ws, n, []], [ws, n, []], [ws, n, []], [ws, n, []], [ws, n, []]];
+    // the rest of the school in the school view (a sample of the demo roster)
+    const others = [
+      { id: 'lina', name: 'Lina Graf', cls: 'OS 7', coach: 'Petra Lang', band: [16, 18], open: [2, 3], gone: 0, e: same(17, 12) },
+      { id: 'ronja', name: 'Ronja Zürcher', cls: 'OS 7', coach: 'Petra Lang', band: [16, 18], open: [1, 1.5], gone: 1, e: same(16, 11) },
+      { id: 'yara', name: 'Yara Sommer', cls: 'OS 9', coach: 'Petra Lang', band: [22, 24], open: [2, 3], gone: 0, e: [[22, 15, []], [22.5, 15, [['Englisch B1', 1.5, 'Zwei Aufträge fehlen.']]], [22, 15, []], [22, 15, []], [22, 15, []]] },
+      { id: 'joel', name: 'Joel Stalder', cls: 'OS 9', coach: 'Petra Lang', band: [16, 18], open: [3, 4], gone: 0, e: same(17.5, 12) },
+      { id: 'lea', name: 'Lea Studer', cls: '6. Klasse', coach: 'Miriam Hofer', band: null, open: [1, 0], gone: 0, fb: [[3, 3], [4, 1], [0, 0], [3, 3], [3, 3]], e: same(0, 4) }
+    ];
+    const withSheet = (p) => fbLevels.indexOf(p.cls) < 0;
+    const everybody = people.concat(others);
+    const pickedAll = !st.grades.length;
+    const inGrades = (p) => pickedAll || st.grades.indexOf(p.cls) >= 0;
+    const inScope = isSchool ? everybody.filter(inGrades) : people;
+    const shown = inScope.filter(withSheet);
+    const fbPeople = inScope.filter((p) => !withSheet(p));
     const scale = 30;
-    const bandLabel = (b) => (!b ? 'kein Ziel' : (b[0] === b[1] ? b[0] + ' WS' : b[0] + '–' + b[1] + ' WS'));
-    const noBandText = (p) => 'Für die ' + p.cls + ' ist kein Ziel festgelegt.';
+    const bandLabel = (b) => (!b ? '–' : (b[0] === b[1] ? b[0] + ' WS' : b[0] + '–' + b[1] + ' WS'));
+    const noBandText = () => 'Kein Ziel: Diese Module zählen keine Wochenstunden.';
     const mods = (n) => n + (n === 1 ? ' Modul' : ' Module');
     const first = (p) => p.name.split(' ')[0];
     const stat = (p, i) => {
@@ -343,7 +487,7 @@ class Component extends DCLogic {
       const e = p.e[i];
       if (ph === 'none') return { ph: ph, n: i + 1, enr: 0, mods: 0, done: 0, doneN: 0, notN: 0, notWs: 0, openN: 0, openWs: 0, nots: [] };
       const planned = ph === 'planned';
-      const nots = planned ? [] : e[2];
+      const nots = planned || (ph === 'running' && p.openNot) ? [] : e[2];
       const notWs = nots.reduce((a, x) => a + x[1], 0);
       const open = ph === 'running' ? p.open : [0, 0];
       return {
@@ -377,16 +521,16 @@ class Component extends DCLogic {
     const stPlanned = ph === 'planned';
     const stNone = ph === 'none';
     const hasData = !stNone;
-    const openAll = people.reduce((a, p) => a + p.open[0], 0);
+    const openAll = shown.reduce((a, p) => a + p.open[0], 0);
 
-    const views = people.map((p) => {
+    const viewOf = (p) => {
       if (isYear) {
         const y = yearStat(p);
         const level = !p.band ? 'none' : (y.avgDone >= p.band[0] ? 'ok' : 'under');
         return {
           p: p, level: level, done: y.avgDone, notN: y.notN, y: y,
-          enr: fmt(y.enr), doneText: fmt(y.done), doneSub: 'Ø ' + fmt(y.avgDone) + ' pro Epoche',
-          track: 'width: ' + pct(y.avgEnr / scale), fill: 'width: ' + pct(y.avgDone / y.avgEnr),
+          enr: p.band ? fmt(y.enr) : '–', doneText: p.band ? fmt(y.done) : '', doneSub: p.band ? 'Ø ' + fmt(y.avgDone) + ' pro Epoche' : y.doneN + ' von ' + y.mods + ' Modulen',
+          track: 'width: ' + (p.band ? pct(y.avgEnr / scale) : '100%'), fill: 'width: ' + pct(p.band ? y.avgDone / y.avgEnr : y.doneN / y.mods),
           notText: (y.notN ? mods(y.notN) : '–') + (y.openN ? ' · ' + y.openN + ' offen' : '')
         };
       }
@@ -394,33 +538,35 @@ class Component extends DCLogic {
       const level = s.ph === 'planned' ? 'plan' : (s.ph === 'running' ? 'open' : (!p.band ? 'none' : (s.done >= p.band[0] ? 'ok' : 'under')));
       return {
         p: p, level: level, done: s.done, notN: s.notN, s: s,
-        enr: fmt(s.enr), doneText: s.ph === 'planned' ? '–' : fmt(s.done), doneSub: s.ph === 'running' ? 'bisher' : '',
-        track: 'width: ' + pct(s.enr / scale), fill: 'width: ' + pct(s.enr ? s.done / s.enr : 0),
+        enr: p.band ? fmt(s.enr) : '–', doneText: !p.band ? '' : (s.ph === 'planned' ? '–' : fmt(s.done)), doneSub: p.band ? (s.ph === 'running' ? 'bisher' : '') : (s.ph === 'planned' ? mods(s.mods) : s.doneN + ' von ' + s.mods + ' Modulen'),
+        track: 'width: ' + (p.band ? pct(s.enr / scale) : (s.mods ? '100%' : '0%')), fill: 'width: ' + pct(p.band ? (s.enr ? s.done / s.enr : 0) : (s.mods ? s.doneN / s.mods : 0)),
         notText: (s.notN ? mods(s.notN) : '–') + (s.openN ? ' · ' + s.openN + ' offen' : '')
       };
-    });
+    };
+    const views = shown.map(viewOf);
+    const timed = views.filter((v) => v.p.band);
     const under = views.filter((v) => v.level === 'under');
-    const withBand = people.filter((x) => x.band).length;
+    const withBand = timed.length;
     const judged = views.some((v) => v.level === 'ok' || v.level === 'under');
-    const avgDone = views.reduce((a, v) => a + v.done, 0) / views.length;
-    const avgEnr = views.reduce((a, v) => a + (isYear ? v.y.avgEnr : v.s.enr), 0) / views.length;
+    const avgDone = timed.reduce((a, v) => a + v.done, 0) / (withBand || 1);
+    const avgEnr = timed.reduce((a, v) => a + (isYear ? v.y.avgEnr : v.s.enr), 0) / (withBand || 1);
     const notAll = views.reduce((a, v) => a + v.notN, 0);
     const notPeople = views.filter((v) => v.notN).length;
     const tile = (label, value, unit, text) => ({ label: label, value: value, unit: unit, text: text });
-    const tiles = hasData ? [
-      tile('Coachees', String(people.length), '', withBand + ' Oberstufe · ' + (people.length - withBand) + ' Primar'),
+    const tiles = hasData && shown.length ? [
+      tile(isSchool ? 'Mit Auswertung' : 'Coachees', String(shown.length), '', withBand + ' mit Wochenstunden' + (shown.length > withBand ? ' · ' + (shown.length - withBand) + ' ohne' : '') + (fbPeople.length ? ' · dazu ' + fbPeople.length + ' mit Rückmeldung' : '')),
       stPlanned
         ? tile('Ø WS eingeschrieben', fmt(avgEnr), 'WS', 'Plan für Epoche ' + ep.n)
         : tile(isYear ? 'Ø WS abgeschlossen pro Epoche' : 'Ø WS abgeschlossen', fmt(avgDone), 'WS', (ph === 'running' ? 'bisher · ' : '') + 'Ø ' + fmt(avgEnr) + ' WS eingeschrieben'),
       judged
-        ? tile('Unter dem Ziel', String(under.length), 'von ' + withBand + ' mit Ziel', under.length ? under.map((v) => v.p.name).join(', ') : 'Alle im Ziel')
+        ? tile('Unter dem Ziel', String(under.length), 'von ' + withBand + ' mit Ziel', under.length ? under.map((v) => v.p.name).join(', ') : (withBand ? 'Alle im Ziel' : 'Niemand hat Wochenstunden.'))
         : tile('Unter dem Ziel', '–', '', stPlanned ? 'Erst nach der Epoche.' : 'Wird nach der Abschlusswoche berechnet.'),
       stPlanned
         ? tile('Module nicht abgeschlossen', '–', '', 'Erst nach der Epoche.')
-        : tile('Module nicht abgeschlossen', String(notAll), '', (notAll ? 'bei ' + notPeople + (notPeople === 1 ? ' Coachee' : ' Coachees') : 'Alles abgeschlossen') + (ph === 'running' ? ' · ' + openAll + ' Abschlüsse offen' : ''))
+        : tile('Module nicht abgeschlossen', String(notAll), '', (notAll ? 'bei ' + notPeople + (isSchool ? ' Lernenden' : (notPeople === 1 ? ' Coachee' : ' Coachees')) : 'Alles abgeschlossen') + (ph === 'running' ? ' · ' + openAll + ' Abschlüsse offen' : ''))
     ] : [];
 
-    const sel = views.find((v) => v.p.id === st.sel);
+    const sel = views.find((v) => v.p.id === st.sel) || viewOf(people[0]);
     const p = sel.p;
     const key = p.id + ':' + st.epoch;
     const gap = (done) => (done >= p.band[0] ? 'im Ziel' : fmt(p.band[0] - done) + ' WS unter dem Ziel');
@@ -429,22 +575,22 @@ class Component extends DCLogic {
     if (isYear) {
       const y = sel.y;
       dFacts = [
-        { k: 'Eingeschrieben', v: fmt(y.enr) + ' WS · ' + mods(y.mods) + ' · ' + span },
-        { k: 'Abgeschlossen', v: fmt(y.done) + ' WS · ' + mods(y.doneN) + (y.openN ? ' · ' + fmt(y.openWs) + ' WS offen' : '') },
-        { k: 'Ø pro Epoche', v: fmt(y.avgDone) + ' WS · ' + (p.band ? 'Ziel ' + bandLabel(p.band) + ' · ' + gap(y.avgDone) : noBandText(p)) }
+        { k: 'Eingeschrieben', v: (p.band ? fmt(y.enr) + ' WS · ' : '') + mods(y.mods) + ' · ' + span },
+        { k: 'Abgeschlossen', v: (p.band ? fmt(y.done) + ' WS · ' : '') + mods(y.doneN) + (y.openN ? ' · ' + (p.band ? fmt(y.openWs) + ' WS offen' : y.openN + ' offen') : '') },
+        p.band ? { k: 'Ø pro Epoche', v: fmt(y.avgDone) + ' WS · Ziel ' + bandLabel(p.band) + ' · ' + gap(y.avgDone) } : { k: 'Ziel', v: noBandText() }
       ];
       dNots = y.nots;
       dNoNotsText = 'Alle Module im Schuljahr abgeschlossen.';
       dEpochs = y.all.map((s) => ({
         name: 'Epoche ' + s.n, hasBar: s.ph !== 'none',
-        value: s.ph === 'none' ? '–' : (s.ph === 'planned' ? fmt(s.enr) + ' WS geplant' : fmt(s.done) + ' von ' + fmt(s.enr) + ' WS'),
-        track: 'width: ' + pct(s.enr / scale), fill: 'width: ' + pct(s.enr ? s.done / s.enr : 0), tick: p.band ? 'left: ' + pct(p.band[0] / scale) : 'display: none'
+        value: s.ph === 'none' ? '–' : (p.band ? (s.ph === 'planned' ? fmt(s.enr) + ' WS geplant' : fmt(s.done) + ' von ' + fmt(s.enr) + ' WS') : (s.ph === 'planned' ? mods(s.mods) : s.doneN + ' von ' + mods(s.mods) + (s.mods === 1 ? '' : 'n'))),
+        track: 'width: ' + (p.band ? pct(s.enr / scale) : '100%'), fill: 'width: ' + pct(p.band ? (s.enr ? s.done / s.enr : 0) : (s.mods ? s.doneN / s.mods : 0)), tick: p.band ? 'left: ' + pct(p.band[0] / scale) : 'display: none'
       }));
     } else if (hasData) {
       const s = sel.s;
       dFacts = [
-        { k: 'Eingeschrieben', v: fmt(s.enr) + ' WS · ' + mods(s.mods) },
-        { k: 'Abgeschlossen', v: s.ph === 'planned' ? 'Epoche beginnt am ' + ep.start : fmt(s.done) + ' WS · ' + mods(s.doneN) + (s.openN ? ' · ' + s.openN + ' Abschlüsse offen (' + fmt(s.openWs) + ' WS)' : '') },
+        { k: 'Eingeschrieben', v: (p.band ? fmt(s.enr) + ' WS · ' : '') + mods(s.mods) },
+        { k: 'Abgeschlossen', v: s.ph === 'planned' ? 'Epoche beginnt am ' + ep.start : (p.band ? fmt(s.done) + ' WS · ' : '') + mods(s.doneN) + (s.openN ? ' · ' + s.openN + (s.openN === 1 ? ' Abschluss' : ' Abschlüsse') + ' offen' + (p.band ? ' (' + fmt(s.openWs) + ' WS)' : '') : '') },
         { k: 'Ziel', v: goal(() => (s.ph === 'done' ? gap(s.done) : (s.ph === 'planned' ? 'Plan ' + gap(s.enr) : 'wird nach der Abschlusswoche berechnet'))) }
       ];
       dNots = s.nots;
@@ -460,13 +606,73 @@ class Component extends DCLogic {
       'nora:4': 'Eine volle Epoche mit Deutsch intensiv. In Naturlehre: Optik fehlen das Protokoll und zwei Aufträge. Du wiederholst das Modul in Epoche 5.',
       'nora:5': 'Starker Abschluss des Schuljahres: alle 14 Module abgeschlossen und Optik nachgeholt.'
     };
-    const remark = st.remarks[key] !== undefined ? st.remarks[key] : (ph === 'done' ? stored[key] || '' : '');
+    const tooLong = this.props.bemerkung === 'zu lang';
+    const remark = tooLong && st.remarks[key] === undefined ? (stored['nora:2'] + ' Dazu nimmst du dir jede Woche eine halbe Stunde für die Lernkartei und zeigst sie mir am Freitag im Coaching. Petra Lang gibt dir die drei fehlenden Aufträge noch einmal, und ihr schaut sie zusammen an. Wenn das klappt, wiederholen wir den Test vor den Sportferien. Ich freue mich auf das Vogelhaus an der Ausstellung!').slice(0, 501) : st.remarks[key] !== undefined ? st.remarks[key] : (ph === 'done' ? stored[key] || '' : '');
+
+    const remarkBad = remark.length > 500 && (tooLong || st.saved === 'bad');
+    const CLOCK = 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4l3 2';
+    const CHIPS = {
+      ok: ['Im Ziel', 'sk-chip sk-chip--ok', 'M5 12l5 5 9-10'], under: ['Unter dem Ziel', 'sk-chip sk-chip--warn', 'M12 5v14M6 13l6 6 6-6'], open: ['Noch offen', 'sk-chip', CLOCK],
+      none: ['Ohne Ziel', 'sk-chip', 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM8 12h8'], plan: ['Geplant', 'sk-chip sk-chip--primary', 'M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM4 10h16M8 3v4M16 3v4']
+    };
+    // per subject in epoch 2: offerings, then per grade enrolments, not completed, WS per enrolment (0 = the kind Angebot)
+    const S = [
+      ['Deutsch', 6, { 'OS 7': [9, 0], 'OS 8': [8, 1], 'OS 9': [8, 0] }, 1.5], ['Englisch', 4, { 'OS 7': [5, 0], 'OS 8': [4, 0], 'OS 9': [4, 1] }, 1.5], ['Französisch', 4, { 'OS 7': [4, 0], 'OS 8': [4, 1], 'OS 9': [4, 0] }, 1.5],
+      ['Geografie', 3, { 'OS 7': [4, 0], 'OS 8': [3, 0], 'OS 9': [3, 0] }, 1.5], ['Geschichte', 3, { 'OS 7': [4, 0], 'OS 8': [3, 0], 'OS 9': [3, 0] }, 1.5], ['Gestalten', 3, { 'OS 7': [3, 0], 'OS 8': [2, 0], 'OS 9': [2, 0], '4. Klasse': [1, 0], '6. Klasse': [1, 0] }, 1],
+      ['Mathematik', 6, { 'OS 7': [8, 0], 'OS 8': [7, 1], 'OS 9': [8, 0] }, 1.5], ['Musik', 3, { 'OS 7': [3, 0], 'OS 8': [2, 0], 'OS 9': [2, 0], '4. Klasse': [1, 0] }, 1], ['Naturlehre', 4, { 'OS 7': [5, 0], 'OS 8': [4, 0], 'OS 9': [4, 0], '3. Klasse': [1, 0], '4. Klasse': [1, 0], '6. Klasse': [1, 0] }, 1.5],
+      ['Sport', 2, { 'OS 7': [4, 0], 'OS 8': [3, 0], 'OS 9': [4, 0], '3. Klasse': [1, 0] }, 2], ['Theater', 2, { 'OS 7': [2, 0], 'OS 8': [2, 0], 'OS 9': [2, 0], '6. Klasse': [1, 0] }, 2], ['Werken', 3, { 'OS 7': [3, 0], 'OS 8': [2, 0], 'OS 9': [2, 1], '3. Klasse': [1, 0], '4. Klasse': [1, 1] }, 2],
+      ['ohne Fach', 2, { 'OS 7': [4, 0], 'OS 8': [3, 0], 'OS 9': [4, 0], '3. Klasse': [1, 0], '4. Klasse': [1, 0], '6. Klasse': [1, 0] }, 1], ['Selbstmodule', 0, { 'OS 8': [1, 0], 'OS 9': [2, 0] }, 1.5]
+    ];
+    const GRADES = ['3. Klasse', '4. Klasse', '6. Klasse', 'OS 7', 'OS 8', 'OS 9'];
+    const gradesOn = GRADES.filter((g) => (pickedAll || st.grades.indexOf(g) >= 0) && fbLevels.indexOf(g) < 0);
+    const times = isYear ? startedN : 1;
+    const subjectRows = S.map((x) => {
+      const t = { enr: 0, not: 0, ws: 0 };
+      gradesOn.forEach((g) => { const c = x[2][g]; if (c) { t.enr += c[0]; t.not += c[1]; if (g.indexOf('OS') === 0) t.ws += (c[0] - c[1]) * x[3]; } });
+      return { name: x[0], offers: x[1] ? String(x[1] * times) : '–', n: t.enr, enr: String(t.enr * times), done: stPlanned ? '–' : String((t.enr - t.not) * times), not: stPlanned ? '–' : String(t.not * times), ws: t.ws && !stPlanned ? fmt(t.ws * times) : '–' };
+    }).filter((x) => x.n);
+    const pill = (on) => (on ? 'border-color: var(--sk-primary); background: var(--sk-primary-soft); color: var(--sk-primary-text)' : '');
+    const period = isYear ? 'Schuljahr 2026/27' : 'Epoche ' + ep.n;
 
     return {
-      hue: this.props.hue ?? 220, isAdmin: isAdmin, isCoachShell: !isAdmin, meName: isAdmin ? 'Karin Tobler' : 'Lukas Meier', meInit: isAdmin ? 'KT' : 'LM', meRole: isAdmin ? 'Schulleitung' : 'Lehrperson und Coach',
+      overLine: 'Schuljahr 2026/27 · ' + (isSchool ? 'Ganze Schule' : people.length + ' Coachees von Lukas Meier'),
+      isGroup: !isSchool, isSchool: isSchool, groupLabel: isAdmin ? 'Pro Coach' : 'Meine Coachees',
+      showGroup: () => this.setState({ scope: 'group', exported: '' }), showSchool: () => this.setState({ scope: 'school', exported: '', open: false }),
+      scopeCls: st.open && !isSchool ? 'sk-only-desk' : '',
+      hasCoachPick: !isSchool && (isAdmin || isDeputy),
+      coachOptions: (isDeputy ? ['Lukas Meier (10) · Vertretung bis 08.01.', 'Petra Lang (11) · meine Coachees']
+        : ['Lukas Meier (10 Coachees)', 'Petra Lang (11)', 'Simon Hunziker (9)', 'Ruth Ammann (7)', 'Daniel Ryser (8)', 'Miriam Hofer (10)']).map((x) => ({ label: x })),
+      coachHelp: isDeputy ? 'In Stellvertretung siehst du die Auswertungen der Coachees und darfst die Bemerkung schreiben.' : 'Die Schulleitung sieht die Auswertungen aller Coaches und darf die Bemerkung auch schreiben.',
+      byPerson: by === 'person', bySubject: by === 'subject',
+      showPerson: () => this.setState({ by: 'person', exported: '' }), showSubject: () => this.setState({ by: 'subject', exported: '' }),
+      allGrades: pickedAll, allStyle: pill(pickedAll), pickAll: () => this.setState({ grades: [], exported: '' }),
+      gradeChips: GRADES.map((g) => ({ label: g, on: st.grades.indexOf(g) >= 0, style: pill(st.grades.indexOf(g) >= 0),
+        pick: () => this.setState({ exported: '', grades: st.grades.indexOf(g) >= 0 ? st.grades.filter((x) => x !== g) : GRADES.filter((x) => x === g || st.grades.indexOf(x) >= 0) }) })),
+      schoolTitle: (by === 'person' ? 'Pro Person' : 'Pro Fach') + ' · ' + period,
+      schoolCount: shown.length + (shown.length === 1 ? ' Schülerin oder Schüler' : ' Schülerinnen und Schüler') + (pickedAll ? '' : ' · ' + st.grades.join(', ')) + (fbPeople.length ? ' · dazu ' + fbPeople.length + ' mit Rückmeldung' : ''),
+      showPersonTable: by === 'person' && shown.length > 0, showSubjectTable: by === 'subject' && shown.length > 0, schoolEmpty: !shown.length,
+      schoolNote: by === 'person' ? 'Name antippen öffnet die Auswertung. Module, die nicht zählen, Lernzeit und Schnuppern sind in keiner Summe. «–» bei den WS: Diese Module zählen keine Wochenstunden.'
+        : 'Einschreibungen ohne Schnuppern, Lernzeit und Module, die nicht zählen. «–» bei den WS: Diese Module zählen keine Wochenstunden. Als abgeschlossen zählen auch «mit Upgrade» und «besucht».',
+      exportSchool: () => this.setState({ exported: 'school' }),
+      schoolRows: isSchool ? views.map((v) => ({
+        name: v.p.name, openLabel: 'Auswertung von ' + v.p.name + ' öffnen', cls: v.p.cls, coach: v.p.coach, band: bandLabel(v.p.band), enr: v.enr, done: v.doneText, doneSub: v.doneSub, notText: v.notText,
+        withdrawn: v.p.gone && stat(v.p, 1).ph !== 'none' && (isYear || st.epoch === 2) ? '1 Modul' : '–', chipText: CHIPS[v.level][0], chipCls: CHIPS[v.level][1], chipIcon: CHIPS[v.level][2]
+      })) : [],
+      subjectRows: subjectRows,
+      tilesLabel: isSchool ? 'Kennzahlen der Schule' : 'Kennzahlen der Gruppe',
+      showGroupList: !isSchool && shown.length > 0, showDetail: hasData && !isSchool,
+      hasFeedback: fbPeople.length > 0 && !stPlanned && (!isSchool || by === 'person'),
+      feedbackRows: fbPeople.map((q) => {
+        const l = isYear ? q.fb.filter((x, n) => phase[n] === 'done' || phase[n] === 'running') : [q.fb[i]];
+        const n = l.reduce((a, x) => a + x[0], 0), w = l.reduce((a, x) => a + x[1], 0);
+        return { name: q.name, cls: q.cls, coach: q.coach, offers: String(n), text: w + ' von ' + n + ' geschrieben', chipCls: w === n ? 'sk-chip sk-chip--ok' : 'sk-chip', chipIcon: w === n ? 'M5 12l5 5 9-10' : CLOCK, readLabel: 'Rückmeldungen für ' + q.name + ' lesen' };
+      }),
+      remarkBad: remarkBad, remarkCount: remark.length + ' von 500 Zeichen',
+      remarkTell: 'Die Bemerkung steht im Bericht; ' + first(p) + ' und die Eltern werden informiert.',
+      hue: this.props.hue ?? 220, isAdmin: isAdmin, isCoachShell: !isAdmin, meName: isAdmin ? 'Karin Tobler' : (isDeputy ? 'Petra Lang' : 'Lukas Meier'), meInit: isAdmin ? 'KT' : (isDeputy ? 'PL' : 'LM'), meRole: isAdmin ? 'Schulleitung' : 'Lehrperson und Coach',
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
-      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1660px',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1800px',
       listCls: st.open ? 'sk-only-desk' : '', detailCls: st.open ? '' : 'sk-only-desk',
       back: () => this.setState({ open: false }),
       isEpoch: !isYear, isYear: isYear,
@@ -487,8 +693,8 @@ class Component extends DCLogic {
       exportStatus: st.exported === 'group'
         ? 'Gruppenübersicht ' + (isYear ? 'Schuljahr 2026/27' : 'Epoche ' + ep.n) + ' als PDF erstellt: 1 Seite A4 hoch mit ' + people.length + ' Coachees' + (stPrelim ? ', Vermerk «vorläufig», Stand ' + today : '') + '.'
         : (st.exported === 'all'
-          ? 'Alle Berichte als ein PDF erstellt: ' + people.length + (isYear ? ' Jahresauswertungen, je 2 Seiten A4 hoch' : ' Epochenauswertungen, je 1 Seite A4 hoch') + (stPrelim ? ', Vermerk «vorläufig», Stand ' + today : '') + '.'
-          : ''),
+          ? 'Alle Berichte als ein PDF erstellt: ' + shown.length + (isYear ? ' Jahresauswertungen, je 2 Seiten A4 hoch' : ' Epochenauswertungen, je 1 Seite A4 hoch') + (stPrelim ? ', Vermerk «vorläufig», Stand ' + today : '') + '.'
+          : (st.exported === 'school' ? 'Schulstatistik ' + (by === 'person' ? 'pro Person' : 'pro Fach') + ', ' + period + ', als PDF erstellt (A4 hoch)' + (stPrelim ? ', Vermerk «vorläufig», Stand ' + today : '') + '.' : '')),
       rows: views.map((v) => ({
         name: v.p.name, cls: v.p.cls, band: bandLabel(v.p.band), on: st.sel === v.p.id,
         pickLabel: v.p.name + ': Zusammenfassung anzeigen',
@@ -499,18 +705,18 @@ class Component extends DCLogic {
         isOk: v.level === 'ok', isUnder: v.level === 'under', isOpen: v.level === 'open', isPlan: v.level === 'plan', isNone: v.level === 'none'
       })),
       dLabel: 'Auswertung von ' + p.name, dIni: p.name.split(' ').map((s) => s[0]).join(''), dName: p.name,
-      dSub: p.cls + ' · ' + (p.band ? 'Ziel ' + bandLabel(p.band) : 'kein Ziel') + ' · ' + (isYear ? 'Schuljahr 2026/27' : 'Epoche ' + ep.n),
+      dSub: p.cls + ' · ' + (p.band ? 'Ziel ' + bandLabel(p.band) : 'ohne Wochenstunden') + ' · ' + (isYear ? 'Schuljahr 2026/27' : 'Epoche ' + ep.n),
       dIsOk: sel.level === 'ok', dIsUnder: sel.level === 'under', dIsOpen: sel.level === 'open', dIsPlan: sel.level === 'plan', dIsNone: sel.level === 'none',
       dFacts: dFacts,
       dHasNots: dNots.length > 0, dNoNots: dNots.length === 0, dNoNotsText: dNoNotsText,
-      dNots: dNots.map((x) => ({ title: x[0] + ' · ' + fmt(x[1]) + ' WS', comment: x[2] })),
+      dNots: dNots.map((x) => ({ title: x[0] + (x[1] ? ' · ' + fmt(x[1]) + ' WS' : ''), comment: x[2] })),
       dShowRemark: showRemark, dShowNote: !isYear && !showRemark, dNote: dNote,
       remark: remark,
       setRemark: (e) => this.setState({ remarks: Object.assign({}, st.remarks, { [key]: e.target.value }), saved: '' }),
-      remarkHelp: 'Kurz und an ' + first(p) + ' gerichtet. Steht im Epochenbericht und im PDF; ' + first(p) + ' und die Eltern sehen sie nach dem Speichern.',
-      saveRemark: () => this.setState({ saved: key }),
+      remarkHelp: 'Kurz und an ' + first(p) + ' gerichtet. Steht mit deinem Namen im Epochenbericht und im PDF.',
+      saveRemark: () => this.setState({ saved: remark.length > 500 ? 'bad' : key }),
       remarkStatus: st.saved === key ? (remark.trim() ? 'Gespeichert. Die Bemerkung steht im Bericht von ' + first(p) + '.' : 'Gespeichert. Der Bericht von ' + first(p) + ' hat keine Bemerkung.') : '',
-      dEpochs: dEpochs,
+      dEpochs: dEpochs, dEpochTitle: p.band ? 'Wochenstunden pro Epoche' : 'Module pro Epoche',
       openLabel: isYear ? 'Jahresbericht öffnen' : 'Bericht öffnen',
       pdfEpoch: !isYear && showRemark, pdfYear: isYear
     };

@@ -23,7 +23,7 @@ SECTIONS = [
         ('Modules', 'My modules'), ('ModuleEdit', 'Create a module'), ('OfferingEdit', 'Offer for an epoch and release'),
         ('TeacherWeek', 'Teacher: my week'), ('TeacherModule', 'Participants and completion'),
         ('CoachPlans', 'Coach: plans of my coachees'), ('SelfModuleReview', 'Coach: review a self module'),
-        ('CoachReports', 'Coach: statistics and reports')]),
+        ('CoachReports', 'Coach and school: statistics and reports'), ('StatisticsPdf', 'PDF: group overview and school statistics (A4)')]),
     ('Office: people and import', [
         ('Dashboard', 'Dashboard'), ('People', 'People'), ('PersonDetail', 'Person'), ('PersonEdit', 'Add or edit a person'),
         ('RosterImport', 'Roster import (CSV)'), ('Invitations', 'Invitations'), ('Classes', 'Classes and coaches')]),

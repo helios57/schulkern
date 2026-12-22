@@ -371,6 +371,14 @@
       "title": "PDF: year report (A4)",
       "paper": "a4"
     },
+    "StatisticsPdf.dc.html": {
+      "x": 6444,
+      "y": 12440,
+      "w": 794,
+      "h": 1123,
+      "title": "PDF: group overview and school statistics (A4)",
+      "paper": "a4"
+    },
     "ControlSheetPdf.dc.html": {
       "x": 2148,
       "y": 12440,
@@ -526,8 +534,8 @@
       "x": 5850,
       "y": 16103,
       "w": 1280,
-      "h": 1660,
-      "title": "Coach: statistics and reports",
+      "h": 1800,
+      "title": "Coach and school: statistics and reports",
       "expand": "fill",
       "is_interactive": true
     },
@@ -536,7 +544,7 @@
       "y": 16103,
       "w": 390,
       "h": 844,
-      "title": "Coach: statistics and reports (phone)",
+      "title": "Coach and school: statistics and reports (phone)",
       "is_interactive": true
     },
     "Dashboard.dc.html": {
@@ -896,6 +904,7 @@
     "ReportsPhone.dc.html",
     "ReportPdf.dc.html",
     "ReportYearPdf.dc.html",
+    "StatisticsPdf.dc.html",
     "ControlSheetPdf.dc.html",
     "WeekPlanPdf.dc.html",
     "WeekOverviewPdf.dc.html",
