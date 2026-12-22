@@ -28,7 +28,8 @@ describe('a card of the settings that somebody else saved meanwhile', () => {
     const sent: unknown[] = [];
     const answer = (method: string, request: unknown) => {
       if (method === list) return of(state.now);
-      if (method !== save) return of({});
+      // What the other cards on the page ask, such as the evaluation of the levels.
+      if (method !== save) return of({ levels: [] });
       sent.push(request);
       return state.stale ? throwError(() => new GrpcError(GrpcStatus.ABORTED, 'stale')) : of(state.now);
     };

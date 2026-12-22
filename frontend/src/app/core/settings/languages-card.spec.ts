@@ -17,11 +17,9 @@ describe('LanguagesCard', () => {
       settings,
       save: (_request: unknown, opened: unknown) => {
         sent.push((opened as { version: bigint }).version);
-        return Promise.reject(new GrpcError(GrpcStatus.ABORTED, 'stale'));
-      },
-      load: () => {
+        // The API reads the settings again before it says that the save is stale.
         settings.set(languages(2n, 'de-CH', 'fr-CH', 'it-CH'));
-        return Promise.resolve();
+        return Promise.reject(new GrpcError(GrpcStatus.ABORTED, 'stale'));
       },
     };
     TestBed.configureTestingModule({ providers: [{ provide: SettingsApi, useValue: api }] });

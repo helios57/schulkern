@@ -31,9 +31,12 @@ var setTj = regexp.MustCompile(`\(((?:\\.|[^\\)])*)\) Tj`)
 var winAnsi = map[byte]string{0x80: "€", 0x85: "…", 0x91: "‘", 0x92: "’", 0x93: "“", 0x94: "”", 0x95: "•", 0x96: "–", 0x97: "—"}
 
 // lines are the lines of text a PDF of the in-house writer sets, decoded from WinAnsi.
-func lines(doc []byte) []string {
+func lines(doc []byte) []string { return linesIn(pdftest.Plain(doc)) }
+
+// linesIn are the lines of a page, or a part of one, that is not compressed.
+func linesIn(page []byte) []string {
 	var out []string
-	for _, m := range setTj.FindAllSubmatch(pdftest.Plain(doc), -1) {
+	for _, m := range setTj.FindAllSubmatch(page, -1) {
 		var b strings.Builder
 		raw := bytes.ReplaceAll(bytes.ReplaceAll(bytes.ReplaceAll(m[1], []byte(`\(`), []byte("(")), []byte(`\)`), []byte(")")), []byte(`\\`), []byte(`\`))
 		for _, c := range raw {

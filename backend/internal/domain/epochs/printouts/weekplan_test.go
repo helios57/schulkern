@@ -12,6 +12,7 @@ import (
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 	"github.com/helios57/schulkern/backend/internal/i18n"
 	"github.com/helios57/schulkern/backend/internal/pdf"
+	"github.com/helios57/schulkern/backend/internal/pdf/pdftest"
 )
 
 // The week plan as a reader sees it: the place of each line and the colour under it, not only the text.
@@ -33,12 +34,12 @@ func number(t *testing.T, s string) float64 {
 	return f
 }
 
-// texts lists the lines of a one-page document with their places.
+// texts lists the lines of a page with their places; its text is not compressed (pdftest.Plain).
 func texts(t *testing.T, doc []byte) []placedText {
 	t.Helper()
 	var out []placedText
 	for _, m := range setAt.FindAllSubmatch(doc, -1) {
-		s := lines(append(append([]byte{}, m[5]...), []byte(" Tj")...))[0]
+		s := linesIn(append(append([]byte{}, m[5]...), []byte(" Tj")...))[0]
 		size := number(t, string(m[2]))
 		out = append(out, placedText{x: number(t, string(m[3])), y: number(t, string(m[4])), size: size, width: pdf.Width(s, size), text: s})
 	}
@@ -94,6 +95,7 @@ func TestWeekPlan_coloursAndTimes(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		got = pdftest.Plain(got)
 		return got
 	}
 	got := render()
@@ -157,6 +159,7 @@ func TestWeekPlan_extraWindows(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	got = pdftest.Plain(got)
 	golden(t, "weekplan-extra", got)
 	all := texts(t, got)
 	noOverlap(t, all)
@@ -219,6 +222,7 @@ func TestWeekPlan_twoPages(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	got = pdftest.Plain(got)
 	golden(t, "weekplan-pages", got)
 	pages := regexp.MustCompile(`(?s)stream\n(.*?)endstream`).FindAllSubmatch(got, -1)
 	if len(pages) != 2 || pageCount(got) != 2 {
@@ -275,6 +279,7 @@ func planPages(t *testing.T, v *epochsv1.GetCoacheePlanResponse) [][]placedText 
 	if err != nil {
 		t.Fatal(err)
 	}
+	got = pdftest.Plain(got)
 	var out [][]placedText
 	for i, page := range regexp.MustCompile(`(?s)stream\n(.*?)endstream`).FindAllSubmatch(got, -1) {
 		all := texts(t, page[1])
@@ -385,6 +390,7 @@ func TestWeekPlan_fourLanes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	got = pdftest.Plain(got)
 	golden(t, "weekplan-lanes", got)
 	all := planPages(t, v)[0]
 	starts, ends := 0, 0
