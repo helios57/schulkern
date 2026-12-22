@@ -87,6 +87,8 @@ export class HealthProfilePage {
   protected readonly leaving = signal<((go: boolean) => void) | undefined>(undefined);
   protected readonly asking = signal(false);
   protected readonly busy = signal(false);
+  /** What she typed is on its way to the server. */
+  private readonly saving = signal(false);
   protected readonly saved = signal('');
   protected readonly unsaved = signal('');
   protected readonly stale = signal(false);
@@ -190,28 +192,40 @@ export class HealthProfilePage {
       );
     }
     effect(() => {
-      const change = this.api.health();
       this.again();
       const id = this.studentId();
       const guardian = this.session.view() === Role.ROLE_GUARDIAN;
       // A guardian's child is known once her children are; an address with another child asks nothing.
       if (guardian && !this.children().some((c) => c.studentId === id)) return;
-      const held = untracked(this.data);
-      if (change !== this.seen && held && change?.studentId) {
-        this.seen = change;
-        // Another child's change, or the own save the page shows already: every load is an entry of the access log.
-        if (change.studentId !== held.student?.id) return;
-        if (change.rowVersion && change.rowVersion <= held.rowVersion) return;
-      }
       untracked(() => void this.load(id));
+    });
+    // A live change is read again, but only one the page does not show yet: every load is an entry of the access log.
+    this.seen = untracked(this.api.health);
+    effect(() => {
+      const [change, saving] = [this.api.health(), this.saving()];
+      const id = untracked(() => this.data()?.student?.id ?? this.studentId());
+      if (change && change !== this.seen) {
+        this.seen = change;
+        const concerns = !change.studentId || !id || change.studentId === id;
+        // One that says no version (the consent, a gap in the stream) is read in any case.
+        if (concerns && !(this.waiting && !this.waiting.rowVersion)) this.waiting = change;
+      }
+      // While the own save is on its way the change waits: its event may be here before its answer.
+      if (saving || !this.waiting) return;
+      const version = this.waiting.rowVersion;
+      this.waiting = null;
+      if (version && version <= (untracked(this.data)?.rowVersion ?? -1n)) return;
+      if (untracked(this.guardian) && !untracked(this.children).some((c) => c.studentId === id)) return;
+      untracked(() => void this.load(this.studentId()));
     });
   }
 
   private latest = 0;
   /** The consent was just given here: the form opens with the next state of the page. */
   private opening = false;
-  /** The change the page has dealt with. */
+  /** The last change the page has looked at, and the one it still has to read. */
   private seen: Change | null = null;
+  private waiting: Change | null = null;
 
   private async load(id: string): Promise<void> {
     const call = ++this.latest;
@@ -270,6 +284,7 @@ export class HealthProfilePage {
     this.opening = false;
     this.visit++;
     this.latest++;
+    this.waiting = null;
     this.busy.set(false);
     this.clearNotes();
     this.studentId.set(id);
@@ -426,6 +441,7 @@ export class HealthProfilePage {
       return;
     }
     this.busy.set(true);
+    this.saving.set(true);
     const visit = this.visit;
     try {
       const answer = await this.api.save({
@@ -463,6 +479,7 @@ export class HealthProfilePage {
         this.unsaved.set(this.i18n.t('health.noConsent.gone'));
       else this.unsaved.set(this.i18n.t('health.saveFailed'));
     } finally {
+      this.saving.set(false);
       if (visit === this.visit) this.busy.set(false);
     }
   }

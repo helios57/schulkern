@@ -17,6 +17,7 @@ import {
   OpenEmergencyCardResponse,
   ReadHealthInSingleCaseResponse,
   SaveHealthDataRequest,
+  SaveHealthDataResponse,
 } from '../../../gen/schulkern/health/v1/health';
 import { SchoolSettings } from '../../../gen/schulkern/core/v1/settings';
 import { StepUp } from '../../core/auth/step-up';
@@ -196,6 +197,78 @@ describe('Gesundheit und Notfall', () => {
     page.health.set({ studentId: 'leo', rowVersion: 4n });
     await page.settle();
     expect(loads).toEqual(['leo', 'leo']);
+  });
+
+  describe('while the own save is on its way', () => {
+    let answer: (saved: Partial<SaveHealthDataResponse>) => void;
+    let refuse: (error: unknown) => void;
+    const saving = async () => {
+      const page = await render(HealthProfilePage, {
+        ...api(),
+        save: () =>
+          new Promise((resolve, reject) => {
+            answer = (saved) => resolve({ rowVersion: 4n, savedAt: new Date('2027-01-11T07:00:00Z'), ...saved });
+            refuse = reject;
+          }),
+      });
+      await page.click('health.data.edit');
+      await page.type('health.form.note', 'Neue Ärztin');
+      await page.click('health.form.save');
+      const comes = async (change: Change) => {
+        page.health.set(change);
+        await page.settle();
+      };
+      return { page, comes };
+    };
+
+    it('asks nothing again for its own event, whether it is here before the answer or after it', async () => {
+      const { page, comes } = await saving();
+      await comes({ studentId: 'leo', rowVersion: 4n });
+      answer({});
+      await page.settle();
+      expect(page.text('health.data.note')).toContain('Neue Ärztin');
+      await comes({ studentId: 'leo', rowVersion: 4n });
+      expect(loads).toEqual(['leo']);
+    });
+
+    it('reads what the other parent saved right after her once her answer is here, whatever comes behind it', async () => {
+      const { page, comes } = await saving();
+      await comes({ studentId: 'leo', rowVersion: 5n });
+      await comes({ studentId: 'nora', rowVersion: 9n });
+      expect(loads).toEqual(['leo']);
+      answer({});
+      await page.settle();
+      expect(loads).toEqual(['leo', 'leo']);
+    });
+
+    it('reads a revoked consent and a gap in the stream in any case', async () => {
+      for (const change of [{ studentId: 'leo', rowVersion: 0n }, { studentId: undefined }]) {
+        loads = [];
+        const { page, comes } = await saving();
+        await comes(change);
+        await comes({ studentId: 'leo', rowVersion: 4n });
+        answer({});
+        await page.settle();
+        expect(loads).toEqual(['leo', 'leo']);
+        page.destroy();
+        TestBed.resetTestingModule();
+      }
+    });
+
+    it('reads the change that waited when the save fails or is refused as stale, and keeps what is typed', async () => {
+      for (const code of [GrpcStatus.UNAVAILABLE, GrpcStatus.ABORTED]) {
+        loads = [];
+        const { page, comes } = await saving();
+        await comes({ studentId: 'leo', rowVersion: 4n });
+        expect(loads).toEqual(['leo']);
+        refuse(new GrpcError(code, 'stale'));
+        await page.settle();
+        expect(loads).toEqual(['leo', 'leo']);
+        expect(page.typed('health.form.note')).toBe('Neue Ärztin');
+        page.destroy();
+        TestBed.resetTestingModule();
+      }
+    });
   });
 
   it('opens the form after the consent, whichever answer comes first', async () => {
