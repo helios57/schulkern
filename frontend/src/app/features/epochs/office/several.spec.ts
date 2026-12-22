@@ -3,6 +3,8 @@ import { RuleKind } from '../../../../gen/schulkern/epochs/v1/modules';
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { EnrolmentStatus } from '../../../../gen/schulkern/epochs/v1/plans';
 import type { I18n } from '../../../core/i18n/i18n';
+import french from '../../../../i18n/fr-CH/epochs.json';
+import italian from '../../../../i18n/it-CH/epochs.json';
 import { classesOf, holdsPlace, listed, nobodyLines, overlapSlot, skippedLine, warningLine } from './several';
 
 const i18n = {
@@ -84,5 +86,13 @@ describe('several students at once', () => {
       'epochs.several.none.notEnrolled(Lara Wenger)',
     ]);
     expect(nobodyLines(i18n, [])).toEqual([]);
+  });
+
+  it('has no word in the singular masculine behind several names in French and Italian', () => {
+    for (const texts of [french, italian] as Record<string, string>[])
+      for (const [key, text] of Object.entries(texts).filter(
+        ([k]) => k.startsWith('several.none.') && k !== 'several.none.lead',
+      ))
+        expect(text, key).not.toMatch(/\b(inscrit|iscritto)\b/);
   });
 });
