@@ -58,8 +58,8 @@ type Renderer struct {
 	// the person who made the change.
 	MessageInText bool
 	Render        func(l i18n.Locale, v View) Text
-	// View is the role the notice is for, when it is for one alone (the coach's notice of a submitted plan): a reader with several
-	// roles opens it in that view. Without it an entry about a child of hers opens in her view as a guardian.
+	// View is the role the notice is for, when it is for one alone (the coach's notice of a submitted plan), or the roles of the office: a
+	// reader with several roles opens it in that view, the first of them she has. Without it an entry about a child of hers opens in her view as a guardian.
 	View authz.Role
 }
 

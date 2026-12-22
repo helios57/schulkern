@@ -11,6 +11,10 @@ Die öffentliche Demo läuft auf **[schulkern.ch](https://schulkern.ch)**. Ein K
 ### Grundlagen
 
 - Anmeldung mit Anmeldelink oder Passwort, zweiter Faktor für Mitarbeitende, andere Geräte abmelden. Die Anmeldung mit Google oder dem Schulkonto ist gebaut, aber erst nach der Registrierung bei den Anbietern nutzbar; auf der Demo entfällt die Anmeldung ohnehin.
+- **Passkeys:** im eigenen Konto hinzufügen und sich damit anmelden, ohne Mail und ohne Code; für Mitarbeitende gilt ein Passkey auch als zweiter Faktor.
+- **Handy verloren:** Wer keinen zweiten Faktor mehr hat, kommt mit zwei Personen wieder ins Konto. Das Büro eröffnet die Wiederherstellung nach einer Kontrolle vor Ort, eine Schulleitung bewilligt sie.
+- **Austritt von Mitarbeitenden:** Die Schulleitung plant den letzten Tag und die Nachfolge. An diesem Tag gehen Klassen, Coachees, Angebote und Module über, und alle Betroffenen werden informiert.
+- **Mehrere Rollen:** Wer zum Beispiel unterrichtet und ein Kind an der Schule hat, wechselt im Kontomenü zwischen den Ansichten.
 - Personen, Klassen und Familien: Klassenliste einlesen, Namen mit Begründung korrigieren, Einladungen verschicken, Kinder einem anderen Coach zuteilen (Coach und Eltern werden informiert).
 - Schuljahr und Ferien, Wochenraster mit festen Blöcken, Räume und Fächer.
 - Protokoll aller Änderungen für die Schulleitung.
@@ -118,7 +122,7 @@ Dieser Teil ist gebaut, auf der Demo aber noch nicht eingeschaltet.
 
 ## Was als Nächstes kommt
 
-Die erste Testversion mit den Epochen ist damit vollständig, und die Demo hat die Grösse einer echten Schule: Vergangene Epochen haben bestätigte Pläne, Abschlüsse und Rückmeldungen. Als Nächstes kommen das Schulgeld und der Rest des Mittagstischs.
+Die erste Testversion mit den Epochen ist damit vollständig, und die Demo hat die Grösse einer echten Schule: Vergangene Epochen haben bestätigte Pläne, Abschlüsse und Rückmeldungen. Als Nächstes kommen die weiteren Teile des Jahresberichts, danach die Absenzen mit dem Bus, die Löhne und die Rechnungen.
 
 ### Weitere Funktionen der Grundlagen
 
@@ -135,9 +139,9 @@ Diese kleineren Funktionen werden nach Absprache eingeschoben:
 1. **Phase 3, Rechnungen und Verpflegung:** Schulgeld mit Aufteilung auf mehrere Zahlende, QR-Rechnungen, Abgleich mit dem Bankkonto, Mahnungen, Gutschriften, Bescheinigung der Betreuungskosten; vom Mittagstisch noch der Menüplan mit den Essen für Mitarbeitende und Gäste. Abos, einzelne Tage und das Küchentablet sind gebaut.
 2. **Phase 4, Lohn:** Ansätze pro Jahr, monatlicher Lohnlauf mit Freigabe, Lohnabrechnungen als PDF, Zahlungsdatei für die Bank, Quellensteuer-Liste, Lohnausweise und AHV-Jahresliste.
 3. **Phase 5, weitere Anmeldung:** Klassenliste jede Nacht automatisch von einer Adresse der Schule abholen statt hochladen.
-4. **Phase 6, Gesundheit, Absenzen, Bus und Betreuung:** Gesundheitsangaben mit Einwilligung (verschlüsselt), Förderangaben, eine Absenz meldet das Kind in einem Schritt auch bei Küche, Bus und Betreuung ab; Stellvertretungen bei Krankheit.
+4. **Phase 6, Absenzen, Bus, Betreuung und Berichte:** der Jahresbericht mit PDF und Ansicht der Eltern, Förderangaben, eine Absenz meldet das Kind in einem Schritt auch bei Küche, Bus und Betreuung ab; Stellvertretungen bei Krankheit.
 5. **Phase 7, Sicherheit:** Anwesenheitskontrolle, Alarm wenn ein Kind fehlt, spätes Kommen und frühes Abholen, Urlaubsgesuche, Notfallmeldung, Evakuation mit Zählung, Ausflugsmodus, Abholberechtigungen.
-6. **Phase 8, Kommunikation:** der Rest nach dem ersten Teil: Nachrichten mit Ruhezeiten, Einwilligungen für Fotos, Helferdienste, Kalender des Kindes mit den Terminen aller Bereiche.
+6. **Phase 8, Kommunikation:** der Rest nach dem ersten Teil: Nachrichten mit Ruhezeiten, Helferdienste, Kalender des Kindes mit den Terminen aller Bereiche.
 7. **Phase 9, Aufnahme und Austritt:** Anfragen, Schnuppertage, Warteliste und digitale Anmeldung neuer Kinder; Adress- und Sorgerechtsänderungen; Austritt während des Jahres.
 8. **Phase 10, Datenschutz:** Auskunft und Löschung, Aufbewahrungsfristen, Microsoft 365 für die Oberstufe (nur mit Einwilligung).
 9. **Phase 11, Version 1.0:** vollständiger Datenimport zum Start, Wechsel ins neue Schuljahr, Schülerlisten auf Anfrage, Ablauf bei Störungen.

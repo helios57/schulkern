@@ -9,6 +9,7 @@ import (
 	"google.golang.org/grpc/codes"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/domain/comm"
@@ -399,6 +400,13 @@ func TestConferences_withoutRecords(t *testing.T) {
 		t.Fatalf("%v %v", out, err)
 	}
 	s.eq("together", s.mine(reto), "Mael bei Lukas Meier 18:00-18:30 mit Sandra Wyss")
+}
+
+// The office takes a photo down, also somebody of it whose own child is on the photo: the task opens in the office's view.
+func TestRenderers_aTakedownIsTheOfficesTask(t *testing.T) {
+	if got := comm.Renderers()[comm.KindTakedown].View; got != authz.Office {
+		t.Errorf("view %v", got)
+	}
 }
 
 // A notice about a child leads her guardian to the page of the family, also one who is a teacher at the school; the teacher whose

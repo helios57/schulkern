@@ -17,15 +17,16 @@ func TestViewOf(t *testing.T) {
 		roles   authz.Role
 		want    authz.Role
 	}{
-		"her own child":                   {Renderer{AboutStudent: true}, own, both, authz.RoleGuardian},
-		"her own child, she is its coach": {Renderer{AboutStudent: true, View: authz.RoleTeacher}, own, both, authz.RoleTeacher},
-		"a coachee":                       {Renderer{AboutStudent: true}, other, both, authz.RoleTeacher},
-		"a student, read in the office":   {Renderer{AboutStudent: true}, other, authz.RoleSecretary | authz.RoleGuardian, authz.RoleSecretary},
-		"a student, two roles as staff":   {Renderer{AboutStudent: true}, other, authz.RoleTeacher | authz.RoleSchoolAdmin, 0},
-		"her account":                     {Renderer{}, nil, both, 0},
-		"a notice for a role she has not": {Renderer{View: authz.RoleTeacher}, nil, authz.RoleSecretary | authz.RoleGuardian, 0},
-		"a guardian alone":                {Renderer{AboutStudent: true}, own, authz.RoleGuardian, 0},
-		"a teacher alone":                 {Renderer{View: authz.RoleTeacher}, nil, authz.RoleTeacher, 0},
+		"her own child":                    {Renderer{AboutStudent: true}, own, both, authz.RoleGuardian},
+		"her own child, she is its coach":  {Renderer{AboutStudent: true, View: authz.RoleTeacher}, own, both, authz.RoleTeacher},
+		"the office's task, her own child": {Renderer{AboutStudent: true, View: authz.Office}, own, authz.RoleSecretary | authz.RoleGuardian, authz.RoleSecretary},
+		"a coachee":                        {Renderer{AboutStudent: true}, other, both, authz.RoleTeacher},
+		"a student, read in the office":    {Renderer{AboutStudent: true}, other, authz.RoleSecretary | authz.RoleGuardian, authz.RoleSecretary},
+		"a student, two roles as staff":    {Renderer{AboutStudent: true}, other, authz.RoleTeacher | authz.RoleSchoolAdmin, 0},
+		"her account":                      {Renderer{}, nil, both, 0},
+		"a notice for a role she has not":  {Renderer{View: authz.RoleTeacher}, nil, authz.RoleSecretary | authz.RoleGuardian, 0},
+		"a guardian alone":                 {Renderer{AboutStudent: true}, own, authz.RoleGuardian, 0},
+		"a teacher alone":                  {Renderer{View: authz.RoleTeacher}, nil, authz.RoleTeacher, 0},
 	} {
 		if got := viewOf(c.r, View{Student: c.student, Reader: authz.Subject{UserID: "a", Roles: c.roles}}); got != c.want {
 			t.Errorf("%s: %v, want %v", name, got, c.want)

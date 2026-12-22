@@ -241,3 +241,9 @@ export interface Seed {
 export const seed = JSON.parse(
   readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'seed.json'), 'utf8'),
 ) as Seed;
+
+/**
+ * The demo gives Lukas a daughter, so that he has two views (backend/internal/seed/demo_tworoles.go): one student, below the grade of the
+ * first login, and one guardian more than the roster.
+ */
+export const DEMO_DAUGHTER = 1;

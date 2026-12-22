@@ -155,8 +155,8 @@ func viewOf(r Renderer, v View) authz.Role {
 	switch {
 	case len(v.Reader.Roles.Each()) < 2:
 		return 0
-	case r.View != 0 && v.Reader.Roles.Has(r.View):
-		return r.View
+	case r.View&v.Reader.Roles != 0:
+		return (r.View & v.Reader.Roles).Each()[0]
 	case r.AboutStudent && v.family() && v.Reader.Roles.Has(authz.RoleGuardian):
 		return authz.RoleGuardian
 	case r.AboutStudent && !v.family() && v.Reader.Roles&(authz.RoleGuardian|authz.RoleStudentOS) != 0:

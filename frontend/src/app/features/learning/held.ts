@@ -60,8 +60,9 @@ export class Held<T> {
   }
 
   /**
-   * Runs a command on what the page holds when its turn comes, and shows the outcome before the next one, also of a refused one. When the read
-   * after the last command failed, the page holds an old state: it reads again first.
+   * Runs a command on what the page holds when its turn comes, and shows the outcome before the next one. A refused one says so at once: the
+   * read after it may have to wait for the connection, and the next command waits for that read. When the read after the last command failed,
+   * the page holds an old state: it reads again first.
    */
   act<A>(job: (now: T) => Promise<A>): Promise<A> {
     const generation = this.generation;
@@ -74,9 +75,12 @@ export class Held<T> {
       here();
       if (this.outdated) await this.follow();
       try {
-        return await job(here());
-      } finally {
+        const answer = await job(here());
         await this.follow().catch(() => undefined);
+        return answer;
+      } catch (error) {
+        this.follow().catch(() => undefined);
+        throw error;
       }
     });
   }

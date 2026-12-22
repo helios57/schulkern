@@ -65,6 +65,13 @@ test.describe('UJ-03 the weekly menu', () => {
     );
     await page.getByTestId('menu.unsaved.stay').click();
     await expect(tuesday.getByTestId('menu.dish-2')).toHaveValue(DISH);
+    // Signing out asks too, and the account menu does not stand over the question.
+    await page.getByTestId('shell.account.open').click();
+    await page.getByTestId('shell.account.signout').click();
+    await expect(page.getByTestId('menu.unsaved')).toBeVisible();
+    await expect(page.getByTestId('shell.account.signout')).toBeHidden();
+    await page.getByTestId('menu.unsaved.stay').click();
+    await expect(tuesday.getByTestId('menu.dish-2')).toHaveValue(DISH);
     await page.getByTestId('menu.save').click();
     await expect(page.getByTestId('menu.note')).toHaveText('Gespeichert.');
     await expect(page.getByTestId('menu.state')).toHaveText('Entwurf');

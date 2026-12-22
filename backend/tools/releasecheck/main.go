@@ -4,7 +4,7 @@
 // test build. This is the one place where the binary that ships is started:
 //
 //   - it starts with nothing but the environment an installation gives it
-//     (the four SCHULKERN_ variables and the mail server), on a clone of the
+//     (its SCHULKERN_ variables, a field key among them, and the mail server), on a clone of the
 //     fixture template, and answers /healthz and /readyz with 200;
 //   - it has exactly one listening socket, the TCP port it was told to use: no
 //     debug port, no control listener, no second way in (read from /proc);
@@ -21,6 +21,8 @@ package main
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"net"
@@ -111,6 +113,8 @@ func check(binary string, idleLimit int, features string) (summary string, err e
 		dsn.RawQuery = "sslmode=disable"
 	}
 
+	fieldKey := make([]byte, 32)
+	_, _ = rand.Read(fieldKey) // never fails
 	var log bytes.Buffer
 	cmd := exec.Command(binary, "serve")
 	// Nothing inherited: the binary gets exactly what an installation gives it.
@@ -125,6 +129,7 @@ func check(binary string, idleLimit int, features string) (summary string, err e
 		"SMTP_FROM=schule@demo.schulkern.test",
 		"SCHULKERN_BLOB_DIR=" + blobDir,
 		"SCHULKERN_FEATURES=" + features,
+		"SCHULKERN_FIELD_KEYS=v1:" + hex.EncodeToString(fieldKey),
 	}
 	cmd.Stdout, cmd.Stderr = &log, &log
 	if err := cmd.Start(); err != nil {

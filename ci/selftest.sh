@@ -636,8 +636,8 @@ must_fail "no Vitest report" 'not measured' node "$T/ci/vitest-report.mjs" "$TMP
 # without main (CI and SCHULKERN_STEPS_BASE unset); the plants of the growth check set them.
 steps_node() { env -u CI -u SCHULKERN_STEPS_BASE node "$@"; }
 must_pass "steps (sources, untouched)" steps_node "$T/ci/steps.mjs" check --root="$T"
-sed 's/^\(| \*\*2E\.5a\*\* .*\)| 2B\.1, 2B\.2 |$/\1| 2B.2 |/' "$ORIG/docs/PLAN.md" > "$T/docs/PLAN.md"
-must_fail "a finished slice whose step names a board it does not need" 'UJ-15\.S44 \(slice 2E\.5a\) names the board Planner, built in 2B\.1, which 2E\.5a does not need' steps_node "$T/ci/steps.mjs" check --root="$T"
+sed 's/^\(| \*\*5C\.4\*\* .*\)| K10, 2C\.1, 2C\.4 |$/\1| K10 |/' "$ORIG/docs/PLAN.md" > "$T/docs/PLAN.md"
+must_fail "a finished slice whose step names a board it does not need" 'UJ-11\.E50 \(slice 5C\.4\) names the board MyWeek, built in 2C\.4, which 5C\.4 does not need' steps_node "$T/ci/steps.mjs" check --root="$T"
 restore docs/PLAN.md
 REAL_K2=e2e/journeys/UJ-01
 if ! grep -rq '@UJ-01\.S6' "$T/$REAL_K2"; then

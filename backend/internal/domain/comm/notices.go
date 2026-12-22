@@ -4,6 +4,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	commv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/comm/v1"
 	"github.com/helios57/schulkern/backend/internal/i18n"
@@ -91,7 +92,8 @@ func Renderers() map[string]notify.Renderer {
 		KindFormLate: {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
 			return consentText(l, v, i18n.NoticeFormLate, announcementPath(v.RelatedID))
 		}},
-		KindTakedown: {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
+		// The task of the office, also of somebody whose own child is on the photo.
+		KindTakedown: {AboutStudent: true, View: authz.Office, Render: func(l i18n.Locale, v notify.View) notify.Text {
 			return consentText(l, v, i18n.NoticeTakedown, ConsentsPath)
 		}},
 		KindConferencesOpen:  conference(i18n.NoticeConferencesOpen),

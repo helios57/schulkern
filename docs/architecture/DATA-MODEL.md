@@ -87,7 +87,7 @@ erDiagram
 
 ### Year Report (`learning`)
 
-What the parts mean and how they work together: [YEAR-REPORT](YEAR-REPORT.md). Everything a school sets is a row, nothing names a level or site in code. Migrations `0275` to `0284`.
+What the parts mean and how they work together: [YEAR-REPORT](YEAR-REPORT.md). Everything a school sets is a row, nothing names a level or site in code. Migrations `0275` to `0283`.
 
 | Table | Columns (besides id, `row_version` and the audit columns) | Rules |
 | :--- | :--- | :--- |

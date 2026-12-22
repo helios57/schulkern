@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../../fixtures';
 import { tileOf } from '../../fixtures/reports';
-import { seed } from '../../fixtures/seed';
+import { DEMO_DAUGHTER, seed } from '../../fixtures/seed';
 
 // UJ-13.S8: the demo has the size of a real school (REQ-TECH-QA-011). The demo-reset wrote all of it on 2027-01-11: Epoch 3 runs, Epoch 4
 // takes enrolments, Epochs 1 and 2 are over with their completion sheets and feedbacks. The test writes nothing.
@@ -64,7 +64,7 @@ test.describe('UJ-13 the demo has the size of a real school', () => {
     const enrolled = await people.getByTestId('cr.person.enrolled').allTextContents();
     expect(enrolled.filter((ws) => !(Number(ws.replace(',', '.')) >= 16))).toEqual([]);
     const written = office.getByTestId('cr.fb.row').getByTestId('cr.fb.written');
-    await expect(written).toHaveCount(seed.roster.students.length - older);
+    await expect(written).toHaveCount(seed.roster.students.length + DEMO_DAUGHTER - older);
     const complete = (text: string) => {
       const [done, all] = (text.match(/\d+/g) ?? []).map(Number);
       return done === all && done! >= 3 && done! <= 5;

@@ -3,7 +3,7 @@ import { expect, test } from '../../fixtures';
 import { DEMO_MAIL_DOMAIN as DEMO_DOMAIN, type Server } from '../../fixtures/harness';
 import { useSession } from '../../fixtures/login';
 import { GRADE_PICKS } from '../../fixtures/roster';
-import { seed } from '../../fixtures/seed';
+import { DEMO_DAUGHTER, seed } from '../../fixtures/seed';
 
 // UJ-13 on the test instance and the demo instance (slice K10): a tester's feedback with an image,
 // what production does not have, and a visitor who tries the demo without signing in.
@@ -190,8 +190,9 @@ test.describe('UJ-13 public demo with its mail domain', () => {
   test('the public demo knows only its own mail domain @UJ-13.S12', async ({ page, shot }) => {
     const karin = seed.people.karin;
     const { milan, jana } = seed.roster.additions;
-    // The demo gives Lukas a daughter, so that he has two views (seed/demo_tworoles.go): one student and one guardian more than the roster.
-    const [students, guardians] = [seed.roster.students.length + 1, seed.roster.guardians.length + 1];
+    const [students, guardians] = [seed.roster.students, seed.roster.guardians].map(
+      (all) => all.length + DEMO_DAUGHTER,
+    );
     const counts = `${students} Schülerinnen und Schüler · ${guardians} Eltern · ${seed.roster.staff.length} Mitarbeitende`;
     await page.goto('/demo');
     await shot('UJ-13.S12', 'Demo');

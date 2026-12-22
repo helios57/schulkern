@@ -251,7 +251,9 @@ func TestSetRoles_twoAdminsDemoteEachOtherAtOnce(t *testing.T) {
 			switch {
 			case err == nil:
 				ok++
-			case code(err) == codes.PermissionDenied && status.Convert(err).Message() == "not_admin":
+			case code(err) == codes.PermissionDenied && status.Convert(err).Message() == "not_admin",
+				code(err) == codes.Unauthenticated && status.Convert(err).Message() == "no session":
+				// The other change took her role before hers looked, or was through already and had ended her session.
 				denied++
 			default:
 				t.Fatalf("lock %v: %v", lock, err)

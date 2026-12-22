@@ -112,7 +112,7 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 		}
 		if _, err := tx.Exec(ctx, `
 			UPDATE school_settings SET theme = NULL, logo = NULL, theme_version = theme_version + 1, privacy_url = NULL, languages = DEFAULT, default_language = DEFAULT, sign_in_microsoft = false, sign_in_google = false,
-			       login_grade = $1, workload_bands = DEFAULT, version = version + 1`, settings.DefaultLoginGrade); err != nil {
+			       login_grade = $1, workload_bands = DEFAULT, co_decide_grade = DEFAULT, device_days = DEFAULT, device_person_minutes = DEFAULT, version = version + 1`, settings.DefaultLoginGrade); err != nil {
 			return err
 		}
 		// A persona keeps its account (and so its sender's feedback): found in demo_personas, else,

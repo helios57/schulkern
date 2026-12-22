@@ -1,24 +1,19 @@
 import { inject } from '@angular/core';
-import { CanMatchFn, Routes } from '@angular/router';
+import { Routes } from '@angular/router';
 import { Role } from '../../../gen/schulkern/core/v1/session';
 import healthCss from '../../../styles/health.css' with { loader: 'file' };
 import peopleCss from '../../../styles/people.css' with { loader: 'file' };
 import { I18n } from '../../core/i18n/i18n';
-import { familyOnly, teacherOnly } from '../../core/people/office';
+import { familyOnly, teacherOnly, viewFor } from '../../core/people/office';
 import { peopleDictionary } from '../../core/people/people.i18n';
-import { SessionStore } from '../../core/rpc/session.store';
 import { adminOnly } from '../../core/settings/admin';
 import { settingsDictionary } from '../../core/settings/settings.i18n';
 import { loadStyles } from '../../core/styles';
 import { HealthApi } from './health.api';
 import { healthDictionary } from './health.i18n';
 
-/** A match guard for the access log: the chosen view is the data protection officer's, the school admin has none (PROFILES §3). */
-const dpoOnly: CanMatchFn = async () => {
-  const session = inject(SessionStore);
-  if (session.me() === null) await session.start();
-  return session.view() === Role.ROLE_DPO_AUDITOR;
-};
+/** The access log: the data protection officer's view, the school admin has none (PROFILES §3). */
+const dpoOnly = viewFor((role) => role === Role.ROLE_DPO_AUDITOR);
 
 /** The feature health under /health (milestone 6A; boards HealthProfile, EmergencyCard, HealthAccessLog), loaded only while it is on. */
 export const healthRoutes: Routes = [

@@ -77,4 +77,26 @@ describe('what a page holds', () => {
     await next;
     expect(version).toBe(5);
   });
+
+  it('says at once that a command was refused, also when the read after it waits for the connection', async () => {
+    let connected = true;
+    let answer = 'first';
+    let arrive = (): void => undefined;
+    const held = new Held<string>(() =>
+      connected ? Promise.resolve(answer) : new Promise<string>((resolve) => (arrive = () => resolve(answer))),
+    );
+    await held.reload();
+    connected = false;
+    await expect(held.act(() => Promise.reject(new Error('no connection')))).rejects.toThrow('no connection');
+    // The next command waits until the page holds the state of today.
+    const seen: string[] = [];
+    const next = held.act(async (now) => seen.push(now));
+    for (let i = 0; i < 20; i++) await Promise.resolve();
+    expect(seen).toEqual([]);
+    connected = true;
+    answer = 'second';
+    arrive();
+    await next;
+    expect(seen).toEqual(['second']);
+  });
 });

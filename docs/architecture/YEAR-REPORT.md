@@ -60,7 +60,7 @@ Placeholders stand in braces and are written in the language of the template:
 
 ## 3. Texts from Modules and Offerings
 
-`learning` never imports `epochs`. Core declares `people.OfferingTexts` (it replaces `CompletionComments`, which has no reader yet); `epochs/evaluation` implements it, and the default while `epochs` is off gives nothing.
+`learning` never imports `epochs`. Core declares `people.OfferingTexts` (slice 6B.4, in the place of `CompletionComments`); `epochs/evaluation` implements it, and the default while `epochs` is off gives nothing.
 
 ```go
 // OfferingTexts gives the year report what the students attended in a school year and what was written about it.

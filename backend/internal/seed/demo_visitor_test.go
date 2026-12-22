@@ -2,6 +2,10 @@ package seed_test
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
+	"maps"
+	"slices"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
@@ -10,7 +14,8 @@ import (
 
 // visitorSettings are what a visitor of the demo changes in each table of settings, in this order.
 var visitorSettings = [][2]string{
-	{"school_settings", `UPDATE school_settings SET name = 'Schule der Besucher', login_grade = 12, sign_in_google = true, workload_bands = '{1,2,3,4,5,6}',
+	{"school_settings", `UPDATE school_settings SET name = 'Schule der Besucher', short_name = 'Besucher', login_grade = 12, sign_in_google = true, sign_in_microsoft = true,
+		privacy_url = 'https://example.ch', co_decide_grade = 11, device_days = 7, device_person_minutes = 60, workload_bands = '{1,2,3,4,5,6}',
 		theme = '\x0801', logo = '\x89', languages = '{fr-CH}', default_language = 'fr-CH'`},
 	{"academic_years", `UPDATE academic_years SET name = name || ' neu'`},
 	{"school_holidays", `UPDATE school_holidays SET name = 'Freier Tag'`},
@@ -106,6 +111,12 @@ func visit(t *testing.T, pool *pgxpool.Pool) (gone func()) {
 		if content(t, pool, v[0]) == was {
 			t.Errorf("%s: the visitor changed nothing", v[0])
 		}
+		if v[0] == "school_settings" {
+			// Every column, so the reset cannot forget a new one: what the visitor does not change, the comparison after it cannot see.
+			if same := unchanged(t, was, content(t, pool, v[0])); len(same) > 0 {
+				t.Errorf("school_settings: columns the visitor does not change (visitorSettings, and the clean-up of Reset): %v", same)
+			}
+		}
 	}
 	for _, k := range keptSettings {
 		if _, err := pool.Exec(ctx, k.set); err != nil {
@@ -131,6 +142,21 @@ func visit(t *testing.T, pool *pgxpool.Pool) (gone func()) {
 			t.Errorf("%d self modules and answers of a visitor survived the reset", n)
 		}
 	}
+}
+
+// unchanged are the columns with the same value in two rows of content, but for the key and the time of the save.
+func unchanged(t *testing.T, before, after string) (same []string) {
+	t.Helper()
+	var a, b map[string]json.RawMessage
+	if err := errors.Join(json.Unmarshal([]byte(before), &a), json.Unmarshal([]byte(after), &b)); err != nil {
+		t.Fatal(err)
+	}
+	for _, column := range slices.Sorted(maps.Keys(a)) {
+		if column != "id" && column != "updated_at" && string(a[column]) == string(b[column]) {
+			same = append(same, column)
+		}
+	}
+	return same
 }
 
 // content is what a table says: its rows without the IDs, the counters of the saves (settings, theme) and the API access (keptSettings).
