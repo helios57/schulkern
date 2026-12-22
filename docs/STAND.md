@@ -101,6 +101,14 @@ Dieser Teil ist gebaut, auf der Demo aber noch nicht eingeschaltet.
 - **Telefonliste der Klasse:** nur mit den Nummern, die Eltern selbst freigeben.
 - **Einwilligungen:** Eltern entscheiden, wer Fotos ihres Kindes sehen darf, und beantworten Einwilligungen zu Anlässen. Ein Nein genügt. Das Büro trägt Einwilligungen auf Papier ein.
 
+### Gesundheit und Notfall (noch ausgeschaltet)
+
+Dieser Teil ist gebaut, auf der Demo aber noch nicht eingeschaltet.
+
+- **Gesundheitsdaten:** Eltern willigen ein und tragen Allergien, einen Notfallhinweis und die Notfallkontakte ein. Die Angaben sind verschlüsselt.
+- **Notfallkarte:** Klassenlehrperson und Coach öffnen sie mit dem zweiten Faktor, im Notfall jede Lehrperson im Dienst ohne; die Eltern erfahren es.
+- **Zugriffsprotokoll:** Die Datenschutzstelle sieht, wer wann welche Angabe gelesen oder geändert hat, nie den Inhalt.
+
 ### Jahresbericht (erster Teil, noch ausgeschaltet)
 
 Dieser Teil ist gebaut, auf der Demo aber noch nicht eingeschaltet.

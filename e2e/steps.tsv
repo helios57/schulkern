@@ -822,10 +822,15 @@ UJ-06.S21	6	6A	6A.1	playwright
 UJ-06.E20	6	6A	6A.1	playwright
 UJ-06.E21	6	6A	6A.1	playwright
 UJ-06.S27	6	6A	6A.1	playwright
+UJ-06.S60	6	6A	6A.1	playwright
+UJ-06.E60	6	6A	6A.1	playwright
+UJ-06.S61	6	6A	6A.1	playwright
+UJ-06.E61	6	6A	6A.1	playwright
 UJ-06.E2	6	6A	6A.2	playwright
 UJ-12.E4	6	6A	6A.2	go
 UJ-12.S5	6	6A	6A.3	go
 UJ-06.E7	6	6A	6A.3	playwright
+UJ-06.E62	6	6A	6A.3	playwright
 UJ-02.S80	6	6B	6B.2	playwright
 UJ-02.S81	6	6B	6B.2	playwright
 UJ-02.S82	6	6B	6B.2	playwright

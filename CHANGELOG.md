@@ -2,6 +2,10 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-22: milestone 6A, health data and the emergency card (issues 250, 251 and 254)
+
+The feature `health`, off by default: guardians consent and enter allergies, an emergency hint, a voluntary note and the emergency contacts; the class teacher and the coach open the emergency card with their second factor, every teacher on duty in an emergency without. The data protection officer reads who read or changed what and when, never the content, and checks that nobody has altered the log; every night the system checks it too. The keys of the sealed fields are changed while the school works (`schulkern rotate-keys`); `schulkern restore` needs `--by`.
+
 ## 2026-12-22: the year report, a template of the school (issue 256, wishes 374, 375 and 376)
 
 The feature `learning`, off by default: the school admin builds a template per level and site with sections, sentences to choose and free texts; the coach and the team write one report per child together, and nothing typed is lost. Finishing, the PDF and the family's view follow.
