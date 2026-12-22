@@ -41,7 +41,7 @@ The source of truth is [`design/project/sk.css`](../../design/project/sk.css) (t
 
 - **Installable** via a manifest. iOS onboarding explains *Add to Home Screen*, needed for Web Push and for the storage exemption on bus tablets ([ADR-12, ADR-13](../DECISIONS.md)).
 - **Service worker** caches only hashed static assets, never `/auth`, `/api`, `/ical`, `/theme.css` or the socket.
-- **`core/offline-vault`:** encrypted IndexedDB with a non-extractable in-memory key, scoped to a trip or event (an excursion until its leader ends it, at the latest until midnight, not until its planned time), rebuildable from the server; idempotent commands sync on reconnect. Used by `bus` (`MUST`) and evacuation/excursion lists (`SHOULD`).
+- **`core/offline-vault`:** encrypted IndexedDB with a non-extractable in-memory key, scoped to a trip or event (an excursion until its leader ends it, at the latest until midnight, not until its planned time; an unsent report of a missing child with her contacts until it is transferred), rebuildable from the server; idempotent commands sync on reconnect. Used by `bus` (`MUST`) and evacuation/excursion lists (`SHOULD`).
 
 ## 7. Cross-Cutting UI
 

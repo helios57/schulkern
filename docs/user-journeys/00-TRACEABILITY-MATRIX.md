@@ -190,7 +190,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-ADM-010` | SHOULD | Siblings | `UP-01`, `UP-12` | `UJ-08.S5` |
 | `REQ-CUST-ADM-011` | MUST | Pupil lists and statistics export on request | `UP-09`, `UP-12`, `UP-04` | `UJ-07.S5`, `UJ-07.S7`, `UJ-07.E6`, `UJ-07.E8` |
 | `REQ-CUST-SAFE-001` | MUST | Roll call | `UP-04`, `UP-11` | `UJ-09.S1`, `UJ-09.E1`, `UJ-09.S31`, `UJ-09.S11`, `UJ-09.E45`, `UJ-09.S50`, `UJ-09.S46`, `UJ-09.E52`, `UJ-06.S28` |
-| `REQ-CUST-SAFE-002` | MUST | Missing-child alert | `UP-04`, `UP-01`, `UP-12` | `UJ-09.S1`, `UJ-09.E3`, `UJ-09.E1`, `UJ-09.E30`, `UJ-09.S31`, `UJ-09.S41`, `UJ-09.E41`, `UJ-09.E42`, `UJ-09.E45`, `UJ-09.E46`, `UJ-03.E36`, `UJ-09.S47`, `UJ-09.S49`, `UJ-09.S50`, `UJ-09.S51`, `UJ-09.S52`, `UJ-09.S54`, `UJ-09.E48`, `UJ-09.E51`, `UJ-03.E47`, `UJ-09.S45`, `UJ-09.E52`, `UJ-09.E53`, `UJ-09.E54`, `UJ-09.E56` |
+| `REQ-CUST-SAFE-002` | MUST | Missing-child alert | `UP-04`, `UP-01`, `UP-12` | `UJ-09.S1`, `UJ-09.E3`, `UJ-09.E1`, `UJ-09.E30`, `UJ-09.S31`, `UJ-09.S41`, `UJ-09.E41`, `UJ-09.E42`, `UJ-09.E45`, `UJ-09.E46`, `UJ-03.E36`, `UJ-09.S47`, `UJ-09.S49`, `UJ-09.S50`, `UJ-09.S51`, `UJ-09.S52`, `UJ-09.S54`, `UJ-09.E48`, `UJ-09.E51`, `UJ-03.E47`, `UJ-09.S45`, `UJ-09.E52`, `UJ-09.E53`, `UJ-09.E54`, `UJ-09.E56`, `UJ-09.E55` |
 | `REQ-CUST-SAFE-003` | MUST | Late arrival & early pickup | `UP-01`, `UP-04` | `UJ-09.S2`, `UJ-09.S11`, `UJ-09.E9`, `UJ-03.E46`, `UJ-09.E56` |
 | `REQ-CUST-SAFE-004` | MUST | Proxy absence | `UP-12`, `UP-02` | `UJ-09.S3`, `UJ-09.E10`, `UJ-09.S30`, `UJ-09.E56` |
 | `REQ-CUST-SAFE-005` | MUST | Planned leave requests | `UP-01`, `UP-09` | `UJ-09.S4`, `UJ-09.E2`, `UJ-09.E8`, `UJ-09.E56` |
