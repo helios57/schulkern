@@ -2,6 +2,10 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-22: milestone 2G, reports and statistics (issues 188 to 191 and 193, wishes 163 and 165)
+
+*Auswertung* of a student per epoch and for the school year, on screen and as A4 PDFs: weekly hours enrolled and completed against the target, the sums by subject, every module with its status. A coach reads one row per coachee, writes a remark that the family is told about (migration 0167) and downloads the group as PDFs; teachers and the school admin read the statistics of the school per student and per subject and a teacher's students of the year with a CSV (migration 0169). A module can be marked *Zählt nicht in der Auswertung*: it is in no sum and on no report, unless the school shows such modules for a level (migration 0168).
+
 ## 2026-12-22: milestone 2H, the anonymous surveys (issues 207 to 209)
 
 The school admin opens or plans a survey on the offerings of an epoch; students, or the parents of children without a login, rate and comment, teachers read their own results after it has closed and the school admin all of them, with CSV and PDF. A survey on the coaching has up to eight statements of the school. An answer holds no person, time or order, the counts are taken once at closing, and a closed survey never opens again; questions, who answers, period and reminder are settings in four languages (`REQ-CUST-ACAD-068`, migration 0240).

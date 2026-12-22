@@ -54,6 +54,13 @@ Die öffentliche Demo läuft auf **[schulkern.ch](https://schulkern.ch)**. Ein K
 - **Jahreszusammenfassung**, nur auf Stufen mit *Rückmeldung, im Jahresbericht*: Am Ende des Jahres fasst die Lehrperson ihre Rückmeldungen pro Angebot zusammen, und der Coach kann den Text anpassen.
 - **Selbstreflexion** pro Woche und pro Epoche mit den Fragen der Schule, Zeiterfassung für eigene Module und persönliche Ziele.
 
+### Epochen: Auswertungen und Statistiken
+
+- **Epochen- und Jahresauswertung:** Wochenlektionen und Module eines Kindes, abgeschlossen und offen, im Vergleich zum Ziel, dazu die Summen pro Fach. Kind, Eltern, Coach und Lehrpersonen lesen sie, auch als PDF.
+- **Statistik für Coaches:** eine Zeile pro Coachee, wer unter dem Ziel ist, eine Bemerkung des Coachs zur Auswertung und die ganze Gruppe als PDF.
+- **Statistik der Schule** pro Schüler:in und pro Fach, für alle oder einzelne Klassenstufen, und die Schüler:innen einer Lehrperson im Schuljahr, auch als Datei.
+- **Module, die nicht zählen**, zum Beispiel der Klassenrat, stehen auf keiner Auswertung und in keiner Summe. Die Schule kann pro Stufe einstellen, dass die Auswertung sie trotzdem aufführt.
+
 ### Epochen: Umfragen
 
 - **Umfrage zu den Angeboten:** Die Schulleitung öffnet sie am Ende einer Epoche; Kinder mit eigenem Zugang, sonst ihre Eltern, bewerten und kommentieren. Nach dem Schluss lesen Lehrpersonen die Ergebnisse ihrer Angebote, die Schulleitung alle.
@@ -79,9 +86,7 @@ Die öffentliche Demo läuft auf **[schulkern.ch](https://schulkern.ch)**. Ein K
 
 ## Was als Nächstes kommt
 
-Als Nächstes kommen **Berichte und Statistiken:** Epochenbericht, Jahresbericht, Statistiken für Coaches und Schulleitung, Gruppenübersicht zum Drucken.
-
-Damit ist die erste Testversion mit den Epochen vollständig; danach kommen Schulgeld und Mittagessen.
+Die erste Testversion mit den Epochen ist damit fast vollständig; es fehlt noch eine Demo in der Grösse einer echten Schule. Danach kommen Schulgeld und Mittagessen.
 
 ### Weitere Funktionen der Grundlagen
 
