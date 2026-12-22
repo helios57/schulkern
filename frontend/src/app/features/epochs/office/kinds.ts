@@ -16,7 +16,7 @@ export interface KindRow {
   label: string;
   /** 1–12, 0 for none. */
   colour: number;
-  /** The student writes a text of her own into her plan there (issue #426). */
+  /** The student writes a text of her own into her plan there (issue 426). */
   ownText: boolean;
   /** The offerings that name it. */
   uses: number;

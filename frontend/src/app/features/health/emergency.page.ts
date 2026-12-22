@@ -22,6 +22,7 @@ import { zurichTime } from '../../core/format/zurich-time';
 import { I18n } from '../../core/i18n/i18n';
 import { gradeLabel, value, zurichDateTime } from '../../core/people/labels';
 import { SessionStore } from '../../core/rpc/session.store';
+import { BackLink } from '../../core/back-link';
 import { Button } from '../../ui/button';
 import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
@@ -43,7 +44,7 @@ const TAP_HOLDS_MS = 120_000;
  */
 @Component({
   selector: 'sk-emergency-page',
-  imports: [Button, CallList, CardImportant, Field, Icon, Input, NgTemplateOutlet, RouterLink],
+  imports: [Button, CallList, CardImportant, Field, Icon, Input, NgTemplateOutlet, RouterLink, BackLink],
   templateUrl: './emergency.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -1,7 +1,13 @@
 <header class="sk-pagehead">
   <div>
-    <a skButton variant="ghost" class="sk-btn--flush sk-self-start" routerLink="/account" data-e2e="consents.back">
-      <sk-icon name="back" />{{ i18n.t('comm.consents.account') }}
+    <a
+      sk-back
+      skButton
+      variant="ghost"
+      class="sk-btn--flush sk-self-start"
+      routerLink="/account"
+      data-e2e="consents.back"
+      >{{ i18n.t('comm.consents.account') }}
     </a>
     <h1 class="sk-h1" data-e2e="consents.title">{{ i18n.t('comm.consents') }}</h1>
     @if (child(); as c) {

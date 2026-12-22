@@ -118,7 +118,7 @@ export class CatalogPage {
   protected readonly gridId = computed(() =>
     this.manyGrids() ? this.pickedGrid() || openingGrid(this.offerings(), this.grids(), this.scopeGrids()) : '',
   );
-  /** A text looks through every grid of the epoch, whatever is chosen: what the timetable shows is found (issue #428). */
+  /** A text looks through every grid of the epoch, whatever is chosen: what the timetable shows is found (issue 428). */
   protected readonly everywhere = computed(() => this.manyGrids() && this.filter().query.trim() !== '');
   /** The epoch's offerings of the drawn grid, or of every grid while a text is searched. */
   protected readonly inGrid = computed(() => inGrid(this.offerings(), this.everywhere() ? '' : this.gridId()));
@@ -159,6 +159,7 @@ export class CatalogPage {
 
   constructor() {
     const wayBack = inject(WayBack);
+    wayBack.call(() => (this.timetable() ? this.i18n.t('plan.timetable.view.timetable') : ''));
     wayBack.keep('catalog.filter', this.filter);
     wayBack.keep('catalog.limit', this.limit);
     wayBack.keep('catalog.grid', this.pickedGrid);

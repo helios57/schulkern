@@ -20,6 +20,7 @@ import { EnrolmentStatus } from '../../../../gen/schulkern/epochs/v1/plans';
 import { GetTeacherOfferingResponse, OfferingParticipant } from '../../../../gen/schulkern/epochs/v1/teacher';
 import { OfferingFeedback } from '../../../../gen/schulkern/epochs/v1/evaluation';
 import { I18n } from '../../../core/i18n/i18n';
+import { BackLink } from '../../../core/back-link';
 import { Chip } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
 import { CompletionPanel } from './completion.panel';
@@ -53,6 +54,7 @@ import { TeacherApi } from './teacher.api';
     RequestList,
     RouterLink,
     SeveralPanel,
+    BackLink,
   ],
   providers: [EvaluationApi],
   templateUrl: './offering.page.html',
@@ -135,7 +137,7 @@ export class TeacherOfferingPage {
     (this.data()?.participants ?? []).filter((p) => p.status !== EnrolmentStatus.ENROLMENT_STATUS_CONFIRMED),
   );
 
-  /** What the participants wrote into their plans for the week of today, by student (issue #426): only for the teachers of the offering. */
+  /** What the participants wrote into their plans for the week of today, by student (issue 426): only for the teachers of the offering. */
   protected readonly written = signal<ReadonlyMap<string, string>>(new Map());
   protected readonly textWeek = signal('');
 

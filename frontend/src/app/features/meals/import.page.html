@@ -1,14 +1,14 @@
 <div class="sk-pagehead">
   <div>
     <a
+      sk-back
       skButton
       variant="ghost"
       class="sk-btn--flush sk-self-start"
       [type]="null"
       routerLink="/settings"
       data-e2e="mealImport.back"
-    >
-      <sk-icon name="back" />{{ i18n.t('meals.import.back') }}
+      >{{ i18n.t('meals.import.back') }}
     </a>
     <h1 class="sk-h1">{{ i18n.t('meals.import.title') }}</h1>
     <p class="sk-sm sk-muted sk-m0">{{ i18n.t('meals.import.lead') }}</p>

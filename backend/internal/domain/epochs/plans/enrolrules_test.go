@@ -4,6 +4,7 @@ import (
 	"context"
 	"strings"
 	"testing"
+	"time"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/protobuf/proto"
@@ -98,6 +99,20 @@ func TestEnrolmentRules_whoEnrols(t *testing.T) {
 	if err := r.enrolFor(r.mirjam, r.leo, first); err != nil {
 		t.Fatal(err)
 	}
+	// She took one back herself, to undo it later.
+	if err := r.enrolFor(r.mirjam, r.leo, r.offer("Theater", 5, 1, 1, 0, true)); err != nil {
+		t.Fatal(err)
+	}
+	taken := ""
+	for _, en := range plan(r.mirjam, r.leo).Plan.Enrolments {
+		if en.OfferingId != first {
+			taken = en.Id
+		}
+	}
+	gone, err := r.site.svc.RemoveEnrolments(r.mirjam, &epochsv1.RemoveEnrolmentsRequest{IdempotencyKey: key(), StudentId: r.leo, EnrolmentIds: []string{taken}})
+	if err != nil {
+		t.Fatal(err)
+	}
 	// The partner school's setting: the Oberstufe herself, else the coach, the guardians nowhere.
 	r.set(r.noraLevel, true, false)
 	r.set(r.leoLevel, false, false)
@@ -118,6 +133,12 @@ func TestEnrolmentRules_whoEnrols(t *testing.T) {
 	self := plans.NewSelfModuleService(r.site.svc)
 	fields := &epochsv1.SelfModuleFields{Title: "Vogelhaus", Goals: "Ein Haus bauen", Commitments: "Jeden Tag", WorkloadTenths: 10}
 	refused("enrol", r.enrolFor(r.mirjam, r.leo, second1))
+	refused("replace", second(r.site.svc.Enrol(r.mirjam, &epochsv1.EnrolRequest{IdempotencyKey: key(), StudentId: r.leo, OfferingId: second1, ReplaceEnrolmentId: enrolment})))
+	refused("a trial", second(r.site.svc.Enrol(r.mirjam, &epochsv1.EnrolRequest{IdempotencyKey: key(), StudentId: r.leo, OfferingId: second1, Trial: true})))
+	refused("a series", second(r.site.svc.EnrolSeries(r.mirjam, &epochsv1.EnrolSeriesRequest{IdempotencyKey: key(), StudentId: r.leo, OfferingId: second1, FromEpochNumber: 2})))
+	refused("the alternative", second(r.site.svc.SetAlternative(r.mirjam, &epochsv1.SetAlternativeRequest{IdempotencyKey: key(), StudentId: r.leo, EnrolmentId: enrolment})))
+	refused("the end of a trial", second(r.site.svc.ConvertTrial(r.mirjam, &epochsv1.ConvertTrialRequest{IdempotencyKey: key(), StudentId: r.leo, EnrolmentId: enrolment})))
+	refused("undo", second(r.site.svc.RestoreEnrolments(r.mirjam, &epochsv1.RestoreEnrolmentsRequest{IdempotencyKey: key(), StudentId: r.leo, RemovalId: gone.RemovalId})))
 	refused("withdraw", second(r.site.svc.Withdraw(r.mirjam, &epochsv1.WithdrawRequest{IdempotencyKey: key(), StudentId: r.leo, EnrolmentId: enrolment})))
 	refused("remove", second(r.site.svc.RemoveEnrolments(r.mirjam, &epochsv1.RemoveEnrolmentsRequest{IdempotencyKey: key(), StudentId: r.leo, EnrolmentIds: []string{enrolment}})))
 	refused("submit", second(r.site.svc.SubmitPlan(r.mirjam, &epochsv1.SubmitPlanRequest{IdempotencyKey: key(), StudentId: r.leo})))
@@ -203,18 +224,43 @@ func TestEnrolmentRules_theFamilyHearsOnce(t *testing.T) {
 			old = en.Id
 		}
 	}
-	if _, err := r.site.svc.Enrol(r.lukas, &epochsv1.EnrolRequest{IdempotencyKey: key(), StudentId: r.leo, OfferingId: draw, ReplaceEnrolmentId: old}); err != nil {
+	swap, err := r.site.svc.Enrol(r.lukas, &epochsv1.EnrolRequest{IdempotencyKey: key(), StudentId: r.leo, OfferingId: draw, ReplaceEnrolmentId: old})
+	if err != nil {
 		t.Fatal(err)
 	}
 	if total() != 3 {
 		t.Fatalf("the swap: %d notices, want 3", total())
 	}
-	var payload []byte
-	if err := r.pool.QueryRow(t.Context(), `SELECT payload FROM notifications WHERE user_id = $1::uuid ORDER BY created_at DESC, notification_id DESC LIMIT 1`, mirjam).Scan(&payload); err != nil {
-		t.Fatal(err)
+	// The last notice as protobuf text: the outcome, what came, and what went.
+	says := func(name string, came, went string) {
+		t.Helper()
+		var payload []byte
+		if err := r.pool.QueryRow(t.Context(), `SELECT payload FROM notifications WHERE user_id = $1::uuid ORDER BY created_at DESC, notification_id DESC LIMIT 1`, mirjam).Scan(&payload); err != nil {
+			t.Fatal(err)
+		}
+		if text := string(payload); !strings.Contains(text, "behalf_swapped") || strings.Index(text, came) < 0 || strings.Index(text, went) < strings.Index(text, came) {
+			t.Errorf("%s says %q", name, text)
+		}
 	}
-	if !strings.Contains(string(payload), "behalf_swapped") || !strings.Contains(string(payload), "Töpfern") || !strings.Contains(string(payload), "Zeichnen") {
-		t.Errorf("the swap says %q", payload)
+	says("the swap", "Zeichnen", "Töpfern")
+	// An undo that cannot tell the family is undone as a whole.
+	undo := r.plant("notifications", "INSERT")
+	if err := second(r.site.svc.RestoreEnrolments(r.lukas, &epochsv1.RestoreEnrolmentsRequest{IdempotencyKey: key(), StudentId: r.leo, RemovalId: swap.RemovalId})); code(err) != codes.Internal {
+		t.Errorf("the undo with a failing notice: %v", err)
+	}
+	undo()
+	// Its undo is one notice too, the other way round.
+	if back, err := r.site.svc.RestoreEnrolments(r.lukas, &epochsv1.RestoreEnrolmentsRequest{IdempotencyKey: key(), StudentId: r.leo, RemovalId: swap.RemovalId}); err != nil || !back.Modules[0].Back {
+		t.Fatalf("the undo: %v %v", back, err)
+	}
+	if total() != 4 {
+		t.Fatalf("the undo of the swap: %d notices, want 4", total())
+	}
+	says("the undo", "Töpfern", "Zeichnen")
+	// In the confirmed plan a move to another group is told as well.
+	group := r.offer("Töpfern", 2, 1, 1, 0, true)
+	if err := r.moveLeo(clay, group); err != nil || total() != 5 {
+		t.Fatalf("the move: %v, %d notices, want 5", err, total())
 	}
 	view := notify.View{Kind: plans.KindStaffEnrolment, Student: &notify.Student{ID: r.leo, FirstName: "Leo", LastName: "Keller", Sight: authz.StudentSight{Guardian: true}},
 		Params: notify.Params{Before: "behalf_swapped", After: "Zeichnen", Subject: "Töpfern", Message: "Lukas Meier"}}
@@ -224,6 +270,113 @@ func TestEnrolmentRules_theFamilyHearsOnce(t *testing.T) {
 	view.Params = notify.Params{Before: "2"}
 	if got := plans.CoachRenderers()[plans.KindPlanConfirmed].Render(i18n.DeCH, view); got.Link != "/?epoch=2&student="+r.leo {
 		t.Errorf("the confirmation leads to %q", got.Link)
+	}
+}
+
+func (r *ruleSite) moveLeo(from, to string) error {
+	return second(plans.NewAdminService(r.site.svc).MoveEnrolment(r.admin, &epochsv1.MoveEnrolmentRequest{IdempotencyKey: key(), OfferingId: from, StudentId: r.leo,
+		TargetOfferingId: to, Reason: "Gruppen ausgeglichen"}))
+}
+
+// Before the coach confirms the plan the family hears nothing of a move either; the coach and the teachers do, also about their own child, and
+// what the student wrote into her plan moves along.
+func TestEnrolmentRules_aMoveBeforeTheConfirmation(t *testing.T) {
+	t.Parallel()
+	r := newRuleSite(t)
+	r.set(r.leoLevel, false, false)
+	mirjam := r.user("mirjam@example.ch")
+	from, to := r.offer("Töpfern", 1, 1, 1, 0, true), r.offer("Töpfern", 2, 1, 1, 0, true)
+	if err := r.enrolFor(r.lukas, r.leo, from); err != nil {
+		t.Fatal(err)
+	}
+	r.exec(`INSERT INTO plan_texts (enrolment_id, text, updated_by, updated_at) SELECT enrolment_id, 'Schalen', $2::uuid, '2026-10-06T10:00:00Z' FROM enrolments WHERE offering_id = $1::uuid`, from, r.lukasID)
+	if err := r.moveLeo(from, to); err != nil {
+		t.Fatal(err)
+	}
+	ruth := r.id(`SELECT owner_user_id::text FROM modules WHERE title = 'Töpfern'`)
+	if r.notices(mirjam, plans.KindMoved) != 0 || r.notices(r.lukasID, plans.KindMoved) != 1 || r.notices(ruth, plans.KindMoved) != 1 {
+		t.Errorf("told: mother %d, coach %d, teacher %d", r.notices(mirjam, plans.KindMoved), r.notices(r.lukasID, plans.KindMoved), r.notices(ruth, plans.KindMoved))
+	}
+	if n := r.count(`SELECT count(*)::integer FROM plan_texts t JOIN enrolments en USING (enrolment_id) WHERE en.offering_id = $1::uuid AND en.status = 'CONFIRMED' AND t.text = 'Schalen'`, to); n != 1 {
+		t.Errorf("%d texts moved along", n)
+	}
+	// Ruth is Leo's guardian too: she hears of it as the teacher.
+	r.exec(`WITH g AS (INSERT INTO guardians (user_id, created_at, updated_at) VALUES ($1::uuid, '2026-08-01', '2026-08-01') RETURNING guardian_id)
+		INSERT INTO student_guardians SELECT $2::uuid, guardian_id, true, true, false, false, false, false, '[2026-08-01,)' FROM g`, ruth, r.leo)
+	if err := r.moveLeo(to, from); err != nil || r.notices(ruth, plans.KindMoved) != 2 {
+		t.Errorf("the teacher who is his mother: %v, %d notices", err, r.notices(ruth, plans.KindMoved))
+	}
+}
+
+// A child without a coach whom only a coach enrols is the office's: it hears that the window opens, that the plan is missing and what the draw
+// gave, and each notice leads where it can act.
+func TestEnrolmentRules_withoutACoachTheOfficeHears(t *testing.T) {
+	t.Parallel()
+	r := newRuleSite(t)
+	r.set(r.leoLevel, false, false)
+	r.exec(`UPDATE student_enrollments SET coach_user_id = NULL WHERE student_id = $1::uuid`, r.leo)
+	r.exec(`UPDATE classes SET class_teacher_user_id = NULL WHERE class_id = (SELECT class_id FROM student_enrollments WHERE student_id = $1::uuid ORDER BY active_period DESC LIMIT 1)`, r.leo)
+	office := r.id(`SELECT user_id::text FROM users WHERE roles & $1 <> 0 AND roles & $2 = 0 ORDER BY user_id LIMIT 1`, int32(authz.RoleSecretary), int32(authz.RoleSchoolAdmin))
+	epoch, closes := r.closes()
+	e, err := catalog.Get(t.Context(), r.pool, epoch)
+	if err != nil {
+		t.Fatal(err)
+	}
+	opens, _ := e.Window()
+	if err := r.site.svc.OpenJob(t.Context(), jobs.Job{Payload: jobPayload(t, r.site, epoch, opens)}); err != nil || r.notices(office, plans.KindEnrolmentOpen) != 1 {
+		t.Errorf("the window opens: %v, %d", err, r.notices(office, plans.KindEnrolmentOpen))
+	}
+	// The reminder before the epoch: Leo's plan is missing, and the office reads his name.
+	at := catalog.PlanReminderAt(e.Dates)
+	now := r.clock.Now()
+	r.clock.Set(at.Add(time.Hour))
+	if err := r.site.svc.PlanReminderJob(t.Context(), jobs.Job{Payload: jobPayload(t, r.site, epoch, at)}); err != nil {
+		t.Fatal(err)
+	}
+	if n := r.count(`SELECT count(*)::integer FROM notifications WHERE user_id = $1::uuid AND kind = $2 AND convert_from(payload, 'UTF8') LIKE '%Leo Keller%'`, office, plans.KindPlansUnconfirmed); n != 1 {
+		t.Errorf("the missing plan: %d notices to the office", n)
+	}
+	r.clock.Set(now)
+	// Without the notices neither job is done: they run again later.
+	undo := r.plant("notifications", "INSERT")
+	if err := r.site.svc.OpenJob(t.Context(), jobs.Job{Payload: jobPayload(t, r.site, epoch, opens)}); err == nil {
+		t.Error("the opening passed without its notices")
+	}
+	undo()
+	limited := r.offer("Töpfern", 2, 4, 4, 1, true)
+	for _, st := range []string{r.leo, r.nora} {
+		if err := second(r.site.svc.Enrol(r.admin, &epochsv1.EnrolRequest{IdempotencyKey: key(), StudentId: st, OfferingId: limited})); err != nil {
+			t.Fatal(err)
+		}
+	}
+	r.exec(`UPDATE enrolments SET status = 'REQUESTED' WHERE offering_id = $1::uuid`, limited)
+	if err := r.draw(closes); err != nil {
+		t.Fatal(err)
+	}
+	if n := r.count(`SELECT count(*)::integer FROM notifications WHERE user_id = $1::uuid AND kind = $2 AND subject_id = $3::uuid`, office, plans.KindDrawResult, r.leo); n != 1 {
+		t.Errorf("the draw: %d notices about Leo", n)
+	}
+	reader := authz.Subject{UserID: office, Roles: authz.RoleSecretary}
+	view := notify.View{Student: &notify.Student{ID: r.leo, FirstName: "Leo", LastName: "Keller", Sight: authz.StudentSight{Enrolled: true}}, Reader: reader,
+		RelatedID: r.leo, Params: notify.Params{Before: "2", After: "x", Subject: epoch}}
+	coach := view
+	coach.Reader.Roles = authz.RoleTeacher
+	for name, c := range map[string]struct{ got, want string }{
+		"the draw, office":      {plans.DrawRenderers()[plans.KindDrawResult].Render(i18n.DeCH, view).Link, "/plan?student=" + r.leo},
+		"the draw, coach":       {plans.DrawRenderers()[plans.KindDrawResult].Render(i18n.DeCH, coach).Link, "/coachees?student=" + r.leo},
+		"the opening, office":   {plans.Renderer().Render(i18n.DeCH, view).Link, "/modules/enrolments"},
+		"the opening, coach":    {plans.Renderer().Render(i18n.DeCH, coach).Link, "/coachees"},
+		"no plan, office":       {plans.CoachReminderRenderers()[plans.KindPlansUnconfirmed].Render(i18n.DeCH, view).Link, "/plan?student=" + r.leo},
+		"no plan, coach":        {plans.CoachReminderRenderers()[plans.KindPlansUnconfirmed].Render(i18n.DeCH, coach).Link, "/coachees?epoch=" + epoch + "&student=" + r.leo},
+		"the opening, a family": {plans.Renderer().Render(i18n.DeCH, notify.View{Reader: authz.Subject{Roles: authz.RoleGuardian | authz.RoleTeacher}}).Link, "/plan"},
+	} {
+		if c.got != c.want {
+			t.Errorf("%s leads to %q, want %q", name, c.got, c.want)
+		}
+	}
+	view.RelatedID = ""
+	if got := plans.CoachReminderRenderers()[plans.KindPlansUnconfirmed].Render(i18n.DeCH, view).Link; got != "/modules/enrolments?epoch="+epoch {
+		t.Errorf("several missing plans lead the office to %q", got)
 	}
 }
 
@@ -318,7 +471,7 @@ func TestEnrolmentRules_theCoachIsAskedAndTold(t *testing.T) {
 	if families(plans.KindPlanReminder) != 0 || r.notices(r.lukasID, plans.KindPlansWaiting) != 1 {
 		t.Error("the reminder reached a family, or not the coach")
 	}
-	// One place, asked for twice by the coach: the draw gives it to one, and she hears both results.
+	// One place, asked for twice by the coach: the draw gives it to one, and she hears both results, each once.
 	limited := r.offer("Töpfern", 2, 4, 4, 1, true)
 	for _, st := range []string{r.leo, r.nora} {
 		if err := r.enrolFor(r.lukas, st, limited); err != nil {
@@ -328,8 +481,10 @@ func TestEnrolmentRules_theCoachIsAskedAndTold(t *testing.T) {
 	if err := r.draw(closes); err != nil {
 		t.Fatal(err)
 	}
-	if families(plans.KindDrawResult) != 0 || r.notices(r.lukasID, plans.KindDrawResult) != 2 {
-		t.Errorf("the draw: %d of the families, %d to the coach", families(plans.KindDrawResult), r.notices(r.lukasID, plans.KindDrawResult))
+	// One place, one on the waitlist: one notice for each of the two, not a third that says the same.
+	if families(plans.KindDrawResult) != 0 || r.notices(r.lukasID, plans.KindDrawResult) != 1 || r.notices(r.lukasID, plans.KindDrawUnplaced) != 1 {
+		t.Errorf("the draw: %d of the families, the coach hears %d results and %d without a place", families(plans.KindDrawResult),
+			r.notices(r.lukasID, plans.KindDrawResult), r.notices(r.lukasID, plans.KindDrawUnplaced))
 	}
 }
 
@@ -356,5 +511,46 @@ func TestEnrolmentRules_theCoachRevisesASelfModule(t *testing.T) {
 	got, err := again(r.lukas)
 	if err != nil || got.SelfModule.State != epochsv1.SelfModuleState_SELF_MODULE_STATE_APPROVED {
 		t.Errorf("the coach revises it: %v %v", got.GetSelfModule(), err)
+	}
+}
+
+// A write that fails is INTERNAL and leaves the setting, the plan and the texts as they were.
+func TestEnrolmentRules_writesThatFail(t *testing.T) {
+	t.Parallel()
+	r := newRuleSite(t)
+	for _, f := range [][2]string{{"level_enrolment_rules", "INSERT"}, {"admin_audit_log", "INSERT"}, {"domain_events", "INSERT"}} {
+		undo := r.plant(f[0], f[1])
+		if err := second(r.rules.SaveEnrolmentRule(r.admin, &epochsv1.SaveEnrolmentRuleRequest{IdempotencyKey: key(), LevelId: r.leoLevel, Student: proto.Bool(false), Guardians: proto.Bool(false)})); code(err) != codes.Internal {
+			t.Errorf("the setting with %v failing: %v", f, err)
+		}
+		undo()
+	}
+	if r.count(`SELECT count(*)::integer FROM level_enrolment_rules`) != 0 {
+		t.Error("a failed save left a rule")
+	}
+	r.set(r.leoLevel, false, false)
+	clay, draw := r.offer("Töpfern", 1, 1, 1, 0, true), r.offer("Zeichnen", 1, 1, 1, 0, true)
+	if err := r.enrolFor(r.lukas, r.leo, clay); err != nil {
+		t.Fatal(err)
+	}
+	coach := plans.NewCoachService(r.site.svc)
+	if err := second(r.site.svc.SubmitPlan(r.lukas, &epochsv1.SubmitPlanRequest{IdempotencyKey: key(), StudentId: r.leo})); err != nil {
+		t.Fatal(err)
+	}
+	if err := second(coach.ConfirmPlan(r.lukas, &epochsv1.ConfirmPlanRequest{IdempotencyKey: key(), StudentId: r.leo, OverrideReason: "so abgemacht"})); err != nil {
+		t.Fatal(err)
+	}
+	old := r.id(`SELECT enrolment_id::text FROM enrolments WHERE offering_id = $1::uuid`, clay)
+	mirjam := r.user("mirjam@example.ch")
+	// The part that only the family hears: the notice of the swap as a whole; the audit rows of what came and of what went.
+	for _, f := range [][3]string{{"notifications", "NEW.user_id = '" + mirjam + "'"}, {"admin_audit_log", "NEW.action = 'ENROLLED_ON_BEHALF'"}, {"admin_audit_log", "NEW.action = 'REMOVED_ON_BEHALF'"}} {
+		undo := r.plantWhen(f[0], "INSERT", f[1])
+		if err := second(r.site.svc.Enrol(r.lukas, &epochsv1.EnrolRequest{IdempotencyKey: key(), StudentId: r.leo, OfferingId: draw, ReplaceEnrolmentId: old})); code(err) != codes.Internal {
+			t.Errorf("the swap with %s failing (%s): %v", f[0], f[1], err)
+		}
+		undo()
+	}
+	if r.count(`SELECT count(*)::integer FROM enrolments WHERE offering_id = $1::uuid AND status = 'CONFIRMED'`, clay) != 1 {
+		t.Error("a failed swap took Töpfern out of the plan")
 	}
 }

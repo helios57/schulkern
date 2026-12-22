@@ -1,13 +1,14 @@
 <header class="sk-pagehead">
   <div class="sk-vstack sk-vstack--tight">
     <a
+      sk-back
       skButton
       variant="ghost"
       class="sk-btn--flush sk-self-start"
       [routerLink]="backLink().path"
       [queryParams]="backLink().query"
       data-e2e="offeringEdit.back"
-      ><sk-icon name="back" />{{ i18n.t(backLink().text) }}</a
+      >{{ i18n.t(backLink().text) }}</a
     >
     <div class="sk-over" data-e2e="offeringEdit.over">{{ overLine() }}</div>
     <h1 class="sk-h1 sk-m0">

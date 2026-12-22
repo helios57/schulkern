@@ -11,6 +11,7 @@ import { DecisionList } from '../decide/decisions';
 import { Offering, OfferingStatus } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { I18n } from '../../../core/i18n/i18n';
 import { numericDate, value } from '../../../core/people/labels';
+import { BackLink } from '../../../core/back-link';
 import { Button } from '../../../ui/button';
 import { Chip } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
@@ -42,7 +43,7 @@ const ROLE_KEYS: Record<
 
 @Component({
   selector: 'sk-offering-detail-page',
-  imports: [RouterLink, Button, CancelPanel, Chip, DecisionCard, Icon, ListDownloads, SeveralPanel],
+  imports: [RouterLink, Button, CancelPanel, Chip, DecisionCard, Icon, ListDownloads, SeveralPanel, BackLink],
   templateUrl: './offering-detail.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,

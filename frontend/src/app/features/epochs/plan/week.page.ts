@@ -2,7 +2,7 @@ import { OwnText } from './own-text';
 import { PlanTexts } from './plan-texts';
 import { TextWeek } from './text-week';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Role } from '../../../../gen/schulkern/core/v1/session';
 import { Epoch } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
@@ -11,6 +11,7 @@ import { SelfModule } from '../../../../gen/schulkern/epochs/v1/self_modules';
 import { longDate } from '../../../core/format/local-date';
 import { numericDate } from '../../../core/people/labels';
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
+import { chosenChild } from '../../../core/people/chosen-child';
 import { WayBack } from '../../../core/way-back';
 import { SessionStore } from '../../../core/rpc/session.store';
 import { CalendarKind } from '../../../../gen/schulkern/account/v1/calendar';
@@ -86,7 +87,7 @@ export class MyWeekPage {
   protected readonly api = inject(PlanApi);
   /** *Wochenplan als PDF* of the epoch on the screen (slice 2E.5; UJ-15.S31). */
   protected readonly makeWeekPlan = () => this.api.weekPlanPdf(this.epoch()?.id ?? '', this.texts.weekDate());
-  /** What the student wrote into her plan, of the week that is shown (issue #426). */
+  /** What the student wrote into her plan, of the week that is shown (issue 426). */
   private readonly texts = inject(PlanTexts);
   private readonly session = inject(SessionStore);
   /** The child's half-days have their own page while the feature schedules is on (milestone 5B; UJ-02.S38). */
@@ -116,8 +117,10 @@ export class MyWeekPage {
   protected readonly epochs = signal<readonly Epoch[]>([]);
   protected readonly failed = signal(false);
   protected readonly coach = signal('');
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   /** The number of the epoch in the address, 0 for none. */
-  private readonly wanted: number;
+  private wanted: number;
   /** The epoch on the screen: the one the person picked, else the running one. */
   private readonly picked = signal('');
   private readonly decimal = computed(() => (this.i18n.locale() === 'en' ? '.' : ','));
@@ -145,7 +148,7 @@ export class MyWeekPage {
       (!!this.child()?.custody || this.session.view() === Role.ROLE_STUDENT_OS) &&
       this.session.features().includes('health'),
   );
-  /** The caller may change the plan (the rule of the student's level, issue #423): only then the page leads on to the planner. */
+  /** The caller may change the plan (the rule of the student's level, issue 423): only then the page leads on to the planner. */
   protected readonly canPlan = signal(false);
   protected readonly title = computed(() =>
     this.child()
@@ -263,7 +266,7 @@ export class MyWeekPage {
     const wayBack = inject(WayBack);
     wayBack.keep('myWeek.epoch', this.picked);
     // A link to the week of a child (*Zur Woche von Leo*) opens with that child.
-    const query = inject(ActivatedRoute).snapshot.queryParamMap;
+    const query = this.route.snapshot.queryParamMap;
     const student = query.get('student') ?? '';
     if (student) this.api.child.set(student);
     this.wanted = Number(query.get('epoch') ?? 0);
@@ -327,6 +330,8 @@ export class MyWeekPage {
   protected selectChild(studentId: string): void {
     if (studentId === this.api.child()) return;
     this.api.child.set(studentId);
+    this.wanted = 0;
+    chosenChild(this.router, this.route, studentId);
     this.picked.set('');
     this.model.set(undefined);
     void this.load();

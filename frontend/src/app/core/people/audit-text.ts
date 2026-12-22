@@ -746,7 +746,7 @@ export class AuditText {
     // Wish 356: whether students and guardians see the timetable of all offerings.
     if (entry.field === 'epoch_timetable_families')
       return this.i18n.t(entry.after === 'true' ? 'people.audit.timetable.on' : 'people.audit.timetable.off');
-    // Issue #423: who enrols the students of a level, as "<level>: true" or "<level>: false".
+    // Issue 423: who enrols the students of a level, as "<level>: true" or "<level>: false".
     if (entry.field === 'epoch_enrol_student' || entry.field === 'epoch_enrol_guardians') {
       const [, level, on] = /^(.*): (true|false)$/.exec(entry.after) ?? [];
       const herself = entry.field === 'epoch_enrol_student';
@@ -820,7 +820,7 @@ export class AuditText {
         colour: colour(is?.colour ?? 0),
       });
       if (was?.ownText === is?.ownText) return changed;
-      // Issue #426: whether its offerings have a text of the student.
+      // Issue 426: whether its offerings have a text of the student.
       return `${changed} · ${this.i18n.t(is?.ownText ? 'people.audit.offeringType.text.on' : 'people.audit.offeringType.text.off')}`;
     }
     // Slice 2D.17: the grades that also see a time grid.

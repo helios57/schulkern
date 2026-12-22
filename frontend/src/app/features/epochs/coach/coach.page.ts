@@ -138,7 +138,7 @@ export class CoachPage {
   protected readonly makeOverview = () => this.api.weekOverviewPdf(this.list()?.epoch?.id ?? this.epochId());
   protected readonly makeWeekPlan = () =>
     this.api.weekPlanPdf(this.selected(), this.list()?.epoch?.id ?? this.epochId(), this.texts.weekDate());
-  /** What the coachee wrote into her plan, of the week that is shown (issue #426). */
+  /** What the coachee wrote into her plan, of the week that is shown (issue 426). */
   private readonly texts = inject(PlanTexts);
   private readonly api = inject(CoachApi);
   /** The coaching appointments of the selected child (slice 2F.9d): the cards of the week and the list below the notes. */

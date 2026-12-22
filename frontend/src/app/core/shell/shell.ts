@@ -356,7 +356,7 @@ export class Shell {
 
   /**
    * The one entry the open page belongs to: the one whose address, or whose second area, is the closest above it. *Einschreibungen*
-   * (`/modules/enrolments`) lies below *Module* and marks only itself (issue #431).
+   * (`/modules/enrolments`) lies below *Module* and marks only itself (issue 431).
    */
   private readonly current = computed(() => {
     const page = this.address();

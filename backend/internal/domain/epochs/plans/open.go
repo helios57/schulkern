@@ -26,8 +26,32 @@ const KindEnrolmentOpen = "epochs.enrolment_open"
 func Renderer() notify.Renderer {
 	return notify.Renderer{Render: func(l i18n.Locale, v notify.View) notify.Text {
 		return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicEnrolmentOpen, nil),
-			What: i18n.T(l, i18n.NoticeEnrolmentOpen, map[string]string{"epoch": v.Params.Before, "until": v.Params.After}), Link: "/plan"}
+			What: i18n.T(l, i18n.NoticeEnrolmentOpen, map[string]string{"epoch": v.Params.Before, "until": v.Params.After}), Link: openLink(v.Reader.Roles)}
 	}}
+}
+
+// openLink is where the opening of a window leads: the family to the planner, a coach to her coachees, the office to the enrolments.
+func openLink(roles authz.Role) string {
+	switch {
+	case roles&(authz.RoleGuardian|authz.RoleStudentOS) != 0:
+	case roles.Has(authz.RoleTeacher):
+		return "/coachees"
+	case roles&authz.Office != 0:
+		return "/modules/enrolments"
+	}
+	return "/plan"
+}
+
+// planLink is where a notice about a student's plan leads: her family to the planner, her coach to the coachee, the office to her plan.
+func planLink(v notify.View) string {
+	switch {
+	case v.Student == nil || v.Student.Sight.Own || v.Student.Sight.Guardian:
+	case v.Reader.Roles.Has(authz.RoleTeacher):
+		return "/coachees?student=" + v.Student.ID
+	case v.Reader.Roles&authz.Office != 0:
+		return "/plan?student=" + v.Student.ID
+	}
+	return "/plan"
 }
 
 // RegisterTopic names the topic of the neutral email of the notice.
@@ -68,7 +92,7 @@ func RegisterTopic() {
 }
 
 // OpenJob is the handler of catalog.JobEnrolmentOpen: when the enrolment window of an epoch has
-// opened it tells the students with a login and the guardians of every student, or her coach where only the coach enrols her, once (the job is
+// opened it tells the students with a login and the guardians of every student, or her coach where only the coach enrols her (the office for a child without one), once (the job is
 // queued once per epoch and opening instant). A job for a window that was moved or has closed since
 // does nothing.
 func (s *Service) OpenJob(ctx context.Context, job jobs.Job) error {
@@ -107,7 +131,10 @@ func (s *Service) OpenJob(ctx context.Context, job jobs.Job) error {
 			UNION
 			SELECT x.coach::text FROM (SELECT `+catalog.CoachSQL("en.student_id", "$1::date")+` AS coach FROM student_enrollments en
 			    WHERE en.active_period @> $1::date AND student_enrolled_by(en.student_id, $1::date) = 'COACH') x WHERE x.coach IS NOT NULL
-			ORDER BY 1`, today)
+			UNION
+			SELECT u.user_id::text FROM users u WHERE u.roles & $2 <> 0 AND u.status = 'ACTIVE' AND EXISTS (SELECT 1 FROM student_enrollments en
+			    WHERE en.active_period @> $1::date AND student_enrolled_by(en.student_id, $1::date) = 'COACH' AND `+catalog.CoachSQL("en.student_id", "$1::date")+` IS NULL)
+			ORDER BY 1`, today, int32(authz.Office))
 		if err != nil {
 			return err
 		}
@@ -245,7 +272,7 @@ func DrawRenderers() map[string]notify.Renderer {
 			return t
 		}},
 		KindDrawResult: {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
-			t := notify.Text{Topic: i18n.T(l, i18n.NoticeTopicDraw, nil), Link: "/plan"}
+			t := notify.Text{Topic: i18n.T(l, i18n.NoticeTopicDraw, nil), Link: planLink(v)}
 			if f := result[v.Params.Before]; f != nil {
 				t.What, _ = f(l, v)
 			}

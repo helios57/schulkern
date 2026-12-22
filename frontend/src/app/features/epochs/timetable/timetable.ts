@@ -46,7 +46,7 @@ const mark = (word: Mark['word'], icon: Mark['icon'], own: I18nKey, child: I18nK
   child,
 });
 
-/** The marks of the student whose timetable it is, by offering (issue #430; REQ-CUST-ACAD-087); none in the view of the staff. */
+/** The marks of the student whose timetable it is, by offering (issue 430; REQ-CUST-ACAD-087); none in the view of the staff. */
 export function marksOf(t: GetTimetableResponse): ReadonlyMap<string, Mark> {
   const marks = new Map<string, Mark>();
   for (const e of t.enrolments) {

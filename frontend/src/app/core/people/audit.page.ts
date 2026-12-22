@@ -5,6 +5,7 @@ import { LocalDate } from '../../../gen/schulkern/common/v1/types';
 import { AuditActor } from '../../../gen/schulkern/core/v1/governance';
 import { AuditEntry } from '../../../gen/schulkern/core/v1/people';
 import { Role } from '../../../gen/schulkern/core/v1/session';
+import { BackLink } from '../back-link';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { DateDots } from '../../ui/date-input';
@@ -39,7 +40,7 @@ function dateInput(text: string): DateInput {
  */
 @Component({
   selector: 'sk-audit-page',
-  imports: [DateDots, RouterLink, Button, Chip, Field, Input, Icon],
+  imports: [DateDots, RouterLink, Button, Chip, Field, Input, Icon, BackLink],
   templateUrl: './audit.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,

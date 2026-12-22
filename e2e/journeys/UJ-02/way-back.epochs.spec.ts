@@ -4,7 +4,7 @@ import { become } from '../../fixtures/demo';
 import { seed } from '../../fixtures/seed';
 
 // UJ-02.S110, E105 (#432, feature epochs, boards TeacherWeek and Catalog; REQ-TECH-RPC-008): the arrow back leads to the page she came
-// from as she left it, as the browser's back button does.
+// from, by its name and as she left it, as the browser's back button does.
 
 const { karin, lukas } = seed.people;
 const place = (page: Page) => page.getByTestId('shell.main').evaluate((main) => Math.round(main.scrollTop));
@@ -58,6 +58,7 @@ test.describe('UJ-02 the arrow back', () => {
       await expect.poll(() => place(office)).toBe(from);
     };
     await title.click();
+    await expect(office.getByTestId('offeringDetail.back')).toHaveText('Angebote');
     await office.getByTestId('offeringDetail.back').click();
     await asLeft();
     // The back button of the browser does the same.
@@ -73,25 +74,36 @@ test.describe('UJ-02 the arrow back', () => {
     await expect.poll(() => place(office)).toBe(0);
   });
 
-  test('a page opened directly, or from another page, goes where its arrow says @UJ-02.E105', async ({
+  test('the arrow names the view she came from, never leads round in a circle, and is the page above when she came from none @UJ-02.E105', async ({
     page,
     shot,
   }) => {
     await page.goto('/demo');
     await become(page, lukas.persona);
-    await offeringOf(page).last().click();
-    await expect(page.getByTestId('tm.back')).toBeVisible();
-    // The link of a colleague, or a reload: nothing is known of the page before.
-    await page.goto(page.url());
-    await page.getByTestId('tm.back').click();
+    const back = page.getByTestId('tm.back');
+    await page.goto('/modules/catalog?view=timetable');
+    await page.getByTestId('timetable.slot').first().click();
+    await page.getByTestId('timetable.detail.open').click();
+    await expect(back).toHaveText('Stundenplan');
+    const offering = page.url();
+    await back.click();
+    await expect(page).toHaveURL(/\/modules\/catalog\?view=timetable/);
+    await expect(page.getByTestId('timetable.week')).toBeVisible();
+
+    // A page she opens again on the way has the way back it had: from the offering to its form and back, the arrow is no circle.
+    await page.goto('/');
+    const mine = offeringOf(page).first();
+    await mine.click();
+    await page.getByTestId('tm.edit').click();
+    await page.getByTestId('offeringEdit.back').click();
+    await expect(back).toHaveText('Start');
+
+    // The link of a colleague, or a reload: she came from no page of Schulkern.
+    await page.goto(offering);
+    await expect(back).toHaveText('Start');
+    await back.click();
     await expect(page).toHaveURL('/');
     await expect(offeringOf(page).first()).toBeAttached();
-    expect(await place(page)).toBe(0);
-    // From the list of the epoch the arrow of the page still says *Start*.
-    await page.goto('/modules/catalog');
-    await page.getByTestId('catalog.row.title').first().click();
-    await page.getByTestId('tm.back').click();
-    await expect(page).toHaveURL('/');
     expect(await place(page)).toBe(0);
     await shot('UJ-02.E105', 'TeacherWeek');
   });

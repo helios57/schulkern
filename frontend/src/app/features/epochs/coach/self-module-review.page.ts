@@ -7,6 +7,7 @@ import { GetSelfModuleResponse, SelfModuleState } from '../../../../gen/schulker
 import { Role } from '../../../../gen/schulkern/core/v1/session';
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
 import { SessionStore } from '../../../core/rpc/session.store';
+import { BackLink } from '../../../core/back-link';
 import { Chip } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
 import { tenths } from '../plan/plan';
@@ -28,7 +29,7 @@ const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3',
  */
 @Component({
   selector: 'sk-self-module-review-page',
-  imports: [Chip, Icon, RouterLink, SelfCompletion, TimeLogCard],
+  imports: [Chip, Icon, RouterLink, SelfCompletion, TimeLogCard, BackLink],
   templateUrl: './self-module-review.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,

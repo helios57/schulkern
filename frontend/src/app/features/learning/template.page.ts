@@ -23,6 +23,7 @@ import {
 import { SavedText } from '../../core/drafts/draft-field';
 import { I18n, I18nKey } from '../../core/i18n/i18n';
 import { value } from '../../core/people/labels';
+import { BackLink } from '../../core/back-link';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
@@ -67,6 +68,7 @@ const FORMS: readonly I18nKey[] = ['learning.form.she', 'learning.form.he', 'lea
     TextDraft,
     TimelinePanel,
     YearReportArticle,
+    BackLink,
   ],
   templateUrl: './template.page.html',
   host: { class: 'sk-page' },
@@ -356,7 +358,7 @@ export class YearReportTemplatePage {
     try {
       const id = this.templateId();
       await this.held.turn(() => this.api.deleteTemplate(id));
-      await this.router.navigate(['/year-reports/templates']);
+      await this.router.navigate(['/year-reports/templates'], { replaceUrl: true });
     } catch (error) {
       console.warn('the template was not deleted', error);
       this.error.set('save');

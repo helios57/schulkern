@@ -70,7 +70,7 @@ test.describe('UJ-14 find an offering and edit it', () => {
     await shot('UJ-14.S35', 'OfferingEdit');
     await page.getByTestId('offeringEdit.saveChange').click();
     await expect(page.getByTestId('offeringEdit.status')).toHaveText('Gespeichert.');
-    await expect(page.getByTestId('offeringEdit.back')).toHaveText('Angebote der Epoche');
+    await expect(page.getByTestId('offeringEdit.back')).toHaveText('Angebote');
     await page.getByTestId('offeringEdit.back').click();
     await expect(page).toHaveURL(/\/modules\/catalog/);
     await expect(row(page, HOLZ).getByTestId('catalog.row.places')).toHaveText('max. 14');

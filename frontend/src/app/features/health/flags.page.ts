@@ -4,6 +4,7 @@ import { GrpcStatus } from 'nggorpc';
 import type { SafetyFlag } from '../../../gen/schulkern/health/v1/health';
 import { I18n } from '../../core/i18n/i18n';
 import { checked, zurichDay } from '../../core/people/labels';
+import { BackLink } from '../../core/back-link';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
@@ -18,12 +19,18 @@ import { HealthApi } from './health.api';
  */
 @Component({
   selector: 'sk-safety-flags-page',
-  imports: [Button, CallList, Chip, Icon, RouterLink],
+  imports: [Button, CallList, Chip, Icon, RouterLink, BackLink],
   template: `
     <header class="sk-pagehead">
       <div class="sk-vstack sk-vstack--tight">
-        <a skButton variant="ghost" class="sk-btn--flush sk-self-start" routerLink="/overview" data-e2e="flags.back"
-          ><sk-icon name="back" />{{ i18n.t('health.flags.back') }}</a
+        <a
+          sk-back
+          skButton
+          variant="ghost"
+          class="sk-btn--flush sk-self-start"
+          routerLink="/overview"
+          data-e2e="flags.back"
+          >{{ i18n.t('health.flags.back') }}</a
         >
         <h1 class="sk-h1 sk-m0">{{ i18n.t('health.flags.title') }}</h1>
       </div>

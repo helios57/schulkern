@@ -1,8 +1,14 @@
 <header class="sk-pagehead">
   <div>
     @if (office()) {
-      <a skButton variant="ghost" class="sk-btn--flush sk-self-start" routerLink="/overview" data-e2e="yr.list.back"
-        ><sk-icon name="back" />{{ i18n.t('learning.overview') }}</a
+      <a
+        sk-back
+        skButton
+        variant="ghost"
+        class="sk-btn--flush sk-self-start"
+        routerLink="/overview"
+        data-e2e="yr.list.back"
+        >{{ i18n.t('learning.overview') }}</a
       >
     }
     <h1 class="sk-h1" data-e2e="yr.list.title">

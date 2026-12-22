@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, inject, linkedSignal, signal } from
 import { RouterLink } from '@angular/router';
 import { GrpcError } from 'nggorpc';
 import { ListDevicesResponse, PairedDevice } from '../../../gen/schulkern/account/v1/devices';
+import { BackLink } from '../back-link';
 import { Button } from '../../ui/button';
 import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
@@ -24,7 +25,7 @@ const VIEWS: Readonly<Record<string, { name: I18nKey; help: I18nKey; device: I18
  */
 @Component({
   selector: 'sk-devices-page',
-  imports: [Button, Field, Icon, Input, RouterLink, SaveNote],
+  imports: [Button, Field, Icon, Input, RouterLink, SaveNote, BackLink],
   providers: [DevicesApi],
   templateUrl: './devices.page.html',
   host: { class: 'sk-page' },

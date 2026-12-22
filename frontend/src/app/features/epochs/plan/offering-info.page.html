@@ -1,11 +1,12 @@
 <header class="sk-pagehead">
   <div class="sk-oi-head" [class.sk-oi-other]="offering()?.otherGrid">
     <a
+      sk-back
       routerLink="/plan/search"
       [queryParams]="api.lastSearch"
       class="sk-btn sk-btn--ghost sk-btn--flush sk-self-start"
       data-e2e="info.back"
-      ><sk-icon name="back" />{{ i18n.t('plan.info.back') }}</a
+      >{{ i18n.t('plan.info.back') }}</a
     >
     @if (info()) {
       <div class="sk-over" data-e2e="info.over">{{ over() }}</div>

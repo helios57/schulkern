@@ -53,12 +53,13 @@
   <header class="sk-pagehead">
     <div class="sk-vstack sk-vstack--tight">
       <a
+        sk-back
         skButton
         variant="ghost"
         class="sk-btn--flush sk-self-start"
         routerLink="/health/cards"
         data-e2e="emergency.back"
-        ><sk-icon name="back" />{{ i18n.t('health.cards.title') }}</a
+        >{{ i18n.t('health.cards.title') }}</a
       >
       <div class="sk-over">{{ i18n.t('health.emergency.over') }}</div>
       <h1 class="sk-h1 sk-m0">{{ i18n.t('health.emergency.which') }}</h1>

@@ -57,12 +57,12 @@ test.describe('UJ-17 the school admin and a self module', () => {
     await shot('UJ-17.E41', 'SelfModule');
     await page.getByTestId('self.decide').click();
 
-    // The coach's review: both decisions, the way back to Nora's plan.
+    // The coach's review: both decisions, the way back to the proposal it was opened from.
     await expect(page).toHaveURL(`/coachees/self-modules/${id}`);
     await expect(page.getByTestId('review.title')).toHaveText('Kurzfilm');
     await expect(page.getByTestId('review.revise')).toHaveText('Zurückweisen zur Überarbeitung');
     await expect(page.getByTestId('review.approve')).toHaveText('Annehmen');
-    await expect(page.getByTestId('review.back')).toHaveText(`Zum Plan von ${NORA.firstName}`);
+    await expect(page.getByTestId('review.back')).toHaveText('Kurzfilm');
     await page.getByTestId('review.approve').click();
     await expect(page.getByTestId('review.chip.state')).toHaveText('Angenommen');
     await expect(page.getByTestId('review.status')).toHaveText(

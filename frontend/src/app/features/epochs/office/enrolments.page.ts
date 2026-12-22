@@ -16,6 +16,7 @@ import { FeedbackRoute } from '../../../core/feedback/feedback-route';
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
 import { SessionStore } from '../../../core/rpc/session.store';
 import { Role } from '../../../../gen/schulkern/core/v1/session';
+import { BackLink } from '../../../core/back-link';
 import { Button } from '../../../ui/button';
 import { Chip } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
@@ -45,7 +46,7 @@ import { STATE_LOOK, rangeText } from './epochs';
  */
 @Component({
   selector: 'sk-enrolments-page',
-  imports: [RouterLink, Button, CancelPanel, Chip, Icon],
+  imports: [RouterLink, Button, CancelPanel, Chip, Icon, BackLink],
   templateUrl: './enrolments.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,

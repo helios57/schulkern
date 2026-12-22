@@ -1,8 +1,8 @@
 <header class="sk-pagehead">
   <div>
-    <a skButton variant="ghost" class="sk-btn--flush sk-self-start" routerLink="/" data-e2e="docs.back"
-      ><sk-icon name="back" />{{ i18n.t('learning.docs.start') }}</a
-    >
+    <a sk-back skButton variant="ghost" class="sk-btn--flush sk-self-start" routerLink="/" data-e2e="docs.back">{{
+      i18n.t('learning.docs.start')
+    }}</a>
     <h1 class="sk-h1" data-e2e="docs.title">{{ i18n.t('learning.docs') }}</h1>
     @if (child(); as c) {
       @if (!own()) {

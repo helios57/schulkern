@@ -4,6 +4,7 @@ import { GrpcError, GrpcStatus, NG_GO_RPC_CLIENT } from 'nggorpc';
 import { firstValueFrom } from 'rxjs';
 import { SettingsServiceDefinition } from '../../../gen/schulkern/core/v1/settings';
 import { SchoolTheme, ThemeState } from '../../../gen/schulkern/core/v1/theme';
+import { BackLink } from '../back-link';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
@@ -50,7 +51,7 @@ interface Problem {
  */
 @Component({
   selector: 'sk-theme-page',
-  imports: [Button, Chip, Icon, RouterLink, SchoolLogo],
+  imports: [Button, Chip, Icon, RouterLink, SchoolLogo, BackLink],
   templateUrl: './theme.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,

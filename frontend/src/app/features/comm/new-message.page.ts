@@ -7,6 +7,7 @@ import { zurichTime } from '../../core/format/zurich-time';
 import { I18n } from '../../core/i18n/i18n';
 import { checked, value } from '../../core/people/labels';
 import { SessionStore } from '../../core/rpc/session.store';
+import { BackLink } from '../../core/back-link';
 import { Button } from '../../ui/button';
 import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
@@ -25,7 +26,7 @@ const MAX_TOPIC = 80;
 /** *Neue Nachricht* (board Messages; UJ-04.S2): the child, whom it goes to and when it arrives, the topic and the text. */
 @Component({
   selector: 'sk-new-message-page',
-  imports: [Button, Field, Icon, Input, MessageBox, RouterLink],
+  imports: [Button, Field, Icon, Input, MessageBox, RouterLink, BackLink],
   templateUrl: './new-message.page.html',
   host: { class: 'sk-cm-detail' },
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -1,3 +1,4 @@
+import { BackLink } from '../../../core/back-link';
 import { EnrolmentRules } from './enrolment-rules';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -45,7 +46,7 @@ interface StatusLine {
  */
 @Component({
   selector: 'sk-epochs-page',
-  imports: [DateDots, RouterLink, Button, Chip, Field, Icon, Input, EnrolmentRules, TimetableSetting],
+  imports: [DateDots, RouterLink, Button, Chip, Field, Icon, Input, EnrolmentRules, TimetableSetting, BackLink],
   templateUrl: './epochs.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,

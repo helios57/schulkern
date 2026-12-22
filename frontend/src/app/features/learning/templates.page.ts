@@ -8,6 +8,7 @@ import {
 } from '../../../gen/schulkern/learning/v1/year_report_template';
 import { I18n } from '../../core/i18n/i18n';
 import { value } from '../../core/people/labels';
+import { BackLink } from '../../core/back-link';
 import { Button } from '../../ui/button';
 import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
@@ -21,7 +22,7 @@ import { LearningApi, refusalOf } from './learning.api';
  */
 @Component({
   selector: 'sk-yr-templates-page',
-  imports: [Button, Field, Icon, Input, RouterLink],
+  imports: [Button, Field, Icon, Input, RouterLink, BackLink],
   templateUrl: './templates.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,

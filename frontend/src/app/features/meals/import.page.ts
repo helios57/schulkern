@@ -5,6 +5,7 @@ import { StepUpCancelled } from '../../core/auth/step-up';
 import { I18n } from '../../core/i18n/i18n';
 import { zurichDateTime } from '../../core/people/labels';
 import { MAX_FILE_BYTES } from '../../core/people/roster.api';
+import { BackLink } from '../../core/back-link';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
@@ -18,7 +19,7 @@ import { refused } from './retry-keys';
  */
 @Component({
   selector: 'sk-meal-import-page',
-  imports: [Button, Chip, Icon, RouterLink],
+  imports: [Button, Chip, Icon, RouterLink, BackLink],
   providers: [MealImportApi],
   templateUrl: './import.page.html',
   host: { class: 'sk-page' },

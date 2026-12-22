@@ -97,7 +97,7 @@ export class TeacherApi {
     );
   }
 
-  /** What the participants of an offering wrote into their plans for the week of today (issue #426). */
+  /** What the participants of an offering wrote into their plans for the week of today (issue 426). */
   offeringTexts(offeringId: string): Promise<ListOfferingTextsResponse> {
     const texts = PlanTextServiceDefinition;
     return firstValueFrom(this.transport.request(texts, texts.methods.listOfferingTexts, { offeringId }));

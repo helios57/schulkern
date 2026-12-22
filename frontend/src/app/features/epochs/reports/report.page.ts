@@ -1,13 +1,15 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { Role } from '../../../../gen/schulkern/core/v1/session';
 import { CompletionStatus } from '../../../../gen/schulkern/epochs/v1/completions';
 import { ExportFile } from '../../../../gen/schulkern/epochs/v1/exports';
 import { GetEpochReportResponse, ReportState, YearReport } from '../../../../gen/schulkern/epochs/v1/reports';
 import { I18n } from '../../../core/i18n/i18n';
+import { chosenChild } from '../../../core/people/chosen-child';
 import { PeopleApi } from '../../../core/people/people.api';
 import { SessionStore } from '../../../core/rpc/session.store';
+import { BackLink } from '../../../core/back-link';
 import { Chip } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
 import { PrintButton } from '../exports/print-button';
@@ -43,7 +45,7 @@ export function isFeedbackLevel(error: unknown): boolean {
  */
 @Component({
   selector: 'sk-report-page',
-  imports: [Chip, Icon, PrintButton, ReportTiles, ReportYear, RouterLink],
+  imports: [Chip, Icon, PrintButton, ReportTiles, ReportYear, RouterLink, BackLink],
   providers: [ReportsApi, PeopleApi],
   templateUrl: './report.page.html',
   host: { class: 'sk-page' },
@@ -57,7 +59,9 @@ export class ReportPage {
   /** The family's plan pages, which know the children of a guardian; absent for the staff. */
   private readonly plan = inject(PlanApi, { optional: true });
   /** The student a teacher or the school admin reads; empty for the family. */
-  protected readonly staffOf = inject(ActivatedRoute).snapshot.paramMap.get('student') ?? '';
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  protected readonly staffOf = this.route.snapshot.paramMap.get('student') ?? '';
   protected readonly office = computed(() => this.session.view() === Role.ROLE_SCHOOL_ADMIN);
 
   protected readonly data = signal<GetEpochReportResponse | undefined>(undefined);
@@ -204,7 +208,7 @@ export class ReportPage {
   protected readonly uncounted = computed(() => (this.report()?.uncounted ?? []).map((u) => uncountedOf(this.i18n, u)));
 
   constructor() {
-    const query = inject(ActivatedRoute).snapshot.queryParamMap;
+    const query = this.route.snapshot.queryParamMap;
     const student = query.get('student') ?? '';
     if (student) this.plan?.child.set(student);
     this.picked.set(query.get('epoch') ?? '');
@@ -232,6 +236,7 @@ export class ReportPage {
   protected selectChild(studentId: string): void {
     if (studentId === this.student()) return;
     this.plan?.child.set(studentId);
+    chosenChild(this.router, this.route, studentId);
     this.picked.set('');
     this.without.set('');
     this.data.set(undefined);

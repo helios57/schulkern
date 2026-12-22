@@ -1047,7 +1047,6 @@
   "trail.change.coachingNew": "Nuovo appuntamento di coaching: {after}",
   "trail.change.coachingRemoved": "Appuntamento di coaching eliminato: {before}",
   "trail.change.coachingChanged": "Appuntamento di coaching modificato: {before} → {after}",
-  "read.back": "Indietro",
   "read.readonly": "Sola lettura",
   "read.master": "Dati anagrafici",
   "classes.edit": "Modifica le classi",

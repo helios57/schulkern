@@ -21,6 +21,7 @@ import { I18n } from '../../core/i18n/i18n';
 import { checked, gradeText } from '../../core/people/labels';
 import { officeView } from '../../core/people/office';
 import { SessionStore } from '../../core/rpc/session.store';
+import { BackLink } from '../../core/back-link';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
@@ -40,7 +41,7 @@ import { queryParam, routeParam } from './params';
  */
 @Component({
   selector: 'sk-yr-report-page',
-  imports: [Button, Chip, FinishPanel, FinishedReport, Icon, LeaveAsk, ReportField, RouterLink],
+  imports: [Button, Chip, FinishPanel, FinishedReport, Icon, LeaveAsk, ReportField, RouterLink, BackLink],
   templateUrl: './report.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,

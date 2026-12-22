@@ -1,10 +1,11 @@
 <header class="sk-pagehead">
   <div class="sk-vstack sk-vstack--tight">
     <a
+      sk-back
       class="sk-btn sk-btn--ghost sk-rp-back"
       [routerLink]="admin() ? '/coachees/reports' : '/modules'"
       data-e2e="ty.back"
-      ><sk-icon name="back" />{{ i18n.t(admin() ? 'reports.stat.title' : 'reports.students.back') }}</a
+      >{{ i18n.t(admin() ? 'reports.stat.title' : 'reports.students.back') }}</a
     >
     <div class="sk-over" data-e2e="ty.year">{{ year() }}</div>
     <h1 class="sk-h1 sk-m0" data-e2e="ty.title">{{ title() }}</h1>

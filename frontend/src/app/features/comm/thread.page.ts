@@ -20,6 +20,7 @@ import { Role } from '../../../gen/schulkern/core/v1/session';
 import { I18n, I18nKey } from '../../core/i18n/i18n';
 import { zurichDateTime } from '../../core/people/labels';
 import { SessionStore } from '../../core/rpc/session.store';
+import { BackLink } from '../../core/back-link';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
@@ -36,7 +37,7 @@ const PAGE = 50;
 /** One conversation with the box for an answer (board Messages; UJ-04.S2, S40). */
 @Component({
   selector: 'sk-thread-page',
-  imports: [Button, Chip, Icon, MessageBox, PlainText, RouterLink],
+  imports: [Button, Chip, Icon, MessageBox, PlainText, RouterLink, BackLink],
   templateUrl: './thread.page.html',
   host: { class: 'sk-cm-detail' },
   changeDetection: ChangeDetectionStrategy.OnPush,

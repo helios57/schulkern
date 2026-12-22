@@ -15,6 +15,7 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	"github.com/helios57/schulkern/backend/internal/core/audit"
+	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
@@ -56,7 +57,12 @@ func enrolledByOf(ctx context.Context, db interface {
 // quietFamily are those of a student's circle who hear nothing of a single enrolment: while only the coach enrols her, her family gets one
 // notice when the coach confirms the plan and one for each change after that (PROFILES §3, "Changes and who is informed"). Nobody when the
 // family enrols, or once the plan of the offering's epoch is confirmed. An empty offering stands for a plan that is not confirmed yet.
+// Her coach and the teachers of the offering hear of it in their work, also about their own child. While a swap is told as one (asOneSwap),
+// the family hears nothing of its parts, whoever they are.
 func (s *Service) quietFamily(ctx context.Context, tx pgx.Tx, now time.Time, student, offering string) ([]string, error) {
+	if ctx.Value(oneSwap{}) != nil {
+		return s.family(ctx, tx, now, student)
+	}
 	coach, err := onlyCoach(ctx, tx, now, student)
 	if err != nil || !coach {
 		return nil, err
@@ -66,7 +72,37 @@ func (s *Service) quietFamily(ctx context.Context, tx pgx.Tx, now time.Time, stu
 			return nil, err
 		}
 	}
-	return s.family(ctx, tx, now, student)
+	family, err := s.family(ctx, tx, now, student)
+	if err != nil || len(family) == 0 {
+		return nil, err
+	}
+	at, err := coachOf(ctx, tx, student, now)
+	if err != nil {
+		return nil, err
+	}
+	work := []string{at}
+	if offering != "" {
+		teachers, err := teachersOf(ctx, tx, offering)
+		if err != nil {
+			return nil, err
+		}
+		work = append(work, teachers...)
+	}
+	return without(family, work), nil
+}
+
+// oneSwap marks a context in which the entries belong to one swap that is told as a whole.
+type oneSwap struct{}
+
+func asOneSwap(ctx context.Context) context.Context { return context.WithValue(ctx, oneSwap{}, true) }
+
+// officeOf are the people of the office: they hear in the place of a coach, when only a coach enrols a student who has none.
+func officeOf(ctx context.Context, tx pgx.Tx) ([]string, error) {
+	rows, err := tx.Query(ctx, `SELECT user_id::text FROM users WHERE roles & $1 <> 0 AND status = 'ACTIVE' ORDER BY user_id`, int32(authz.Office))
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[string])
 }
 
 // onlyCoach tells whether nobody of the family enrols the student.

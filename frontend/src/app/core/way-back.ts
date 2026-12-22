@@ -1,10 +1,13 @@
-import { DOCUMENT, DestroyRef, Injectable, WritableSignal, inject } from '@angular/core';
+import { DOCUMENT, DestroyRef, Injectable, WritableSignal, inject, signal } from '@angular/core';
 import { NavigationCancel, NavigationEnd, NavigationError, NavigationStart, Router } from '@angular/router';
+import { I18n } from './i18n/i18n';
 
 /** A page that was opened: its address with the search and filters it had last, and what the person had on the screen. */
 interface Visit {
   readonly path: string;
   url: string;
+  /** What the arrow back calls it; empty until it is left. */
+  name: string;
   /** The page it was opened from; none for the first one of the tab. */
   readonly from: Visit | undefined;
   /** How far the content was scrolled when she left. */
@@ -19,19 +22,28 @@ const pathOf = (url: string): string => url.split(/[?#]/)[0]!;
 const BY_HAND = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
 
 /**
- * The way back (REQ-TECH-RPC-008, UJ-02.S110, issue #432). Every arrow back of Schulkern (a link that shows the icon `back`) names the page
- * above. When she came from that page, the arrow brings her to it as she left it, like the back button of the browser, which does the same:
- * the place, the search and filters, the chosen view and epoch. When she did not, it opens the page as any link does.
+ * The way back (REQ-TECH-RPC-008, UJ-02.S110, issue 432). Every arrow back of Schulkern (`a[sk-back]`, core/back-link.ts) leads to the page she
+ * came from, by its name and as she left it, like the back button of the browser, which does the same: the place, the search and filters, the
+ * chosen view and epoch. When she came from none, the arrow is the link to the page above that it is written as.
  *
- * It is one listener, so no page does anything for its arrow. A page whose choices are not in its address names them with `keep`. It holds
- * them in memory only, for as long as the signed-in area is on the screen and in one view.
+ * It never leads round in a circle: a page she went back to has the way back it had before, a page she opens again on the way too, and a form
+ * that was left by saving it (`replaceUrl`) is no page to come back to.
+ *
+ * A page whose choices are not in its address names them with `keep`, one whose view has another name than its heading with `call`. All of it
+ * is in memory only, for as long as the signed-in area is on the screen and in one view.
  */
 @Injectable({ providedIn: 'root' })
 export class WayBack {
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
+  private readonly i18n = inject(I18n);
   private readonly visits = new Map<number, Visit>();
   private readonly signals = new Map<string, WritableSignal<unknown>>();
+  /** The name the open page gives the view it shows. */
+  private named: (() => string) | undefined;
+  private readonly origin = signal('');
+  /** The name of the page she came from; empty for a page that was opened directly. */
+  readonly from = this.origin.asReadonly();
   private current: Visit | undefined;
   /** The visit a navigation goes back to, while it runs. */
   private going: Visit | undefined;
@@ -39,6 +51,8 @@ export class WayBack {
   private asked: Visit | undefined;
   /** The open page is one she came back to. */
   private returned = false;
+  /** The running navigation puts the new page in the place of the open one. */
+  private replaces = false;
   private view: unknown;
   private main: () => HTMLElement | undefined = () => undefined;
   private stop: () => void = () => undefined;
@@ -75,6 +89,14 @@ export class WayBack {
     });
   }
 
+  /** Names the view the page shows when it is another than its heading, e.g. *Stundenplan*; empty for the heading. Called while it is built. */
+  call(name: () => string): void {
+    this.named = name;
+    inject(DestroyRef).onDestroy(() => {
+      if (this.named === name) this.named = undefined;
+    });
+  }
+
   /** A new page starts at its top; one she came back to at the place she left, as soon as its content is there. */
   land(main: HTMLElement): void {
     this.stop();
@@ -95,11 +117,13 @@ export class WayBack {
   private start(event: NavigationStart): void {
     if (this.current) {
       this.current.scroll = this.main()?.scrollTop ?? 0;
+      this.current.name = this.nameOf(this.current.path);
       this.current.kept = new Map([...this.signals].map(([name, choice]) => [name, choice()]));
     }
     const restored = event.navigationTrigger === 'popstate' ? event.restoredState?.navigationId : undefined;
     const visit = this.asked ?? (restored === undefined ? undefined : this.visits.get(restored));
     this.asked = undefined;
+    this.replaces = this.router.currentNavigation()?.extras.replaceUrl === true;
     this.going = visit?.path === pathOf(event.url) ? visit : undefined;
   }
 
@@ -115,7 +139,8 @@ export class WayBack {
     }
     if (this.current?.path !== path) {
       this.returned = going !== undefined;
-      this.current = going ?? { path, url, from: this.current, scroll: 0, kept: new Map() };
+      this.current = going ?? { path, url, name: '', from: this.openedFrom(path), scroll: 0, kept: new Map() };
+      this.origin.set(this.current.from ? this.current.from.name || this.i18n.t('shell.back') : '');
     }
     this.current.url = url;
     this.visits.set(event.id, this.current);
@@ -127,28 +152,29 @@ export class WayBack {
     this.going = undefined;
     this.asked = undefined;
     this.returned = false;
+    this.origin.set('');
+  }
+
+  /** The heading, or what the page calls itself; the greeting of the start page is no name. */
+  private nameOf(path: string): string {
+    if (path === '/') return this.i18n.t('shell.nav.start');
+    return this.named?.() || (this.main()?.querySelector('h1')?.textContent?.trim() ?? '');
+  }
+
+  /** The page a new one is opened from: the open one, or what that one was opened from when it is replaced; for a page she was on already, what it had. */
+  private openedFrom(path: string): Visit | undefined {
+    for (let v = this.current; v; v = v.from) if (v.path === path) return v.from;
+    return this.replaces ? this.current?.from : this.current;
   }
 
   private clicked(event: MouseEvent): void {
     if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     const link = (event.target as Element | null)?.closest<HTMLAnchorElement>('a[href]');
-    if (!link?.querySelector('sk-icon[name="back"]') || !this.main()?.contains(link)) return;
-    const visit = this.origin(new URL(link.href, this.document.baseURI).pathname);
-    if (!visit) return;
+    const visit = this.current?.from;
+    if (!visit || !link?.hasAttribute('sk-back') || !this.main()?.contains(link)) return;
     event.preventDefault();
     event.stopPropagation();
     this.asked = visit;
     void this.router.navigateByUrl(visit.url);
-  }
-
-  /**
-   * The visit of the page above she came from: the one this page was opened from, now or, when she went on from here and returned
-   * (offering, *Bearbeiten*, offering), the first time.
-   */
-  private origin(path: string): Visit | undefined {
-    for (let v = this.current; v; v = v.from) {
-      if (v.path === this.current!.path && v.from?.path === path) return v.from;
-    }
-    return undefined;
   }
 }

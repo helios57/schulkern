@@ -5,6 +5,7 @@ import { GrpcError, GrpcStatus } from 'nggorpc';
 import { map } from 'rxjs';
 import { GoalLevel, SelfReflection, YesNo } from '../../../../gen/schulkern/epochs/v1/completions';
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
+import { BackLink } from '../../../core/back-link';
 import { Chip } from '../../../ui/chip';
 import { Field, Input } from '../../../ui/field';
 import { Icon } from '../../../ui/icon';
@@ -24,7 +25,7 @@ const QUESTIONS: readonly I18nKey[] = ['plan.rf.q.1', 'plan.rf.q.2', 'plan.rf.q.
  */
 @Component({
   selector: 'sk-my-reflection-page',
-  imports: [Chip, Field, Icon, Input, RouterLink],
+  imports: [Chip, Field, Icon, Input, RouterLink, BackLink],
   templateUrl: './my-reflection.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,

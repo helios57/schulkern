@@ -23,6 +23,7 @@ import { checked, gradeLabel, value, zurichDay } from '../../core/people/labels'
 import { SessionStore } from '../../core/rpc/session.store';
 import { Unsaved } from '../../core/unsaved';
 import { SaveNote } from '../../core/settings/save-note';
+import { BackLink } from '../../core/back-link';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Field, Input } from '../../ui/field';
@@ -53,7 +54,7 @@ interface Draft {
  */
 @Component({
   selector: 'sk-health-profile-page',
-  imports: [Button, Chip, ContactsCard, Field, Icon, Input, RouterLink, SaveNote],
+  imports: [Button, Chip, ContactsCard, Field, Icon, Input, RouterLink, SaveNote, BackLink],
   templateUrl: './profile.page.html',
   host: { class: 'sk-page', '(window:beforeunload)': 'unload($event)' },
   changeDetection: ChangeDetectionStrategy.OnPush,

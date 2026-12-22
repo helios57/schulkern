@@ -2,6 +2,7 @@
   "start.title": "Hallo {name}",
   "start.lead": "Du bist bei {school} angemeldet.",
   "nav.label": "Hauptnavigation",
+  "back": "Zurück",
   "nav.start": "Start",
   "nav.overview": "Übersicht",
   "nav.people": "Personen",

@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { GuardianFlags, GuardianLink, Person } from '../../../gen/schulkern/core/v1/people';
+import { BackLink } from '../back-link';
 import { Button } from '../../ui/button';
 import { EffectLine } from '../../ui/effect-line';
 import { Field, Input } from '../../ui/field';
@@ -18,7 +19,7 @@ import { PeopleApi } from './people.api';
  */
 @Component({
   selector: 'sk-guardian-rights-page',
-  imports: [RouterLink, Button, EffectLine, Field, Input, Icon],
+  imports: [RouterLink, Button, EffectLine, Field, Input, Icon, BackLink],
   templateUrl: './guardian-rights.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -122,7 +123,7 @@ export class GuardianRightsPage {
           flags: this.flags(),
         });
       }
-      await this.router.navigate(['/people', this.id]);
+      await this.router.navigate(['/people', this.id], { replaceUrl: true });
     } catch (error) {
       console.warn('saving the rights failed', error);
       this.serverError.set(errorKey(error));

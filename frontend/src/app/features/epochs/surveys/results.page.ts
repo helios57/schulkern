@@ -14,6 +14,7 @@ import {
 import { I18n } from '../../../core/i18n/i18n';
 import { numericDate } from '../../../core/people/labels';
 import { SessionStore } from '../../../core/rpc/session.store';
+import { BackLink } from '../../../core/back-link';
 import { Button } from '../../../ui/button';
 import { Icon } from '../../../ui/icon';
 import { saveFile } from '../exports/save-file';
@@ -28,7 +29,7 @@ import { SurveysApi } from './surveys.api';
  */
 @Component({
   selector: 'sk-survey-results-page',
-  imports: [Button, Icon, RouterLink, SurveyComments, SurveyScoreView],
+  imports: [Button, Icon, RouterLink, SurveyComments, SurveyScoreView, BackLink],
   templateUrl: './results.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,

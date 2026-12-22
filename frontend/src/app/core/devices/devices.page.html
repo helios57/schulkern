@@ -1,14 +1,14 @@
 <div class="sk-pagehead">
   <div>
     <a
+      sk-back
       skButton
       variant="ghost"
       class="sk-btn--flush sk-self-start"
       [type]="null"
       routerLink="/settings"
       data-e2e="devices.back"
-    >
-      <sk-icon name="back" />{{ i18n.t('devices.settings') }}
+      >{{ i18n.t('devices.settings') }}
     </a>
     <h1 class="sk-h1">{{ i18n.t('devices.title') }}</h1>
     <p class="sk-sm sk-muted sk-m0">{{ i18n.t('devices.lead') }}</p>

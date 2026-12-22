@@ -36,7 +36,7 @@ const OFFERING_EVENT = 'schulkern.epochs.v1.OfferingChanged';
 const TYPES_EVENT = 'schulkern.epochs.v1.OfferingTypesChanged';
 /** The live event of a plan the coach confirmed, returned or gave a new band (scope: the student's circle; slice 2C.1). */
 const PLAN_EVENT = 'schulkern.epochs.v1.PlanChanged';
-/** The live event of who enrols the students of a level (EnrolmentRuleService, issue #423). */
+/** The live event of who enrols the students of a level (EnrolmentRuleService, issue 423). */
 const RULES_EVENT = 'schulkern.epochs.v1.EnrolmentRulesChanged';
 /** The live event of a change of the date of the year planning (scope school; slice 2D.21): the epoch choice and the plan change. */
 const YEAR_EVENT = 'schulkern.epochs.v1.YearPlanningChanged';

@@ -21,6 +21,7 @@ import { I18n } from '../../core/i18n/i18n';
 import { gradeText, numericDate, value } from '../../core/people/labels';
 import { officeView } from '../../core/people/office';
 import { SessionStore } from '../../core/rpc/session.store';
+import { BackLink } from '../../core/back-link';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
@@ -35,7 +36,7 @@ import { PrintCard } from './print-card';
  */
 @Component({
   selector: 'sk-yr-reports-page',
-  imports: [Button, Chip, Icon, PrintCard, RouterLink],
+  imports: [Button, Chip, Icon, PrintCard, RouterLink, BackLink],
   templateUrl: './reports.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,

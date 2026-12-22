@@ -14,6 +14,7 @@ import { ExportFile } from '../../../../gen/schulkern/epochs/v1/exports';
 import { TeacherYear, YearModule } from '../../../../gen/schulkern/epochs/v1/reports';
 import { I18n } from '../../../core/i18n/i18n';
 import { SessionStore } from '../../../core/rpc/session.store';
+import { BackLink } from '../../../core/back-link';
 import { Chip, type ChipTone } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
 import { PrintButton } from '../exports/print-button';
@@ -27,7 +28,7 @@ import { ReportsApi } from './reports.api';
  */
 @Component({
   selector: 'sk-teacher-year-page',
-  imports: [Chip, Icon, PrintButton, RouterLink],
+  imports: [Chip, Icon, PrintButton, RouterLink, BackLink],
   providers: [ReportsApi],
   templateUrl: './teacher-year.page.html',
   host: { class: 'sk-page' },

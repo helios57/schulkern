@@ -256,6 +256,7 @@ func (s *Service) RestoreEnrolments(ctx context.Context, req *epochsv1.RestoreEn
 	}
 	out := &epochsv1.RestoreEnrolmentsResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "RestoreEnrolments", out, func(tx pgx.Tx, now time.Time) error {
+		ctx := ctx
 		student, staff, err := actorOf(ctx, tx, now, p, req.GetStudentId())
 		if err != nil {
 			return err
@@ -294,6 +295,10 @@ func (s *Service) RestoreEnrolments(ctx context.Context, req *epochsv1.RestoreEn
 		} else if closed {
 			return status.Error(codes.FailedPrecondition, "window_closed")
 		}
+		var swap struct {
+			offering, title string
+			to              []string // who hears of the undo as one swap
+		}
 		if instead != "" {
 			var there bool
 			// One that was rejected meanwhile holds nothing and its rejection stands; it does not keep the old ones out.
@@ -301,6 +306,20 @@ func (s *Service) RestoreEnrolments(ctx context.Context, req *epochsv1.RestoreEn
 				return err
 			}
 			if there {
+				// The family of a student whom only the coach enrols hears of the undo of a swap once, as of the swap itself.
+				if staff {
+					if err := tx.QueryRow(ctx, `SELECT o.offering_id::text, m.title || coalesce(' · ' || o.group_label, '') FROM enrolments en
+						JOIN module_offerings o ON o.offering_id = en.offering_id JOIN modules m ON m.module_id = o.module_id WHERE en.enrolment_id = $1::uuid`,
+						instead).Scan(&swap.offering, &swap.title); err != nil {
+						return err
+					}
+					if swap.to, err = s.hearsSwap(ctx, tx, now, student, swap.offering); err != nil {
+						return err
+					}
+					if len(swap.to) > 0 {
+						ctx = asOneSwap(ctx)
+					}
+				}
 				rm, err := newMemory(ctx, tx, now, student, planID, instead)
 				if err != nil {
 					return err
@@ -316,6 +335,17 @@ func (s *Service) RestoreEnrolments(ctx context.Context, req *epochsv1.RestoreEn
 		}
 		if !slices.ContainsFunc(out.Modules, func(m *epochsv1.RestoredModule) bool { return m.Back }) {
 			return errNothingBack
+		}
+		if len(swap.to) > 0 {
+			var came []string
+			for _, m := range out.Modules {
+				if m.Back {
+					came = append(came, m.Title)
+				}
+			}
+			if err := s.tellSwap(ctx, tx, p, now, student, swap.offering, []string{swap.title}, came, swap.to); err != nil {
+				return err
+			}
 		}
 		out.Plan, err = s.answer(ctx, tx, now, p.UserID, student, epochID)
 		return err

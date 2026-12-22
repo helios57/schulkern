@@ -1,7 +1,13 @@
 <header class="sk-pagehead">
   <div class="sk-vstack sk-vstack--tight">
-    <a skButton variant="ghost" class="sk-btn--flush sk-self-start" routerLink="/people" data-e2e="people.person.back"
-      ><sk-icon name="back" />{{ i18n.t('people.title') }}</a
+    <a
+      sk-back
+      skButton
+      variant="ghost"
+      class="sk-btn--flush sk-self-start"
+      routerLink="/people"
+      data-e2e="people.person.back"
+      >{{ i18n.t('people.title') }}</a
     >
     @if (person(); as p) {
       <h1 class="sk-h1 sk-m0" data-e2e="people.person.name">{{ p.firstName }} {{ p.lastName }}</h1>

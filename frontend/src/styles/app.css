@@ -170,6 +170,13 @@ sk-icon {
 
 /* Outside production the Feedback button floats over the page: the page ends below it, so its last
    action (a form's Speichern) can always scroll clear of the button. */
+/* The arrow back names the page she came from, also a long one: it wraps on a phone. */
+.sk-back {
+  max-width: 100%;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
 .sk-main--fb {
   padding-bottom: 136px;
 }

@@ -1,13 +1,14 @@
 <header class="sk-pagehead">
   <div class="sk-vstack sk-vstack--tight">
     <a
+      sk-back
       skButton
       variant="ghost"
       class="sk-btn--flush sk-self-start"
       [routerLink]="teacher() ? '/modules' : '/modules/catalog'"
       [queryParams]="epoch() && !teacher() ? { epoch: epoch()!.id } : {}"
       data-e2e="enrolments.back"
-      ><sk-icon name="back" />{{ i18n.t(teacher() ? 'shell.nav.modules' : 'epochs.catalog.title') }}</a
+      >{{ i18n.t(teacher() ? 'shell.nav.modules' : 'epochs.catalog.title') }}</a
     >
     @if (epoch(); as e) {
       <div class="sk-over" data-e2e="enrolments.range">

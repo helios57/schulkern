@@ -1,8 +1,8 @@
 <header class="sk-pagehead">
   <div>
-    <a routerLink="/" class="sk-btn sk-btn--ghost sk-btn--flush sk-self-start" data-e2e="tm.back"
-      ><sk-icon name="back" />{{ i18n.t('epochs.tm.back') }}</a
-    >
+    <a sk-back routerLink="/" class="sk-btn sk-btn--ghost sk-btn--flush sk-self-start" data-e2e="tm.back">{{
+      i18n.t('epochs.tm.back')
+    }}</a>
     @if (offering()) {
       <div class="sk-over sk-num" data-e2e="tm.over">{{ over() }}</div>
     }

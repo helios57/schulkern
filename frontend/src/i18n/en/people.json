@@ -1047,7 +1047,6 @@
   "trail.change.coachingNew": "New coaching appointment: {after}",
   "trail.change.coachingRemoved": "Coaching appointment removed: {before}",
   "trail.change.coachingChanged": "Coaching appointment changed: {before} → {after}",
-  "read.back": "Back",
   "read.readonly": "Read only",
   "read.master": "Master data",
   "classes.edit": "Edit classes",

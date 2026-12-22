@@ -14,6 +14,7 @@ import { zurichTime } from '../../core/format/zurich-time';
 import { I18n, I18nKey } from '../../core/i18n/i18n';
 import { numericDate, value, zurichDateTime } from '../../core/people/labels';
 import { SessionStore } from '../../core/rpc/session.store';
+import { BackLink } from '../../core/back-link';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Field, Input } from '../../ui/field';
@@ -48,7 +49,7 @@ const EFFECT_ICONS: Readonly<Record<string, IconName>> = { modules: 'overview', 
  */
 @Component({
   selector: 'sk-schedule-page',
-  imports: [Button, Chip, Field, HalfPick, HalfWeek, Icon, Input, RouterLink],
+  imports: [Button, Chip, Field, HalfPick, HalfWeek, Icon, Input, RouterLink, BackLink],
   templateUrl: './schedule.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,

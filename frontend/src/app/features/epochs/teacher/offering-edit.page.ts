@@ -18,6 +18,7 @@ import { I18n, I18nKey } from '../../../core/i18n/i18n';
 import { value } from '../../../core/people/labels';
 import { officeView } from '../../../core/people/office';
 import { SessionStore } from '../../../core/rpc/session.store';
+import { BackLink } from '../../../core/back-link';
 import { Button } from '../../../ui/button';
 import { Chip } from '../../../ui/chip';
 import { Field, Input } from '../../../ui/field';
@@ -93,7 +94,7 @@ interface WeekRow {
  */
 @Component({
   selector: 'sk-offering-edit-page',
-  imports: [RouterLink, Button, Chip, Field, Input, Icon, CancelPanel, SeriesForm],
+  imports: [RouterLink, Button, Chip, Field, Input, Icon, CancelPanel, SeriesForm, BackLink],
   templateUrl: './offering-edit.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -144,7 +145,7 @@ export class OfferingEditPage {
     const o = this.offering();
     return !!o?.keepsPast && o.fields?.epochId === this.epochId();
   });
-  /** The Modulform chosen for this offering alone; UNSPECIFIED takes the module's, which is only the template (issue #427). */
+  /** The Modulform chosen for this offering alone; UNSPECIFIED takes the module's, which is only the template (issue 427). */
   protected readonly form = signal(ModuleKind.MODULE_KIND_UNSPECIFIED);
   /** The Modulform of the offering: the chosen one, else the module's; an offering of an ended epoch keeps the one it was held with. */
   protected readonly kind = computed(() =>
@@ -1103,7 +1104,7 @@ export class OfferingEditPage {
   }
 
   private async goBack(): Promise<void> {
-    await this.router.navigate([this.backLink().path], { queryParams: this.backLink().query });
+    await this.router.navigate([this.backLink().path], { queryParams: this.backLink().query, replaceUrl: true });
   }
 
   private async run(action: () => Promise<void>): Promise<void> {

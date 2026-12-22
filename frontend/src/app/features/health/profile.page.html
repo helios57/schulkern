@@ -1,8 +1,8 @@
 <header class="sk-pagehead">
   <div class="sk-vstack sk-vstack--tight">
-    <a skButton variant="ghost" class="sk-btn--flush sk-self-start" routerLink="/" data-e2e="health.back"
-      ><sk-icon name="back" />{{ i18n.t('health.start') }}</a
-    >
+    <a sk-back skButton variant="ghost" class="sk-btn--flush sk-self-start" routerLink="/" data-e2e="health.back">{{
+      i18n.t('health.start')
+    }}</a>
     <h1 class="sk-h1 sk-m0">{{ i18n.t('health.title') }}</h1>
     <p class="sk-sm sk-muted sk-m0" data-e2e="health.child.line">{{ line() }}</p>
   </div>

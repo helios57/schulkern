@@ -7,9 +7,9 @@
     }
   </div>
   <div class="sk-actions">
-    <a skButton variant="ghost" routerLink="/surveys/results" data-e2e="survey.results.back"
-      ><sk-icon name="back" />{{ i18n.t('survey.results.back') }}</a
-    >
+    <a sk-back skButton variant="ghost" routerLink="/surveys/results" data-e2e="survey.results.back">{{
+      i18n.t('survey.results.back')
+    }}</a>
     @if (data() && admin()) {
       <button
         skButton

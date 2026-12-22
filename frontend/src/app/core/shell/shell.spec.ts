@@ -192,7 +192,7 @@ describe('Shell', () => {
     }
   });
 
-  it('marks the one entry whose page is open, in every view with every feature on (issue #431)', async () => {
+  it('marks the one entry whose page is open, in every view with every feature on (issue 431)', async () => {
     const { el, fixture, store } = await render([Role.ROLE_GUARDIAN]);
     const router = TestBed.inject(Router);
     router.resetConfig([{ path: '**', children: [] }]);

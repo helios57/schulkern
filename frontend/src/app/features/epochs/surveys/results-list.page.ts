@@ -5,6 +5,7 @@ import { SurveyResultsEntry, SurveyState } from '../../../../gen/schulkern/epoch
 import { I18n } from '../../../core/i18n/i18n';
 import { numericDate } from '../../../core/people/labels';
 import { SessionStore } from '../../../core/rpc/session.store';
+import { BackLink } from '../../../core/back-link';
 import { Button } from '../../../ui/button';
 import { Icon } from '../../../ui/icon';
 import { KIND_KEY } from './surveys';
@@ -13,12 +14,12 @@ import { SurveysApi } from './surveys.api';
 /** *Ergebnisse der Befragungen* (board SurveyResults, state *Liste*; UJ-19.S16, E15): the closed surveys; an open one says that its results come later. */
 @Component({
   selector: 'sk-survey-results-list-page',
-  imports: [Button, Icon, RouterLink],
+  imports: [Button, Icon, RouterLink, BackLink],
   template: `
     <header class="sk-pagehead">
       <h1 class="sk-h1 sk-m0" data-e2e="survey.results.head">{{ i18n.t('survey.results.title') }}</h1>
       @if (admin()) {
-        <a skButton variant="ghost" routerLink="/surveys"><sk-icon name="back" />{{ i18n.t('survey.title') }}</a>
+        <a sk-back skButton variant="ghost" routerLink="/surveys">{{ i18n.t('survey.title') }}</a>
       }
     </header>
     @if (failed()) {

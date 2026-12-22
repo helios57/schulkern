@@ -1,5 +1,11 @@
-<a skButton variant="ghost" class="sk-btn--flush sk-self-start" routerLink="/post/announcements" data-e2e="comm.back">
-  <sk-icon name="back" />{{ i18n.t('comm.title.short') }}
+<a
+  sk-back
+  skButton
+  variant="ghost"
+  class="sk-btn--flush sk-self-start"
+  routerLink="/post/announcements"
+  data-e2e="comm.back"
+  >{{ i18n.t('comm.title.short') }}
 </a>
 @if (failed()) {
   <p class="sk-error" role="alert" data-e2e="comm.failed"><sk-icon name="alert" />{{ i18n.t('comm.error.load') }}</p>

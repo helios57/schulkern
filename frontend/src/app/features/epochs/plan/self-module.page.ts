@@ -8,6 +8,7 @@ import { map } from 'rxjs';
 import { GetSelfModuleResponse, SelfModule, SelfModuleState } from '../../../../gen/schulkern/epochs/v1/self_modules';
 import { Attempt } from '../../../core/rpc/attempt';
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
+import { BackLink } from '../../../core/back-link';
 import { Chip } from '../../../ui/chip';
 import { Field, Input } from '../../../ui/field';
 import { Icon } from '../../../ui/icon';
@@ -32,7 +33,7 @@ const stateOf = (s: SelfModule | undefined) => (s ? `${s.id}/${s.state}` : '');
  */
 @Component({
   selector: 'sk-self-module-page',
-  imports: [Chip, Field, Icon, Input, RouterLink, TimeLogCard, WhoEnrols],
+  imports: [Chip, Field, Icon, Input, RouterLink, TimeLogCard, WhoEnrols, BackLink],
   templateUrl: './self-module.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -50,7 +51,7 @@ export class SelfModulePage {
   protected readonly data = signal<GetSelfModuleResponse | undefined>(undefined);
   protected readonly model = signal<PlanModel | undefined>(undefined);
   protected readonly coach = signal('');
-  /** The caller may change the plan, who enrols the student, and her coach (issue #423). */
+  /** The caller may change the plan, who enrols the student, and her coach (issue 423). */
   protected readonly canAct = signal(true);
   protected readonly enrolledBy = signal(EnrolledBy.ENROLLED_BY_UNSPECIFIED);
   protected readonly coachId = signal('');

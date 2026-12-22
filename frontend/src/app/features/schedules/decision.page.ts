@@ -20,6 +20,7 @@ import {
 import { zurichTime } from '../../core/format/zurich-time';
 import { I18n } from '../../core/i18n/i18n';
 import { numericDate, value, zurichDateTime } from '../../core/people/labels';
+import { BackLink } from '../../core/back-link';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
@@ -46,7 +47,7 @@ const EMPTY: Draft = { request: '', reason: '', rejecting: false, missing: false
  */
 @Component({
   selector: 'sk-schedule-decision-page',
-  imports: [Button, Chip, HalfWeek, Icon, RouterLink],
+  imports: [Button, Chip, HalfWeek, Icon, RouterLink, BackLink],
   templateUrl: './decision.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,

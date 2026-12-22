@@ -9,6 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
@@ -202,7 +203,8 @@ func (s *Service) trialReminder(ctx context.Context, tx pgx.Tx, now time.Time, e
 	})
 }
 
-// planReminder tells each coach of her coachees enrolled today who have no confirmed plan for the epoch (missing, draft or submitted).
+// planReminder tells each coach of her coachees enrolled today who have no confirmed plan for the epoch (missing, draft or submitted), and
+// the office of the children whom only a coach enrols and who have none.
 func (s *Service) planReminder(ctx context.Context, tx pgx.Tx, now time.Time, e catalog.Epoch) error {
 	rows, err := tx.Query(ctx, `
 		SELECT coalesce(se.coach_user_id, c.class_teacher_user_id)::text, st.student_id::text, st.first_name || ' ' || st.last_name
@@ -223,6 +225,32 @@ func (s *Service) planReminder(ctx context.Context, tx pgx.Tx, now time.Time, e 
 	}); err != nil {
 		return err
 	}
+	// A child whom only a coach enrols and who has none is the office's: without it nobody would hear that the plan is missing.
+	rows, err = tx.Query(ctx, `
+		SELECT st.student_id::text, st.first_name || ' ' || st.last_name
+		FROM student_enrollments se JOIN students st ON st.student_id = se.student_id JOIN classes c ON c.class_id = se.class_id
+		LEFT JOIN epoch_plans pl ON pl.student_id = st.student_id AND pl.epoch_id = $1::uuid
+		WHERE se.active_period @> $2::date AND coalesce(pl.state, 'DRAFT') <> 'CONFIRMED'
+		  AND coalesce(se.coach_user_id, c.class_teacher_user_id) IS NULL AND student_enrolled_by(st.student_id, $2::date) = 'COACH'
+		ORDER BY st.last_name, st.first_name, st.student_id`, e.ID, catalog.Day(now).Format(time.DateOnly))
+	if err != nil {
+		return err
+	}
+	var alone []coachee
+	if _, err := pgx.ForEachRow(rows, []any{&c.id, &c.name}, func() error { alone = append(alone, c); return nil }); err != nil {
+		return err
+	}
+	if len(alone) > 0 {
+		office, err := officeOf(ctx, tx)
+		if err != nil {
+			return err
+		}
+		for _, u := range office {
+			for _, c := range alone {
+				groups.add(u, c)
+			}
+		}
+	}
 	date := e.First.Format("02.01.2006")
 	return s.remind(ctx, tx, now, KindPlansUnconfirmed, groups, func(list []coachee) notify.Params {
 		names := make([]string, len(list))
@@ -242,6 +270,12 @@ func registerReminderTopics() {
 // CoachReminderRenderers are the texts of the two notices of the coach reminders in the notification list.
 func CoachReminderRenderers() map[string]notify.Renderer {
 	link := func(v notify.View) string {
+		if v.Reader.Roles&authz.Office != 0 && !v.Reader.Roles.Has(authz.RoleTeacher) {
+			if v.RelatedID != "" {
+				return "/plan?student=" + v.RelatedID
+			}
+			return "/modules/enrolments?epoch=" + v.Params.Subject
+		}
 		l := "/coachees?epoch=" + v.Params.Subject
 		if v.RelatedID != "" {
 			l += "&student=" + v.RelatedID

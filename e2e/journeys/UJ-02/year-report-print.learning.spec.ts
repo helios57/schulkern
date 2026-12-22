@@ -145,6 +145,8 @@ test.describe('UJ-02 printing the year reports', () => {
     await expect(page.getByTestId('yr.print.ready')).toHaveCount(0);
     await shot('UJ-02.E97', 'YearReports');
     await page.getByTestId('yr.print.all').click();
+    // The request has arrived before the due jobs run; else the job would come after them.
+    await expect(page.getByTestId('yr.print.making').or(page.getByTestId('yr.print.ready'))).toBeVisible();
     await server.quiesce();
     await expect(page.getByTestId('yr.print.ready')).toContainText('Bereit: 1 Bericht.');
 

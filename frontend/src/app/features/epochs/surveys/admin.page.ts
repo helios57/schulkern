@@ -13,6 +13,7 @@ import { I18n, I18nKey } from '../../../core/i18n/i18n';
 import { numericDate, parseDate, value } from '../../../core/people/labels';
 import { SessionStore } from '../../../core/rpc/session.store';
 import { SaveNote } from '../../../core/settings/save-note';
+import { BackLink } from '../../../core/back-link';
 import { Button } from '../../../ui/button';
 import { Chip } from '../../../ui/chip';
 import { DateDots } from '../../../ui/date-input';
@@ -59,7 +60,7 @@ const REFUSED: Readonly<Record<string, I18nKey>> = {
  */
 @Component({
   selector: 'sk-survey-admin-page',
-  imports: [Button, Chip, DateDots, Field, Icon, Input, RouterLink, SaveNote, SurveySettingsCard],
+  imports: [Button, Chip, DateDots, Field, Icon, Input, RouterLink, SaveNote, SurveySettingsCard, BackLink],
   templateUrl: './admin.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,

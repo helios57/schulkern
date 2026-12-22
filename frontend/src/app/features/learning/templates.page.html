@@ -1,7 +1,13 @@
 <header class="sk-pagehead">
   <div>
-    <a skButton variant="ghost" class="sk-btn--flush sk-self-start" routerLink="/settings" data-e2e="yr.templates.back"
-      ><sk-icon name="back" />{{ i18n.t('learning.settings') }}</a
+    <a
+      sk-back
+      skButton
+      variant="ghost"
+      class="sk-btn--flush sk-self-start"
+      routerLink="/settings"
+      data-e2e="yr.templates.back"
+      >{{ i18n.t('learning.settings') }}</a
     >
     <h1 class="sk-h1" data-e2e="yr.templates.title">{{ i18n.t('learning.yearReport') }}</h1>
     <p class="sk-sm sk-muted sk-m0">{{ i18n.t('learning.templates.lead') }}</p>

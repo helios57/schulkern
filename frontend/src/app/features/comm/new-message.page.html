@@ -1,12 +1,12 @@
 <section class="sk-card sk-vstack" aria-labelledby="ms-new" data-e2e="messages.form">
   <a
+    sk-back
     skButton
     variant="ghost"
     class="sk-btn--flush sk-self-start sk-below-desk"
     routerLink="/post/messages"
     data-e2e="messages.form.back"
-  >
-    <sk-icon name="back" />{{ i18n.t('comm.msg.all') }}
+    >{{ i18n.t('comm.msg.all') }}
   </a>
   <h2 class="sk-h3" id="ms-new">{{ i18n.t('comm.msg.new') }}</h2>
   @if (failed()) {

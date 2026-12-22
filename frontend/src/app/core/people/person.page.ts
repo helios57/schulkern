@@ -25,6 +25,7 @@ import {
   StudentStatistics,
 } from '../../../gen/schulkern/core/v1/people';
 import { Role } from '../../../gen/schulkern/core/v1/session';
+import { BackLink } from '../back-link';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { EffectLine } from '../../ui/effect-line';
@@ -81,6 +82,7 @@ const ROLE_HINTS: Partial<Record<Role, I18nKey>> = {
     StaffExitPanel,
     StaffRecoveryPanel,
     StudentLevelPanel,
+    BackLink,
   ],
   providers: [StaffApi],
   templateUrl: './person.page.html',

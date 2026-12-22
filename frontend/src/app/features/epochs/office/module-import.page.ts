@@ -10,6 +10,7 @@ import { StepUpCancelled } from '../../../core/auth/step-up';
 import { I18n } from '../../../core/i18n/i18n';
 import { zurichDateTime } from '../../../core/people/labels';
 import { ChosenFile, MAX_FILE_BYTES, kilobytes, readChosen } from '../../../core/people/roster.api';
+import { BackLink } from '../../../core/back-link';
 import { Button } from '../../../ui/button';
 import { Chip } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
@@ -26,7 +27,7 @@ type FileName = (typeof CATALOG_FILES)[number]['file'];
  */
 @Component({
   selector: 'sk-module-import-page',
-  imports: [RouterLink, Button, Chip, Icon],
+  imports: [RouterLink, Button, Chip, Icon, BackLink],
   templateUrl: './module-import.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,

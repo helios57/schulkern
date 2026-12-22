@@ -1047,7 +1047,6 @@
   "trail.change.coachingNew": "Neuer Coaching-Termin: {after}",
   "trail.change.coachingRemoved": "Coaching-Termin entfernt: {before}",
   "trail.change.coachingChanged": "Coaching-Termin geändert: {before} → {after}",
-  "read.back": "Zurück",
   "read.readonly": "Nur lesen",
   "read.master": "Stammdaten",
   "classes.edit": "Klassen bearbeiten",

@@ -23,6 +23,7 @@ import {
 import { I18n, I18nKey } from '../../core/i18n/i18n';
 import { checked, parseDate, value } from '../../core/people/labels';
 import { SessionStore } from '../../core/rpc/session.store';
+import { BackLink } from '../../core/back-link';
 import { Button } from '../../ui/button';
 import { DateDots } from '../../ui/date-input';
 import { Field, Input } from '../../ui/field';
@@ -58,7 +59,7 @@ const FILE_ERRORS: Readonly<Record<string, I18nKey>> = {
  */
 @Component({
   selector: 'sk-announcement-edit-page',
-  imports: [Button, DateDots, Field, Icon, Input, NgTemplateOutlet, PhotosCard, RouterLink],
+  imports: [Button, DateDots, Field, Icon, Input, NgTemplateOutlet, PhotosCard, RouterLink, BackLink],
   templateUrl: './edit.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -298,21 +299,23 @@ export class AnnouncementEditPage {
         return;
       }
       const draft = saved.state === AnnouncementState.ANNOUNCEMENT_STATE_DRAFT;
-      await this.router.navigate(draft ? ['/post/announcements'] : ['/post/announcements', saved.id]);
+      await this.router.navigate(draft ? ['/post/announcements'] : ['/post/announcements', saved.id], {
+        replaceUrl: true,
+      });
     });
   }
 
   protected withdraw(): Promise<void> {
     return this.send(async () => {
       await this.api.cancel(this.item()!, this.farewell());
-      await this.router.navigate(['/post/announcements', this.item()!.id]);
+      await this.router.navigate(['/post/announcements', this.item()!.id], { replaceUrl: true });
     });
   }
 
   protected remove(): Promise<void> {
     return this.send(async () => {
       await this.api.remove(this.item()!);
-      await this.router.navigate(['/post/announcements']);
+      await this.router.navigate(['/post/announcements'], { replaceUrl: true });
     });
   }
 

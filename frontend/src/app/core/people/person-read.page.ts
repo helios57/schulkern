@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { Location } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { Address, Person, Phone, StudentStatistics } from '../../../gen/schulkern/core/v1/people';
@@ -8,6 +7,7 @@ import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
 import { I18n, I18nKey } from '../i18n/i18n';
+import { BackLink } from '../back-link';
 import { SessionStore } from '../rpc/session.store';
 import { CURRICULA, SEXES, addressLine, countryName, formatPhone, languageName, phoneKey } from './contact';
 import { gradeText, numericDate } from './labels';
@@ -23,7 +23,7 @@ import { levelLine, nextLine } from './student-level';
  */
 @Component({
   selector: 'sk-person-read-page',
-  imports: [Button, Chip, HealthSlot, Icon, RouterLink],
+  imports: [BackLink, Button, Chip, HealthSlot, Icon, RouterLink],
   templateUrl: './person-read.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -32,7 +32,6 @@ export class PersonReadPage {
   protected readonly formatPhone = formatPhone;
   protected readonly i18n = inject(I18n);
   private readonly api = inject(PeopleApi);
-  private readonly location = inject(Location);
   private readonly session = inject(SessionStore);
   /** The school has the epochs feature: the page leads to the student's report (slice 2G.2). */
   protected readonly epochs = computed(() => this.session.features().includes('epochs'));
@@ -84,10 +83,6 @@ export class PersonReadPage {
   protected levelText(): string {
     const level = this.person()?.level;
     return [levelLine(this.i18n, level), nextLine(this.i18n, level)].filter((x) => x !== '').join('. ');
-  }
-
-  protected back(): void {
-    this.location.back();
   }
 
   /** *Angaben für die Statistik*: four values, never the AHV number. */

@@ -14,6 +14,7 @@ import { FamilyYearReport } from '../../../gen/schulkern/learning/v1/year_report
 import { I18n } from '../../core/i18n/i18n';
 import { SessionStore } from '../../core/rpc/session.store';
 import { saveFile } from '../../core/save-file';
+import { BackLink } from '../../core/back-link';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
@@ -28,7 +29,7 @@ import { queryParam } from './params';
  */
 @Component({
   selector: 'sk-documents-page',
-  imports: [Button, Chip, Icon, RouterLink],
+  imports: [Button, Chip, Icon, RouterLink, BackLink],
   templateUrl: './documents.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,

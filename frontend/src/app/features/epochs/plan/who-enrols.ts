@@ -8,7 +8,7 @@ import { SessionStore } from '../../../core/rpc/session.store';
 import { Icon } from '../../../ui/icon';
 
 /**
- * Who enrols, instead of the buttons on a plan the reader only reads (issue #423; REQ-CUST-ACAD-085; UJ-02.S101, S103; boards Planner,
+ * Who enrols, instead of the buttons on a plan the reader only reads (issue 423; REQ-CUST-ACAD-085; UJ-02.S101, S103; boards Planner,
  * Browse, OfferingInfo and SelfModule): *Das Einschreiben macht der Coach* or *… macht Nora selbst*, with *Nachricht an den Coach* while the
  * school has messages.
  */

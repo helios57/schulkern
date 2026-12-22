@@ -4,9 +4,7 @@
     <p class="sk-sm sk-muted sk-m0">{{ i18n.t('survey.admin.lead') }}</p>
   </div>
   <div class="sk-actions">
-    <a skButton variant="ghost" routerLink="/modules/catalog"
-      ><sk-icon name="back" />{{ i18n.t('survey.toModules') }}</a
-    >
+    <a sk-back skButton variant="ghost" routerLink="/modules/catalog">{{ i18n.t('survey.toModules') }}</a>
     <a skButton routerLink="/surveys/results" data-e2e="survey.admin.results">{{ i18n.t('survey.admin.results') }}</a>
   </div>
 </header>

@@ -9,7 +9,7 @@ import { PlanTexts, textIn } from './plan-texts';
 export const MAX_TEXT = 80;
 
 /**
- * The student's own text in a module of her week plan, for example *Aufträge für Geschichte 1* in the study time (issue #426;
+ * The student's own text in a module of her week plan, for example *Aufträge für Geschichte 1* in the study time (issue 426;
  * REQ-CUST-ACAD-086; UJ-02.S104, S105; boards MyWeek, Planner and CoachPlans). Nothing for a module without a text field. She and her coach
  * write it, for every week of the epoch or for the week that is shown; the others read it.
  */

@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { GetContactRolesResponse, RoleHolder } from '../../../gen/schulkern/core/v1/lists';
 import { Role } from '../../../gen/schulkern/core/v1/session';
+import { BackLink } from '../back-link';
 import { Button } from '../../ui/button';
 import { Icon } from '../../ui/icon';
 import { I18n, I18nKey } from '../i18n/i18n';
@@ -30,7 +31,7 @@ const SHOWN_HOLDERS = 10;
  */
 @Component({
   selector: 'sk-roles-page',
-  imports: [Button, Icon, RouterLink, SaveNote],
+  imports: [Button, Icon, RouterLink, SaveNote, BackLink],
   templateUrl: './roles.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,

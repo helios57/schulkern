@@ -4,6 +4,7 @@ import { Subject } from '../../../../gen/schulkern/core/v1/settings';
 import { Module, ModuleKind, ModuleRule, RuleKind } from '../../../../gen/schulkern/epochs/v1/modules';
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
 import { value } from '../../../core/people/labels';
+import { BackLink } from '../../../core/back-link';
 import { Button } from '../../../ui/button';
 import { Field, Input } from '../../../ui/field';
 import { Icon } from '../../../ui/icon';
@@ -62,7 +63,7 @@ interface FormErrors {
  */
 @Component({
   selector: 'sk-module-edit-page',
-  imports: [RouterLink, Button, Field, Input, Icon],
+  imports: [RouterLink, Button, Field, Input, Icon, BackLink],
   templateUrl: './module-edit.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -384,7 +385,7 @@ export class ModuleEditPage {
     this.failedSave.set(false);
     try {
       await this.api.deleteModule(this.key, this.id);
-      await this.router.navigate(['/modules']);
+      await this.router.navigate(['/modules'], { replaceUrl: true });
     } catch (error) {
       console.warn('deleting the module failed', error);
       this.failedSave.set(true);

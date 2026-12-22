@@ -1,11 +1,12 @@
 <a
+  sk-back
   skButton
   variant="ghost"
   class="sk-btn--flush sk-self-start"
   routerLink="/documents"
   [queryParams]="own() ? {} : { student: student() }"
   data-e2e="yf.back"
-  ><sk-icon name="back" />{{ i18n.t('learning.docs') }}</a
+  >{{ i18n.t('learning.docs') }}</a
 >
 
 @if (failed(); as why) {

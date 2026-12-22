@@ -82,6 +82,8 @@ test.describe('UJ-02 the parts of a template', () => {
       .click();
     await expect(page.getByTestId('yr.section.title').last()).toHaveText('Zum Schluss');
     await gone.getByTestId('yr.block.restore').click();
+    // It is saved before the page is left: a page that goes takes a request that is still on its way with it.
+    await expect(gone).toHaveCount(0);
     await openReport(page, w.julia, 'Julia Widmer');
     await expect((await fieldOf(page, 'Persönlicher Schlusssatz')).getByTestId('yr.field.text')).toHaveValue(
       'Gut gemacht, Julia.',

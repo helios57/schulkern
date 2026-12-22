@@ -159,7 +159,7 @@ export class PlannerPage {
 
   /** The caller may change this plan: the student herself, or a guardian of a child without a login (slice 2B.7). */
   protected readonly canAct = signal(true);
-  /** Who enrols the student besides the staff, by the rule of her level (issue #423), and the account of her coach. */
+  /** Who enrols the student besides the staff, by the rule of her level (issue 423), and the account of her coach. */
   protected readonly enrolledBy = signal(EnrolledBy.ENROLLED_BY_UNSPECIFIED);
   protected readonly coachId = signal('');
   /** Only the coach enrols her: the family hears of the plan when it is confirmed, not of each entry. */

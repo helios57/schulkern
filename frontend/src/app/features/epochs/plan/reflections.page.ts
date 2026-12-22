@@ -18,6 +18,7 @@ import { PlanReflections } from '../../../../gen/schulkern/epochs/v1/completions
 import type { Satisfaction } from '../../../../gen/schulkern/epochs/v1/reflections';
 import { I18n } from '../../../core/i18n/i18n';
 import { SessionStore } from '../../../core/rpc/session.store';
+import { BackLink } from '../../../core/back-link';
 import { Button } from '../../../ui/button';
 import { Chip } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
@@ -52,7 +53,7 @@ import { ReflectionWeekEntry } from './reflection-week';
  */
 @Component({
   selector: 'sk-reflections-page',
-  imports: [Button, Chip, Icon, MyGoalField, ReflectionEpochEntry, ReflectionWeekEntry, RouterLink],
+  imports: [Button, Chip, Icon, MyGoalField, ReflectionEpochEntry, ReflectionWeekEntry, RouterLink, BackLink],
   providers: [PlanNotesApi],
   templateUrl: './reflections.page.html',
   host: { class: 'sk-page' },

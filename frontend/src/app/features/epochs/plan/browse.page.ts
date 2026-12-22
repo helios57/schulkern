@@ -21,6 +21,7 @@ import { OfferingStatus } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { EnrolmentStatus, SearchHit, SearchOfferingsResponse } from '../../../../gen/schulkern/epochs/v1/plans';
 import { Role } from '../../../../gen/schulkern/core/v1/session';
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
+import { WayBack } from '../../../core/way-back';
 import { SessionStore } from '../../../core/rpc/session.store';
 import { Chip } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
@@ -181,7 +182,7 @@ export class BrowsePage {
   });
   /** The child a guardian looks at. */
   protected readonly child = computed(() => this.api.children().find((c) => c.studentId === this.api.child()));
-  /** The caller may change the plan (the rule of the student's level, issue #423); until the answer is there nothing says otherwise. */
+  /** The caller may change the plan (the rule of the student's level, issue 423); until the answer is there nothing says otherwise. */
   protected readonly canAct = computed(() => this.answer()?.canAct ?? true);
   protected readonly canPick = computed(() => this.canAct() && takesEnrolments(this.epoch()) && !this.binding());
   /** The epochs of the school year for the epoch choice (slice 2D.21). */
@@ -324,6 +325,7 @@ export class BrowsePage {
   });
 
   constructor() {
+    inject(WayBack).call(() => (this.timetable() ? this.i18n.t('plan.timetable.view.timetable') : ''));
     effect(() => {
       this.timetables.changes();
       void this.timetables.families().then(

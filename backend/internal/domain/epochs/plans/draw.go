@@ -266,18 +266,8 @@ func (s *Service) draw(ctx context.Context, tx pgx.Tx, now time.Time, e catalog.
 			}
 			continue
 		}
-		if err := s.tellFamily(ctx, tx, b, now, w.student, w.offering, outcomeWaitlisted, title, ""); err != nil {
+		if err := s.tellUnplaced(ctx, tx, b, now, w.student, w.offering, title); err != nil {
 			return err
-		}
-		coach, err := coachOf(ctx, tx, w.student, now)
-		if err != nil {
-			return err
-		}
-		if coach != "" {
-			if _, err := b.Add(ctx, tx, notify.Notice{Kind: KindDrawUnplaced, SubjectKind: notify.SubjectStudent, SubjectID: w.student,
-				Params: notify.Params{After: title}}, coach); err != nil {
-				return err
-			}
 		}
 	}
 
@@ -343,8 +333,28 @@ func (s *Service) moveToAlternative(ctx context.Context, tx pgx.Tx, now time.Tim
 	return true, title, nil
 }
 
+// tellUnplaced tells the family that the draw put the student on the waitlist, and her coach that she has no place: the coach hears it once,
+// also when she hears the results in the place of the family.
+func (s *Service) tellUnplaced(ctx context.Context, tx pgx.Tx, b *notify.Batch, now time.Time, student, offering, title string) error {
+	hears, err := s.hearsResult(ctx, tx, now, student, offering)
+	if err != nil {
+		return err
+	}
+	coach, err := coachOf(ctx, tx, student, now)
+	if err != nil {
+		return err
+	}
+	if _, err := b.Add(ctx, tx, notify.Notice{Kind: KindDrawResult, SubjectKind: notify.SubjectStudent, SubjectID: student,
+		Params: notify.Params{Before: outcomeWaitlisted, After: title}}, without(hears, []string{coach})...); err != nil || coach == "" {
+		return err
+	}
+	_, err = b.Add(ctx, tx, notify.Notice{Kind: KindDrawUnplaced, SubjectKind: notify.SubjectStudent, SubjectID: student,
+		Params: notify.Params{After: title}}, coach)
+	return err
+}
+
 // hearsResult are the people who hear what became of a request: the family, or the coach while only she enrols the student and has not
-// confirmed the plan (quietFamily).
+// confirmed the plan (quietFamily); the office for a student without a coach.
 func (s *Service) hearsResult(ctx context.Context, tx pgx.Tx, now time.Time, student, offering string) ([]string, error) {
 	alone, err := onlyCoach(ctx, tx, now, student)
 	if err != nil {
@@ -361,8 +371,11 @@ func (s *Service) hearsResult(ctx context.Context, tx pgx.Tx, now time.Time, stu
 		return s.family(ctx, tx, now, student)
 	}
 	coach, err := coachOf(ctx, tx, student, now)
-	if err != nil || coach == "" {
+	if err != nil {
 		return nil, err
+	}
+	if coach == "" {
+		return officeOf(ctx, tx)
 	}
 	return []string{coach}, nil
 }

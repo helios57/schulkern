@@ -1,13 +1,14 @@
 <header class="sk-pagehead">
   <div class="sk-vstack sk-vstack--tight">
     <a
+      sk-back
       skButton
       variant="ghost"
       class="sk-btn--flush sk-self-start"
       routerLink="/modules/catalog"
       [queryParams]="offering() ? { epoch: offering()!.fields?.epochId } : {}"
       data-e2e="offeringDetail.back"
-      ><sk-icon name="back" />{{ i18n.t('epochs.catalog.title') }}</a
+      >{{ i18n.t('epochs.catalog.title') }}</a
     >
     @if (offering(); as o) {
       <div class="sk-over" data-e2e="offeringDetail.epoch">{{ i18n.t('epochs.name', { n: o.epochNumber }) }}</div>

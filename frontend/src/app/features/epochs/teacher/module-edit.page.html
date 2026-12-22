@@ -1,7 +1,13 @@
 <header class="sk-pagehead">
   <div class="sk-vstack sk-vstack--tight">
-    <a skButton variant="ghost" class="sk-btn--flush sk-self-start" routerLink="/modules" data-e2e="moduleEdit.back"
-      ><sk-icon name="back" />{{ i18n.t('modules.mine') }}</a
+    <a
+      sk-back
+      skButton
+      variant="ghost"
+      class="sk-btn--flush sk-self-start"
+      routerLink="/modules"
+      data-e2e="moduleEdit.back"
+      >{{ i18n.t('modules.mine') }}</a
     >
     <h1 class="sk-h1 sk-m0">{{ id ? i18n.t('modules.form.editTitle') : i18n.t('modules.form.newTitle') }}</h1>
   </div>

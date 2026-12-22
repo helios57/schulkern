@@ -4,6 +4,7 @@ import { RegistrationState } from '../../../gen/schulkern/comm/v1/announcements'
 import { ChildConsents, ConsentForm, PhotoConsent, PhotoReach } from '../../../gen/schulkern/comm/v1/consents';
 import { I18n, I18nKey } from '../../core/i18n/i18n';
 import { numericDate } from '../../core/people/labels';
+import { BackLink } from '../../core/back-link';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
@@ -27,7 +28,7 @@ const EFFECTS: Readonly<Record<number, I18nKey>> = {
  */
 @Component({
   selector: 'sk-consents-page',
-  imports: [Button, Chip, Decisions, Icon, RouterLink],
+  imports: [Button, Chip, Decisions, Icon, RouterLink, BackLink],
   templateUrl: './consents.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,

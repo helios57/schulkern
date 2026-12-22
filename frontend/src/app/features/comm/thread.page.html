@@ -1,12 +1,12 @@
 <section class="sk-card sk-vstack" data-e2e="thread">
   <a
+    sk-back
     skButton
     variant="ghost"
     class="sk-btn--flush sk-self-start sk-below-desk"
     routerLink="/post/messages"
     data-e2e="thread.back"
-  >
-    <sk-icon name="back" />{{ i18n.t('comm.msg.all') }}
+    >{{ i18n.t('comm.msg.all') }}
   </a>
   @if (failed()) {
     <p class="sk-error" role="alert" data-e2e="thread.failed">

@@ -6,9 +6,9 @@
     <h1 class="sk-h1">{{ i18n.t('epochs.title') }}</h1>
   </div>
   <div class="sk-actions">
-    <a skButton variant="ghost" routerLink="/modules/catalog" data-e2e="epochs.toCatalog"
-      ><sk-icon name="back" />{{ i18n.t('epochs.catalog.title') }}</a
-    >
+    <a sk-back skButton variant="ghost" routerLink="/modules/catalog" data-e2e="epochs.toCatalog">{{
+      i18n.t('epochs.catalog.title')
+    }}</a>
     <button skButton (click)="add()" data-e2e="epochs.add"><sk-icon name="plus" />{{ i18n.t('epochs.add') }}</button>
   </div>
 </header>

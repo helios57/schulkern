@@ -19,6 +19,7 @@ import { Role } from '../../../gen/schulkern/core/v1/session';
 import { I18n } from '../../core/i18n/i18n';
 import { numericDate, zurichDateTime, zurichDay } from '../../core/people/labels';
 import { SessionStore } from '../../core/rpc/session.store';
+import { BackLink } from '../../core/back-link';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
@@ -38,7 +39,7 @@ import { RegisterCard } from './register-card';
  */
 @Component({
   selector: 'sk-announcement-page',
-  imports: [Button, Chip, CommPhoto, ConsentCard, Icon, PlainText, ReceiptsCard, RegisterCard, RouterLink],
+  imports: [Button, Chip, CommPhoto, ConsentCard, Icon, PlainText, ReceiptsCard, RegisterCard, RouterLink, BackLink],
   templateUrl: './detail.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,

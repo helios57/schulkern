@@ -2,26 +2,34 @@ import { Component, inject, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { NavigationEnd, Router, RouterLink, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { shellDictionary } from './shell/shell.i18n';
 import { Icon } from '../ui/icon';
+import { BackLink } from './back-link';
+import { I18n } from './i18n/i18n';
 import { WayBack } from './way-back';
 
-@Component({ selector: 'sk-test-list', template: '{{ filter() }}' })
+@Component({ selector: 'sk-test-list', template: '<h1>List</h1>{{ filter() }}' })
 class List {
   readonly filter = signal('all');
+  /** Another view of the page, with a name of its own. */
+  readonly week = signal(false);
   constructor() {
-    inject(WayBack).keep('list.filter', this.filter);
+    const wayBack = inject(WayBack);
+    wayBack.keep('list.filter', this.filter);
+    wayBack.call(() => (this.week() ? 'Week' : ''));
   }
 }
 
 @Component({
   selector: 'sk-test-detail',
-  imports: [Icon, RouterLink],
-  template: `<a routerLink="/list" [queryParams]="{ epoch: 3 }" id="back"><sk-icon name="back" />List</a>
+  imports: [BackLink, Icon, RouterLink],
+  template: `<h1>Detail</h1>
+    <a sk-back routerLink="/above" [queryParams]="{ epoch: 3 }" id="back">Above</a>
     <a routerLink="/list" id="link"><sk-icon name="people" />List</a>`,
 })
 class Detail {}
 
-// REQ-TECH-RPC-008 (UJ-02.S110, E105, issue #432)
+// REQ-TECH-RPC-008 (UJ-02.S110, E105, issue 432)
 describe('WayBack', () => {
   let main: HTMLElement;
   let end: () => void;
@@ -40,6 +48,9 @@ describe('WayBack', () => {
         ]),
       ],
     });
+    const i18n = TestBed.inject(I18n);
+    await i18n.use('de-CH');
+    await i18n.register('shell', shellDictionary);
     harness = await RouterTestingHarness.create();
     main = harness.fixture.nativeElement as HTMLElement;
     document.body.append(main);
@@ -86,40 +97,65 @@ describe('WayBack', () => {
     main.scrollTo(0, 640);
   };
 
-  it('goes back to the page she came from as she left it: address, choices and place', async () => {
+  const arrow = () => main.querySelector('#back')!.textContent!.trim();
+
+  it('goes back to the page she came from, by its name and as she left it: address, choices and place', async () => {
     await leftList();
     await go('/detail/1');
     expect(main.scrollTop).toBe(0);
+    expect(arrow()).toBe('List');
     await click('back');
     expect(router().url).toBe('/list?epoch=2');
     expect(list().filter()).toBe('wood');
     expect(main.scrollTop).toBe(640);
+    // The way back of the list does not lead to the detail again.
+    expect(wayBack.from()).toBe('');
   });
 
-  it('finds the page again after she went on from the detail and returned', async () => {
+  it('names the view the page showed', async () => {
+    await go('/list');
+    list().week.set(true);
+    await go('/detail/1');
+    expect(arrow()).toBe('Week');
+  });
+
+  it('does not lead round in a circle: a page she opens again has the way back it had', async () => {
     await leftList();
     await go('/detail/1');
     await go('/detail/1/edit');
     await go('/detail/1');
+    expect(arrow()).toBe('List');
     await click('back');
     expect(router().url).toBe('/list?epoch=2');
     expect(main.scrollTop).toBe(640);
   });
 
-  it('opens the page as the link says when she came from another one, or opened the detail directly', async () => {
-    await go('/detail/1');
-    await click('back');
-    expect(router().url).toBe('/list?epoch=3');
+  it('does not come back to a form that was left by saving it', async () => {
     await leftList();
-    await go('/other');
+    await go('/new');
+    await router().navigateByUrl('/detail/7', { replaceUrl: true });
+    await harness.fixture.whenStable();
+    expect(arrow()).toBe('List');
+  });
+
+  it('is the link to the page above when the page was opened directly', async () => {
     await go('/detail/1');
+    expect(arrow()).toBe('Above');
     await click('back');
-    expect(router().url).toBe('/list?epoch=3');
-    expect(list().filter()).toBe('all');
+    expect(router().url).toBe('/above?epoch=3');
     expect(main.scrollTop).toBe(0);
   });
 
-  it('leaves every other link alone', async () => {
+  it('has a word for a page without a heading', async () => {
+    await go('/other');
+    await go('/detail/1');
+    expect(arrow()).toBe('Zurück');
+    await go('/');
+    await go('/detail/2');
+    expect(arrow()).toBe('Start');
+  });
+
+  it('leaves every other link alone: the page starts again', async () => {
     await leftList();
     await go('/detail/1');
     await click('link');
@@ -132,8 +168,7 @@ describe('WayBack', () => {
     await leftList();
     view = 'guardian';
     await go('/detail/1');
-    await click('back');
-    expect(router().url).toBe('/list?epoch=3');
+    expect(arrow()).toBe('Above');
     await leftList();
     end();
     end = wayBack.begin(
@@ -141,7 +176,6 @@ describe('WayBack', () => {
       () => view,
     );
     await go('/detail/2');
-    await click('back');
-    expect(router().url).toBe('/list?epoch=3');
+    expect(arrow()).toBe('Above');
   });
 });

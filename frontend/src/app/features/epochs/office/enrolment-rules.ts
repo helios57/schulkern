@@ -11,7 +11,7 @@ import { SETTINGS_CHANGED } from '../../../core/rpc/session.store';
 const EVENTS = ['schulkern.epochs.v1.EnrolmentRulesChanged', SETTINGS_CHANGED];
 
 /**
- * *Wer schreibt ein* (issue #423; REQ-CUST-ACAD-085; UJ-02.S101; board Epochs): the school admin sets for each level whether the student enrols
+ * *Wer schreibt ein* (issue 423; REQ-CUST-ACAD-085; UJ-02.S101; board Epochs): the school admin sets for each level whether the student enrols
  * herself or only the coach does, and whether the parents may. Each change is saved at once and carries only itself.
  */
 @Component({

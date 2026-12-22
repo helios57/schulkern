@@ -108,12 +108,17 @@ func (s *Service) onBehalf(ctx context.Context, tx pgx.Tx, p session.Principal, 
 	if len(swapped) == 0 {
 		return nil
 	}
-	params := notify.Params{Before: outcomeBehalfSwapped, After: title, Subject: strings.Join(gone, ", ")}
+	return s.tellSwap(ctx, tx, p, now, student, offering, gone, []string{title}, swapped)
+}
+
+// tellSwap tells the family of a swap in the confirmed plan once: what went, what came and who did it.
+func (s *Service) tellSwap(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, student, offering string, gone, came, to []string) error {
+	params := notify.Params{Before: outcomeBehalfSwapped, After: strings.Join(came, ", "), Subject: strings.Join(gone, ", ")}
 	if err := tx.QueryRow(ctx, `SELECT first_name || ' ' || last_name FROM users WHERE user_id = $1::uuid`, p.UserID).Scan(&params.Message); err != nil {
 		return err
 	}
 	b := notify.NewBatch(p.UserID, now)
-	if _, err := b.Add(ctx, tx, notify.Notice{Kind: KindStaffEnrolment, SubjectKind: notify.SubjectStudent, SubjectID: student, RelatedID: offering, Params: params}, swapped...); err != nil {
+	if _, err := b.Add(ctx, tx, notify.Notice{Kind: KindStaffEnrolment, SubjectKind: notify.SubjectStudent, SubjectID: student, RelatedID: offering, Params: params}, to...); err != nil {
 		return err
 	}
 	return b.Close(ctx, tx)

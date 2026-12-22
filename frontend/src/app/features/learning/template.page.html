@@ -1,7 +1,7 @@
 @if (failed() && !template()) {
-  <a skButton variant="ghost" class="sk-btn--flush sk-self-start" routerLink="/year-reports/templates"
-    ><sk-icon name="back" />{{ i18n.t('learning.templates') }}</a
-  >
+  <a sk-back skButton variant="ghost" class="sk-btn--flush sk-self-start" routerLink="/year-reports/templates">{{
+    i18n.t('learning.templates')
+  }}</a>
   <p class="sk-error" role="alert" data-e2e="yr.template.failed">
     <sk-icon name="alert" />{{ i18n.t('learning.failed.load') }}
   </p>
@@ -12,12 +12,13 @@
     <header class="sk-pagehead">
       <div>
         <a
+          sk-back
           skButton
           variant="ghost"
           class="sk-btn--flush sk-self-start"
           routerLink="/year-reports/templates"
           data-e2e="yr.template.back"
-          ><sk-icon name="back" />{{ i18n.t('learning.templates') }}</a
+          >{{ i18n.t('learning.templates') }}</a
         >
         <div class="sk-over">{{ over(t) }}</div>
         <h1 class="sk-h1 sk-yr-title" data-e2e="yr.template.title">{{ scope() }}</h1>

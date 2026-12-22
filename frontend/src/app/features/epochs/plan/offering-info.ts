@@ -50,7 +50,7 @@ export function stateOf(status: EnrolmentStatus | undefined): 'in' | 'asked' | '
   }
 }
 
-/** What the page says about a replacement that was picked after an enrolment was taken back (issue #429). */
+/** What the page says about a replacement that was picked after an enrolment was taken back (issue 429). */
 export function replacedKey(status: EnrolmentStatus | undefined): I18nKey {
   switch (status) {
     case EnrolmentStatus.ENROLMENT_STATUS_PENDING:

@@ -19,6 +19,7 @@ import { I18n } from '../../core/i18n/i18n';
 import { numericDate } from '../../core/people/labels';
 import { SessionStore } from '../../core/rpc/session.store';
 import { saveFile } from '../../core/save-file';
+import { BackLink } from '../../core/back-link';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
@@ -34,7 +35,7 @@ import { queryParam, routeParam } from './params';
  */
 @Component({
   selector: 'sk-family-report-page',
-  imports: [Button, Chip, Icon, RouterLink, YearReportArticle],
+  imports: [Button, Chip, Icon, RouterLink, YearReportArticle, BackLink],
   templateUrl: './family-report.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,

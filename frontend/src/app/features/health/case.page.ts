@@ -17,6 +17,7 @@ import { StepUp, StepUpCancelled } from '../../core/auth/step-up';
 import { I18n } from '../../core/i18n/i18n';
 import { value, zurichDateTime } from '../../core/people/labels';
 import { SessionStore } from '../../core/rpc/session.store';
+import { BackLink } from '../../core/back-link';
 import { Button } from '../../ui/button';
 import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
@@ -33,17 +34,18 @@ export const SHOWN_MS = 10 * 60 * 1000;
  */
 @Component({
   selector: 'sk-single-case-page',
-  imports: [Button, Field, Icon, Input, RouterLink],
+  imports: [Button, Field, Icon, Input, RouterLink, BackLink],
   template: `
     <header class="sk-pagehead">
       <div class="sk-vstack sk-vstack--tight">
         <a
+          sk-back
           skButton
           variant="ghost"
           class="sk-btn--flush sk-self-start"
           [routerLink]="['/people', id()]"
           data-e2e="case.back"
-          ><sk-icon name="back" />{{ back() }}</a
+          >{{ back() }}</a
         >
         <h1 class="sk-h1 sk-m0">{{ i18n.t('health.case.title') }}</h1>
       </div>

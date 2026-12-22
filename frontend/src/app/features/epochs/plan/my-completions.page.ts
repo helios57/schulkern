@@ -8,7 +8,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   CompletionStatus,
   GetMyCompletionsResponse,
@@ -16,6 +16,7 @@ import {
   MyEpochCompletions,
 } from '../../../../gen/schulkern/epochs/v1/completions';
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
+import { chosenChild } from '../../../core/people/chosen-child';
 import { Chip } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
 import { date } from '../teacher/offering-labels';
@@ -49,6 +50,7 @@ export class MyCompletionsPage {
   private readonly api = inject(MyCompletionsApi);
   protected readonly plan = inject(PlanApi);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   protected readonly data = signal<GetMyCompletionsResponse | undefined>(undefined);
@@ -247,6 +249,7 @@ export class MyCompletionsPage {
   protected selectChild(studentId: string): void {
     if (studentId === this.plan.child()) return;
     this.plan.child.set(studentId);
+    chosenChild(this.router, this.route, studentId);
     this.asked.set('');
     this.picked.set('');
     this.opened.set('');

@@ -1,7 +1,13 @@
 <header class="sk-pagehead">
   <div>
-    <a skButton variant="ghost" class="sk-btn--flush sk-self-start" routerLink="/modules/catalog" data-e2e="import.back"
-      ><sk-icon name="back" />{{ i18n.t('epochs.import.back') }}</a
+    <a
+      sk-back
+      skButton
+      variant="ghost"
+      class="sk-btn--flush sk-self-start"
+      routerLink="/modules/catalog"
+      data-e2e="import.back"
+      >{{ i18n.t('epochs.import.back') }}</a
     >
     <h1 class="sk-h1" data-e2e="import.title">{{ i18n.t('epochs.import.title') }}</h1>
     <div class="sk-sm sk-muted">{{ i18n.t('epochs.import.lead') }}</div>

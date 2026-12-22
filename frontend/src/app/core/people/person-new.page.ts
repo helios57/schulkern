@@ -3,6 +3,7 @@ import { Router, RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { NewGuardian, SchoolClass, StaffRef } from '../../../gen/schulkern/core/v1/people';
 import { Role } from '../../../gen/schulkern/core/v1/session';
+import { BackLink } from '../back-link';
 import { Button } from '../../ui/button';
 import { DateDots } from '../../ui/date-input';
 import { Field, Input } from '../../ui/field';
@@ -42,7 +43,7 @@ interface GuardianErrors {
  */
 @Component({
   selector: 'sk-person-new-page',
-  imports: [DateDots, RouterLink, Button, Field, Input, Icon],
+  imports: [DateDots, RouterLink, Button, Field, Input, Icon, BackLink],
   templateUrl: './person-new.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -226,7 +227,7 @@ export class PersonNewPage {
               coachUserId: this.coach(),
               guardians: [...this.guardians()],
             });
-      await this.router.navigate(['/people', id]);
+      await this.router.navigate(['/people', id], { replaceUrl: true });
     } catch (error) {
       // Abbrechen in the step-up prompt: nothing saved, the form keeps its input.
       if (error instanceof StepUpCancelled) return;

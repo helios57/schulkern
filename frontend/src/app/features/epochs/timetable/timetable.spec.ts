@@ -28,7 +28,7 @@ describe('the timetable of all offerings', () => {
     expect(firstDay(GetTimetableResponse.fromPartial({}))).toBe(1);
   });
 
-  it('marks what the student is in with a tick and what waits with an hourglass (issue #430)', () => {
+  it('marks what the student is in with a tick and what waits with an hourglass (issue 430)', () => {
     const marks = marksOf(
       GetTimetableResponse.fromPartial({
         enrolments: [

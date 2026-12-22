@@ -7,6 +7,7 @@ import type { EmergencyCard, ReadParentsNoteResponse } from '../../../gen/schulk
 import { StepUp, StepUpCancelled } from '../../core/auth/step-up';
 import { I18n } from '../../core/i18n/i18n';
 import { gradeLabel, numericDate, zurichDateTime } from '../../core/people/labels';
+import { BackLink } from '../../core/back-link';
 import { Button } from '../../ui/button';
 import { Icon } from '../../ui/icon';
 import { CallList, CardImportant } from './card-parts';
@@ -20,7 +21,7 @@ import { HealthApi } from './health.api';
  */
 @Component({
   selector: 'sk-emergency-card-page',
-  imports: [Button, CallList, CardImportant, Icon, RouterLink],
+  imports: [Button, CallList, CardImportant, Icon, RouterLink, BackLink],
   templateUrl: './card.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,

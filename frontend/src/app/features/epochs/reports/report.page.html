@@ -15,10 +15,11 @@
 
 @if (staffOf) {
   <a
+    sk-back
     [routerLink]="office() ? ['/people', staffOf] : ['/student', staffOf]"
     class="sk-btn sk-btn--ghost sk-rp-back"
     data-e2e="rp.back"
-    ><sk-icon name="back" />{{ i18n.t('reports.staff.back', { name: name() }) }}</a
+    >{{ i18n.t('reports.staff.back', { name: name() }) }}</a
   >
 } @else if (none() !== 'student') {
   <nav class="sk-seg sk-wk-tabs" [attr.aria-label]="i18n.t('plan.week.tabs')" data-e2e="rp.tabs">

@@ -198,6 +198,15 @@ func (a *AdminService) MoveEnrolment(ctx context.Context, req *epochsv1.MoveEnro
 		if err != nil {
 			return err
 		}
+		// What she wrote into her week plan goes with her (REQ-CUST-ACAD-086); a text of an earlier time in the target goes.
+		if _, err := tx.Exec(ctx, `DELETE FROM plan_texts t USING enrolments en WHERE en.enrolment_id = t.enrolment_id AND en.plan_id = $1::uuid AND en.offering_id = $2::uuid`,
+			planID, target); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `UPDATE plan_texts SET enrolment_id = (SELECT enrolment_id FROM enrolments WHERE plan_id = $1::uuid AND offering_id = $2::uuid)
+			WHERE enrolment_id = $3::uuid`, planID, target, enrolment); err != nil {
+			return err
+		}
 		if err := audit.Append(ctx, tx, now, audit.Entry{ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.EnrolmentMoved,
 			SubjectKind: audit.KindStudent, SubjectID: student, RelatedID: target, Field: "offering",
 			Before: title, After: to.Title, Reason: reason}); err != nil {
@@ -226,7 +235,7 @@ func (a *AdminService) MoveEnrolment(ctx context.Context, req *epochsv1.MoveEnro
 }
 
 // tellMoved tells the student, her guardians with custody or academic view, her coach and the teachers of both
-// offerings once each (never the actor), and sends the live event of her plan to them and the office.
+// offerings once each (never the actor; quietFamily), and sends the live event of her plan to them and the office.
 func (a *AdminService) tellMoved(ctx context.Context, tx pgx.Tx, now time.Time, actor, student, source, target, from, to, message string) error {
 	circle, err := catalog.CircleOf(ctx, tx, catalog.Day(now), student)
 	if err != nil {
@@ -241,9 +250,13 @@ func (a *AdminService) tellMoved(ctx context.Context, tx pgx.Tx, now time.Time, 
 		return err
 	}
 	everyone := append(circle, teachers...)
+	hears, err := a.s.hearing(ctx, tx, now, student, target, everyone)
+	if err != nil {
+		return err
+	}
 	b := notify.NewBatch(actor, now)
 	if _, err := b.Add(ctx, tx, notify.Notice{Kind: KindMoved, SubjectKind: notify.SubjectStudent, SubjectID: student, RelatedID: target,
-		Params: notify.Params{Before: from, After: to, Message: message}}, everyone...); err != nil {
+		Params: notify.Params{Before: from, After: to, Message: message}}, hears...); err != nil {
 		return err
 	}
 	if err := b.Close(ctx, tx); err != nil {

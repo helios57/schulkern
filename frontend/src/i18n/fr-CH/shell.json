@@ -2,6 +2,7 @@
   "start.title": "Bonjour {name}",
   "start.lead": "Tu es connecté·e à {school}.",
   "nav.label": "Navigation principale",
+  "back": "Retour",
   "nav.start": "Accueil",
   "nav.overview": "Vue d'ensemble",
   "nav.people": "Personnes",

@@ -1,4 +1,5 @@
 import { EnrolledBy } from '../../../../gen/schulkern/epochs/v1/enrolment_rules';
+import { BackLink } from '../../../core/back-link';
 import { WhoEnrols } from './who-enrols';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -54,7 +55,7 @@ interface WeekView {
  */
 @Component({
   selector: 'sk-offering-info-page',
-  imports: [Chip, EnrolSheet, Icon, RouterLink, UndoToast, WhoEnrols],
+  imports: [Chip, EnrolSheet, Icon, RouterLink, UndoToast, WhoEnrols, BackLink],
   templateUrl: './offering-info.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -199,7 +200,7 @@ export class OfferingInfoPage {
   });
   /** The child a guardian looks at. */
   protected readonly child = computed(() => this.api.children().find((c) => c.studentId === this.api.child()));
-  /** The caller may change the plan (the rule of the student's level, issue #423); until the answer is there nothing says otherwise. */
+  /** The caller may change the plan (the rule of the student's level, issue 423); until the answer is there nothing says otherwise. */
   protected readonly canAct = computed(() => this.info()?.canAct ?? true);
   /** What else the family alone does (a trial, an alternative) is hers: of the family, or of the coach where only she enrols. */
   protected readonly forFamily = computed(
@@ -281,7 +282,7 @@ export class OfferingInfoPage {
       (!i?.enrolment || st === EnrolmentStatus.ENROLMENT_STATUS_REQUESTED)
     );
   });
-  /** She has just taken her enrolment here back: the page offers what else is at this time, each with its own button (issue #429). */
+  /** She has just taken her enrolment here back: the page offers what else is at this time, each with its own button (issue 429). */
   protected readonly gaveUp = signal(false);
   protected readonly replacements = computed(() =>
     this.gaveUp() && !this.info()?.enrolment && this.canPick() ? this.alternatives() : [],

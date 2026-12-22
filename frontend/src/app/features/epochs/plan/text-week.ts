@@ -4,7 +4,7 @@ import { value } from '../../../core/people/labels';
 import { PlanTexts } from './plan-texts';
 
 /**
- * The week a plan is shown for (issue #426; REQ-CUST-ACAD-086; UJ-02.S105; boards MyWeek and CoachPlans): only where the plan has a text of the
+ * The week a plan is shown for (issue 426; REQ-CUST-ACAD-086; UJ-02.S105; boards MyWeek and CoachPlans): only where the plan has a text of the
  * student, the one thing in it that can differ from week to week.
  */
 @Component({

@@ -1,8 +1,8 @@
 <header class="sk-pagehead">
   <div class="sk-vstack sk-vstack--tight">
-    <a skButton variant="ghost" class="sk-btn--flush sk-self-start" [routerLink]="['/people', id]"
-      ><sk-icon name="back" />{{ name() || i18n.t('people.title') }}</a
-    >
+    <a sk-back skButton variant="ghost" class="sk-btn--flush sk-self-start" [routerLink]="['/people', id]">{{
+      name() || i18n.t('people.title')
+    }}</a>
     @if (person(); as p) {
       <h1 class="sk-h1 sk-m0" data-e2e="people.edit.title">
         {{ i18n.t('people.edit.title', { name: name() }) }}

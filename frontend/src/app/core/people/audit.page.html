@@ -1,8 +1,14 @@
 <header class="sk-pagehead">
   <div>
     @if (fromSettings()) {
-      <a skButton variant="ghost" class="sk-btn--flush sk-self-start" routerLink="/settings" data-e2e="audit.back"
-        ><sk-icon name="back" /><span class="sk-only-desk">{{ i18n.t('people.trail.back') }}</span
+      <a
+        sk-back
+        skButton
+        variant="ghost"
+        class="sk-btn--flush sk-self-start"
+        routerLink="/settings"
+        data-e2e="audit.back"
+        ><span class="sk-only-desk">{{ i18n.t('people.trail.back') }}</span
         ><span class="sk-only-phone">{{ i18n.t('people.trail.backShort') }}</span></a
       >
     }

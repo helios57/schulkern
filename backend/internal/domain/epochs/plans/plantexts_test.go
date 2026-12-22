@@ -284,3 +284,22 @@ func TestPlanTexts_settingOfTheArt(t *testing.T) {
 		t.Errorf("%d audit rows name the text, want 2", n)
 	}
 }
+
+// A text that could not be written is INTERNAL and nowhere half there.
+func TestPlanTexts_writesThatFail(t *testing.T) {
+	t.Parallel()
+	w := newTextSite(t)
+	for _, table := range []string{"plan_texts", "domain_events"} {
+		undo := w.plant(table, "INSERT")
+		if _, err := w.save(w.noraCtx, w.study, "Mathe", nil); code(err) != codes.Internal {
+			t.Errorf("with %s failing: %v", table, err)
+		}
+		undo()
+	}
+	if got := w.list(w.noraCtx); got.Texts[0].Text != "" {
+		t.Errorf("a failed save left %q", got.Texts[0].Text)
+	}
+	if _, err := w.save(w.noraCtx, w.study, "Mathe", nil); err != nil {
+		t.Errorf("once the database works: %v", err)
+	}
+}

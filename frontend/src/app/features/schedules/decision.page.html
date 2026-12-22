@@ -1,7 +1,13 @@
 <header class="sk-pagehead">
   <div>
-    <a skButton variant="ghost" class="sk-btn--flush sk-self-start" routerLink="/overview" data-e2e="decide.back"
-      ><sk-icon name="back" />{{ i18n.t('schedules.decide.back') }}</a
+    <a
+      sk-back
+      skButton
+      variant="ghost"
+      class="sk-btn--flush sk-self-start"
+      routerLink="/overview"
+      data-e2e="decide.back"
+      >{{ i18n.t('schedules.decide.back') }}</a
     >
     <h1 class="sk-h1" data-e2e="decide.title">{{ i18n.t('schedules.decide.title') }}</h1>
     <p class="sk-sm sk-muted sk-m0">

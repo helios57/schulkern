@@ -32,7 +32,7 @@ export function textIn(field: PlanText, week: string): string {
 }
 
 /**
- * The texts a student writes into her week plan (issue #426; REQ-CUST-ACAD-086; UJ-02.S104 to S106), for one page: the fields the reader may
+ * The texts a student writes into her week plan (issue 426; REQ-CUST-ACAD-086; UJ-02.S104 to S106), for one page: the fields the reader may
  * see, the weeks of the epoch and the one that is shown. A page provides it and says with `follow` whose plan it shows.
  */
 @Injectable()

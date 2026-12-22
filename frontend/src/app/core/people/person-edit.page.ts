@@ -3,6 +3,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import type { LocalDate } from '../../../gen/schulkern/common/v1/types';
 import { Person, PersonKind, ReportFacts } from '../../../gen/schulkern/core/v1/people';
+import { BackLink } from '../back-link';
 import { Button } from '../../ui/button';
 import { EffectLine } from '../../ui/effect-line';
 import { DateDots } from '../../ui/date-input';
@@ -78,7 +79,7 @@ const EMPTY_STATS: StatsForm = { sex: '', nationality: '', firstLanguage: '', ah
  */
 @Component({
   selector: 'sk-person-edit-page',
-  imports: [DateDots, RouterLink, Button, EffectLine, Field, Input, Icon, StudentLevelPanel],
+  imports: [DateDots, RouterLink, Button, EffectLine, Field, Input, Icon, StudentLevelPanel, BackLink],
   templateUrl: './person-edit.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -97,7 +98,7 @@ export class PersonEditPage {
 
   /** A level set or reset: back to the person page. */
   protected levelDone(levelStayed = 0): void {
-    void this.router.navigate(['/people', this.id], { state: { levelStayed } });
+    void this.router.navigate(['/people', this.id], { state: { levelStayed }, replaceUrl: true });
   }
 
   private readonly school = inject(School);
@@ -359,7 +360,7 @@ export class PersonEditPage {
     try {
       if (this.guardian()) {
         await this.saveContact();
-        await this.router.navigate(['/people', this.id]);
+        await this.router.navigate(['/people', this.id], { replaceUrl: true });
         return;
       }
       const st = this.stats();
@@ -384,7 +385,7 @@ export class PersonEditPage {
         reportFacts: this.changedFacts(),
         mobile: this.mobile().trim() === this.mobileWas ? undefined : this.mobile().trim(),
       });
-      await this.router.navigate(['/people', this.id]);
+      await this.router.navigate(['/people', this.id], { replaceUrl: true });
     } catch (error) {
       console.warn('saving the person failed', error);
       if (

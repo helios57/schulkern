@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, Type, computed, effect, inject, sig
 import { RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import type { SchoolSettings } from '../../../gen/schulkern/core/v1/settings';
+import { BackLink } from '../back-link';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Field, Input } from '../../ui/field';
@@ -55,7 +56,7 @@ export const MAX_LABEL = 40;
  */
 @Component({
   selector: 'sk-time-windows-page',
-  imports: [SaveNote, NgComponentOutlet, RouterLink, Button, Chip, Field, Icon, Input, WeekGrid],
+  imports: [SaveNote, NgComponentOutlet, RouterLink, Button, Chip, Field, Icon, Input, WeekGrid, BackLink],
   templateUrl: './time-windows.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -84,7 +84,7 @@ describe('the kinds of a grid', () => {
     expect(toSave(added, [], builtin)).toEqual([{ id: '', label: '', kind: guided, colour: 0, ownText: false }]);
   });
 
-  // Issue #426: whether the offerings of an Art have a text of the student.
+  // Issue 426: whether the offerings of an Art have a text of the student.
   it('has a text for the study time while nothing is set, and sends what is switched', () => {
     const study = ModuleKind.MODULE_KIND_STUDY_TIME;
     const saved = [{ ...stored('a', 'Input', guided), ownText: true }];

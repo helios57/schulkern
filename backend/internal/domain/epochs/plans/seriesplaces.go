@@ -364,18 +364,8 @@ func (s *Service) drawOneSeries(ctx context.Context, tx pgx.Tx, now time.Time, e
 				return err
 			}
 		default:
-			if err := s.tellFamily(ctx, tx, b, now, st, first.id, outcome, title, ""); err != nil {
+			if err := s.tellUnplaced(ctx, tx, b, now, st, first.id, title); err != nil {
 				return err
-			}
-			coach, err := coachOf(ctx, tx, st, now)
-			if err != nil {
-				return err
-			}
-			if coach != "" {
-				if _, err := b.Add(ctx, tx, notify.Notice{Kind: KindDrawUnplaced, SubjectKind: notify.SubjectStudent, SubjectID: st,
-					Params: notify.Params{After: title}}, coach); err != nil {
-					return err
-				}
 			}
 		}
 	}
