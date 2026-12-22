@@ -14,44 +14,61 @@ body{margin:0}
 a{color:inherit}
 </style>
 </helmet>
-<div class="sk" data-scheme="light" style="--sk-h: {{hue}}; width: 794px; height: 1123px; overflow: hidden; display: flex; flex-direction: column; padding: 48px 52px 40px; background: #fff; color: #000; font-family: Helvetica, Arial, sans-serif; font-size: 10pt; line-height: 1.3">
+<div class="sk" lang="{{lang}}" data-scheme="light" style="--sk-h: {{hue}}; width: 794px; height: 1123px; overflow: hidden; display: flex; flex-direction: column; padding: 48px 52px 40px; background: #fff; color: #000; font-family: Helvetica, Arial, sans-serif; font-size: 10pt; line-height: 1.3">
 
   <header style="display: flex; align-items: center; gap: 10px; padding-bottom: 10px; border-bottom: 2px solid var(--sk-primary)">
     <div class="sk-logo" role="img" aria-label="Logo der Spiel-Schule" style="width: 30px; height: 30px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
     <div style="flex: 1; font-size: 12pt; font-weight: 700">Spiel-Schule</div>
-    <div style="font-size: 9pt">Kalenderjahr 2026</div>
+    <div style="font-size: 9pt">{{t.year}}</div>
   </header>
 
-  <address style="margin: 44px 0 0 55%; font-style: normal; font-size: 11pt; line-height: 1.4">Mirjam Keller<br>Seefeldstrasse 42<br>8008 Zürich</address>
-  <div style="margin-top: 44px">10. Januar 2027</div>
-  <h1 style="margin: 16px 0 0; font-size: 17pt; font-weight: 700; line-height: 1.15">Bescheinigung der Betreuungskosten 2026</h1>
-  <p style="margin: 14px 0 0; font-size: 11pt; line-height: 1.45">Die Spiel-Schule bestätigt, dass für das folgende Kind im Jahr 2026 diese Kosten der Betreuung bezahlt wurden.</p>
+  <address style="margin: 44px 0 0 55%; font-style: normal; font-size: 11pt; line-height: 1.4; white-space: pre-line">{{address}}</address>
+  <div style="margin-top: 44px">{{t.date}}</div>
+  <h1 style="margin: 16px 0 0; font-size: 17pt; font-weight: 700; line-height: 1.15">{{t.title}}</h1>
+  <p style="margin: 14px 0 0; font-size: 11pt; line-height: 1.45">{{t.intro}}</p>
   <dl style="display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 0 16px; margin: 18px 0 0; padding: 7px 0; border-top: 1px solid #000; border-bottom: 1px solid #000">
-    <div><dt style="font-size: 9pt">Kind</dt><dd style="margin: 0; font-weight: 700">Leo Keller</dd></div>
-    <div><dt style="font-size: 9pt">Geburtsdatum</dt><dd style="margin: 0; font-weight: 700">12.05.2017</dd></div>
-    <div><dt style="font-size: 9pt">Bezahlt von</dt><dd style="margin: 0; font-weight: 700">Mirjam Keller</dd></div>
+    <div><dt style="font-size: 9pt">{{t.child}}</dt><dd style="margin: 0; font-weight: 700">{{child}}</dd></div>
+    <div><dt style="font-size: 9pt">{{t.born}}</dt><dd style="margin: 0; font-weight: 700">{{born}}</dd></div>
+    <div><dt style="font-size: 9pt">{{t.payer}}</dt><dd style="margin: 0; font-weight: 700">{{payer}}</dd></div>
   </dl>
   <table style="width: 100%; margin-top: 22px; border-collapse: collapse; table-layout: fixed; font-size: 10pt">
-    <thead><tr><th scope="col" style="width: 32%; padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: left">Leistung</th><th scope="col" style="width: 54%; padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: left">Berechnung</th><th scope="col" style="padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: right">CHF</th></tr></thead>
+    <thead><tr><th scope="col" style="width: 32%; padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: left">{{t.what}}</th><th scope="col" style="width: 54%; padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: left">{{t.calc}}</th><th scope="col" style="padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: right">CHF</th></tr></thead>
     <tbody>
       <sc-for list="{{rows}}" as="r" hint-placeholder-count="2"><tr style="vertical-align: top"><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3)">{{r.what}}</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3)">{{r.detail}}</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); text-align: right; font-variant-numeric: tabular-nums">{{r.amount}}</td></tr></sc-for>
-      <tr><td colspan="2" style="padding: 7px 6px 7px 0; border-bottom: 2px solid #000; font-size: 11pt; font-weight: 700">Total bezahlte Betreuungskosten 2026</td><td style="padding: 7px 6px 7px 0; border-bottom: 2px solid #000; font-size: 11pt; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums">{{total}}</td></tr>
+      <tr><td colspan="2" style="padding: 7px 6px 7px 0; border-bottom: 2px solid #000; font-size: 11pt; font-weight: 700">{{t.total}}</td><td style="padding: 7px 6px 7px 0; border-bottom: 2px solid #000; font-size: 11pt; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums">{{total}}</td></tr>
+      <sc-if value="{{meals}}" hint-placeholder-val="{{ false }}"><tr style="vertical-align: top"><td style="padding: 8px 6px 4px 0">Bezahlte Mahlzeiten, nicht abziehbar</td><td style="padding: 8px 6px 4px 0">14 Mahlzeiten (November und Dezember 2026) × CHF 9.50</td><td style="padding: 8px 6px 4px 0; text-align: right; font-variant-numeric: tabular-nums">133.00</td></tr></sc-if>
     </tbody>
   </table>
-  <p style="margin: 18px 0 0">Aufgeführt ist nur, was im Kalenderjahr 2026 bezahlt wurde, nach Zahlungsdatum. Der Unterricht ist nicht enthalten. Ob und wie viel abziehbar ist, entscheidet die Steuerbehörde.</p>
-  <div style="margin-top: 36px">Freundliche Grüsse<br><strong>Spiel-Schule</strong>, Finanzen</div>
-  <p style="margin: 24px 0 0; font-size: 9pt">Elektronisch erstellt, ohne Unterschrift gültig.</p>
-  <footer style="margin-top: auto; display: flex; justify-content: space-between; padding-top: 6px; border-top: 1px solid #000; font-size: 9pt"><span>Spiel-Schule · Betreuungskosten 2026 · Leo Keller</span><span>Erstellt am 10.01.2027 · Seite 1 von 1</span></footer>
+  <p style="margin: 18px 0 0">{{t.basis}}</p>
+  <div style="margin-top: 36px">{{t.bye}}<br><strong>Spiel-Schule</strong>, {{t.finance}}</div>
+  <p style="margin: 24px 0 0; font-size: 9pt">{{t.valid}}</p>
+  <footer style="margin-top: auto; display: flex; justify-content: space-between; padding-top: 6px; border-top: 1px solid #000; font-size: 9pt"><span>Spiel-Schule · {{t.short}} · {{child}}</span><span>{{t.made}}</span></footer>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"mittagstisch":{"editor":"enum","default":"mit Mahlzeiten","options":["mit Mahlzeiten","ohne Mittagstisch"],"section":"Board state"},"$preview":{"width":794,"height":1123}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"stand":{"editor":"enum","default":"Mirjam Keller","options":["Mirjam Keller","Mirjam Keller, Mahlzeiten aufgeführt","Reto Wyss (fr-CH)","Sandra Wyss"],"section":"Board state"},"$preview":{"width":794,"height":1123}}'>
 class Component extends DCLogic {
   renderVals() {
-    const meals = this.props.mittagstisch !== 'ohne Mittagstisch';
-    const row = (what, detail, amount) => ({ what: what, detail: detail, amount: amount });
-    const rows = [row('Betreuungsanteil am Schulgeld', '5 bezahlte Monate (August bis Dezember 2026) × CHF 240.00', "1'200.00")];
-    if (meals) rows.push(row('Mittagstisch', '14 bezahlte Mahlzeiten (November und Dezember 2026) × CHF 9.50', '133.00'));
-    return { hue: this.props.hue ?? 220, rows: rows, total: meals ? "1'333.00" : "1'200.00" };
+    // one certificate per child, year and debtor: only the own share and the own payments
+    const stand = this.props.stand ?? 'Mirjam Keller';
+    const de = { year: 'Kalenderjahr 2026', date: '10. Januar 2027', title: 'Bescheinigung der Betreuungskosten 2026', intro: 'Die Spiel-Schule bestätigt, dass die unten genannte Person für das folgende Kind im Jahr 2026 diese Kosten der Betreuung bezahlt hat.',
+      child: 'Kind', born: 'Geburtsdatum', payer: 'Bezahlt von', what: 'Leistung', calc: 'Berechnung', total: 'Total bezahlte Betreuungskosten 2026',
+      basis: 'Aufgeführt ist nur, was diese Person im Kalenderjahr 2026 bezahlt hat, nach Zahlungsdatum. Unterricht und Mahlzeiten sind im Total nicht enthalten. Ob und wie viel abziehbar ist, entscheidet die Steuerbehörde.',
+      bye: 'Freundliche Grüsse', finance: 'Finanzen', valid: 'Elektronisch erstellt, ohne Unterschrift gültig.', short: 'Betreuungskosten 2026', made: 'Erstellt am 10.01.2027 · Seite 1 von 1' };
+    const fr = { year: 'Année civile 2026', date: '10 janvier 2027', title: 'Attestation des frais de garde 2026', intro: 'La Spiel-Schule atteste que la personne indiquée ci-dessous a payé en 2026 les frais de garde suivants pour cet enfant.',
+      child: 'Enfant', born: 'Date de naissance', payer: 'Payé par', what: 'Prestation', calc: 'Calcul', total: 'Total des frais de garde payés en 2026',
+      basis: 'Seuls figurent les montants payés par cette personne durant l’année civile 2026, selon la date de paiement. L’enseignement et les repas ne sont pas compris dans le total. L’autorité fiscale décide si et dans quelle mesure ces frais sont déductibles.',
+      bye: 'Meilleures salutations', finance: 'finances', valid: 'Document établi électroniquement, valable sans signature.', short: 'Frais de garde 2026', made: 'Établi le 10.01.2027 · Page 1 sur 1' };
+    const leo = { lang: 'de-CH', t: de, address: 'Mirjam Keller\nSeefeldstrasse 42\n8008 Zürich', child: 'Leo Keller', born: '15.03.2017', payer: 'Mirjam Keller', total: '1’200.00',
+      rows: [{ what: 'Betreuungsanteil am Schulgeld', detail: '5 bezahlte Monate (August bis Dezember 2026) × CHF 240.00', amount: '1’200.00' }] };
+    const V = {
+      'Mirjam Keller': leo,
+      'Mirjam Keller, Mahlzeiten aufgeführt': leo,
+      'Reto Wyss (fr-CH)': { lang: 'fr-CH', t: fr, address: 'Reto Wyss\nHofmatt\n3550 Langnau im Emmental', child: 'Mael Wyss', born: '22.08.2016', payer: 'Reto Wyss', total: '300.00',
+        rows: [{ what: 'Part de garde de l’écolage', detail: '3 mois payés (août à octobre 2026) × CHF 100.00, part de 50 %', amount: '300.00' }] },
+      'Sandra Wyss': { lang: 'de-CH', t: de, address: 'Sandra Wyss\nBernstrasse 8\n3600 Thun', child: 'Mael Wyss', born: '22.08.2016', payer: 'Sandra Wyss', total: '500.00',
+        rows: [{ what: 'Betreuungsanteil am Schulgeld', detail: '5 bezahlte Monate (August bis Dezember 2026) × CHF 100.00, eigener Anteil 50 %', amount: '500.00' }] }
+    };
+    return Object.assign({ hue: this.props.hue ?? 220, meals: stand === 'Mirjam Keller, Mahlzeiten aufgeführt' }, V[stand] || leo);
   }
 }
 </script>

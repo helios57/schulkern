@@ -59,15 +59,17 @@ a{color:inherit}
         </section>
 
         <section class="sk-card sk-vstack" aria-labelledby="fs-t-age">
-          <div style="display: flex; align-items: center; gap: 8px; min-height: 44px"><h2 class="sk-h3" id="fs-t-age" style="flex: 1; min-width: 0">Bescheinigung der Betreuungs&shy;kosten</h2><sc-if value="{{v_age}}" hint-placeholder-val="{{ true }}"><button type="button" class="sk-btn sk-btn--ghost" style="padding: 0 4px" aria-label="Altersgrenze bearbeiten" onClick="{{open_age}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Bearbeiten</button></sc-if></div>
-          <sc-if value="{{v_age}}" hint-placeholder-val="{{ true }}"><dl class="sk-kv"><dt>Altersgrenze</dt><dd class="sk-num sk-strong">bis zum {{age}}. Geburtstag</dd></dl></sc-if>
+          <div style="display: flex; align-items: center; gap: 8px; min-height: 44px"><h2 class="sk-h3" id="fs-t-age" style="flex: 1; min-width: 0">Bescheinigung der Betreuungs&shy;kosten</h2><sc-if value="{{v_age}}" hint-placeholder-val="{{ true }}"><button type="button" class="sk-btn sk-btn--ghost" style="padding: 0 4px" aria-label="Bescheinigung der Betreuungskosten bearbeiten" onClick="{{open_age}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Bearbeiten</button></sc-if></div>
+          <sc-if value="{{v_age}}" hint-placeholder-val="{{ true }}"><dl class="sk-kv"><dt>Altersgrenze</dt><dd class="sk-num sk-strong">bis zum {{age}}. Geburtstag</dd><dt>Bezahlte Mahlzeiten</dt><dd class="sk-strong">{{mealsText}}</dd></dl></sc-if>
           <sc-if value="{{e_age}}" hint-placeholder-val="{{ false }}">
             <div class="sk-form">
               <div class="sk-field" style="max-width: 200px"><label class="sk-label" for="fs-age">Altersgrenze in Jahren</label><input class="sk-input sk-num" id="fs-age" type="text" inputmode="numeric" autocomplete="off" value="{{age}}" onChange="{{setAge}}"></div>
+              <label class="sk-switch"><input type="checkbox" checked="{{meals}}" onChange="{{flipMeals}}"><span></span>Bezahlte Mahlzeiten zusätzlich aufführen</label>
+              <p class="sk-help" style="margin: 0">Mahlzeiten sind steuerlich nicht abziehbar. Sie stehen unter dem Total und zählen nicht dazu.</p>
               <div class="sk-actions"><button type="button" class="sk-btn" onClick="{{cancel}}">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{save_age}}">Speichern</button></div>
             </div>
           </sc-if>
-          <p class="sk-help" style="margin: 0">Was für ein Kind ab diesem Geburtstag bezahlt wird, steht auf keiner Bescheinigung. Den Betreuungsanteil am Schulgeld setzt du auf jedem Vertrag unter <a href="Tariffs.dc.html">Tarife</a>.</p>
+          <p class="sk-help" style="margin: 0">Was für ein Kind ab diesem Geburtstag bezahlt wird, steht auf keiner Bescheinigung. Jeder Schuldner bekommt eine eigene Bescheinigung über seinen Anteil. Den Betreuungsanteil am Schulgeld setzt du auf jedem Vertrag unter <a href="Tariffs.dc.html">Tarife</a>.</p>
           <div class="sk-xs sk-strong" role="status">{{s_age}}</div>
         </section>
       </div>
@@ -104,17 +106,17 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Ansehen","options":["Ansehen","Geschäftsjahr bearbeiten","Altersgrenze bearbeiten","Einkommensstufen bearbeiten"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1040}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Ansehen","options":["Ansehen","Geschäftsjahr bearbeiten","Bescheinigung bearbeiten","Einkommensstufen bearbeiten"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1040}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { edit: '', saved: '', year: '31.12.', age: '14', bands: [['50000', '40'], ['80000', '60'], ['110000', '80'], ['', '100']] };
+    this.state = { edit: '', saved: '', year: '31.12.', age: '14', meals: false, bands: [['50000', '40'], ['80000', '60'], ['110000', '80'], ['', '100']] };
   }
   renderVals() {
     const mode = this.props.scheme ?? 'light';
     const phone = this.props.frame === 'phone';
     const st = this.state;
-    const P = { 'Ansehen': '', 'Geschäftsjahr bearbeiten': 'year', 'Altersgrenze bearbeiten': 'age', 'Einkommensstufen bearbeiten': 'bands' }[this.props.stand ?? 'Ansehen'];
+    const P = { 'Ansehen': '', 'Geschäftsjahr bearbeiten': 'year', 'Bescheinigung bearbeiten': 'age', 'Einkommensstufen bearbeiten': 'bands' }[this.props.stand ?? 'Ansehen'];
     if (this._p !== P) { this._p = P; Object.assign(st, { edit: P, saved: '' }); }
     const th = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, "'");
     const v = {};
@@ -132,6 +134,7 @@ class Component extends DCLogic {
       cancel: () => this.setState({ edit: '' }),
       year: st.year, setYear: (e) => this.setState({ year: e.target.value }),
       age: st.age, setAge: (e) => this.setState({ age: e.target.value }),
+      meals: st.meals, flipMeals: () => this.setState({ meals: !st.meals }), mealsText: st.meals ? 'unter dem Total aufgeführt' : 'nicht aufgeführt',
       bands: st.bands.map((b, i) => ({
         name: 'Stufe ' + (i + 1), idTo: 'fs-to-' + i, idPct: 'fs-pct-' + i, pct: b[1], to: b[0] ? th(b[0]) : '', hasTo: !!b[0], isLast: !b[0],
         range: !b[0] ? 'über CHF ' + th(low(i)) : (i ? 'CHF ' + th(low(i) + 1) + ' bis ' + th(b[0]) : 'bis CHF ' + th(b[0])),

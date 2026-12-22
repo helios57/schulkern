@@ -84,7 +84,7 @@ a{color:inherit}
       <sc-if value="{{care}}" hint-placeholder-val="{{ false }}">
         <section class="sk-card sk-vstack" aria-labelledby="ff-care">
           <h2 class="sk-h3" id="ff-care">Betreuungskosten 2026</h2>
-          <p class="sk-sm" style="margin: 0">Bescheinigung für die Steuern, für Leo Keller: was du 2026 für die Betreuung bezahlt hast.</p>
+          <p class="sk-sm" style="margin: 0">Bescheinigung für die Steuern, für Leo Keller: was du 2026 für die Betreuung bezahlt hast. Mahlzeiten zählen nicht dazu.</p>
           <div class="sk-actions"><a href="ChildcareCertificatePdf.dc.html" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Bescheinigung (PDF)</a></div>
         </section>
       </sc-if>
@@ -213,7 +213,7 @@ class Component extends DCLogic {
       'Ratenplan': { p: reto, sum: 'CHF 383.30', hint: 'in Raten', plan: 1, inv: [I('Oktober 2026', 'Rechnung 2026-1015 · in 3 Raten aufgeteilt', 'CHF 575.00', [chip('primary', 'pause', 'Ratenplan')])], con: mael },
       'Kontoauszug': { p: petra, sum: 'CHF 2’530.00', hint: '2 Rechnungen offen', chips: [chip('warn', 'warn', 'Erinnerung')], inv: [I('Dezember 2026', 'Rechnung 2026-1054 · zahlbar bis 01.12.2026', 'CHF 1’265.00', [OPEN]), I('November 2026', 'Rechnung 2026-1034 · zahlbar bis 15.11.2026', 'CHF 1’265.00', [chip('warn', 'warn', 'Erinnerung')]), I('Oktober 2026', 'Rechnung 2026-1014 · bezahlt am 29.09.2026', 'CHF 1’265.00', [PAID])], con: [{ t: 'Finn Odermatt', s: 'Primarschule · Oktober bis Juni', a: 'CHF 1’265.00' }] },
       'Personal': { p: lukas, sum: 'CHF 14.25', hint: 'zahlbar bis 31.12.2026', inv: [I('Personalessen November 2026', 'Rechnung 2026-1061 · zahlbar bis 31.12.2026', 'CHF 14.25', [OPEN], [L('Personalessen', 'Di 03.11.2026', '4.75'), L('Personalessen', 'Di 10.11.2026', '4.75'), L('Personalessen', 'Di 17.11.2026', '4.75')])], con: [] },
-      'Betreuungskosten': { p: mirjam, sum: 'CHF 0.00', hint: 'Alles bezahlt', care: 1, inv: [I('Januar 2027', 'Rechnung 2026-1072 · bezahlt am 30.12.2026', 'CHF 2’410.00', [PAID])], con: kids('CHF 1’150.00', 'seit November 2026 · bis Juni') },
+      'Betreuungskosten': { p: mirjam, sum: 'CHF 0.00', hint: 'Alles bezahlt', care: 1, inv: [I('Januar 2027', 'Rechnung 2026-1072 · bezahlt am 04.01.2027', 'CHF 2’410.00', [PAID])], con: kids('CHF 1’150.00', 'seit November 2026 · bis Juni') },
       'Einkommensstufe': { p: sandra, sum: 'CHF 0.00', hint: 'Alles bezahlt', income: 1, year: '2027/28', inv: [I('Juni 2027', 'Rechnung 2027-0096 · bezahlt am 28.05.2027', 'CHF 575.00', [PAID])], con: [{ t: 'Mael Wyss, dein Anteil 50 %', s: 'ab 16.08.2027 · 60 % von CHF 575.00', a: 'CHF 345.00' }] },
       'Übertrag': { p: reto, sum: 'CHF 1’725.00', hint: 'zahlbar bis 01.09.2027', year: '2027/28', inv: [
         I('August 2027', 'Rechnung 2027-0115 · zahlbar bis 01.09.2027', 'CHF 1’725.00', [OPEN], [L('Schulgeld August, Mael', 'Anteil 50 %', '575.00'), L('Übertrag 2026/27, Oktober', 'Rechnung 2026-1015', '575.00'), L('Übertrag 2026/27, November', 'Rechnung 2026-1035', '575.00')]),
