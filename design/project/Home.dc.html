@@ -27,6 +27,7 @@ a{color:inherit}
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
     <a href="#start" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
+    <sc-if value="{{daily}}" hint-placeholder-val="{{ false }}"><a href="AbsenceReport.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg>Alltag</a></sc-if>
     <a href="Account.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
   </nav>
   <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">{{ini}}</span><span><strong>{{who}}</strong><span class="sk-xs sk-muted">{{role}}</span></span></div>
@@ -39,6 +40,26 @@ a{color:inherit}
       </div>
     </header>
 
+    <sc-if value="{{dAlarm}}" hint-placeholder-val="{{ false }}">
+      <section class="sk-card" role="alert" style="display: flex; flex-direction: column; gap: 12px; max-width: 720px; border: 2px solid var(--sk-danger); background: var(--sk-danger-soft)">
+        <div style="display: flex; align-items: flex-start; gap: 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 28px; height: 28px; color: var(--sk-danger)"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0"><h2 class="sk-h2" style="color: var(--sk-danger)">Leo ist heute nicht in der Schule angekommen. Bitte bestätigen.</h2><p style="margin: 4px 0 0">Präsenzkontrolle von 08:10, 3./4. Klasse. Wir rufen um 08:25 an, wenn wir nichts hören.</p></div></div>
+        <a class="sk-btn sk-btn--primary sk-btn--block" href="MissingCase.dc.html" style="min-height: 64px; font-size: var(--sk-fs-md)">Leo ist bei mir</a>
+        <a class="sk-btn sk-btn--danger sk-btn--block" href="MissingCase.dc.html" style="min-height: 64px; font-size: var(--sk-fs-md)">Ich weiss nicht, wo Leo ist</a>
+      </section>
+    </sc-if>
+    <sc-if value="{{dStorm}}" hint-placeholder-val="{{ false }}">
+      <section class="sk-card" role="alert" style="display: flex; flex-direction: column; gap: 12px; max-width: 720px; border: 2px solid var(--sk-danger); background: var(--sk-danger-soft)">
+        <div style="display: flex; align-items: flex-start; gap: 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 28px; height: 28px; color: var(--sk-danger)"><path d="M4 10v4h3l8 5V5L7 10zM18 9a4 4 0 0 1 0 6"/></svg><div style="flex: 1; min-width: 0"><h2 class="sk-h2" style="color: var(--sk-danger)">Schule geschlossen – Sturmwarnung</h2><p style="margin: 4px 0 0">Wegen der Sturmwarnung bleibt die Schule heute geschlossen. Bus, Mittagstisch und Hort fallen aus. Bitte behalten Sie Ihr Kind zu Hause.</p></div></div>
+        <button type="button" class="sk-btn sk-btn--primary sk-btn--block" onClick="{{ack}}" style="min-height: 64px; font-size: var(--sk-fs-md)">Gelesen, quittieren</button>
+      </section>
+    </sc-if>
+    <sc-if value="{{dAck}}" hint-placeholder-val="{{ false }}">
+      <div class="sk-row sk-row--info" role="status" style="align-items: flex-start; padding: 10px 12px; max-width: 720px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span style="flex: 1; min-width: 0"><span class="sk-strong">Schule geschlossen – Sturmwarnung.</span> Quittiert um 06:34 für deinen Haushalt. Die Meldung steht unter den Mitteilungen.</span></div>
+    </sc-if>
+    <sc-if value="{{dLate}}" hint-placeholder-val="{{ false }}">
+      <div class="sk-banner" role="status" style="max-width: 720px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0"><span class="sk-strong">Schulbus Route Nord: ca. 10 Min. Verspätung.</span> Die Meldung verschwindet, sobald die Fahrt beendet ist.</div></div>
+    </sc-if>
+
     <sc-if value="{{isGuardian}}" hint-placeholder-val="{{ true }}">
       <section aria-labelledby="ho-kids" style="display: flex; flex-direction: column; gap: 10px">
         <h2 class="sk-h3" id="ho-kids">Deine Kinder</h2>
@@ -46,6 +67,7 @@ a{color:inherit}
           <sc-for list="{{kids}}" as="k" hint-placeholder-count="2">
             <li class="sk-card" style="display: flex; flex-direction: column; gap: 10px">
               <div class="sk-cluster"><span class="sk-avatar" aria-hidden="true">{{k.ini}}</span><span class="sk-grow"><span class="sk-strong" style="display: block; font-size: var(--sk-fs-lg)">{{k.name}}</span><span class="sk-sm sk-muted">{{k.cls}}</span></span></div>
+              <sc-if value="{{k.hasToday}}" hint-placeholder-val="{{ false }}"><a class="sk-row" href="{{k.href}}" style="text-decoration: none; min-height: 56px"><span class="sk-grow"><span class="sk-xs sk-muted" style="display: block">Heute</span><span class="sk-strong">{{k.today}}</span></span><span class="{{k.cls2}}">{{k.chip}}</span><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></sc-if>
               <dl class="sk-kv">
                 <dt>Klassenlehrperson</dt><dd>{{k.teacher}}</dd>
                 <dt>Coach</dt><dd>{{k.coach}} <sc-if value="{{k.isNew}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Neu</span></sc-if></dd>
@@ -87,11 +109,11 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"rolle":{"editor":"enum","default":"Elternteil","options":["Elternteil","Schülerin","Lehrperson","Zwei Rollen: als Lehrperson","Zwei Rollen: als Elternteil","Elternteil: neuer Coach"],"section":"Board state"},"bereiche":{"editor":"enum","default":"Nur Kern","options":["Nur Kern","Mit Stundenplan, Gesundheit, Dokumenten"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"rolle":{"editor":"enum","default":"Elternteil","options":["Elternteil","Schülerin","Lehrperson","Zwei Rollen: als Lehrperson","Zwei Rollen: als Elternteil","Elternteil: neuer Coach"],"section":"Board state"},"bereiche":{"editor":"enum","default":"Nur Kern","options":["Nur Kern","Mit Stundenplan, Gesundheit, Dokumenten"],"section":"Board state"},"alltag":{"editor":"enum","default":"aus","options":["aus","Abgemeldet","Unterwegs im Bus","Abgeholt","Alarm","Rundmeldung","Quittiert"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1000}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { view: '' };
+    this.state = { view: '', acked: false };
   }
   renderVals() {
     const mode = this.props.scheme ?? 'light';
@@ -108,22 +130,28 @@ class Component extends DCLogic {
       'Schülerin': { who: 'Nora Keller', ini: 'NK', role: 'Schülerin', greeting: 'Hallo Nora', acc: 'Anmeldung per E-Mail-Link · 1 Gerät', text: 'Du bist in der Klasse OS 8. Dein Coach ist Lukas Meier. Hier siehst du Mitteilungen der Schule und dein Konto.' },
       'Lehrperson': { who: 'Lukas Meier', ini: 'LM', role: 'Lehrperson und Coach', greeting: 'Guten Tag, Lukas', acc: 'Zweiter Faktor aktiv · 2 Geräte', text: 'Klassenlehrperson 3./4. Klasse, Coach von 10 Lernenden. Hier stehen Mitteilungen und das Konto.' }
     };
-    const p = two && rolle === 'Elternteil' ? { who: 'Lukas Meier', ini: 'LM', role: 'Lehrperson, Vater von Mia', greeting: 'Guten Tag, Lukas', acc: 'Zweiter Faktor aktiv · 2 Geräte' } : (two ? Object.assign({}, people['Lehrperson'], { role: 'Lehrperson, Vater von Mia' }) : (people[rolle] || people['Elternteil']));
+    const alltag = this.props.alltag ?? 'aus';
+    if (this._alltag !== alltag) { this._alltag = alltag; this.state.acked = alltag === 'Quittiert'; }
+    const reto = alltag === 'Unterwegs im Bus';
+    const today = (name) => ({ 'Abgemeldet': name === 'Leo Keller' && ['Abgemeldet, ganzer Tag', 'sk-chip sk-chip--warn', 'Abgemeldet', 'AbsenceReport.dc.html'], 'Unterwegs im Bus': ['Eingestiegen 07:26, Hofmatt Abzweigung', 'sk-chip sk-chip--ok', 'Im Bus', 'BusRides.dc.html'], 'Abgeholt': name === 'Leo Keller' && ['Abgeholt 17:15 (Ruth Keller)', 'sk-chip sk-chip--ok', 'Abgeholt', 'PickupList.dc.html'] })[alltag] || null;
+    const p = reto ? { who: 'Reto Wyss', ini: 'RW', role: 'Vater von Mael', greeting: 'Guten Tag, Reto', acc: 'Anmeldung mit Google · 1 Gerät' } : two && rolle === 'Elternteil' ? { who: 'Lukas Meier', ini: 'LM', role: 'Lehrperson, Vater von Mia', greeting: 'Guten Tag, Lukas', acc: 'Zweiter Faktor aktiv · 2 Geräte' } : (two ? Object.assign({}, people['Lehrperson'], { role: 'Lehrperson, Vater von Mia' }) : (people[rolle] || people['Elternteil']));
     const views = ['Lehrperson', 'Elternteil'].map((n) => ({ name: n, on: n === rolle, off: n !== rolle, cur: n === rolle ? 'true' : 'false', pick: () => this.setState({ view: 'Zwei Rollen: als ' + n }) }));
     return {
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
-      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 900px',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1000px',
       who: p.who, ini: p.ini, role: p.role, greeting: p.greeting, acctLabel: 'Konto von ' + p.who, accMeta: p.acc,
       isGuardian: rolle === 'Elternteil', isOther: rolle !== 'Elternteil', otherText: p.text || '',
       two: two, viewName: rolle, views: views, areas: this.props.bereiche === 'Mit Stundenplan, Gesundheit, Dokumenten',
-      kids: two ? [{ ini: 'MM', name: 'Mia Meier', cls: 'Kindergarten', teacher: 'Miriam Hofer', coach: 'Miriam Hofer', isNew: false }] : [
+      daily: alltag !== 'aus', dAlarm: alltag === 'Alarm', dStorm: ['Rundmeldung', 'Quittiert'].includes(alltag) && !this.state.acked, dAck: ['Rundmeldung', 'Quittiert'].includes(alltag) && this.state.acked, dLate: reto,
+      ack: () => this.setState({ acked: true }),
+      kids: (reto ? [{ ini: 'MW', name: 'Mael Wyss', cls: '4. Klasse', teacher: 'Lukas Meier', coach: 'Lukas Meier' }] : two ? [{ ini: 'MM', name: 'Mia Meier', cls: 'Kindergarten', teacher: 'Miriam Hofer', coach: 'Miriam Hofer', isNew: false }] : [
         { ini: 'NK', name: 'Nora Keller', cls: 'OS 8', teacher: 'Simon Hunziker', coach: fresh ? 'Sarah Kunz' : 'Lukas Meier', isNew: fresh },
         { ini: 'LK', name: 'Leo Keller', cls: '3. Klasse', teacher: fresh ? 'Sarah Kunz' : 'Lukas Meier', coach: fresh ? 'Sarah Kunz' : 'Lukas Meier', isNew: fresh }
-      ],
-      newsTopic: two && rolle === 'Elternteil' ? 'Mia · Klasse' : rolle === 'Elternteil' ? 'Nora · Coach' : (rolle === 'Schülerin' ? 'Dein Coach' : 'Deine Coaching-Gruppe'),
-      newsWhat: fresh ? 'Coach: Lukas Meier → Sarah Kunz' : two && rolle === 'Elternteil' ? 'Klassenlehrperson: Petra Lang → Miriam Hofer' : rolle === 'Lehrperson' ? 'Mael Wyss: Coach Daniel Ryser → Lukas Meier' : 'Coach: Petra Lang → Lukas Meier'
+      ]).map((k) => { const t = today(k.name); return { ...k, hasToday: !!t, today: t ? t[0] : '', cls2: t ? t[1] : '', chip: t ? t[2] : '', href: t ? t[3] : '' }; }),
+      newsTopic: reto ? 'Mael · Coach' : two && rolle === 'Elternteil' ? 'Mia · Klasse' : rolle === 'Elternteil' ? 'Nora · Coach' : (rolle === 'Schülerin' ? 'Dein Coach' : 'Deine Coaching-Gruppe'),
+      newsWhat: reto ? 'Coach: Daniel Ryser → Lukas Meier' : fresh ? 'Coach: Lukas Meier → Sarah Kunz' : two && rolle === 'Elternteil' ? 'Klassenlehrperson: Petra Lang → Miriam Hofer' : rolle === 'Lehrperson' ? 'Mael Wyss: Coach Daniel Ryser → Lukas Meier' : 'Coach: Petra Lang → Lukas Meier'
     };
   }
 }

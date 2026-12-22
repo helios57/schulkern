@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Früher abholen</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+<header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 1 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">1</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von Mirjam Keller"><span class="sk-avatar" aria-hidden="true">MK</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Mirjam Keller</strong><span class="sk-xs sk-muted">Mutter von Nora und Leo</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="MyWeek.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
+    <a href="Planner.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <a href="AbsenceReport.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg>Alltag</a>
+    <a href="FamilyFinance.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7"/></svg><span class="sk-only-desk">Rechnungen</span><span class="sk-only-phone">Rechnung</span></a>
+    <a href="Account.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">MK</span><span><strong>Mirjam Keller</strong><span class="sk-xs sk-muted">Mutter von Nora und Leo</span></span></div>
+  <main class="sk-main">
+<header class="sk-pagehead"><div><a class="sk-btn sk-btn--ghost sk-btn--flush" href="PickupList.dc.html" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Abholung</a><div class="sk-over">Leo · Dienstag, 17.11.2026</div><h1 class="sk-h1" style="overflow-wrap: anywhere; hyphens: manual">Früher abholen</h1></div></header><sc-if value="{{onAnkundigenOrNichtAufDerListe}}" hint-placeholder-val="{{ true }}">
+<form class="sk-form"><div class="sk-field"><label class="sk-label" for="pa-time">Um welche Zeit?</label><input class="sk-input sk-num" id="pa-time" type="text" inputmode="numeric" autocomplete="off" value="11:00"></div><div class="sk-field"><span class="sk-label" id="pa-who">Wer kommt?</span><div role="radiogroup" aria-labelledby="pa-who" class="sk-vstack" style="gap: 8px"><sc-for list="{{who}}" as="w" hint-placeholder-count="3">
+<button type="button" class="sk-row" role="radio" aria-checked="{{w.on}}" onClick="{{w.pick}}" style="min-height: 56px; padding: 8px 12px"><span style="flex: 1; min-width: 0"><span class="sk-strong" style="display: block">{{w.name}}</span><span class="sk-xs sk-muted" style="display: block">{{w.text}}</span></span></button>
+</sc-for></div></div>
+ <sc-if value="{{onNichtAufDerListe}}" hint-placeholder-val="{{ true }}">
+<div class="sk-field"><label class="sk-label" for="pa-other">Name</label><input class="sk-input" id="pa-other" type="text" autocomplete="off" value="Peter Wenger"></div><div class="sk-banner" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px"><div><span class="sk-strong">Peter Wenger steht nicht auf Leos Abholliste.</span> Die Schule gibt Leo erst mit, wenn du ihn hinzufügst oder die Schulleitung es bewilligt.</div><a class="sk-btn" href="PickupList.dc.html" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Zur Abholliste hinzufügen</a></div></div>
+</sc-if>
+ <div class="sk-row sk-row--info" role="note" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v12H5zM5 11h14M8 17v2M16 17v2M8 14h.5M16 14h.5"/></svg><span style="flex: 1; min-width: 0">Rückfahrt mit dem Bus und Hort sind danach für heute abgemeldet.</span></div><div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Lukas Meier wird informiert.</span></div><button type="button" class="sk-btn sk-btn--primary sk-btn--block" onClick="{{goAngekundigt}}">{{save}}</button></form>
+</sc-if><sc-if value="{{onAngekundigt}}" hint-placeholder-val="{{ true }}">
+<section class="sk-card sk-vstack" aria-labelledby="pa-t" style="max-width: 640px"><div class="sk-cluster"><h2 class="sk-h2 sk-grow" id="pa-t">Heute um 11:00</h2><span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Angekündigt</span></div><p style="margin: 0">Ruth Keller, Grossmutter, holt Leo ab.</p><div class="sk-actions"><button type="button" class="sk-btn" onClick="{{goAnkundigen}}">Zurückziehen</button></div></section>
+</sc-if><sc-if value="{{onAbgeholt}}" hint-placeholder-val="{{ true }}">
+<div style="max-width: 640px"><section class="sk-card" role="status" style="display: flex; flex-direction: column; gap: 12px; border: 2px solid var(--sk-ok); background: var(--sk-ok-soft)"><div style="display: flex; align-items: flex-start; gap: 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 28px; height: 28px; color: var(--sk-ok)"><path d="M5 12l5 5 9-10"/></svg><div style="flex: 1; min-width: 0"><h2 class="sk-h2" style="overflow-wrap: anywhere">Abgeholt 11:02 (Ruth Keller)</h2><p style="margin: 4px 0 0">Erfasst von Lukas Meier. Rückfahrt und Hort sind für heute abgemeldet.</p></div></div></section></div>
+</sc-if>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Ankündigen","options":["Ankündigen","Nicht auf der Liste","Angekündigt","Abgeholt"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":940}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { view: '' }; }
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const st = this.state;
+    const wanted = this.props.ansicht ?? "Ankündigen";
+    if (this._view !== wanted) { this._view = wanted; Object.assign(st, { view: wanted, who: 0 }); }
+    const V = st.view;
+    const is = (...v) => v.includes(V);
+    const go = (v) => () => this.setState({ view: v });
+    const role = ({"Ankündigen":"parent","Nicht auf der Liste":"parent","Angekündigt":"parent","Abgeholt":"parent"})[V];
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 940px',
+      onNichtAufDerListe: is("Nicht auf der Liste"),
+      goAngekundigt: go("Angekündigt"),
+      onAnkundigenOrNichtAufDerListe: is("Ankündigen", "Nicht auf der Liste"),
+      goAnkundigen: go("Ankündigen"),
+      onAngekundigt: is("Angekündigt"),
+      onAbgeholt: is("Abgeholt"),
+      who: [['Ruth Keller', 'Grossmutter · auf der Abholliste'], ['Ich selbst', 'Mirjam Keller, Mutter'], ['Andere Person', 'nicht auf der Abholliste']].map((w, i) => ({ name: w[0], text: w[1], on: V === 'Nicht auf der Liste' ? i === 2 : st.who === i, pick: () => this.setState(i === 2 ? { view: 'Nicht auf der Liste' } : { who: i, view: 'Ankündigen' }) })),
+      save: V === 'Nicht auf der Liste' ? 'Trotzdem ankündigen' : 'Abholung ankündigen'
+    };
+  }
+}
+</script>
+</body>
+</html>

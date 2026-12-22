@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Abholung</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+<header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 1 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">1</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von Mirjam Keller"><span class="sk-avatar" aria-hidden="true">MK</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Mirjam Keller</strong><span class="sk-xs sk-muted">Mutter von Nora und Leo</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="MyWeek.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
+    <a href="Planner.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <a href="AbsenceReport.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg>Alltag</a>
+    <a href="FamilyFinance.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7"/></svg><span class="sk-only-desk">Rechnungen</span><span class="sk-only-phone">Rechnung</span></a>
+    <a href="Account.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">MK</span><span><strong>Mirjam Keller</strong><span class="sk-xs sk-muted">Mutter von Nora und Leo</span></span></div>
+  <main class="sk-main">
+<header class="sk-pagehead"><div><div class="sk-over">Leo</div><h1 class="sk-h1" style="overflow-wrap: anywhere; hyphens: manual">Abholung</h1></div></header><nav class="sk-tabs" aria-label="Bereich"><a class="sk-btn sk-btn--ghost" href="AbsenceReport.dc.html">Absenz</a><a class="sk-btn sk-btn--ghost" href="MealSubscription.dc.html">Mittagstisch</a><a class="sk-btn sk-btn--ghost" href="BusRides.dc.html">Bus</a><a class="sk-btn sk-btn--ghost" href="CareBooking.dc.html">Hort</a><a class="sk-btn sk-btn--soft" href="#pickuplist" aria-current="page">Abholung</a></nav><sc-if value="{{onGespeichert}}" hint-placeholder-val="{{ true }}">
+<div class="sk-row sk-row--info" role="status" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span style="flex: 1; min-width: 0"><span class="sk-strong">Karl Keller</span> steht jetzt auf Leos Abholliste.</span></div>
+</sc-if><sc-if value="{{onAbhollisteOrGespeichertOrAlleinGehen}}" hint-placeholder-val="{{ true }}">
+<div class="sk-cols"><section aria-labelledby="pl-t-who" class="sk-vstack" style="flex: 2 1 340px; min-width: 0"><div class="sk-cluster"><h2 class="sk-h3 sk-grow" id="pl-t-who">Wer Leo abholen darf</h2></div><ul class="sk-list"><sc-for list="{{people}}" as="p" hint-placeholder-count="3">
+<li style="flex-wrap: wrap; align-items: flex-start"><span class="sk-list-main" style="flex: 1 1 180px"><span class="sk-list-title">{{p.name}}</span><span class="sk-list-meta">{{p.rel}} · <span class="sk-num">{{p.num}}</span></span><span class="sk-list-meta">{{p.note}}</span></span><sc-if value="{{p.can}}" hint-placeholder-val="{{ true }}">
+<span class="sk-cluster"><button type="button" class="sk-btn sk-btn--ghost sk-btn--icon" aria-label="{{p.name}} bearbeiten"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg></button><button type="button" class="sk-btn sk-btn--ghost sk-btn--icon" aria-label="{{p.name}} entfernen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span>
+</sc-if></li>
+</sc-for></ul><button type="button" class="sk-btn" onClick="{{goPersonHinzufugen}}" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Person hinzufügen</button><p class="sk-xs sk-muted" style="margin: 0">Hort, Lehrpersonen und Sekretariat sehen diese Liste. Wer nicht darauf steht, bekommt Leo nicht mit.</p></section>
+ <aside style="flex: 1 1 300px; min-width: 0" class="sk-vstack"><a class="sk-btn sk-btn--block" href="PickupAnnounce.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4h12v17M4 21h16M14 12h.5"/></svg>Leo heute früher abholen</a><a class="sk-btn sk-btn--block" href="Medication.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21a5 5 0 0 1-4-8l6-8a5 5 0 0 1 8 6l-6 8a5 5 0 0 1-4 2zM8 9l7 5"/></svg>Medikamente</a><section class="sk-card sk-vstack" aria-labelledby="pl-t-alone"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><h2 class="sk-h3" id="pl-t-alone" style="flex: 1 1 180px">Darf Leo allein gehen?</h2></div><div role="radiogroup" aria-labelledby="pl-t-alone" class="sk-vstack" style="gap: 8px"><sc-for list="{{alone}}" as="o" hint-placeholder-count="3">
+<button type="button" class="sk-row" role="radio" aria-checked="{{o.on}}" onClick="{{o.pick}}" style="min-height: 56px; padding: 8px 12px"><span style="flex: 1; min-width: 0"><span class="sk-strong" style="display: block">{{o.name}}</span><span class="sk-xs sk-muted" style="display: block">{{o.text}}</span></span></button>
+</sc-for></div><sc-if value="{{withNote}}" hint-placeholder-val="{{ true }}">
+<div class="sk-field"><label class="sk-label" for="pl-note">Notiz für heute, 19.11.2026</label><textarea class="sk-input" id="pl-note" style="min-height: 64px">Ab 17:00, zu Fuss zur Grossmutter.</textarea></div><button type="button" class="sk-btn sk-btn--primary sk-btn--block">Für heute erlauben</button>
+</sc-if><sc-if value="{{onAlleinGehen}}" hint-placeholder-val="{{ true }}">
+<div class="sk-sm sk-strong" role="status">Gespeichert. Der Hort sieht die Notiz.</div>
+</sc-if></section></aside></div>
+</sc-if><sc-if value="{{onPersonHinzufugen}}" hint-placeholder-val="{{ true }}">
+<form class="sk-form"><h2 class="sk-h2">Person hinzufügen</h2><div class="sk-field"><label class="sk-label" for="pl-name">Name</label><input class="sk-input" id="pl-name" type="text" autocomplete="off" value="Karl Keller"></div><div class="sk-field"><label class="sk-label" for="pl-rel">Beziehung zu Leo</label><input class="sk-input" id="pl-rel" type="text" autocomplete="off" value="Grossvater"></div><div class="sk-field"><label class="sk-label" for="pl-num">Telefon</label><input class="sk-input sk-num" id="pl-num" type="tel" inputmode="numeric" autocomplete="off" value="044 000 33 66"></div><div class="sk-field"><label class="sk-label" for="pl-id">Hinweis zum Ausweis (freiwillig)</label><textarea class="sk-input" id="pl-id" style="min-height: 64px"></textarea><div class="sk-help">Zum Beispiel: «Zeigt den Führerausweis.»</div></div><div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Hort und Schule sehen die Person sofort. Der andere Elternteil mit Sorgerecht wird informiert.</span></div><div class="sk-actions" style="justify-content: flex-end"><button type="button" class="sk-btn" onClick="{{goAbholliste}}">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{goGespeichert}}">Speichern</button></div></form>
+</sc-if>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Abholliste","options":["Abholliste","Person hinzufügen","Gespeichert","Allein gehen"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { view: '' }; }
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const st = this.state;
+    const wanted = this.props.ansicht ?? "Abholliste";
+    if (this._view !== wanted) { this._view = wanted; Object.assign(st, { view: wanted, alone: 'never' }); }
+    const V = st.view;
+    const is = (...v) => v.includes(V);
+    const go = (v) => () => this.setState({ view: v });
+    const role = ({"Abholliste":"parent","Person hinzufügen":"parent","Gespeichert":"parent","Allein gehen":"parent"})[V];
+    const alone = V === 'Allein gehen' && st.alone === 'never' ? 'note' : st.alone;
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 900px',
+      onGespeichert: is("Gespeichert"),
+      goPersonHinzufugen: go("Person hinzufügen"),
+      onAlleinGehen: is("Allein gehen"),
+      onAbhollisteOrGespeichertOrAlleinGehen: is("Abholliste", "Gespeichert", "Allein gehen"),
+      goAbholliste: go("Abholliste"),
+      goGespeichert: go("Gespeichert"),
+      onPersonHinzufugen: is("Person hinzufügen"),
+      people: [['Mirjam Keller', 'Mutter', '079 000 11 22', 'immer berechtigt', false], ['Ruth Keller', 'Grossmutter', '044 000 33 44', 'Kennt der Hort, Ausweis nicht nötig', true]].concat(V === 'Gespeichert' ? [['Karl Keller', 'Grossvater', '044 000 33 66', '', true]] : []).map((p) => ({ name: p[0], rel: p[1], num: p[2], note: p[3], can: p[4] })),
+      withNote: alone === 'note',
+      alone: [['never', 'Nie', 'Leo geht nur mit einer Person der Liste.'], ['note', 'Nur mit Notiz', 'An Tagen, für die du hier eine Notiz schreibst.'], ['always', 'Immer', 'Leo darf jederzeit allein gehen.']].map((o) => ({ name: o[1], text: o[2], on: alone === o[0], pick: () => this.setState({ alone: o[0], view: 'Abholliste' }) }))
+    };
+  }
+}
+</script>
+</body>
+</html>

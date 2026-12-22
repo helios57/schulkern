@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Urlaub</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+<header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 1 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">1</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von Mirjam Keller"><span class="sk-avatar" aria-hidden="true">MK</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Mirjam Keller</strong><span class="sk-xs sk-muted">Mutter von Nora und Leo</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="MyWeek.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
+    <a href="Planner.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <a href="AbsenceReport.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg>Alltag</a>
+    <a href="FamilyFinance.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7"/></svg><span class="sk-only-desk">Rechnungen</span><span class="sk-only-phone">Rechnung</span></a>
+    <a href="Account.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">MK</span><span><strong>Mirjam Keller</strong><span class="sk-xs sk-muted">Mutter von Nora und Leo</span></span></div>
+  <main class="sk-main">
+<header class="sk-pagehead"><div><a class="sk-btn sk-btn--ghost sk-btn--flush" href="AbsenceReport.dc.html" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Absenz</a><div class="sk-over">{{kid}} · Schuljahr 2026/27</div><h1 class="sk-h1" style="overflow-wrap: anywhere; hyphens: manual">Urlaub</h1><p class="sk-sm sk-muted" style="margin: 0">{{sum}}</p></div></header><sc-if value="{{onNeuesGesuchOrSchnupperlehre}}" hint-placeholder-val="{{ true }}">
+<form class="sk-form"><h2 class="sk-h2">Neues Gesuch</h2><div class="sk-field"><span class="sk-label" id="lr-kid">Kind</span><div class="sk-seg" role="group" aria-labelledby="lr-kid" style="display: flex; flex-wrap: wrap"><sc-for list="{{kids}}" as="o" hint-placeholder-count="2">
+<button type="button" aria-pressed="{{o.on}}" onClick="{{o.pick}}">{{o.name}}</button>
+</sc-for></div></div><div class="sk-field"><span class="sk-label" id="lr-kind">Art</span><div class="sk-seg" role="group" aria-labelledby="lr-kind" style="display: flex; flex-wrap: wrap"><sc-for list="{{kinds}}" as="o" hint-placeholder-count="3">
+<button type="button" aria-pressed="{{o.on}}" onClick="{{o.pick}}">{{o.name}}</button>
+</sc-for></div></div><div class="sk-fieldrow"><div class="sk-field"><label class="sk-label" for="lr-from">Erster Tag</label><input class="sk-input sk-num" id="lr-from" type="text" inputmode="numeric" autocomplete="off" value="{{from}}"></div><div class="sk-field"><label class="sk-label" for="lr-to">Letzter Tag</label><input class="sk-input sk-num" id="lr-to" type="text" inputmode="numeric" autocomplete="off" value="{{to}}"></div></div><div class="sk-field"><span class="sk-label" id="lr-half">Halbtage</span><div class="sk-seg" role="group" aria-labelledby="lr-half" style="display: flex; flex-wrap: wrap"><sc-for list="{{halves}}" as="o" hint-placeholder-count="3">
+<button type="button" aria-pressed="{{o.on}}" onClick="{{o.pick}}">{{o.name}}</button>
+</sc-for></div></div><div class="sk-field"><label class="sk-label" for="lr-why">Grund</label><textarea class="sk-input" id="lr-why" style="min-height: 64px">{{why}}</textarea><div class="sk-help">Den Grund liest nur die Schulleitung.</div></div><div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Die Schulleitung wird informiert und entscheidet jedes Gesuch einzeln.</span></div><div class="sk-actions" style="justify-content: flex-end"><button type="button" class="sk-btn sk-btn--primary" onClick="{{goEingereicht}}">Gesuch einreichen</button></div></form>
+</sc-if><sc-if value="{{list}}" hint-placeholder-val="{{ true }}">
+<div class="sk-actions"><button type="button" class="sk-btn" onClick="{{goNeuesGesuch}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Neues Gesuch</button></div><ul style="list-style: none; margin: 0; padding: 0" class="sk-vstack"><sc-for list="{{reqs}}" as="r" hint-placeholder-count="2">
+<li class="sk-card sk-vstack" style="max-width: 760px"><div class="sk-cluster"><h2 class="sk-h3 sk-grow">{{r.what}}</h2><sc-if value="{{r.wait}}" hint-placeholder-val="{{ true }}">
+<span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Wartet auf Entscheid</span>
+</sc-if><sc-if value="{{r.yes}}" hint-placeholder-val="{{ true }}">
+<span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Bewilligt</span>
+</sc-if><sc-if value="{{r.part}}" hint-placeholder-val="{{ true }}">
+<span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Teilweise bewilligt</span>
+</sc-if></div><p style="margin: 0">{{r.when}}</p><sc-if value="{{r.told}}" hint-placeholder-val="{{ true }}">
+<p class="sk-sm" style="margin: 0"><span class="sk-strong">{{r.by}}</span> {{r.text}}</p>
+</sc-if><sc-if value="{{r.doc}}" hint-placeholder-val="{{ true }}">
+<a class="sk-btn" href="TransitionPdf.dc.html" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7zM14 3v4h4"/></svg>Übertrittsdokument (PDF)</a>
+</sc-if></li>
+</sc-for></ul>
+</sc-if>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Neues Gesuch","options":["Neues Gesuch","Eingereicht","Entschieden","Schnupperlehre","Schnupperlehre bewilligt"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { view: '' }; }
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const st = this.state;
+    const wanted = this.props.ansicht ?? "Neues Gesuch";
+    if (this._view !== wanted) { this._view = wanted; Object.assign(st, { view: wanted, kind: 0 }); }
+    const V = st.view;
+    const is = (...v) => v.includes(V);
+    const go = (v) => () => this.setState({ view: v });
+    const role = ({"Neues Gesuch":"parent","Eingereicht":"parent","Entschieden":"parent","Schnupperlehre":"parent","Schnupperlehre bewilligt":"parent"})[V];
+    const nora = is('Schnupperlehre', 'Schnupperlehre bewilligt');
+    const R = (what, when, s, text) => ({ what: what, when: when, wait: s === 'wait', yes: s === 'yes', part: s === 'part', told: !!text, by: 'Karin Tobler:', text: text || '', doc: false });
+    const done = V === 'Entschieden';
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 900px',
+      goEingereicht: go("Eingereicht"),
+      onNeuesGesuchOrSchnupperlehre: is("Neues Gesuch", "Schnupperlehre"),
+      goNeuesGesuch: go("Neues Gesuch"),
+      kid: nora ? 'Nora' : 'Leo', kids: ['Leo', 'Nora'].map((k) => ({ name: k, on: (k === 'Nora') === nora, pick: go(k === 'Nora' ? 'Schnupperlehre' : 'Neues Gesuch') })),
+      sum: nora ? 'Schnupperlehre zählt separat, nicht als Urlaub.' : 'Bewilligt bisher: ' + (done ? '3 Tage' : '1 Tag'),
+      kinds: ['Urlaub', 'Familienreise', 'Schnupperlehre'].map((k, i) => ({ name: k, on: nora ? i === 2 : st.kind === i, pick: () => this.setState({ kind: i, view: i === 2 ? 'Schnupperlehre' : 'Neues Gesuch' }) })),
+      halves: ['Ganze Tage', 'Nur Vormittag', 'Nur Nachmittag'].map((h, i) => ({ name: h, on: i === 0, pick: () => this.setState({}) })),
+      from: nora ? '16.03.2027' : '12.03.2027', to: nora ? '18.03.2027' : '12.03.2027', why: nora ? 'Schnuppern als Informatikerin, Lehrbetrieb in Bern' : 'Hochzeit der Tante',
+      list: is('Eingereicht', 'Entschieden', 'Schnupperlehre bewilligt'),
+      reqs: nora ? [{ ...R('Schnupperlehre', 'Di, 16.03. bis Do, 18.03.2027 · 3 Tage', 'yes', 'Viel Freude beim Schnuppern.'), doc: true }] : [
+        R('Familienreise', 'Mi, 21.04. bis Fr, 23.04.2027 · 3 Tage', done ? 'part' : 'wait', done ? 'Bewilligt ist Freitag, 23.04. Die beiden Tage davor nicht: In dieser Woche ist die Projektwoche der Klasse.' : ''),
+        R('Urlaub', 'Fr, 12.03.2027 · 1 Tag', done ? 'yes' : 'wait', done ? 'Leo ist für diesen Tag abgemeldet.' : ''),
+        R('Urlaub', 'Mo, 21.09.2026 · 1 Tag', 'yes', 'Leo war für diesen Tag abgemeldet.')]
+    };
+  }
+}
+</script>
+</body>
+</html>

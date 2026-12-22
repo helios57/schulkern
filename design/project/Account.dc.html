@@ -112,6 +112,15 @@ a{color:inherit}
       </section>
     </div>
 
+    <sc-if value="{{hasPin}}" hint-placeholder-val="{{ false }}">
+    <section class="sk-card" aria-labelledby="ac-pin" style="display: flex; flex-direction: column; gap: 12px">
+      <div class="sk-cluster"><h2 class="sk-h3 sk-grow" id="ac-pin">Fahr-PIN für das Bustablet</h2><sc-if value="{{pinSet}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Gesetzt</span></sc-if></div>
+      <p class="sk-sm sk-muted" style="margin: 0">Mit dieser PIN startest du eine Fahrt am Bustablet. Sie gilt nur dort, nicht für deine Anmeldung.</p>
+      <div style="max-width: 320px"><label class="sk-label" for="ac-pin-in">Neue PIN, vier Ziffern</label><input class="sk-input sk-num" id="ac-pin-in" type="password" inputmode="numeric" autocomplete="off" maxlength="4"></div>
+      <div class="sk-actions"><button type="button" class="sk-btn sk-btn--primary">PIN speichern</button></div>
+    </section>
+    </sc-if>
+
     <section class="sk-card" aria-labelledby="ac-devices" style="display: flex; flex-direction: column; gap: 12px">
       <div style="display: flex; flex-direction: column; gap: 4px">
         <h2 class="sk-h3" id="ac-devices">Geräte und Sitzungen</h2>
@@ -223,7 +232,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"passkey":{"editor":"enum","default":"Zwei Passkeys","options":["Zwei Passkeys","Noch keiner","Bezeichnung","Abgewiesen","Entfernen"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1840}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"passkey":{"editor":"enum","default":"Zwei Passkeys","options":["Zwei Passkeys","Noch keiner","Bezeichnung","Abgewiesen","Entfernen"],"section":"Board state"},"fahrpin":{"editor":"enum","default":"aus","options":["aus","noch keine","gesetzt"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":2100}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -269,10 +278,11 @@ class Component extends DCLogic {
       pkAdd: () => this.setState({ pk: 'Bezeichnung', pkNote: '' }), pkKeep: () => this.setState({ pk: '' }),
       pkSave: () => this.setState({ pk: '', keys: st.keys.concat([{ name: 'iPhone von Mirjam', since: '07.10.2026' }]), pkNote: 'Passkey gespeichert. Du erhältst eine E-Mail zur Bestätigung.' }),
       pkRemoved: () => this.setState({ pk: '', keys: st.keys.slice(0, 1), pkNote: 'Passkey entfernt. Du erhältst eine E-Mail zur Bestätigung.' }),
+      hasPin: (this.props.fahrpin ?? 'aus') !== 'aus', pinSet: this.props.fahrpin === 'gesetzt',
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
-      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1840px',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 2100px',
       devices: devices,
       deviceStatus: st.deviceStatus,
       outAll: () => this.setState({ deviceStatus: 'Bestätige mit deinem Passkey. Danach sind alle Geräte abgemeldet, auch dieses.' }),

@@ -44,6 +44,16 @@ SECTIONS = [
         ('HealthProfile', 'Health and emergency contacts'), ('EmergencyCard', 'Emergency card (staff)'), ('HealthAccessLog', 'Health access log (DPO)'),
         ('Documents', 'Documents of a child'), ('LearningReport', 'Learning report'), ('LearningReportPdf', 'PDF: learning report (A4)'),
         ('SupportPlan', 'Support plan'), ('YearReport', 'Year report of the coach'), ('YearReportPdf', 'PDF: year report of the coach (A4)')]),
+    ('Daily life: absences, bus, care, substitutes', [
+        ('AbsenceReport', 'Report an absence'), ('Absences', 'Absences of a day'), ('BusTrip', 'Bus trip (tablet)'), ('BusRides', 'Rides of a child'),
+        ('CareBooking', 'Book care'), ('CareRoster', 'Care group and check-out (tablet)'), ('PickupList', 'Pickup list'), ('PickupRelease', 'Authorize a pickup'),
+        ('Substitutions', 'Substitutions'), ('SettingsDaily', 'Daily settings'), ('Printouts', 'Outage printouts'), ('RosterPdf', 'PDF: class list (A4)'),
+        ('KitchenListPdf', 'PDF: kitchen list (A4)'), ('BusManifestPdf', 'PDF: bus manifest (A4)'), ('EmergencyCardsPdf', 'PDF: emergency cards (A4)')]),
+    ('Safety: roll call, missing child, emergencies', [
+        ('RollCall', 'Roll call'), ('MissingCase', 'Missing child'), ('AttendanceOverview', 'Attendance overview'), ('PickupAnnounce', 'Early pickup'),
+        ('LeaveRequest', 'Leave request'), ('LeaveQueue', 'Decide leave'), ('TransitionPdf', 'PDF: transition document (A4)'), ('PickupRestrictions', 'Pickup restrictions'),
+        ('Broadcast', 'Emergency broadcast'), ('BroadcastStatus', 'Acknowledgements'), ('CallListPdf', 'PDF: call list (A4)'), ('Evacuation', 'Evacuation'),
+        ('IncidentReport', 'Accident report'), ('IncidentPdf', 'PDF: accident report (A4)'), ('Excursion', 'Excursion'), ('Medication', 'Medication')]),
     ('Office: settings and governance', [
         ('SettingsSchool', 'School settings'), ('TimeWindows', 'Time windows'), ('AuditTrail', 'Audit trail'),
         ('Requests', 'Requests'), ('Exports', 'Exports')]),

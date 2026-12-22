@@ -5,6 +5,8 @@
 - **Features:** all enabled. S1, E1: the full import (roster adapter plus each enabled feature's files); the core-only import is asserted in `UJ-13.S1`/`E1`. S2, E2, E4: core substitution with `safety`, `health`, `bus` views. S3, S4, S6, E3, E5, E7: core rollover and grade changes calling each feature's hook. S5, S7, E6, E8: core.
 - **Preconditions:** fresh installation, 2026/27. CSV bundle: `students.csv` and `staff.csv` (roster adapter, matched on `external_id`) plus one file per enabled feature (half-day masks, bus stops, contracts): 40 households (`fr-CH`/`it-CH`/`en` guardians, separated households, Type S addresses without house number), 55 students; the first version has 3 problems.
 
+- **Phone (390 px):** S2 also runs in the phone project (board `Substitutions`).
+
 ## Scenarios
 
 ### `UJ-07.S1` — CSV Dry-Run, Atomic Import & Invitation Wave
@@ -14,8 +16,8 @@
 4. **Expected:** Everything in one transaction; row 12 carries the override badge. Invitations in each guardian's language (`de-CH` with `ss`, `fr-CH`, `it-CH`, `en`). No invitation leaves before the wave is started. A rejected address is `UJ-17.S16`.
 
 ### `UJ-07.S2` — Sick-Leave Substitution with Automatic Expiry
-1. **Action:** Wednesday `06:50`, `UP-04` reports sick for Wednesday and Thursday. `UP-09` assigns `UP-11` to his primary class for `[2026-11-04, 2026-11-06)`.
-2. **Expected:** `UP-11` sees the attendance list, Leo's allergy tag, his emergency card (health tier, read logged via `audit.append`) and urgent logistics threads live; `UP-04` keeps ownership. From `2026-11-06 00:00` her requests get `PERMISSION_DENIED` and her open streams deliver nothing more (`valid_until`).
+1. **Action:** Wednesday `06:50`, `UP-04` reports sick for Wednesday and Thursday. `UP-09` assigns `UP-11` to his primary class for `[2026-11-04, 2026-11-06)` (first day `04.11.`, last day `05.11.2026` on the form) (screens: `Substitutions`).
+2. **Expected:** The form says what `UP-11` will see and until when. `UP-11` sees the class list with Leo's allergy tag and opens his emergency card (health tier, read logged via `audit.append`) live, with `safety` on also the roll call and with `comm` on the urgent logistics threads; `UP-04` keeps ownership and is told, like `UP-11`, when the substitution is set and when it ends. From `2026-11-06 00:00` her requests get `PERMISSION_DENIED` and her open streams deliver nothing more (`valid_until`); her page reads *Diese Vertretung ist beendet.*, and the substitution stands under *Abgelaufen* for `UP-09`.
 
 ### `UJ-07.S3` — Rollover Wizard (*Schuljahreswechsel* `2026/27` → `2027/28`)
 1. **Action:** June 2027, `UP-09` previews and runs the rollover for `[2027-08-16, 2028-07-31)`.
@@ -44,7 +46,7 @@
 | `UJ-07.E1` | The import command is replayed with the same `idempotency_key`. | Cached result; no duplicates. |
 | `UJ-07.E2` | `UP-11` opens tuition invoices or another class's health records. | `PERMISSION_DENIED`. |
 | `UJ-07.E3` | The preview finds 2 students whose contract ends before the new year, without a withdrawal. | Both flagged with *withdraw* / *extend* actions. `UP-09` may proceed with a reason: they are left out of the new year and listed in the report. Nothing partially committed. |
-| `UJ-07.E4` | Driver `UP-06` is sick; `UP-11` covers *Route Nord* for one day. | Manifest and emergency numbers visible only in that day's trip window; the next day `PERMISSION_DENIED`. |
+| `UJ-07.E4` | Driver `UP-06` is sick; `UP-11` covers *Route Nord* for one day, on her own phone (screens: `Substitutions`, `BusTrip`). | Manifest and emergency numbers visible only in that day's trip window; the next day `PERMISSION_DENIED` and the page *Heute ist dir keine Fahrt zugeteilt.* |
 | `UJ-07.E5` | The rollover process is killed halfway. | Full rollback; a re-run with the same `idempotency_key` succeeds once. |
 | `UJ-07.E6` | 2 pupils have no home municipality; `UP-04` also tries to export. | Warning listing the 2 pupils with a fix link; `UP-09` can export anyway (*"Municipality unknown"*). `UP-04` gets `PERMISSION_DENIED`. |
 | `UJ-07.E7` | Teacher `UP-04` tries to set a grade change (skipping a grade) for a pupil of his class. | `PERMISSION_DENIED`; grade changes are made by the school admin and are effective-dated. |

@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Hortgruppe</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="{{appClass}}">
+<sc-if value="{{asCare}}" hint-placeholder-val="{{ true }}">
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 1 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">1</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von Claudia Schmid"><span class="sk-avatar" aria-hidden="true">CS</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Claudia Schmid</strong><span class="sk-xs sk-muted">Hort</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="CareRoster.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c1-3.500 3.500-5 6.500-5s5.500 1.500 6.500 5M16 5a3.500 3.500 0 0 1 0 6.500M18 15c2 .600 3.200 2.300 3.800 5"/></svg>Hort</a>
+    <a href="Account.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">CS</span><span><strong>Claudia Schmid</strong><span class="sk-xs sk-muted">Hort</span></span></div>
+</sc-if>
+  <main class="sk-main">
+<sc-if value="{{onGruppeOrAbgeholt}}" hint-placeholder-val="{{ true }}">
+<header class="sk-pagehead"><div><div class="sk-over">Horttablet · 19.11.2026</div><h1 class="sk-h1" style="overflow-wrap: anywhere; hyphens: manual">Donnerstag, 15:30–17:30</h1><div class="sk-cluster"><span class="sk-chip sk-num">{{count}}</span><span class="sk-chip"><span class="sk-live" aria-hidden="true"></span>Live</span></div></div><div class="sk-actions"><a class="sk-btn sk-btn--ghost" href="Appearance.dc.html">Darstellung</a><a class="sk-btn" href="Login.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Persönlich anmelden</a></div></header>
+</sc-if><sc-if value="{{onAnfrageOr13Von12}}" hint-placeholder-val="{{ true }}">
+<header class="sk-pagehead"><div><div class="sk-over">Hort · 19.11.2026, 13:50</div><h1 class="sk-h1" style="overflow-wrap: anywhere; hyphens: manual">Donnerstag, 15:30–17:30</h1><div class="sk-cluster"><span class="sk-chip{{overCls}} sk-num">{{count}}</span><span class="sk-chip"><span class="sk-live" aria-hidden="true"></span>Live</span></div></div></header><nav class="sk-tabs" aria-label="Bereich"><a class="sk-btn sk-btn--soft" href="#careroster" aria-current="page">Gruppe</a><a class="sk-btn sk-btn--ghost" href="Medication.dc.html">Medikamente</a></nav>
+</sc-if><sc-if value="{{onGruppe}}" hint-placeholder-val="{{ true }}">
+<div class="sk-row sk-row--info" role="note" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg><span style="flex: 1; min-width: 0">1 Anfrage für heute wartet. Zum Entscheiden persönlich anmelden.</span></div>
+</sc-if><sc-if value="{{onAbgeholt}}" hint-placeholder-val="{{ true }}">
+<div class="sk-row sk-row--info" role="status" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span style="flex: 1; min-width: 0"><span class="sk-strong">Leo Keller</span> · abgeholt 17:15 (Ruth Keller). Mirjam Keller sieht es sofort.</span></div>
+</sc-if><sc-if value="{{onAnfrage}}" hint-placeholder-val="{{ true }}">
+<section class="sk-sheet sk-vstack" aria-labelledby="cr-t-req" style="max-width: 720px"><h2 class="sk-h2" id="cr-t-req">Anfrage für heute: Anna Nussbaum</h2><p class="sk-sm sk-muted" style="margin: 0">Esther Nussbaum, Mutter · 13:45</p><div class="sk-banner" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px"><div><span class="sk-strong">Die Gruppe ist voll (12 von 12).</span> Mit Anna sind es 13.</div></div></div><div class="sk-banner" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px"><div><span class="sk-strong">Weniger als 2 Stunden bis zum Beginn.</span></div></div></div><div class="sk-field"><label class="sk-label" for="cr-why">Begründung</label><input class="sk-input" id="cr-why" type="text" autocomplete="off" value="{{why}}"><div class="sk-help">Die Familie sieht die Begründung, auch bei einer Absage.</div></div><div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Esther Nussbaum wird über den Entscheid informiert.</span></div><div class="sk-actions" style="justify-content: flex-end"><button type="button" class="sk-btn" onClick="{{goGruppe}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Ablehnen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{go13Von12}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Trotzdem aufnehmen</button></div></section>
+</sc-if><sc-if value="{{onGruppeOrAbgeholtOrAnfrageOr13Von12}}" hint-placeholder-val="{{ true }}">
+<ul style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 8px"><sc-for list="{{kids}}" as="k" hint-placeholder-count="6">
+<li><button type="button" class="sk-row" onClick="{{k.open}}" style="min-height: 72px; padding: 10px 14px"><span style="flex: 1; min-width: 0"><span class="sk-strong" style="display: block; font-size: var(--sk-fs-lg)">{{k.name}}</span><span class="sk-sm sk-muted" style="display: block">{{k.meta}}</span></span><sc-if value="{{k.gone}}" hint-placeholder-val="{{ true }}">
+<span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Weg</span>
+</sc-if><sc-if value="{{k.extra}}" hint-placeholder-val="{{ true }}">
+<span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Ausnahme</span>
+</sc-if><sc-if value="{{k.stay}}" hint-placeholder-val="{{ true }}">
+<svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-muted)"><path d="M9 5l7 7-7 7"/></svg>
+</sc-if></button></li>
+</sc-for></ul>
+</sc-if><sc-if value="{{onAbholkarteOrGehtAlleinOrNichtAufDerListeOrWartenAufBewilligu}}" hint-placeholder-val="{{ true }}">
+<header class="sk-pagehead"><div><button type="button" class="sk-btn sk-btn--ghost sk-btn--flush" onClick="{{goGruppe}}" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Gruppe</button><div class="sk-over">{{cardOver}}</div><h1 class="sk-h1" style="overflow-wrap: anywhere; hyphens: manual">{{cardTitle}}</h1></div></header><div class="sk-vstack" style="max-width: 720px; gap: 16px"><div class="sk-cluster"><span class="sk-avatar" aria-hidden="true" style="width: 56px; height: 56px; font-size: var(--sk-fs-lg)">{{ini}}</span><span class="sk-grow"><span class="sk-strong" style="display: block; font-size: var(--sk-fs-xl)">{{child}}</span><span class="sk-muted">{{cls}}</span></span><sc-if value="{{alone}}" hint-placeholder-val="{{ true }}">
+<span class="sk-chip {{aloneCls}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4h12v17M4 21h16M14 12h.5"/></svg>{{aloneText}}</span>
+</sc-if></div>
+ <sc-if value="{{onAbholverbot}}" hint-placeholder-val="{{ true }}">
+<section class="sk-card" role="alert" style="display: flex; flex-direction: column; gap: 12px; border: 2px solid var(--sk-danger); background: var(--sk-danger-soft)"><div style="display: flex; align-items: flex-start; gap: 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 28px; height: 28px; color: var(--sk-danger)"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0"><h2 class="sk-h2" style="color: var(--sk-danger); overflow-wrap: anywhere">Abholung durch Vater nicht berechtigt (KESB-Entscheid)</h2><p style="margin: 4px 0 0">Daniel Graf darf Lina nicht abholen. Dokument: KESB 2026-114, gültig bis 31.07.2027.</p></div></div><button type="button" class="sk-btn sk-btn--danger sk-btn--block" onClick="{{goWartenAufBewilligung}}" style="min-height: 64px; font-size: var(--sk-fs-md)"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 4 5a2 2 0 0 1 2-2z"/></svg>Schulleitung rufen</button></section>
+</sc-if>
+ <sc-if value="{{onNichtAufDerListe}}" hint-placeholder-val="{{ true }}">
+<section class="sk-card" role="alert" style="display: flex; flex-direction: column; gap: 12px; border: 2px solid var(--sk-danger); background: var(--sk-danger-soft)"><div style="display: flex; align-items: flex-start; gap: 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 28px; height: 28px; color: var(--sk-danger)"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0"><h2 class="sk-h2" style="color: var(--sk-danger); overflow-wrap: anywhere">Nicht auf der Abholliste</h2><p style="margin: 4px 0 0">Bitte das Kind nicht mitgeben. Karin Tobler telefoniert mit der Familie und kann es für heute bewilligen.</p></div></div><div class="sk-field"><label class="sk-label" for="cr-name">Wer ist da?</label><input class="sk-input" id="cr-name" type="text" autocomplete="off" value="Peter Wenger, Nachbar"></div><button type="button" class="sk-btn sk-btn--primary sk-btn--block" onClick="{{goWartenAufBewilligung}}" style="min-height: 64px; font-size: var(--sk-fs-md)">Bewilligung anfragen</button></section>
+</sc-if>
+ <sc-if value="{{onWartenAufBewilligung}}" hint-placeholder-val="{{ true }}">
+<div class="sk-banner" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px"><div><span class="sk-strong">Anfrage ist bei Karin Tobler.</span> Bitte warten. Das Kind bleibt in der Gruppe.</div><div><a class="sk-btn" href="tel:0440003355" aria-label="Karin Tobler anrufen, 044 000 33 55" style="min-height: 56px; font-size: var(--sk-fs-md); gap: 10px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 4 5a2 2 0 0 1 2-2z"/></svg><span>Karin Tobler <span class="sk-num" style="white-space: nowrap">044 000 33 55</span></span></a></div></div></div>
+</sc-if>
+ <sc-if value="{{onBewilligt}}" hint-placeholder-val="{{ true }}">
+<section class="sk-card" role="status" style="display: flex; flex-direction: column; gap: 12px; border: 2px solid var(--sk-ok); background: var(--sk-ok-soft)"><div style="display: flex; align-items: flex-start; gap: 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 28px; height: 28px; color: var(--sk-ok)"><path d="M5 12l5 5 9-10"/></svg><div style="flex: 1; min-width: 0"><h2 class="sk-h2" style="overflow-wrap: anywhere">Für heute bewilligt: Peter Wenger</h2><p style="margin: 4px 0 0">Karin Tobler hat um 17:14 mit Mirjam Keller telefoniert.</p></div></div><button type="button" class="sk-btn sk-btn--primary sk-btn--block" onClick="{{goAbgeholt}}" style="min-height: 64px; font-size: var(--sk-fs-md)">Abholung durch Peter Wenger erfassen</button></section>
+</sc-if>
+ <sc-if value="{{onGehtAllein}}" hint-placeholder-val="{{ true }}">
+<section class="sk-card" role="status" style="display: flex; flex-direction: column; gap: 12px; border: 2px solid var(--sk-ok); background: var(--sk-ok-soft)"><div style="display: flex; align-items: flex-start; gap: 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 28px; height: 28px; color: var(--sk-ok)"><path d="M5 12l5 5 9-10"/></svg><div style="flex: 1; min-width: 0"><h2 class="sk-h2" style="overflow-wrap: anywhere">Leo darf heute allein gehen</h2><p style="margin: 4px 0 0">Notiz von Mirjam Keller: «Ab 17:00, zu Fuss zur Grossmutter.»</p></div></div><button type="button" class="sk-btn sk-btn--primary sk-btn--block" onClick="{{goAbgeholt}}" style="min-height: 64px; font-size: var(--sk-fs-md)">Geht allein, 17:02 erfassen</button></section>
+</sc-if>
+ <sc-if value="{{onAbholkarteOrAbholverbotOrNichtAufDerListeOrGehtAllein}}" hint-placeholder-val="{{ true }}">
+<section aria-labelledby="cr-t-who" class="sk-vstack"><h2 class="sk-h2" id="cr-t-who">Darf abholen</h2><ul style="list-style: none; margin: 0; padding: 0" class="sk-vstack"><sc-for list="{{people}}" as="p" hint-placeholder-count="2">
+<li><button type="button" class="sk-row" aria-pressed="{{p.on}}" onClick="{{p.pick}}" style="min-height: 72px; padding: 10px 14px"><span style="flex: 1; min-width: 0"><span class="sk-strong" style="display: block; font-size: var(--sk-fs-lg)">{{p.name}}</span><span class="sk-sm sk-muted" style="display: block">{{p.rel}} · <span class="sk-num">{{p.num}}</span></span><span class="sk-sm" style="display: block">{{p.note}}</span></span><sc-if value="{{p.on}}" hint-placeholder-val="{{ true }}">
+<svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 28px; height: 28px; color: var(--sk-ok)"><path d="M5 12l5 5 9-10"/></svg>
+</sc-if></button></li>
+</sc-for></ul></section>
+</sc-if>
+ <sc-if value="{{onAbholkarte}}" hint-placeholder-val="{{ true }}">
+<button type="button" class="sk-btn sk-btn--primary sk-btn--block" onClick="{{record}}" style="min-height: 64px; font-size: var(--sk-fs-md)">{{saveLabel}}</button><button type="button" class="sk-btn sk-btn--block" onClick="{{goNichtAufDerListe}}" style="min-height: 64px; font-size: var(--sk-fs-md)">Jemand anderes ist da</button>
+</sc-if></div>
+</sc-if>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Gruppe","options":["Gruppe","Abholkarte","Abgeholt","Geht allein","Nicht auf der Liste","Warten auf Bewilligung","Bewilligt","Abholverbot","Anfrage","13 von 12"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1024,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { view: '' }; }
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const st = this.state;
+    const wanted = this.props.ansicht ?? "Gruppe";
+    if (this._view !== wanted) { this._view = wanted; Object.assign(st, { view: wanted, ruth: true }); }
+    const V = st.view;
+    const is = (...v) => v.includes(V);
+    const go = (v) => () => this.setState({ view: v });
+    const role = ({"Gruppe":"device","Abholkarte":"device","Abgeholt":"device","Geht allein":"device","Nicht auf der Liste":"device","Warten auf Bewilligung":"device","Bewilligt":"device","Abholverbot":"device","Anfrage":"care","13 von 12":"care"})[V];
+    const lina = V === 'Abholverbot';
+    const names = ['Leo Keller', 'Alina Tanner', 'Rafael Oberli', 'Lea Pfister', 'Samuel Rüegg', 'Nina Schär', 'Tobias Suter', 'Lina Graf', 'Lia Bachmann', 'Jan Fischer', 'Ida Kälin', 'Max Lauber'];
+    if (V === '13 von 12') names.push('Anna Nussbaum');
+    const picked = st.ruth || !is('Abholkarte');
+    const people = lina ? [['Anna Graf', 'Mutter', '079 000 61 62', '']] : [['Ruth Keller', 'Grossmutter', '044 000 33 44', 'Kennt der Hort, Ausweis nicht nötig'], ['Mirjam Keller', 'Mutter', '079 000 11 22', '']];
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1000px',
+      onGruppeOrAbgeholt: is("Gruppe", "Abgeholt"),
+      onAnfrageOr13Von12: is("Anfrage", "13 von 12"),
+      onGruppe: is("Gruppe"),
+      onAbgeholt: is("Abgeholt"),
+      goGruppe: go("Gruppe"),
+      go13Von12: go("13 von 12"),
+      onAnfrage: is("Anfrage"),
+      onGruppeOrAbgeholtOrAnfrageOr13Von12: is("Gruppe", "Abgeholt", "Anfrage", "13 von 12"),
+      goWartenAufBewilligung: go("Warten auf Bewilligung"),
+      onAbholverbot: is("Abholverbot"),
+      onNichtAufDerListe: is("Nicht auf der Liste"),
+      onWartenAufBewilligung: is("Warten auf Bewilligung"),
+      goAbgeholt: go("Abgeholt"),
+      onBewilligt: is("Bewilligt"),
+      onGehtAllein: is("Geht allein"),
+      onAbholkarteOrAbholverbotOrNichtAufDerListeOrGehtAllein: is("Abholkarte", "Abholverbot", "Nicht auf der Liste", "Geht allein"),
+      goNichtAufDerListe: go("Nicht auf der Liste"),
+      onAbholkarte: is("Abholkarte"),
+      onAbholkarteOrGehtAlleinOrNichtAufDerListeOrWartenAufBewilligu: is("Abholkarte", "Geht allein", "Nicht auf der Liste", "Warten auf Bewilligung", "Bewilligt", "Abholverbot"),
+      asCare: role === 'care',
+      appClass: role === 'device' ? 'sk-app sk-app--bare' : 'sk-app',
+      count: names.length + ' von 12', overCls: V === '13 von 12' ? ' sk-chip--warn' : '',
+      why: 'Zwei Betreuungspersonen im Dienst.',
+      kids: names.map((n) => ({ name: n, gone: V === 'Abgeholt' && n === 'Leo Keller', extra: n === 'Anna Nussbaum', stay: n !== 'Anna Nussbaum' && !(V === 'Abgeholt' && n === 'Leo Keller'), meta: n === 'Leo Keller' && V === 'Abgeholt' ? 'abgeholt 17:15 (Ruth Keller)' : n === 'Anna Nussbaum' ? 'über Kapazität: zwei Betreuungspersonen im Dienst' : n === 'Leo Keller' ? 'allein gehen: nie' : n === 'Rafael Oberli' ? 'geht allein, ab 17:00' : 'wird abgeholt', open: go(n === 'Lina Graf' ? 'Abholverbot' : 'Abholkarte') })),
+      cardTitle: 'Abholen', cardOver: V === 'Geht allein' ? 'Donnerstag, 19.11.2026, 17:02' : 'Dienstag, 17.11.2026, 17:15',
+      child: lina ? 'Lina Graf' : 'Leo Keller', ini: lina ? 'LG' : 'LK', cls: lina ? 'Kindergarten, Basisstufe' : '3. Klasse',
+      alone: !is('Warten auf Bewilligung', 'Bewilligt'), aloneCls: V === 'Geht allein' ? 'sk-chip--ok' : 'sk-chip--warn', aloneText: V === 'Geht allein' ? 'Darf allein gehen: nur mit Notiz' : 'Darf allein gehen: nie',
+      people: people.map((p, i) => ({ name: p[0], rel: p[1], num: p[2], note: p[3], on: is('Abholkarte') && i === 0 && st.ruth, pick: () => this.setState({ ruth: !st.ruth }) })),
+      saveLabel: st.ruth ? 'Abholung durch Ruth Keller erfassen' : 'Zuerst antippen, wer da ist', record: () => this.setState(st.ruth ? { view: 'Abgeholt' } : {})
+    };
+  }
+}
+</script>
+</body>
+</html>

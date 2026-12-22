@@ -75,6 +75,19 @@ a{color:inherit}
             </a>
           </li>
           </sc-if>
+          <sc-for list="{{urgent}}" as="u" hint-placeholder-count="0">
+          <li>
+            <a class="sk-row" href="{{u.href}}" style="min-height: 72px; padding: 12px; text-decoration: none; border: 2px solid var(--sk-danger); background: var(--sk-danger-soft)">
+              <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 28px; height: 28px; color: var(--sk-danger)"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>
+              <span style="flex: 1; min-width: 0">
+                <span class="sk-strong" style="display: block; font-size: var(--sk-fs-md); color: var(--sk-danger)">{{u.what}}</span>
+                <span class="sk-sm" style="display: block">{{u.text}}</span>
+              </span>
+              <span class="sk-live" role="img" aria-label="Live"></span>
+              <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+            </a>
+          </li>
+          </sc-for>
           <li>
             <a class="sk-row" href="Enrolments.dc.html" style="padding: 10px 12px; text-decoration: none">
               <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-primary-text)"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>
@@ -220,18 +233,25 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"aufgaben":{"editor":"enum","default":"Normal","options":["Normal","Halbtage, Wiederherstellung, Gesundheit"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1140}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"aufgaben":{"editor":"enum","default":"Normal","options":["Normal","Halbtage, Wiederherstellung, Gesundheit"],"section":"Board state"},"alltag":{"editor":"enum","default":"aus","options":["aus","Präsenzkontrolle fehlt","Kind vermisst","Abholung bewilligen"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1180}}'>
 class Component extends DCLogic {
   renderVals() {
     const mode = this.props.scheme ?? 'light';
     const phone = this.props.frame === 'phone';
+    const URGENT = {
+      'Präsenzkontrolle fehlt': ['Präsenzkontrolle fehlt: 3./4. Klasse', 'Fällig war 08:30. Lukas Meier ist erinnert, Eltern sind noch nicht informiert.', 'MissingCase.dc.html'],
+      'Kind vermisst': ['Leo Keller fehlt: bitte jetzt anrufen', 'Seit 08:10 ohne Abmeldung, die Eltern haben nicht geantwortet.', 'MissingCase.dc.html'],
+      'Abholung bewilligen': ['Hort: Darf Peter Wenger Leo Keller abholen?', 'Er steht nicht auf der Abholliste. Claudia Schmid wartet.', 'PickupRelease.dc.html']
+    };
+    const u = URGENT[this.props.alltag ?? 'aus'];
     const au = (what, who, when, reason, override) => ({ what: what, who: who, when: when, reason: reason || 'keine', override: !!override });
     return {
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
-      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1140px',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1180px',
       more: this.props.aufgaben === 'Halbtage, Wiederherstellung, Gesundheit',
+      urgent: u ? [{ what: u[0], text: u[1], href: u[2] }] : [],
       audit: [
         au('Leo Keller in «Werken» eingeschrieben (in Vertretung)', 'Lukas Meier', '07.10.2026, 08:02'),
         au('Coach von Emma Vogel geändert: Daniel Ryser → Petra Lang', 'Karin Tobler', '06.10.2026, 16:40'),

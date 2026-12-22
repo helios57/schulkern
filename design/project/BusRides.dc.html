@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Schulbus</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+<sc-if value="{{asParent}}" hint-placeholder-val="{{ true }}">
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 1 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">1</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von Mirjam Keller"><span class="sk-avatar" aria-hidden="true">MK</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Mirjam Keller</strong><span class="sk-xs sk-muted">Mutter von Nora und Leo</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="MyWeek.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
+    <a href="Planner.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <a href="AbsenceReport.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg>Alltag</a>
+    <a href="FamilyFinance.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7"/></svg><span class="sk-only-desk">Rechnungen</span><span class="sk-only-phone">Rechnung</span></a>
+    <a href="Account.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">MK</span><span><strong>Mirjam Keller</strong><span class="sk-xs sk-muted">Mutter von Nora und Leo</span></span></div>
+</sc-if>
+<sc-if value="{{asReto}}" hint-placeholder-val="{{ true }}">
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 1 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">1</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von Reto Wyss"><span class="sk-avatar" aria-hidden="true">RW</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Reto Wyss</strong><span class="sk-xs sk-muted">Vater von Mael</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="MyWeek.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
+    <a href="Planner.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <a href="AbsenceReport.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg>Alltag</a>
+    <a href="FamilyFinance.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7"/></svg><span class="sk-only-desk">Rechnungen</span><span class="sk-only-phone">Rechnung</span></a>
+    <a href="Account.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">RW</span><span><strong>Reto Wyss</strong><span class="sk-xs sk-muted">Vater von Mael</span></span></div>
+</sc-if>
+  <main class="sk-main">
+<header class="sk-pagehead"><div><div class="sk-over">{{kid}} · {{date}}</div><h1 class="sk-h1" style="overflow-wrap: anywhere; hyphens: manual">Schulbus</h1></div></header><sc-if value="{{asParent}}" hint-placeholder-val="{{ true }}">
+<nav class="sk-tabs" aria-label="Bereich"><a class="sk-btn sk-btn--ghost" href="AbsenceReport.dc.html">Absenz</a><a class="sk-btn sk-btn--ghost" href="MealSubscription.dc.html">Mittagstisch</a><a class="sk-btn sk-btn--soft" href="#busrides" aria-current="page">Bus</a><a class="sk-btn sk-btn--ghost" href="CareBooking.dc.html">Hort</a><a class="sk-btn sk-btn--ghost" href="PickupList.dc.html">Abholung</a></nav>
+</sc-if><sc-if value="{{asReto}}" hint-placeholder-val="{{ true }}">
+<nav class="sk-tabs" aria-label="Bereich"><a class="sk-btn sk-btn--ghost" href="AbsenceReport.dc.html">Absenz</a><a class="sk-btn sk-btn--ghost" href="MealSubscription.dc.html">Mittagstisch</a><a class="sk-btn sk-btn--soft" href="#busrides" aria-current="page">Bus</a><a class="sk-btn sk-btn--ghost" href="CareBooking.dc.html">Hort</a><a class="sk-btn sk-btn--ghost" href="PickupList.dc.html">Abholung</a></nav>
+</sc-if><sc-if value="{{onVerspatung}}" hint-placeholder-val="{{ true }}">
+<div class="sk-banner" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px"><div><span class="sk-strong">Schulbus Route Nord: ca. 10 Min. Verspätung.</span> Gemeldet um 07:28. Die Meldung verschwindet, sobald die Fahrt beendet ist.</div></div></div>
+</sc-if><sc-if value="{{onAusgefallen}}" hint-placeholder-val="{{ true }}">
+<section class="sk-card" role="status" style="display: flex; flex-direction: column; gap: 12px; border: 2px solid var(--sk-danger); background: var(--sk-danger-soft)"><div style="display: flex; align-items: flex-start; gap: 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 28px; height: 28px; color: var(--sk-danger)"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0"><h2 class="sk-h2" style="color: var(--sk-danger); overflow-wrap: anywhere">Der Schulbus Route Nord fällt heute Morgen aus</h2><p style="margin: 4px 0 0">Gemeldet um 07:22. Bitte bringt Mael selbst in die Schule. Die Rückfahrt fährt nach Plan.</p></div></div></section>
+</sc-if><sc-if value="{{onEingestiegenOrVerspatung}}" hint-placeholder-val="{{ true }}">
+<section class="sk-card sk-vstack" aria-labelledby="br-t-today" style="max-width: 720px"><div class="sk-cluster"><h2 class="sk-h2 sk-grow" id="br-t-today">Heute, Hinfahrt</h2><sc-if value="{{onEingestiegen}}" hint-placeholder-val="{{ true }}">
+<span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Eingestiegen 07:26</span>
+</sc-if><sc-if value="{{onVerspatung}}" hint-placeholder-val="{{ true }}">
+<span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Unterwegs zum Halt</span>
+</sc-if></div><p style="margin: 0">Hofmatt Abzweigung · Route Nord</p><div><span class="sk-chip"><span class="sk-live" aria-hidden="true"></span>Live</span></div></section>
+</sc-if><sc-if value="{{onGesuchGesendet}}" hint-placeholder-val="{{ true }}">
+<div class="sk-row sk-row--info" role="status" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg><span style="flex: 1; min-width: 0">Dein Gesuch ist beim Sekretariat. Du siehst hier, sobald entschieden ist. Bis dahin gilt: Leo fährt mit der Route Nord zum Dorfplatz.</span></div>
+</sc-if><sc-if value="{{onEntschieden}}" hint-placeholder-val="{{ true }}">
+<div class="sk-row sk-row--info" role="status" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span style="flex: 1; min-width: 0"><span class="sk-strong">Angenommen von Andrea Brunner.</span> Leo fährt heute mit der Route Süd und steigt am Lindenhof aus: «Kindersitz ist frei, mit Beat abgesprochen.»</span></div>
+</sc-if><sc-if value="{{onFahrtenOrGesuchGesendetOrEntschiedenOrEingestiegenOrVerspatu}}" hint-placeholder-val="{{ true }}">
+<section aria-labelledby="br-t-week" class="sk-vstack" style="max-width: 860px"><h2 class="sk-h3" id="br-t-week">Diese Woche</h2><table class="sk-table sk-table--cards"><thead><tr><th scope="col">Tag</th><th scope="col">Hinfahrt</th><th scope="col">Rückfahrt</th><th scope="col"><span class="sk-vh">Aktion</span></th></tr></thead><tbody><sc-for list="{{days}}" as="d" hint-placeholder-count="5">
+<tr><td>{{d.day}}</td><td data-label="Hinfahrt">{{d.am}}</td><td data-label="Rückfahrt"><span>{{d.pm}}<sc-if value="{{d.changed}}" hint-placeholder-val="{{ true }}">
+<br><span class="sk-chip sk-chip--accent"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>{{d.note}}</span>
+</sc-if></span></td><td><sc-if value="{{d.can}}" hint-placeholder-val="{{ true }}">
+<button type="button" class="sk-btn" onClick="{{goFahrtAndern}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Ändern</button>
+</sc-if><sc-if value="{{d.past}}" hint-placeholder-val="{{ true }}">
+<span class="sk-xs sk-muted">vorbei</span>
+</sc-if></td></tr>
+</sc-for></tbody></table><p class="sk-xs sk-muted" style="margin: 0">Halt oder Wochentage dauerhaft ändern: das Sekretariat hilft, buero@example.ch.</p></section>
+</sc-if><sc-if value="{{onFahrtAndernOrFahrtVoll}}" hint-placeholder-val="{{ true }}">
+<section class="sk-card sk-vstack" aria-labelledby="br-t-ch" style="max-width: 680px"><h2 class="sk-h2" id="br-t-ch">Rückfahrt heute, 15:45</h2><p class="sk-sm sk-muted" style="margin: 0">Leo · Donnerstag, 19.11.2026 · sonst Route Nord bis Dorfplatz</p>
+ <div role="radiogroup" aria-label="Was gilt heute?" class="sk-vstack" style="gap: 8px"><sc-for list="{{opts}}" as="o" hint-placeholder-count="3">
+<button type="button" class="sk-row" role="radio" aria-checked="{{o.on}}" onClick="{{o.pick}}" style="min-height: 56px; padding: 8px 12px"><span style="flex: 1; min-width: 0"><span class="sk-strong" style="display: block">{{o.name}}</span><span class="sk-xs sk-muted" style="display: block">{{o.text}}</span></span></button>
+</sc-for></div>
+ <sc-if value="{{stop}}" hint-placeholder-val="{{ true }}">
+<div class="sk-field"><label class="sk-label" for="br-stop">Halt</label><select class="sk-input" id="br-stop"><option selected>Lindenhof (Route Süd, 15:52)</option><option>Kirchweg (Route Nord, 16:02)</option><option>Seestrasse (Route Süd, 16:01)</option></select></div>
+</sc-if>
+ <sc-if value="{{onFahrtVoll}}" hint-placeholder-val="{{ true }}">
+<div class="sk-banner" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px"><div><span class="sk-strong">Die Route Süd ist heute voll (8 von 8).</span> Wähle «Fährt nicht mit» oder «Abholung durch uns», oder frage das Sekretariat. Es kann einen Platz mehr freigeben.</div></div></div><div class="sk-field"><label class="sk-label" for="br-msg">Nachricht an das Sekretariat (freiwillig)</label><textarea class="sk-input" id="br-msg" style="min-height: 64px">Leo geht heute zur Grossmutter.</textarea></div>
+</sc-if>
+ <sc-if value="{{onFahrtAndern}}" hint-placeholder-val="{{ true }}">
+<div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Fahrer und Schule sehen die Änderung sofort.</span></div>
+</sc-if>
+ <div class="sk-actions" style="justify-content: flex-end"><button type="button" class="sk-btn" onClick="{{goFahrten}}">Abbrechen</button><sc-if value="{{onFahrtAndern}}" hint-placeholder-val="{{ true }}">
+<button type="button" class="sk-btn sk-btn--primary" onClick="{{goFahrten}}">Speichern</button>
+</sc-if><sc-if value="{{onFahrtVoll}}" hint-placeholder-val="{{ true }}">
+<button type="button" class="sk-btn sk-btn--primary" onClick="{{goGesuchGesendet}}">Sekretariat fragen</button>
+</sc-if></div></section>
+</sc-if>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Fahrten","options":["Fahrten","Fahrt ändern","Fahrt voll","Gesuch gesendet","Entschieden","Eingestiegen","Verspätung","Ausgefallen"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { view: '' }; }
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const st = this.state;
+    const wanted = this.props.ansicht ?? "Fahrten";
+    if (this._view !== wanted) { this._view = wanted; Object.assign(st, { view: wanted, pick: 'no' }); }
+    const V = st.view;
+    const is = (...v) => v.includes(V);
+    const go = (v) => () => this.setState({ view: v });
+    const role = ({"Fahrten":"parent","Fahrt ändern":"parent","Fahrt voll":"parent","Gesuch gesendet":"parent","Entschieden":"parent","Eingestiegen":"reto","Verspätung":"reto","Ausgefallen":"reto"})[V];
+    const full = V === 'Fahrt voll';
+    const reto = role === 'reto';
+    const D = (day, am, pm, o) => ({ day: day, am: am, pm: pm, changed: false, note: '', past: false, can: false, ...(o || {}) });
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 900px',
+      onVerspatung: is("Verspätung"),
+      onAusgefallen: is("Ausgefallen"),
+      onEingestiegen: is("Eingestiegen"),
+      onEingestiegenOrVerspatung: is("Eingestiegen", "Verspätung"),
+      onGesuchGesendet: is("Gesuch gesendet"),
+      onEntschieden: is("Entschieden"),
+      goFahrtAndern: go("Fahrt ändern"),
+      onFahrtenOrGesuchGesendetOrEntschiedenOrEingestiegenOrVerspatu: is("Fahrten", "Gesuch gesendet", "Entschieden", "Eingestiegen", "Verspätung", "Ausgefallen"),
+      onFahrtVoll: is("Fahrt voll"),
+      onFahrtAndern: is("Fahrt ändern"),
+      goFahrten: go("Fahrten"),
+      goGesuchGesendet: go("Gesuch gesendet"),
+      onFahrtAndernOrFahrtVoll: is("Fahrt ändern", "Fahrt voll"),
+      asParent: role === 'parent',
+      asReto: role === 'reto',
+      kid: reto ? 'Mael' : 'Leo', date: reto ? 'Dienstag, 17.11.2026' : 'Donnerstag, 19.11.2026',
+      days: reto
+        ? [D('Mo, 16.11.', 'Hofmatt Abzweigung, 07:25', 'Hofmatt Abzweigung, 16:10', { past: true }), D('Di, 17.11. (heute)', 'Hofmatt Abzweigung, 07:25', 'Hofmatt Abzweigung, 16:10', { can: true }), D('Mi, 18.11.', 'Thun Bahnhof, 07:20', 'Thun Bahnhof, 12:20', { can: true }), D('Do, 19.11.', 'Thun Bahnhof, 07:20', 'Thun Bahnhof, 16:15', { can: true }), D('Fr, 20.11.', 'Thun Bahnhof, 07:20', 'Thun Bahnhof, 12:20', { can: true })]
+        : [D('Di, 17.11.', 'Dorfplatz, 07:34', 'Dorfplatz, 15:58', { past: true }), D('Do, 19.11. (heute)', 'Dorfplatz, 07:34', V === 'Entschieden' ? 'Lindenhof, 15:52 (Route Süd)' : 'Dorfplatz, 15:58', { can: true, changed: V === 'Entschieden', note: 'heute anderer Halt' }), D('Fr, 20.11.', 'Dorfplatz, 07:34', 'fährt nicht mit', { can: true, changed: true, note: 'Abholung durch uns' })],
+      stop: full || st.pick === 'stop',
+      opts: [['no', 'Fährt nicht mit', 'Der Fahrer wartet nicht.'], ['us', 'Abholung durch uns', 'Ihr holt Leo in der Schule ab.'], ['stop', 'Anderer Halt', 'Leo steigt heute an einem anderen Ort aus.']].map((o) => ({ name: o[1], text: o[2], on: full ? o[0] === 'stop' : st.pick === o[0], pick: () => this.setState({ pick: o[0], view: 'Fahrt ändern' }) }))
+    };
+  }
+}
+</script>
+</body>
+</html>

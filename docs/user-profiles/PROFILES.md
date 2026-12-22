@@ -90,6 +90,12 @@ Source of the generated authorization test (`REQ-TECH-QA-008`). **✓** full · 
 | Incidents & medication (health tier) | ◐ own child | – | – | ◐ record, assigned | ◐ window | ◐ record incident | – | – | ◐ record, on duty | – | ◐ need-to-know | – | – | – |
 | Guardian emergency phone numbers | – | – | – | ◐ | ◐ window | ✓ escalation | – | ◐ active trip | ◐ duty | – | ✓ | – | – | – |
 | Pickup verification & restrictions | ◐ manage list | – | – | ◐ | ◐ window | ✓ | – | – | ✓ | – | ✓ | – | – | – |
+| Pickup restriction (court or KESB): record, end; emergency authorization of a pickup: record (`REQ-CUST-SAFE-012`; the restricted person gets `NOT_FOUND`) | – | – | – | R assigned | R window | R | – | – | R on duty | – | ✓ | – | – | – |
+| Early pickup: announce / record (`REQ-CUST-SAFE-003`) | ◐ announce (`custody`) | – | – | ◐ record, own class | ◐ record, window | ✓ | – | – | ◐ record, on duty | – | ✓ | – | – | – |
+| Substitution of a class or a bus route: set, end (`REQ-CUST-OPS-012`) | – | – | – | R own | R own | R | – | R own | – | – | ✓ | – | – | – |
+| Attendance overview of a class (counts without reasons, anonymous CSV; `REQ-CUST-SAFE-006`) | – | – | – | ◐ class teacher: own class | ◐ window | R | – | – | – | – | ✓ | – | – | – |
+| Printouts for an outage (`REQ-CUST-OPS-016`) | – | – | – | – | – | ✓ emergency cards with a step-up | ◐ kitchen list | – | – | – | ✓ | – | – | – |
+| Settings of absences, bus, care and roll call | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
 | Announcements | R | R | R | ◐ send | ◐ urgent | ✓ send | – | ◐ delay notice | ◐ care | – | ✓ | – | – | – |
 | Serial letters: write, preview, send, print | – | – | – | ◐ class teacher: guardians and students of the own class | – | ✓ | – | – | – | – | ✓ | – | – | – |
 | Serial letters: read the letters received (portal) | R own household | R only when included | R own | R staff letters; a class teacher also every letter sent to the own class | R staff letters | R | R staff letters | R staff letters | R staff letters | R staff letters | R | R staff letters | – | – |
@@ -241,6 +247,20 @@ Every change, decision, cancellation or override that affects other people write
 | Meal, bus or care booking changed by staff; waitlist promotion; overbooking; meal reduction; *Kulanz* | The guardians of that booking (the reduction and the waiver: guardians with `billing`; never the reason) |
 | A guardian's own meal subscription or single-day meal change; a staff or guest meal; the weekly menu published or changed; the lunch settings changed | Live only (the kitchen count and the other guardians' views follow) |
 | Shared device paired or revoked | Nobody (audit trail; the device shows it) |
+| A ride exception or an own care booking or cancellation by a guardian | Live only (manifest and care roster follow) |
+| A bus trip delayed or cancelled (`REQ-CUST-OPS-015`) | The guardians of today's riders of that trip, without a child's name; a cancelled trip also the office; the notice ends with the trip |
+| A child's pickup list or *darf allein gehen* changed by a guardian | The other guardians with `custody`; care and teachers live |
+| A child picked up, checked in or going home alone | Live only (her guardians see it) |
+| An emergency authorization asked for, given or refused | The school admin (asked for) and whoever asked (the decision), live and as a notice; the guardians live |
+| A pickup restriction recorded or ended | Staff views live; nobody gets a notice, the restricted person learns nothing |
+| Early pickup announced or withdrawn | The class teacher of the day (a substitute during her period) |
+| Leave requested | The school admin |
+| Alert that a child is missing; the case escalated or closed (`REQ-CUST-SAFE-002`) | Guardians with `custody` (info-only only when the school switches it on), not mutable; on escalation the office; on closing both |
+| Roll call missing at the deadline | The teacher (a substitute during her period) and the office |
+| Emergency broadcast | Everyone in the audience, in her language, not mutable |
+| Evacuation started or ended | Everyone who supervises children at that moment |
+| Medication plan entered or changed; a dose not recorded | The care staff on duty, without the child and the drug; a recorded dose: live only |
+| Settings of absences, bus, care and roll call changed | Nobody (audit row) |
 | Substitution set or ended | The substitute and the person replaced |
 | Conference slot changed or cancelled by the teacher / booked or cancelled by a guardian | The guardians booked / the teacher |
 | Event changed or cancelled | The registered families |
@@ -269,5 +289,5 @@ Every change, decision, cancellation or override that affects other people write
 - **API keys** ([ADR-29](../DECISIONS.md), `REQ-TECH-SEC-014`): a call with a key is decided like a call of its person, with her roles of that moment (only those the key holds) and her facts, through the same cells; it never reaches the hard stops: step-up actions, the keys themselves, the live stream, the own sign-in methods, sessions and appearance, test-build feedback, the school's API access and sign-in settings, health-tier data and sealed fields (payroll, the AHV number) stay in the browser. A *Nur lesen* key reads only.
 - **Mandatory MFA:** every staff role on personal sessions (`REQ-TECH-SEC-002`); step-up on top for sensitive actions (`REQ-TECH-SEC-010`).
 - **Four-eyes recovery** (`REQ-CUST-GOV-012`): the secretary or an admin opens it, a different admin approves; a locked-out sole admin needs the operator's `recover-admin`.
-- **Paired devices** (`REQ-CUST-GOV-020`): a kitchen, care or bus tablet session has exactly the ◐/R cells of its column for that view, plus its own appearance setting. No messaging except the bus delay notice, no health profile, no other settings.
+- **Paired devices** (`REQ-CUST-GOV-020`): a kitchen, care or bus tablet session has exactly the ◐/R cells of its column for that view, plus its own appearance setting. No messaging except the bus delay notice, no health-tier data (a dose of medication is recorded with the personal login), no other settings. Decisions with a reason (a care request over the capacity) need the personal login too, so the audit row names a person; a bus trip carries the driver whose trip PIN started it.
 - **Test instance** ([ADR-25](../DECISIONS.md)): testers are real mailboxes bound to personas and log in normally; every signed-in persona can send feedback. Production has no feedback endpoint.

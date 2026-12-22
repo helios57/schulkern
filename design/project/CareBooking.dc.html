@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Hort</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+<sc-if value="{{asParent}}" hint-placeholder-val="{{ true }}">
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 1 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">1</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von Mirjam Keller"><span class="sk-avatar" aria-hidden="true">MK</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Mirjam Keller</strong><span class="sk-xs sk-muted">Mutter von Nora und Leo</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="MyWeek.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
+    <a href="Planner.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <a href="AbsenceReport.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg>Alltag</a>
+    <a href="FamilyFinance.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7"/></svg><span class="sk-only-desk">Rechnungen</span><span class="sk-only-phone">Rechnung</span></a>
+    <a href="Account.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">MK</span><span><strong>Mirjam Keller</strong><span class="sk-xs sk-muted">Mutter von Nora und Leo</span></span></div>
+</sc-if>
+<sc-if value="{{asEsther}}" hint-placeholder-val="{{ true }}">
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 1 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">1</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von Esther Nussbaum"><span class="sk-avatar" aria-hidden="true">EN</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Esther Nussbaum</strong><span class="sk-xs sk-muted">Mutter von Anna</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="MyWeek.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
+    <a href="Planner.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <a href="AbsenceReport.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg>Alltag</a>
+    <a href="FamilyFinance.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7"/></svg><span class="sk-only-desk">Rechnungen</span><span class="sk-only-phone">Rechnung</span></a>
+    <a href="Account.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">EN</span><span><strong>Esther Nussbaum</strong><span class="sk-xs sk-muted">Mutter von Anna</span></span></div>
+</sc-if>
+  <main class="sk-main">
+<header class="sk-pagehead"><div><div class="sk-over">{{kid}} · {{date}}</div><h1 class="sk-h1" style="overflow-wrap: anywhere; hyphens: manual">Hort</h1></div></header><sc-if value="{{asParent}}" hint-placeholder-val="{{ true }}">
+<nav class="sk-tabs" aria-label="Bereich"><a class="sk-btn sk-btn--ghost" href="AbsenceReport.dc.html">Absenz</a><a class="sk-btn sk-btn--ghost" href="MealSubscription.dc.html">Mittagstisch</a><a class="sk-btn sk-btn--ghost" href="BusRides.dc.html">Bus</a><a class="sk-btn sk-btn--soft" href="#carebooking" aria-current="page">Hort</a><a class="sk-btn sk-btn--ghost" href="PickupList.dc.html">Abholung</a></nav>
+</sc-if><sc-if value="{{asEsther}}" hint-placeholder-val="{{ true }}">
+<nav class="sk-tabs" aria-label="Bereich"><a class="sk-btn sk-btn--ghost" href="AbsenceReport.dc.html">Absenz</a><a class="sk-btn sk-btn--ghost" href="MealSubscription.dc.html">Mittagstisch</a><a class="sk-btn sk-btn--ghost" href="BusRides.dc.html">Bus</a><a class="sk-btn sk-btn--soft" href="#carebooking" aria-current="page">Hort</a><a class="sk-btn sk-btn--ghost" href="PickupList.dc.html">Abholung</a></nav>
+</sc-if><sc-if value="{{onWarteliste}}" hint-placeholder-val="{{ true }}">
+<div class="sk-row sk-row--info" role="status" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg><span style="flex: 1; min-width: 0"><span class="sk-strong">Anna steht auf der Warteliste, Platz 1.</span> Wird am Donnerstag, 26.11.2026 ein Platz frei, rückt sie automatisch nach und du wirst informiert.</span></div>
+</sc-if><sc-if value="{{onNachgeruckt}}" hint-placeholder-val="{{ true }}">
+<div class="sk-row sk-row--info" role="status" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span style="flex: 1; min-width: 0"><span class="sk-strong">Anna hat einen Platz.</span> Am Donnerstag, 26.11.2026 ist ein Platz frei geworden, sie ist automatisch nachgerückt.</span></div>
+</sc-if><sc-if value="{{onAnfrageGesendet}}" hint-placeholder-val="{{ true }}">
+<div class="sk-row sk-row--info" role="status" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg><span style="flex: 1; min-width: 0">Deine Anfrage ist bei der Hortleitung. Du siehst hier, sobald entschieden ist. Noch ist kein Platz sicher.</span></div>
+</sc-if><sc-if value="{{onEntschieden}}" hint-placeholder-val="{{ true }}">
+<div class="sk-row sk-row--info" role="status" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span style="flex: 1; min-width: 0"><span class="sk-strong">Claudia Schmid hat Anna für heute aufgenommen:</span> «Zwei Betreuungspersonen im Dienst.»</span></div>
+</sc-if><sc-if value="{{overview}}" hint-placeholder-val="{{ true }}">
+<div class="sk-cols"><section aria-labelledby="cb-t-list" class="sk-vstack" style="flex: 2 1 340px; min-width: 0"><h2 class="sk-h3" id="cb-t-list">Gebuchte Tage</h2><ul class="sk-list"><sc-for list="{{booked}}" as="b" hint-placeholder-count="3">
+<li style="flex-wrap: wrap"><span class="sk-list-main" style="flex: 1 1 180px"><span class="sk-list-title">{{b.what}}</span><span class="sk-list-meta sk-num">{{b.meta}}</span></span><sc-if value="{{b.ok}}" hint-placeholder-val="{{ true }}">
+<span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Gebucht</span>
+</sc-if><sc-if value="{{b.wait}}" hint-placeholder-val="{{ true }}">
+<span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>{{b.state}}</span>
+</sc-if><sc-if value="{{b.can}}" hint-placeholder-val="{{ true }}">
+<button type="button" class="sk-btn" onClick="{{goAbmelden}}">Abmelden</button>
+</sc-if></li>
+</sc-for></ul></section>
+ <aside style="flex: 1 1 280px; min-width: 0"><section class="sk-card sk-vstack" aria-labelledby="cb-t-new"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><h2 class="sk-h3" id="cb-t-new" style="flex: 1 1 180px">Hort buchen</h2></div><button type="button" class="sk-btn sk-btn--block" onClick="{{goJedeWoche}}">Jede Woche</button><button type="button" class="sk-btn sk-btn--block" onClick="{{goEinzelnerTag}}">Einzelner Tag</button><button type="button" class="sk-btn sk-btn--block" onClick="{{goFerienbetreuung}}">Ferienbetreuung</button></section></aside></div>
+</sc-if><sc-if value="{{onJedeWoche}}" hint-placeholder-val="{{ true }}">
+<section class="sk-card sk-vstack" aria-labelledby="cb-t-week" style="max-width: 680px"><button type="button" class="sk-btn sk-btn--ghost sk-btn--flush" onClick="{{goBuchungen}}" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Buchungen</button><h2 class="sk-h2" id="cb-t-week">Jede Woche</h2><div role="radiogroup" aria-label="Tag und Zeit" class="sk-vstack" style="gap: 8px"><sc-for list="{{groups}}" as="o" hint-placeholder-count="3">
+<button type="button" class="sk-row" role="radio" aria-checked="{{o.on}}" onClick="{{o.pick}}" style="min-height: 56px; padding: 8px 12px"><span style="flex: 1; min-width: 0"><span class="sk-strong" style="display: block">{{o.name}}</span><span class="sk-xs sk-muted" style="display: block">{{o.text}}</span></span></button>
+</sc-for></div><div class="sk-field"><label class="sk-label" for="cb-from">Ab</label><input class="sk-input sk-num" id="cb-from" type="text" inputmode="numeric" autocomplete="off" value="19.11.2026"></div><div class="sk-row sk-row--info" role="note" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7"/></svg><span style="flex: 1; min-width: 0">CHF 28.00 pro Nachmittag, auf der nächsten Rechnung.</span></div><div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Die Hortleitung sieht die Buchung sofort.</span></div><div class="sk-actions" style="justify-content: flex-end"><button type="button" class="sk-btn" onClick="{{goBuchungen}}">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{goBuchungen}}">Donnerstag buchen</button></div></section>
+</sc-if><sc-if value="{{onEinzelnerTag}}" hint-placeholder-val="{{ true }}">
+<section class="sk-card sk-vstack" aria-labelledby="cb-t-day" style="max-width: 680px"><button type="button" class="sk-btn sk-btn--ghost sk-btn--flush" onClick="{{goBuchungen}}" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Buchungen</button><h2 class="sk-h2" id="cb-t-day">Einzelner Tag</h2><div class="sk-field"><label class="sk-label" for="cb-day">Tag</label><input class="sk-input sk-num" id="cb-day" type="text" inputmode="numeric" autocomplete="off" value="28.09.2026"><div class="sk-help">Montag · heute. Bis 2 Stunden vorher möglich, also heute bis 13:30.</div></div><div class="sk-row sk-row--info" role="note" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span style="flex: 1; min-width: 0"><span class="sk-strong">Montag, 15:30–17:30:</span> 1 Platz frei. CHF 28.00.</span></div><div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Die Hortleitung sieht die Buchung sofort.</span></div><div class="sk-actions" style="justify-content: flex-end"><button type="button" class="sk-btn" onClick="{{goBuchungen}}">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{goBuchungen}}">Heute buchen</button></div></section>
+</sc-if><sc-if value="{{onVoll}}" hint-placeholder-val="{{ true }}">
+<section class="sk-card sk-vstack" aria-labelledby="cb-t-full" style="max-width: 680px"><h2 class="sk-h2" id="cb-t-full">Einzelner Tag</h2><div class="sk-field"><label class="sk-label" for="cb-day2">Tag</label><input class="sk-input sk-num" id="cb-day2" type="text" inputmode="numeric" autocomplete="off" value="19.11.2026"><div class="sk-help">Donnerstag · heute, 13:45</div></div><div class="sk-banner" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px"><div><span class="sk-strong">Der Nachmittag ist voll (12 von 12).</span></div></div></div><div class="sk-banner" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px"><div><span class="sk-strong">Weniger als 2 Stunden bis zum Beginn.</span> Die Hortleitung entscheidet über deine Anfrage.</div></div></div><div class="sk-field"><label class="sk-label" for="cb-msg">Nachricht an die Hortleitung (freiwillig)</label><textarea class="sk-input" id="cb-msg" style="min-height: 64px"></textarea></div><div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Claudia Schmid wird informiert.</span></div><div class="sk-actions" style="justify-content: flex-end"><button type="button" class="sk-btn" onClick="{{goWarteliste}}">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{goAnfrageGesendet}}">Trotzdem anfragen</button></div></section>
+</sc-if><sc-if value="{{onFerienbetreuung}}" hint-placeholder-val="{{ true }}">
+<section class="sk-card sk-vstack" aria-labelledby="cb-t-hol" style="max-width: 680px"><button type="button" class="sk-btn sk-btn--ghost sk-btn--flush" onClick="{{goBuchungen}}" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Buchungen</button><h2 class="sk-h2" id="cb-t-hol">Ferienbetreuung</h2><div class="sk-field"><label class="sk-label" for="cb-hol">Ferienwoche</label><select class="sk-input" id="cb-hol"><option selected>Herbstferien, 12.–16.10.2026</option><option>Sportferien, 22.–26.02.2027</option></select></div><fieldset style="margin: 0; padding: 0; border: 0"><legend class="sk-label">Tage, je 08:00–17:30</legend><ul class="sk-list"><sc-for list="{{hol}}" as="h" hint-placeholder-count="5">
+<li><label class="sk-check" style="flex: 1; min-width: 0"><input type="checkbox" checked="{{h.on}}" onChange="{{h.flip}}"><span class="sk-strong">{{h.name}}</span></label><span class="sk-xs sk-muted sk-num">{{h.free}}</span></li>
+</sc-for></ul></fieldset><p style="margin: 0"><span class="sk-strong sk-num">{{holSum}}</span></p><div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Die Hortleitung sieht die Buchung sofort.</span></div><div class="sk-actions" style="justify-content: flex-end"><button type="button" class="sk-btn" onClick="{{goBuchungen}}">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{goBuchungen}}">{{holBtn}}</button></div></section>
+</sc-if><sc-if value="{{onAbmeldenOrSpatAbmelden}}" hint-placeholder-val="{{ true }}">
+<section class="sk-card sk-vstack" aria-labelledby="cb-t-off" style="max-width: 680px"><h2 class="sk-h2" id="cb-t-off">Leo vom Hort abmelden?</h2><p style="margin: 0">Donnerstag, {{offDay}}, 15:30–17:30. Die übrigen Donnerstage bleiben gebucht.</p><sc-if value="{{onAbmelden}}" hint-placeholder-val="{{ true }}">
+<div class="sk-row sk-row--info" role="note" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span style="flex: 1; min-width: 0">Bis zum Annahmeschluss (Vortag 18:00) kostet eine Abmeldung nichts.</span></div>
+</sc-if><sc-if value="{{onSpatAbmelden}}" hint-placeholder-val="{{ true }}">
+<div class="sk-banner" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px"><div><span class="sk-strong">Der Annahmeschluss (Vortag 18:00) ist vorbei.</span> Der Nachmittag bleibt verrechnet (CHF 28.00). Der Platz geht an das nächste Kind der Warteliste.</div></div></div>
+</sc-if><div class="sk-actions" style="justify-content: flex-end"><button type="button" class="sk-btn" onClick="{{goBuchungen}}">Behalten</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{goBuchungen}}">{{offBtn}}</button></div></section>
+</sc-if>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Buchungen","options":["Buchungen","Jede Woche","Einzelner Tag","Ferienbetreuung","Voll","Warteliste","Nachgerückt","Anfrage gesendet","Entschieden","Abmelden","Spät abmelden"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":960}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { view: '' }; }
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const st = this.state;
+    const wanted = this.props.ansicht ?? "Buchungen";
+    if (this._view !== wanted) { this._view = wanted; Object.assign(st, { view: wanted, days: { mo: true, tu: true, we: true } }); }
+    const V = st.view;
+    const is = (...v) => v.includes(V);
+    const go = (v) => () => this.setState({ view: v });
+    const role = ({"Buchungen":"parent","Jede Woche":"parent","Einzelner Tag":"parent","Ferienbetreuung":"parent","Voll":"esther","Warteliste":"esther","Nachgerückt":"esther","Anfrage gesendet":"esther","Entschieden":"esther","Abmelden":"parent","Spät abmelden":"parent"})[V];
+    const esther = role === 'esther';
+    const B = (what, meta, s, can) => ({ what: what, meta: meta, ok: !s, wait: !!s, state: s || '', can: !!can });
+    const hol = [['mo', 'Mo, 12.10.', '4 Plätze frei'], ['tu', 'Di, 13.10.', '4 Plätze frei'], ['we', 'Mi, 14.10.', '6 Plätze frei'], ['th', 'Do, 15.10.', '2 Plätze frei'], ['fr', 'Fr, 16.10.', '9 Plätze frei']];
+    const n = hol.filter((h) => st.days[h[0]]).length;
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 960px',
+      onWarteliste: is("Warteliste"),
+      onNachgeruckt: is("Nachgerückt"),
+      onAnfrageGesendet: is("Anfrage gesendet"),
+      onEntschieden: is("Entschieden"),
+      goAbmelden: go("Abmelden"),
+      goJedeWoche: go("Jede Woche"),
+      goEinzelnerTag: go("Einzelner Tag"),
+      goFerienbetreuung: go("Ferienbetreuung"),
+      goBuchungen: go("Buchungen"),
+      onJedeWoche: is("Jede Woche"),
+      onEinzelnerTag: is("Einzelner Tag"),
+      goWarteliste: go("Warteliste"),
+      goAnfrageGesendet: go("Anfrage gesendet"),
+      onVoll: is("Voll"),
+      onFerienbetreuung: is("Ferienbetreuung"),
+      onAbmelden: is("Abmelden"),
+      onSpatAbmelden: is("Spät abmelden"),
+      onAbmeldenOrSpatAbmelden: is("Abmelden", "Spät abmelden"),
+      asParent: role === 'parent',
+      asEsther: role === 'esther',
+      kid: esther ? 'Anna' : 'Leo', date: { 'Einzelner Tag': 'Montag, 28.09.2026, 11:00', 'Ferienbetreuung': 'Montag, 28.09.2026', 'Voll': 'Donnerstag, 19.11.2026', 'Anfrage gesendet': 'Donnerstag, 19.11.2026', 'Entschieden': 'Donnerstag, 19.11.2026', 'Spät abmelden': 'Donnerstag, 26.11.2026' }[V] || 'Mittwoch, 18.11.2026',
+      overview: is('Buchungen', 'Warteliste', 'Nachgerückt', 'Anfrage gesendet', 'Entschieden'),
+      booked: esther
+        ? [B('Do, 26.11.2026, 15:30–17:30', 'einzelner Tag · CHF 28.00', V === 'Nachgerückt' ? '' : 'Warteliste 1', V === 'Nachgerückt')].concat(is('Anfrage gesendet', 'Entschieden') ? [B('Do, 19.11.2026, 15:30–17:30', 'heute · CHF 28.00', V === 'Entschieden' ? '' : 'Angefragt')] : [])
+        : [B('Jeden Dienstag, 15:30–17:30', 'seit 18.08.2026 · CHF 28.00 pro Nachmittag', '', true), B('Jeden Donnerstag, 15:30–17:30', 'ab 19.11.2026 · CHF 28.00 pro Nachmittag', '', true), B('Herbstferien: 12., 13. und 14.10.2026', "08:00–17:30 · 3 × CHF 90.00 = CHF 270.00")],
+      groups: [['Dienstag, 15:30–17:30', 'schon gebucht', false], ['Donnerstag, 15:30–17:30', '1 von 12 Plätzen frei', true], ['Montag, 15:30–17:30', '5 von 12 Plätzen frei', false]].map((g) => ({ name: g[0], text: g[1], on: g[2], pick: () => this.setState({}) })),
+      hol: hol.map((h) => ({ name: h[1], free: h[2], on: !!st.days[h[0]], flip: () => this.setState({ days: { ...st.days, [h[0]]: !st.days[h[0]] } }) })),
+      holSum: n + ' × CHF 90.00 = CHF ' + n * 90 + '.00, auf der nächsten Rechnung', holBtn: n === 1 ? '1 Tag buchen' : n + ' Tage buchen',
+      offDay: '26.11.2026', offBtn: V === 'Spät abmelden' ? 'Trotzdem abmelden' : 'Abmelden'
+    };
+  }
+}
+</script>
+</body>
+</html>

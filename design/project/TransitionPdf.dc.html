@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Übertrittsdokument (PDF, A4)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk" data-scheme="light" style="--sk-h: {{hue}}; width: 794px; height: 1123px; overflow: hidden; display: flex; flex-direction: column; padding: 48px 52px 40px; background: #fff; color: #000; font-family: Helvetica, Arial, sans-serif; font-size: 10pt; line-height: 1.3">
+  <header style="display: flex; align-items: center; gap: 10px; padding-bottom: 10px; border-bottom: 2px solid var(--sk-primary)">
+    <div class="sk-logo" role="img" aria-label="Logo der Spiel-Schule" style="width: 30px; height: 30px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <div style="flex: 1; font-size: 12pt; font-weight: 700">Spiel-Schule</div>
+    <div style="font-size: 9pt">Schuljahr 2026/27</div>
+  </header>
+<address style="margin: 44px 0 0 55%; font-style: normal; font-size: 11pt; line-height: 1.4">Mirjam Keller<br>Seefeldstrasse 42<br>8008 Zürich</address><div style="margin-top: 40px">19. März 2027</div><h1 style="margin: 16px 0 0; font-size: 17pt; font-weight: 700; line-height: 1.15">Übertrittsdokument</h1><dl style="display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 0 16px; margin: 18px 0 0; padding: 7px 0; border-top: 1px solid #000; border-bottom: 1px solid #000"><div><dt style="font-size: 9pt">Schülerin</dt><dd style="margin: 0; font-weight: 700">Nora Keller</dd></div><div><dt style="font-size: 9pt">Geburtsdatum</dt><dd style="margin: 0; font-weight: 700">14.03.2012</dd></div><div><dt style="font-size: 9pt">Klasse</dt><dd style="margin: 0; font-weight: 700">OS 8</dd></div></dl><h2 style="margin: 24px 0 0; font-size: 13pt">1. Bestätigung</h2><p style="margin: 8px 0 0; font-size: 11pt; line-height: 1.45">Nora Keller besucht die Spiel-Schule seit dem 17. August 2020. Für eine Schnupperlehre vom 16. bis 18. März 2027 (3 Tage) ist sie vom Unterricht freigestellt.</p><h2 style="margin: 24px 0 0; font-size: 13pt">2. Auszug aus dem Lernbericht</h2><table style="width: 100%; margin-top: 8px; border-collapse: collapse; table-layout: fixed; font-size: 10pt"><thead><tr><th scope="col" style="width: 30%; padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: left; vertical-align: bottom">Bereich</th><th scope="col" style="width: 70%; padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: left; vertical-align: bottom">Aus dem Lernbericht vom 29.01.2027</th></tr></thead><tbody><tr style="vertical-align: top"><td style="padding: 6px 6px 6px 0; border-bottom: 1px solid rgb(0 0 0 / .3); overflow-wrap: anywhere">Mathematik</td><td style="padding: 6px 6px 6px 0; border-bottom: 1px solid rgb(0 0 0 / .3); overflow-wrap: anywhere">Rechnet sicher mit Prozenten und Gleichungen und erklärt ihren Lösungsweg.</td></tr><tr style="vertical-align: top"><td style="padding: 6px 6px 6px 0; border-bottom: 1px solid rgb(0 0 0 / .3); overflow-wrap: anywhere">Deutsch</td><td style="padding: 6px 6px 6px 0; border-bottom: 1px solid rgb(0 0 0 / .3); overflow-wrap: anywhere">Schreibt gut gegliederte Texte und überarbeitet sie selbständig.</td></tr><tr style="vertical-align: top"><td style="padding: 6px 6px 6px 0; border-bottom: 1px solid rgb(0 0 0 / .3); overflow-wrap: anywhere">Arbeitsweise</td><td style="padding: 6px 6px 6px 0; border-bottom: 1px solid rgb(0 0 0 / .3); overflow-wrap: anywhere">Plant ihre Epochen vorausschauend und hält Abmachungen ein.</td></tr></tbody></table><div style="margin-top: 40px">Freundliche Grüsse<br><strong>Spiel-Schule</strong>, Karin Tobler, Schulleitung</div><p style="margin: 24px 0 0; font-size: 9pt">Elektronisch erstellt, ohne Unterschrift gültig. Prüfcode 7QK4-M2XD</p>
+  <footer style="margin-top: auto; display: flex; justify-content: space-between; gap: 16px; padding-top: 6px; border-top: 1px solid #000; font-size: 9pt"><span>Spiel-Schule · Übertrittsdokument · Nora Keller</span><span style="white-space: nowrap">Erstellt am 19.03.2027 · Seite 1 von 1</span></footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"$preview":{"width":794,"height":1123}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { hue: this.props.hue ?? 220 };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Busfahrt</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="{{appClass}}">
+<sc-if value="{{asDriver}}" hint-placeholder-val="{{ true }}">
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 1 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">1</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von Beat Zimmermann"><span class="sk-avatar" aria-hidden="true">BZ</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Beat Zimmermann</strong><span class="sk-xs sk-muted">Busfahrer</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="BusTrip.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v12H5zM5 11h14M8 17v2M16 17v2M8 14h.5M16 14h.5"/></svg>Fahrt</a>
+    <a href="Account.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">BZ</span><span><strong>Beat Zimmermann</strong><span class="sk-xs sk-muted">Busfahrer</span></span></div>
+</sc-if>
+<sc-if value="{{asSub}}" hint-placeholder-val="{{ true }}">
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 1 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">1</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von Sarah Kunz"><span class="sk-avatar" aria-hidden="true">SK</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Sarah Kunz</strong><span class="sk-xs sk-muted">Lehrperson, Stellvertretung</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="TeacherWeek.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
+    <a href="RollCall.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.5M4 12h.5M4 18h.5"/></svg>Präsenz</a>
+    <a href="Account.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">SK</span><span><strong>Sarah Kunz</strong><span class="sk-xs sk-muted">Lehrperson, Stellvertretung</span></span></div>
+</sc-if>
+  <main class="sk-main">
+<sc-if value="{{onFahrtStartenOrFalschePIN}}" hint-placeholder-val="{{ true }}">
+<header class="sk-pagehead"><div><div class="sk-over">Bustablet · Dienstag, 17.11.2026, 07:18</div><h1 class="sk-h1" style="overflow-wrap: anywhere; hyphens: manual">Welche Fahrt?</h1></div><div class="sk-actions"><a class="sk-btn sk-btn--ghost" href="Appearance.dc.html">Darstellung</a><a class="sk-btn" href="Login.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Persönlich anmelden</a></div></header><div class="sk-vstack" role="radiogroup" aria-label="Fahrt" style="max-width: 640px"><sc-for list="{{trips}}" as="t" hint-placeholder-count="2">
+<button type="button" class="sk-row" role="radio" aria-checked="{{t.on}}" onClick="{{t.pick}}" style="min-height: 72px; padding: 10px 14px; font-size: var(--sk-fs-lg)"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 28px; height: 28px"><path d="M5 5h14v12H5zM5 11h14M8 17v2M16 17v2M8 14h.5M16 14h.5"/></svg><span style="flex: 1; min-width: 0"><span class="sk-strong" style="display: block">{{t.name}}</span><span class="sk-sm sk-muted sk-num" style="display: block">{{t.meta}}</span></span></button>
+</sc-for></div>
+ <form class="sk-form" style="max-width: 640px"><div class="sk-field"><label class="sk-label" for="bt-pin">Deine Fahr-PIN</label><input class="sk-input sk-num" id="bt-pin" type="password" inputmode="numeric" autocomplete="off" value="" aria-invalid="{{pinErr}}" maxlength="4" style="min-height: 64px; font-size: var(--sk-fs-2xl); letter-spacing: .3em"><div class="sk-help">Vier Ziffern. Du setzt sie unter Konto mit deiner persönlichen Anmeldung.</div><sc-if value="{{pinErr}}" hint-placeholder-val="{{ true }}">
+<div class="sk-error" id="bt-pin-err"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Diese PIN stimmt nicht. Noch 4 Versuche.</div>
+</sc-if></div><button type="button" class="sk-btn sk-btn--primary sk-btn--block" onClick="{{goUnterwegs}}" style="min-height: 64px; font-size: var(--sk-fs-md)"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v12H5zM5 11h14M8 17v2M16 17v2M8 14h.5M16 14h.5"/></svg>Fahrt starten</button></form>
+ <p class="sk-xs sk-muted" style="margin: 0; max-width: 640px">Die Notfallnummern der Eltern sind nur während der Fahrt lesbar.</p>
+</sc-if><sc-if value="{{onUnterwegsOrOhneNetzOrVerspatungOrUberbuchtOrErsatztelefon}}" hint-placeholder-val="{{ true }}">
+<div class="sk-card sk-pin-top" style="display: flex; flex-direction: column; gap: 6px; padding: 10px 16px"><div class="sk-cluster"><h1 class="sk-h2 sk-grow">{{route}}</h1><sc-if value="{{online}}" hint-placeholder-val="{{ true }}">
+<span class="sk-chip"><span class="sk-live" aria-hidden="true"></span>Live</span>
+</sc-if><sc-if value="{{noNet}}" hint-placeholder-val="{{ true }}">
+<span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l16 16M5 10a10 10 0 0 1 4-2M19 10a10 10 0 0 0-6-2.900M8 14a6 6 0 0 1 3-1.500M16 14l-1-.700M12 18v.5"/></svg>Ohne Netz</span>
+</sc-if></div><div class="sk-sm"><span class="sk-strong sk-num">{{progress}}</span> · nächster Halt: {{next}}</div></div>
+ <sc-if value="{{onOhneNetz}}" hint-placeholder-val="{{ true }}">
+<div class="sk-banner" role="status" style="align-items: center"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l16 16M5 10a10 10 0 0 1 4-2M19 10a10 10 0 0 0-6-2.900M8 14a6 6 0 0 1 3-1.500M16 14l-1-.700M12 18v.5"/></svg><div style="flex: 1; min-width: 0"><span class="sk-strong">Kein Netz.</span> Du kannst normal weiterfahren und einchecken. <span class="sk-num">1 Check-in</span> wird übertragen, sobald das Netz zurück ist.</div></div>
+</sc-if>
+ <sc-if value="{{onVerspatung}}" hint-placeholder-val="{{ true }}">
+<div class="sk-banner" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px"><div><span class="sk-strong">Verspätung gemeldet: ca. 10 Min.</span> Um 07:28 an die Familien der Kinder, die heute mitfahren. Die Meldung endet mit der Fahrt.</div></div></div>
+</sc-if>
+ <sc-if value="{{onUberbucht}}" hint-placeholder-val="{{ true }}">
+<div class="sk-banner" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px"><div><span class="sk-strong">+1 über Kapazität.</span> 9 Kinder auf 8 Plätzen. Grund vom Sekretariat: «Leo steigt am Lindenhof aus, Kindersitz ist frei, mit Beat abgesprochen.»</div></div></div>
+</sc-if>
+ <sc-if value="{{onErsatztelefon}}" hint-placeholder-val="{{ true }}">
+<div class="sk-row sk-row--info" role="status" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span style="flex: 1; min-width: 0">Die Fahrt läuft jetzt auf diesem Telefon. Alles bis <span class="sk-num">07:33</span> ist übernommen. Was danach auf dem Tablet erfasst wurde, bitte hier nochmals antippen.</span></div>
+</sc-if>
+ <div class="sk-cols"><div style="flex: 2 1 340px; min-width: 0" class="sk-vstack"><sc-for list="{{stops}}" as="s" hint-placeholder-count="3">
+<section class="sk-card" aria-label="{{s.name}}" style="padding: 12px 16px 4px"><div class="sk-cluster" style="padding-bottom: 8px"><h2 class="sk-h2 sk-grow"><span class="sk-num">{{s.time}}</span> {{s.name}}</h2><span class="sk-chip sk-num">{{s.count}}</span></div><ul style="list-style: none; margin: 0; padding: 0"><sc-for list="{{s.kids}}" as="k" hint-placeholder-count="2">
+<li style="display: flex; flex-direction: column; gap: 8px; padding: 8px 0; border-top: 1px solid var(--sk-border)"><div style="display: flex; align-items: stretch; gap: 8px"><button type="button" class="sk-row" aria-pressed="{{k.in}}" onClick="{{k.flip}}" style="flex: 1; min-width: 0; min-height: 64px; padding: 8px 12px; font-size: var(--sk-fs-lg)"><span style="flex: 1; min-width: 0"><span class="sk-strong" style="display: block; overflow-wrap: anywhere">{{k.name}}</span><span class="sk-sm sk-muted" style="display: block">{{k.state}}</span></span><sc-if value="{{k.in}}" hint-placeholder-val="{{ true }}">
+<svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 28px; height: 28px; color: var(--sk-ok)"><path d="M5 12l5 5 9-10"/></svg>
+</sc-if></button><button type="button" class="sk-btn sk-btn--icon" aria-label="Notfallnummern von {{k.name}}" aria-expanded="{{k.open}}" onClick="{{k.toggle}}" style="width: 64px; min-height: 64px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 4 5a2 2 0 0 1 2-2z"/></svg></button></div><sc-if value="{{k.open}}" hint-placeholder-val="{{ true }}">
+<ul class="sk-list" aria-label="Notfallnummern von {{k.name}}"><sc-for list="{{k.contacts}}" as="c" hint-placeholder-count="2">
+<a href="tel:{{c.num}}" style="min-height: 56px"><span class="sk-list-main"><span class="sk-list-title">{{c.name}}</span><span class="sk-list-meta">{{c.rel}}</span></span><span class="sk-strong sk-num" style="white-space: nowrap">{{c.num}}</span><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-primary-text)"><path d="M6 3h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 4 5a2 2 0 0 1 2-2z"/></svg></a>
+</sc-for></ul>
+</sc-if></li>
+</sc-for></ul></section>
+</sc-for></div>
+ <aside style="flex: 1 1 260px; min-width: 0" class="sk-vstack"><section class="sk-card sk-vstack" aria-labelledby="bt-t-late"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><h2 class="sk-h3" id="bt-t-late" style="flex: 1 1 180px">Verspätung melden</h2></div><div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px"><sc-for list="{{late}}" as="l" hint-placeholder-count="3">
+<button type="button" class="sk-btn sk-num" aria-pressed="{{l.on}}" onClick="{{l.pick}}" style="min-height: 64px; padding: 6px 4px; font-size: var(--sk-fs-md)">{{l.name}}</button>
+</sc-for></div><button type="button" class="sk-btn sk-btn--danger sk-btn--block" onClick="{{goFahrtFalltAus}}" style="min-height: 56px">Fahrt fällt aus</button><p class="sk-xs sk-muted" style="margin: 0">Nur die Familien der Kinder auf dieser Fahrt werden informiert, ohne Namen.</p></section>
+ <button type="button" class="sk-btn sk-btn--primary sk-btn--block" onClick="{{goFahrtAbschliessen}}" style="min-height: 64px; font-size: var(--sk-fs-md)">Fahrt abschliessen</button></aside></div>
+</sc-if><sc-if value="{{onFahrtFalltAus}}" hint-placeholder-val="{{ true }}">
+<header class="sk-pagehead"><div><button type="button" class="sk-btn sk-btn--ghost sk-btn--flush" onClick="{{goUnterwegs}}" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Zurück zur Fahrt</button><div class="sk-over">Route Nord, Hinfahrt · 07:22</div><h1 class="sk-h1" style="overflow-wrap: anywhere; hyphens: manual">Fällt die Fahrt aus?</h1></div></header><div class="sk-vstack" style="max-width: 640px"><p style="margin: 0">Die Familien der 5 Kinder bekommen sofort: «Schulbus Route Nord fällt heute Morgen aus. Bitte bringen Sie Ihr Kind selbst.» Das Sekretariat wird informiert.</p><button type="button" class="sk-btn sk-btn--danger sk-btn--block" onClick="{{goFahrtStarten}}" style="min-height: 64px; font-size: var(--sk-fs-md)">Ja, Fahrt fällt aus</button><button type="button" class="sk-btn sk-btn--block" onClick="{{goUnterwegs}}" style="min-height: 64px; font-size: var(--sk-fs-md)">Nein, weiterfahren</button></div>
+</sc-if><sc-if value="{{onFahrtAbschliessen}}" hint-placeholder-val="{{ true }}">
+<header class="sk-pagehead"><div><button type="button" class="sk-btn sk-btn--ghost sk-btn--flush" onClick="{{goUnterwegs}}" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Zurück zur Fahrt</button><div class="sk-over">Route Nord, Hinfahrt · 08:10</div><h1 class="sk-h1" style="overflow-wrap: anywhere; hyphens: manual">Fahrt abschliessen?</h1></div></header><div class="sk-vstack" style="max-width: 640px"><div class="sk-banner" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px"><div><span class="sk-strong">1 Kind ist nicht eingecheckt: Rafael Oberli, Kirchweg.</span> Wenn es nicht am Halt war, kannst du trotzdem abschliessen.</div></div></div><p style="margin: 0">Nach dem Abschluss löscht das Gerät die Liste und die Notfallnummern.</p><button type="button" class="sk-btn sk-btn--primary sk-btn--block" onClick="{{goAbgeschlossen}}" style="min-height: 64px; font-size: var(--sk-fs-md)">Fahrt abschliessen</button></div>
+</sc-if><sc-if value="{{onAbgeschlossen}}" hint-placeholder-val="{{ true }}">
+<header class="sk-pagehead"><div><div class="sk-over">Bustablet · Dienstag, 17.11.2026</div><h1 class="sk-h1" style="overflow-wrap: anywhere; hyphens: manual">Fahrt beendet</h1></div><div class="sk-actions"><a class="sk-btn sk-btn--ghost" href="Appearance.dc.html">Darstellung</a><a class="sk-btn" href="Login.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Persönlich anmelden</a></div></header><div style="max-width: 640px"><section class="sk-card" role="status" style="display: flex; flex-direction: column; gap: 12px; border: 2px solid var(--sk-ok); background: var(--sk-ok-soft)"><div style="display: flex; align-items: flex-start; gap: 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 28px; height: 28px; color: var(--sk-ok)"><path d="M5 12l5 5 9-10"/></svg><div style="flex: 1; min-width: 0"><h2 class="sk-h2" style="overflow-wrap: anywhere">Route Nord ist um 08:10 abgeschlossen.</h2><p style="margin: 4px 0 0">4 von 5 Kindern eingecheckt, alles übertragen. Liste und Notfallnummern sind auf diesem Gerät gelöscht.</p></div></div><button type="button" class="sk-btn sk-btn--block" onClick="{{goFahrtStarten}}" style="min-height: 64px; font-size: var(--sk-fs-md)">Nächste Fahrt</button></section></div>
+</sc-if><sc-if value="{{onErsatztelefonWahlen}}" hint-placeholder-val="{{ true }}">
+<header class="sk-pagehead"><div><div class="sk-over">Dienstag, 17.11.2026, 07:36</div><h1 class="sk-h1" style="overflow-wrap: anywhere; hyphens: manual">Route Nord, Hinfahrt</h1></div></header><div class="sk-vstack" style="max-width: 640px"><div class="sk-banner" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px"><div><span class="sk-strong">Diese Fahrt läuft auf dem Bustablet.</span> Letzte Übertragung 07:33. Fahre nur auf diesem Telefon weiter, wenn das Tablet ausgefallen ist.</div></div></div><button type="button" class="sk-btn sk-btn--primary sk-btn--block" onClick="{{goErsatztelefon}}" style="min-height: 64px; font-size: var(--sk-fs-md)"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v12H5zM5 11h14M8 17v2M16 17v2M8 14h.5M16 14h.5"/></svg>Auf diesem Telefon weiterfahren</button></div>
+</sc-if><sc-if value="{{onKeineFahrt}}" hint-placeholder-val="{{ true }}">
+<header class="sk-pagehead"><div><div class="sk-over">Donnerstag, 05.11.2026</div><h1 class="sk-h1" style="overflow-wrap: anywhere; hyphens: manual">Fahrt</h1></div></header><div class="sk-card sk-empty" style="max-width: 640px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v12H5zM5 11h14M8 17v2M16 17v2M8 14h.5M16 14h.5"/></svg><span class="sk-strong">Heute ist dir keine Fahrt zugeteilt.</span><span>Deine Vertretung auf der Route Nord galt für Mittwoch, 04.11.2026.</span></div>
+</sc-if>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Fahrt starten","options":["Fahrt starten","Falsche PIN","Unterwegs","Ohne Netz","Verspätung","Überbucht","Fahrt fällt aus","Fahrt abschliessen","Abgeschlossen","Ersatztelefon wählen","Ersatztelefon","Keine Fahrt"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1024,"height":1160}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { view: '' }; }
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const st = this.state;
+    const wanted = this.props.ansicht ?? "Fahrt starten";
+    if (this._view !== wanted) { this._view = wanted; Object.assign(st, { view: wanted, on: {}, open: '' }); }
+    const V = st.view;
+    const is = (...v) => v.includes(V);
+    const go = (v) => () => this.setState({ view: v });
+    const role = ({"Fahrt starten":"device","Falsche PIN":"device","Unterwegs":"device","Ohne Netz":"device","Verspätung":"device","Überbucht":"device","Fahrt fällt aus":"device","Fahrt abschliessen":"device","Abgeschlossen":"device","Ersatztelefon wählen":"driver","Ersatztelefon":"driver","Keine Fahrt":"sub"})[V];
+    const C = (name, rel, num) => ({ name: name, rel: rel, num: num });
+    const K = (name, contacts) => ({ name: name, contacts: contacts });
+    const E = (name) => K(name, [C('Familie ' + name.split(' ')[1], 'Elternteil', '079 000 23 24')]);
+    const back = V === 'Überbucht';
+    const STOPS = back
+      ? [['15:52', 'Lindenhof', [K('Leo Keller', [C('Mirjam Keller', 'Mutter', '079 000 11 22'), C('Ruth Keller', 'Grossmutter', '044 000 33 44')]), K('Lia Bachmann', [C('Nadja Bachmann', 'Mutter', '079 000 21 22')])]], ['16:01', 'Seestrasse', ['Jan Fischer', 'Ida Kälin', 'Ella Mathys'].map(E)], ['16:09', 'Bahnhofplatz', ['Max Lauber', 'Mara Egli', 'Noel Christen', 'Zoe Hug'].map(E)]]
+      : [['07:25', 'Hofmatt Abzweigung', [K('Mael Wyss', [C('Reto Wyss', 'Vater', '079 000 41 42'), C('Sandra Wyss', 'Mutter', '079 000 43 44')]), K('Nils Jost', [C('Karin Jost', 'Mutter', '079 000 25 26')])]], ['07:34', 'Dorfplatz', [K('Alina Tanner', [C('Manuela Tanner', 'Mutter', '079 000 27 28')])]], ['07:41', 'Kirchweg', [K('Rafael Oberli', [C('Heidi Oberli', 'Mutter', '079 000 29 30')]), K('Lea Pfister', [C('Irene Pfister', 'Mutter', '079 000 31 32')])]]];
+    const start = back ? {} : { 'Mael Wyss': true, 'Nils Jost': !is('Unterwegs') };
+    const isIn = (n) => (n in st.on ? st.on[n] : !!start[n]);
+    const total = STOPS.reduce((a, s) => a + s[2].length, 0), done = STOPS.reduce((a, s) => a + s[2].filter((k) => isIn(k.name)).length, 0);
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1160px',
+      goUnterwegs: go("Unterwegs"),
+      onFahrtStartenOrFalschePIN: is("Fahrt starten", "Falsche PIN"),
+      onOhneNetz: is("Ohne Netz"),
+      onVerspatung: is("Verspätung"),
+      onUberbucht: is("Überbucht"),
+      onErsatztelefon: is("Ersatztelefon"),
+      goFahrtFalltAus: go("Fahrt fällt aus"),
+      goFahrtAbschliessen: go("Fahrt abschliessen"),
+      onUnterwegsOrOhneNetzOrVerspatungOrUberbuchtOrErsatztelefon: is("Unterwegs", "Ohne Netz", "Verspätung", "Überbucht", "Ersatztelefon"),
+      goFahrtStarten: go("Fahrt starten"),
+      onFahrtFalltAus: is("Fahrt fällt aus"),
+      goAbgeschlossen: go("Abgeschlossen"),
+      onFahrtAbschliessen: is("Fahrt abschliessen"),
+      onAbgeschlossen: is("Abgeschlossen"),
+      goErsatztelefon: go("Ersatztelefon"),
+      onErsatztelefonWahlen: is("Ersatztelefon wählen"),
+      onKeineFahrt: is("Keine Fahrt"),
+      asDriver: role === 'driver',
+      asSub: role === 'sub',
+      appClass: role === 'device' ? 'sk-app sk-app--bare' : 'sk-app',
+      trips: [['Route Nord, Hinfahrt', '07:20 bis 08:10 · 5 Kinder, 16 Plätze', true], ['Route Süd, Hinfahrt', '07:25 bis 08:05 · 6 Kinder, 8 Plätze', false]].map((t) => ({ name: t[0], meta: t[1], on: t[2], pick: () => this.setState({}) })),
+      pinErr: V === 'Falsche PIN',
+      route: back ? 'Route Süd, Rückfahrt' : 'Route Nord, Hinfahrt', online: V !== 'Ohne Netz', noNet: V === 'Ohne Netz',
+      progress: done + ' von ' + total + (back ? ' ausgestiegen' : ' eingestiegen'), next: (STOPS.find((s) => s[2].some((k) => !isIn(k.name))) || ['', 'Schule'])[1],
+      stops: STOPS.map((s) => ({ time: s[0], name: s[1], count: s[2].filter((k) => isIn(k.name)).length + ' / ' + s[2].length, kids: s[2].map((k) => ({ name: k.name, contacts: k.contacts, in: isIn(k.name), open: st.open === k.name, state: isIn(k.name) ? (back ? 'ausgestiegen' : 'eingestiegen') : (back ? 'steigt hier aus' : 'noch nicht da'), flip: () => this.setState({ on: { ...st.on, [k.name]: !isIn(k.name) } }), toggle: () => this.setState({ open: st.open === k.name ? '' : k.name }) })) })),
+      late: ['+5 Min.', '+10 Min.', '+20 Min.'].map((n) => ({ name: n, on: V === 'Verspätung' && n === '+10 Min.', pick: () => this.setState({ view: 'Verspätung' }) }))
+    };
+  }
+}
+</script>
+</body>
+</html>
