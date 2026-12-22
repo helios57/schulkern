@@ -9,6 +9,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/auth"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/consent"
 	"github.com/helios57/schulkern/backend/internal/core/diet"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/people"
@@ -334,6 +335,15 @@ func writeRoster(ctx context.Context, db people.DB, now time.Time, accounts map[
 				if err := people.MarkUndeliverable(ctx, db, now, userID); err != nil {
 					return err
 				}
+			}
+		}
+		if len(pupil.Tags) > 0 {
+			// The tags stand for a consent of the family to the health data (DATA-MODEL §2): the parent the roster names first gave it.
+			if _, err := db.Exec(ctx, `
+				INSERT INTO consents (student_id, purpose, given_by, given_at)
+				SELECT $1::uuid, $2, g.user_id, $3 FROM guardians g JOIN student_guardians sg USING (guardian_id)
+				WHERE sg.student_id = $1::uuid AND g.user_id IS NOT NULL ORDER BY g.guardian_id LIMIT 1`, studentID, string(consent.Health), now); err != nil {
+				return fmt.Errorf("the consent for %s: %w", pupil.ExternalID, err)
 			}
 		}
 	}

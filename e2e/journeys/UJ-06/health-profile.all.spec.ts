@@ -3,7 +3,17 @@ import { MealMenu } from '../../../frontend/src/gen/schulkern/meals/v1/meals';
 import { expect, test } from '../../fixtures';
 import { notices } from '../../fixtures/decide';
 import type { Server } from '../../fixtures/harness';
-import { FLAG, HEALTH, PEANUTS, accessRows, confirmFactor, fillLeo, filterChild, studentId, withRpc } from '../../fixtures/health';
+import {
+  FLAG,
+  HEALTH,
+  PEANUTS,
+  accessRows,
+  confirmFactor,
+  fillLeo,
+  filterChild,
+  studentId,
+  withRpc,
+} from '../../fixtures/health';
 import { signIn, useSession } from '../../fixtures/login';
 import { childId, day, key, mealCall } from '../../fixtures/meals';
 import { seed } from '../../fixtures/seed';

@@ -2,7 +2,17 @@ import { GrpcStatus } from 'nggorpc';
 import { firstValueFrom } from 'rxjs';
 import { HealthServiceDefinition } from '../../../frontend/src/gen/schulkern/health/v1/health';
 import { expect, test } from '../../fixtures';
-import { HEALTH, PEANUTS, accessRows, codeOf, fillLeo, filterChild, openHealth, studentId, withRpc } from '../../fixtures/health';
+import {
+  HEALTH,
+  PEANUTS,
+  accessRows,
+  codeOf,
+  fillLeo,
+  filterChild,
+  openHealth,
+  studentId,
+  withRpc,
+} from '../../fixtures/health';
 import { signIn, useSession } from '../../fixtures/login';
 import { seed } from '../../fixtures/seed';
 

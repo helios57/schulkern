@@ -29,10 +29,9 @@ export class MyChildren {
   private readonly session = inject(SessionStore, { optional: true });
   /** A child's half-days have their own page while the feature schedules is on (milestone 5B; UJ-02.S1). */
   protected readonly halfDays = computed(() => this.session?.features().includes('schedules') ?? false);
+  /** The feature health is on: a child in her custody leads to *Gesundheit und Notfall* (UJ-06.E61). */
+  protected readonly health = computed(() => this.session?.features().includes('health') ?? false);
   protected readonly children = signal<readonly MyChild[] | null>(null);
-  /** The feature health is on: a child in her custody leads to *Gesundheit und Notfall* (UJ-06.S1). */
-  private readonly session = inject(SessionStore);
-  protected readonly health = computed(() => this.session.features().includes('health'));
   private latest = 0;
 
   constructor() {

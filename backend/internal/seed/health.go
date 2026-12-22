@@ -50,7 +50,11 @@ func WriteHealth(ctx context.Context, tx pgx.Tx, keys, lost *crypto.Keys, now ti
 	if err != nil {
 		return fmt.Errorf("Nora: %w", err)
 	}
+	// The roster gives Leo his tag with a consent, for the kitchen; UJ-06 starts without both.
 	if err := diet.Clear(ctx, tx, leo); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM consents WHERE student_id = $1::uuid`, leo); err != nil {
 		return err
 	}
 	var mirjam string

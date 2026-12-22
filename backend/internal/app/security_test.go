@@ -129,7 +129,8 @@ func TestHealth_asTheAppRole(t *testing.T) {
 	}
 	// The clone was migrated by the superuser; an installation's tables belong to the app.
 	if _, err := pool.Exec(ctx, `GRANT ALL ON SCHEMA public TO schulkern_app; GRANT ALL ON ALL TABLES IN SCHEMA public TO schulkern_app;
-		GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO schulkern_app`); err != nil {
+		GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO schulkern_app;
+		DELETE FROM student_diet_tags; DELETE FROM consents -- the story begins without what the seed gives the kitchen`); err != nil {
 		t.Fatal(err)
 	}
 	cfg := pool.Config().Copy()

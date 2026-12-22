@@ -102,6 +102,12 @@ func newSite(t *testing.T) *site {
 		sessions: map[string]string{}}
 	s.with(keys)
 	s.leo, s.nora = s.student("Leo", "Keller"), s.student("Norah", "Keller")
+	// The seed gives two pupils a tag with a consent, for the kitchen; these tests start without any.
+	for _, table := range []string{"student_diet_tags", "consents"} {
+		if _, err := pool.Exec(context.Background(), `DELETE FROM `+table); err != nil {
+			t.Fatal(err)
+		}
+	}
 	t.Cleanup(s.leaks)
 	return s
 }

@@ -53,8 +53,8 @@ func TestAPIMarks_readsAreReadsAndNameRealRPCs(t *testing.T) {
 			t.Errorf("%s streams but goes through a key", m)
 		}
 	}
-	if browserOnly != 37 {
-		t.Errorf("%d RPCs stay in the browser, want 37 (the keys, the stream, the own sign-in and passkeys, a recovery, sessions, appearance, feedback, the calendar links, those of other people, the catalog import, the answer to an anonymous survey and the file of its results, the lunch import, the shared tablets)", browserOnly)
+	if browserOnly != 53 {
+		t.Errorf("%d RPCs stay in the browser, want 53 (the keys, the stream, the own sign-in and passkeys, a recovery, sessions, appearance, feedback, the calendar links, those of other people, the catalog import, the answer to an anonymous survey and the file of its results, the lunch import, the shared tablets, the health data with its access log, the emergency contacts)", browserOnly)
 	}
 	for _, m := range []string{"/schulkern.health.v1.HealthService/GetHealthProfile", "/schulkern.payroll.v1.PayrollService/GetPayslip",
 		"/schulkern.account.v1.AccountService/CreateApiKey", "/schulkern.core.v1.GovernanceService/RevokeSchoolApiKey"} {
