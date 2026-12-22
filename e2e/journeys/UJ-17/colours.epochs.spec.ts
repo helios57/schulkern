@@ -2,6 +2,7 @@ import { GrpcStatus } from 'nggorpc';
 import { firstValueFrom } from 'rxjs';
 import { SettingsServiceDefinition } from '../../../frontend/src/gen/schulkern/core/v1/settings';
 import { expect, test } from '../../fixtures';
+import { chooseEpoch } from '../../fixtures/module-list';
 import { useSession } from '../../fixtures/login';
 import { rawRpc } from '../../fixtures/rpc';
 import { seed } from '../../fixtures/seed';
@@ -26,6 +27,7 @@ test.describe('UJ-17 subject colours', () => {
     await useSession(teacher, 'lukas');
     await teacher.getByTestId('shell.nav.modules').click();
     await teacher.getByTestId('modules.view.all').click();
+    await chooseEpoch(teacher, 'all');
     await expect(teacher.getByRole('heading', { level: 1 })).toHaveText('Alle Module der Schule');
     const row = (title: string) =>
       teacher

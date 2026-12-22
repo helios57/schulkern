@@ -1,6 +1,7 @@
 package modules_test
 
 import (
+	"slices"
 	"testing"
 
 	"google.golang.org/grpc/codes"
@@ -100,5 +101,28 @@ func TestModules_theArtOfAModule(t *testing.T) {
 	}
 	if got, err := update(epochsv1.ModuleKind_MODULE_KIND_GUIDED, ""); err != nil || got.TypeLabel != "" {
 		t.Errorf("no Art: %v %v", got, err)
+	}
+}
+
+// UJ-14.S36; REQ-CUST-ACAD-007: the released offerings of the year name their teachers by last name, so the list says who offers a
+// module in an epoch; a draft is no offer.
+func TestModules_whoOffersAModule(t *testing.T) {
+	s := newSite(t)
+	lukasID := s.id(`SELECT owner_user_id::text FROM modules WHERE title = 'Holzwerkstatt I'`)
+	simonID := s.id(`SELECT owner_user_id::text FROM modules WHERE title = 'Naturlehre: Wasser'`)
+	holz := s.id(`SELECT module_id::text FROM modules WHERE title = 'Holzwerkstatt I'`)
+	for epoch, status := range map[int]string{2: "RELEASED", 3: "DRAFT"} {
+		o := s.id(`INSERT INTO module_offerings (module_id, epoch_id, status, released_at, created_at, updated_at)
+			SELECT $1::uuid, epoch_id, $3, CASE WHEN $3 = 'RELEASED' THEN timestamptz '2026-10-06T10:00:00Z' END, '2026-10-06T10:00:00Z', '2026-10-06T10:00:00Z'
+			FROM epochs WHERE number = $2 RETURNING offering_id::text`, holz, epoch, status)
+		s.exec(`INSERT INTO module_offering_teachers (offering_id, user_id, lead) VALUES ($1::uuid, $2::uuid, true), ($1::uuid, $3::uuid, false)`, o, lukasID, simonID)
+	}
+	got, err := s.svc.ListAllModules(s.as(lukasID), &epochsv1.ListAllModulesRequest{})
+	if err != nil || len(got.Offerings) != 1 {
+		t.Fatalf("%v %v", got.GetOfferings(), err)
+	}
+	want := []string{s.id(`SELECT first_name || ' ' || last_name FROM users WHERE user_id = $1::uuid`, simonID), s.id(`SELECT first_name || ' ' || last_name FROM users WHERE user_id = $1::uuid`, lukasID)}
+	if o := got.Offerings[0]; o.EpochNumber != 2 || o.ModuleId != holz || !slices.Equal(o.TeacherNames, want) {
+		t.Errorf("epoch %d, %v, want %v", o.EpochNumber, o.TeacherNames, want)
 	}
 }

@@ -3,6 +3,7 @@ import { firstValueFrom } from 'rxjs';
 import { EnrolmentAdminServiceDefinition } from '../../../frontend/src/gen/schulkern/epochs/v1/enrolments';
 import { PlanServiceDefinition } from '../../../frontend/src/gen/schulkern/epochs/v1/plans';
 import { expect, test } from '../../fixtures';
+import { chooseEpoch } from '../../fixtures/module-list';
 import { NORA, JONAS } from '../../fixtures/coach';
 import { ELIN } from '../../fixtures/decide';
 import { signIn, signInByLink } from '../../fixtures/login';
@@ -45,6 +46,7 @@ test.describe('UJ-16 every teacher reads every offering and the overview', () =>
     // Alle Module der Schule: the module of a colleague is listed without an edit action.
     await petra.goto('/modules');
     await petra.getByTestId('modules.view.all').click();
+    await chooseEpoch(petra, 2);
     const module = petra
       .getByTestId('modules.row')
       .filter({ has: petra.getByTestId('modules.row.title').getByText('Holzwerkstatt II', { exact: true }) });

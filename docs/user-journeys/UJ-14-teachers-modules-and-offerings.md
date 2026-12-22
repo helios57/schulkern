@@ -8,7 +8,7 @@
   2. `UP-04`'s modules: *Holzwerkstatt I* (subject *Werken*, `WER-001`, offered in Epoch 1: Thu W4–W5, *Werkraum*, max 12, 12 participants; not yet in Epoch 2), *Holzwerkstatt II* (`WER-002`, released in Epoch 2: Tue W4–W5, *Werkraum*, 6–12), *Holzwerkstatt III* (`WER-003`, never offered), *Werken* (subject *Werken*, kind *Treffpunkt*, 1 WS, rule grades 1–6; released in Epoch 2: Thu W4, 9 participants; not yet in Epoch 3), *Klassenrat* (released, Fri W2, *Zimmer 4*).
   3. `UP-03` has the planner open on a second browser.
   4. For the steps dated before `2026-09-15` (the year planning and the series): the accounts of the staff, of the students with a login and of the guardians already exist and are active; the setup creates them so.
-- **Phone (390 px):** S1, S6, S7, S10, S19, S22, S26, S27, S28, S29, S30, S33, S34, S35 and E4 also run in the phone project (boards `Modules`, `ModuleEdit`, `OfferingEdit`, `OfferingInfo`, `Planner`, `TeacherWeek`, `Requests`).
+- **Phone (390 px):** S1, S6, S7, S10, S19, S22, S26, S27, S28, S29, S30, S33, S34, S35, S36 and E4 also run in the phone project (boards `Modules`, `ModuleEdit`, `OfferingEdit`, `OfferingInfo`, `Planner`, `TeacherWeek`, `Requests`).
 
 "Live" means within 2 s without reload (AGENTS.md §6). A step without `(screens: …)` is a Go integration test on the real binary; a clause marked *(Go)* is asserted by a Go test with the same step tag ([matrix](00-TRACEABILITY-MATRIX.md)).
 
@@ -56,7 +56,7 @@
 
 ### `UJ-14.S11` — A Parallel Group
 1. **Action:** After releasing *Holzwerkstatt I*, `UP-04` clicks *Weitere Gruppe anbieten (G2)*, picks Mon W2 and releases it (screens: `Modules`, `OfferingEdit`, `Planner`).
-2. **Expected:** Two offerings of one module: the first is now *G1*, the new one *G2*. The first group's windows are grey in the grid. Students see both groups in their windows. In *Alle Module der Schule* the module's *Teilnehmende* links stand one per line, grouped by epoch, and each names its offering: epoch, weekday and start time with a fixed time, and the group label with the word *Gruppe* (*"Teilnehmende · Epoche 2 · Do 13:30 · Gruppe G1"* and *"… · Mo 09:45 · Gruppe G2"*).
+2. **Expected:** Two offerings of one module: the first is now *G1*, the new one *G2*. The first group's windows are grey in the grid. Students see both groups in their windows. In *Alle Module der Schule* on *Epoche 2* the module's *Teilnehmende* links stand one per line, and each names its offering: weekday and start time with a fixed time, and the group label with the word *Gruppe* (*"Teilnehmende · Do 13:30 · Gruppe G1"* and *"… · Mo 09:45 · Gruppe G2"*).
 
 ### `UJ-14.S12` — Second Teacher, Workload, Minimum and Maximum
 1. **Action:** Under *Weitere Angaben* of the released *Holzwerkstatt I · G2* (no enrolments yet) `UP-04` sets `1,5` WS, the second teacher *Simon Hunziker*, *Mindestens* `6`, *Höchstens* `12` (screens: `OfferingEdit`, `Modules`).
@@ -67,8 +67,8 @@
 2. **Expected:** Only Finn (and his guardians) see the offering in the planner and the search list; Finn, his guardians and his coach get a notice about the new personal offering, nobody else; `UP-03` does not, and her raw `Enrol` gets `NOT_FOUND`. The catalog shows *persönlich*.
 
 ### `UJ-14.S14` — Look Up All Modules of the School
-1. **Action:** `UP-04` switches to *Alle Module der Schule*, searches *"holz"*, then filters subject *Technik* and *Modulform* *Treffpunkt* (screens: `Modules`).
-2. **Expected:** *"3 von 16 Modulen"* for *holz* (title or code match); the filters narrow further and show code, subject, kind, rules and how often each was offered. Modules of other teachers have no edit action. *Filter zurücksetzen* restores all 16.
+1. **Action:** `UP-04` switches to *Alle Module der Schule*, chooses *Alle Epochen*, searches *"holz"*, then filters subject *Technik* and *Modulform* *Treffpunkt* (screens: `Modules`).
+2. **Expected:** *"3 von 16 Modulen"* for *holz* (title or code match); the filters narrow further and show the author, code, subject, *Modulform*, rules and how often each was offered. Modules of other teachers have no edit action. *Filter zurücksetzen* restores all 16.
 
 ### `UJ-14.S15` — Change a Draft: Time, Room, Places
 1. **Action:** `UP-04` opens *Zeit, Raum oder Plätze ändern* on the *Velo flicken* draft, moves it to Thu W5, room *Atelier*, maximum `6`, and saves (screens: `Modules`, `OfferingEdit`).
@@ -146,6 +146,10 @@
 1. **Action:** `UP-04` opens *Module*, clicks *Angebote der Epoche* and searches *"petra"*, then *"holz"*; at his *Holzwerkstatt II* he clicks *Bearbeiten*, changes the maximum to `14`, saves and goes back; then he opens the offering by its name and clicks *Bearbeiten* there (screens: `Modules`, `Catalog`, `OfferingEdit`, `TeacherModule`).
 2. **Expected:** *Angebote der Epoche* is the main button of the page. The search shows the offerings whose module, group, topic or teacher contains the text, and the count follows (*"1 Treffer von …"*). Only his own offerings have *Bearbeiten*. It opens *Angebot ändern* with the values of the offering at once, with the field *Art* although the grid has only one *Art* of that *Modulform*; the way back leads to *Angebote der Epoche*, where the offering reads *6–14*. The offering page shows *Bearbeiten* too, and the way back leads to it. Nobody is notified (places are live only).
 
+### `UJ-14.S36` — The Modules of an Epoch and Who Offers Them
+1. **Action:** On `2026-11-02`, while Epoch 2 runs, with *Holzwerkstatt I* offered in Epochs 1–3 (in Epoch 2 as G1 by `UP-04` and G2 by Petra Lang) and *Holzwerkstatt III* only in Epoch 3, `UP-04` opens *Alle Module der Schule*, then chooses *Epoche 3*, then *Alle Epochen* (screens: `Modules`).
+2. **Expected:** The list opens on *Epoche 2 (läuft)* and shows only the modules offered in it, one row per module: *Holzwerkstatt I* with *Lukas Meier, Petra Lang* and one link *Teilnehmende* per group. *Epoche 3* shows *Holzwerkstatt I* and *Holzwerkstatt III* with their teachers there. *Alle Epochen* shows the whole catalog, each module with its author and without links to participants. Search and the filters apply on top; the count follows (*"2 von 2 Modulen"*).
+
 ## Edge Cases
 
 | Case ID | Trigger | Expected |
@@ -182,3 +186,4 @@
 | `UJ-14.E30` | In Epoch 3, with the sites *Lernwil* (room *Zimmer 2*) and *Spielhausen* (room *Werkraum*) and 40 minutes between them (`UJ-17.S87`), `UP-04` offers *Holzwerkstatt III* (Mon `10:30`–`11:30`, own time, room *Werkraum*) while he teaches *Holzwerkstatt II* in *Zimmer 2* (Mon `09:00`–`10:00`, own time), and clicks release; then he sets the start to `10:40` and releases it (screens: `OfferingEdit`). | Warning *"Du unterrichtest am Mo 09:00–10:00 bereits «Holzwerkstatt II»."* although the times do not overlap (the gap of 30 minutes is shorter than the drive); the button reads *Trotzdem freigeben*, and with a reason it would be released with the *Ausnahme* chip. At `10:40` (a gap of exactly 40 minutes) the form warns of nothing and releases without a reason. *(Go)* At the same site the gap of 30 minutes is no warning. |
 | `UJ-14.E33` | `UP-04` calls `CreateOffering` for his *Angebot* *Tanzen* without a fixed time (raw RPC); then he opens his module *Holzwerkstatt III*, which has an Epoch 2 offering without a fixed time, sets the *Modulform* to *Angebot* and saves (screens: `ModuleEdit`). | The call is `INVALID_ARGUMENT` `offer_needs_time`. The form says *"Nicht gespeichert: Die Modulform «Angebot» braucht eine feste Zeit, aber in Epoche 2 hat dieses Modul ein Angebot ohne feste Zeit. Gib ihm zuerst eine Zeit."*; the module keeps *Treffpunkt* and its WS, and nobody is notified. |
 | `UJ-14.E34` | `UP-04` opens *Schulband* of another teacher from *Angebote der Epoche* and calls `UpdateOffering` for it (raw RPC); secretary `UP-12` opens *Angebote der Epoche* (screens: `Catalog`, `TeacherModule`). | Neither the row nor the offering page has *Bearbeiten* for him, and the call is `PERMISSION_DENIED` `not_teacher`; the secretary reads the list without the column *Aktion*. Nothing changes. |
+| `UJ-14.E35` | In the autumn holidays (`2026-10-14`, Epoch 1 is over, Epoch 2 has not begun) `UP-04` opens *Alle Module der Schule* while no module is offered in Epoch 2 yet (screens: `Modules`). | The list opens on *Epoche 2*, the next one, and is empty: *"In Epoche 2 bietet noch niemand ein Modul an, das dazu passt."* with *Alle Epochen zeigen*, which shows the whole catalog. |

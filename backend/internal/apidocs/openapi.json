@@ -10130,6 +10130,13 @@
             "description": "\"HH:MM\" of its start (its first window or its own start time); empty without a fixed time.",
             "type": "string"
           },
+          "teacherNames": {
+            "description": "The names of its teachers, by last name: who offers the module in this epoch (wish #357).",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "weekday": {
             "description": "Its weekday, 1 (Monday) to 5; 0 without a fixed time.",
             "format": "int32",

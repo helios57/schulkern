@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { Epoch } from '../../../../gen/schulkern/epochs/v1/catalog';
+import { Epoch, EpochState } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { Role } from '../../../../gen/schulkern/core/v1/session';
 import { SessionStore } from '../../../core/rpc/session.store';
 import { SingleFlight } from '../../../core/rpc/single-flight';
@@ -13,6 +13,7 @@ import { Chip } from '../../../ui/chip';
 import { Field, Input } from '../../../ui/field';
 import { Icon } from '../../../ui/icon';
 import { KINDS, kindName, meta, subjectName } from './labels';
+import { ALL_EPOCHS, byModule, firstEpoch, offeredBy } from './module-catalog';
 import { ModulesApi } from './modules.api';
 import { CatalogScopeBar } from './scope';
 import { TeacherApi } from './teacher.api';
@@ -30,7 +31,8 @@ const NO_SUBJECT = '-';
  * places and the action to offer or change it; slice 2A.6: group, topic, *Freigeben* on a draft, a
  * cancelled one, and *Aus Epoche n übernehmen* or *Mit anderer Zeit anbieten* from the latest
  * earlier epoch, UJ-14.S10), and *Alle Module der Schule* to look
- * up, searched by title or code and filtered by subject and kind. Only the author (and the school
+ * up, one row per module with who offers it: first those of the running epoch, then of the epoch one picks or the
+ * whole catalog (wish 357, UJ-14.S36), searched by title or code and filtered by subject and *Modulform*. Only the author (and the school
  * admin) has the edit action. A released offering shows its requests against its places and how many
  * enrolments wait for the caller's decision, live (slice 2C.10, UJ-14.S19), and leads to its participants.
  */
@@ -81,6 +83,24 @@ export class ModulesPage {
   protected readonly query = signal('');
   protected readonly subject = signal('');
   protected readonly kind = signal('');
+  /** The epoch one picked: its number, *all*, or empty for the first one shown. ?epoch= opens the page on it. */
+  protected readonly epochChoice = signal(inject(ActivatedRoute).snapshot.queryParamMap.get('epoch') ?? '');
+  protected readonly allEpochs = ALL_EPOCHS;
+  protected readonly running = EpochState.EPOCH_STATE_RUNNING;
+  /** The number of the shown epoch; 0 for *Alle Epochen* and for a year without epochs. */
+  protected readonly epochShown = computed(() => {
+    const choice = this.epochChoice();
+    if (choice === ALL_EPOCHS) return 0;
+    return (this.epochs().find((e) => String(e.number) === choice) ?? firstEpoch(this.epochs()))?.number ?? 0;
+  });
+  /** The released offerings of the shown epoch, by module. */
+  private readonly inEpoch = computed(() => byModule(this.released(), this.epochShown()));
+  /** The modules of the shown epoch, or all of them. */
+  protected readonly ofEpoch = computed(() => {
+    const all = this.all() ?? [];
+    return this.epochShown() === 0 ? all : all.filter((m) => this.inEpoch().has(m.id));
+  });
+  protected readonly offeredBy = (m: Module) => offeredBy(m, this.epochShown(), this.inEpoch().get(m.id) ?? []);
 
   /** The school's subjects (the settings' list), then *ohne Fach*. */
   protected readonly schoolSubjects = signal<readonly { id: string; name: string }[]>([]);
@@ -93,7 +113,7 @@ export class ModulesPage {
     const q = this.query().trim().toLowerCase();
     const subject = this.subject();
     const kind = this.kind();
-    return (this.all() ?? []).filter(
+    return this.ofEpoch().filter(
       (m) =>
         (!q || m.title.toLowerCase().includes(q) || m.code.toLowerCase().includes(q)) &&
         (!subject || (subject === NO_SUBJECT ? !m.subjectId : m.subjectId === subject)) &&
@@ -308,6 +328,8 @@ export class ModulesPage {
 
   protected toggleArchived(): void {
     this.archived.update((on) => !on);
+    // An archived module is rarely offered now: the archive shows the whole catalog.
+    this.epochChoice.set(this.archived() ? ALL_EPOCHS : '');
     this.mine.set(null);
     this.all.set(null);
     void this.load();
@@ -319,16 +341,15 @@ export class ModulesPage {
     this.kind.set('');
   }
 
-  /** The released offerings of a module in the school year. */
+  /** The released offerings of a module in the shown epoch: the way to their participants. */
   protected linksOf(m: Module): readonly OfferingLink[] {
-    return this.teaches() ? this.released().filter((o) => o.moduleId === m.id) : [];
+    return this.teaches() ? (this.inEpoch().get(m.id) ?? []) : [];
   }
 
-  /** "Epoche 1 · Mo 08:25 · Gruppe S1": which offering the link means (the time only with a fixed time). */
+  /** "Mo 08:25 · Gruppe S1": which offering of the epoch the link means (the time only with a fixed time). */
   protected linkText(o: OfferingLink): string {
     const day = o.weekday >= 1 && o.weekday <= DAYS.length && o.startsAt ? this.i18n.t(DAYS[o.weekday - 1]) : '';
     return [
-      this.i18n.t('epochs.name', { n: o.epochNumber }),
       day ? `${day} ${o.startsAt}` : '',
       o.groupLabel ? this.i18n.t('modules.link.group', { label: o.groupLabel }) : '',
     ]
@@ -336,18 +357,14 @@ export class ModulesPage {
       .join(' · ');
   }
 
-  /** The epochs that have links in the module, in order: the links stand one per line, grouped by epoch. */
-  protected epochsOf(m: Module): readonly number[] {
-    return [...new Set(this.linksOf(m).map((o) => o.epochNumber))];
+  /** "Teilnehmende · Mo 08:25", without a fixed time and a group only "Teilnehmende". */
+  protected linkName(o: OfferingLink): string {
+    return [this.i18n.t('epochs.tm.participants'), this.linkText(o)].filter((p) => p).join(' · ');
   }
 
-  protected linksOfEpoch(m: Module, n: number): readonly OfferingLink[] {
-    return this.linksOf(m).filter((o) => o.epochNumber === n);
-  }
-
-  /** The accessible name keeps the visible text first: "Teilnehmende · Epoche 2: Chor". */
+  /** The accessible name keeps the visible text first: "Teilnehmende · Mo 08:25: Chor". */
   protected linkLabel(m: Module, o: OfferingLink): string {
-    return `${this.i18n.t('epochs.tm.participants')} · ${this.linkText(o)}: ${m.title}`;
+    return `${this.linkName(o)}: ${m.title}`;
   }
 
   protected offered(m: Module): string {

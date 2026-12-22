@@ -7,6 +7,7 @@ import { CatalogServiceDefinition } from '../../../frontend/src/gen/schulkern/ep
 import { ModuleKind, ModuleServiceDefinition } from '../../../frontend/src/gen/schulkern/epochs/v1/modules';
 import { OfferingFields, OfferingStatus } from '../../../frontend/src/gen/schulkern/epochs/v1/offerings';
 import { expect, test } from '../../fixtures';
+import { chooseEpoch } from '../../fixtures/module-list';
 import type { Server } from '../../fixtures/harness';
 import { signIn, useSession } from '../../fixtures/login';
 import { type RawRpc, rawRpc } from '../../fixtures/rpc';
@@ -579,6 +580,7 @@ test.describe('UJ-14 offerings', () => {
     await signIn(other, server, mail, simon.email);
     await other.getByTestId('shell.nav.modules').click();
     await other.getByTestId('modules.view.all').click();
+    await chooseEpoch(other, 2);
     const row = other
       .getByTestId('modules.row')
       .filter({ has: other.getByTestId('modules.row.title').getByText('Holzwerkstatt II', { exact: true }) });

@@ -59,9 +59,9 @@ export const offeringRows = (page: Page): Locator => page.getByTestId('catalog.r
 export const picked = (page: Page, choice: 'level' | 'site' | 'grid'): Locator =>
   page.getByTestId(choice === 'grid' ? 'catalog.grid' : `scope.${choice}`).locator('option:checked');
 
-/** Opens *Alle Module der Schule* of the page's person and waits for the list. */
+/** Opens *Alle Module der Schule* of the page's person on *Alle Epochen* and waits for the list. */
 export async function openAllModules(page: Page): Promise<void> {
-  await page.goto('/modules?view=all');
+  await page.goto('/modules?view=all&epoch=all');
   await expect(page.getByTestId('modules.count')).toBeVisible();
 }
 

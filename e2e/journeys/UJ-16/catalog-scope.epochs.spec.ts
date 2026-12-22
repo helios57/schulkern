@@ -223,7 +223,7 @@ test.describe('UJ-16 modules and offerings of one level at one site', () => {
     await useSession(andrea, 'andrea');
 
     // Both lists without a choice: 21 modules, the five offerings grid by grid.
-    await andrea.goto('/modules?view=all');
+    await andrea.goto('/modules?view=all&epoch=all');
     await expect(andrea.getByTestId('modules.count')).toHaveText(modulesOf(21));
     await expect(andrea.getByTestId('scope')).toHaveCount(0);
     await shot('UJ-16.E35', 'Modules', andrea);
@@ -260,7 +260,7 @@ test.describe('UJ-16 modules and offerings of one level at one site', () => {
     expect(await scopeOf(andrea, server)).toBeUndefined();
     expect(await scopeOf(lukas, server)).toMatchObject({ chosen: false, siteId: spielhausen });
     expect(await scopeOf(page, server)).toMatchObject({ chosen: false, levelId: '', siteId: '' });
-    await andrea.goto('/modules?view=all');
+    await andrea.goto('/modules?view=all&epoch=all');
     await expect(andrea.getByTestId('modules.count')).toHaveText(modulesOf(21));
 
     // The school admin has the choice and starts on all levels and sites.

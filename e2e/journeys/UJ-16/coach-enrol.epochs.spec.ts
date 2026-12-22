@@ -3,6 +3,7 @@ import { GrpcStatus } from 'nggorpc';
 import { firstValueFrom } from 'rxjs';
 import { EnrolmentAdminServiceDefinition } from '../../../frontend/src/gen/schulkern/epochs/v1/enrolments';
 import { expect, test } from '../../fixtures';
+import { chooseEpoch } from '../../fixtures/module-list';
 import { guardian, offerAll } from '../../fixtures/behalf';
 import { noticeTexts } from '../../fixtures/decide';
 import { signIn, signInByLink, useSession } from '../../fixtures/login';
@@ -67,6 +68,7 @@ async function setUp(page: Page, server: { url: string }): Promise<{ singen: str
 async function openParticipants(page: Page): Promise<void> {
   await page.goto('/modules');
   await page.getByTestId('modules.view.all').click();
+  await chooseEpoch(page, 2);
   const module = page
     .getByTestId('modules.row')
     .filter({ has: page.getByTestId('modules.row.title').getByText('Singen', { exact: true }) });

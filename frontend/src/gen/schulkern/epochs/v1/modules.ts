@@ -292,6 +292,8 @@ export interface OfferingLink {
   weekday: number;
   /** "HH:MM" of its start (its first window or its own start time); empty without a fixed time. */
   startsAt: string;
+  /** The names of its teachers, by last name: who offers the module in this epoch (wish #357, UJ-14.S36). */
+  teacherNames: string[];
 }
 
 /** Asks for one module. */
@@ -1502,7 +1504,7 @@ export const CatalogScope: MessageFns<CatalogScope> = {
 };
 
 function createBaseOfferingLink(): OfferingLink {
-  return { offeringId: "", moduleId: "", epochNumber: 0, groupLabel: "", weekday: 0, startsAt: "" };
+  return { offeringId: "", moduleId: "", epochNumber: 0, groupLabel: "", weekday: 0, startsAt: "", teacherNames: [] };
 }
 
 export const OfferingLink: MessageFns<OfferingLink> = {
@@ -1524,6 +1526,9 @@ export const OfferingLink: MessageFns<OfferingLink> = {
     }
     if (message.startsAt !== "") {
       writer.uint32(50).string(message.startsAt);
+    }
+    for (const v of message.teacherNames) {
+      writer.uint32(58).string(v!);
     }
     return writer;
   },
@@ -1589,6 +1594,14 @@ export const OfferingLink: MessageFns<OfferingLink> = {
             message.startsAt = reader.string();
             continue;
           }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.teacherNames.push(reader.string());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1629,6 +1642,11 @@ export const OfferingLink: MessageFns<OfferingLink> = {
         : isSet(object.starts_at)
         ? globalThis.String(object.starts_at)
         : "",
+      teacherNames: globalThis.Array.isArray(object?.teacherNames)
+        ? object.teacherNames.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.teacher_names)
+        ? object.teacher_names.map((e: any) => globalThis.String(e))
+        : [],
     };
   },
 
@@ -1652,6 +1670,9 @@ export const OfferingLink: MessageFns<OfferingLink> = {
     if (message.startsAt !== "") {
       obj.startsAt = message.startsAt;
     }
+    if (message.teacherNames?.length) {
+      obj.teacherNames = message.teacherNames;
+    }
     return obj;
   },
 
@@ -1666,6 +1687,7 @@ export const OfferingLink: MessageFns<OfferingLink> = {
     message.groupLabel = object.groupLabel ?? "";
     message.weekday = object.weekday ?? 0;
     message.startsAt = object.startsAt ?? "";
+    message.teacherNames = object.teacherNames?.map((e) => e) || [];
     return message;
   },
 };

@@ -766,7 +766,9 @@ type OfferingLink struct {
 	// Its weekday, 1 (Monday) to 5; 0 without a fixed time.
 	Weekday int32 `protobuf:"varint,5,opt,name=weekday,proto3" json:"weekday,omitempty"`
 	// "HH:MM" of its start (its first window or its own start time); empty without a fixed time.
-	StartsAt      string `protobuf:"bytes,6,opt,name=starts_at,json=startsAt,proto3" json:"starts_at,omitempty"`
+	StartsAt string `protobuf:"bytes,6,opt,name=starts_at,json=startsAt,proto3" json:"starts_at,omitempty"`
+	// The names of its teachers, by last name: who offers the module in this epoch (wish #357, UJ-14.S36).
+	TeacherNames  []string `protobuf:"bytes,7,rep,name=teacher_names,json=teacherNames,proto3" json:"teacher_names,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -841,6 +843,13 @@ func (x *OfferingLink) GetStartsAt() string {
 		return x.StartsAt
 	}
 	return ""
+}
+
+func (x *OfferingLink) GetTeacherNames() []string {
+	if x != nil {
+		return x.TeacherNames
+	}
+	return nil
 }
 
 // Asks for one module.
@@ -1742,7 +1751,7 @@ const file_schulkern_epochs_v1_modules_proto_rawDesc = "" +
 	"\fCatalogScope\x12\x19\n" +
 	"\blevel_id\x18\x01 \x01(\tR\alevelId\x12\x17\n" +
 	"\asite_id\x18\x02 \x01(\tR\x06siteId\x12\x16\n" +
-	"\x06chosen\x18\x03 \x01(\bR\x06chosen\"\xc7\x01\n" +
+	"\x06chosen\x18\x03 \x01(\bR\x06chosen\"\xec\x01\n" +
 	"\fOfferingLink\x12\x1f\n" +
 	"\voffering_id\x18\x01 \x01(\tR\n" +
 	"offeringId\x12\x1b\n" +
@@ -1751,7 +1760,8 @@ const file_schulkern_epochs_v1_modules_proto_rawDesc = "" +
 	"\vgroup_label\x18\x04 \x01(\tR\n" +
 	"groupLabel\x12\x18\n" +
 	"\aweekday\x18\x05 \x01(\x05R\aweekday\x12\x1b\n" +
-	"\tstarts_at\x18\x06 \x01(\tR\bstartsAt\"/\n" +
+	"\tstarts_at\x18\x06 \x01(\tR\bstartsAt\x12#\n" +
+	"\rteacher_names\x18\a \x03(\tR\fteacherNames\"/\n" +
 	"\x10GetModuleRequest\x12\x1b\n" +
 	"\tmodule_id\x18\x01 \x01(\tR\bmoduleId\"H\n" +
 	"\x11GetModuleResponse\x123\n" +

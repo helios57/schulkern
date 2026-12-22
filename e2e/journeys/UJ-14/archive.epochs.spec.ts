@@ -6,6 +6,7 @@ import { CatalogServiceDefinition } from '../../../frontend/src/gen/schulkern/ep
 import { ModuleServiceDefinition } from '../../../frontend/src/gen/schulkern/epochs/v1/modules';
 import { OfferingFields } from '../../../frontend/src/gen/schulkern/epochs/v1/offerings';
 import { expect, test } from '../../fixtures';
+import { chooseEpoch } from '../../fixtures/module-list';
 import { withRpc, writeOfferings } from '../../fixtures/catalog';
 import type { Server } from '../../fixtures/harness';
 import { useSession } from '../../fixtures/login';
@@ -86,6 +87,7 @@ test.describe('UJ-14 delete and archive a module', () => {
     await expect(page.getByTestId('modules.card.title').getByText('Holzwerkstatt II', { exact: true })).toHaveCount(1);
     await shot('UJ-14.S23', 'Modules');
     await page.getByTestId('modules.view.all').click();
+    await chooseEpoch(page, 'all');
     await expect(page.getByTestId('modules.count')).toHaveText(
       `${seed.modules.length - 1} von ${seed.modules.length - 1} Modulen`,
     );
@@ -174,6 +176,7 @@ test.describe('UJ-14 delete and archive a module', () => {
     await page.getByTestId('moduleEdit.back').click();
     await expect(page.getByTestId('modules.card.title').getByText('Holzwerkstatt I', { exact: true })).toHaveCount(0);
     await page.getByTestId('modules.view.all').click();
+    await chooseEpoch(page, 'all');
     await expect(page.getByTestId('modules.row.title').getByText('Holzwerkstatt I', { exact: true })).toHaveCount(0);
     await page.getByTestId('modules.view.mine').click();
     await page.getByTestId('modules.filter.archived').click();

@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { firstValueFrom } from 'rxjs';
 import { MasterDataServiceDefinition } from '../../../frontend/src/gen/schulkern/core/v1/people';
 import { expect, test } from '../../fixtures';
+import { chooseEpoch } from '../../fixtures/module-list';
 import type { Server } from '../../fixtures/harness';
 import { offerAll } from '../../fixtures/behalf';
 import { setUpSites } from '../../fixtures/grids';
@@ -125,6 +126,7 @@ test.describe('UJ-17 a school without class teachers', () => {
     await server.quiesce();
     await ruth.goto('/modules');
     await ruth.getByTestId('modules.view.all').click();
+    await chooseEpoch(ruth, 2);
     await ruth
       .getByTestId('modules.row')
       .filter({ has: ruth.getByTestId('modules.row.title').getByText('Singen', { exact: true }) })

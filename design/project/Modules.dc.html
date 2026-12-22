@@ -193,6 +193,11 @@ a{color:inherit}
           <label class="sk-label" for="mod-q">Suchen</label>
           <input class="sk-input" id="mod-q" type="search" autocomplete="off" placeholder="Titel oder Code" value="{{q}}" onChange="{{setQ}}">
         </div>
+        <!-- Die Liste öffnet auf der laufenden Epoche (in den Ferien auf der nächsten, sonst der letzten). -->
+        <div class="sk-field" style="flex: 1 1 130px">
+          <label class="sk-label" for="mod-epoch">Epoche</label>
+          <select class="sk-input" id="mod-epoch" value="{{listEpoch}}" onChange="{{setListEpoch}}"><option value="1">Epoche 1</option><option value="2">Epoche 2 (läuft)</option><option value="3">Epoche 3</option><option value="">Alle Epochen</option></select>
+        </div>
         <div class="sk-field" style="flex: 1 1 130px">
           <label class="sk-label" for="mod-subject">Fach</label>
           <select class="sk-input" id="mod-subject" value="{{subject}}" onChange="{{setSubject}}">
@@ -220,18 +225,19 @@ a{color:inherit}
           <div style="overflow-x: auto">
             <table class="sk-table sk-table--cards">
               <thead>
-                <tr><th>Modul</th><th>Code</th><th>Fach</th><th>Modulform</th><th>Regeln</th><th>Angeboten</th><th>Aktion</th></tr>
+                <tr><th>Modul</th><th>Lehrperson</th><th>Code</th><th>Fach</th><th>Modulform</th><th>Regeln</th><th>Angeboten</th><th>Aktion</th></tr>
               </thead>
               <tbody>
                 <sc-for list="{{rows}}" as="r" hint-placeholder-count="12">
                   <tr>
                     <td>{{r.title}}</td>
+                    <td data-label="Lehrperson">{{r.by}}</td>
                     <td data-label="Code" class="sk-num" style="white-space: nowrap">{{r.code}}</td>
                     <td data-label="Fach"><span style="{{r.subjStyle}}">{{r.subject}}</span></td>
                     <td data-label="Modulform">{{r.kind}}</td>
                     <td data-label="Regeln">{{r.rules}}</td>
                     <td data-label="Angeboten" class="sk-num" style="white-space: nowrap">{{r.offered}}</td>
-                    <td><sc-if value="{{r.own}}" hint-placeholder-val="{{ true }}"><a href="OfferingEdit.dc.html" class="sk-btn sk-btn--soft" aria-label="{{r.offerLabel}}">Für Epoche 2 anbieten</a></sc-if><sc-if value="{{r.other}}" hint-placeholder-val="{{ false }}"><span class="sk-xs sk-muted">{{r.owner}}</span></sc-if></td>
+                    <td><sc-if value="{{r.own}}" hint-placeholder-val="{{ true }}"><a href="ModuleEdit.dc.html" class="sk-btn sk-btn--soft">Modul bearbeiten</a></sc-if><sc-if value="{{r.other}}" hint-placeholder-val="{{ false }}"><span class="sk-xs sk-muted">Modul einer anderen Lehrperson</span></sc-if><sc-if value="{{r.offeredNow}}" hint-placeholder-val="{{ true }}"><a href="TeacherModule.dc.html" class="sk-btn sk-btn--ghost sk-btn--flush">Teilnehmende</a></sc-if></td>
                   </tr>
                 </sc-for>
               </tbody>
@@ -260,7 +266,7 @@ class Component extends DCLogic {
   constructor(props) {
     super(props);
     this.state = {
-      tab: '', csv: false, epoch: 2, q: '', subject: '', kind: '', toast: '',
+      tab: '', csv: false, epoch: 2, q: '', subject: '', kind: '', listEpoch: '2', toast: '',
       mods: [
         { id: 'velo', title: 'Werkstatt: Velo flicken', meta: 'Technik · Treffpunkt · 1 WS', rules: 0, st: 'draft', line: 'Mo 14:45–15:45 · Werkraum', sub: 'Höchstens 8 Plätze · noch nicht sichtbar für Schülerinnen und Schüler' },
         { id: 'holz1', title: 'Holzwerkstatt I', meta: 'Werken · Treffpunkt · 2 WS', rules: 1, rulesText: 'Ab OS 7', st: 'none', line: 'Zuletzt in Epoche 1: Do 13:30–15:45', sub: 'Werkraum · 12 Teilnehmende', last: 'Do 13:30–15:45 · Werkraum' },
@@ -305,7 +311,9 @@ class Component extends DCLogic {
       c('Werkstatt: Velo flicken', 'TEC-001', 'Technik', 'T', '', 'noch nie')
     ];
     const q = st.q.trim().toLowerCase();
-    const rows = school.filter((r) => (!q || r.title.toLowerCase().indexOf(q) >= 0 || r.code.toLowerCase().indexOf(q) >= 0) && (!st.subject || r.subject === st.subject) && (!st.kind || r.k === st.kind));
+    // in the running epoch only the modules offered in it; the board shows those offered at least once
+    const inEpoch = (r) => !st.listEpoch || r.offered !== 'noch nie';
+    const rows = school.filter((r) => inEpoch(r) && (!q || r.title.toLowerCase().indexOf(q) >= 0 || r.code.toLowerCase().indexOf(q) >= 0) && (!st.subject || r.subject === st.subject) && (!st.kind || r.k === st.kind));
     const uniq = (list) => list.filter((v, i) => list.indexOf(v) === i).sort();
     const isAdmin = this.props.rolle === 'Schulleitung';
     const tab = isAdmin ? 'year' : (st.tab || (this.props.ansicht === 'Schuljahr' ? 'year' : 'mine'));
@@ -366,8 +374,9 @@ class Component extends DCLogic {
       subjects: [{ v: '', label: 'Alle Fächer' }].concat(uniq(school.map((r) => r.subject)).map((s) => ({ v: s, label: s }))),
       kind: st.kind, setKind: (ev) => this.setState({ kind: ev.target.value }),
       kinds: [{ v: '', label: 'Alle Modulformen' }].concat(Object.keys(kindNames).map((k) => ({ v: k, label: kindNames[k] }))),
-      countLabel: rows.length + ' von ' + school.length + ' Modulen',
-      rows: rows.map((r) => Object.assign({}, r, { subjStyle: subjStyle(r.subject) })), hasRows: rows.length > 0, noRows: rows.length === 0,
+      listEpoch: st.listEpoch, setListEpoch: (ev) => this.setState({ listEpoch: ev.target.value }),
+      countLabel: rows.length + ' von ' + school.filter(inEpoch).length + ' Modulen',
+      rows: rows.map((r) => Object.assign({}, r, { subjStyle: subjStyle(r.subject), by: r.own ? 'Lukas Meier' : 'Petra Lang', offeredNow: !!st.listEpoch })), hasRows: rows.length > 0, noRows: rows.length === 0,
       clearFilter: () => this.setState({ q: '', subject: '', kind: '' })
     };
   }

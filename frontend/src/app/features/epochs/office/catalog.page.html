@@ -4,9 +4,13 @@
     <h1 class="sk-h1">{{ i18n.t('epochs.catalog.title') }}</h1>
   </div>
   <div class="sk-actions">
-    <a skButton routerLink="/modules" [queryParams]="{ view: 'all' }" data-e2e="catalog.modules">{{
-      i18n.t('epochs.catalog.modules')
-    }}</a>
+    <a
+      skButton
+      routerLink="/modules"
+      [queryParams]="{ view: 'all', epoch: epoch()?.number }"
+      data-e2e="catalog.modules"
+      >{{ i18n.t('epochs.catalog.modules') }}</a
+    >
     @if (admin()) {
       <a skButton routerLink="/modules/import" data-e2e="catalog.import"
         ><sk-icon name="file" />{{ i18n.t('epochs.catalog.import') }}</a

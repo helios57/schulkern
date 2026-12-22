@@ -3,6 +3,7 @@ import { CatalogServiceDefinition } from '../../../frontend/src/gen/schulkern/ep
 import { ModuleServiceDefinition } from '../../../frontend/src/gen/schulkern/epochs/v1/modules';
 import { OfferingFields } from '../../../frontend/src/gen/schulkern/epochs/v1/offerings';
 import { expect, test } from '../../fixtures';
+import { chooseEpoch } from '../../fixtures/module-list';
 import { useSession } from '../../fixtures/login';
 import { JOURNEY_DAY, noraAccepts } from '../../fixtures/planner';
 import { rawRpc } from '../../fixtures/rpc';
@@ -79,16 +80,14 @@ test.describe('UJ-14 parallel groups', () => {
     await page.getByTestId('offeringEdit.back').click();
     await expect(holz.getByTestId('modules.card.time')).toHaveText(['G1 · Do 13:30–15:45', 'G2 · Mo 09:45–10:45']);
 
-    // *Alle Module der Schule* names each offering by epoch, weekday, time and group, one link per line.
+    // *Alle Module der Schule* names each offering of the epoch by weekday, time and group, one link per line.
     await page.getByTestId('modules.view.all').click();
+    await chooseEpoch(page, 2);
     const row = page
       .getByTestId('modules.row')
       .filter({ has: page.getByTestId('modules.row.title').getByText('Holzwerkstatt I', { exact: true }) });
     const links = row.getByTestId('modules.row.people');
-    await expect(links).toContainText([
-      'Teilnehmende · Epoche 2 · Do 13:30 · Gruppe G1',
-      'Teilnehmende · Epoche 2 · Mo 09:45 · Gruppe G2',
-    ]);
+    await expect(links).toContainText(['Teilnehmende · Do 13:30 · Gruppe G1', 'Teilnehmende · Mo 09:45 · Gruppe G2']);
     const lines = await links.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
     expect(new Set(lines).size).toBe(lines.length);
     await shot('UJ-14.S11', 'Modules');

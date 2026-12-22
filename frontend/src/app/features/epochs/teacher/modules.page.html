@@ -265,6 +265,22 @@
         data-e2e="modules.search"
       />
     </sk-field>
+    @if (epochs().length > 0) {
+      <sk-field class="sk-md-pick" [label]="i18n.t('modules.epoch')">
+        <select skInput (change)="epochChoice.set(value($event))" data-e2e="modules.epoch">
+          @for (e of epochs(); track e.id) {
+            <option [value]="e.number" [selected]="epochShown() === e.number">
+              {{
+                e.state === running
+                  ? i18n.t('modules.epoch.running', { name: i18n.t('epochs.name', { n: e.number }) })
+                  : i18n.t('epochs.name', { n: e.number })
+              }}
+            </option>
+          }
+          <option [value]="allEpochs" [selected]="epochShown() === 0">{{ i18n.t('modules.epoch.all') }}</option>
+        </select>
+      </sk-field>
+    }
     <sk-field class="sk-md-pick" [label]="i18n.t('modules.subject')">
       <select skInput (change)="subject.set(value($event))" data-e2e="modules.filter.subject">
         <option value="" [selected]="subject() === ''">{{ i18n.t('modules.subject.all') }}</option>
@@ -284,7 +300,7 @@
   </section>
   <div class="sk-cluster">
     <div class="sk-sm sk-muted" role="status" data-e2e="modules.count">
-      {{ i18n.t('modules.count', { n: filtered().length, total: all()?.length ?? 0 }) }}
+      {{ i18n.t('modules.count', { n: filtered().length, total: ofEpoch().length }) }}
     </div>
     @if (hasFilter()) {
       <button skButton variant="ghost" class="sk-btn--flush" (click)="clearFilter()" data-e2e="modules.filter.reset">
@@ -300,6 +316,7 @@
           <thead>
             <tr>
               <th>{{ i18n.t('modules.col.module') }}</th>
+              <th>{{ i18n.t('modules.col.teacher') }}</th>
               <th>{{ i18n.t('modules.col.code') }}</th>
               <th>{{ i18n.t('modules.subject') }}</th>
               <th>{{ i18n.t('modules.kind') }}</th>
@@ -312,6 +329,9 @@
             @for (m of filtered(); track m.id) {
               <tr data-e2e="modules.row">
                 <td data-e2e="modules.row.title">{{ m.title }}</td>
+                <td [attr.data-label]="i18n.t('modules.col.teacher')" data-e2e="modules.row.teacher">
+                  {{ offeredBy(m) }}
+                </td>
                 <td [attr.data-label]="i18n.t('modules.col.code')" class="sk-num sk-nowrap" data-e2e="modules.row.code">
                   {{ m.code }}
                 </td>
@@ -344,19 +364,17 @@
                   } @else {
                     <span class="sk-xs sk-muted" data-e2e="modules.row.other">{{ i18n.t('modules.other') }}</span>
                   }
-                  @for (n of epochsOf(m); track n) {
-                    <div class="sk-vstack" data-e2e="modules.row.epoch">
-                      @for (o of linksOfEpoch(m, n); track o.offeringId) {
-                        <a
-                          class="sk-btn sk-btn--ghost"
-                          [routerLink]="['/modules/offering', o.offeringId]"
-                          [attr.aria-label]="linkLabel(m, o)"
-                          data-e2e="modules.row.people"
-                          >{{ i18n.t('epochs.tm.participants') }} · {{ linkText(o) }}</a
-                        >
-                      }
-                    </div>
-                  }
+                  <div class="sk-vstack sk-vstack--tight">
+                    @for (o of linksOf(m); track o.offeringId) {
+                      <a
+                        class="sk-btn sk-btn--ghost sk-btn--flush"
+                        [routerLink]="['/modules/offering', o.offeringId]"
+                        [attr.aria-label]="linkLabel(m, o)"
+                        data-e2e="modules.row.people"
+                        >{{ linkName(o) }}</a
+                      >
+                    }
+                  </div>
                 </td>
               </tr>
             }
@@ -367,8 +385,17 @@
   } @else if (all()) {
     <div class="sk-empty sk-card" data-e2e="modules.none">
       <span class="sk-strong">{{ i18n.t('modules.none') }}</span>
-      <span>{{ i18n.t('modules.none.hint') }}</span>
+      <span>{{
+        epochShown() === 0
+          ? i18n.t('modules.none.hint')
+          : i18n.t('modules.none.epoch', { epoch: i18n.t('epochs.name', { n: epochShown() }) })
+      }}</span>
       <div class="sk-actions sk-md-center">
+        @if (epochShown() !== 0) {
+          <button skButton variant="primary" (click)="epochChoice.set(allEpochs)" data-e2e="modules.none.allEpochs">
+            {{ i18n.t('modules.none.allEpochs') }}
+          </button>
+        }
         <button skButton (click)="clearFilter()">{{ i18n.t('modules.filter.reset') }}</button>
         <a skButton routerLink="/modules/new">{{ i18n.t('modules.create') }}</a>
       </div>

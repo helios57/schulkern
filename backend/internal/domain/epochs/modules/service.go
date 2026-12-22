@@ -336,7 +336,9 @@ func (s *Service) ListAllModules(ctx context.Context, req *epochsv1.ListAllModul
 	}
 	rows, err := s.pool.Query(ctx, `
 		SELECT o.offering_id::text, o.module_id::text, e.number::integer, coalesce(o.group_label, ''),
-		       coalesce(o.weekday, 0), coalesce(to_char(o.starts_at, 'HH24:MI'), to_char(fw.starts_at, 'HH24:MI'), '')
+		       coalesce(o.weekday, 0), coalesce(to_char(o.starts_at, 'HH24:MI'), to_char(fw.starts_at, 'HH24:MI'), ''),
+		       coalesce((SELECT array_agg(u.first_name || ' ' || u.last_name ORDER BY u.last_name, u.first_name, u.user_id)
+		                 FROM module_offering_teachers t JOIN users u ON u.user_id = t.user_id WHERE t.offering_id = o.offering_id), '{}')
 		FROM module_offerings o JOIN epochs e ON e.epoch_id = o.epoch_id JOIN academic_years y ON y.academic_year_id = e.academic_year_id
 		LEFT JOIN time_windows fw ON fw.weekday = o.weekday AND fw.grid_id = o.grid_id AND fw.position = o.first_window
 		WHERE o.status = 'RELEASED' AND o.personal_for_student_id IS NULL AND y.period @> $1::date
@@ -346,7 +348,7 @@ func (s *Service) ListAllModules(ctx context.Context, req *epochsv1.ListAllModul
 	}
 	if out.Offerings, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (*epochsv1.OfferingLink, error) {
 		var x epochsv1.OfferingLink
-		return &x, r.Scan(&x.OfferingId, &x.ModuleId, &x.EpochNumber, &x.GroupLabel, &x.Weekday, &x.StartsAt)
+		return &x, r.Scan(&x.OfferingId, &x.ModuleId, &x.EpochNumber, &x.GroupLabel, &x.Weekday, &x.StartsAt, &x.TeacherNames)
 	}); err != nil {
 		return nil, s.done("listing the offerings", err)
 	}

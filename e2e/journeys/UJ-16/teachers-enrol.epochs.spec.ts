@@ -4,6 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { ModuleKind } from '../../../frontend/src/gen/schulkern/epochs/v1/modules';
 import { EnrolmentAdminServiceDefinition } from '../../../frontend/src/gen/schulkern/epochs/v1/enrolments';
 import { expect, test } from '../../fixtures';
+import { chooseEpoch } from '../../fixtures/module-list';
 import { guardian, offerAll, studentAccepts } from '../../fixtures/behalf';
 import { NORA } from '../../fixtures/coach';
 import { card, noticeTexts } from '../../fixtures/decide';
@@ -56,6 +57,7 @@ const enrolStudents = async (page: Page, server: { url: string }, offeringId: st
 async function openParticipants(page: Page, title: string): Promise<void> {
   await page.goto('/modules');
   await page.getByTestId('modules.view.all').click();
+  await chooseEpoch(page, 2);
   const module = page
     .getByTestId('modules.row')
     .filter({ has: page.getByTestId('modules.row.title').getByText(title, { exact: true }) });

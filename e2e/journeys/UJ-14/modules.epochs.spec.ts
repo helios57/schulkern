@@ -3,6 +3,7 @@ import { GrpcStatus } from 'nggorpc';
 import { firstValueFrom } from 'rxjs';
 import { ModuleServiceDefinition } from '../../../frontend/src/gen/schulkern/epochs/v1/modules';
 import { expect, test } from '../../fixtures';
+import { chooseEpoch } from '../../fixtures/module-list';
 import { signIn, useSession } from '../../fixtures/login';
 import { rawRpc } from '../../fixtures/rpc';
 import { seed } from '../../fixtures/seed';
@@ -92,6 +93,7 @@ test.describe('UJ-14 modules of the catalog', () => {
 
     // And in Alle Module der Schule.
     await page.getByTestId('modules.view.all').click();
+    await chooseEpoch(page, 'all');
     await expect(page.getByTestId('modules.count')).toHaveText(
       `${modules.length + 1} von ${modules.length + 1} Modulen`,
     );
@@ -127,6 +129,7 @@ test.describe('UJ-14 modules of the catalog', () => {
   test('all modules of the school: search by title or code, filter, reset @UJ-14.S14', async ({ page, shot }) => {
     await openModules(page);
     await page.getByTestId('modules.view.all').click();
+    await chooseEpoch(page, 'all');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Alle Module der Schule');
     const count = page.getByTestId('modules.count');
     await expect(count).toHaveText(`${modules.length} von ${modules.length} Modulen`);
