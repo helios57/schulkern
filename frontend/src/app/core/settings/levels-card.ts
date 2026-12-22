@@ -58,7 +58,9 @@ export class LevelsCard {
   protected readonly refused = computed(
     () => this.editing() && this.tried() && (!this.valid() || !!this.entryRefused()),
   );
+  /** Somebody else saved the levels since the form opened: the form stays as typed until *Neuen Stand laden*. */
   protected readonly stale = signal(false);
+  protected readonly reloadFailed = signal(false);
   /** The grades no level holds after the last save, with their current students. */
   protected readonly without = signal<readonly GradeCount[]>([]);
   /** A refusal of the server the form could not foresee (a stored list changed meanwhile). */
@@ -77,7 +79,7 @@ export class LevelsCard {
   });
   /** What stands at the button when nothing was saved. */
   protected readonly unsaved = computed(() => {
-    if (this.stale()) return this.i18n.t('settings.error.stale');
+    if (this.stale()) return this.i18n.t(this.reloadFailed() ? 'settings.error.reload' : 'settings.error.stale');
     if (this.refused()) return this.i18n.t('settings.error.entry');
     return this.editing() ? this.formError() : '';
   });
@@ -188,12 +190,25 @@ export class LevelsCard {
     this.server.set(null);
     this.saved.set(null);
     this.stale.set(false);
+    this.reloadFailed.set(false);
     this.without.set([]);
     this.editing.set(true);
   }
 
+  /** Drops what was typed and opens the form on the new state; without an answer everything stays. */
+  protected async reload(): Promise<void> {
+    try {
+      await this.api.load();
+      this.open();
+    } catch (error) {
+      console.warn('the new settings did not load', error);
+      this.reloadFailed.set(true);
+    }
+  }
+
   protected cancel(): void {
     this.editing.set(false);
+    this.stale.set(false);
     this.server.set(null);
   }
 
@@ -225,6 +240,7 @@ export class LevelsCard {
     this.server.set(null);
     if (!this.valid() || this.saving()) return;
     this.saving.set(true);
+    this.stale.set(false);
     try {
       const answer = await this.api.save(
         {
@@ -242,7 +258,7 @@ export class LevelsCard {
     } catch (error) {
       console.warn('saving the levels failed', error);
       if (error instanceof GrpcError && error.code === GrpcStatus.ABORTED) {
-        this.editing.set(false);
+        this.reloadFailed.set(false);
         this.stale.set(true);
       } else {
         this.server.set(this.refusal(error));

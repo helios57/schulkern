@@ -19,7 +19,14 @@
       </button>
     </div>
   }
-  <sk-save-note okId="settings.api.status" badId="settings.api.error" [saved]="status()" [failed]="error()" />
+  <sk-save-note
+    okId="settings.api.status"
+    badId="settings.api.error"
+    [saved]="status()"
+    [failed]="error()"
+    [stale]="stale()"
+    (reload)="reload()"
+  />
 
   <h3 class="sk-h3" id="st-t-api-keys">{{ i18n.t('settings.api.keys') }}</h3>
   @if (failed()) {

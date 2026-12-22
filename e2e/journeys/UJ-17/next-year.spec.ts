@@ -146,7 +146,7 @@ test.describe('UJ-17 the next school year', () => {
     await card.getByTestId('settings.calendar.first').fill(swissDay(calendar.lastDay));
     await card.getByTestId('settings.calendar.last').fill('31.07.2028');
     await card.getByTestId('settings.calendar.save').click();
-    await expect(card.getByRole('alert')).toHaveText(
+    await expect(card.locator('sk-field').getByRole('alert')).toHaveText(
       'Das Schuljahr überschneidet sich mit einem anderen Schuljahr. Der erste Schultag des nächsten Schuljahrs muss nach dem letzten Schultag des laufenden liegen.',
     );
     await expect(card.getByTestId('settings.calendar.saved')).toHaveText('');
@@ -168,7 +168,7 @@ test.describe('UJ-17 the next school year', () => {
     await card.getByTestId('settings.calendar.edit').click();
     await card.getByTestId('settings.calendar.last').fill('20.08.2027');
     await card.getByTestId('settings.calendar.save').click();
-    await expect(card.getByRole('alert')).toHaveText(
+    await expect(card.locator('sk-field').getByRole('alert')).toHaveText(
       'Der letzte Schultag reicht in das nächste Schuljahr. Bitte ein Datum vor dessen erstem Schultag wählen.',
     );
     await shot('UJ-17.E65', 'SettingsSchool');

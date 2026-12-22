@@ -18,7 +18,7 @@ import { type RawRpc, rawRpc } from '../../fixtures/rpc';
 import { seed } from '../../fixtures/seed';
 import { createModule, moduleId, moveWindow, offer } from '../../fixtures/warnings';
 import { clickIfNarrow } from '../../fixtures/viewport';
-import { studentIds } from '../../fixtures/week';
+import { enrolFor, studentIds } from '../../fixtures/week';
 
 // UJ-17.S76, S101, E54, E102 (issue #361): a child moves to the next level during the year (slice 2D.15, feature epochs, boards PersonDetail,
 // PersonEdit, CoachPlans and Planner; REQ-CUST-GOV-028, REQ-CUST-ACAD-038, ADR-24). The levels are those of UJ-17.S71,
@@ -41,6 +41,8 @@ const petra = seed.roster.staff.find((s) => s.name === 'Petra Lang')!;
 interface World {
   timo: string;
   claire: Page;
+  /** *Schulgarten* in the Standardraster, Epoch 3. */
+  garden: string;
 }
 
 /** The neutral notice emails a person got so far. */
@@ -55,11 +57,12 @@ async function setUp(fx: { page: Page; server: Server; mail: Mail; newPage: () =
   await server.clock.set(DAY);
   await server.quiesce();
   await useSession(page, 'karin');
+  let garden = '';
   const timo = await withRpc(page, server, async (admin) => {
     const grids = await setUpGrids(admin);
     const epochId = await moveWindow(admin, 3, '2026-11-30', '2026-12-11');
     await createModule(admin, 'Schulgarten', '', ModuleKind.MODULE_KIND_GUIDED, 10);
-    await offer(admin, await moduleId(admin, 'Schulgarten'), 'Simon Hunziker', {
+    garden = await offer(admin, await moduleId(admin, 'Schulgarten'), 'Simon Hunziker', {
       epochId,
       weekday: 4,
       firstWindow: 4,
@@ -105,7 +108,7 @@ async function setUp(fx: { page: Page; server: Server; mail: Mail; newPage: () =
   await claire.getByTestId('auth.invite.accept').click();
   await claire.getByTestId('auth.invite.finish').click();
   await expect(claire).toHaveURL('/');
-  return { timo, claire };
+  return { timo, claire, garden };
 }
 
 /** Claire's planner for Timo: the grid it draws and the titles of the offerings it lists on Thursday. */
@@ -236,6 +239,7 @@ test.describe('UJ-17 a child moves to the next level during the year', () => {
           studentId: timo,
           levelId: level,
           fromDay: undefined,
+          preview: false,
         }),
       );
       return level;
@@ -266,6 +270,7 @@ test.describe('UJ-17 a child moves to the next level during the year', () => {
             studentId: timo,
             levelId: await levelIdOf(rpc, 'Unterstufe'),
             fromDay: undefined,
+            preview: false,
           }),
         );
         return undefined;
@@ -319,7 +324,9 @@ test.describe('UJ-17 a child moves to the next level during the year', () => {
     mail,
     shot,
   }) => {
-    await setUp({ page, server, mail, newPage });
+    const { timo, garden } = await setUp({ page, server, mail, newPage });
+    // Timo has picked Schulgarten of his old grid in Epoch 3.
+    await withRpc(page, server, (admin) => enrolFor(admin, timo, garden));
     const lukas = await newPage();
     await useSession(lukas, 'lukas');
     const open = async (epoch: number) => {
@@ -339,6 +346,9 @@ test.describe('UJ-17 a child moves to the next level during the year', () => {
     await lukas.getByTestId('level.change').click();
     await lukas.getByTestId('level.form').getByLabel('Mittelstufe').check();
     await expect(lukas.getByTestId('level.from')).toHaveValue(FROM);
+    await expect(lukas.getByTestId('level.stay')).toHaveText(
+      '1 Einschreibung bleibt im bisherigen Raster. Bitte nach dem Speichern den Epochenplan ansehen.',
+    );
     await expect(lukas.getByTestId('level.form')).toContainText(
       'Eine Epoche, die vor diesem Tag begonnen hat, behält die bisherige Stufe.',
     );

@@ -794,6 +794,8 @@
   "level.from": "Valable dès le",
   "level.fromHelp": "Ce qui précède ce jour ne change pas.",
   "level.fromHelpEpochs": "Une époque qui a commencé avant ce jour garde le niveau précédent.",
+  "level.stay.one": "1 inscription reste dans la grille actuelle. Merci de regarder le plan de l’époque après l’enregistrement.",
+  "level.stay.other": "{n} inscriptions restent dans la grille actuelle. Merci de regarder le plan de l’époque après l’enregistrement.",
   "level.fromError": "Merci de saisir un jour de l’année scolaire en cours, par exemple 08.12.2026.",
   "level.resetLead": "Dès quand le niveau du degré s’applique-t-il de nouveau?",
   "level.resetSave": "Revenir au niveau du degré",

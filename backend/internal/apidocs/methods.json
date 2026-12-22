@@ -4709,6 +4709,12 @@
       "json": "fromDay",
       "type": "LocalDate",
       "description": "The first day of the change, a day of the current school year; unset is today."
+     },
+     {
+      "name": "preview",
+      "json": "preview",
+      "type": "bool",
+      "description": "Only old_grid_enrolments of the answer: nothing is written and nobody is told."
      }
     ]
    },
@@ -4722,6 +4728,12 @@
       "json": "level",
       "type": "StudentLevel",
       "description": "The student's level and how she has it (by grade or set by hand)."
+     },
+     {
+      "name": "old_grid_enrolments",
+      "json": "oldGridEnrolments",
+      "type": "int32",
+      "description": "The enrolments in epochs that are not over that lie in her own time grid today and no longer do after the change: they stay, in the old grid, so whoever changes the level looks at the plan. 0 while no feature plans epochs."
      }
     ]
    },
@@ -4733,9 +4745,10 @@
      "year": "\u003cnumber\u003e",
      "month": "\u003cnumber\u003e",
      "day": "\u003cnumber\u003e"
-    }
+    },
+    "preview": true
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"levelId\":\"\u003cid from a List... answer\u003e\",\"fromDay\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/SetStudentLevel"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"levelId\":\"\u003cid from a List... answer\u003e\",\"fromDay\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"preview\":true}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/SetStudentLevel"
   },
   {
    "service": "MasterDataService",

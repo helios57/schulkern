@@ -1,5 +1,5 @@
 import { SchoolSettings } from '../../../gen/schulkern/core/v1/settings';
-import { untouched } from './sections';
+import { forNow, partOf, untouched } from './sections';
 
 const at = (version: bigint, patch: Partial<SchoolSettings> = {}) => SchoolSettings.fromPartial({ version, ...patch });
 const levels = [{ id: 'a', name: 'Primarschule', gradeFrom: 3, gradeTo: 8 }];
@@ -34,5 +34,26 @@ describe('what a save of the settings replaces', () => {
     });
     expect(untouched(opened, used, { windowsOf: 'g' })).toBe(true);
     expect(untouched(opened, used, { windowsOf: 'h' })).toBe(false);
+  });
+
+  it('compares for the sites only the rooms this admin moves and that are still there', () => {
+    const room = (id: string, siteId: string) => ({ id, name: id, siteId, inUse: false, uses: 0 });
+    const sites = [{ id: 'a', name: 'Lernwil', inUse: true }];
+    const opened = at(4n, { sites, rooms: [room('r1', 'a'), room('r2', 'a')] });
+    const moves = (...ids: string[]) => ({
+      $case: 'sites' as const,
+      sites: { sites, classes: [], rooms: ids.map((id) => ({ id, siteId: 'b' })), travel: [] },
+    });
+    // Another admin added a room and moved one this admin leaves alone.
+    const more = at(5n, { sites, rooms: [room('r1', 'a'), room('r2', 'b'), room('r3', 'a')] });
+    expect(untouched(opened, more, partOf(moves('r1'), more))).toBe(true);
+    expect(untouched(opened, more, partOf(moves('r1', 'r2'), more))).toBe(false);
+    // The room she moves is gone: the rest is saved, without that move.
+    const less = at(5n, { sites, rooms: [room('r2', 'a')] });
+    expect(untouched(opened, less, partOf(moves('r1', 'r2'), less))).toBe(true);
+    expect(forNow(moves('r1', 'r2'), less).sites.rooms.map((r) => r.id)).toEqual(['r2']);
+    // A renamed site is a real collision.
+    const renamed = at(5n, { sites: [{ ...sites[0]!, name: 'Dorf' }], rooms: opened.rooms });
+    expect(untouched(opened, renamed, partOf(moves('r1'), renamed))).toBe(false);
   });
 });

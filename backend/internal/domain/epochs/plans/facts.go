@@ -161,6 +161,21 @@ func (Facts) LevelChanged(ctx context.Context, tx people.Querier, now time.Time,
 	return planChangedFor(ctx, db, now, scopes, studentID)
 }
 
+// OwnGridEnrolments lists the student's enrolments in the epochs that are not over whose offering lies in her own time grid of
+// that epoch (issue 361).
+func (Facts) OwnGridEnrolments(ctx context.Context, tx people.Querier, now time.Time, studentID string) ([]string, error) {
+	rows, err := tx.Query(ctx, `
+		SELECT en.enrolment_id::text FROM epoch_plans pl JOIN epochs e ON e.epoch_id = pl.epoch_id
+		JOIN enrolments en ON en.plan_id = pl.plan_id AND en.status NOT IN ('CANCELLED', 'REJECTED')
+		JOIN module_offerings o ON o.offering_id = en.offering_id
+		WHERE pl.student_id = $1::uuid AND upper(e.active_period) > $2::date
+		  AND o.grid_id = student_grid_in_epoch($1::uuid, e.epoch_id, $2::date)`, studentID, catalog.Day(now).Format(time.DateOnly))
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[string])
+}
+
 // cardEpoch is the epoch the dashboard card and the person page look at: the epoch being planned
 // (catalog.Planning), with the epochs of the school year; nil when the year has none and when every epoch is
 // over (the last one is then no epoch to plan: no card, no plan on the person page).

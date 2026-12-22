@@ -794,6 +794,8 @@
   "level.from": "Applies from",
   "level.fromHelp": "What was before this day stays as it was.",
   "level.fromHelpEpochs": "An epoch that began before this day keeps the previous level.",
+  "level.stay.one": "1 enrolment stays in the previous grid. Please look at the epoch plan after saving.",
+  "level.stay.other": "{n} enrolments stay in the previous grid. Please look at the epoch plan after saving.",
   "level.fromError": "Please enter a day of the current school year, for example 08.12.2026.",
   "level.resetLead": "From which day does the level of the grade apply again?",
   "level.resetSave": "Reset",

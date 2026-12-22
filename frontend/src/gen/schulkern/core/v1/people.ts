@@ -308,13 +308,24 @@ export interface SetStudentLevelRequest {
   /** A level of the school; empty resets to the level of her grade. */
   levelId: string;
   /** The first day of the change, a day of the current school year; unset is today. */
-  fromDay: LocalDate | undefined;
+  fromDay:
+    | LocalDate
+    | undefined;
+  /** Only old_grid_enrolments of the answer: nothing is written and nobody is told. */
+  preview: boolean;
 }
 
 /** The level the student holds today after the change. */
 export interface SetStudentLevelResponse {
   /** The student's level and how she has it (by grade or set by hand). */
-  level: StudentLevel | undefined;
+  level:
+    | StudentLevel
+    | undefined;
+  /**
+   * The enrolments in epochs that are not over that lie in her own time grid today and no longer do after the change: they
+   * stay, in the old grid, so whoever changes the level looks at the plan. 0 while no feature plans epochs.
+   */
+  oldGridEnrolments: number;
 }
 
 /**
@@ -1497,7 +1508,7 @@ export interface CorrectEmailResponse {
 }
 
 function createBaseSetStudentLevelRequest(): SetStudentLevelRequest {
-  return { idempotencyKey: "", studentId: "", levelId: "", fromDay: undefined };
+  return { idempotencyKey: "", studentId: "", levelId: "", fromDay: undefined, preview: false };
 }
 
 export const SetStudentLevelRequest: MessageFns<SetStudentLevelRequest> = {
@@ -1513,6 +1524,9 @@ export const SetStudentLevelRequest: MessageFns<SetStudentLevelRequest> = {
     }
     if (message.fromDay !== undefined) {
       LocalDate.encode(message.fromDay, writer.uint32(34).fork()).join();
+    }
+    if (message.preview !== false) {
+      writer.uint32(40).bool(message.preview);
     }
     return writer;
   },
@@ -1562,6 +1576,14 @@ export const SetStudentLevelRequest: MessageFns<SetStudentLevelRequest> = {
             message.fromDay = LocalDate.decode(reader, reader.uint32());
             continue;
           }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.preview = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1596,6 +1618,7 @@ export const SetStudentLevelRequest: MessageFns<SetStudentLevelRequest> = {
         : isSet(object.from_day)
         ? LocalDate.fromJSON(object.from_day)
         : undefined,
+      preview: isSet(object.preview) ? globalThis.Boolean(object.preview) : false,
     };
   },
 
@@ -1613,6 +1636,9 @@ export const SetStudentLevelRequest: MessageFns<SetStudentLevelRequest> = {
     if (message.fromDay !== undefined) {
       obj.fromDay = LocalDate.toJSON(message.fromDay);
     }
+    if (message.preview !== false) {
+      obj.preview = message.preview;
+    }
     return obj;
   },
 
@@ -1627,18 +1653,22 @@ export const SetStudentLevelRequest: MessageFns<SetStudentLevelRequest> = {
     message.fromDay = (object.fromDay !== undefined && object.fromDay !== null)
       ? LocalDate.fromPartial(object.fromDay)
       : undefined;
+    message.preview = object.preview ?? false;
     return message;
   },
 };
 
 function createBaseSetStudentLevelResponse(): SetStudentLevelResponse {
-  return { level: undefined };
+  return { level: undefined, oldGridEnrolments: 0 };
 }
 
 export const SetStudentLevelResponse: MessageFns<SetStudentLevelResponse> = {
   encode(message: SetStudentLevelResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.level !== undefined) {
       StudentLevel.encode(message.level, writer.uint32(10).fork()).join();
+    }
+    if (message.oldGridEnrolments !== 0) {
+      writer.uint32(16).int32(message.oldGridEnrolments);
     }
     return writer;
   },
@@ -1664,6 +1694,14 @@ export const SetStudentLevelResponse: MessageFns<SetStudentLevelResponse> = {
             message.level = StudentLevel.decode(reader, reader.uint32());
             continue;
           }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.oldGridEnrolments = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1677,13 +1715,23 @@ export const SetStudentLevelResponse: MessageFns<SetStudentLevelResponse> = {
   },
 
   fromJSON(object: any): SetStudentLevelResponse {
-    return { level: isSet(object.level) ? StudentLevel.fromJSON(object.level) : undefined };
+    return {
+      level: isSet(object.level) ? StudentLevel.fromJSON(object.level) : undefined,
+      oldGridEnrolments: isSet(object.oldGridEnrolments)
+        ? globalThis.Number(object.oldGridEnrolments)
+        : isSet(object.old_grid_enrolments)
+        ? globalThis.Number(object.old_grid_enrolments)
+        : 0,
+    };
   },
 
   toJSON(message: SetStudentLevelResponse): unknown {
     const obj: any = {};
     if (message.level !== undefined) {
       obj.level = StudentLevel.toJSON(message.level);
+    }
+    if (message.oldGridEnrolments !== 0) {
+      obj.oldGridEnrolments = Math.round(message.oldGridEnrolments);
     }
     return obj;
   },
@@ -1696,6 +1744,7 @@ export const SetStudentLevelResponse: MessageFns<SetStudentLevelResponse> = {
     message.level = (object.level !== undefined && object.level !== null)
       ? StudentLevel.fromPartial(object.level)
       : undefined;
+    message.oldGridEnrolments = object.oldGridEnrolments ?? 0;
     return message;
   },
 };

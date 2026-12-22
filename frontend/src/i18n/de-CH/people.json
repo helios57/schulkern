@@ -794,6 +794,8 @@
   "level.from": "Gilt ab",
   "level.fromHelp": "Was vor diesem Tag war, bleibt unverändert.",
   "level.fromHelpEpochs": "Eine Epoche, die vor diesem Tag begonnen hat, behält die bisherige Stufe.",
+  "level.stay.one": "1 Einschreibung bleibt im bisherigen Raster. Bitte nach dem Speichern den Epochenplan ansehen.",
+  "level.stay.other": "{n} Einschreibungen bleiben im bisherigen Raster. Bitte nach dem Speichern den Epochenplan ansehen.",
   "level.fromError": "Bitte einen Tag im laufenden Schuljahr eingeben, zum Beispiel 08.12.2026.",
   "level.resetLead": "Ab wann gilt wieder die Stufe der Klassenstufe?",
   "level.resetSave": "Zurücksetzen",

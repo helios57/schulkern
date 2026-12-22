@@ -148,7 +148,9 @@
       badId="settings.levels.failed"
       [saved]="savedText()"
       [failed]="unsaved()"
-      [jump]="refused()"
+      [jump]="!stale() && refused()"
+      [stale]="stale()"
+      (reload)="reload()"
     />
     @if (warning(); as w) {
       <p class="sk-notice-line" role="status" data-e2e="settings.levels.warning">

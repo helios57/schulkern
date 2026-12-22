@@ -61,6 +61,7 @@ describe('several students at once', () => {
     expect(skippedLine(i18n, 'enrolled')).toBe('epochs.several.enrolled');
     expect(skippedLine(i18n, 'other_grid')).toBe('epochs.several.otherGrid');
     expect(skippedLine(i18n, 'locked_grid')).toBe('epochs.several.otherGrid');
+    expect(skippedLine(i18n, 'other_year')).toBe('epochs.several.otherYear');
     expect(skippedLine(i18n, 'not_enrolled')).toBe('epochs.several.notEnrolled');
   });
 
@@ -72,12 +73,14 @@ describe('several students at once', () => {
       left('Mia Roth', 'enrolled'),
       left('Tim Aebi', 'other_grid'),
       left('Leo Keller', 'locked_grid'),
+      left('Ben Kaufmann', 'other_year'),
       left('Lara Wenger', 'not_enrolled'),
     ]);
     expect(lines).toEqual([
       'epochs.several.none.enrolled(Mia Roth)',
       'epochs.several.none.otherGrid(Nora Keller, Tim Aebi)',
       'epochs.several.none.lockedGrid(Leo Keller)',
+      'epochs.several.none.otherYear(Ben Kaufmann)',
       'epochs.several.none.notEnrolled(Lara Wenger)',
     ]);
     expect(nobodyLines(i18n, [])).toEqual([]);

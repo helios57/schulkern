@@ -66,6 +66,21 @@ func TestLevelFromADay_theRunningEpochKeepsItsLevel(t *testing.T) {
 	if err != nil || !slices.Contains(grids, events.GridYear{GridID: w.own, YearID: w.year}) || !slices.Contains(grids, events.GridYear{GridID: w.upper, YearID: w.year}) {
 		t.Errorf("the scopes: %v %v", grids, err)
 	}
+	// What lies in her own grid of an epoch that is not over: a pick of the running epoch in the old grid still does, one of the
+	// next epoch in the old grid no longer (the form of the level counts it as left behind).
+	pick := func(epoch, grid string) string {
+		o := s.id(`INSERT INTO module_offerings (module_id, epoch_id, grid_id, weekday, first_window, last_window, workload_ws, status, released_at, created_at, updated_at)
+			SELECT module_id, $2::uuid, $3::uuid, weekday, first_window, last_window, workload_ws, 'RELEASED', updated_at, created_at, updated_at FROM module_offerings WHERE offering_id = $1::uuid
+			RETURNING offering_id::text`, w.offering, epoch, grid)
+		s.mustExec(`INSERT INTO epoch_plans (student_id, epoch_id, state, target_min_ws, target_max_ws, created_at, updated_at) VALUES ($1::uuid, $2::uuid, 'DRAFT', 16, 18, $3, $3) ON CONFLICT DO NOTHING`, w.student, epoch, s.clock.Now())
+		return s.id(`INSERT INTO enrolments (plan_id, offering_id, status, created_at, updated_at) SELECT plan_id, $3::uuid, 'CONFIRMED', $4, $4 FROM epoch_plans
+			WHERE student_id = $1::uuid AND epoch_id = $2::uuid RETURNING enrolment_id::text`, w.student, epoch, o, s.clock.Now())
+	}
+	inOld, leftBehind := pick(w.epoch, w.own), pick(next, w.own)
+	own, err := plans.Facts{}.OwnGridEnrolments(context.Background(), s.pool, s.clock.Now(), w.student)
+	if err != nil || !slices.Contains(own, inOld) || slices.Contains(own, leftBehind) {
+		t.Errorf("the enrolments in her own grid: %v %v", own, err)
+	}
 	// The epoch that is over keeps the level it began with.
 	s.clock.Set(time.Date(last.Year(), last.Month(), last.Day()+3, 9, 0, 0, 0, clock.Zurich))
 	if v := view(w.epoch); v.Grid.GridId != w.own {

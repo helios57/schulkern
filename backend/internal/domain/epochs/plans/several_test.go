@@ -229,7 +229,7 @@ func TestEnrolStudents(t *testing.T) {
 	// A student not enrolled in the school today, and one whose grid does not show the offering.
 	s.exec(`UPDATE student_enrollments SET active_period = daterange('2020-01-01', '2020-02-01') WHERE student_id = $1::uuid`, ids[5])
 	left, err := s.run(admin, rat, ids[5:], "r", false)
-	if err != nil || left.Enrolled != 0 || left.Results[0].Skipped != plans.SkipNotEnrolled {
+	if err != nil || left.Enrolled != 0 || left.Results[0].Skipped != plans.SkipNotEnrolled || left.Results[0].Name == "" {
 		t.Fatalf("a student who left: %v %v", left, err)
 	}
 	s.id(`INSERT INTO sites (name) VALUES ('Lernwil') RETURNING site_id::text`)
@@ -246,6 +246,18 @@ func TestEnrolStudents(t *testing.T) {
 	if hidden, err = s.run(admin, busy, ids[:1], "r", true); err != nil || hidden.Results[0].Skipped != plans.SkipOtherGrid {
 		t.Fatalf("a grid of another level: %v %v", hidden, err)
 	}
+	// Staff enrol in the current school year only: the preview names each student, the run itself is refused.
+	s.exec(`INSERT INTO academic_years (name, period) VALUES ('2027/28', daterange('2027-08-16', '2028-07-14'))`)
+	here := s.id(`SELECT epoch_id::text FROM module_offerings WHERE offering_id = $1::uuid`, busy)
+	year := s.id(`SELECT academic_year_id::text FROM epochs WHERE epoch_id = $1::uuid`, here)
+	s.exec(`UPDATE epochs SET academic_year_id = (SELECT academic_year_id FROM academic_years WHERE name = '2027/28') WHERE epoch_id = $1::uuid`, here)
+	if hidden, err = s.run(admin, busy, ids[:1], "r", true); err != nil || hidden.Results[0].Skipped != plans.SkipOtherYear {
+		t.Fatalf("an epoch of another school year: %v %v", hidden, err)
+	}
+	if _, err = s.run(admin, busy, ids[:1], "r", false); code(err) != codes.NotFound {
+		t.Fatalf("a run in an epoch of another school year: %v", err)
+	}
+	s.exec(`UPDATE epochs SET academic_year_id = $2::uuid WHERE epoch_id = $1::uuid`, here, year)
 	s.exec(`UPDATE time_grids SET level_id = (SELECT l.level_id FROM school_levels l JOIN student_enrollments se ON se.grade BETWEEN l.grade_from AND l.grade_to
 		WHERE se.student_id = $2::uuid) WHERE time_grid_id = $1::uuid`, other, ids[0])
 	s.exec(`UPDATE module_offerings SET grid_id = default_time_grid_id() WHERE offering_id = $1::uuid`, busy)

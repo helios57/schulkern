@@ -212,12 +212,17 @@ message SetStudentLevelRequest {
   string level_id = 3;
   // The first day of the change, a day of the current school year; unset is today.
   schulkern.common.v1.LocalDate from_day = 4;
+  // Only old_grid_enrolments of the answer: nothing is written and nobody is told.
+  bool preview = 5;
 }
 
 // The level the student holds today after the change.
 message SetStudentLevelResponse {
   // The student's level and how she has it (by grade or set by hand).
   schulkern.common.v1.StudentLevel level = 1;
+  // The enrolments in epochs that are not over that lie in her own time grid today and no longer do after the change: they
+  // stay, in the old grid, so whoever changes the level looks at the plan. 0 while no feature plans epochs.
+  int32 old_grid_enrolments = 2;
 }
 
 // A student's data for the official statistics (slice 1A.10, UJ-17.S58). Empty strings are

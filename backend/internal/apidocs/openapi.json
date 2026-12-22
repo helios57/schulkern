@@ -4410,6 +4410,10 @@
             "description": "A level of the school; empty resets to the level of her grade.",
             "type": "string"
           },
+          "preview": {
+            "description": "Only old_grid_enrolments of the answer: nothing is written and nobody is told.",
+            "type": "boolean"
+          },
           "studentId": {
             "description": "The ID of the student whose level is set.",
             "type": "string"
@@ -4423,6 +4427,11 @@
           "level": {
             "$ref": "#/components/schemas/schulkern.common.v1.StudentLevel",
             "description": "The student's level and how she has it (by grade or set by hand)."
+          },
+          "oldGridEnrolments": {
+            "description": "The enrolments in epochs that are not over that lie in her own time grid today and no longer do after the change: they stay, in the old grid, so whoever changes the level looks at the plan. 0 while no feature plans epochs.",
+            "format": "int32",
+            "type": "integer"
           }
         },
         "type": "object"
@@ -12683,7 +12692,7 @@
             "type": "boolean"
           },
           "skipped": {
-            "description": "Why she is left out: \"enrolled\" (a confirmed place here already), \"other_grid\" (her time grid does not show the offering; its grid can be unlocked for her), \"locked_grid\" (the same, but its grid cannot be unlocked for her: the default grid or a grid of another site), \"not_enrolled\" (no school enrolment today); empty when she is enrolled.",
+            "description": "Why she is left out: \"enrolled\" (a confirmed place here already), \"other_grid\" (her time grid does not show the offering; its grid can be unlocked for her), \"locked_grid\" (the same, but its grid cannot be unlocked for her: the default grid or a grid of another site), \"other_year\" (the offering's epoch is not in the current school year, the only one staff enrol in; the preview alone, the run itself answers NOT_FOUND \"epoch\"), \"not_enrolled\" (no school enrolment today); empty when she is enrolled.",
             "type": "string"
           },
           "studentId": {
@@ -17683,7 +17692,8 @@
                   "year": "\u003cnumber\u003e",
                   "month": "\u003cnumber\u003e",
                   "day": "\u003cnumber\u003e"
-                }
+                },
+                "preview": true
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.SetStudentLevelRequest"

@@ -3,6 +3,7 @@ package people
 import (
 	"context"
 	"errors"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -15,7 +16,11 @@ import (
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 )
 
-var errNotCoachee = errors.New("people: not her coachee")
+var (
+	errNotCoachee = errors.New("people: not her coachee")
+	// errPreview ends the transaction of a preview: the answer is complete and nothing stays written.
+	errPreview = errors.New("people: preview")
+)
 
 // LevelProto is a student's level for the wire; nil for none.
 func LevelProto(l *StudentLevel) *commonv1.StudentLevel {
@@ -69,10 +74,26 @@ func (s *Service) SetStudentLevel(ctx context.Context, req *corev1.SetStudentLev
 				return errNotCoachee
 			}
 		}
+		own, err := s.hooks.ownGridEnrolments(ctx, tx, now, req.GetStudentId())
+		if err != nil {
+			return err
+		}
 		batch := notify.NewBatch(p.UserID, now)
 		r, err := SetStudentLevel(ctx, tx, now, s.today(), from, actorOf(p), req.GetStudentId(), req.GetLevelId(), batch)
 		if err != nil {
 			return err
+		}
+		after, err := s.hooks.ownGridEnrolments(ctx, tx, now, req.GetStudentId())
+		if err != nil {
+			return err
+		}
+		for _, id := range own {
+			if !slices.Contains(after, id) {
+				out.OldGridEnrolments++
+			}
+		}
+		if req.GetPreview() {
+			return errPreview
 		}
 		if err := batch.Close(ctx, tx); err != nil {
 			return err
@@ -87,6 +108,9 @@ func (s *Service) SetStudentLevel(ctx context.Context, req *corev1.SetStudentLev
 		out.Level = LevelProto(&r.Level)
 		return nil
 	})
+	if errors.Is(err, errPreview) {
+		return out, nil
+	}
 	if errors.Is(err, errNotCoachee) {
 		return nil, status.Error(codes.PermissionDenied, "not her coachee")
 	}

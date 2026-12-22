@@ -161,6 +161,7 @@ export class SettingsPage {
   protected readonly serverError = signal<ServerError | null>(null);
   /** The card whose save was refused because the settings changed meanwhile: it shows the new state. */
   protected readonly stale = signal<Section | null>(null);
+  protected readonly reloadFailed = signal(false);
   /** *Speichern* was clicked and an entry of the open card is wrong: said at the button, the entry may be far above. */
   private readonly entryWrong = computed(() => {
     const server = this.serverError();
@@ -187,6 +188,8 @@ export class SettingsPage {
   private key = '';
   /** The settings the form opened with: a save over a newer version of what it edits is refused (ABORTED). */
   private opened: SchoolSettings | null = null;
+  /** The site of each class (by ID) when the form of the sites opened. */
+  private openedClassSites: Readonly<Record<string, string>> = {};
 
   protected readonly school = signal<SchoolDraft>({ name: '', shortName: '', privacyUrl: '' });
   protected readonly calendar = signal<CalendarDraft>({ yearId: '', from: '', to: '', holidays: [] });
@@ -345,6 +348,7 @@ export class SettingsPage {
     this.serverError.set(null);
     this.saved.set(null);
     this.stale.set(null);
+    this.reloadFailed.set(false);
     this.opened = s;
     if (section === 'school') {
       this.school.set({
@@ -378,7 +382,8 @@ export class SettingsPage {
       );
     } else {
       this.sites.set(s.sites.map((x) => ({ key: listKey(), id: x.id, name: x.name, inUse: x.inUse })));
-      this.classSites.set(Object.fromEntries(this.classes().map((c) => [c.id, c.siteId])));
+      this.openedClassSites = Object.fromEntries(this.classes().map((c) => [c.id, c.siteId]));
+      this.classSites.set(this.openedClassSites);
       this.roomSites.set(Object.fromEntries(s.rooms.map((r) => [r.id, r.siteId])));
       this.travel.set(Object.fromEntries(s.siteTravel.map((t) => [travelKey(t.siteA, t.siteB), String(t.minutes)])));
     }
@@ -501,7 +506,23 @@ export class SettingsPage {
     return name.trim() || this.i18n.t(fallback);
   }
 
+  /** Drops what was typed and opens the form on the new state; without an answer everything stays. */
+  protected async reload(section: Section): Promise<void> {
+    const creating = this.creatingNext();
+    try {
+      await this.api.load();
+      if (section === 'sites') await this.loadClasses();
+    } catch (error) {
+      console.warn('the new settings did not load', error);
+      this.reloadFailed.set(true);
+      return;
+    }
+    this.creatingNext.set(creating && this.canCreateNext());
+    this.open(section, this.creatingNext());
+  }
+
   protected cancel(): void {
+    this.stale.set(null);
     if (this.creatingNext() || !this.hasNext()) this.yearView.set('current');
     this.creatingNext.set(false);
     this.editing.set(null);
@@ -541,8 +562,9 @@ export class SettingsPage {
 
   /** What stands at the button of a card when nothing was saved, else empty. */
   protected unsavedText(section: Section): string {
-    if (this.stale() === section) return this.i18n.t('settings.error.stale');
     if (this.editing() !== section) return '';
+    if (this.stale() === section)
+      return this.i18n.t(this.reloadFailed() ? 'settings.error.reload' : 'settings.error.stale');
     if (this.entryWrong()) return this.i18n.t('settings.error.entry');
     const e = this.formError();
     return e ? this.i18n.t(e.key, e.params) : '';
@@ -550,7 +572,7 @@ export class SettingsPage {
 
   /** The refusal is about an entry of the form above the button. */
   protected toEntry(section: Section): boolean {
-    return this.editing() === section && this.entryWrong();
+    return this.editing() === section && this.stale() !== section && this.entryWrong();
   }
 
   protected holidayLabel(name: string): string {
@@ -612,8 +634,9 @@ export class SettingsPage {
         Object.entries(chosen)
           .filter(([id, site]) => site && saved.has(site) && kept.has(site) && site !== current(id))
           .map(([id, siteId]) => ({ id, siteId }));
-      const classSite = new Map(this.classes().map((c) => [c.id, c.siteId]));
-      const roomSite = new Map((s?.rooms ?? []).map((r) => [r.id, r.siteId]));
+      // What this admin moved: against the places the form opened with, not those another admin set meanwhile.
+      const classSite = new Map(Object.entries(this.openedClassSites));
+      const roomSite = new Map((this.opened?.rooms ?? []).map((r) => [r.id, r.siteId]));
       return this.send(section, {
         idempotencyKey: this.key,
         section: {
@@ -653,6 +676,7 @@ export class SettingsPage {
   private async send(section: Section, request: Omit<SaveSchoolSettingsRequest, 'expectedVersion'>): Promise<void> {
     if (this.saving()) return;
     this.saving.set(true);
+    this.stale.set(null);
     try {
       const created = this.creatingNext();
       const answer = await this.api.save(request, this.opened);
@@ -664,9 +688,9 @@ export class SettingsPage {
     } catch (error) {
       console.warn('saving the settings failed', error);
       if (error instanceof GrpcError && error.code === GrpcStatus.ABORTED) {
-        // Someone changed what this card edits since the form opened (or the school year has ended): the
-        // card shows the new state, and the admin enters the change again.
-        this.editing.set(null);
+        // Someone changed what this card edits since the form opened (or the school year has ended): the form stays
+        // as typed, and *Neuen Stand laden* opens it on the new state.
+        this.reloadFailed.set(false);
         this.stale.set(section);
       } else {
         this.serverError.set(this.atRow(serverErrorOf(error), error));

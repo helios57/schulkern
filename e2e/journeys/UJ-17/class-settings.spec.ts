@@ -555,14 +555,16 @@ test.describe('UJ-17 the school keeps its classes in the settings', () => {
     const name = f.getByTestId('settings.class.name');
     await name.fill('Basisstufe');
     await f.getByTestId('settings.class.save').click();
-    await expect(f.getByRole('alert')).toHaveText('Diese Klasse gibt es schon.');
+    await expect(f.locator('sk-field').getByRole('alert')).toHaveText('Diese Klasse gibt es schon.');
     await name.fill('OS 8/9');
     await f.getByTestId('settings.class.save').click();
-    await expect(f.getByRole('alert')).toHaveText('Unter diesem Namen führt der Import die Klasse «Oberstufe 2».');
+    await expect(f.locator('sk-field').getByRole('alert')).toHaveText(
+      'Unter diesem Namen führt der Import die Klasse «Oberstufe 2».',
+    );
     await shot('UJ-17.E49', 'SettingsSchool');
     await name.fill('');
     await f.getByTestId('settings.class.save').click();
-    await expect(f.getByRole('alert')).toHaveText('Bitte einen Namen eingeben.');
+    await expect(f.locator('sk-field').getByRole('alert')).toHaveText('Bitte einen Namen eingeben.');
     await f.getByTestId('settings.class.cancel').click();
     await expect(page.getByTestId('settings.classes.item')).toHaveCount(5);
 

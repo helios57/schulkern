@@ -1,4 +1,15 @@
-import { ChangeDetectionStrategy, Component, Injectable, computed, inject, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  Injectable,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus, NG_GO_RPC_CLIENT } from 'nggorpc';
 import { firstValueFrom } from 'rxjs';
@@ -55,9 +66,29 @@ export class StudentLevelApi {
         studentId,
         levelId,
         fromDay,
+        preview: false,
       }),
     );
     return answer.level;
+  }
+
+  /** How many enrolments the change would leave in the old time grid; 0 for a change the server would refuse. */
+  async staying(studentId: string, levelId: string, fromDay: LocalDate): Promise<number> {
+    const service = MasterDataServiceDefinition;
+    try {
+      const answer = await firstValueFrom(
+        this.transport.request(service, service.methods.setStudentLevel, {
+          idempotencyKey: crypto.randomUUID(),
+          studentId,
+          levelId,
+          fromDay,
+          preview: true,
+        }),
+      );
+      return answer.oldGridEnrolments;
+    } catch {
+      return 0;
+    }
   }
 }
 
@@ -151,6 +182,15 @@ export class StudentLevelApi {
               data-e2e="level.from"
             />
           </sk-field>
+          <div role="status" data-e2e="level.stay">
+            @if (staying(); as n) {
+              <p class="sk-notice-line sk-m0">
+                <sk-icon name="alert" /><span>{{
+                  i18n.t(n === 1 ? 'people.level.stay.one' : 'people.level.stay.other', { n })
+                }}</span>
+              </p>
+            }
+          </div>
           <div class="sk-actions">
             <button skButton variant="primary" type="submit" [disabled]="busy()" data-e2e="level.save">
               {{ i18n.t(what === 'reset' ? 'people.level.resetSave' : 'people.level.save') }}
@@ -216,8 +256,27 @@ export class StudentLevelPanel {
     return [...all.filter((o) => o.byGrade), ...all.filter((o) => !o.byGrade)];
   });
 
+  /** The enrolments that stay in the old grid with the level and the day of the form. */
+  protected readonly staying = signal(0);
+  /** The newest question wins. */
+  private asked = 0;
+
   constructor() {
     queueMicrotask(() => this.prepare());
+    effect(() => {
+      const what = this.open();
+      const level = what === 'reset' ? '' : this.choice();
+      const from = parseDate(this.from());
+      const student = this.studentId();
+      const asks = what !== null && !!from && (what === 'reset' || level !== this.current());
+      untracked(() => void this.ask(asks && from ? () => this.api.staying(student, level, from) : null));
+    });
+  }
+
+  private async ask(question: (() => Promise<number>) | null): Promise<void> {
+    const mine = ++this.asked;
+    const n = question ? await question() : 0;
+    if (mine === this.asked) this.staying.set(n);
   }
 
   private async prepare(): Promise<void> {

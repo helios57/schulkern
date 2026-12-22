@@ -49,6 +49,15 @@ func (f *facts) LevelChanged(_ context.Context, _ people.Querier, _ time.Time, s
 	return f.err
 }
 
+// OwnGridEnrolments: two enrolments, of which one lies in the grid of the level of her grade only.
+func (f *facts) OwnGridEnrolments(ctx context.Context, tx people.Querier, _ time.Time, student string) ([]string, error) {
+	var byHand bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM student_levels WHERE student_id = $1::uuid)`, student).Scan(&byHand); err != nil || byHand {
+		return []string{"both"}, err
+	}
+	return []string{"both", "grade"}, f.err
+}
+
 // UJ-17.S26 UJ-17.S52 UJ-17.S53
 func TestHooks(t *testing.T) {
 	s := newSite(t)

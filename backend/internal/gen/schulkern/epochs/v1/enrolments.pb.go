@@ -1595,7 +1595,8 @@ type StudentEnrolResult struct {
 	Overlap *OverlapInfo `protobuf:"bytes,5,opt,name=overlap,proto3" json:"overlap,omitempty"`
 	// Why she is left out: "enrolled" (a confirmed place here already), "other_grid" (her time grid does not show the
 	// offering; its grid can be unlocked for her), "locked_grid" (the same, but its grid cannot be unlocked for her: the
-	// default grid or a grid of another site), "not_enrolled" (no school enrolment today); empty when she is enrolled.
+	// default grid or a grid of another site), "other_year" (the offering's epoch is not in the current school year, the
+	// only one staff enrol in; the preview alone, the run itself answers NOT_FOUND "epoch"), "not_enrolled" (no school enrolment today); empty when she is enrolled.
 	Skipped string `protobuf:"bytes,6,opt,name=skipped,proto3" json:"skipped,omitempty"`
 	// The run saved her enrolment (never for a preview).
 	Saved bool `protobuf:"varint,7,opt,name=saved,proto3" json:"saved,omitempty"`

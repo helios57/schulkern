@@ -7,6 +7,7 @@ import {
   effect,
   inject,
   input,
+  output,
 } from '@angular/core';
 import { Button } from '../../ui/button';
 import { Icon } from '../../ui/icon';
@@ -16,7 +17,8 @@ import { I18n } from '../i18n/i18n';
  * What a card of the settings says after *Speichern*, where the button is (or was, when the form closed):
  * "Gespeichert um 10:04", or why nothing was saved (issue 359; REQ-CUST-GOV-024; UJ-17.S71, S100, E46). It brings
  * itself into view, because on a phone a closed form is much shorter than the open one. With `jump` the refusal is about
- * an entry further up, and *Zur Eingabe* goes there.
+ * an entry further up, and *Zur Eingabe* goes there. With `stale` the form keeps what was typed and *Neuen Stand laden* asks
+ * the card to open again on the new state.
  *
  *   <sk-save-note okId="settings.levels.saved" badId="settings.levels.failed" [saved]="savedText()" [failed]="why()" />
  */
@@ -38,6 +40,11 @@ import { I18n } from '../i18n/i18n';
           {{ i18n.t('settings.toEntry') }}
         </button>
       }
+      @if (stale()) {
+        <button skButton class="sk-self-start" (click)="reload.emit()" [attr.data-e2e]="badId() + '.reload'">
+          {{ i18n.t('settings.loadNew') }}
+        </button>
+      }
     }
   `,
   host: { class: 'sk-save-note' },
@@ -57,6 +64,9 @@ export class SaveNote {
   readonly failed = input('');
   /** The refusal names an entry of the form above. */
   readonly jump = input(false);
+  /** Somebody else saved the same thing meanwhile: *Neuen Stand laden* drops what was typed, only at that click. */
+  readonly stale = input(false);
+  readonly reload = output<void>();
 
   constructor() {
     const injector = inject(Injector);

@@ -21,7 +21,7 @@ import {
 } from '../../../gen/schulkern/core/v1/settings';
 import { EventStream } from '../rpc/events';
 import { SETTINGS_CHANGED } from '../rpc/session.store';
-import { SavedPart, untouched } from './sections';
+import { SavedPart, forNow, partOf, untouched } from './sections';
 
 /**
  * The school settings (SettingsService) for the settings pages (the settings and the time windows). `settings` holds the newest version
@@ -65,10 +65,18 @@ export class SettingsApi {
     request: Omit<SaveSchoolSettingsRequest, 'expectedVersion'>,
     opened: SchoolSettings | null,
   ): Promise<SaveSchoolSettingsResponse> {
-    const answer = await this.fresh(opened, request.section!.$case, (expectedVersion) =>
-      firstValueFrom(
-        this.transport.request(this.service, this.service.methods.saveSchoolSettings, { ...request, expectedVersion }),
-      ),
+    const section = request.section!;
+    const answer = await this.fresh(
+      opened,
+      (now) => partOf(section, now),
+      (expectedVersion, now) =>
+        firstValueFrom(
+          this.transport.request(this.service, this.service.methods.saveSchoolSettings, {
+            ...request,
+            section: now ? forNow(section, now) : section,
+            expectedVersion,
+          }),
+        ),
     );
     if (answer.settings) this.take(answer.settings);
     return answer;
@@ -78,19 +86,27 @@ export class SettingsApi {
     request: Omit<SaveTimeWindowsRequest, 'expectedVersion'>,
     opened: SchoolSettings | null,
   ): Promise<SaveTimeWindowsResponse> {
-    const answer = await this.fresh(opened, { windowsOf: request.gridId }, (expectedVersion) =>
-      firstValueFrom(
-        this.transport.request(this.service, this.service.methods.saveTimeWindows, { ...request, expectedVersion }),
-      ),
+    const answer = await this.fresh(
+      opened,
+      () => ({ windowsOf: request.gridId }),
+      (expectedVersion) =>
+        firstValueFrom(
+          this.transport.request(this.service, this.service.methods.saveTimeWindows, { ...request, expectedVersion }),
+        ),
     );
     if (answer.settings) this.take(answer.settings);
     return answer;
   }
 
   /** Creates or changes a time grid (slice 2D.10); the answer names it. */
-  async saveTimeGrid(request: SaveTimeGridRequest): Promise<SaveTimeGridResponse> {
-    const answer = await firstValueFrom(
-      this.transport.request(this.service, this.service.methods.saveTimeGrid, request),
+  async saveTimeGrid(request: Omit<SaveTimeGridRequest, 'expectedVersion'>): Promise<SaveTimeGridResponse> {
+    const answer = await this.fresh(
+      this.settings(),
+      () => 'newGrid',
+      (expectedVersion) =>
+        firstValueFrom(
+          this.transport.request(this.service, this.service.methods.saveTimeGrid, { ...request, expectedVersion }),
+        ),
     );
     if (answer.settings) this.take(answer.settings);
     return answer;
@@ -159,12 +175,11 @@ export class SettingsApi {
    * Sends a save with the version its form started from. All cards share one version, so the server refuses it as stale
    * (ABORTED) also when only another card was saved meanwhile; then nothing speaks against the change, and it is sent once
    * more on the new version (issue 359). When the part itself changed, the refusal stands: nobody's change is overwritten.
-   * The settings are the new ones in both cases.
    */
   private async fresh<T>(
     opened: SchoolSettings | null,
-    part: SavedPart,
-    send: (expectedVersion: bigint) => Promise<T>,
+    part: (now: SchoolSettings) => SavedPart,
+    send: (expectedVersion: bigint, now?: SchoolSettings) => Promise<T>,
   ): Promise<T> {
     try {
       return await send(opened?.version ?? 0n);
@@ -172,8 +187,8 @@ export class SettingsApi {
       if (!(error instanceof GrpcError) || error.code !== GrpcStatus.ABORTED) throw error;
       await this.load().catch(() => undefined);
       const now = this.settings();
-      if (!opened || !now || now.version === opened.version || !untouched(opened, now, part)) throw error;
-      return send(now.version);
+      if (!opened || !now || now.version === opened.version || !untouched(opened, now, part(now))) throw error;
+      return send(now.version, now);
     }
   }
 

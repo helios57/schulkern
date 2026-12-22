@@ -420,3 +420,35 @@ func TestReadStudentLevel_error(t *testing.T) {
 		t.Fatalf("a cancelled check of the coach: %v %v", ok, err)
 	}
 }
+
+// Issue #361 (Go): the preview counts the enrolments that stay in the old grid; it writes nothing and tells nobody. Everyone who
+// may not set the level may not ask either.
+func TestSetStudentLevel_preview(t *testing.T) {
+	s := newSite(t)
+	hooks := &people.Hooks{}
+	hooks.AddPlans(&facts{})
+	s.svc.WithHooks(hooks)
+	tim := s.student("Tim", "Aebi")
+	ask := func(ctx context.Context, n int, level string, preview bool) (*corev1.SetStudentLevelResponse, error) {
+		return s.svc.SetStudentLevel(ctx, &corev1.SetStudentLevelRequest{IdempotencyKey: key(n), StudentId: tim, LevelId: level, Preview: preview})
+	}
+	kinder := s.levelID("Kindergarten")
+	got, err := ask(s.as("UP-09"), 1, kinder, true)
+	if err != nil || got.GetOldGridEnrolments() != 1 {
+		t.Fatalf("the preview: %v %v", got, err)
+	}
+	if s.count(`SELECT count(*) FROM student_levels`) != 0 || len(s.notices(notify.KindStudentLevel)) != 0 ||
+		s.count(`SELECT count(*) FROM admin_audit_log WHERE action = 'STUDENT_LEVEL_SET'`) != 0 {
+		t.Fatal("a preview wrote something")
+	}
+	if _, err := ask(s.asTeacher(s.user("Petra", "Lang")), 2, kinder, true); code(err) != codes.PermissionDenied {
+		t.Fatalf("a teacher who is not the coach: %v", err)
+	}
+	if got, err = ask(s.as("UP-09"), 1, kinder, false); err != nil || got.GetOldGridEnrolments() != 1 || !got.GetLevel().GetByHand() {
+		t.Fatalf("the save with the key of the preview: %v %v", got, err)
+	}
+	// Back to the level of her grade: the enrolment lies in her grid again, none is left behind.
+	if got, err = ask(s.as("UP-09"), 3, "", true); err != nil || got.GetOldGridEnrolments() != 0 {
+		t.Fatalf("the reset: %v %v", got, err)
+	}
+}

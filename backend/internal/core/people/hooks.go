@@ -27,6 +27,9 @@ type PlanFacts interface {
 	// LevelChanged runs in the transaction of a level set by hand or reset (slice 2D.15): the student's plan views, and
 	// those of her family (the accounts in circle), draw her new grid.
 	LevelChanged(ctx context.Context, tx Querier, now time.Time, studentID string, circle []string) error
+	// OwnGridEnrolments lists the student's enrolments in epochs that are not over whose offering lies in her own time grid
+	// of that epoch: a level change compares them before and after (issue 361).
+	OwnGridEnrolments(ctx context.Context, tx Querier, now time.Time, studentID string) ([]string, error)
 }
 
 // Hooks are the PlanFacts of the enabled features, registered once at start (feature.Registrar) and
@@ -78,6 +81,22 @@ func (h *Hooks) levelChanged(ctx context.Context, tx Querier, now time.Time, stu
 		}
 	}
 	return nil
+}
+
+// ownGridEnrolments are those of every registered feature.
+func (h *Hooks) ownGridEnrolments(ctx context.Context, tx Querier, now time.Time, studentID string) ([]string, error) {
+	if h == nil {
+		return nil, nil
+	}
+	var out []string
+	for _, x := range h.plans {
+		got, err := x.OwnGridEnrolments(ctx, tx, now, studentID)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, got...)
+	}
+	return out, nil
 }
 
 // coachChanged lets every registered feature follow a coach move.

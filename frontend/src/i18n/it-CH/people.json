@@ -794,6 +794,8 @@
   "level.from": "Vale dal",
   "level.fromHelp": "Ciò che precede questo giorno non cambia.",
   "level.fromHelpEpochs": "Un’epoca iniziata prima di questo giorno mantiene il livello precedente.",
+  "level.stay.one": "1 iscrizione resta nella griglia attuale. Dopo il salvataggio controlla il piano dell’epoca.",
+  "level.stay.other": "{n} iscrizioni restano nella griglia attuale. Dopo il salvataggio controlla il piano dell’epoca.",
   "level.fromError": "Inserisci un giorno dell’anno scolastico in corso, per esempio 08.12.2026.",
   "level.resetLead": "Da quando vale di nuovo il livello del grado?",
   "level.resetSave": "Ripristina",

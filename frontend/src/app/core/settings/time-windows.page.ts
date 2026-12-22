@@ -89,6 +89,8 @@ export class TimeWindowsPage {
   /** "Gespeichert um 10:04" after a new grid was saved. */
   protected readonly gridNote = signal('');
   protected readonly saveError = signal('');
+  /** Somebody else changed the windows of this grid meanwhile: the draft stays until *Neuen Stand laden*. */
+  protected readonly stale = signal(false);
   protected readonly saving = signal(false);
   /** The window in use whose bin was clicked: it stays, and the row says why (slice 2A.8, UJ-17.E13). */
   protected readonly blocked = signal<number | null>(null);
@@ -150,6 +152,13 @@ export class TimeWindowsPage {
   protected readonly gLevel = signal('');
   protected readonly gridSaving = signal(false);
   protected readonly gridRefused = signal<GridRefusal | null>(null);
+  /** Why the new grid was not saved when no field of its form is the reason. */
+  protected readonly gridFailed = signal('');
+  /** What stands at the button of the form of a new grid. */
+  protected readonly gridProblem = computed(() => {
+    if (!this.formOpen()) return '';
+    return this.gridRefused() ? this.i18n.t('settings.error.entry') : this.gridFailed();
+  });
   protected readonly removeError = signal('');
   private gridKey = crypto.randomUUID();
   protected readonly nameError = computed(() => {
@@ -252,6 +261,7 @@ export class TimeWindowsPage {
   private reset(): void {
     const s = this.settings();
     if (!s) return;
+    this.stale.set(false);
     if (!s.timeGrids.some((g) => g.id === this.gridId())) this.gridId.set(defaultGridId(s.timeGrids));
     const grid = draftOf(windowsOfGrid(s, this.gridId()), this.draft());
     this.base.set(grid);
@@ -288,6 +298,7 @@ export class TimeWindowsPage {
 
   protected openForm(): void {
     this.gridNote.set('');
+    this.gridFailed.set('');
     this.formOpen.set(true);
     this.gName.set('');
     this.gSite.set('');
@@ -297,6 +308,7 @@ export class TimeWindowsPage {
   }
 
   protected closeForm(): void {
+    this.gridFailed.set('');
     this.formOpen.set(false);
     this.gridRefused.set(null);
   }
@@ -304,6 +316,7 @@ export class TimeWindowsPage {
   protected async saveGrid(): Promise<void> {
     if (this.gridSaving()) return;
     this.gridRefused.set(null);
+    this.gridFailed.set('');
     this.removeError.set('');
     const name = this.gName().trim();
     if (!name) {
@@ -314,7 +327,6 @@ export class TimeWindowsPage {
     try {
       const answer = await this.api.saveTimeGrid({
         idempotencyKey: this.gridKey,
-        expectedVersion: this.settings()?.version ?? 0n,
         gridId: '',
         name,
         siteId: this.gSite(),
@@ -331,15 +343,12 @@ export class TimeWindowsPage {
       this.saveError.set('');
     } catch (error) {
       console.warn('saving the time grid failed', error);
-      if (error instanceof GrpcError && error.code === GrpcStatus.ABORTED) {
-        await this.api.load().catch(() => undefined);
-        this.formOpen.set(false);
-        this.saveError.set(this.i18n.t('settings.error.stale'));
-      } else {
-        const refusal =
-          error instanceof GrpcError && error.code === GrpcStatus.INVALID_ARGUMENT ? gridRefusal(error.message) : null;
-        this.gridRefused.set(refusal ?? { kind: 'scope' });
-        if (!refusal) this.gridKey = crypto.randomUUID();
+      const refusal =
+        error instanceof GrpcError && error.code === GrpcStatus.INVALID_ARGUMENT ? gridRefusal(error.message) : null;
+      this.gridRefused.set(refusal);
+      if (!refusal) {
+        this.gridFailed.set(this.i18n.t(isAborted(error) ? 'settings.error.busy' : 'settings.error.save'));
+        this.gridKey = crypto.randomUUID();
       }
     } finally {
       this.gridSaving.set(false);
@@ -368,9 +377,9 @@ export class TimeWindowsPage {
             n: refusal.n,
           }),
         );
-      } else if (error instanceof GrpcError && error.code === GrpcStatus.ABORTED) {
+      } else if (isAborted(error)) {
         await this.api.load().catch(() => undefined);
-        this.removeError.set(this.i18n.t('settings.error.stale'));
+        this.removeError.set(this.i18n.t('settings.error.busy'));
       } else {
         this.removeError.set(this.i18n.t('settings.error.save'));
       }
@@ -483,14 +492,29 @@ export class TimeWindowsPage {
     this.copyTo.set(new Set());
     this.copyNote.set('');
     this.saveError.set('');
+    this.stale.set(false);
     this.reason.set('');
     this.reasonMissing.set(false);
     this.saveNote.set(this.i18n.t('settings.tw.discarded'));
   }
 
+  /** Drops the draft and shows the saved grid as it is now; without an answer the draft stays. */
+  protected async reload(): Promise<void> {
+    try {
+      await this.api.load();
+    } catch (error) {
+      console.warn('the new settings did not load', error);
+      this.saveError.set(this.i18n.t('settings.error.reload'));
+      return;
+    }
+    this.reset();
+    this.saveError.set('');
+  }
+
   protected async save(): Promise<void> {
     this.saveNote.set('');
     this.saveError.set('');
+    this.stale.set(false);
     const bad = invalidDays(this.draft());
     if (bad.length) {
       this.saveError.set(this.i18n.t('settings.tw.error.days', { days: bad.map((d) => this.dayShort(d)).join(', ') }));
@@ -514,9 +538,8 @@ export class TimeWindowsPage {
         this.opened,
       );
       if (answer.warnings.length > 0) {
-        // Another admin made a window in use meanwhile: the saved grid is shown again.
-        await this.api.load().catch(() => undefined);
-        this.reset();
+        // Another admin made a window in use meanwhile: the draft stays until she loads the new state.
+        this.stale.set(true);
         this.saveError.set(this.i18n.t('settings.error.stale'));
         return;
       }
@@ -525,9 +548,9 @@ export class TimeWindowsPage {
       this.saveNote.set(this.i18n.t(why ? 'settings.tw.savedWhy' : 'settings.tw.saved', { time }));
     } catch (error) {
       console.warn('saving the time windows failed', error);
-      if (error instanceof GrpcError && error.code === GrpcStatus.ABORTED) {
-        // Someone changed the windows of this grid meanwhile: the saved grid is shown again.
-        this.reset();
+      if (isAborted(error)) {
+        // Someone changed the windows of this grid meanwhile: the draft stays until she loads the new state.
+        this.stale.set(true);
         this.saveError.set(this.i18n.t('settings.error.stale'));
       } else if (
         error instanceof GrpcError &&
@@ -546,4 +569,9 @@ export class TimeWindowsPage {
       this.saving.set(false);
     }
   }
+}
+
+/** The settings changed under the save, also after it was sent once more. */
+function isAborted(error: unknown): boolean {
+  return error instanceof GrpcError && error.code === GrpcStatus.ABORTED;
 }

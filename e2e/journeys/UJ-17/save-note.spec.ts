@@ -119,17 +119,30 @@ test.describe('UJ-17 the message after saving a card of the settings', () => {
     await name.nth(0).fill('Spielgruppe');
     await expect(failed).toHaveCount(0);
 
-    // Meanwhile another window renamed a level: her change does not overwrite it, and the card shows the new state.
+    // Meanwhile another window renamed a level: her change does not overwrite it, and what she typed stays.
     await renameLevel(page, server, 'Primarschule', 'Unterstufe');
     await name.nth(3).fill('Oberstufe');
     await card.getByTestId('settings.levels.save').click();
-    await expect(failed).toContainText('Inzwischen hat jemand die Einstellungen geändert');
+    await expect(failed).toContainText('Inzwischen hat jemand anderes hier gespeichert');
     await expect(failed).toBeInViewport({ ratio: 1 });
+    await expect(name.nth(2)).toHaveValue('Primarschule');
+    await expect(name.nth(3)).toHaveValue('Oberstufe');
+    // Saved again it is refused again; only *Neuen Stand laden* drops the entries.
+    await card.getByTestId('settings.levels.save').click();
+    await expect(failed).toContainText('Die Eingaben stehen noch da.');
+    await expect(name.nth(3)).toHaveValue('Oberstufe');
+    await card.getByTestId('settings.levels.failed.reload').click();
+    await expect(failed).toHaveCount(0);
+    await expect(name.nth(2)).toHaveValue('Unterstufe');
+    await expect(name.nth(3)).toHaveValue('Orientierungsschule');
+    await name.nth(3).fill('Oberstufe');
+    await card.getByTestId('settings.levels.save').click();
+    await expect(card.getByTestId('settings.levels.saved')).toHaveText(SAVED);
     await expect(card.getByTestId('settings.levels.item.name')).toHaveText([
       'Spielgruppe',
       'Kindergarten',
       'Unterstufe',
-      'Orientierungsschule',
+      'Oberstufe',
     ]);
   });
 });

@@ -125,6 +125,8 @@
           [saved]="savedText('school')"
           [failed]="unsavedText('school')"
           [jump]="toEntry('school')"
+          [stale]="stale() === 'school'"
+          (reload)="reload('school')"
         />
       </section>
 
@@ -317,6 +319,8 @@
           [saved]="savedText('calendar')"
           [failed]="unsavedText('calendar')"
           [jump]="toEntry('calendar')"
+          [stale]="stale() === 'calendar'"
+          (reload)="reload('calendar')"
         />
       </section>
     </div>
@@ -428,6 +432,8 @@
           [saved]="savedText('signIn')"
           [failed]="unsavedText('signIn')"
           [jump]="toEntry('signIn')"
+          [stale]="stale() === 'signIn'"
+          (reload)="reload('signIn')"
         />
       </section>
 
@@ -530,6 +536,8 @@
           [saved]="savedText('rooms')"
           [failed]="unsavedText('rooms')"
           [jump]="toEntry('rooms')"
+          [stale]="stale() === 'rooms'"
+          (reload)="reload('rooms')"
         />
         <p class="sk-help sk-m0">{{ i18n.t('settings.rooms.help') }}</p>
       </section>
@@ -671,6 +679,8 @@
           [saved]="savedText('subjects')"
           [failed]="unsavedText('subjects')"
           [jump]="toEntry('subjects')"
+          [stale]="stale() === 'subjects'"
+          (reload)="reload('subjects')"
         />
         <p class="sk-help sk-m0">{{ i18n.t('settings.subjects.help') }}</p>
       </section>
@@ -839,6 +849,8 @@
           [saved]="savedText('sites')"
           [failed]="unsavedText('sites')"
           [jump]="toEntry('sites')"
+          [stale]="stale() === 'sites'"
+          (reload)="reload('sites')"
         />
         <p class="sk-help sk-m0">{{ i18n.t('settings.sites.help') }}</p>
       </section>

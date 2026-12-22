@@ -42,6 +42,7 @@ export class ApiAccessCard {
   protected readonly saving = signal(false);
   protected readonly status = signal('');
   protected readonly error = signal('');
+  protected readonly stale = signal(false);
   protected readonly keys = signal<readonly ApiKey[]>([]);
   protected readonly loaded = signal(false);
   protected readonly failed = signal(false);
@@ -74,6 +75,7 @@ export class ApiAccessCard {
     this.choice.set(value);
     this.status.set('');
     this.error.set('');
+    this.stale.set(false);
   }
 
   protected async save(): Promise<void> {
@@ -81,6 +83,7 @@ export class ApiAccessCard {
     if (value === null || this.saving()) return;
     this.saving.set(true);
     this.error.set('');
+    this.stale.set(false);
     try {
       const answer = await this.settings.save(
         { idempotencyKey: this.key, section: { $case: 'apiAccess', apiAccess: value } },
@@ -91,13 +94,8 @@ export class ApiAccessCard {
         this.i18n.t('settings.saved', { time: answer.savedAt ? zurichTime(answer.savedAt.toISOString()) : '' }),
       );
     } catch (error) {
-      this.error.set(
-        this.i18n.t(
-          error instanceof GrpcError && error.code === GrpcStatus.ABORTED
-            ? 'settings.error.stale'
-            : 'settings.error.save',
-        ),
-      );
+      this.stale.set(error instanceof GrpcError && error.code === GrpcStatus.ABORTED);
+      this.error.set(this.i18n.t(this.stale() ? 'settings.error.stale' : 'settings.error.save'));
       this.key = crypto.randomUUID();
     } finally {
       this.saving.set(false);
@@ -107,6 +105,18 @@ export class ApiAccessCard {
   protected cancel(): void {
     this.choice.set(null);
     this.error.set('');
+    this.stale.set(false);
+  }
+
+  /** Drops the choice and shows what the school has now; without an answer the choice stays. */
+  protected async reload(): Promise<void> {
+    try {
+      await this.settings.load();
+      this.cancel();
+    } catch (error) {
+      console.warn('the new settings did not load', error);
+      this.error.set(this.i18n.t('settings.error.reload'));
+    }
   }
 
   protected label(value: ApiAccess): string {

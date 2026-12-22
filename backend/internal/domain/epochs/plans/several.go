@@ -51,6 +51,7 @@ const (
 	SkipEnrolled    = "enrolled"
 	SkipOtherGrid   = "other_grid"
 	SkipLockedGrid  = "locked_grid"
+	SkipOtherYear   = "other_year"
 	SkipNotEnrolled = "not_enrolled"
 )
 
@@ -130,15 +131,16 @@ func (a *AdminService) enrolRun(ctx context.Context, tx pgx.Tx, p session.Princi
 	if err != nil {
 		return err
 	}
-	// Who the students are, and whether her time grid shows the offering (one row per student, in the order asked).
+	// Who the students are (also one who left the school, for her name in the answer), and whether her time grid shows the
+	// offering (one row per student, in the order asked).
 	rows, err := tx.Query(ctx, `
-		SELECT DISTINCT ON (st.student_id) st.student_id::text, st.first_name || ' ' || st.last_name, coalesce(c.name, ''),
+		SELECT DISTINCT ON (st.student_id) st.student_id::text, st.first_name || ' ' || st.last_name, coalesce(c.name, ''), se.student_id IS NOT NULL,
 		       student_sees_offering(st.student_id, $2::uuid, $3::date)
 		       AND (o.personal_for_student_id IS NULL OR o.personal_for_student_id = st.student_id),
 		       -- Whether SetGridUnlock could show her the grid: the way forward of the panel (UJ-17.E101).
 		       NOT g.is_default AND student_site_id(st.student_id, $3::date) IS NOT NULL
 		       AND (g.site_id IS NULL OR g.site_id = student_site_id(st.student_id, $3::date))
-		FROM students st JOIN student_enrollments se ON se.student_id = st.student_id AND se.active_period @> $3::date
+		FROM students st LEFT JOIN student_enrollments se ON se.student_id = st.student_id AND se.active_period @> $3::date
 		LEFT JOIN classes c ON c.class_id = se.class_id, module_offerings o JOIN time_grids g ON g.time_grid_id = o.grid_id
 		WHERE st.student_id = ANY($1::uuid[]) AND o.offering_id = $2::uuid
 		ORDER BY st.student_id`, ids, offeringID, today)
@@ -146,14 +148,14 @@ func (a *AdminService) enrolRun(ctx context.Context, tx pgx.Tx, p session.Princi
 		return err
 	}
 	type info struct {
-		name, class      string
-		sees, unlockable bool
+		name, class                string
+		enrolled, sees, unlockable bool
 	}
 	known := map[string]info{}
 	for rows.Next() {
 		var id string
 		var i info
-		if err := rows.Scan(&id, &i.name, &i.class, &i.sees, &i.unlockable); err != nil {
+		if err := rows.Scan(&id, &i.name, &i.class, &i.enrolled, &i.sees, &i.unlockable); err != nil {
 			rows.Close()
 			return err
 		}
@@ -163,14 +165,25 @@ func (a *AdminService) enrolRun(ctx context.Context, tx pgx.Tx, p session.Princi
 	if err := rows.Err(); err != nil {
 		return err
 	}
+	// Staff enrol in the current school year only: the preview says so for each student instead of failing as a whole.
+	in, err := catalog.Find(ctx, tx, epochID)
+	if err != nil {
+		return err
+	}
+	current, err := inCurrentYear(ctx, tx, now, in)
+	if err != nil {
+		return err
+	}
 	pupils := make([]*pupil, len(ids))
 	var eligible []string
 	for n, id := range ids {
-		i, ok := known[id]
+		i := known[id]
 		r := &epochsv1.StudentEnrolResult{StudentId: id, Name: i.name, ClassName: i.class}
 		switch {
-		case !ok:
+		case !i.enrolled:
 			r.Skipped = SkipNotEnrolled
+		case !current:
+			r.Skipped = SkipOtherYear
 		case !i.sees && i.unlockable:
 			r.Skipped = SkipOtherGrid
 		case !i.sees:
@@ -180,6 +193,12 @@ func (a *AdminService) enrolRun(ctx context.Context, tx pgx.Tx, p session.Princi
 		}
 		pupils[n] = &pupil{res: r}
 		out.Results = append(out.Results, r)
+	}
+	if !current {
+		if preview {
+			return errPreview
+		}
+		return status.Error(codes.NotFound, "epoch")
 	}
 	// The lock order of lock.go: the plans of every student first (made or found, in student order, so two runs never wait for
 	// each other in a cycle), then the offering, then the enrolments.

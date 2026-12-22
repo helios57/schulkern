@@ -16,7 +16,7 @@ import (
 
 // The dry run (slice 1D.23; REQ-TECH-RPC-017, API-AND-MCP §8).
 
-// Every RPC whose request has a bool preview knows a dry run, every other does not; today these are the three of epochs.
+// Every RPC whose request has a bool preview knows a dry run, every other does not; today these are the level of a student and four of epochs.
 func TestDryRun_everyRPCWithAPreviewKnowsOne(t *testing.T) {
 	var with []string
 	protoregistry.GlobalFiles.RangeFiles(func(f protoreflect.FileDescriptor) bool {
@@ -38,6 +38,7 @@ func TestDryRun_everyRPCWithAPreviewKnowsOne(t *testing.T) {
 	})
 	slices.Sort(with)
 	want := []string{
+		"/schulkern.core.v1.MasterDataService/SetStudentLevel",
 		"/schulkern.epochs.v1.CatalogService/CancelOffering",
 		"/schulkern.epochs.v1.CatalogService/UpdateOffering",
 		"/schulkern.epochs.v1.EnrolmentAdminService/EnrolStudents",

@@ -338,7 +338,9 @@ type SetStudentLevelRequest struct {
 	// A level of the school; empty resets to the level of her grade.
 	LevelId string `protobuf:"bytes,3,opt,name=level_id,json=levelId,proto3" json:"level_id,omitempty"`
 	// The first day of the change, a day of the current school year; unset is today.
-	FromDay       *v1.LocalDate `protobuf:"bytes,4,opt,name=from_day,json=fromDay,proto3" json:"from_day,omitempty"`
+	FromDay *v1.LocalDate `protobuf:"bytes,4,opt,name=from_day,json=fromDay,proto3" json:"from_day,omitempty"`
+	// Only old_grid_enrolments of the answer: nothing is written and nobody is told.
+	Preview       bool `protobuf:"varint,5,opt,name=preview,proto3" json:"preview,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -401,13 +403,23 @@ func (x *SetStudentLevelRequest) GetFromDay() *v1.LocalDate {
 	return nil
 }
 
+func (x *SetStudentLevelRequest) GetPreview() bool {
+	if x != nil {
+		return x.Preview
+	}
+	return false
+}
+
 // The level the student holds today after the change.
 type SetStudentLevelResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The student's level and how she has it (by grade or set by hand).
-	Level         *v1.StudentLevel `protobuf:"bytes,1,opt,name=level,proto3" json:"level,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Level *v1.StudentLevel `protobuf:"bytes,1,opt,name=level,proto3" json:"level,omitempty"`
+	// The enrolments in epochs that are not over that lie in her own time grid today and no longer do after the change: they
+	// stay, in the old grid, so whoever changes the level looks at the plan. 0 while no feature plans epochs.
+	OldGridEnrolments int32 `protobuf:"varint,2,opt,name=old_grid_enrolments,json=oldGridEnrolments,proto3" json:"old_grid_enrolments,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *SetStudentLevelResponse) Reset() {
@@ -445,6 +457,13 @@ func (x *SetStudentLevelResponse) GetLevel() *v1.StudentLevel {
 		return x.Level
 	}
 	return nil
+}
+
+func (x *SetStudentLevelResponse) GetOldGridEnrolments() int32 {
+	if x != nil {
+		return x.OldGridEnrolments
+	}
+	return 0
 }
 
 // A student's data for the official statistics (slice 1A.10, UJ-17.S58). Empty strings are
@@ -6706,15 +6725,17 @@ var File_schulkern_core_v1_people_proto protoreflect.FileDescriptor
 
 const file_schulkern_core_v1_people_proto_rawDesc = "" +
 	"\n" +
-	"\x1eschulkern/core/v1/people.proto\x12\x11schulkern.core.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1fschulkern/common/v1/types.proto\x1a schulkern/core/v1/override.proto\x1a\x1fschulkern/core/v1/session.proto\"\xb6\x01\n" +
+	"\x1eschulkern/core/v1/people.proto\x12\x11schulkern.core.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1fschulkern/common/v1/types.proto\x1a schulkern/core/v1/override.proto\x1a\x1fschulkern/core/v1/session.proto\"\xd0\x01\n" +
 	"\x16SetStudentLevelRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x02 \x01(\tR\tstudentId\x12\x19\n" +
 	"\blevel_id\x18\x03 \x01(\tR\alevelId\x129\n" +
-	"\bfrom_day\x18\x04 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\afromDay\"R\n" +
+	"\bfrom_day\x18\x04 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\afromDay\x12\x18\n" +
+	"\apreview\x18\x05 \x01(\bR\apreview\"\x82\x01\n" +
 	"\x17SetStudentLevelResponse\x127\n" +
-	"\x05level\x18\x01 \x01(\v2!.schulkern.common.v1.StudentLevelR\x05level\"\xba\x01\n" +
+	"\x05level\x18\x01 \x01(\v2!.schulkern.common.v1.StudentLevelR\x05level\x12.\n" +
+	"\x13old_grid_enrolments\x18\x02 \x01(\x05R\x11oldGridEnrolments\"\xba\x01\n" +
 	"\x11StudentStatistics\x12\x10\n" +
 	"\x03sex\x18\x01 \x01(\tR\x03sex\x12 \n" +
 	"\vnationality\x18\x02 \x01(\tR\vnationality\x12%\n" +
