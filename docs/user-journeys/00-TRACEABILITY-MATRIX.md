@@ -138,10 +138,10 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-FIN-010` | MUST | Credit notes & exact splits | `UP-08`, `UP-02` | `UJ-05.S4`, `UJ-05.S9`, `UJ-05.E3` |
 | `REQ-CUST-FIN-011` | MUST | Fees & deposits | `UP-13`, `UP-08` | `UJ-08.S4`, `UJ-10.S4`, `UJ-10.E8`, `UJ-08.S32` |
 | `REQ-CUST-FIN-012` | MUST | Pro rata & notice | `UP-01`, `UP-08` | `UJ-10.S4`, `UJ-03.S13`, `UJ-10.E7`, `UJ-05.E13`, `UJ-03.S15`, `UJ-05.S15`, `UJ-05.E19`, `UJ-10.S30` |
-| `REQ-CUST-FIN-013` | MUST | Credits & refunds | `UP-08`, `UP-01` | `UJ-05.S8`, `UJ-05.S16`, `UJ-05.E7`, `UJ-05.E18`, `UJ-05.S17`, `UJ-05.E15`, `UJ-05.S40`, `UJ-05.E43` |
+| `REQ-CUST-FIN-013` | MUST | Credits & refunds | `UP-08`, `UP-01` | `UJ-05.S8`, `UJ-05.S16`, `UJ-05.E7`, `UJ-05.E18`, `UJ-05.S17`, `UJ-05.E15`, `UJ-05.S40`, `UJ-05.E43`, `UJ-05.E44` |
 | `REQ-CUST-FIN-014` | MUST | Income-based tuition | `UP-02`, `UP-08` | `UJ-05.S5`, `UJ-05.E22` |
 | `REQ-CUST-FIN-015` | SHOULD | Payment plans | `UP-08`, `UP-02` | `UJ-05.S6` |
-| `REQ-CUST-FIN-016` | MUST | Childcare cost certificate | `UP-01`, `UP-02`, `UP-08` | `UJ-05.S7`, `UJ-05.E23`, `UJ-05.S39`, `UJ-05.E41`, `UJ-05.E42` |
+| `REQ-CUST-FIN-016` | MUST | Childcare cost certificate | `UP-01`, `UP-02`, `UP-08` | `UJ-05.S7`, `UJ-05.E23`, `UJ-05.S39`, `UJ-05.E41`, `UJ-05.E42`, `UJ-05.E44` |
 | `REQ-CUST-FIN-017` | COULD | Debt collection dossier | `UP-08` | `UJ-05.S10` |
 | `REQ-CUST-FIN-018` | COULD | eBill | `UP-08` | `UJ-05.E9` |
 | `REQ-CUST-FIN-019` | MUST | Year-end deferral report | `UP-08` | `UJ-05.S12`, `UJ-05.E14`, `UJ-05.S40` |

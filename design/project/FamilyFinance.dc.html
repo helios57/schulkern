@@ -92,7 +92,7 @@ a{color:inherit}
       <sc-if value="{{hasPlan}}" hint-placeholder-val="{{ false }}">
         <section class="sk-card sk-vstack" aria-labelledby="ff-plan">
           <h2 class="sk-h3" id="ff-plan">Ratenplan für Rechnung 2026-1015</h2>
-          <p class="sk-sm" style="margin: 0">Solange du die Raten rechtzeitig bezahlst, gibt es keine weitere Mahnung.</p>
+          <p class="sk-sm" style="margin: 0">{{planText}}</p>
           <ul class="sk-list">
             <sc-for list="{{rates}}" as="r" hint-placeholder-count="3">
               <li style="flex-wrap: wrap">
@@ -175,7 +175,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Offen","options":["Offen","Bezahlt","Neuer Betrag","Gutschrift","Guthaben","Auszahlung beantragt","Teilzahlung","Barzahlung","Zahlung storniert","Mahnstufe","Ratenplan","Kontoauszug","Personal","Betreuungskosten","Einkommensstufe","Übertrag","Guthaben verrechnet","Nur eigener Anteil","Adresse","Adresse geprüft","Eintritt mitten im Monat","Schlussabrechnung"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1320}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Offen","options":["Offen","Bezahlt","Neuer Betrag","Gutschrift","Guthaben","Auszahlung beantragt","Teilzahlung","Barzahlung","Zahlung storniert","Mahnstufe","Ratenplan","Ratenplan beendet","Kontoauszug","Personal","Betreuungskosten","Einkommensstufe","Übertrag","Guthaben verrechnet","Nur eigener Anteil","Adresse","Adresse geprüft","Eintritt mitten im Monat","Schlussabrechnung"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1320}}'>
 class Component extends DCLogic {
   constructor(props) { super(props); this.state = { stand: null, note: '' }; }
   renderVals() {
@@ -212,7 +212,8 @@ class Component extends DCLogic {
       'Barzahlung': { p: reto, sum: 'CHF 575.00', hint: '1 Rechnung offen', inv: [I('November 2026', 'Rechnung 2026-1035 · zahlbar bis 15.11.2026', 'CHF 575.00', [chip('warn', 'warn', 'Erinnerung')]), I('Oktober 2026', 'Rechnung 2026-1015 · bezahlt am 15.12.2026', 'CHF 575.00', [PAID], [L('Schulgeld Oktober, Mael', 'Anteil 50 %', '575.00'), L('Barzahlung vom 15.12.2026', 'an der Schule bezahlt', '−575.00')])], con: mael },
       'Zahlung storniert': { p: reto, sum: 'CHF 1’150.00', hint: '2 Rechnungen offen', inv: [I('November 2026', 'Rechnung 2026-1035 · zahlbar bis 15.11.2026', 'CHF 575.00', [chip('warn', 'warn', 'Erinnerung')]), I('Oktober 2026', 'Rechnung 2026-1015 · zahlbar bis 01.10.2026', 'CHF 575.00', [OPEN], [L('Schulgeld Oktober, Mael', 'Anteil 50 %', '575.00'), L('Barzahlung vom 15.12.2026', 'an der Schule bezahlt', '−575.00'), L('Storno der Barzahlung', '15.12.2026', '575.00'), L('Noch offen', '', '575.00', true)])], con: mael },
       'Mahnstufe': { p: reto, sum: 'CHF 1’150.00', hint: '2 Rechnungen offen', chips: [chip('danger', 'warn', '1. Mahnung')], inv: [I('Oktober 2026', 'Rechnung 2026-1015 · zahlbar bis 01.10.2026', 'CHF 575.00', [chip('danger', 'warn', '1. Mahnung')], [L('Schulgeld Oktober, Mael', 'Anteil 50 %', '575.00'), L('Erinnerung', '11.10.2026', ''), L('1. Mahnung', '10.11.2026', '')]), I('November 2026', 'Rechnung 2026-1035 · zahlbar bis 15.11.2026', 'CHF 575.00', [OPEN])], con: mael },
-      'Ratenplan': { p: reto, sum: 'CHF 383.30', hint: 'in Raten', plan: 1, inv: [I('Oktober 2026', 'Rechnung 2026-1015 · in 3 Raten aufgeteilt', 'CHF 575.00', [chip('primary', 'pause', 'Ratenplan')])], con: mael },
+      'Ratenplan beendet': { p: reto, sum: 'CHF 383.30', hint: 'jetzt fällig', chips: [chip('danger', 'warn', '1. Mahnung')], plan: 2, inv: [I('Oktober 2026', 'Rechnung 2026-1015 · Ratenplan beendet am 10.01.2027', 'CHF 575.00', [chip('danger', 'warn', '1. Mahnung')], [L('Schulgeld Oktober, Mael', 'Anteil 50 %', '575.00'), L('1. Rate', 'bezahlt am 27.11.2026', '−191.70'), L('Noch offen', '', '383.30', true)])], con: mael },
+      'Ratenplan': { p: reto, sum: 'CHF 383.30', hint: 'in 2 Raten, nächste bis 31.12.2026', plan: 1, inv: [I('Oktober 2026', 'Rechnung 2026-1015 · in 3 Raten aufgeteilt', 'CHF 575.00', [chip('primary', 'pause', 'Ratenplan')])], con: mael },
       'Kontoauszug': { p: petra, sum: 'CHF 2’530.00', hint: '2 Rechnungen offen', chips: [chip('warn', 'warn', 'Erinnerung')], inv: [I('Dezember 2026', 'Rechnung 2026-1054 · zahlbar bis 01.12.2026', 'CHF 1’265.00', [OPEN]), I('November 2026', 'Rechnung 2026-1034 · zahlbar bis 15.11.2026', 'CHF 1’265.00', [chip('warn', 'warn', 'Erinnerung')]), I('Oktober 2026', 'Rechnung 2026-1014 · bezahlt am 29.09.2026', 'CHF 1’265.00', [PAID])], con: [{ t: 'Finn Odermatt', s: 'Primarschule · Oktober bis Juni', a: 'CHF 1’265.00' }] },
       'Personal': { p: lukas, sum: 'CHF 14.25', hint: 'zahlbar bis 31.12.2026', inv: [I('Personalessen November 2026', 'Rechnung 2026-1061 · zahlbar bis 31.12.2026', 'CHF 14.25', [OPEN], [L('Personalessen', 'Di 03.11.2026', '4.75'), L('Personalessen', 'Di 10.11.2026', '4.75'), L('Personalessen', 'Di 17.11.2026', '4.75')])], con: [] },
       'Betreuungskosten': { p: mirjam, sum: 'CHF 0.00', hint: 'Alles bezahlt', care: 1, inv: [I('Januar 2027', 'Rechnung 2026-1072 · bezahlt am 04.01.2027', 'CHF 2’410.00', [PAID])], con: kids('CHF 1’150.00', 'seit November 2026 · bis Juni') },
@@ -241,7 +242,8 @@ class Component extends DCLogic {
       sumLabel: 'Offen', sum: v.sum, sumHint: v.hint, sumChips: v.chips || [],
       credit: !!v.credit, creditOpen: v.credit === 1, creditAsked: v.credit === 2, askPayout: go('Auszahlung beantragt', 'Auszahlung beantragt.'),
       hasPlan: !!v.plan, care: !!v.care, income: !!v.income, conTitle: 'Schulgeld ' + (v.year || '2026/27'),
-      rates: [rate(1, '30.11.2026', 'CHF 191.70', [PAID]), rate(2, '31.12.2026', 'CHF 191.65', [chip('danger', 'warn', 'Verpasst')]), rate(3, '31.01.2027', 'CHF 191.65', [OPEN])],
+      rates: [rate(1, '30.11.2026', 'CHF 191.70', [PAID]), rate(2, '31.12.2026', 'CHF 191.65', [v.plan === 2 ? chip('danger', 'warn', 'Verpasst') : OPEN]), rate(3, '31.01.2027', 'CHF 191.65', [v.plan === 2 ? chip('warn', 'clock', 'Jetzt fällig') : OPEN])],
+      planText: v.plan === 2 ? 'Die 2. Rate fehlt, darum ist der Ratenplan beendet. CHF 383.30 sind jetzt fällig. Bezahle mit den QR-Rechnungen der 2. und 3. Rate.' : 'Solange du die Raten rechtzeitig bezahlst, gibt es keine weitere Mahnung. Fehlt eine nach 10 Tagen, wird der ganze Rest fällig.',
       invoices: v.inv, hasContracts: v.con.length > 0, contracts: v.con, address: v.p.address,
       editAddress: go('Adresse'), cancelAddress: go('Offen'), saveAddress: go('Offen', 'Rechnungsadresse gespeichert.'), moveNumber: go('Adresse geprüft'),
       street: stand === 'Adresse geprüft' ? 'Bernstrasse' : 'Bernstrasse 8', number: stand === 'Adresse geprüft' ? '8' : '', streetWarn: stand === 'Adresse',

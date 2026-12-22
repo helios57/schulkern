@@ -107,7 +107,7 @@ a{color:inherit}
             <ul class="sk-list">
               <sc-for list="{{rates}}" as="r" hint-placeholder-count="3"><li><span class="sk-list-main"><span class="sk-list-title">{{r.t}}</span><span class="sk-list-meta sk-num">{{r.s}}</span></span><span class="sk-num sk-strong">{{r.a}}</span></li></sc-for>
             </ul>
-            <p class="sk-help" style="margin: 0">Jede Rate bekommt eine eigene QR-Rechnung. Die Mahnung pausiert, solange die Raten rechtzeitig bezahlt werden.</p>
+            <p class="sk-help" style="margin: 0">Jede Rate bekommt eine eigene QR-Rechnung. Die Mahnung pausiert, solange die Raten rechtzeitig bezahlt werden. Fehlt eine nach der Nachfrist von 10 Tagen, wird der ganze Rest fällig.</p>
             <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Reto Wyss wird informiert.</span></div>
             <div class="sk-field"><label class="sk-label" for="dn-pmsg">Nachricht dazu (freiwillig)</label><textarea class="sk-input" id="dn-pmsg"></textarea></div>
             <div class="sk-actions"><button type="button" class="sk-btn" onClick="{{cancelPlan}}">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{agree}}">Ratenplan speichern</button></div>
@@ -172,7 +172,7 @@ class Component extends DCLogic {
     };
     const reto = {
       name: 'Reto Wyss', chips: [], hold: false, told: 'Reto Wyss wird informiert.',
-      items: [it('Oktober 2026', '01.10.2026', missed ? 'CHF 383.30' : running ? 'CHF 575.00' : 'CHF 575.00', retoStage, running ? 'pausiert' : missed ? '31.01.2027' : plan ? '10.11.2026' : '10.12.2026')].concat(missed ? [] : [nov])
+      items: [it('Oktober 2026', '01.10.2026', missed ? 'CHF 383.30' : running ? 'CHF 575.00' : 'CHF 575.00', retoStage, running ? 'pausiert' : missed ? '09.02.2027' : plan ? '10.11.2026' : '10.12.2026')].concat(missed ? [] : [nov])
     };
     const sandra = {
       name: 'Sandra Wyss', chips: [HOLD], hold: true, told: 'Sandra Wyss wird informiert.',
@@ -184,30 +184,30 @@ class Component extends DCLogic {
     const rate = (n, due, a, chips) => ({ t: n + '. Rate', s: 'zahlbar bis ' + due, a: a, chips: chips });
     const dec = late || missed;
     const debtors = [
-        row(oder, late ? '2 Rechnungen offen' : '1 Rechnung offen', dec ? [R0] : [], late ? 'CHF 2’530.00' : 'CHF 1’265.00', 'Kontoauszüge'),
+        row(oder, late ? '2 Rechnungen offen' : '1 Rechnung offen', missed ? [R1] : late ? [R0] : [], late ? 'CHF 2’530.00' : 'CHF 1’265.00', 'Kontoauszüge'),
         row(reto, late ? '3 Rechnungen offen' : missed ? '1 Rechnung offen' : '2 Rechnungen offen', retoStage, late ? 'CHF 1’725.00' : missed ? 'CHF 383.30' : 'CHF 1’150.00', 'Übersicht'),
         row(sandra, late ? '3 Rechnungen offen' : missed ? '1 Rechnung offen' : '2 Rechnungen offen', [R0, HOLD], late ? 'CHF 1’725.00' : missed ? 'CHF 575.00' : 'CHF 1’150.00', 'Mahnsperre')
     ];
     // Anna Graf's December invoice is open from 1 December on
-    if (dec) debtors.unshift(row(graf, '1 Rechnung offen', missed ? [R0] : [], 'CHF 900.00', stand));
+    if (dec) debtors.unshift(row(graf, '1 Rechnung offen', missed ? [R1] : [], 'CHF 900.00', stand));
     return {
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
       frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1140px',
       hasNote: !!st.note, note: st.note,
-      head: late ? 'Stand 08.12.2026' : plan ? (missed ? 'Stand 01.01.2027' : 'Stand 31.10.2026') : 'Stand 10.11.2026',
+      head: late ? 'Stand 08.12.2026' : plan ? (missed ? 'Stand 10.01.2027' : 'Stand 31.10.2026') : 'Stand 10.11.2026',
       debtors: debtors,
       openLabel: 'Alle mit offenem Saldo (' + debtors.length + ')', printLabel: debtors.length + ' Kontoauszüge drucken (PDF)',
       cur: cur, toggleHold: go(cur.hold ? 'Übersicht' : 'Mahnsperre', cur.hold ? 'Mahnsperre aufgehoben.' : 'Mahnsperre gesetzt.'),
       showSend: late, byLink: stand !== 'E-Mail mit PDF', byMail: stand === 'E-Mail mit PDF', pickLink: go('Kontoauszüge'), pickMail: go('E-Mail mit PDF'),
       file: 'kontoauszug-odermatt-2026-12.pdf', send: go('Versendet', 'Kontoauszug an 2 Personen gesendet.'),
       showPlanForm: stand === 'Ratenplan', showPlan: running || missed, offerPlan: stand === 'Übersicht', newPlan: go('Ratenplan'), cancelPlan: go('Übersicht'), agree: go('Ratenplan läuft', 'Ratenplan gespeichert. 3 QR-Rechnungen sind erstellt.'),
-      planChips: [missed ? chip('danger', 'warn', 'Nicht eingehalten') : chip('ok', 'check', 'Läuft')],
-      planText: missed ? 'Die 2. Rate fehlt. Die Mahnung geht mit der nächsten Stufe weiter.' : 'Die Mahnung der Rechnung pausiert.',
-      rates: [rate(1, '30.11.2026', 'CHF 191.70', [missed ? OK : OPEN]), rate(2, '31.12.2026', 'CHF 191.65', [missed ? MISS : OPEN]), rate(3, '31.01.2027', 'CHF 191.65', [OPEN])],
+      planChips: [missed ? chip('danger', 'warn', 'Beendet') : chip('ok', 'check', 'Läuft')],
+      planText: missed ? 'Die 2. Rate fehlt, auch nach der Nachfrist von 10 Tagen. Der Ratenplan ist beendet: CHF 383.30 sind jetzt fällig, und die Rechnung steht auf der 1. Mahnung.' : 'Die Mahnung der Rechnung pausiert.',
+      rates: [rate(1, '30.11.2026', 'CHF 191.70', [missed ? OK : OPEN]), rate(2, '31.12.2026', 'CHF 191.65', [missed ? MISS : OPEN]), rate(3, '31.01.2027', 'CHF 191.65', [missed ? chip('warn', 'clock', 'Jetzt fällig') : OPEN])],
       showStages: is('Übersicht', 'Mahnsperre'), saveStages: go(stand, 'Mahnstufen gespeichert.'),
-      stages: [{ id: 'dn-s0', name: 'Erinnerung', days: '10' }, { id: 'dn-s1', name: '1. Mahnung', days: '40' }, { id: 'dn-s2', name: '2. Mahnung', days: '70' }]
+      stages: [{ id: 'dn-s0', name: 'Erinnerung', days: '10' }, { id: 'dn-s1', name: '1. Mahnung', days: '40' }, { id: 'dn-s2', name: '2. Mahnung', days: '70' }, { id: 'dn-s3', name: 'Nachfrist für Raten', days: '10' }]
     };
   }
 }

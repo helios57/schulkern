@@ -141,7 +141,7 @@ class Component extends DCLogic {
       doExport: go(carry ? 'Übertrag' : 'Exportiert', (carry ? 'August 2027' : 'Oktober 2026') + ' exportiert.'),
       exportAnyway: () => (st.reason.trim() ? go('Mit Ausnahme exportiert', 'Oktober 2026 exportiert, 2 Buchungen ohne Konto.')() : this.setState({ reasonErr: true })),
       batches: carry ? [B('Juli 2027', '02.08.2027, 08:15', '6', 'e7d2 419c … 05bf')] : (stand === 'Exportiert' || except || readOnly ? [oct] : []).concat(batches),
-      mapping: [M('Schulgeld', '1100', '3400', 'none'), M('Mittagstisch', '1100', '3410', 'site'), M('Personalessen', '1100', '3420', 'site'), M('Gästeessen', '6640', '3410', 'guest'), M('Lagerbeitrag', '1100', missing || except ? '' : '3430', 'none', missing || except), M('Kulanz', '3800', '1100', 'none'), M('Zahlung Bank', '1020', '1100', 'none'), M('Barzahlung', '1000', '1100', 'none'), M('Guthaben', '1100', '2030', 'none'), M('Rückzahlung', '2030', '1020', 'none'), M('Übertrag', '1100', '1100', 'none'), M('Eröffnungssaldo', '1100', '9100', 'none')],
+      mapping: [M('Schulgeld', '1100', '3400', 'none'), M('Mittagstisch', '1100', '3410', 'site'), M('Personalessen', '1100', '3420', 'site'), M('Gästeessen', '6640', '3410', 'guest'), M('Lagerbeitrag', '1100', missing || except ? '' : '3430', 'none', missing || except), M('Kulanz', '3800', '1100', 'none'), M('Zahlung Bank', '1020', '1100', 'none'), M('Barzahlung', '1000', '1100', 'none'), M('Guthaben', '1100', '2030', 'none'), M('Rückzahlung', '2030', '1020', 'none'), M('Übertrag', '1100', '1100', 'none'), M('Eröffnungssaldo', '1100', '9100', 'none'), M('Eröffnungssaldo, Guthaben', '9100', '2030', 'none')],
       saveMap: go(missing ? 'Bereit' : stand, 'Kontenzuordnung gespeichert.')
     };
   }

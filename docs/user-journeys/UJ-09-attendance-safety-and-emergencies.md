@@ -33,7 +33,7 @@
 
 ### `UJ-09.S5` — Storm Closure Broadcast with Acknowledgement Tracking
 1. **Action:** `06:30`, `UP-09` sends the template *"Schule geschlossen – Sturmwarnung"* school-wide in three screens: what, to whom, check in the four languages and send (screens: `Broadcast`, `BroadcastStatus`, `Home`, `CallListPdf`).
-2. **Expected:** Each guardian gets it in their language (`de-CH` for `UP-01`, `fr-CH` for Hélène Favre) despite digest or mute, with a banner until acknowledged (*Gelesen, quittieren*). A household counts once, whoever of it acknowledges. The counter reaches all but 2 of the households of the fixture (`53 / 55` on the board); `UP-12` prints the 2 missing as an A4 call list.
+2. **Expected:** Each guardian gets it in their language (`de-CH` for `UP-01`, `fr-CH` for Hélène Favre) despite digest or mute, with a banner until acknowledged (*Gelesen, quittieren*). A household counts once, whoever of it acknowledges. A household whose email the mail server has not taken yet reads *E-Mail verzögert* with its phone number until it is delivered or acknowledged. The counter reaches all but 2 of the households of the fixture (`53 / 55` on the board); `UP-12` prints the 2 missing as an A4 call list.
 
 ### `UJ-09.S6` — Evacuation Drill with Offline Headcount
 1. **Action:** Wednesday `10:05`, `UP-09` starts a drill (*Übung starten*; *Ernstfall starten* does the same and says so on every list); `UP-04` (his class), `UP-11` (substitute of the class *5./6. Klasse*) and `UP-07` (morning care) open their headcount lists; `UP-04` is offline for 2 min (screens: `Evacuation`).
