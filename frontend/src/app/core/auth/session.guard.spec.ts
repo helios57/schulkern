@@ -1,7 +1,5 @@
-import { ErrorHandler } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { NavigationError, Router, UrlTree, provideRouter } from '@angular/router';
-import { NavigationNote } from '../navigation-note';
+import { UrlTree, provideRouter } from '@angular/router';
 import { SessionEnd } from '../session-end';
 import { AuthService, NoAnswer, Person, SESSION_WAIT_MS } from './auth.service';
 import { sessionIn } from './session.guard';
@@ -42,7 +40,8 @@ describe('sessionIn', () => {
   });
 
   it('holds everyone else without an answer', async () => {
-    for (const person of [null, { ...simon, state: 'MFA_REQUIRED' as const }, { ...simon, idle_minutes: 5 }]) {
+    const others = [{ state: 'MFA_REQUIRED' as const }, { idle_minutes: 5 }, { device: 'kitchen' }];
+    for (const person of [null, ...others.map((o) => ({ ...simon, ...o }))]) {
       TestBed.resetTestingModule();
       const { auth, guard } = move(noNetwork, person);
       await expect(guard()).rejects.toBeInstanceOf(NoAnswer);
@@ -64,49 +63,26 @@ describe('sessionIn', () => {
     expect(broken.auth.person()).toEqual(simon);
   });
 
-  it('waits three seconds for a silent server, and never cuts the renewal of the session', async () => {
+  it('waits three seconds for a silent server, also for the renewal of the session, and without a limit for whoever cannot move on', async () => {
     vi.useFakeTimers();
-    const silent = (signal?: AbortSignal | null) =>
-      new Promise<Response>((_, reject) =>
-        signal?.addEventListener('abort', () => reject(new DOMException('', 'AbortError'))),
-      );
-    const { guard, fetched } = move(noNetwork);
-    fetched.mockImplementation((_, init) => silent(init?.signal));
-    let went: unknown;
-    void guard().then((to) => (went = to));
-    await vi.advanceTimersByTimeAsync(SESSION_WAIT_MS - 1);
-    expect(went).toBeUndefined();
-    await vi.advanceTimersByTimeAsync(1);
-    expect(went).toBe(true);
-
-    went = undefined;
-    fetched.mockImplementation((path, init) => (path === '/auth/session' ? status(401)() : silent(init?.signal)));
-    void guard().then((to) => (went = to));
+    const silent = () => new Promise<Response>(() => undefined);
+    for (const answer of [silent, (path: unknown) => (path === '/auth/session' ? status(401)() : silent())]) {
+      TestBed.resetTestingModule();
+      const { guard, fetched } = move(noNetwork);
+      fetched.mockImplementation(answer);
+      let went: unknown;
+      void guard().then((to) => (went = to));
+      await vi.advanceTimersByTimeAsync(SESSION_WAIT_MS - 1);
+      expect(went).toBeUndefined();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(went).toBe(true);
+    }
+    TestBed.resetTestingModule();
+    const first = move(noNetwork, null);
+    first.fetched.mockImplementation(silent);
+    let settled = false;
+    void first.guard().finally(() => (settled = true));
     await vi.advanceTimersByTimeAsync(SESSION_WAIT_MS * 3);
-    expect(went).toBeUndefined();
-  });
-
-  it('says why a page did not open, takes it back with the next try, and still reports a defect', async () => {
-    const handled: unknown[] = [];
-    TestBed.configureTestingModule({
-      providers: [
-        provideRouter([]),
-        { provide: ErrorHandler, useValue: { handleError: (e: unknown) => handled.push(e) } },
-      ],
-    });
-    const why = TestBed.inject(NavigationNote);
-    const failed = (error: unknown) => why.failed(new NavigationError(1, '/health', error));
-    failed(new NoAnswer('/auth/session'));
-    expect(why.note()).toBe('offline');
-    failed(new TypeError('Failed to fetch dynamically imported module: http://localhost/chunk-A.js'));
-    expect(why.note()).toBe('failed');
-    expect(handled).toEqual([]);
-    await TestBed.inject(Router).navigateByUrl('/');
-    expect(why.note()).toBe('');
-    const defect = new Error('x is undefined');
-    failed(defect);
-    expect([why.note(), handled]).toEqual(['failed', [defect]]);
-    window.dispatchEvent(new Event('online'));
-    expect(why.note()).toBe('');
+    expect(settled).toBe(false);
   });
 });

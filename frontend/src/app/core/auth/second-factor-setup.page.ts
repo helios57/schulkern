@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { zurichTime } from '../format/zurich-time';
 import { I18n } from '../i18n/i18n';
+import { NavigationNote } from '../navigation-note';
 import { Button } from '../../ui/button';
 import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
@@ -34,7 +35,7 @@ export class SecondFactorSetupPage implements OnInit {
   protected readonly auth = inject(AuthService);
   protected readonly passkeys = inject(Passkeys);
   private readonly stepUp = inject(StepUp);
-  private readonly router = inject(Router);
+  private readonly navigation = inject(NavigationNote);
   /** Where the page goes after the codes: the start page, or the account page of a guardian (route data done). */
   private readonly done: string = inject(ActivatedRoute).snapshot.data['done'] ?? '/';
   /** A guardian or student sets it up by choice (UJ-11.S12); for staff it is mandatory. */
@@ -112,7 +113,7 @@ export class SecondFactorSetupPage implements OnInit {
   /** Neu anmelden: an account without a password proves it is her with a new sign-in link. */
   protected async signInAgain(): Promise<void> {
     await this.auth.signOut();
-    await this.router.navigateByUrl('/login', { replaceUrl: true });
+    await this.navigation.goTo('/login', { replaceUrl: true });
   }
 
   protected async copy(): Promise<void> {
@@ -157,7 +158,7 @@ export class SecondFactorSetupPage implements OnInit {
   }
 
   protected async continue(): Promise<void> {
-    await this.router.navigateByUrl(this.done, { replaceUrl: true });
+    await this.navigation.goTo(this.done, { replaceUrl: true });
   }
 
   protected error(): string | undefined {

@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { Passkey } from '../../../gen/schulkern/account/v1/account';
 import { Button } from '../../ui/button';
@@ -11,6 +11,7 @@ import { Passkeys } from '../auth/passkeys';
 import { StepUp, StepUpCancelled } from '../auth/step-up';
 import { zurichDay } from '../format/zurich-time';
 import { I18n } from '../i18n/i18n';
+import { NavigationNote } from '../navigation-note';
 import { AccountApi } from './account.api';
 
 /** The longest name of a passkey, in characters (auth.PasskeyLabelMax on the server). */
@@ -36,7 +37,7 @@ export class PasskeyMethod {
   private readonly api = inject(AccountApi);
   private readonly auth = inject(AuthService);
   private readonly stepUp = inject(StepUp);
-  private readonly router = inject(Router);
+  private readonly navigation = inject(NavigationNote);
 
   readonly passkeys = input.required<Passkey[]>();
   /** The name offered for a new one: the device and whose it is. */
@@ -90,7 +91,7 @@ export class PasskeyMethod {
   /** Neu anmelden: only a new sign-in proves that it is she. */
   protected async signInAgain(): Promise<void> {
     await this.auth.signOut();
-    await this.router.navigateByUrl('/login', { replaceUrl: true });
+    await this.navigation.goTo('/login', { replaceUrl: true });
   }
 
   protected async save(event: Event): Promise<void> {

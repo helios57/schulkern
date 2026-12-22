@@ -66,4 +66,22 @@ describe('OfflineReady', () => {
     await ready.load(routes);
     expect(loaded).toEqual(['list', 'list']);
   });
+
+  it('switches nobody to another view, and spares a device that saves data', async () => {
+    const { loaded, view, page, ready } = setUp();
+    const teachers = Object.assign(() => Promise.reject(new Error('it would switch her')), {
+      fits: (role: number) => role === 2,
+    });
+    const routes = [page('cards', { canMatch: [teachers] })];
+    await ready.load(routes);
+    expect(loaded).toEqual([]);
+    view.set(2);
+    Object.defineProperty(navigator, 'connection', { configurable: true, value: { saveData: true } });
+    await ready.load(routes);
+    expect(loaded).toEqual([]);
+    Object.defineProperty(navigator, 'connection', { configurable: true, value: { saveData: false } });
+    await ready.load(routes);
+    expect(loaded).toEqual(['cards']);
+    delete (navigator as { connection?: unknown }).connection;
+  });
 });

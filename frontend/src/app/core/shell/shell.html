@@ -1,174 +1,183 @@
-<div class="sk-app" data-e2e="shell.app" [attr.inert]="sheet() !== null || stepUp.prompt() !== null ? '' : null">
-  <header class="sk-brand">
-    <sk-school-logo />
-    <span class="sk-brand-name" [class.sk-brand-name--view]="session.roles().length > 1"
-      ><span class="sk-brand-school" data-e2e="shell.brand.school">{{ school.shortName() }}</span>
-      @if (session.roles().length > 1) {
-        <span class="sk-xs sk-muted sk-brand-view" data-e2e="shell.brand.view"
-          ><span class="sk-vh">{{ i18n.t('shell.account.view') }}: </span>{{ roleLabel() }}</span
-        >
-      }
-    </span>
-    <a
-      routerLink="/notifications"
-      routerLinkActive
-      ariaCurrentWhenActive="page"
-      class="sk-btn sk-btn--ghost sk-btn--icon sk-bell"
-      [attr.aria-label]="bellLabel()"
-      data-e2e="shell.bell"
-    >
-      <sk-icon name="bell" />
-      @if (notices.unread() > 0) {
-        <span class="sk-bell-count" aria-hidden="true" data-e2e="shell.bell.count">{{ notices.unread() }}</span>
-      }
-    </a>
-    <details class="sk-acct" #menu data-e2e="shell.account">
-      <summary data-e2e="shell.account.open">
-        <span class="sk-avatar" aria-hidden="true">{{ initials() }}</span>
-        <span class="sk-vh">{{ i18n.t('shell.account.label', { name: session.name() }) }}</span>
-      </summary>
-      <div class="sk-account">
-        <div class="sk-account-head">
-          <strong data-e2e="shell.account.name">{{ session.name() }}</strong>
-          <span class="sk-xs sk-muted" data-e2e="shell.account.role">{{ roleLabel() }}</span>
-        </div>
-        @if (session.roles().length > 1) {
-          <span class="sk-account-label" data-e2e="shell.account.view">{{ i18n.t('shell.account.view') }}</span>
-          @for (role of session.roles(); track role) {
-            <button
-              type="button"
-              [attr.aria-current]="role === session.view() ? 'true' : null"
-              (click)="choose(role)"
-              [attr.data-e2e]="`shell.account.role-${role}`"
-            >
-              @if (role === session.view()) {
-                <sk-icon name="check" />
-              } @else {
-                <span class="sk-account-spacer"></span>
-              }
-              {{ label(role) }}
-            </button>
-          }
-          <span class="sk-account-sep" role="separator"></span>
-        }
-        <a routerLink="/account" (click)="closeMenu()" data-e2e="shell.account.page">{{
-          i18n.t('shell.account.page')
-        }}</a>
-        <a routerLink="/account/appearance" (click)="closeMenu()" data-e2e="shell.account.appearance">{{
-          i18n.t('shell.account.appearance')
-        }}</a>
-        @if (ownMeal()) {
-          <a routerLink="/meals" (click)="closeMenu()" data-e2e="shell.account.meal">{{
-            i18n.t('shell.account.meal')
-          }}</a>
-        }
-        <button type="button" [disabled]="leaving()" (click)="signOut()" data-e2e="shell.account.signout">
-          {{ i18n.t('shell.account.signout') }}
+@if (sessionEnd.ended) {
+  <div class="sk-app sk-app--bare" data-e2e="shell.signedOut">
+    <main class="sk-main">
+      <sk-not-opened />
+      <section class="sk-page sk-vstack sk-measure">
+        <h1 class="sk-h1 sk-m0">{{ i18n.t('shell.signedOut.title') }}</h1>
+        <p class="sk-m0" role="status">{{ i18n.t(lost() ? 'shell.signedOut.offline' : 'shell.signedOut.wait') }}</p>
+        <button skButton class="sk-self-start" (click)="toSignIn()" data-e2e="shell.signedOut.login">
+          {{ i18n.t('shell.signedOut.login') }}
         </button>
-      </div>
-    </details>
-    <div class="sk-vh" role="status" aria-live="polite" data-e2e="shell.connection.live">
-      @if (lost()) {
-        {{ i18n.t('shell.connection.lost') }}
-      }
-    </div>
-  </header>
-  <div class="sk-vh" role="status" data-e2e="shell.viewNote">
-    {{ viewNote() ? i18n.t('shell.account.viewNow', { view: viewNote() }) : '' }}
+      </section>
+    </main>
   </div>
-  <nav class="sk-menu" #bar [attr.aria-label]="i18n.t('shell.nav.label')">
-    @for (entry of entries().bar; track entry.id) {
+} @else {
+  <div class="sk-app" data-e2e="shell.app" [attr.inert]="sheet() !== null || stepUp.prompt() !== null ? '' : null">
+    <header class="sk-brand">
+      <sk-school-logo />
+      <span class="sk-brand-name" [class.sk-brand-name--view]="session.roles().length > 1"
+        ><span class="sk-brand-school" data-e2e="shell.brand.school">{{ school.shortName() }}</span>
+        @if (session.roles().length > 1) {
+          <span class="sk-xs sk-muted sk-brand-view" data-e2e="shell.brand.view"
+            ><span class="sk-vh">{{ i18n.t('shell.account.view') }}: </span>{{ roleLabel() }}</span
+          >
+        }
+      </span>
       <a
-        [routerLink]="entry.link"
-        [attr.aria-current]="here(entry) ? 'page' : null"
-        (click)="more.set(false)"
-        [attr.data-e2e]="`shell.nav.${entry.id}`"
+        routerLink="/notifications"
+        routerLinkActive
+        ariaCurrentWhenActive="page"
+        class="sk-btn sk-btn--ghost sk-btn--icon sk-bell"
+        [attr.aria-label]="bellLabel()"
+        data-e2e="shell.bell"
       >
-        <sk-icon [name]="entry.icon" />
-        @if (entry.short; as short) {
-          <span class="sk-only-desk">{{ i18n.t(entry.label) }}</span>
-          <span class="sk-only-phone">{{ i18n.t(short) }}</span>
-        } @else {
-          {{ i18n.t(entry.label) }}
+        <sk-icon name="bell" />
+        @if (notices.unread() > 0) {
+          <span class="sk-bell-count" aria-hidden="true" data-e2e="shell.bell.count">{{ notices.unread() }}</span>
         }
       </a>
-    }
-    @if (entries().more.length > 0) {
-      <button
-        type="button"
-        class="sk-more"
-        aria-controls="sk-more-list"
-        [attr.aria-expanded]="more()"
-        [attr.aria-current]="moreCurrent() ? 'true' : null"
-        (click)="more.set(!more())"
-        #moreButton
-        data-e2e="shell.more"
-      >
-        <sk-icon name="more" />{{ i18n.t('shell.nav.more') }}
-      </button>
-      <div class="sk-more-list" id="sk-more-list" data-e2e="shell.more.list">
-        @for (entry of entries().more; track entry.id) {
-          <a
-            [routerLink]="entry.link"
-            [attr.aria-current]="here(entry) ? 'page' : null"
-            (click)="more.set(false)"
-            [attr.data-e2e]="`shell.nav.${entry.id}`"
-          >
-            <sk-icon [name]="entry.icon" />{{ i18n.t(entry.label) }}
-          </a>
-        }
-      </div>
-    }
-  </nav>
-  <div class="sk-me" aria-hidden="true">
-    <span class="sk-avatar">{{ initials() }}</span>
-    <span>
-      <strong>{{ session.name() }}</strong>
-      <span class="sk-xs sk-muted">{{ roleLabel() }}</span>
-    </span>
-  </div>
-  <main #main class="sk-main" tabindex="-1" [class.sk-main--fb]="feedback()" data-e2e="shell.main">
-    <div class="sk-print-head" #printHead data-e2e="shell.print.head"></div>
-    <sk-other-account [name]="session.name()" />
-    @if (lost()) {
-      <div class="sk-sysbar" data-e2e="shell.connection.lost">
-        <sk-icon name="refresh" />{{ i18n.t('shell.connection.lost') }}
-      </div>
-    }
-    @if (notOpened(); as why) {
-      <div class="sk-banner" role="alert" data-e2e="shell.notOpened">
-        <sk-icon name="alert" /><span>{{
-          i18n.t(why === 'offline' ? 'shell.notOpened.offline' : 'shell.notOpened.failed')
-        }}</span>
-      </div>
-    }
-    @if (school.testing(); as testing) {
-      <div class="sk-testbar" data-e2e="shell.testbar">
-        @if (testing.demo) {
-          <span skChip tone="primary" data-e2e="shell.demo.marker"
-            ><sk-icon name="flask" />{{ i18n.t('shell.demo.marker') }}</span
-          >
-        }
-        <span skChip tone="accent" data-e2e="shell.test.chip">{{
-          i18n.t('shell.test.chip', { build: testing.build })
-        }}</span>
-        @if (testing.demo) {
-          <span class="sk-xs sk-muted sk-testbar-note">{{ i18n.t('shell.demo.note') }}</span>
-          <button skButton variant="soft" [disabled]="leaving()" (click)="switchRole()" data-e2e="shell.demo.switch">
-            <sk-icon name="refresh" />{{ i18n.t('shell.demo.switch') }}
+      <details class="sk-acct" #menu data-e2e="shell.account">
+        <summary data-e2e="shell.account.open">
+          <span class="sk-avatar" aria-hidden="true">{{ initials() }}</span>
+          <span class="sk-vh">{{ i18n.t('shell.account.label', { name: session.name() }) }}</span>
+        </summary>
+        <div class="sk-account">
+          <div class="sk-account-head">
+            <strong data-e2e="shell.account.name">{{ session.name() }}</strong>
+            <span class="sk-xs sk-muted" data-e2e="shell.account.role">{{ roleLabel() }}</span>
+          </div>
+          @if (session.roles().length > 1) {
+            <span class="sk-account-label" data-e2e="shell.account.view">{{ i18n.t('shell.account.view') }}</span>
+            @for (role of session.roles(); track role) {
+              <button
+                type="button"
+                [attr.aria-current]="role === session.view() ? 'true' : null"
+                (click)="choose(role)"
+                [attr.data-e2e]="`shell.account.role-${role}`"
+              >
+                @if (role === session.view()) {
+                  <sk-icon name="check" />
+                } @else {
+                  <span class="sk-account-spacer"></span>
+                }
+                {{ label(role) }}
+              </button>
+            }
+            <span class="sk-account-sep" role="separator"></span>
+          }
+          <a routerLink="/account" (click)="closeMenu()" data-e2e="shell.account.page">{{
+            i18n.t('shell.account.page')
+          }}</a>
+          <a routerLink="/account/appearance" (click)="closeMenu()" data-e2e="shell.account.appearance">{{
+            i18n.t('shell.account.appearance')
+          }}</a>
+          @if (ownMeal()) {
+            <a routerLink="/meals" (click)="closeMenu()" data-e2e="shell.account.meal">{{
+              i18n.t('shell.account.meal')
+            }}</a>
+          }
+          <button type="button" [disabled]="leaving()" (click)="signOut()" data-e2e="shell.account.signout">
+            {{ i18n.t('shell.account.signout') }}
           </button>
+        </div>
+      </details>
+      <div class="sk-vh" role="status" aria-live="polite" data-e2e="shell.connection.live">
+        @if (lost()) {
+          {{ i18n.t('shell.connection.lost') }}
         }
       </div>
-    }
-    <router-outlet />
-  </main>
-</div>
-<ng-container #sheetHost />
-@if (feedback() && sheet() === null) {
-  <button skButton class="sk-fb-open" (click)="openFeedback()" data-e2e="shell.feedback.open">
-    <sk-icon name="message" />{{ i18n.t('shell.feedback.open') }}
-  </button>
-}
-@if (stepUp.prompt(); as prompt) {
-  <sk-step-up-sheet [prompt]="prompt" />
+    </header>
+    <div class="sk-vh" role="status" data-e2e="shell.viewNote">
+      {{ viewNote() ? i18n.t('shell.account.viewNow', { view: viewNote() }) : '' }}
+    </div>
+    <nav class="sk-menu" #bar [attr.aria-label]="i18n.t('shell.nav.label')">
+      @for (entry of entries().bar; track entry.id) {
+        <a
+          [routerLink]="entry.link"
+          [attr.aria-current]="here(entry) ? 'page' : null"
+          (click)="more.set(false)"
+          [attr.data-e2e]="`shell.nav.${entry.id}`"
+        >
+          <sk-icon [name]="entry.icon" />
+          @if (entry.short; as short) {
+            <span class="sk-only-desk">{{ i18n.t(entry.label) }}</span>
+            <span class="sk-only-phone">{{ i18n.t(short) }}</span>
+          } @else {
+            {{ i18n.t(entry.label) }}
+          }
+        </a>
+      }
+      @if (entries().more.length > 0) {
+        <button
+          type="button"
+          class="sk-more"
+          aria-controls="sk-more-list"
+          [attr.aria-expanded]="more()"
+          [attr.aria-current]="moreCurrent() ? 'true' : null"
+          (click)="more.set(!more())"
+          #moreButton
+          data-e2e="shell.more"
+        >
+          <sk-icon name="more" />{{ i18n.t('shell.nav.more') }}
+        </button>
+        <div class="sk-more-list" id="sk-more-list" data-e2e="shell.more.list">
+          @for (entry of entries().more; track entry.id) {
+            <a
+              [routerLink]="entry.link"
+              [attr.aria-current]="here(entry) ? 'page' : null"
+              (click)="more.set(false)"
+              [attr.data-e2e]="`shell.nav.${entry.id}`"
+            >
+              <sk-icon [name]="entry.icon" />{{ i18n.t(entry.label) }}
+            </a>
+          }
+        </div>
+      }
+    </nav>
+    <div class="sk-me" aria-hidden="true">
+      <span class="sk-avatar">{{ initials() }}</span>
+      <span>
+        <strong>{{ session.name() }}</strong>
+        <span class="sk-xs sk-muted">{{ roleLabel() }}</span>
+      </span>
+    </div>
+    <main #main class="sk-main" tabindex="-1" [class.sk-main--fb]="feedback()" data-e2e="shell.main">
+      <div class="sk-print-head" #printHead data-e2e="shell.print.head"></div>
+      <sk-other-account [name]="session.name()" />
+      @if (lost()) {
+        <div class="sk-sysbar" data-e2e="shell.connection.lost">
+          <sk-icon name="refresh" />{{ i18n.t('shell.connection.lost') }}
+        </div>
+      }
+      <sk-not-opened [connected]="!lost()" />
+      @if (school.testing(); as testing) {
+        <div class="sk-testbar" data-e2e="shell.testbar">
+          @if (testing.demo) {
+            <span skChip tone="primary" data-e2e="shell.demo.marker"
+              ><sk-icon name="flask" />{{ i18n.t('shell.demo.marker') }}</span
+            >
+          }
+          <span skChip tone="accent" data-e2e="shell.test.chip">{{
+            i18n.t('shell.test.chip', { build: testing.build })
+          }}</span>
+          @if (testing.demo) {
+            <span class="sk-xs sk-muted sk-testbar-note">{{ i18n.t('shell.demo.note') }}</span>
+            <button skButton variant="soft" [disabled]="leaving()" (click)="switchRole()" data-e2e="shell.demo.switch">
+              <sk-icon name="refresh" />{{ i18n.t('shell.demo.switch') }}
+            </button>
+          }
+        </div>
+      }
+      <router-outlet />
+    </main>
+  </div>
+  <ng-container #sheetHost />
+  @if (feedback() && sheet() === null) {
+    <button skButton class="sk-fb-open" (click)="openFeedback()" data-e2e="shell.feedback.open">
+      <sk-icon name="message" />{{ i18n.t('shell.feedback.open') }}
+    </button>
+  }
+  @if (stepUp.prompt(); as prompt) {
+    <sk-step-up-sheet [prompt]="prompt" />
+  }
 }

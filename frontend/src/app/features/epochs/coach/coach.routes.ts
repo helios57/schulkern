@@ -7,6 +7,7 @@ import reportsCss from '../../../../styles/reports.css' with { loader: 'file' };
 import requestsCss from '../../../../styles/requests.css' with { loader: 'file' };
 import subjectColoursCss from '../../../../styles/subject-colours.css' with { loader: 'file' };
 import teacherCss from '../../../../styles/teacher.css' with { loader: 'file' };
+import { afterLoading } from '../../../core/after-loading';
 import { I18n } from '../../../core/i18n/i18n';
 import { peopleDictionary } from '../../../core/people/people.i18n';
 import { teacherOrAdmin } from '../../../core/people/office';
@@ -46,7 +47,7 @@ export const coachRoutes: Routes = [
     path: 'reports',
     canMatch: [teacherOrAdmin],
     // A remark that is typed and not saved is asked for.
-    canDeactivate: [(page: CoachReportsPage) => page.mayLeave()],
+    canDeactivate: [afterLoading((page: CoachReportsPage | null) => page?.mayLeave() ?? true)],
     resolve: {
       // The choice between two texts (sk-draft-conflict).
       epochs: () => inject(I18n).register('epochs', epochsDictionary),

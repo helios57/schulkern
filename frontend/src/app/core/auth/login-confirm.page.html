@@ -27,7 +27,7 @@
           {{ i18n.t(recovery ? 'auth.recovery.submit' : 'auth.confirm.submit') }}
         </button>
         <div class="sk-xs sk-muted sk-status-line" role="status" data-e2e="auth.confirm.status">
-          {{ done() ? i18n.t('auth.confirm.done') : '' }}
+          {{ done() && !navigation.note() ? i18n.t('auth.confirm.done') : '' }}
         </div>
       </form>
       @if (recovery) {

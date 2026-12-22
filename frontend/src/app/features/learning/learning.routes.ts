@@ -2,6 +2,7 @@ import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
 import learningCss from '../../../styles/learning.css' with { loader: 'file' };
 import { Role } from '../../../gen/schulkern/core/v1/session';
+import { afterLoading } from '../../core/after-loading';
 import { I18n } from '../../core/i18n/i18n';
 import { officeView, viewFor } from '../../core/people/office';
 import { peopleDictionary } from '../../core/people/people.i18n';
@@ -43,7 +44,7 @@ export const learningRoutes: Routes = [
           },
           {
             path: ':templateId',
-            canDeactivate: [leaveLearning],
+            canDeactivate: [afterLoading(leaveLearning)],
             // The tabs stand in the address: the browser's Back changes them too, and asks as well.
             runGuardsAndResolvers: 'paramsOrQueryParamsChange',
             loadComponent: () => import('./template.page').then((m) => m.YearReportTemplatePage),
@@ -52,7 +53,7 @@ export const learningRoutes: Routes = [
       },
       {
         path: ':studentId',
-        canDeactivate: [leaveLearning],
+        canDeactivate: [afterLoading(leaveLearning)],
         runGuardsAndResolvers: 'paramsOrQueryParamsChange',
         loadComponent: () => import('./report.page').then((m) => m.YearReportPage),
       },

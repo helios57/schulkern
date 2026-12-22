@@ -25,10 +25,16 @@ describe('AuthService', () => {
   });
 
   it('forgets the person when signing out, also when the server does not answer', async () => {
+    TestBed.configureTestingModule({ providers: [{ provide: DOCUMENT, useValue: fakeDocument({ opened: [] }) }] });
+    const fetched = vi.spyOn(window, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'));
+    const warned = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const auth = TestBed.inject(AuthService);
     auth.person.set({ name: 'Mirjam Keller', email: 'mirjam@example.ch', locale: 'de-CH' });
-    await auth.signOut().catch(() => undefined);
+    await expect(auth.signOut()).resolves.toBe(false);
     expect(auth.person()).toBeNull();
+    expect(auth.movesOn('FULL')).toBe(false);
+    fetched.mockRestore();
+    warned.mockRestore();
   });
 
   it('reports demo profiles without their answer as UNAVAILABLE and signs nobody in', async () => {

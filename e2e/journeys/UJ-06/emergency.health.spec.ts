@@ -238,7 +238,7 @@ test.describe('UJ-06 a single case and an emergency', () => {
     );
     await signIn(page, server, mail, simonEmail());
     await ahead;
-    const notOpened = page.getByTestId('shell.notOpened');
+    const notOpened = page.getByTestId('shell.notOpened.why');
     await network(false);
     await page.getByTestId('shell.nav.emergency').click();
     await page.getByTestId('cards.emergency').click();

@@ -2,6 +2,7 @@ import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
 import epochsCss from '../../../styles/epochs.css' with { loader: 'file' };
 import mealsCss from '../../../styles/meals.css' with { loader: 'file' };
+import { afterLoading } from '../../core/after-loading';
 import { I18n } from '../../core/i18n/i18n';
 import {
   asGuardian,
@@ -84,7 +85,7 @@ export const kitchenRoutes: Routes = [
       {
         path: 'menu',
         // Typed dishes that are not saved hold the way until the kitchen has decided.
-        canDeactivate: [(page: MenuPage) => page.mayLeave()],
+        canDeactivate: [afterLoading((page: MenuPage | null) => page?.mayLeave() ?? true)],
         loadComponent: () => import('./menu.page').then((m) => m.MenuPage),
       },
     ],

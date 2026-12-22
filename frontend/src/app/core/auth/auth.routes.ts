@@ -2,6 +2,7 @@ import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
 import authCss from '../../../styles/auth.css' with { loader: 'file' };
 import { I18n } from '../i18n/i18n';
+import { OFFLINE_READY } from '../offline-mark';
 import { loadStyles } from '../styles';
 import { authDictionary } from './auth.i18n';
 import { LoginConfirmPage } from './login-confirm.page';
@@ -22,6 +23,7 @@ const texts = {
 export const authRoutes: Routes = [
   {
     path: '',
+    data: OFFLINE_READY,
     resolve: texts,
     children: [
       { path: '', component: LoginPage, pathMatch: 'full' },
@@ -53,6 +55,7 @@ export const secondFactorRoutes: Routes = [
 export const demoRoutes: Routes = [
   {
     path: '',
+    data: OFFLINE_READY,
     pathMatch: 'full',
     resolve: texts,
     loadComponent: () => import('./demo.page').then((m) => m.DemoPage),

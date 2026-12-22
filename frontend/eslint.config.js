@@ -68,6 +68,14 @@ const NO_BROWSER_CLOCK = [
   },
 ];
 
+/** A failed navigation does not throw (app.config.ts): a page of the sign-in would say for good that the next one is opening. */
+const NO_BARE_NAVIGATION = [
+  {
+    selector: "CallExpression[callee.property.name='navigateByUrl']",
+    message: 'NavigationNote.goTo() says whether the page opened (core/navigation-note.ts).',
+  },
+];
+
 // Whose page sends a request is said in one place, for every request (core/page-owner.ts).
 const ONE_FETCH = 'Ask the server through PageOwner.fetch: it says whose page asks (AUTH-AND-SECURITY §2).';
 const NO_FETCH = [
@@ -109,6 +117,19 @@ module.exports = tseslint.config(
     files: ['src/app/core/page-owner.ts', 'src/app/core/school.ts'],
     rules: {
       'no-restricted-syntax': ['error', NO_COMPONENT_STYLES, ...NO_I18N_KEY_CASTS, ...NO_BROWSER_CLOCK],
+    },
+  },
+  {
+    files: ['src/app/core/auth/**/*.ts', 'src/app/core/account/**/*.ts', 'src/app/core/notifications/**/*.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        NO_COMPONENT_STYLES,
+        ...NO_I18N_KEY_CASTS,
+        ...NO_BROWSER_CLOCK,
+        ...NO_FETCH,
+        ...NO_BARE_NAVIGATION,
+      ],
     },
   },
   {

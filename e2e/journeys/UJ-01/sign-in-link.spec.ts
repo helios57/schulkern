@@ -299,6 +299,34 @@ test.describe('UJ-01 sign-in link', () => {
     expect(await sessionStatus(page)).toBe(200);
   });
 
+  test('the page after the sign-in does not load: it says so, and Nochmals öffnen leads there without a new link @UJ-01.E12', async ({
+    page,
+    server,
+    mail,
+    shot,
+  }) => {
+    const mirjam = seed.people.mirjam;
+    await askForLink(page, mirjam.email);
+    await server.quiesce();
+    const [message] = await mail.to(mirjam.email);
+    await page.goto(linkIn(message!));
+    await expect(page.getByTestId('auth.confirm.submit')).toBeVisible();
+    await page.route('**/*.js', (route) => route.abort());
+    await page.getByTestId('auth.confirm.submit').click();
+    await expect(page.getByTestId('shell.notOpened.why')).toHaveText(
+      'Die Seite hat sich nicht geöffnet. Du bleibst hier. Versuch es noch einmal.',
+    );
+    await expect(page.getByTestId('auth.confirm.status')).toHaveText('');
+    await expect(page.getByTestId('auth.confirm.submit')).toBeDisabled();
+    await shot('UJ-01.E12', 'LoginSent');
+
+    // The link is spent, the session is there.
+    await page.unroute('**/*.js');
+    await page.getByTestId('shell.notOpened.again').click();
+    await expect(page.getByTestId('shell.account.name')).toHaveText(mirjam.name);
+    expect(await sessionStatus(page)).toBe(200);
+  });
+
   test('a fourth sign-in link within an hour is not sent; the page says from when there are links again @UJ-01.E7', async ({
     page,
     newPage,

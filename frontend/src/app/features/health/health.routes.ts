@@ -3,6 +3,7 @@ import { Routes } from '@angular/router';
 import { Role } from '../../../gen/schulkern/core/v1/session';
 import healthCss from '../../../styles/health.css' with { loader: 'file' };
 import peopleCss from '../../../styles/people.css' with { loader: 'file' };
+import { afterLoading } from '../../core/after-loading';
 import { I18n } from '../../core/i18n/i18n';
 import { familyOnly, teacherOnly, viewFor } from '../../core/people/office';
 import { peopleDictionary } from '../../core/people/people.i18n';
@@ -35,7 +36,7 @@ export const healthRoutes: Routes = [
         path: '',
         pathMatch: 'full',
         canMatch: [familyOnly],
-        canDeactivate: [(page: HealthProfilePage) => page.mayLeave()],
+        canDeactivate: [afterLoading((page: HealthProfilePage | null) => page?.mayLeave() ?? true)],
         loadComponent: () => import('./profile.page').then((m) => m.HealthProfilePage),
       },
       {

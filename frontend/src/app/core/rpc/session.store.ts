@@ -143,6 +143,12 @@ export class SessionStore {
       if (document.visibilityState === 'visible') void this.look();
     };
     this.reached.set(view?.navigator.onLine !== false);
+    // A new connection is one, whatever the device says.
+    let before = this.client.connectionState();
+    const states = this.client.connectionState$.subscribe((state) => {
+      if (state === ConnectionState.Connected && before !== state) this.reached.set(true);
+      before = state;
+    });
     view?.addEventListener('offline', offline);
     view?.addEventListener('online', online);
     document.addEventListener('visibilitychange', visible);
@@ -151,6 +157,7 @@ export class SessionStore {
       view?.removeEventListener('online', online);
       document.removeEventListener('visibilitychange', visible);
       this.looks++;
+      states.unsubscribe();
       failures.unsubscribe();
       changes?.unsubscribe();
       school?.unsubscribe();
@@ -161,17 +168,24 @@ export class SessionStore {
   }
 
   /**
-   * Looks after the connection. Only the tab that holds the socket opens it anew: another one may wake up late, with an old picture of a socket
-   * that is long in use again. A socket that answers is kept, with every call that is on its way.
+   * Looks after the connection. A socket that answers is kept, with every call that is on its way, and beats what the device says about its
+   * network. One that says nothing is opened anew; a tab that does not hold it asks the one that does. While it is being restored only the
+   * tab that holds it hurries: another one may wake up late, with an old picture of a socket that is long in use again.
    */
   private async look(): Promise<void> {
     const look = ++this.looks;
-    const silent = this.client.connectionState() === ConnectionState.Connected && !(await this.answers());
+    const connected = this.client.connectionState() === ConnectionState.Connected;
+    const answered = connected && (await this.answers());
     if (look !== this.looks) return; // the network went or came again meanwhile
+    if (answered) return this.reached.set(true);
     const role = this.tabs?.role();
-    const gone = silent || this.client.connectionState() === ConnectionState.Reconnecting;
-    if (gone && role !== 'follower' && role !== 'pending') this.client.reconnect();
-    this.reached.set(this.document.defaultView?.navigator.onLine !== false);
+    const state = this.client.connectionState();
+    if (state === ConnectionState.Connected) {
+      this.reached.set(false);
+      this.client.reconnect();
+    } else if (state === ConnectionState.Reconnecting && role !== 'follower' && role !== 'pending') {
+      this.client.reconnect();
+    }
   }
 
   /** False when nothing comes back over the socket in the time the client gives its own ping. A refusal is an answer too. */

@@ -9,9 +9,9 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { Router } from '@angular/router';
 import { zurichTime } from '../format/zurich-time';
 import { I18n } from '../i18n/i18n';
+import { NavigationNote } from '../navigation-note';
 import { School } from '../school';
 import { Button } from '../../ui/button';
 import { Field, Input } from '../../ui/field';
@@ -44,7 +44,7 @@ export class TotpPage {
   protected readonly i18n = inject(I18n);
   protected readonly auth = inject(AuthService);
   protected readonly school = inject(School);
-  private readonly router = inject(Router);
+  protected readonly navigation = inject(NavigationNote);
 
   private readonly passkeys = inject(Passkeys);
 
@@ -89,7 +89,7 @@ export class TotpPage {
       const answer = await this.passkeys.verify();
       if (answer.ok) {
         this.done.set(true);
-        await this.router.navigateByUrl('/', { replaceUrl: true });
+        await this.navigation.goTo('/', { replaceUrl: true });
       } else if (answer.problem !== 'cancelled') {
         this.problem.set({ kind: answer.problem === 'expired' ? 'expired' : 'passkey' });
       }
@@ -109,7 +109,7 @@ export class TotpPage {
       const answer = await this.auth.verifyCode(this.code().trim(), this.recovery());
       if (answer.ok) {
         this.done.set(true);
-        await this.router.navigateByUrl('/', { replaceUrl: true });
+        await this.navigation.goTo('/', { replaceUrl: true });
       } else if (answer.problem === 'limited') {
         this.problem.set({ kind: 'limited', time: zurichTime(answer.nextAt) });
       } else {

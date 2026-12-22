@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Icon } from '../../ui/icon';
 import { I18n } from '../i18n/i18n';
+import { NavigationNote } from '../navigation-note';
 import { SessionStore } from '../rpc/session.store';
 import { NotificationStore } from './notifications.store';
 
@@ -23,6 +24,8 @@ import { NotificationStore } from './notifications.store';
         <div>{{ i18n.t('notifications.notFound.text') }}</div>
         <a routerLink="/notifications" data-e2e="notifications.notFound.back">{{ i18n.t('notifications.back') }}</a>
       </div>
+    } @else if (closed()) {
+      <a routerLink="/notifications" data-e2e="notifications.closed.back">{{ i18n.t('notifications.back') }}</a>
     } @else {
       <p class="sk-sm sk-muted" role="status" data-e2e="notifications.opening">
         {{ i18n.t('notifications.opening') }}
@@ -34,9 +37,11 @@ import { NotificationStore } from './notifications.store';
 export class NotificationOpenPage {
   protected readonly i18n = inject(I18n);
   private readonly store = inject(NotificationStore);
-  private readonly router = inject(Router);
+  private readonly navigation = inject(NavigationNote);
   private readonly session = inject(SessionStore);
   protected readonly missing = signal(false);
+  /** Its page did not open; the frame says why. */
+  protected readonly closed = signal(false);
 
   constructor() {
     const params = inject(ActivatedRoute).paramMap.subscribe((p) => void this.open(p.get('id') ?? ''));
@@ -45,11 +50,12 @@ export class NotificationOpenPage {
 
   private async open(id: string): Promise<void> {
     this.missing.set(false);
+    this.closed.set(false);
     try {
       const entry = await this.store.open(id);
       // The entry belongs to one of her views: the page it leads to opens there (UJ-11.E50).
       if (this.session.roles().includes(entry.view)) this.session.choose(entry.view);
-      await this.router.navigateByUrl(entry.link || '/', { replaceUrl: true });
+      this.closed.set(!(await this.navigation.goTo(entry.link || '/', { replaceUrl: true })));
     } catch (error) {
       console.warn('the notification did not open', error);
       this.missing.set(true);

@@ -95,7 +95,7 @@
       >
         {{ i18n.t('auth.totp.submit') }}
       </button>
-      @if (done()) {
+      @if (done() && !navigation.note()) {
         <div class="sk-note sk-note--ok sk-sm" role="status" data-e2e="auth.totp.done">
           <sk-icon name="check" /><span>{{ i18n.t('auth.totp.done') }}</span>
         </div>

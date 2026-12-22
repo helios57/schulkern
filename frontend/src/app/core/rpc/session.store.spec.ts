@@ -120,9 +120,10 @@ describe('SessionStore', () => {
     const page = (state: ConnectionState, role = 'leader', answer: Observable<unknown> = NEVER) => {
       const asked = { reconnects: 0, probes: 0 };
       const connectionState = signal(state);
+      const states = new Subject<ConnectionState>();
       const client = {
         connectionState,
-        connectionState$: NEVER,
+        connectionState$: states,
         authFailure$: NEVER,
         lastError: signal(null),
         reconnectAttempt: signal(0),
@@ -141,7 +142,7 @@ describe('SessionStore', () => {
           SessionStore,
         ],
       });
-      return { store: TestBed.inject(SessionStore), asked };
+      return { store: TestBed.inject(SessionStore), asked, connectionState, states };
     };
     const fire = (type: string) => window.dispatchEvent(new Event(type));
 
@@ -179,14 +180,33 @@ describe('SessionStore', () => {
       expect([asked.reconnects, store.connected(), store.lost()]).toEqual([1, false, true]);
     });
 
-    it('leaves the socket to the tab that holds it', async () => {
-      for (const state of [ConnectionState.Reconnecting, ConnectionState.Connected]) {
-        TestBed.resetTestingModule();
-        const { asked } = page(state, 'follower');
-        fire('online');
-        await vi.advanceTimersByTimeAsync(PROBE_MS);
-        expect(asked.reconnects).toBe(0);
-      }
+    it('leaves a socket that is being restored to the tab that holds it, and asks that tab when nothing comes back', async () => {
+      const restored = page(ConnectionState.Reconnecting, 'follower');
+      fire('online');
+      await vi.advanceTimersByTimeAsync(PROBE_MS);
+      expect(restored.asked.reconnects).toBe(0);
+      TestBed.resetTestingModule();
+      const { store, asked, connectionState, states } = page(ConnectionState.Connected, 'follower');
+      connectionState.set(ConnectionState.Connected);
+      fire('online');
+      await vi.advanceTimersByTimeAsync(PROBE_MS);
+      expect(asked.reconnects).toBe(1);
+      // The picture of the other tab's socket is still the old one.
+      connectionState.set(ConnectionState.Connected);
+      expect([store.connected(), store.lost()]).toEqual([false, true]);
+      states.next(ConnectionState.Reconnecting);
+      states.next(ConnectionState.Connected);
+      expect([store.connected(), store.lost()]).toEqual([true, false]);
+    });
+
+    it('believes a socket that answers more than the device', async () => {
+      const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+      const { store } = page(ConnectionState.Connected, 'leader', of({}));
+      expect(store.connected()).toBe(false);
+      document.dispatchEvent(new Event('visibilitychange'));
+      await vi.advanceTimersByTimeAsync(0);
+      expect(store.connected()).toBe(true);
+      online.mockRestore();
     });
 
     it('asks a silent socket as soon as the page is seen again, and does not say meanwhile that it is lost', async () => {

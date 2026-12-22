@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { zurichTime } from '../format/zurich-time';
 import { I18n, I18nKey } from '../i18n/i18n';
+import { NavigationNote } from '../navigation-note';
 import { Button } from '../../ui/button';
 import { Icon } from '../../ui/icon';
 import { AuthService, LinkAnswer } from './auth.service';
@@ -40,7 +41,7 @@ export function resendStatus(answer: LinkAnswer): ResendStatus {
 export class LoginSentPage implements OnInit {
   protected readonly i18n = inject(I18n);
   private readonly auth = inject(AuthService);
-  private readonly router = inject(Router);
+  private readonly navigation = inject(NavigationNote);
 
   protected readonly email = computed(() => this.auth.pending()?.email ?? '');
   /** The lead sentence around the address, which is shown in bold: [before, after]. */
@@ -60,7 +61,7 @@ export class LoginSentPage implements OnInit {
     const pending = this.auth.pending();
     if (!pending) {
       // Opened without a request (a reload, a bookmark): back to the form.
-      void this.router.navigateByUrl('/login', { replaceUrl: true });
+      void this.navigation.goTo('/login', { replaceUrl: true });
     } else if (!pending.answer.sent) {
       this.reported.set(pending.answer);
     }

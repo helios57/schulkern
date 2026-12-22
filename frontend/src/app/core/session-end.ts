@@ -30,10 +30,14 @@ export class SessionEnd {
   private readonly unsaved = inject(Unsaved);
   private readonly kept = new Set<Kept>();
   private readonly ends: (() => void)[] = [];
-  /** No session of this page is open: she signed out, or the server ended it. */
-  ended = false;
+  private readonly over = signal(false);
   /** The question that stands open (LossSheet, over every page). */
   readonly question = signal<LossQuestion | undefined>(undefined);
+
+  /** No session of this page is open: she signed out, or the server ended it. What she saw goes from the screen with it (Shell). */
+  get ended(): boolean {
+    return this.over();
+  }
 
   /** Something else that waits for her and must end with her session (StepUp, which is loaded with the signed-in area). */
   onEnd(end: () => void): void {
@@ -41,7 +45,7 @@ export class SessionEnd {
   }
 
   began(): void {
-    this.ended = false;
+    this.over.set(false);
   }
 
   /** Ends with the session from now on. */
@@ -70,7 +74,7 @@ export class SessionEnd {
   }
 
   async end(reason: EndReason = 'left'): Promise<void> {
-    this.ended = true;
+    this.over.set(true);
     this.ends.forEach((end) => end());
     this.unsaved.release();
     await Promise.all([...this.kept].map((k) => k.end(reason)));

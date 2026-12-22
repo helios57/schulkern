@@ -1,10 +1,11 @@
 import { Location } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, DOCUMENT, inject, signal } from '@angular/core';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Appearance } from '../appearance/appearance';
 import { LanguageSwitch } from '../appearance/language-switch';
 import { zurichTime } from '../format/zurich-time';
 import { I18n, Locale } from '../i18n/i18n';
+import { NavigationNote } from '../navigation-note';
 import { School } from '../school';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
@@ -46,7 +47,7 @@ export class LoginPage {
   protected readonly i18n = inject(I18n);
   protected readonly school = inject(School);
   private readonly auth = inject(AuthService);
-  private readonly router = inject(Router);
+  private readonly navigation = inject(NavigationNote);
   private readonly appearance = inject(Appearance);
   protected readonly passkeys = inject(Passkeys);
   private readonly sessionEnd = inject(SessionEnd);
@@ -145,7 +146,7 @@ export class LoginPage {
   }
 
   private async enter(person: Person): Promise<void> {
-    await this.router.navigateByUrl(homeOf(person), { replaceUrl: true });
+    await this.navigation.goTo(homeOf(person), { replaceUrl: true });
   }
 
   protected language(locale: Locale): Promise<void> {
@@ -173,7 +174,7 @@ export class LoginPage {
         await this.signIn(address);
       } else {
         await this.auth.requestLink(address);
-        await this.router.navigateByUrl('/login/sent');
+        await this.navigation.goTo('/login/sent');
       }
     } catch (error) {
       if (error instanceof KeptForOwner) return;

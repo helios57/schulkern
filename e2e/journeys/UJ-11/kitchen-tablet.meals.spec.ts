@@ -5,9 +5,10 @@ import type { Server } from '../../fixtures/harness';
 import { signInByLink, storedFactor, useSession } from '../../fixtures/login';
 import { LEO, at, childId, day, key, mealCall } from '../../fixtures/meals';
 import { seed } from '../../fixtures/seed';
+import { lostConnection } from '../../fixtures/slow-answers';
 import { currentCode } from '../../fixtures/totp';
 
-// UJ-11.S6, E26, E27 and E28 (slice 3A.5): the school admin pairs the kitchen tablet with the code it shows; the tablet has its one view, its
+// UJ-11.S6, E26, E27, E28 and E51 (slice 3A.5): the school admin pairs the kitchen tablet with the code it shows; the tablet has its one view, its
 // own look and no person. The tests play in January: the codes of the second factor lie after the one of the fixtures. Boards DevicePairing, Devices and Kitchen. E6 (what the tablet may not call) is a Go test.
 
 const NAME = 'Küchentablet';
@@ -137,6 +138,39 @@ test.describe('UJ-11 the kitchen tablet', () => {
     await page.goto('/audit');
     for (const text of [`${NAME} gekoppelt`, `${NAME} widerrufen`])
       await expect(page.getByText(text, { exact: true })).toBeVisible();
+  });
+
+  test('without a connection the tablet stays on its list, and goes on when it is back @UJ-11.E51', async ({
+    page,
+    server,
+    newPage,
+    shot,
+  }) => {
+    await at(server, '2027-01-11T10:00');
+    await useSession(page, 'karin');
+    await devices(page);
+    const tablet = await newPage({ userAgent: IPAD });
+    const socket = await lostConnection(tablet);
+    await tablet.goto('/device');
+    await enter(page, server, await shown(tablet));
+    await expect(tablet.getByTestId('kitchen.day')).toHaveText('Montag, 11.01.2027');
+    const total = await tablet.getByTestId('kitchen.total').textContent();
+
+    await tablet.context().setOffline(true);
+    await socket.drop();
+    await expect(tablet.getByTestId('device.lost')).toBeVisible();
+    await tablet.getByTestId('device.appearance').click();
+    await expect(tablet.getByTestId('shell.notOpened.why')).toContainText('Diese Seite braucht eine Verbindung.');
+    await expect(tablet.getByTestId('kitchen.day')).toHaveText('Montag, 11.01.2027');
+    await expect(tablet.getByTestId('kitchen.total')).toHaveText(total!);
+    await shot('UJ-11.E51', 'Kitchen', tablet);
+
+    socket.restore();
+    await tablet.context().setOffline(false);
+    await expect(tablet.getByTestId('device.lost')).toHaveCount(0);
+    await expect(tablet.getByTestId('shell.notOpened')).toHaveCount(0);
+    await tablet.getByTestId('device.appearance').click();
+    await expect(tablet.getByTestId('account.appearance.mode.dark')).toBeVisible();
   });
 
   test('a wrong code, and one that has expired @UJ-11.E26', async ({ page, server, newPage, shot }) => {

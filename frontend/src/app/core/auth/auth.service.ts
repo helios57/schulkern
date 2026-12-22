@@ -243,8 +243,7 @@ export class AuthService {
    */
   async session(limitMs?: number): Promise<Person | null> {
     let response = await this.ask('/auth/session', 'GET', limitMs);
-    // The renewal has no limit: the browser would lose the new cookie with an answer that is given up.
-    if (response.status === 401) response = await this.ask('/auth/refresh', 'POST');
+    if (response.status === 401) response = await this.ask('/auth/refresh', 'POST', limitMs);
     const person = response.status === 401 ? null : await this.json<Person>(response);
     this.deviceEnded.set(person === null && (await this.problem(response)).startsWith('device_'));
     await this.owner.mine(person?.id);
@@ -441,11 +440,19 @@ export class AuthService {
   /** She signs out on this page: the end of the session that follows needs no word (SessionStore). */
   signingOut = false;
 
-  /** Ends the session of the cookies, also when the page is closed at once. True when this browser is a shared tablet, which goes back to its view (slice 3A.5). */
+  /**
+   * Ends the session here at once, and on the server as soon as it can be asked (PageOwner.signOut). True when this browser is a shared
+   * tablet, which goes back to its view (slice 3A.5).
+   */
   async signOut(): Promise<boolean> {
     this.signingOut = true;
+    // Whoever signs in anew to prove that it is she finds again what waits; the menu has asked and wiped before (Shell).
+    await this.sessionEnd.end('ended');
     try {
-      return (await this.send('/auth/logout', { method: 'POST', keepalive: true })).headers.has('X-Device');
+      return (await this.owner.signOut()).headers.has('X-Device');
+    } catch (error) {
+      console.warn('Signing out did not reach the server yet', error);
+      return false;
     } finally {
       this.person.set(null);
       // The next person on this device reads her own school's labels, not this one's.
@@ -499,11 +506,14 @@ export class AuthService {
 
   /**
    * Whether the person of this page moves on between its pages while the server cannot be asked (#399): the page was opened for her in this very
-   * state, and her session has not ended here. Whoever has a short session on a shared tablet waits: nobody would end it.
+   * state, and her session has not ended here. Whoever has a short session on a shared tablet waits: nobody would end it. The tablet itself
+   * stays on its list, which would be empty when it comes back.
    */
   movesOn(state: SessionState): boolean {
     const person = this.person();
-    return !!person && !this.sessionEnd.ended && !person.idle_minutes && (person.state ?? 'FULL') === state;
+    return (
+      !!person && !this.sessionEnd.ended && !person.idle_minutes && !person.device && (person.state ?? 'FULL') === state
+    );
   }
 
   /** The JSON of a good answer; AuthError UNAVAILABLE for any other. */

@@ -1,10 +1,11 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
 import { SchoolLogo } from '../school-logo';
 import { I18n, I18nKey } from '../i18n/i18n';
+import { NavigationNote } from '../navigation-note';
 import { School } from '../school';
 import { AuthError, AuthService, DemoProfile } from './auth.service';
 
@@ -38,7 +39,7 @@ export class DemoPage implements OnInit {
   protected readonly i18n = inject(I18n);
   protected readonly school = inject(School);
   private readonly auth = inject(AuthService);
-  private readonly router = inject(Router);
+  private readonly navigation = inject(NavigationNote);
 
   /** The profiles; null while they load. */
   protected readonly profiles = signal<DemoProfile[] | null>(null);
@@ -79,7 +80,7 @@ export class DemoPage implements OnInit {
     try {
       const person = await this.auth.demoSignIn(profile.persona);
       if (person) {
-        await this.router.navigateByUrl('/');
+        await this.navigation.goTo('/');
         return;
       }
       // The profile is gone (a reset is under way): the list is read again.

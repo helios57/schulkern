@@ -6,7 +6,7 @@ import { fakeDocument } from './page-owner.testing';
 import { SessionEnd } from './session-end';
 
 describe('PageOwner', () => {
-  const setUp = (page: { opened: string[]; at?: string }) => {
+  const setUp = (page: { opened: string[]; at?: string; stored?: Map<string, string> }) => {
     TestBed.configureTestingModule({
       providers: [provideRouter([]), { provide: DOCUMENT, useValue: fakeDocument(page) }],
     });
@@ -42,6 +42,87 @@ describe('PageOwner', () => {
       await vi.waitUntil(() => page.opened.length > 0);
       expect(page.opened).toEqual(['/']);
       expect(answered).toBe(false);
+    } finally {
+      fetched.mockRestore();
+    }
+  });
+
+  it('stops waiting for a slow answer, but not the request: a late "another person" still ends the page', async () => {
+    vi.useFakeTimers();
+    const page = { opened: [] as string[] };
+    const owner = setUp(page);
+    owner.claim('mirjam');
+    let answer: (response: Response) => void = () => undefined;
+    const signals: unknown[] = [];
+    const fetched = vi.spyOn(window, 'fetch').mockImplementation((_, init) => {
+      signals.push(init?.signal);
+      return new Promise((resolve) => (answer = resolve));
+    });
+    try {
+      let failed = false;
+      void owner.fetch('/auth/refresh', { method: 'POST' }, 3000).catch(() => (failed = true));
+      await vi.advanceTimersByTimeAsync(2999);
+      expect(failed).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      expect([failed, signals]).toEqual([true, [undefined]]);
+      answer(Response.json({ error: 'other_account' }, { status: 409 }));
+      await vi.waitUntil(() => page.opened.length > 0);
+      expect(page.opened).toEqual(['/']);
+    } finally {
+      fetched.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
+  it('sends a sign-out that did not arrive before anything else, from any tab, and signs nobody in before that', async () => {
+    const page = { opened: [] as string[], stored: new Map<string, string>() };
+    const owner = setUp(page);
+    owner.claim('mirjam');
+    const sent: string[] = [];
+    let network = false;
+    const fetched = vi.spyOn(window, 'fetch').mockImplementation(async (path, init) => {
+      if (!network) throw new TypeError('Failed to fetch');
+      sent.push(`${String(path)} ${new Headers(init?.headers).get('X-Schulkern-Account')}`);
+      return new Response(null, { status: 204 });
+    });
+    try {
+      await expect(owner.signOut()).rejects.toThrow();
+      // The page was closed, or this is another tab.
+      TestBed.resetTestingModule();
+      const next = setUp(page);
+      await expect(next.fetch('/auth/magic-link/confirm', { method: 'POST' })).rejects.toThrow();
+      expect(sent).toEqual([]);
+      network = true;
+      await next.fetch('/auth/session');
+      await next.fetch('/auth/session');
+      expect(sent).toEqual(['/auth/logout mirjam', '/auth/session null', '/auth/session null']);
+      // Nothing is due any more: the network that comes and goes signs nobody out.
+      window.dispatchEvent(new Event('online'));
+      await settle();
+      expect(sent).toHaveLength(3);
+    } finally {
+      fetched.mockRestore();
+    }
+  });
+
+  it('sends it by itself when the network is back, and takes another person’s cookies for an answer', async () => {
+    const stored = new Map<string, string>();
+    const owner = setUp({ opened: [], stored });
+    owner.claim('mirjam');
+    let network = false;
+    const paths: string[] = [];
+    const fetched = vi.spyOn(window, 'fetch').mockImplementation(async (path) => {
+      if (!network) throw new TypeError('Failed to fetch');
+      paths.push(String(path));
+      return Response.json({ error: 'other_account' }, { status: 409 });
+    });
+    try {
+      await expect(owner.signOut()).rejects.toThrow();
+      network = true;
+      window.dispatchEvent(new Event('online'));
+      expect(stored.size).toBe(1);
+      await vi.waitUntil(() => stored.size === 0);
+      expect(paths).toEqual(['/auth/logout']);
     } finally {
       fetched.mockRestore();
     }

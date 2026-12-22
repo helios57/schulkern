@@ -2,6 +2,7 @@ import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
 import { AuthService } from './core/auth/auth.service';
 import { sessionIn } from './core/auth/session.guard';
+import { OFFLINE_READY } from './core/offline-mark';
 import { School } from './core/school';
 import { Bare } from './core/shell/bare';
 
@@ -12,6 +13,7 @@ import { Bare } from './core/shell/bare';
 export const routes: Routes = [
   {
     path: 'login',
+    data: OFFLINE_READY,
     component: Bare,
     loadChildren: () => import('./core/auth/auth.routes').then((m) => m.authRoutes),
   },
@@ -31,6 +33,7 @@ export const routes: Routes = [
   // matches nothing and ends on the login page (UJ-13.E7).
   {
     path: 'demo',
+    data: OFFLINE_READY,
     component: Bare,
     canMatch: [() => inject(School).testing()?.demo === true],
     loadChildren: () => import('./core/auth/auth.routes').then((m) => m.demoRoutes),

@@ -3,6 +3,7 @@ import { expect, test } from '../../fixtures';
 import type { Server } from '../../fixtures/harness';
 import { asPageOf, START, confirmLink, signIn, storedFactor, useSession } from '../../fixtures/login';
 import { seed } from '../../fixtures/seed';
+import { lostConnection } from '../../fixtures/slow-answers';
 import { totpCode, totpStep } from '../../fixtures/totp';
 
 // UJ-11: account security (slice 1C.3). The account page (board Account) lists the person's devices
@@ -136,6 +137,44 @@ test.describe('UJ-11 account security', () => {
     await expect(page.getByTestId('shell.stepUp')).toHaveCount(0);
     await shot('UJ-11.S9', 'Login');
     for (const p of [page, other, third]) expect((await p.request.post('/auth/refresh')).status()).toBe(401);
+  });
+
+  test('Mirjam signs out without a connection: nothing of hers stays, and nobody is signed in when it is back @UJ-11.E52', async ({
+    page,
+    server,
+    mail,
+    shot,
+  }) => {
+    const socket = await lostConnection(page);
+    // The sign-in page is loaded ahead.
+    const ahead = page.waitForResponse(
+      async (r) => new URL(r.url()).pathname.endsWith('.js') && (await r.text()).includes('auth.login.email'),
+    );
+    await signIn(page, server, mail, mirjam.email);
+    await ahead;
+    await page.context().setOffline(true);
+    await socket.drop();
+    await expect(page.getByTestId('shell.connection.lost')).toBeVisible();
+    await page.getByTestId('shell.account.open').click();
+    await page.getByTestId('shell.account.signout').click();
+    await expect(page.getByTestId('auth.login.email')).toBeVisible();
+    await expect(page.locator('body')).not.toContainText(mirjam.firstName);
+    await shot('UJ-11.E52', 'Login');
+
+    // The network is back: her sign-out goes first, before anything asks who is there.
+    const asked: string[] = [];
+    page.on('request', (r) => {
+      const { pathname } = new URL(r.url());
+      if (pathname.startsWith('/auth/')) asked.push(pathname);
+    });
+    const left = page.waitForResponse((r) => new URL(r.url()).pathname === '/auth/logout');
+    socket.restore();
+    await page.context().setOffline(false);
+    expect((await left).ok()).toBe(true);
+    expect(asked[0]).toBe('/auth/logout');
+    await page.goto('/');
+    await expect(page).toHaveURL(/\/login$/);
+    await expect(page.getByTestId('auth.login.email')).toBeVisible();
   });
 
   test('Mirjam sets up the optional second factor; the next sign-in and Überall abmelden ask for it @UJ-11.S12', async ({

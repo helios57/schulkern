@@ -1,10 +1,11 @@
 import { ChangeDetectionStrategy, Component, DOCUMENT, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Appearance } from '../appearance/appearance';
 import { LanguageSwitch } from '../appearance/language-switch';
 import { zurichDay } from '../format/zurich-time';
 import { I18n, I18nKey, LOCALES, Locale } from '../i18n/i18n';
+import { NavigationNote } from '../navigation-note';
 import { School } from '../school';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
@@ -95,7 +96,7 @@ export class InvitePage {
   protected readonly i18n = inject(I18n);
   protected readonly school = inject(School);
   private readonly auth = inject(AuthService);
-  private readonly router = inject(Router);
+  private readonly navigation = inject(NavigationNote);
   private readonly appearance = inject(Appearance);
   private readonly document = inject(DOCUMENT);
   private readonly passkeys = inject(Passkeys);
@@ -232,7 +233,7 @@ export class InvitePage {
 
   /** Into the portal, or to what the session still needs. */
   protected async leave(): Promise<void> {
-    await this.router.navigateByUrl(this.person ? homeOf(this.person) : '/', { replaceUrl: true });
+    await this.navigation.goTo(this.person ? homeOf(this.person) : '/', { replaceUrl: true });
   }
 
   /** The last step of *Passwort*: sets it, then opens the start page (or the second factor's set-up for staff). */

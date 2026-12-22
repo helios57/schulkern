@@ -1,38 +1,86 @@
-import { DOCUMENT, DestroyRef, ErrorHandler, Injectable, inject, signal } from '@angular/core';
-import { NavigationError, NavigationStart, Router } from '@angular/router';
-import { AuthError, NoAnswer } from './auth/auth.service';
+import { DOCUMENT, ErrorHandler, Injectable, inject, signal } from '@angular/core';
+import { NavigationBehaviorOptions, NavigationError, NavigationStart, Router } from '@angular/router';
+import { AuthError, NoAnswer, SESSION_WAIT_MS } from './auth/auth.service';
+import { PageOwner } from './page-owner';
+import { SessionEnd } from './session-end';
+import { Unsaved } from './unsaved';
 
 /** What a browser says of a part of the app that it could not load: Chromium, Firefox, Safari, and loadStyles. */
 const NOT_LOADED = /dynamically imported module|Importing a module script failed|^The stylesheet .* did not load$/i;
 
+/** A page that did not open: it needs a connection, it failed, or it belongs to a new version of the app. */
+export interface NotOpenedPage {
+  readonly why: 'offline' | 'failed' | 'version';
+  /** Its address. */
+  readonly to: string;
+}
+
 /**
- * A page that did not open (#399): it is not on this device yet and there is no network, or the server is away. The page she is on stays, and the
- * frame around it says why until she tries again or the network is back. Any other error of a navigation is a defect and is reported as one.
+ * The pages that did not open (#399). The one she is on stays, and the frame around it says why (NotOpened): it is not on this device and there is no
+ * network, the server is away, or its files are gone because a new version of the app is out, which is loaded then. Any other error of a
+ * navigation is a defect and is reported as one.
  */
 @Injectable({ providedIn: 'root' })
 export class NavigationNote {
-  private readonly window = inject(DOCUMENT).defaultView;
+  private readonly document = inject(DOCUMENT);
   private readonly errors = inject(ErrorHandler);
-  /** 'offline': the page needs a connection; 'failed': it did not open although there is one. */
-  readonly note = signal<'' | 'offline' | 'failed'>('');
+  private readonly router = inject(Router);
+  private readonly owner = inject(PageOwner);
+  private readonly unsaved = inject(Unsaved);
+  private readonly sessionEnd = inject(SessionEnd);
+  readonly note = signal<NotOpenedPage | null>(null);
 
   constructor() {
-    const clear = () => this.note.set('');
-    const starts = inject(Router).events.subscribe((event) => {
-      if (event instanceof NavigationStart) clear();
+    // A service of the root lives as long as its router.
+    // eslint-disable-next-line @angular-eslint/no-implicit-take-until-destroyed
+    this.router.events.subscribe((event) => {
+      if (event instanceof NavigationStart) this.note.set(null);
     });
-    this.window?.addEventListener('online', clear);
-    inject(DestroyRef).onDestroy(() => {
-      starts.unsubscribe();
-      this.window?.removeEventListener('online', clear);
-    });
+  }
+
+  /**
+   * Opens a page without a link. False when it did not open: the router does not throw then, and the caller must not go on as if it had
+   * (ESLint asks for this way where somebody signs in or out).
+   */
+  async goTo(url: string, extras?: NavigationBehaviorOptions): Promise<boolean> {
+    return (await this.router.navigateByUrl(url, extras)) !== false || this.note() === null;
+  }
+
+  /** *Nochmals öffnen*: with a full load, once nothing typed is lost with it. */
+  async again(page: NotOpenedPage): Promise<void> {
+    if (page.why === 'offline' && this.offline()) await this.goTo(page.to);
+    else if (await this.unsaved.mayLeave()) this.document.location.assign(page.to);
   }
 
   failed(event: NavigationError): void {
     const error: unknown = event.error;
     const missing = error instanceof Error && NOT_LOADED.test(error.message);
-    const offline = error instanceof NoAnswer || (missing && this.window?.navigator.onLine === false);
-    this.note.set(offline ? 'offline' : 'failed');
+    const offline = error instanceof NoAnswer || (missing && this.offline());
+    // After the end of a session no page of hers opens any more: every other address leads to the sign-in.
+    const to = this.sessionEnd.ended && !/^\/(login|demo|device)\b/.test(event.url) ? '/' : event.url;
+    const page: NotOpenedPage = { why: offline ? 'offline' : 'failed', to };
+    this.note.set(page);
+    if (missing && !offline) void this.renew(page);
     if (!missing && !(error instanceof AuthError)) this.errors.handleError(error);
+  }
+
+  /** A file of the app is gone. When the server has a new version, its page is loaded, after the question about what is typed. */
+  private async renew(page: NotOpenedPage): Promise<void> {
+    const own = this.document.querySelector('script[type="module"][src]')?.getAttribute('src');
+    let index: string;
+    try {
+      index = await (await this.owner.fetch('/', {}, SESSION_WAIT_MS)).text();
+    } catch {
+      if (this.note() === page) this.note.set({ ...page, why: 'offline' });
+      return;
+    }
+    if (!own || index.includes(own) || this.note() !== page) return;
+    const asked: NotOpenedPage = { ...page, why: 'version' };
+    this.note.set(asked);
+    if ((await this.unsaved.mayLeave()) && this.note() === asked) this.document.location.assign(page.to);
+  }
+
+  private offline(): boolean {
+    return this.document.defaultView?.navigator.onLine === false;
   }
 }

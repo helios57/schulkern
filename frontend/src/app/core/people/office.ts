@@ -39,15 +39,17 @@ export interface ViewChosen {
 const viewBefore = (router: Router): Role | undefined =>
   (router.currentNavigation()?.extras.info as ViewChosen | undefined)?.viewBefore;
 
+/** A guard that says which view it is for, for whoever asks without going there (OfflineReady). */
+export type ViewGuard = CanMatchFn & { readonly fits: (role: Role) => boolean };
+
 /**
  * A match guard for a page of one view: a link leads there whichever view is open, from an email too. A person who has the role is
  * switched to it, and the header says so (UJ-11.E50); everyone else's address matches nothing and ends on the start page
  * (UJ-17.E6, E7). Switching gives no right: the server decides by her roles. When she has just chosen her view herself, the page she
  * was on does not switch her back: it is matched for the chosen view, or the start page follows.
  */
-export const viewFor =
-  (fits: (role: Role) => boolean): CanMatchFn =>
-  async () => {
+export const viewFor = (fits: (role: Role) => boolean): ViewGuard => {
+  const guard: CanMatchFn = async () => {
     const session = inject(SessionStore);
     const chosen = viewBefore(inject(Router)) !== undefined;
     if (session.me() === null) await session.start();
@@ -58,6 +60,8 @@ export const viewFor =
     session.choose(role);
     return true;
   };
+  return Object.assign(guard, { fits });
+};
 
 /** The people area: the office's view. */
 export const officeOnly = viewFor(officeView);

@@ -4,7 +4,7 @@ import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterOutlet } from 
 import { Button } from '../../ui/button';
 import { Icon } from '../../ui/icon';
 import { I18n } from '../i18n/i18n';
-import { NavigationNote } from '../navigation-note';
+import { NotOpened } from '../not-opened';
 import { SessionStore } from '../rpc/session.store';
 import { School } from '../school';
 import { OfflineReady } from '../shell/offline-ready';
@@ -15,7 +15,7 @@ import { OfflineReady } from '../shell/offline-ready';
  */
 @Component({
   selector: 'sk-device-frame',
-  imports: [Button, Icon, RouterLink, RouterOutlet],
+  imports: [Button, Icon, NotOpened, RouterLink, RouterOutlet],
   template: `
     <div class="sk-app sk-app--bare sk-dv-app">
       <header class="sk-dv-bar">
@@ -37,13 +37,7 @@ import { OfflineReady } from '../shell/offline-ready';
           <sk-icon name="alert" /><span>{{ i18n.t('shell.connection.lost') }}</span>
         </div>
       }
-      @if (notOpened(); as why) {
-        <div class="sk-banner sk-dv-note" role="alert" data-e2e="device.notOpened">
-          <sk-icon name="alert" /><span>{{
-            i18n.t(why === 'offline' ? 'shell.notOpened.offline' : 'shell.notOpened.failed')
-          }}</span>
-        </div>
-      }
+      <sk-not-opened [tablet]="true" [connected]="!lost()" />
       <main class="sk-main" data-e2e="shell.main">
         @if (session.me()) {
           <router-outlet />
@@ -73,8 +67,6 @@ export class DeviceFrame {
     this.location.reload();
   }
   protected readonly lost = this.session.lost;
-  /** Why the page of the tablet that was asked for did not open. */
-  protected readonly notOpened = inject(NavigationNote).note;
 
   constructor() {
     const ready = inject(OfflineReady);

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { I18n } from '../i18n/i18n';
+import { NavigationNote } from '../navigation-note';
 import { School } from '../school';
 import { Button } from '../../ui/button';
 import { Icon } from '../../ui/icon';
@@ -26,7 +27,7 @@ export class LoginConfirmPage implements OnInit {
   protected readonly i18n = inject(I18n);
   protected readonly school = inject(School);
   private readonly auth = inject(AuthService);
-  private readonly router = inject(Router);
+  protected readonly navigation = inject(NavigationNote);
   private readonly route = inject(ActivatedRoute).snapshot;
   private readonly token = this.route.fragment ?? '';
   /** The link of a recovery (UJ-11.S3): it says what happened, and an old one leads to the school office. */
@@ -60,7 +61,7 @@ export class LoginConfirmPage implements OnInit {
       if (person) {
         this.done.set(true);
         // A staff session goes on to its second factor (UJ-01.S3, S9).
-        await this.router.navigateByUrl(homeOf(person), { replaceUrl: true });
+        await this.navigation.goTo(homeOf(person), { replaceUrl: true });
       } else {
         // Used or expired between opening the page and the click.
         this.state.set('expired');

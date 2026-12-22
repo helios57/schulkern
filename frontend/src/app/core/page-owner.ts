@@ -1,4 +1,4 @@
-import { DOCUMENT, Injectable, inject } from '@angular/core';
+import { DOCUMENT, DestroyRef, Injectable, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { SessionEnd } from './session-end';
 
@@ -6,6 +6,21 @@ import { SessionEnd } from './session-end';
 const ACCOUNT_HEADER = 'X-Schulkern-Account';
 /** Set while a page is loaded anew because somebody else has signed in beside it: the new page says so once. */
 const NOTE_KEY = 'schulkern.other-account';
+/** Set while the server has not heard yet that somebody signed out here: the account. */
+const SIGN_OUT_KEY = 'schulkern.sign-out';
+
+/** Rejects when the server has not begun its answer in time. */
+async function inTime(sent: Promise<unknown>, limitMs: number): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error('no answer in time')), limitMs);
+  });
+  try {
+    await Promise.race([sent, late]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 /** How the account of a paired tablet begins. */
 const TABLET = 'device:';
@@ -29,6 +44,17 @@ export class PageOwner {
   private owner = '';
   /** How she is called, for a question to somebody else. */
   private name = '';
+  /** See signOut(); also in the browser's storage, for the other tabs and the next page. */
+  private due: string | null = null;
+
+  constructor() {
+    const back = () => {
+      if (this.dueSignOut() !== null) this.finishSignOut().catch(() => undefined);
+    };
+    const view = this.document.defaultView;
+    view?.addEventListener('online', back);
+    inject(DestroyRef).onDestroy(() => view?.removeEventListener('online', back));
+  }
 
   /** Whose page it is: the id of her account, or of the paired tablet; '' before anybody is named. */
   get account(): string {
@@ -60,27 +86,72 @@ export class PageOwner {
 
   /**
    * The one way to ask the server over HTTP. An answer that the cookies are another person's by now ends the page like mine(). `limitMs` is how
-   * long it waits for the server to begin its answer; once it has begun, nothing is cut off: the silence after "another person" is no missing answer.
+   * long the caller waits for the server to begin its answer. The request itself goes on: a renewed cookie is not lost with an answer that comes
+   * late, and a late "another person" still ends the page.
    */
   async fetch(path: string, init: RequestInit = {}, limitMs?: number): Promise<Response> {
     const headers = new Headers(init.headers);
     if (this.owner) headers.set(ACCOUNT_HEADER, this.owner);
-    const limit = new AbortController();
-    const timer = limitMs === undefined ? undefined : setTimeout(() => limit.abort(), limitMs);
-    const signal = limitMs === undefined ? init.signal : limit.signal;
-    const response = await fetch(path, {
-      credentials: 'same-origin',
-      cache: 'no-store',
-      ...init,
-      signal,
-      headers,
-    }).finally(() => clearTimeout(timer));
+    const send = () => fetch(path, { credentials: 'same-origin', cache: 'no-store', ...init, headers });
+    const sent = this.dueSignOut() === null ? send() : this.finishSignOut().then(send);
+    const answer = sent.then((response) => this.checked(response));
+    if (limitMs !== undefined) {
+      answer.catch(() => undefined);
+      await inTime(sent, limitMs);
+    }
+    return answer;
+  }
+
+  private async checked(response: Response): Promise<Response> {
     if (response.status === 409) {
       const { error } = (await response
         .clone()
         .json()
         .catch(() => ({}))) as { error?: string };
       if (error === 'other_account') await this.leave();
+    }
+    return response;
+  }
+
+  /**
+   * Signs the browser out. When the server does not hear it, the sign-out stays due, for every tab and also after the page was closed: it is sent
+   * before anything else, as soon as the server can be asked again. So nobody is signed in again with the cookies that are still there.
+   */
+  async signOut(): Promise<Response> {
+    this.due = this.owner;
+    try {
+      this.document.defaultView?.localStorage.setItem(SIGN_OUT_KEY, this.owner);
+    } catch {
+      // Without storage this page alone remembers it.
+    }
+    return this.finishSignOut();
+  }
+
+  /** The account whose sign-out the server has not heard; null for none. */
+  private dueSignOut(): string | null {
+    try {
+      return this.document.defaultView?.localStorage.getItem(SIGN_OUT_KEY) ?? this.due;
+    } catch {
+      return this.due;
+    }
+  }
+
+  private async finishSignOut(): Promise<Response> {
+    const account = this.dueSignOut();
+    const response = await fetch('/auth/logout', {
+      method: 'POST',
+      credentials: 'same-origin',
+      cache: 'no-store',
+      keepalive: true,
+      headers: account ? { [ACCOUNT_HEADER]: account } : {},
+    });
+    // A refusal is an answer: with another person's cookies (409) her session has ended already.
+    if (response.status >= 500) throw new Error(`the sign-out was answered ${response.status}`);
+    this.due = null;
+    try {
+      this.document.defaultView?.localStorage.removeItem(SIGN_OUT_KEY);
+    } catch {
+      // Nothing was stored.
     }
     return response;
   }

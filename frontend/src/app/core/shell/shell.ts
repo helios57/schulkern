@@ -33,6 +33,7 @@ import { mealExportOn } from './features';
 import { OfflineReady } from './offline-ready';
 import { StepUp } from '../auth/step-up';
 import { NavigationNote } from '../navigation-note';
+import { NotOpened } from '../not-opened';
 import { SessionEnd } from '../session-end';
 import { Unsaved } from '../unsaved';
 import { OtherAccount } from './other-account';
@@ -82,7 +83,18 @@ const BAR_PLACES = 5;
  */
 @Component({
   selector: 'sk-shell',
-  imports: [RouterOutlet, RouterLink, SchoolLogo, RouterLinkActive, Icon, Button, Chip, OtherAccount, StepUpSheet],
+  imports: [
+    NotOpened,
+    RouterOutlet,
+    RouterLink,
+    SchoolLogo,
+    RouterLinkActive,
+    Icon,
+    Button,
+    Chip,
+    OtherAccount,
+    StepUpSheet,
+  ],
   templateUrl: './shell.html',
   host: { '(document:keydown.escape)': 'escapeMore()', '(document:click)': 'clickedOutside($event)' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -107,9 +119,9 @@ export class Shell {
   private path: string | null = null;
   private readonly bar = viewChild<ElementRef<HTMLElement>>('bar');
   private readonly unsaved = inject(Unsaved);
-  private readonly sessionEnd = inject(SessionEnd);
-  /** Why the page she asked for did not open; the one before it is still there. */
-  protected readonly notOpened = inject(NavigationNote).note;
+  /** When her session has ended, nothing of hers stands here any more, whether or not the sign-in page can be loaded. */
+  protected readonly sessionEnd = inject(SessionEnd);
+  private readonly navigation = inject(NavigationNote);
   private readonly moreButton = viewChild<ElementRef<HTMLButtonElement>>('moreButton');
   /** The address of the open page without its query, for *Mehr*. */
   private readonly address = signal('');
@@ -122,7 +134,8 @@ export class Shell {
     const pages = inject(ActivatedRoute).routeConfig?.children ?? [];
     const navigated = this.router.events.subscribe((event) => {
       if (!(event instanceof NavigationEnd)) return;
-      void ready.load(pages);
+      // The sign-in page too: whoever signs out without a network gets to it.
+      void ready.load([...pages, ...this.router.config]);
       const address = event.urlAfterRedirects.split(/[?#]/)[0];
       this.address.set(address);
       // The start page of another view is another page at the same address (UJ-11.S5).
@@ -392,6 +405,10 @@ export class Shell {
    * Ends the session; the server closes the socket of every tab with 1008. A demo instance returns to
    * its demo start page, every other installation to the login page.
    */
+  protected async toSignIn(): Promise<void> {
+    await this.navigation.goTo(this.school.testing()?.demo ? '/demo' : '/login');
+  }
+
   protected async signOut(): Promise<void> {
     // The page may ask about typed text: the menu would stand over the question.
     this.closeMenu();
@@ -399,15 +416,10 @@ export class Shell {
     // At once, before the request: also without a network nothing of hers stays.
     await this.sessionEnd.end();
     this.leaving.set(true);
-    let tablet = false;
     try {
-      tablet = await this.auth.signOut();
-    } catch (error) {
-      // The server did not answer: the page forgets the person anyway, and the login page says where they stand.
-      console.warn('Signing out did not reach the server', error);
+      if (await this.auth.signOut()) this.document.location.assign('/');
+      else await this.toSignIn();
     } finally {
-      if (tablet) this.document.location.assign('/');
-      else await this.router.navigateByUrl(this.school.testing()?.demo ? '/demo' : '/login');
       this.leaving.set(false);
     }
   }
