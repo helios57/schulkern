@@ -163,7 +163,7 @@ test.describe('UJ-06 a single case and an emergency', () => {
     await shot('UJ-06.E60', 'EmergencyCard');
   });
 
-  test('without a connection Notfall says so and keeps trying while Simon stays; leaving takes it back, and the open card stays @UJ-06.E63 @phone', async ({
+  test('without a connection Notfall says so and keeps trying while Simon stays, and an open card stays open @UJ-06.E63 @phone', async ({
     page,
     server,
     mail,
@@ -194,21 +194,8 @@ test.describe('UJ-06 a single case and an emergency', () => {
     );
     await shot('UJ-06.E63', 'EmergencyCard');
 
-    // He leaves: the tap is taken back. The connection returns, no card opens, and nobody was told.
-    await page.getByTestId('emergency.back').click();
-    await expect(page.getByTestId('cards.emergency')).toBeVisible();
-    await page.context().setOffline(false);
-    await expect(page.getByTestId('cards.row').first()).toBeVisible();
-    await page.getByTestId('cards.emergency').click();
-    await page.getByTestId('emergency.search').fill('leo k');
-    await expect(row).toHaveCount(1);
-    await server.quiesce();
+    // Nobody has been told. He stays: the card opens by itself as soon as the connection is back, and Mirjam is told once.
     await expect(parent.getByTestId('shell.bell.count')).toHaveCount(0);
-
-    // This time he stays: the card opens by itself as soon as the connection is back, and Mirjam is told once.
-    await page.context().setOffline(true);
-    await expect(offline).toBeVisible();
-    await row.click();
     await page.context().setOffline(false);
     await expect(page.getByTestId('emergency.name')).toHaveText('Leo Keller');
     await expect(parent.getByTestId('shell.bell.count')).toHaveText('1');

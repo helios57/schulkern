@@ -8,7 +8,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { NavigationStart, Router, RouterLink } from '@angular/router';
 import { GrpcStatus } from 'nggorpc';
 import { Subject } from 'rxjs';
 import type {
@@ -16,6 +16,7 @@ import type {
   HealthStudent,
   OpenEmergencyCardInEmergencyResponse,
 } from '../../../gen/schulkern/health/v1/health';
+import { deviceNow } from '../../core/browser-clock';
 import { zurichTime } from '../../core/format/zurich-time';
 import { I18n } from '../../core/i18n/i18n';
 import { gradeLabel, value, zurichDateTime } from '../../core/people/labels';
@@ -29,6 +30,9 @@ import { Change, HealthApi } from './health.api';
 
 /** How many names the search shows at once: enough to choose, few enough for a hand that shakes. */
 const SHOWN = 8;
+
+/** How long a tap without a connection holds: after it the page asks before it opens the card, because perhaps nobody looks at it any more. */
+const TAP_HOLDS_MS = 120_000;
 
 /**
  * *Notfall* on the phone of a teacher on duty (boards EmergencyCard, EmergencyCardPhone, states *Notfall*; slice 6A.1; UJ-06.S60, E60): 144 first,
@@ -103,13 +107,19 @@ export class EmergencyPage {
     // The connection is back and she still stands here: the card she tapped for opens.
     effect(() => {
       const id = this.wanted();
-      if (!id || !this.connected() || this.busy()) return;
-      untracked(() => {
-        this.wanted.set('');
-        void this.choose(id);
-      });
+      if (!id || !this.connected() || this.busy()) return this.asks.set(false);
+      if (deviceNow().getTime() - this.tappedAt > TAP_HOLDS_MS) return this.asks.set(true);
+      untracked(() => void this.choose(id));
     });
-    inject(DestroyRef).onDestroy(() => this.stop.next());
+    // Whoever wants to leave takes her tap back, also when the way elsewhere does not open without a connection.
+    const leaves = inject(Router).events.subscribe((e) => {
+      if (e instanceof NavigationStart) this.takeBack();
+    });
+    inject(DestroyRef).onDestroy(() => {
+      leaves.unsubscribe();
+      this.gone = true;
+      this.takeBack();
+    });
     // The card follows the family while the emergency lasts; opening it again tells nobody twice (the same key).
     effect(() => {
       const changes = [this.api.health(), this.api.contacts()];
@@ -132,10 +142,15 @@ export class EmergencyPage {
   private waiting = '';
   /** The child tapped without a connection, or whose card was on its way when it went. */
   protected readonly wanted = signal('');
-  protected readonly trying = computed(() => {
-    const s = this.students()?.find((x) => x.id === this.wanted());
-    return s ? this.i18n.t('health.emergency.trying', { name: studentName(s) }) : '';
-  });
+  protected readonly wantedName = computed(() =>
+    studentName(this.students()?.find((x) => x.id === this.wanted()) ?? undefined),
+  );
+  /** When she tapped, by the clock of the device. */
+  private tappedAt = 0;
+  /** The connection is back, but the tap is too old to open the card by itself. */
+  protected readonly asks = signal(false);
+  /** She left: nothing opens any more. */
+  private gone = false;
   /** Takes the call that is on its way back: the connection is gone, or she left. */
   private readonly stop = new Subject<void>();
 
@@ -151,13 +166,26 @@ export class EmergencyPage {
     );
   }
 
+  private takeBack(): void {
+    this.waiting = '';
+    this.wanted.set('');
+    if (!this.answer()) this.shown.set('');
+    this.stop.next();
+  }
+
   private refuse(error: unknown): void {
     console.warn('the emergency card did not open', error);
     this.off.set(refusedWith(error, GrpcStatus.PERMISSION_DENIED, 'not_on_duty'));
     this.failed.set(!this.off());
   }
 
-  protected async choose(id: string): Promise<void> {
+  protected tap(id: string): Promise<void> {
+    this.tappedAt = deviceNow().getTime();
+    return this.choose(id);
+  }
+
+  private async choose(id: string): Promise<void> {
+    if (this.gone) return;
     if (this.busy() && id !== this.shown()) {
       this.shown.set('');
       this.waiting = id;
@@ -166,8 +194,9 @@ export class EmergencyPage {
     // A second tap on the same child while her card loads is the same opening.
     if (this.busy()) return;
     if (!this.connected()) {
+      // It already tries for this child: another tap would only begin the handshake anew.
+      if (this.wanted() !== id) this.api.reconnect();
       this.wanted.set(id);
-      this.api.reconnect();
       return;
     }
     this.wanted.set('');
@@ -181,7 +210,7 @@ export class EmergencyPage {
       this.again = true;
       return;
     }
-    if (!this.connected()) return; // the stream asks for everything anew once the connection is back
+    if (this.gone || !this.connected()) return; // the stream asks for everything anew once the connection is back
     this.busy.set(true);
     this.again = false;
     this.shown.set(id);

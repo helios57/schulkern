@@ -42,6 +42,18 @@ func TestRotateKeysCommand_givesUp(t *testing.T) {
 	if _, err := pool.Exec(ctx, `UPDATE student_health_profiles SET parents_note_sealed = (SELECT parents_note_sealed FROM student_health_profiles WHERE emergency_hint_sealed IS NULL) WHERE emergency_hint_sealed IS NOT NULL`); err != nil {
 		t.Fatal(err)
 	}
+	// A second factor that was given up earlier, and the new one beside it that waits for its first code.
+	lukas := ""
+	if err := pool.QueryRow(ctx, `SELECT user_id::text FROM users WHERE email = $1`, seed.Lukas.Email).Scan(&lukas); err != nil {
+		t.Fatal(err)
+	}
+	next, err := fieldKeys(t, v1).Seal([]byte("a new secret"), crypto.AAD(lukas, "totp_secret"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO auth_totp (user_id, secret, next_secret, created_at, confirmed_at) VALUES ($1::uuid, $2, $3, $4, $4)`, lukas, crypto.GiveUp(next), next, fake.Now()); err != nil {
+		t.Fatal(err)
+	}
 	run := func(spec string, args ...string) (string, error) {
 		t.Helper()
 		if err := recordKeys(ctx, pool, fake.Now(), fieldKeys(t, spec)); err != nil {
@@ -62,10 +74,10 @@ func TestRotateKeysCommand_givesUp(t *testing.T) {
 		args       []string
 		up, last   string
 	}{
-		{"given up", v2 + "," + v1, []string{"--leave-damaged"}, "1 of " + note, "every other value is sealed with v2"},
-		{"again", v2 + "," + v1, nil, "1 of " + note, "every other value is sealed with v2"},
-		{"without v1", v2, nil, "1 of " + note, "every other value is sealed with v2"},
-		{"v2 is lost", v3, []string{"--lost", "v2"}, "1 of student_health_profiles.emergency_hint_sealed, 2 of " + note, "every other value is sealed with v3"},
+		{"given up", v2 + "," + v1, []string{"--leave-damaged"}, "1 of auth_totp.secret, 1 of " + note, "auth_totp.next_secret: 1 re-encrypted with v2"},
+		{"again", v2 + "," + v1, nil, "1 of auth_totp.secret, 1 of " + note, "every other value is sealed with v2"},
+		{"without v1", v2, nil, "1 of auth_totp.secret, 1 of " + note, "every other value is sealed with v2"},
+		{"v2 is lost", v3, []string{"--lost", "v2"}, "1 of auth_totp.next_secret, 1 of auth_totp.secret, 1 of student_health_profiles.emergency_hint_sealed, 2 of " + note, "every other value is sealed with v3"},
 	} {
 		out, err := run(tc.spec, tc.args...)
 		if err != nil || !strings.Contains(out, "given up, to be entered anew: "+tc.up+" (which ones: ") || !strings.Contains(out, tc.last) || strings.Contains(out, ": every value") {

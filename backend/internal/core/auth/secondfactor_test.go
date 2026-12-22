@@ -453,7 +453,11 @@ func TestSecondFactor_givenUpIsSetUpAnew(t *testing.T) {
 			if err := f.svc.VerifyTOTP(ctx, other, f.code(t, begun.Secret)); !errors.Is(err, auth.ErrCodeInvalid) {
 				t.Errorf("a code of the app that is not active yet: %v", err)
 			}
-			secret, _ = activate(full, auth.Setup{Secret: secret})
+			// The new secret beside it is lost too: the set-up shows a third one.
+			if _, err := f.pool.Exec(ctx, `UPDATE auth_totp SET next_secret = '\x0000'::bytea || next_secret`); err != nil {
+				t.Fatal(err)
+			}
+			secret, _ = activate(full, begun)
 			f.clock.Advance(time.Minute)
 			last, _ := f.identity(t, who)
 			if err := f.svc.VerifyTOTP(ctx, last, f.code(t, secret)); err != nil {

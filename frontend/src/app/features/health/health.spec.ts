@@ -1,6 +1,6 @@
 import { type Provider, Type, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { Observable, of } from 'rxjs';
 import { vi } from 'vitest';
@@ -708,28 +708,108 @@ describe('Notfall ohne Verbindung', () => {
     expect(page.text('card.hint.text')).toBe('neu');
   });
 
-  it('takes everything back when she leaves', async () => {
-    const calls: boolean[] = [];
+  it('takes everything back when she leaves, also the child she tapped second', async () => {
+    const calls: { id: string; stopped: boolean }[] = [];
     const page = await render(
       EmergencyPage,
       {
-        atSchool: () => Promise.resolve([LEO]),
+        atSchool: () => Promise.resolve([LEO, { ...LEO, id: 'nora', firstName: 'Nora' }]),
         reconnect: () => undefined,
-        emergency: (_: string, __: string, stop: Observable<unknown>) =>
-          new Promise(() => {
-            const n = calls.push(false) - 1;
-            stop.subscribe(() => (calls[n] = true));
+        emergency: (_: string, id: string, stop: Observable<unknown>) =>
+          new Promise((_, reject) => {
+            const call = { id, stopped: false };
+            calls.push(call);
+            stop.subscribe(() => {
+              call.stopped = true;
+              reject(new Error('taken back'));
+            });
           }),
       },
       Role.ROLE_TEACHER,
     );
     await page.type('emergency.search', 'leo');
     await page.click('emergency.student');
+    await page.type('emergency.search', 'nora');
+    await page.click('emergency.student');
     page.destroy();
-    expect(calls).toEqual([true]);
+    for (let turn = 0; turn < 10; turn++) await Promise.resolve();
     page.connected.set(false);
     page.connected.set(true);
-    expect(calls).toHaveLength(1);
+    for (let turn = 0; turn < 10; turn++) await Promise.resolve();
+    expect(calls).toEqual([{ id: 'leo', stopped: true }]);
+  });
+
+  it('takes the tap back when she wants to leave, also when the way elsewhere does not open', async () => {
+    const opened: string[] = [];
+    const page = await render(
+      EmergencyPage,
+      {
+        atSchool: () => Promise.resolve([LEO]),
+        reconnect: () => undefined,
+        emergency: (_: string, id: string) => {
+          opened.push(id);
+          return Promise.resolve(answer('neu'));
+        },
+      },
+      Role.ROLE_TEACHER,
+    );
+    await page.type('emergency.search', 'leo');
+    page.connected.set(false);
+    await page.settle();
+    await page.click('emergency.student');
+    await TestBed.inject(Router)
+      .navigateByUrl('/health/cards')
+      .catch(() => false);
+    await page.settle();
+    expect(page.text('emergency.offline')).toContain('Die Karten lassen sich jetzt nicht öffnen.');
+    page.connected.set(true);
+    await page.settle();
+    expect(opened).toEqual([]);
+    await page.click('emergency.student');
+    expect(opened).toEqual(['leo']);
+  });
+
+  it('tries once for repeated taps, and asks before it opens when the tap is older than two minutes', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      let reconnects = 0;
+      const opened: string[] = [];
+      const page = await render(
+        EmergencyPage,
+        {
+          atSchool: () => Promise.resolve([LEO]),
+          reconnect: () => reconnects++,
+          emergency: (_: string, id: string) => {
+            opened.push(id);
+            return Promise.resolve(answer('neu'));
+          },
+        },
+        Role.ROLE_TEACHER,
+      );
+      await page.type('emergency.search', 'leo');
+      page.connected.set(false);
+      await page.settle();
+      await page.click('emergency.student');
+      await page.click('emergency.student');
+      expect(reconnects).toBe(1);
+      vi.setSystemTime(Date.now() + 121_000);
+      page.connected.set(true);
+      await page.settle();
+      expect(opened).toEqual([]);
+      expect(page.text('emergency.ask')).toContain('Karte von Leo Keller jetzt öffnen?');
+      // It goes once more: the page tries again and asks again, it never opens by itself any more.
+      page.connected.set(false);
+      await page.settle();
+      expect(page.at('emergency.ask')).toBeNull();
+      page.connected.set(true);
+      await page.settle();
+      expect(opened).toEqual([]);
+      await page.click('emergency.ask.open');
+      expect(opened).toEqual(['leo']);
+      expect(page.text('card.hint.text')).toBe('neu');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('keeps an open card when a refresh fails, and takes it away when it is refused', async () => {

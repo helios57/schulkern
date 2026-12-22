@@ -57,10 +57,24 @@
     } @else {
       @if (!connected()) {
         <p class="sk-error sk-m0" role="alert" data-e2e="emergency.offline">
-          {{ trying() || i18n.t('health.emergency.offline') }}
+          {{
+            wantedName()
+              ? i18n.t('health.emergency.trying', { name: wantedName() })
+              : i18n.t('health.emergency.offline')
+          }}
         </p>
       } @else if (failed()) {
         <p class="sk-error sk-m0" role="alert" data-e2e="emergency.failed">{{ i18n.t('health.emergency.failed') }}</p>
+      }
+      @if (asks()) {
+        <div class="sk-banner" role="alert" data-e2e="emergency.ask">
+          <div class="sk-grow sk-min0 sk-vstack sk-vstack--tight">
+            <span class="sk-strong">{{ i18n.t('health.emergency.ask', { name: wantedName() }) }}</span>
+            <button skButton variant="primary" class="sk-hp-big" (click)="tap(wanted())" data-e2e="emergency.ask.open">
+              {{ i18n.t('health.card.open') }}
+            </button>
+          </div>
+        </div>
       }
       <div role="status">
         @if (busy()) {
@@ -79,7 +93,7 @@
         />
       </sk-field>
       @for (f of found(); track f.student.id) {
-        <button type="button" class="sk-row sk-hp-big" (click)="choose(f.student.id)" data-e2e="emergency.student">
+        <button type="button" class="sk-row sk-hp-big" (click)="tap(f.student.id)" data-e2e="emergency.student">
           <span class="sk-strong sk-grow sk-min0">{{ f.name }}</span>
           <span class="sk-sm">{{ f.grade }}</span>
         </button>

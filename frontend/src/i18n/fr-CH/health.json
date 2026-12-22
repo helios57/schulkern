@@ -189,6 +189,7 @@
   "emergency.callParents": "Appelle les parents.",
   "emergency.off": "Aujourd'hui, il n'y a pas d'école. Les fiches d'urgence sont fermées.",
   "emergency.offline": "Pas de connexion. Les fiches ne peuvent pas s'ouvrir maintenant. Appelle le 144, puis l'école.",
+  "emergency.ask": "Ouvrir maintenant la fiche de {name} ?",
   "emergency.trying": "Pas de connexion. Appelle le 144, puis l'école. L'essai continue : la fiche de {name} s'ouvrira dès que la connexion sera rétablie, tant que tu restes sur cette page.",
   "emergency.opening": "La fiche s'ouvre …",
   "emergency.failed": "La fiche ne s'ouvre pas. Appelle le 144, puis l'école.",

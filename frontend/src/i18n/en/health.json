@@ -189,6 +189,7 @@
   "emergency.callParents": "Call the parents.",
   "emergency.off": "Today is no school day. The emergency cards are closed.",
   "emergency.offline": "No connection. The cards cannot be opened now. Call 144 and then the school.",
+  "emergency.ask": "Open the card of {name} now?",
   "emergency.trying": "No connection. Call 144 and then the school. It keeps trying: the card of {name} opens as soon as the connection is back, as long as you stay on this page.",
   "emergency.opening": "The card is opening …",
   "emergency.failed": "The card cannot be opened. Call 144 and then the school.",

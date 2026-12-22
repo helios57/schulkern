@@ -189,6 +189,7 @@
   "emergency.callParents": "Chiama i genitori.",
   "emergency.off": "Oggi non c'è scuola. Le schede d'emergenza sono chiuse.",
   "emergency.offline": "Nessuna connessione. Adesso le schede non si possono aprire. Chiama il 144 e poi la scuola.",
+  "emergency.ask": "Aprire adesso la scheda di {name}?",
   "emergency.trying": "Nessuna connessione. Chiama il 144 e poi la scuola. Si continua a provare: la scheda di {name} si apre appena la connessione torna, finché resti su questa pagina.",
   "emergency.opening": "La scheda si apre …",
   "emergency.failed": "La scheda non si apre. Chiama il 144 e poi la scuola.",
