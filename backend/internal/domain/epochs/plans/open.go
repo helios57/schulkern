@@ -177,7 +177,7 @@ func DrawRenderers() map[string]notify.Renderer {
 				What: staffEnrolments(l, v)}
 		}},
 		KindMoved: {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
-			t := notify.Text{Topic: i18n.T(l, i18n.NoticeTopicStaffEnrolment, nil), Link: "/"}
+			t := notify.Text{Topic: i18n.T(l, i18n.NoticeTopicStaffEnrolment, nil), Link: "/plan"}
 			if v.Student == nil {
 				return t
 			}

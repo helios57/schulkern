@@ -48,15 +48,23 @@ func (p Principal) InView(view corev1.Role) Principal {
 }
 
 // WithView returns ctx with its principal in the view the request names (a field view of Role); any other request leaves her all her
-// roles. The authorization of the call has been decided before, by every role she has.
-func WithView(ctx context.Context, req any) context.Context {
+// roles. The authorization of the call has been decided before, by every role she has. A view she does not hold (any more) is refused
+// with PERMISSION_DENIED ErrView: the page then asks again who she is.
+func WithView(ctx context.Context, req any) (context.Context, error) {
 	r, asks := req.(interface{ GetView() corev1.Role })
 	p, ok := ctx.Value(principalKey{}).(Principal)
-	if !asks || !ok {
-		return ctx
+	if !asks || !ok || r.GetView() == corev1.Role_ROLE_UNSPECIFIED {
+		return ctx, nil
 	}
-	return WithPrincipal(ctx, p.InView(r.GetView()))
+	name, _ := strings.CutPrefix(corev1.Role_name[int32(r.GetView())], "ROLE_")
+	if role := authz.ParseRoles([]string{name}); role == 0 || !p.Roles.Has(role) {
+		return ctx, status.Error(codes.PermissionDenied, ErrView)
+	}
+	return WithPrincipal(ctx, p.InView(r.GetView())), nil
 }
+
+// ErrView is the reason of a call in a view the caller does not hold.
+const ErrView = "view"
 
 type principalKey struct{}
 

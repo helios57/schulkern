@@ -530,13 +530,114 @@ func TestExit_hiredAgainWhileOpen(t *testing.T) {
 	if x := f.standing(t, karin, lukas); x.GetState() != corev1.StaffExitState_STAFF_EXIT_STATE_ENDED || kinds(x.GetOpen()) != "classes coachees" {
 		t.Fatalf("in the office: %v", x)
 	}
-	f.exec(t, `UPDATE users SET roles = 0, status = 'LOCKED' WHERE user_id = $1::uuid`, lukas)
+	// The role as a teacher follows, while he works in the office already.
 	hire(3, corev1.Role_ROLE_TEACHER)
 	if x := f.standing(t, karin, lukas); x != nil {
 		t.Fatalf("a teacher again: %v", x)
 	}
+	if n := f.count(t, `SELECT count(*) FROM staff_exits WHERE state = 'ENDED'`); n != 0 {
+		t.Errorf("%d handovers still open", n)
+	}
 	if f.count(t, coachees, lukas) == 0 {
 		t.Error("he lost his coachees")
+	}
+}
+
+// UJ-11.E40 (Go): the replacement of a successor who leaves has no role as a teacher: the reason goes with her, so she takes over on the
+// day itself.
+func TestExit_theReasonGoesWithTheReplacement(t *testing.T) {
+	f := setup(t)
+	karin, _, _ := f.signIn(t, seed.Karin.Email)
+	lukas, petra, andrea, miriam := f.id(t, seed.Lukas.Email), f.id(t, petraEmail), f.id(t, seed.Andrea.Email), f.id(t, "miriam.hofer@example.ch")
+	if _, _, err := f.plan(karin, 1, &corev1.PlanStaffExitRequest{UserId: lukas, SuccessorUserId: petra}); err != nil {
+		t.Fatal(err)
+	}
+	reason := func() string {
+		t.Helper()
+		return f.text(t, `SELECT coalesce(successor_id::text, '') || ':' || coalesce(override_reason, '-') FROM staff_exits WHERE user_id = $1::uuid AND state = 'PLANNED'`, lukas)
+	}
+	held := f.count(t, coachees, lukas)
+	x, warnings, err := f.plan(karin, 2, &corev1.PlanStaffExitRequest{UserId: petra, SuccessorUserId: miriam, ReplacementUserId: andrea, OverrideReason: "Vertretung bis zu den Ferien"})
+	if err != nil || len(warnings) != 0 || x.GetOverrideReason() != "" || reason() != andrea+":Vertretung bis zu den Ferien" {
+		t.Fatalf("%v, %v, %v; Lukas' exit: %s", x, warnings, err, reason())
+	}
+	if n := f.count(t, `SELECT count(*) FROM admin_audit_log WHERE subject_id = $1::uuid AND override AND reason = 'Vertretung bis zu den Ferien'`, lukas); n != 1 {
+		t.Errorf("%d rows with the reason", n)
+	}
+	f.clock.Set(endOfFriday)
+	f.run(t)
+	if got := f.standing(t, karin, lukas); got.GetState() != corev1.StaffExitState_STAFF_EXIT_STATE_DONE || f.count(t, coachees, andrea) != held {
+		t.Fatalf("on the day: %v, %d of %d coachees", got, f.count(t, coachees, andrea), held)
+	}
+}
+
+// The reason of the former successor does not stay with a replacement who needs none.
+func TestExit_theReasonOfTheFormerSuccessorGoes(t *testing.T) {
+	f := setup(t)
+	karin, _, _ := f.signIn(t, seed.Karin.Email)
+	lukas, andrea, miriam := f.id(t, seed.Lukas.Email), f.id(t, seed.Andrea.Email), f.id(t, "miriam.hofer@example.ch")
+	if _, _, err := f.plan(karin, 1, &corev1.PlanStaffExitRequest{UserId: lukas, SuccessorUserId: andrea, OverrideReason: "nur Andrea"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, warnings, err := f.plan(karin, 2, &corev1.PlanStaffExitRequest{UserId: andrea, SuccessorUserId: miriam, ReplacementUserId: miriam}); err != nil || len(warnings) != 0 {
+		t.Fatal(warnings, err)
+	}
+	if got := f.text(t, `SELECT successor_id::text || ':' || coalesce(override_reason, '-') FROM staff_exits WHERE user_id = $1::uuid`, lukas); got != miriam+":-" {
+		t.Errorf("Lukas' exit: %s", got)
+	}
+}
+
+// UJ-11.E4 (Go): a school admin without the role as a teacher who leads a class (or wrote modules) leaves something only a teacher takes:
+// a successor without the role needs a reason too.
+func TestExit_anAdminWhoHoldsWhatATeacherDoes(t *testing.T) {
+	f := setup(t)
+	petra := f.id(t, f.secondAdmin(t))
+	karin, _, _ := f.signIn(t, seed.Karin.Email)
+	andrea := f.id(t, seed.Andrea.Email)
+	f.exec(t, `UPDATE users SET roles = $2 WHERE user_id = $1::uuid`, petra, int32(authz.RoleSchoolAdmin))
+	f.exec(t, `UPDATE classes SET class_teacher_user_id = (SELECT user_id FROM users WHERE email = 'miriam.hofer@example.ch') WHERE class_teacher_user_id = $1::uuid`, petra)
+	f.exec(t, `UPDATE student_enrollments SET coach_user_id = NULL WHERE coach_user_id = $1::uuid`, petra)
+	if _, warnings, err := f.plan(karin, 1, &corev1.PlanStaffExitRequest{UserId: petra, SuccessorUserId: andrea}); err != nil || len(warnings) != 0 {
+		t.Fatalf("she holds nothing of a teacher's: %v, %v", warnings, err)
+	}
+	f.exec(t, `DELETE FROM staff_exits`)
+	f.exec(t, `UPDATE classes SET class_teacher_user_id = $1::uuid WHERE name = 'Basisstufe'`, petra)
+	if _, warnings, err := f.plan(karin, 2, &corev1.PlanStaffExitRequest{UserId: petra, SuccessorUserId: andrea}); err != nil || !slices.Equal(warnings, []string{staff.WarningSuccessorNoTeacher}) {
+		t.Fatalf("she leads a class: %v, %v", warnings, err)
+	}
+}
+
+// Two people share a handover: the successor takes a coachee, and the class, which she could not take, goes to somebody else later. The
+// page keeps who has what, and each reads her own part once.
+func TestExit_twoPeopleShareAHandover(t *testing.T) {
+	f := setup(t)
+	karin, _, _ := f.signIn(t, seed.Karin.Email)
+	lukas, petra, miriam := f.id(t, seed.Lukas.Email), f.id(t, petraEmail), f.id(t, "miriam.hofer@example.ch")
+	// One coachee of another class is his by hand.
+	f.exec(t, `UPDATE student_enrollments SET coach_user_id = $1::uuid WHERE student_id = (SELECT min(e.student_id::text)::uuid FROM student_enrollments e JOIN classes c USING (class_id)
+		WHERE c.class_teacher_user_id <> $1::uuid AND e.coach_user_id IS NULL)`, lukas)
+	if _, _, err := f.plan(karin, 1, &corev1.PlanStaffExitRequest{UserId: lukas, SuccessorUserId: petra}); err != nil {
+		t.Fatal(err)
+	}
+	again := f.refuse(t, "classes", "UPDATE", "true")
+	f.clock.Set(endOfFriday)
+	f.run(t)
+	x := f.standing(t, karin, lukas)
+	if x.GetState() != corev1.StaffExitState_STAFF_EXIT_STATE_ENDED || kinds(x.GetOpen()) != "classes coachees" || len(x.GetHanded()) != 1 ||
+		x.GetHanded()[0].GetName() != "Petra Lang" || kinds(x.GetHanded()[0].GetItems()) != "coachees" {
+		t.Fatalf("after Petra's part: %v", x)
+	}
+	again()
+	f.clock.Set(endOfFriday.Add(time.Minute))
+	done, err := f.complete(karin, 2, lukas, miriam, x.GetVersion())
+	if err != nil || done.GetState() != corev1.StaffExitState_STAFF_EXIT_STATE_DONE || len(done.GetHanded()) != 2 || done.GetHanded()[0].GetName() != "Petra Lang" ||
+		done.GetHanded()[1].GetName() != "Miriam Hofer" || kinds(done.GetHanded()[1].GetItems()) != "classes coachees" {
+		t.Fatalf("completed: %v, %v", done, err)
+	}
+	for _, id := range []string{petra, miriam} {
+		if n := f.count(t, `SELECT count(*) FROM notifications WHERE user_id = $1::uuid AND kind = 'core.staff_handover' AND related_id = $2::uuid`, id, lukas); n != 1 {
+			t.Errorf("%d notices of what she took over", n)
+		}
 	}
 }
 
@@ -586,7 +687,8 @@ func TestExit_theAccessDoesNotEnd(t *testing.T) {
 		t.Fatalf("the standing: %v", x)
 	}
 	f.exec(t, `UPDATE users SET status = 'LOCKED' WHERE user_id = $1::uuid`, lukas)
-	if got := open(); len(got) != 0 {
+	// Locked by hand: what he holds is nobody's yet, so it stays a to-do until it went to somebody.
+	if got := open(); len(got) != 1 || got[0].GetAccessOpen() || kinds(got[0].GetOpen()) != "classes coachees" {
 		t.Fatalf("the to-do of a locked account: %v", got)
 	}
 	f.exec(t, `UPDATE users SET status = 'ACTIVE' WHERE user_id = $1::uuid`, lukas)

@@ -305,6 +305,8 @@ message RemoveEnrolmentsRequest {
   string student_id = 2;
   // The enrolments to remove (UUIDs), 1 to 20 of one plan.
   repeated string enrolment_ids = 3;
+  // The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+  optional schulkern.core.v1.Role view = 4;
 }
 
 // The plan without the enrolments, or the warning that held the call back.
@@ -331,6 +333,8 @@ message RestoreEnrolmentsRequest {
   string student_id = 2;
   // The removal_id that Withdraw, RemoveEnrolments or Enrol answered (a UUID).
   string removal_id = 3;
+  // The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+  optional schulkern.core.v1.Role view = 4;
 }
 
 // Why a module of an undone removal could not come back.

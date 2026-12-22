@@ -55,10 +55,10 @@ var ErrLastAdmin = errors.New("people: no active school admin would be left")
 // active school admin once she holds the lock. The lock is FOR NO KEY UPDATE (no caller changes a
 // user_id): it does not conflict with the FOR KEY SHARE of a foreign key that names the actor, such
 // as invitations.invited_by, which an invitation job takes while it holds the target FOR SHARE. It returns the target's roles and status.
-func lockActorAnd(ctx context.Context, db TxDB, actorID, targetID string) (authz.Role, string, error) {
+func lockActorAnd(ctx context.Context, db TxDB, actorID, targetID string, with ...string) (authz.Role, string, error) {
 	rows, err := db.Query(ctx, `
 		SELECT user_id::text, roles, status FROM users WHERE user_id = ANY($1::uuid[]) ORDER BY user_id FOR NO KEY UPDATE`,
-		[]string{actorID, targetID})
+		append([]string{actorID, targetID}, with...))
 	if err != nil {
 		return 0, "", fmt.Errorf("people: locking accounts: %w", err)
 	}
@@ -112,8 +112,8 @@ func keepAnAdmin(ctx context.Context, db TxDB, targetID string) error {
 // SetRoles gives a staff member the office roles want (a mask of ManagedRoles, not empty); her
 // other roles stay. Nothing changes, and the change is nil, when she holds exactly these already.
 // Somebody who had left is hired again: an account the exit locked opens as it was before, and a
-// handover still open ends when she is a teacher again, because she keeps what she holds; in another role it stays a to-do. Without the role as a teacher she
-// stands in for nobody any more, and nobody for her.
+// handover still open ends when she is a teacher again (also later, after another role), because she keeps what she holds; in another
+// role it stays a to-do. Without the role as a teacher she stands in for nobody any more, and nobody for her.
 func SetRoles(ctx context.Context, db TxDB, now time.Time, actor Actor, id string, want authz.Role) (*RoleChange, error) {
 	if want == 0 || want&^ManagedRoles != 0 {
 		return nil, invalid("roles")
@@ -128,7 +128,16 @@ func SetRoles(ctx context.Context, db TxDB, now time.Time, actor Actor, id strin
 	if userID == actor.UserID {
 		return nil, ErrOwnAccount
 	}
-	before, status, err := lockActorAnd(ctx, db, actor.UserID, userID)
+	// With the other one of each period as a deputy: all accounts are locked at once in one order, as a handover does.
+	day := now.In(clock.Zurich)
+	today := time.Date(day.Year(), day.Month(), day.Day(), 0, 0, 0, 0, time.UTC)
+	var others []string
+	if !want.Has(authz.RoleTeacher) {
+		if others, err = DeputyAccounts(ctx, db, userID, today); err != nil {
+			return nil, err
+		}
+	}
+	before, status, err := lockActorAnd(ctx, db, actor.UserID, userID, others...)
 	if err != nil {
 		return nil, err
 	}
@@ -147,15 +156,14 @@ func SetRoles(ctx context.Context, db TxDB, now time.Time, actor Actor, id strin
 		WHERE user_id = $1::uuid`, userID, int32(after), now); err != nil {
 		return nil, fmt.Errorf("people: changing roles: %w", err)
 	}
-	if !before.Staff() && after.Has(authz.RoleTeacher) {
+	if !before.Has(authz.RoleTeacher) && after.Has(authz.RoleTeacher) {
 		if _, err := db.Exec(ctx, `UPDATE staff_exits SET state = 'DONE', row_version = row_version + 1 WHERE user_id = $1::uuid AND state = 'ENDED'`, userID); err != nil {
 			return nil, fmt.Errorf("people: ending an open handover: %w", err)
 		}
 	}
 	var coaches []string
 	if before.Has(authz.RoleTeacher) && !after.Has(authz.RoleTeacher) {
-		day := now.In(clock.Zurich)
-		if coaches, err = endDeputies(ctx, db, now, time.Date(day.Year(), day.Month(), day.Day(), 0, 0, 0, 0, time.UTC), actor, userID); err != nil {
+		if coaches, err = endDeputies(ctx, db, now, today, actor, userID); err != nil {
 			return nil, err
 		}
 	}

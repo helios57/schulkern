@@ -280,6 +280,7 @@
   "exit.saveAnyway": "Plan anyway",
   "exit.planned": "Exit planned",
   "exit.planned.text": "{day}, 23:59 · Successor {successor}. Until then {name} works as before.",
+  "exit.planned.nobody": "{day}, 23:59 · No successor: that account no longer exists. Choose somebody under “Change”, or the handover stays open.",
   "exit.change": "Change",
   "exit.lift": "Lift the exit",
   "exit.done": "Left on {day}. All sessions have ended. Earlier entries stay under {name}.",

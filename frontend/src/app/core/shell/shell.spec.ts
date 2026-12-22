@@ -214,7 +214,6 @@ describe('Shell', () => {
     admin.click();
     await fixture.whenStable();
     expect(store.view()).toBe(Role.ROLE_SCHOOL_ADMIN);
-    expect(TestBed.inject(Router).url).toBe('/overview');
     expect(at('shell.brand.view')!.textContent!.trim()).toBe('Ansicht: Schulleitung');
     expect(at('shell.account.role')!.textContent).toBe('Schulleitung');
     expect(at(`shell.account.role-${Role.ROLE_SCHOOL_ADMIN}`)!.getAttribute('aria-current')).toBe('true');

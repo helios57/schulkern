@@ -73,6 +73,9 @@ const WarningTeacherBusy = "TEACHER_BUSY"
 // the same room at the same time (slice 2A.8, UJ-02.E7; REQ-CUST-ACAD-017).
 const WarningRoomBusy = "ROOM_BUSY"
 
+// WarningNoLead is the soft rule of a release while the offering has no lead teacher: a copy whose teacher left the school.
+const WarningNoLead = "NO_LEAD"
+
 // The kinds of notices of an offering (PROFILES §3, "Changes and who is informed"): subject the
 // account told, related the offering, after the module's title (the list names who did it).
 const (
@@ -224,7 +227,7 @@ var selectOfferings = `
 	         OR EXISTS (SELECT 1 FROM student_guardians sg JOIN guardians g ON g.guardian_id = sg.guardian_id
 	                    WHERE sg.student_id = ps.student_id AND g.user_id = $1::uuid AND upper_inf(sg.valid_period)
 	                      AND (sg.custody OR sg.academic_view) AND NOT sg.info_only)),
-	       o.series_id IS NOT NULL
+	       o.series_id IS NOT NULL, NOT EXISTS (SELECT 1 FROM module_offering_teachers t WHERE t.offering_id = o.offering_id AND t.lead)
 	FROM module_offerings o
 	LEFT JOIN students ps ON ps.student_id = o.personal_for_student_id
 	JOIN modules m ON m.module_id = o.module_id
@@ -271,7 +274,7 @@ func read(ctx context.Context, db querier, p session.Principal, where string, ar
 			&f.Weekday, &f.FirstWindow, &f.LastWindow, &o.StartsAt, &o.EndsAt, &f.RoomId, &o.RoomName,
 			&f.MaxParticipants, &f.MinParticipants, &r.status, &o.WorkloadTenths, &o.RowVersion, &o.TeacherNames, &r.teaches,
 			&f.GroupLabel, &f.Topic, &f.PassPercent, &o.Overridden, &f.SecondTeacherId, &o.SubjectName, &kind, &f.OwnStart, &f.OwnEnd,
-			&o.PersonalStudentId, &o.PersonalStudentName, &f.GridId, &o.GridName, &o.KeepsPast, &o.TypeFromModule, &o.ExcludedFromEvaluation, &r.circle, &r.inSeries); err != nil {
+			&o.PersonalStudentId, &o.PersonalStudentName, &f.GridId, &o.GridName, &o.KeepsPast, &o.TypeFromModule, &o.ExcludedFromEvaluation, &r.circle, &r.inSeries, &o.NoLead); err != nil {
 			return r, err
 		}
 		o.ModuleKind = modules.KindOf(kind)
@@ -904,13 +907,14 @@ func (s *Service) UpdateOffering(ctx context.Context, req *epochsv1.UpdateOfferi
 		}
 		var oldLead string
 		if lead != "" {
-			if err := tx.QueryRow(ctx, `SELECT user_id::text FROM module_offering_teachers WHERE offering_id = $1::uuid AND lead`, before.Id).Scan(&oldLead); err != nil {
+			// A copy may have none.
+			if err := tx.QueryRow(ctx, `SELECT coalesce((SELECT user_id::text FROM module_offering_teachers WHERE offering_id = $1::uuid AND lead), '')`, before.Id).Scan(&oldLead); err != nil {
 				return err
 			}
 		}
 		released := r.status == Released
 		var switched []string // the former lead who stays as the second teacher
-		if lead != "" && oldLead == f.second {
+		if lead != "" && oldLead != "" && oldLead == f.second {
 			switched = append(switched, oldLead)
 		}
 		var enrolled, confirmed int
@@ -1098,11 +1102,13 @@ func leadNotices(ctx context.Context, tx pgx.Tx, p session.Principal, now time.T
 		return nil
 	}
 	kind := KindTeacherRemoved
-	if oldLead == second {
+	if oldLead == second && oldLead != "" {
 		kind = KindTeacherSecond
 	}
-	if err := notice(ctx, tx, p, now, kind, offeringID, oldLead); err != nil {
-		return err
+	if oldLead != "" {
+		if err := notice(ctx, tx, p, now, kind, offeringID, oldLead); err != nil {
+			return err
+		}
 	}
 	if lead == wasSecond {
 		return notice(ctx, tx, p, now, KindTeacherLead, offeringID, lead)
@@ -1138,7 +1144,7 @@ func (s *Service) ReleaseOffering(ctx context.Context, req *epochsv1.ReleaseOffe
 		if err != nil {
 			return err
 		}
-		warned := len(busy) > 0 || len(booked) > 0
+		warned := len(busy) > 0 || len(booked) > 0 || r.offering.NoLead
 		if warned && reason == "" {
 			out.Offering, out.Busy, out.RoomBusy = r.offering, busy, booked
 			if len(busy) > 0 {
@@ -1146,6 +1152,9 @@ func (s *Service) ReleaseOffering(ctx context.Context, req *epochsv1.ReleaseOffe
 			}
 			if len(booked) > 0 {
 				out.Warnings = append(out.Warnings, WarningRoomBusy)
+			}
+			if r.offering.NoLead {
+				out.Warnings = append(out.Warnings, WarningNoLead)
 			}
 			return errHeld
 		}
@@ -1386,7 +1395,8 @@ func (s *Service) CopyOffering(ctx context.Context, req *epochsv1.CopyOfferingRe
 var errNeedsTime = status.Error(codes.InvalidArgument, "offer_needs_time")
 
 // copyInto copies an offering into an epoch as a draft of the module as it is today (an offering held with another kind takes the
-// module's hours; an Art nobody chose is not copied, so the module's of today is taken over) with its teachers and its week programme (by
+// module's hours; an Art nobody chose is not copied, so the module's of today is taken over) with its teachers who still teach (whoever
+// left stays behind: without a lead the draft is a to-do of the school admin, WarningNoLead) and its week programme (by
 // position) and writes its live event; pgx.ErrNoRows when there is no such epoch, errNeedsTime when the offering has no fixed time and
 // its module has become an *Angebot*. It returns the
 // draft, its teachers, the programme weeks that did not fit and the number of weeks of the epoch.
@@ -1419,8 +1429,9 @@ func copyInto(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time
 	}
 	teachers, err := tx.Query(ctx, `
 		INSERT INTO module_offering_teachers (offering_id, user_id, lead)
-		SELECT $2::uuid, user_id, lead FROM module_offering_teachers WHERE offering_id = $1::uuid
-		RETURNING user_id::text`, offeringID, id)
+		SELECT $2::uuid, t.user_id, t.lead FROM module_offering_teachers t JOIN users u USING (user_id)
+		WHERE t.offering_id = $1::uuid AND u.roles & $3 <> 0 AND u.status <> 'LOCKED'
+		RETURNING user_id::text`, offeringID, id, int32(authz.RoleTeacher))
 	if err != nil {
 		return "", nil, nil, 0, err
 	}
@@ -1437,6 +1448,14 @@ func copyInto(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time
 		return "", nil, nil, 0, err
 	}
 	return id, ids, dropped, weeks, changed(ctx, tx, now, r.offering)
+}
+
+// leadLeft is whether the lead teacher of an offering does not teach any more, so a copy has none.
+func leadLeft(ctx context.Context, tx pgx.Tx, offeringID string) (bool, error) {
+	var left bool
+	err := tx.QueryRow(ctx, `SELECT NOT EXISTS (SELECT 1 FROM module_offering_teachers t JOIN users u USING (user_id)
+		WHERE t.offering_id = $1::uuid AND t.lead AND u.roles & $2 <> 0 AND u.status <> 'LOCKED')`, offeringID, int32(authz.RoleTeacher)).Scan(&left)
+	return left, err
 }
 
 // made tells each teacher how many offerings someone else made for her in one run (PROFILES §3, one
@@ -1584,6 +1603,18 @@ func (s *Service) CopyEpochOfferings(ctx context.Context, req *epochsv1.CopyEpoc
 			}
 			for _, t := range teachers {
 				counts[t]++
+			}
+			left, err := leadLeft(ctx, tx, id)
+			if err != nil {
+				return err
+			}
+			if left {
+				r, err := one(ctx, tx, p, id)
+				if err != nil {
+					return err
+				}
+				out.WithoutLead = append(out.WithoutLead, &epochsv1.LeftOutOffering{OfferingId: id, ModuleTitle: r.offering.ModuleTitle,
+					GroupLabel: r.offering.Fields.GroupLabel, Reason: "teacher_left"})
 			}
 		}
 		out.Copied = int32(len(ids) - len(out.LeftOut))

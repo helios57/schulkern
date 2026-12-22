@@ -1178,7 +1178,9 @@ type CancelConferenceRequest struct {
 	// Take back the slot too; only for the teacher and the office.
 	RemoveSlot bool `protobuf:"varint,4,opt,name=remove_slot,json=removeSlot,proto3" json:"remove_slot,omitempty"`
 	// The slot as the caller saw it; ABORTED "stale" when the family moved the conference meanwhile.
-	SlotId        string `protobuf:"bytes,5,opt,name=slot_id,json=slotId,proto3" json:"slot_id,omitempty"`
+	SlotId string `protobuf:"bytes,5,opt,name=slot_id,json=slotId,proto3" json:"slot_id,omitempty"`
+	// The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+	View          *v11.Role `protobuf:"varint,6,opt,name=view,proto3,enum=schulkern.core.v1.Role,oneof" json:"view,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1246,6 +1248,13 @@ func (x *CancelConferenceRequest) GetSlotId() string {
 		return x.SlotId
 	}
 	return ""
+}
+
+func (x *CancelConferenceRequest) GetView() v11.Role {
+	if x != nil && x.View != nil {
+		return *x.View
+	}
+	return v11.Role(0)
 }
 
 // The conference is cancelled.
@@ -2464,7 +2473,7 @@ const file_schulkern_comm_v1_conferences_proto_rawDesc = "" +
 	"\x16JoinConferenceResponse\x12:\n" +
 	"\abooking\x18\x01 \x01(\v2 .schulkern.comm.v1.FamilyBookingR\abooking\x12>\n" +
 	"\awarning\x18\x02 \x01(\x0e2$.schulkern.comm.v1.ConferenceWarningR\awarning\x126\n" +
-	"\x05other\x18\x03 \x01(\v2 .schulkern.comm.v1.FamilyBookingR\x05other\"\xb5\x01\n" +
+	"\x05other\x18\x03 \x01(\v2 .schulkern.comm.v1.FamilyBookingR\x05other\"\xf0\x01\n" +
 	"\x17CancelConferenceRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1d\n" +
 	"\n" +
@@ -2472,7 +2481,9 @@ const file_schulkern_comm_v1_conferences_proto_rawDesc = "" +
 	"\amessage\x18\x03 \x01(\tR\amessage\x12\x1f\n" +
 	"\vremove_slot\x18\x04 \x01(\bR\n" +
 	"removeSlot\x12\x17\n" +
-	"\aslot_id\x18\x05 \x01(\tR\x06slotId\"\x1a\n" +
+	"\aslot_id\x18\x05 \x01(\tR\x06slotId\x120\n" +
+	"\x04view\x18\x06 \x01(\x0e2\x17.schulkern.core.v1.RoleH\x00R\x04view\x88\x01\x01B\a\n" +
+	"\x05_view\"\x1a\n" +
 	"\x18CancelConferenceResponse\"\xef\x01\n" +
 	"\vTeacherSlot\x12\x17\n" +
 	"\aslot_id\x18\x01 \x01(\tR\x06slotId\x12\x1b\n" +
@@ -2623,8 +2634,8 @@ var file_schulkern_comm_v1_conferences_proto_goTypes = []any{
 	(*EnterConferenceResponse)(nil),        // 30: schulkern.comm.v1.EnterConferenceResponse
 	(*ConferencesChanged)(nil),             // 31: schulkern.comm.v1.ConferencesChanged
 	(*v1.LocalDate)(nil),                   // 32: schulkern.common.v1.LocalDate
-	(*Audience)(nil),                       // 33: schulkern.comm.v1.Audience
-	(v11.Role)(0),                          // 34: schulkern.core.v1.Role
+	(v11.Role)(0),                          // 33: schulkern.core.v1.Role
+	(*Audience)(nil),                       // 34: schulkern.comm.v1.Audience
 	(AudienceKind)(0),                      // 35: schulkern.comm.v1.AudienceKind
 	(*AudienceOption)(nil),                 // 36: schulkern.comm.v1.AudienceOption
 	(*AudienceStudent)(nil),                // 37: schulkern.comm.v1.AudienceStudent
@@ -2650,51 +2661,52 @@ var file_schulkern_comm_v1_conferences_proto_depIdxs = []int32{
 	2,  // 17: schulkern.comm.v1.JoinConferenceResponse.booking:type_name -> schulkern.comm.v1.FamilyBooking
 	0,  // 18: schulkern.comm.v1.JoinConferenceResponse.warning:type_name -> schulkern.comm.v1.ConferenceWarning
 	2,  // 19: schulkern.comm.v1.JoinConferenceResponse.other:type_name -> schulkern.comm.v1.FamilyBooking
-	18, // 20: schulkern.comm.v1.ConferenceStudent.guardians:type_name -> schulkern.comm.v1.ConferenceGuardian
-	33, // 21: schulkern.comm.v1.TeacherConference.audience:type_name -> schulkern.comm.v1.Audience
-	32, // 22: schulkern.comm.v1.TeacherConference.day:type_name -> schulkern.common.v1.LocalDate
-	17, // 23: schulkern.comm.v1.TeacherConference.slots:type_name -> schulkern.comm.v1.TeacherSlot
-	19, // 24: schulkern.comm.v1.TeacherConference.students:type_name -> schulkern.comm.v1.ConferenceStudent
-	34, // 25: schulkern.comm.v1.ListTeacherConferencesRequest.view:type_name -> schulkern.core.v1.Role
-	20, // 26: schulkern.comm.v1.ListTeacherConferencesResponse.conferences:type_name -> schulkern.comm.v1.TeacherConference
-	34, // 27: schulkern.comm.v1.GetConferenceFormRequest.view:type_name -> schulkern.core.v1.Role
-	35, // 28: schulkern.comm.v1.GetConferenceFormResponse.kinds:type_name -> schulkern.comm.v1.AudienceKind
-	36, // 29: schulkern.comm.v1.GetConferenceFormResponse.classes:type_name -> schulkern.comm.v1.AudienceOption
-	37, // 30: schulkern.comm.v1.GetConferenceFormResponse.students:type_name -> schulkern.comm.v1.AudienceStudent
-	36, // 31: schulkern.comm.v1.GetConferenceFormResponse.rooms:type_name -> schulkern.comm.v1.AudienceOption
-	36, // 32: schulkern.comm.v1.GetConferenceFormResponse.teachers:type_name -> schulkern.comm.v1.AudienceOption
-	36, // 33: schulkern.comm.v1.GetConferenceFormResponse.offerings:type_name -> schulkern.comm.v1.AudienceOption
-	33, // 34: schulkern.comm.v1.PublishConferencesRequest.audience:type_name -> schulkern.comm.v1.Audience
-	32, // 35: schulkern.comm.v1.PublishConferencesRequest.day:type_name -> schulkern.common.v1.LocalDate
-	20, // 36: schulkern.comm.v1.PublishConferencesResponse.conference:type_name -> schulkern.comm.v1.TeacherConference
-	0,  // 37: schulkern.comm.v1.EnterConferenceResponse.warning:type_name -> schulkern.comm.v1.ConferenceWarning
-	5,  // 38: schulkern.comm.v1.ConferenceService.ListFamilyConferences:input_type -> schulkern.comm.v1.ListFamilyConferencesRequest
-	7,  // 39: schulkern.comm.v1.ConferenceService.BookConference:input_type -> schulkern.comm.v1.BookConferenceRequest
-	9,  // 40: schulkern.comm.v1.ConferenceService.MoveConference:input_type -> schulkern.comm.v1.MoveConferenceRequest
-	13, // 41: schulkern.comm.v1.ConferenceService.JoinConference:input_type -> schulkern.comm.v1.JoinConferenceRequest
-	15, // 42: schulkern.comm.v1.ConferenceService.CancelConference:input_type -> schulkern.comm.v1.CancelConferenceRequest
-	21, // 43: schulkern.comm.v1.ConferenceService.ListTeacherConferences:input_type -> schulkern.comm.v1.ListTeacherConferencesRequest
-	23, // 44: schulkern.comm.v1.ConferenceService.GetConferenceForm:input_type -> schulkern.comm.v1.GetConferenceFormRequest
-	25, // 45: schulkern.comm.v1.ConferenceService.PublishConferences:input_type -> schulkern.comm.v1.PublishConferencesRequest
-	27, // 46: schulkern.comm.v1.ConferenceService.RemoveConferenceSlot:input_type -> schulkern.comm.v1.RemoveConferenceSlotRequest
-	11, // 47: schulkern.comm.v1.ConferenceService.CancelConferenceDay:input_type -> schulkern.comm.v1.CancelConferenceDayRequest
-	29, // 48: schulkern.comm.v1.ConferenceService.EnterConference:input_type -> schulkern.comm.v1.EnterConferenceRequest
-	6,  // 49: schulkern.comm.v1.ConferenceService.ListFamilyConferences:output_type -> schulkern.comm.v1.ListFamilyConferencesResponse
-	8,  // 50: schulkern.comm.v1.ConferenceService.BookConference:output_type -> schulkern.comm.v1.BookConferenceResponse
-	10, // 51: schulkern.comm.v1.ConferenceService.MoveConference:output_type -> schulkern.comm.v1.MoveConferenceResponse
-	14, // 52: schulkern.comm.v1.ConferenceService.JoinConference:output_type -> schulkern.comm.v1.JoinConferenceResponse
-	16, // 53: schulkern.comm.v1.ConferenceService.CancelConference:output_type -> schulkern.comm.v1.CancelConferenceResponse
-	22, // 54: schulkern.comm.v1.ConferenceService.ListTeacherConferences:output_type -> schulkern.comm.v1.ListTeacherConferencesResponse
-	24, // 55: schulkern.comm.v1.ConferenceService.GetConferenceForm:output_type -> schulkern.comm.v1.GetConferenceFormResponse
-	26, // 56: schulkern.comm.v1.ConferenceService.PublishConferences:output_type -> schulkern.comm.v1.PublishConferencesResponse
-	28, // 57: schulkern.comm.v1.ConferenceService.RemoveConferenceSlot:output_type -> schulkern.comm.v1.RemoveConferenceSlotResponse
-	12, // 58: schulkern.comm.v1.ConferenceService.CancelConferenceDay:output_type -> schulkern.comm.v1.CancelConferenceDayResponse
-	30, // 59: schulkern.comm.v1.ConferenceService.EnterConference:output_type -> schulkern.comm.v1.EnterConferenceResponse
-	49, // [49:60] is the sub-list for method output_type
-	38, // [38:49] is the sub-list for method input_type
-	38, // [38:38] is the sub-list for extension type_name
-	38, // [38:38] is the sub-list for extension extendee
-	0,  // [0:38] is the sub-list for field type_name
+	33, // 20: schulkern.comm.v1.CancelConferenceRequest.view:type_name -> schulkern.core.v1.Role
+	18, // 21: schulkern.comm.v1.ConferenceStudent.guardians:type_name -> schulkern.comm.v1.ConferenceGuardian
+	34, // 22: schulkern.comm.v1.TeacherConference.audience:type_name -> schulkern.comm.v1.Audience
+	32, // 23: schulkern.comm.v1.TeacherConference.day:type_name -> schulkern.common.v1.LocalDate
+	17, // 24: schulkern.comm.v1.TeacherConference.slots:type_name -> schulkern.comm.v1.TeacherSlot
+	19, // 25: schulkern.comm.v1.TeacherConference.students:type_name -> schulkern.comm.v1.ConferenceStudent
+	33, // 26: schulkern.comm.v1.ListTeacherConferencesRequest.view:type_name -> schulkern.core.v1.Role
+	20, // 27: schulkern.comm.v1.ListTeacherConferencesResponse.conferences:type_name -> schulkern.comm.v1.TeacherConference
+	33, // 28: schulkern.comm.v1.GetConferenceFormRequest.view:type_name -> schulkern.core.v1.Role
+	35, // 29: schulkern.comm.v1.GetConferenceFormResponse.kinds:type_name -> schulkern.comm.v1.AudienceKind
+	36, // 30: schulkern.comm.v1.GetConferenceFormResponse.classes:type_name -> schulkern.comm.v1.AudienceOption
+	37, // 31: schulkern.comm.v1.GetConferenceFormResponse.students:type_name -> schulkern.comm.v1.AudienceStudent
+	36, // 32: schulkern.comm.v1.GetConferenceFormResponse.rooms:type_name -> schulkern.comm.v1.AudienceOption
+	36, // 33: schulkern.comm.v1.GetConferenceFormResponse.teachers:type_name -> schulkern.comm.v1.AudienceOption
+	36, // 34: schulkern.comm.v1.GetConferenceFormResponse.offerings:type_name -> schulkern.comm.v1.AudienceOption
+	34, // 35: schulkern.comm.v1.PublishConferencesRequest.audience:type_name -> schulkern.comm.v1.Audience
+	32, // 36: schulkern.comm.v1.PublishConferencesRequest.day:type_name -> schulkern.common.v1.LocalDate
+	20, // 37: schulkern.comm.v1.PublishConferencesResponse.conference:type_name -> schulkern.comm.v1.TeacherConference
+	0,  // 38: schulkern.comm.v1.EnterConferenceResponse.warning:type_name -> schulkern.comm.v1.ConferenceWarning
+	5,  // 39: schulkern.comm.v1.ConferenceService.ListFamilyConferences:input_type -> schulkern.comm.v1.ListFamilyConferencesRequest
+	7,  // 40: schulkern.comm.v1.ConferenceService.BookConference:input_type -> schulkern.comm.v1.BookConferenceRequest
+	9,  // 41: schulkern.comm.v1.ConferenceService.MoveConference:input_type -> schulkern.comm.v1.MoveConferenceRequest
+	13, // 42: schulkern.comm.v1.ConferenceService.JoinConference:input_type -> schulkern.comm.v1.JoinConferenceRequest
+	15, // 43: schulkern.comm.v1.ConferenceService.CancelConference:input_type -> schulkern.comm.v1.CancelConferenceRequest
+	21, // 44: schulkern.comm.v1.ConferenceService.ListTeacherConferences:input_type -> schulkern.comm.v1.ListTeacherConferencesRequest
+	23, // 45: schulkern.comm.v1.ConferenceService.GetConferenceForm:input_type -> schulkern.comm.v1.GetConferenceFormRequest
+	25, // 46: schulkern.comm.v1.ConferenceService.PublishConferences:input_type -> schulkern.comm.v1.PublishConferencesRequest
+	27, // 47: schulkern.comm.v1.ConferenceService.RemoveConferenceSlot:input_type -> schulkern.comm.v1.RemoveConferenceSlotRequest
+	11, // 48: schulkern.comm.v1.ConferenceService.CancelConferenceDay:input_type -> schulkern.comm.v1.CancelConferenceDayRequest
+	29, // 49: schulkern.comm.v1.ConferenceService.EnterConference:input_type -> schulkern.comm.v1.EnterConferenceRequest
+	6,  // 50: schulkern.comm.v1.ConferenceService.ListFamilyConferences:output_type -> schulkern.comm.v1.ListFamilyConferencesResponse
+	8,  // 51: schulkern.comm.v1.ConferenceService.BookConference:output_type -> schulkern.comm.v1.BookConferenceResponse
+	10, // 52: schulkern.comm.v1.ConferenceService.MoveConference:output_type -> schulkern.comm.v1.MoveConferenceResponse
+	14, // 53: schulkern.comm.v1.ConferenceService.JoinConference:output_type -> schulkern.comm.v1.JoinConferenceResponse
+	16, // 54: schulkern.comm.v1.ConferenceService.CancelConference:output_type -> schulkern.comm.v1.CancelConferenceResponse
+	22, // 55: schulkern.comm.v1.ConferenceService.ListTeacherConferences:output_type -> schulkern.comm.v1.ListTeacherConferencesResponse
+	24, // 56: schulkern.comm.v1.ConferenceService.GetConferenceForm:output_type -> schulkern.comm.v1.GetConferenceFormResponse
+	26, // 57: schulkern.comm.v1.ConferenceService.PublishConferences:output_type -> schulkern.comm.v1.PublishConferencesResponse
+	28, // 58: schulkern.comm.v1.ConferenceService.RemoveConferenceSlot:output_type -> schulkern.comm.v1.RemoveConferenceSlotResponse
+	12, // 59: schulkern.comm.v1.ConferenceService.CancelConferenceDay:output_type -> schulkern.comm.v1.CancelConferenceDayResponse
+	30, // 60: schulkern.comm.v1.ConferenceService.EnterConference:output_type -> schulkern.comm.v1.EnterConferenceResponse
+	50, // [50:61] is the sub-list for method output_type
+	39, // [39:50] is the sub-list for method input_type
+	39, // [39:39] is the sub-list for extension type_name
+	39, // [39:39] is the sub-list for extension extendee
+	0,  // [0:39] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_comm_v1_conferences_proto_init() }
@@ -2703,6 +2715,7 @@ func file_schulkern_comm_v1_conferences_proto_init() {
 		return
 	}
 	file_schulkern_comm_v1_announcements_proto_init()
+	file_schulkern_comm_v1_conferences_proto_msgTypes[14].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

@@ -1,4 +1,5 @@
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
+import { NG_GO_RPC_CLIENT } from 'nggorpc';
 import { LocalDate } from '../../../../gen/schulkern/common/v1/types';
 import { firstValueFrom } from 'rxjs';
 import {
@@ -11,7 +12,6 @@ import { SettingsServiceDefinition, TimeWindow, TimeWindowKind } from '../../../
 import { windowsOfGrid } from '../../../core/settings/time-windows';
 import { EventStream } from '../../../core/rpc/events';
 import { SETTINGS_CHANGED } from '../../../core/rpc/session.store';
-import { viewTransport } from '../../../core/rpc/view-transport';
 
 /** The live event of a changed appointment (scopes: its students, their guardians and the coach; slice 2F.9d). */
 const APPOINTMENT_EVENT = 'schulkern.epochs.v1.CoachingAppointmentChanged';
@@ -25,7 +25,7 @@ const SETTINGS_EVENT = 'schulkern.epochs.v1.CoachingSettingsChanged';
  */
 @Injectable()
 export class CoachingAppointmentsApi {
-  private readonly transport = viewTransport();
+  private readonly transport = inject(NG_GO_RPC_CLIENT).createTransport();
   private readonly service = CoachingServiceDefinition;
   readonly changes = signal(0);
   /**

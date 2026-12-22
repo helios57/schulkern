@@ -1,4 +1,5 @@
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
+import { NG_GO_RPC_CLIENT } from 'nggorpc';
 import { firstValueFrom } from 'rxjs';
 import { ExportFile } from '../../../../gen/schulkern/epochs/v1/exports';
 import {
@@ -8,7 +9,6 @@ import {
   TimetableServiceDefinition,
 } from '../../../../gen/schulkern/epochs/v1/timetable';
 import { EventStream } from '../../../core/rpc/events';
-import { viewTransport } from '../../../core/rpc/view-transport';
 
 /** The live event of the setting *Stundenplan aller Angebote für Kinder und Eltern*. */
 const SETTINGS_EVENT = 'schulkern.epochs.v1.TimetableSettingsChanged';
@@ -20,7 +20,7 @@ const SETTINGS_EVENT = 'schulkern.epochs.v1.TimetableSettingsChanged';
  */
 @Injectable()
 export class TimetableApi {
-  private readonly transport = viewTransport();
+  private readonly transport = inject(NG_GO_RPC_CLIENT).createTransport();
   private readonly service = TimetableServiceDefinition;
   readonly changes = signal(0);
 

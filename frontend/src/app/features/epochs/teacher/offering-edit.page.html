@@ -113,7 +113,11 @@
 
     @if (office && offering()) {
       <sk-field [label]="i18n.t('modules.offer.handOver')" [help]="i18n.t('modules.offer.handOver.help')">
-        <select skInput (change)="handOver.set(value($event)); status.set(null)" data-e2e="offeringEdit.handOver">
+        <select
+          skInput
+          (change)="handOver.set(value($event)); status.set(null); noLead.set(false)"
+          data-e2e="offeringEdit.handOver"
+        >
           <option value="" [selected]="handOver() === ''">{{ i18n.t('modules.offer.teacher.keep') }}</option>
           @for (t of teachers(); track t.userId) {
             <option [value]="t.userId" [selected]="handOver() === t.userId">{{ t.name }}</option>

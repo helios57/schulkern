@@ -133,6 +133,18 @@ type planner struct {
 	warnings          Warnings
 	// of are the exits whose successor she is, as they get another one.
 	of []Exit
+	// own: her successor needs a reason; over are the exits of of whose replacement needs one.
+	own  bool
+	over map[string]bool
+}
+
+// teaches is whether what a person leaves takes the role as a teacher: she has it, or holds something of it without (an admin who
+// wrote modules).
+func (s *Service) teaches(ctx context.Context, tx pgx.Tx, id string, roles authz.Role, lastDay time.Time) (bool, error) {
+	if roles.Has(authz.RoleTeacher) {
+		return true, nil
+	}
+	return s.people.OpenForTeacher(ctx, tx, id, lastDay)
 }
 
 // canTakeOver is ErrSuccessor unless the account is a staff member's who is not locked and does not leave on the day or
@@ -154,7 +166,7 @@ func canTakeOver(ctx context.Context, tx pgx.Tx, id string, a account, lastDay t
 
 // checkPlan checks who leaves, when and who takes over. It locks the accounts of the actor, the leaver and those who take
 // over. The actor is a school admin who can act and never the leaver, so the school keeps one.
-func checkPlan(ctx context.Context, tx pgx.Tx, now time.Time, actor people.Actor, in ExitPlan) (planner, error) {
+func (s *Service) checkPlan(ctx context.Context, tx pgx.Tx, now time.Time, actor people.Actor, in ExitPlan) (planner, error) {
 	if !isUUID(in.UserID) {
 		return planner{}, ErrNotFound
 	}
@@ -184,16 +196,21 @@ func checkPlan(ctx context.Context, tx pgx.Tx, now time.Time, actor people.Actor
 	if err := canTakeOver(ctx, tx, in.SuccessorID, p.successor, in.LastDay); err != nil {
 		return planner{}, err
 	}
-	if p.leaver.roles.Has(authz.RoleTeacher) && !p.successor.roles.Has(authz.RoleTeacher) {
-		p.warnings.Codes = append(p.warnings.Codes, WarningSuccessorNoTeacher)
+	if !p.successor.roles.Has(authz.RoleTeacher) {
+		if p.own, err = s.teaches(ctx, tx, in.UserID, p.leaver.roles, in.LastDay); err != nil {
+			return planner{}, err
+		}
+		if p.own {
+			p.warnings.Codes = append(p.warnings.Codes, WarningSuccessorNoTeacher)
+		}
 	}
-	err = replaceSuccessor(ctx, tx, in, accounts[in.ReplacementID], &p)
+	err = s.replaceSuccessor(ctx, tx, in, accounts[in.ReplacementID], &p)
 	return p, err
 }
 
 // replaceSuccessor finds the exits whose successor she is and whose day is hers or later: by then she would be gone.
 // Without a replacement they are a warning; with one, p.of are the exits it takes.
-func replaceSuccessor(ctx context.Context, tx pgx.Tx, in ExitPlan, replacement account, p *planner) error {
+func (s *Service) replaceSuccessor(ctx context.Context, tx pgx.Tx, in ExitPlan, replacement account, p *planner) error {
 	rows, err := tx.Query(ctx, exitQuery+`WHERE x.successor_id = $1::uuid AND x.state = 'PLANNED' AND x.last_day >= $2::date ORDER BY x.last_day, x.exit_id`,
 		in.UserID, dayText(in.LastDay))
 	if err != nil {
@@ -222,22 +239,42 @@ func replaceSuccessor(ctx context.Context, tx pgx.Tx, in ExitPlan, replacement a
 		if err := canTakeOver(ctx, tx, in.ReplacementID, replacement, x.LastDay); err != nil {
 			return err
 		}
-		var teacher bool
-		if err := tx.QueryRow(ctx, `SELECT roles & $2 <> 0 FROM users WHERE user_id = $1::uuid`, x.UserID, int32(authz.RoleTeacher)).Scan(&teacher); err != nil {
+		if replacement.roles.Has(authz.RoleTeacher) {
+			continue
+		}
+		var roles int32
+		if err := tx.QueryRow(ctx, `SELECT roles FROM users WHERE user_id = $1::uuid`, x.UserID).Scan(&roles); err != nil {
 			return fmt.Errorf("staff: reading whose successor she is: %w", err)
 		}
-		if teacher && !replacement.roles.Has(authz.RoleTeacher) && !slices.Contains(p.warnings.Codes, WarningSuccessorNoTeacher) {
-			p.warnings.Codes = append(p.warnings.Codes, WarningSuccessorNoTeacher)
+		over, err := s.teaches(ctx, tx, x.UserID, authz.Role(roles), x.LastDay)
+		if err != nil {
+			return err
+		}
+		if over {
+			if p.over == nil {
+				p.over = map[string]bool{}
+			}
+			p.over[x.ID] = true
+			if !slices.Contains(p.warnings.Codes, WarningSuccessorNoTeacher) {
+				p.warnings.Codes = append(p.warnings.Codes, WarningSuccessorNoTeacher)
+			}
 		}
 	}
 	return nil
 }
 
-// moveSuccessor gives the exits whose successor she is to the replacement; everyone concerned is told.
-func moveSuccessor(ctx context.Context, tx pgx.Tx, now time.Time, actor people.Actor, in ExitPlan, of []Exit, batch *notify.Batch) error {
-	for _, was := range of {
-		if _, err := tx.Exec(ctx, `UPDATE staff_exits SET successor_id = $2::uuid, row_version = row_version + 1 WHERE exit_id = $1::uuid AND state = 'PLANNED'`,
-			was.ID, in.ReplacementID); err != nil {
+// moveSuccessor gives the exits whose successor she is to the replacement, with the reason where the replacement needs one: on the day
+// nothing goes to somebody without the role as a teacher otherwise. The reason of the former successor goes with her. Everyone
+// concerned is told.
+func moveSuccessor(ctx context.Context, tx pgx.Tx, now time.Time, actor people.Actor, in ExitPlan, p planner, batch *notify.Batch) error {
+	for _, was := range p.of {
+		note := ""
+		if p.over[was.ID] {
+			note = in.OverrideNote
+		}
+		if _, err := tx.Exec(ctx, `
+			UPDATE staff_exits SET successor_id = $2::uuid, override_reason = NULLIF($3, ''), row_version = row_version + 1
+			WHERE exit_id = $1::uuid AND state = 'PLANNED'`, was.ID, in.ReplacementID, note); err != nil {
 			return fmt.Errorf("staff: replacing a successor: %w", err)
 		}
 		is, err := lockPlanned(ctx, tx, was.UserID)
@@ -249,7 +286,7 @@ func moveSuccessor(ctx context.Context, tx pgx.Tx, now time.Time, actor people.A
 		}
 		if err := audit.Append(ctx, tx, now, audit.Entry{ActorUserID: actor.UserID, ActorRoles: actor.Roles, Action: audit.ExitPlanned,
 			SubjectKind: audit.KindStaff, SubjectID: was.UserID, RelatedID: is.SuccessorID, Field: "exit", Before: exitText(&was), After: exitText(is),
-			Reason: in.OverrideNote, Override: in.OverrideNote != ""}); err != nil {
+			Reason: note, Override: note != ""}); err != nil {
 			return err
 		}
 		if err := tellExit(ctx, tx, batch, &was, is); err != nil {
@@ -265,7 +302,7 @@ func moveSuccessor(ctx context.Context, tx pgx.Tx, now time.Time, actor people.A
 // PlanExit plans a person's exit or changes the planned one. The person and the successor are told, a former successor
 // too. A warning without a reason holds it back: errWarned with the warnings. sessionID is the actor's: the change takes
 // roles away, so it asks for a second factor of the last 10 minutes.
-func PlanExit(ctx context.Context, tx pgx.Tx, now time.Time, actor people.Actor, sessionID string, in ExitPlan, batch *notify.Batch) (*Exit, Warnings, error) {
+func (s *Service) PlanExit(ctx context.Context, tx pgx.Tx, now time.Time, actor people.Actor, sessionID string, in ExitPlan, batch *notify.Batch) (*Exit, Warnings, error) {
 	in.Message, in.OverrideNote = strings.TrimSpace(in.Message), strings.TrimSpace(in.OverrideNote)
 	if utf8.RuneCountInString(in.Message) > people.MaxMessage || strings.ContainsAny(in.Message, "\r\n") {
 		return nil, Warnings{}, ErrMessage
@@ -273,7 +310,7 @@ func PlanExit(ctx context.Context, tx pgx.Tx, now time.Time, actor people.Actor,
 	if utf8.RuneCountInString(in.OverrideNote) > MaxReason {
 		return nil, Warnings{}, ErrReason
 	}
-	p, err := checkPlan(ctx, tx, now, actor, in)
+	p, err := s.checkPlan(ctx, tx, now, actor, in)
 	if err != nil {
 		return nil, Warnings{}, err
 	}
@@ -287,11 +324,11 @@ func PlanExit(ctx context.Context, tx pgx.Tx, now time.Time, actor people.Actor,
 	if slices.Contains(p.warnings.Codes, WarningIsSuccessor) || (len(p.warnings.Codes) > 0 && in.OverrideNote == "") {
 		return nil, p.warnings, errWarned
 	}
-	if len(p.warnings.Codes) == 0 {
-		in.OverrideNote = ""
-	}
-	if err := moveSuccessor(ctx, tx, now, actor, in, p.of, batch); err != nil {
+	if err := moveSuccessor(ctx, tx, now, actor, in, p, batch); err != nil {
 		return nil, Warnings{}, err
+	}
+	if !p.own {
+		in.OverrideNote = ""
 	}
 	if old != nil && old.LastDay.Equal(in.LastDay) && old.SuccessorID == in.SuccessorID && old.Message == in.Message && old.OverrideNote == in.OverrideNote {
 		return old, Warnings{}, auth.StepUpHeld(ctx, tx, sessionID, now)

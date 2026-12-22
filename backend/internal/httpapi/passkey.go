@@ -177,7 +177,7 @@ func (a *authAPI) passkeySignInFinish(w http.ResponseWriter, r *http.Request) {
 	case err != nil:
 		a.answerPasskey(w, r, err, "passkey-sign-in")
 	default:
-		setAuthCookies(w, tokens, a.clock.Now())
+		a.setPerson(w, r, &id, tokens)
 		writeJSON(w, http.StatusOK, personOf(id))
 	}
 }

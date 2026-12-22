@@ -12,6 +12,7 @@ package mealsv1
 
 import (
 	v1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
+	v11 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
@@ -1227,7 +1228,9 @@ func (x *StudentMeals) GetEndDays() []*v1.LocalDate {
 
 // Asks for the lunch of the own children.
 type GetFamilyMealsRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+	View          *v11.Role `protobuf:"varint,1,opt,name=view,proto3,enum=schulkern.core.v1.Role,oneof" json:"view,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1260,6 +1263,13 @@ func (x *GetFamilyMealsRequest) ProtoReflect() protoreflect.Message {
 // Deprecated: Use GetFamilyMealsRequest.ProtoReflect.Descriptor instead.
 func (*GetFamilyMealsRequest) Descriptor() ([]byte, []int) {
 	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *GetFamilyMealsRequest) GetView() v11.Role {
+	if x != nil && x.View != nil {
+		return *x.View
+	}
+	return v11.Role(0)
 }
 
 // The lunch of the own children.
@@ -1500,8 +1510,10 @@ type ConfirmWeekdaysRequest struct {
 	StudentId string `protobuf:"bytes,2,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
 	// Her subscription.
 	SubscriptionId string `protobuf:"bytes,3,opt,name=subscription_id,json=subscriptionId,proto3" json:"subscription_id,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+	View          *v11.Role `protobuf:"varint,4,opt,name=view,proto3,enum=schulkern.core.v1.Role,oneof" json:"view,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ConfirmWeekdaysRequest) Reset() {
@@ -1555,6 +1567,13 @@ func (x *ConfirmWeekdaysRequest) GetSubscriptionId() string {
 	return ""
 }
 
+func (x *ConfirmWeekdaysRequest) GetView() v11.Role {
+	if x != nil && x.View != nil {
+		return *x.View
+	}
+	return v11.Role(0)
+}
+
 // The lunch of the child afterwards.
 type ConfirmWeekdaysResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -1605,7 +1624,9 @@ func (x *ConfirmWeekdaysResponse) GetStudent() *StudentMeals {
 type GetStudentMealsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The student.
-	StudentId     string `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	StudentId string `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	// The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+	View          *v11.Role `protobuf:"varint,2,opt,name=view,proto3,enum=schulkern.core.v1.Role,oneof" json:"view,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1645,6 +1666,13 @@ func (x *GetStudentMealsRequest) GetStudentId() string {
 		return x.StudentId
 	}
 	return ""
+}
+
+func (x *GetStudentMealsRequest) GetView() v11.Role {
+	if x != nil && x.View != nil {
+		return *x.View
+	}
+	return v11.Role(0)
 }
 
 // The lunch of one child.
@@ -1812,8 +1840,10 @@ type QuoteMealsRequest struct {
 	// The subscription the plan would change; empty for a new one. Its reduction stays in the quote unless the plan names another, and the quote
 	// ends where a subscription begins that is planned after it.
 	SubscriptionId string `protobuf:"bytes,3,opt,name=subscription_id,json=subscriptionId,proto3" json:"subscription_id,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+	View          *v11.Role `protobuf:"varint,4,opt,name=view,proto3,enum=schulkern.core.v1.Role,oneof" json:"view,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *QuoteMealsRequest) Reset() {
@@ -1865,6 +1895,13 @@ func (x *QuoteMealsRequest) GetSubscriptionId() string {
 		return x.SubscriptionId
 	}
 	return ""
+}
+
+func (x *QuoteMealsRequest) GetView() v11.Role {
+	if x != nil && x.View != nil {
+		return *x.View
+	}
+	return v11.Role(0)
 }
 
 // What a subscription would cost.
@@ -1941,7 +1978,9 @@ type SubscribeMealsRequest struct {
 	// The subscription.
 	Plan *MealPlan `protobuf:"bytes,3,opt,name=plan,proto3" json:"plan,omitempty"`
 	// An optional message of staff to the guardians, at most 500 characters; ignored from a guardian.
-	Message       string `protobuf:"bytes,4,opt,name=message,proto3" json:"message,omitempty"`
+	Message string `protobuf:"bytes,4,opt,name=message,proto3" json:"message,omitempty"`
+	// The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+	View          *v11.Role `protobuf:"varint,5,opt,name=view,proto3,enum=schulkern.core.v1.Role,oneof" json:"view,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2004,6 +2043,13 @@ func (x *SubscribeMealsRequest) GetMessage() string {
 	return ""
 }
 
+func (x *SubscribeMealsRequest) GetView() v11.Role {
+	if x != nil && x.View != nil {
+		return *x.View
+	}
+	return v11.Role(0)
+}
+
 // The lunch of the child after the subscription.
 type SubscribeMealsResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -2062,7 +2108,9 @@ type ChangeMealsRequest struct {
 	// What it is from the first day of the plan on.
 	Plan *MealPlan `protobuf:"bytes,4,opt,name=plan,proto3" json:"plan,omitempty"`
 	// An optional message of staff to the guardians, at most 500 characters; ignored from a guardian.
-	Message       string `protobuf:"bytes,5,opt,name=message,proto3" json:"message,omitempty"`
+	Message string `protobuf:"bytes,5,opt,name=message,proto3" json:"message,omitempty"`
+	// The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+	View          *v11.Role `protobuf:"varint,6,opt,name=view,proto3,enum=schulkern.core.v1.Role,oneof" json:"view,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2132,6 +2180,13 @@ func (x *ChangeMealsRequest) GetMessage() string {
 	return ""
 }
 
+func (x *ChangeMealsRequest) GetView() v11.Role {
+	if x != nil && x.View != nil {
+		return *x.View
+	}
+	return v11.Role(0)
+}
+
 // The lunch of the child after the change.
 type ChangeMealsResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -2193,8 +2248,10 @@ type EndMealsRequest struct {
 	WithdrawSubscriptionId string `protobuf:"bytes,5,opt,name=withdraw_subscription_id,json=withdrawSubscriptionId,proto3" json:"withdraw_subscription_id,omitempty"`
 	// By staff: the subscription whose end is taken back instead, so that it goes on; empty otherwise.
 	ResumeSubscriptionId string `protobuf:"bytes,6,opt,name=resume_subscription_id,json=resumeSubscriptionId,proto3" json:"resume_subscription_id,omitempty"`
-	unknownFields        protoimpl.UnknownFields
-	sizeCache            protoimpl.SizeCache
+	// The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+	View          *v11.Role `protobuf:"varint,7,opt,name=view,proto3,enum=schulkern.core.v1.Role,oneof" json:"view,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *EndMealsRequest) Reset() {
@@ -2267,6 +2324,13 @@ func (x *EndMealsRequest) GetResumeSubscriptionId() string {
 		return x.ResumeSubscriptionId
 	}
 	return ""
+}
+
+func (x *EndMealsRequest) GetView() v11.Role {
+	if x != nil && x.View != nil {
+		return *x.View
+	}
+	return v11.Role(0)
 }
 
 // The lunch of the child after the end.
@@ -2481,7 +2545,9 @@ type AddMealRequest struct {
 	// The day.
 	Day *v1.LocalDate `protobuf:"bytes,3,opt,name=day,proto3" json:"day,omitempty"`
 	// The menu of a single meal; not needed for a cancelled day.
-	Menu          MealMenu `protobuf:"varint,4,opt,name=menu,proto3,enum=schulkern.meals.v1.MealMenu" json:"menu,omitempty"`
+	Menu MealMenu `protobuf:"varint,4,opt,name=menu,proto3,enum=schulkern.meals.v1.MealMenu" json:"menu,omitempty"`
+	// The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+	View          *v11.Role `protobuf:"varint,5,opt,name=view,proto3,enum=schulkern.core.v1.Role,oneof" json:"view,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2544,6 +2610,13 @@ func (x *AddMealRequest) GetMenu() MealMenu {
 	return MealMenu_MEAL_MENU_UNSPECIFIED
 }
 
+func (x *AddMealRequest) GetView() v11.Role {
+	if x != nil && x.View != nil {
+		return *x.View
+	}
+	return v11.Role(0)
+}
+
 // The lunch of the child after the addition.
 type AddMealResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -2598,7 +2671,9 @@ type CancelMealRequest struct {
 	// The student.
 	StudentId string `protobuf:"bytes,2,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
 	// The day.
-	Day           *v1.LocalDate `protobuf:"bytes,3,opt,name=day,proto3" json:"day,omitempty"`
+	Day *v1.LocalDate `protobuf:"bytes,3,opt,name=day,proto3" json:"day,omitempty"`
+	// The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+	View          *v11.Role `protobuf:"varint,4,opt,name=view,proto3,enum=schulkern.core.v1.Role,oneof" json:"view,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2652,6 +2727,13 @@ func (x *CancelMealRequest) GetDay() *v1.LocalDate {
 		return x.Day
 	}
 	return nil
+}
+
+func (x *CancelMealRequest) GetView() v11.Role {
+	if x != nil && x.View != nil {
+		return *x.View
+	}
+	return v11.Role(0)
 }
 
 // The lunch of the child after the cancellation.
@@ -3647,7 +3729,7 @@ var File_schulkern_meals_v1_meals_proto protoreflect.FileDescriptor
 
 const file_schulkern_meals_v1_meals_proto_rawDesc = "" +
 	"\n" +
-	"\x1eschulkern/meals/v1/meals.proto\x12\x12schulkern.meals.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1fschulkern/common/v1/types.proto\"S\n" +
+	"\x1eschulkern/meals/v1/meals.proto\x12\x12schulkern.meals.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1fschulkern/common/v1/types.proto\x1a\x1fschulkern/core/v1/session.proto\"S\n" +
 	"\bMealSite\x12\x17\n" +
 	"\asite_id\x18\x01 \x01(\tR\x06siteId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1a\n" +
@@ -3719,8 +3801,10 @@ const file_schulkern_meals_v1_meals_proto_rawDesc = "" +
 	"\rbilling_names\x18\n" +
 	" \x03(\tR\fbillingNames\x12\x17\n" +
 	"\asite_id\x18\v \x01(\tR\x06siteId\x129\n" +
-	"\bend_days\x18\f \x03(\v2\x1e.schulkern.common.v1.LocalDateR\aendDays\"\x17\n" +
-	"\x15GetFamilyMealsRequest\"\x8b\x01\n" +
+	"\bend_days\x18\f \x03(\v2\x1e.schulkern.common.v1.LocalDateR\aendDays\"R\n" +
+	"\x15GetFamilyMealsRequest\x120\n" +
+	"\x04view\x18\x01 \x01(\x0e2\x17.schulkern.core.v1.RoleH\x00R\x04view\x88\x01\x01B\a\n" +
+	"\x05_view\"\x8b\x01\n" +
 	"\x16GetFamilyMealsResponse\x123\n" +
 	"\x05rules\x18\x01 \x01(\v2\x1d.schulkern.meals.v1.MealRulesR\x05rules\x12<\n" +
 	"\bchildren\x18\x02 \x03(\v2 .schulkern.meals.v1.StudentMealsR\bchildren\"\x1e\n" +
@@ -3736,17 +3820,21 @@ const file_schulkern_meals_v1_meals_proto_rawDesc = "" +
 	"\fsubscription\x18\x05 \x01(\v2$.schulkern.meals.v1.MealSubscriptionR\fsubscription\"\x91\x01\n" +
 	"\x1dListMealSubscriptionsResponse\x123\n" +
 	"\x05rules\x18\x01 \x01(\v2\x1d.schulkern.meals.v1.MealRulesR\x05rules\x12;\n" +
-	"\x04rows\x18\x02 \x03(\v2'.schulkern.meals.v1.MealSubscriptionRowR\x04rows\"\x89\x01\n" +
+	"\x04rows\x18\x02 \x03(\v2'.schulkern.meals.v1.MealSubscriptionRowR\x04rows\"\xc4\x01\n" +
 	"\x16ConfirmWeekdaysRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x02 \x01(\tR\tstudentId\x12'\n" +
-	"\x0fsubscription_id\x18\x03 \x01(\tR\x0esubscriptionId\"U\n" +
+	"\x0fsubscription_id\x18\x03 \x01(\tR\x0esubscriptionId\x120\n" +
+	"\x04view\x18\x04 \x01(\x0e2\x17.schulkern.core.v1.RoleH\x00R\x04view\x88\x01\x01B\a\n" +
+	"\x05_view\"U\n" +
 	"\x17ConfirmWeekdaysResponse\x12:\n" +
-	"\astudent\x18\x01 \x01(\v2 .schulkern.meals.v1.StudentMealsR\astudent\"7\n" +
+	"\astudent\x18\x01 \x01(\v2 .schulkern.meals.v1.StudentMealsR\astudent\"r\n" +
 	"\x16GetStudentMealsRequest\x12\x1d\n" +
 	"\n" +
-	"student_id\x18\x01 \x01(\tR\tstudentId\"\x8a\x01\n" +
+	"student_id\x18\x01 \x01(\tR\tstudentId\x120\n" +
+	"\x04view\x18\x02 \x01(\x0e2\x17.schulkern.core.v1.RoleH\x00R\x04view\x88\x01\x01B\a\n" +
+	"\x05_view\"\x8a\x01\n" +
 	"\x17GetStudentMealsResponse\x123\n" +
 	"\x05rules\x18\x01 \x01(\v2\x1d.schulkern.meals.v1.MealRulesR\x05rules\x12:\n" +
 	"\astudent\x18\x02 \x01(\v2 .schulkern.meals.v1.StudentMealsR\astudent\"\xc0\x02\n" +
@@ -3757,33 +3845,39 @@ const file_schulkern_meals_v1_meals_proto_rawDesc = "" +
 	"\tfirst_day\x18\x04 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\bfirstDay\x12\x17\n" +
 	"\asite_id\x18\x05 \x01(\tR\x06siteId\x12/\n" +
 	"\x13discount_hundredths\x18\x06 \x01(\x05R\x12discountHundredths\x12'\n" +
-	"\x0fdiscount_reason\x18\a \x01(\tR\x0ediscountReason\"\x8d\x01\n" +
+	"\x0fdiscount_reason\x18\a \x01(\tR\x0ediscountReason\"\xc8\x01\n" +
 	"\x11QuoteMealsRequest\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x120\n" +
 	"\x04plan\x18\x02 \x01(\v2\x1c.schulkern.meals.v1.MealPlanR\x04plan\x12'\n" +
-	"\x0fsubscription_id\x18\x03 \x01(\tR\x0esubscriptionId\"\x81\x01\n" +
+	"\x0fsubscription_id\x18\x03 \x01(\tR\x0esubscriptionId\x120\n" +
+	"\x04view\x18\x04 \x01(\x0e2\x17.schulkern.core.v1.RoleH\x00R\x04view\x88\x01\x01B\a\n" +
+	"\x05_view\"\x81\x01\n" +
 	"\x12QuoteMealsResponse\x122\n" +
 	"\x05lines\x18\x01 \x03(\v2\x1c.schulkern.meals.v1.MealLineR\x05lines\x12!\n" +
 	"\ftotal_rappen\x18\x02 \x01(\x03R\vtotalRappen\x12\x14\n" +
-	"\x05meals\x18\x03 \x01(\x05R\x05meals\"\xab\x01\n" +
+	"\x05meals\x18\x03 \x01(\x05R\x05meals\"\xe6\x01\n" +
 	"\x15SubscribeMealsRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x02 \x01(\tR\tstudentId\x120\n" +
 	"\x04plan\x18\x03 \x01(\v2\x1c.schulkern.meals.v1.MealPlanR\x04plan\x12\x18\n" +
-	"\amessage\x18\x04 \x01(\tR\amessage\"T\n" +
+	"\amessage\x18\x04 \x01(\tR\amessage\x120\n" +
+	"\x04view\x18\x05 \x01(\x0e2\x17.schulkern.core.v1.RoleH\x00R\x04view\x88\x01\x01B\a\n" +
+	"\x05_view\"T\n" +
 	"\x16SubscribeMealsResponse\x12:\n" +
-	"\astudent\x18\x01 \x01(\v2 .schulkern.meals.v1.StudentMealsR\astudent\"\xd1\x01\n" +
+	"\astudent\x18\x01 \x01(\v2 .schulkern.meals.v1.StudentMealsR\astudent\"\x8c\x02\n" +
 	"\x12ChangeMealsRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x02 \x01(\tR\tstudentId\x12'\n" +
 	"\x0fsubscription_id\x18\x03 \x01(\tR\x0esubscriptionId\x120\n" +
 	"\x04plan\x18\x04 \x01(\v2\x1c.schulkern.meals.v1.MealPlanR\x04plan\x12\x18\n" +
-	"\amessage\x18\x05 \x01(\tR\amessage\"Q\n" +
+	"\amessage\x18\x05 \x01(\tR\amessage\x120\n" +
+	"\x04view\x18\x06 \x01(\x0e2\x17.schulkern.core.v1.RoleH\x00R\x04view\x88\x01\x01B\a\n" +
+	"\x05_view\"Q\n" +
 	"\x13ChangeMealsResponse\x12:\n" +
-	"\astudent\x18\x01 \x01(\v2 .schulkern.meals.v1.StudentMealsR\astudent\"\x9e\x02\n" +
+	"\astudent\x18\x01 \x01(\v2 .schulkern.meals.v1.StudentMealsR\astudent\"\xd9\x02\n" +
 	"\x0fEndMealsRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1d\n" +
 	"\n" +
@@ -3791,7 +3885,9 @@ const file_schulkern_meals_v1_meals_proto_rawDesc = "" +
 	"\blast_day\x18\x03 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\alastDay\x12\x18\n" +
 	"\amessage\x18\x04 \x01(\tR\amessage\x128\n" +
 	"\x18withdraw_subscription_id\x18\x05 \x01(\tR\x16withdrawSubscriptionId\x124\n" +
-	"\x16resume_subscription_id\x18\x06 \x01(\tR\x14resumeSubscriptionId\"N\n" +
+	"\x16resume_subscription_id\x18\x06 \x01(\tR\x14resumeSubscriptionId\x120\n" +
+	"\x04view\x18\a \x01(\x0e2\x17.schulkern.core.v1.RoleH\x00R\x04view\x88\x01\x01B\a\n" +
+	"\x05_view\"N\n" +
 	"\x10EndMealsResponse\x12:\n" +
 	"\astudent\x18\x01 \x01(\v2 .schulkern.meals.v1.StudentMealsR\astudent\"\x19\n" +
 	"\x17ListMealStudentsRequest\"\x87\x01\n" +
@@ -3804,20 +3900,24 @@ const file_schulkern_meals_v1_meals_proto_rawDesc = "" +
 	"\n" +
 	"class_name\x18\x04 \x01(\tR\tclassName\"W\n" +
 	"\x18ListMealStudentsResponse\x12;\n" +
-	"\bstudents\x18\x01 \x03(\v2\x1f.schulkern.meals.v1.MealStudentR\bstudents\"\xbc\x01\n" +
+	"\bstudents\x18\x01 \x03(\v2\x1f.schulkern.meals.v1.MealStudentR\bstudents\"\xf7\x01\n" +
 	"\x0eAddMealRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x02 \x01(\tR\tstudentId\x120\n" +
 	"\x03day\x18\x03 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x03day\x120\n" +
-	"\x04menu\x18\x04 \x01(\x0e2\x1c.schulkern.meals.v1.MealMenuR\x04menu\"M\n" +
+	"\x04menu\x18\x04 \x01(\x0e2\x1c.schulkern.meals.v1.MealMenuR\x04menu\x120\n" +
+	"\x04view\x18\x05 \x01(\x0e2\x17.schulkern.core.v1.RoleH\x00R\x04view\x88\x01\x01B\a\n" +
+	"\x05_view\"M\n" +
 	"\x0fAddMealResponse\x12:\n" +
-	"\astudent\x18\x01 \x01(\v2 .schulkern.meals.v1.StudentMealsR\astudent\"\x8d\x01\n" +
+	"\astudent\x18\x01 \x01(\v2 .schulkern.meals.v1.StudentMealsR\astudent\"\xc8\x01\n" +
 	"\x11CancelMealRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x02 \x01(\tR\tstudentId\x120\n" +
-	"\x03day\x18\x03 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x03day\"P\n" +
+	"\x03day\x18\x03 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x03day\x120\n" +
+	"\x04view\x18\x04 \x01(\x0e2\x17.schulkern.core.v1.RoleH\x00R\x04view\x88\x01\x01B\a\n" +
+	"\x05_view\"P\n" +
 	"\x12CancelMealResponse\x12:\n" +
 	"\astudent\x18\x01 \x01(\v2 .schulkern.meals.v1.StudentMealsR\astudent\"\xbe\x01\n" +
 	"\x10WaiveMealRequest\x12'\n" +
@@ -4026,6 +4126,7 @@ var file_schulkern_meals_v1_meals_proto_goTypes = []any{
 	(*SaveMealSettingsResponse)(nil),      // 52: schulkern.meals.v1.SaveMealSettingsResponse
 	(*v1.LocalDate)(nil),                  // 53: schulkern.common.v1.LocalDate
 	(*timestamppb.Timestamp)(nil),         // 54: google.protobuf.Timestamp
+	(v11.Role)(0),                         // 55: schulkern.core.v1.Role
 }
 var file_schulkern_meals_v1_meals_proto_depIdxs = []int32{
 	1,  // 0: schulkern.meals.v1.MealRules.periods:type_name -> schulkern.meals.v1.MealPeriod
@@ -4049,91 +4150,100 @@ var file_schulkern_meals_v1_meals_proto_depIdxs = []int32{
 	10, // 18: schulkern.meals.v1.StudentMeals.days:type_name -> schulkern.meals.v1.MealDay
 	11, // 19: schulkern.meals.v1.StudentMeals.lines:type_name -> schulkern.meals.v1.MealLine
 	53, // 20: schulkern.meals.v1.StudentMeals.end_days:type_name -> schulkern.common.v1.LocalDate
-	8,  // 21: schulkern.meals.v1.GetFamilyMealsResponse.rules:type_name -> schulkern.meals.v1.MealRules
-	12, // 22: schulkern.meals.v1.GetFamilyMealsResponse.children:type_name -> schulkern.meals.v1.StudentMeals
-	9,  // 23: schulkern.meals.v1.MealSubscriptionRow.subscription:type_name -> schulkern.meals.v1.MealSubscription
-	8,  // 24: schulkern.meals.v1.ListMealSubscriptionsResponse.rules:type_name -> schulkern.meals.v1.MealRules
-	16, // 25: schulkern.meals.v1.ListMealSubscriptionsResponse.rows:type_name -> schulkern.meals.v1.MealSubscriptionRow
-	12, // 26: schulkern.meals.v1.ConfirmWeekdaysResponse.student:type_name -> schulkern.meals.v1.StudentMeals
-	8,  // 27: schulkern.meals.v1.GetStudentMealsResponse.rules:type_name -> schulkern.meals.v1.MealRules
-	12, // 28: schulkern.meals.v1.GetStudentMealsResponse.student:type_name -> schulkern.meals.v1.StudentMeals
-	0,  // 29: schulkern.meals.v1.MealPlan.menu:type_name -> schulkern.meals.v1.MealMenu
-	1,  // 30: schulkern.meals.v1.MealPlan.period:type_name -> schulkern.meals.v1.MealPeriod
-	53, // 31: schulkern.meals.v1.MealPlan.first_day:type_name -> schulkern.common.v1.LocalDate
-	22, // 32: schulkern.meals.v1.QuoteMealsRequest.plan:type_name -> schulkern.meals.v1.MealPlan
-	11, // 33: schulkern.meals.v1.QuoteMealsResponse.lines:type_name -> schulkern.meals.v1.MealLine
-	22, // 34: schulkern.meals.v1.SubscribeMealsRequest.plan:type_name -> schulkern.meals.v1.MealPlan
-	12, // 35: schulkern.meals.v1.SubscribeMealsResponse.student:type_name -> schulkern.meals.v1.StudentMeals
-	22, // 36: schulkern.meals.v1.ChangeMealsRequest.plan:type_name -> schulkern.meals.v1.MealPlan
-	12, // 37: schulkern.meals.v1.ChangeMealsResponse.student:type_name -> schulkern.meals.v1.StudentMeals
-	53, // 38: schulkern.meals.v1.EndMealsRequest.last_day:type_name -> schulkern.common.v1.LocalDate
-	12, // 39: schulkern.meals.v1.EndMealsResponse.student:type_name -> schulkern.meals.v1.StudentMeals
-	32, // 40: schulkern.meals.v1.ListMealStudentsResponse.students:type_name -> schulkern.meals.v1.MealStudent
-	53, // 41: schulkern.meals.v1.AddMealRequest.day:type_name -> schulkern.common.v1.LocalDate
-	0,  // 42: schulkern.meals.v1.AddMealRequest.menu:type_name -> schulkern.meals.v1.MealMenu
-	12, // 43: schulkern.meals.v1.AddMealResponse.student:type_name -> schulkern.meals.v1.StudentMeals
-	53, // 44: schulkern.meals.v1.CancelMealRequest.day:type_name -> schulkern.common.v1.LocalDate
-	12, // 45: schulkern.meals.v1.CancelMealResponse.student:type_name -> schulkern.meals.v1.StudentMeals
-	53, // 46: schulkern.meals.v1.WaiveMealRequest.day:type_name -> schulkern.common.v1.LocalDate
-	12, // 47: schulkern.meals.v1.WaiveMealResponse.student:type_name -> schulkern.meals.v1.StudentMeals
-	53, // 48: schulkern.meals.v1.GetKitchenDayRequest.day:type_name -> schulkern.common.v1.LocalDate
-	2,  // 49: schulkern.meals.v1.KitchenTag.allergen:type_name -> schulkern.meals.v1.Allergen
-	3,  // 50: schulkern.meals.v1.KitchenTag.state:type_name -> schulkern.meals.v1.KitchenTagState
-	0,  // 51: schulkern.meals.v1.KitchenGuest.menu:type_name -> schulkern.meals.v1.MealMenu
-	4,  // 52: schulkern.meals.v1.KitchenGuest.kind:type_name -> schulkern.meals.v1.KitchenGuestKind
-	41, // 53: schulkern.meals.v1.KitchenGuest.tags:type_name -> schulkern.meals.v1.KitchenTag
-	0,  // 54: schulkern.meals.v1.KitchenTotal.menu:type_name -> schulkern.meals.v1.MealMenu
-	2,  // 55: schulkern.meals.v1.KitchenTotal.allergens:type_name -> schulkern.meals.v1.Allergen
-	53, // 56: schulkern.meals.v1.GetKitchenDayResponse.day:type_name -> schulkern.common.v1.LocalDate
-	43, // 57: schulkern.meals.v1.GetKitchenDayResponse.totals:type_name -> schulkern.meals.v1.KitchenTotal
-	42, // 58: schulkern.meals.v1.GetKitchenDayResponse.guests:type_name -> schulkern.meals.v1.KitchenGuest
-	7,  // 59: schulkern.meals.v1.GetKitchenDayResponse.sites:type_name -> schulkern.meals.v1.MealSite
-	53, // 60: schulkern.meals.v1.GetKitchenDayResponse.current_day:type_name -> schulkern.common.v1.LocalDate
-	53, // 61: schulkern.meals.v1.KitchenChanged.first_day:type_name -> schulkern.common.v1.LocalDate
-	53, // 62: schulkern.meals.v1.KitchenChanged.last_day:type_name -> schulkern.common.v1.LocalDate
-	1,  // 63: schulkern.meals.v1.MealSettings.periods:type_name -> schulkern.meals.v1.MealPeriod
-	7,  // 64: schulkern.meals.v1.MealSettings.sites:type_name -> schulkern.meals.v1.MealSite
-	53, // 65: schulkern.meals.v1.MealSettings.valid_from:type_name -> schulkern.common.v1.LocalDate
-	48, // 66: schulkern.meals.v1.GetMealSettingsResponse.settings:type_name -> schulkern.meals.v1.MealSettings
-	48, // 67: schulkern.meals.v1.SaveMealSettingsRequest.settings:type_name -> schulkern.meals.v1.MealSettings
-	53, // 68: schulkern.meals.v1.SaveMealSettingsRequest.valid_from:type_name -> schulkern.common.v1.LocalDate
-	54, // 69: schulkern.meals.v1.SaveMealSettingsResponse.saved_at:type_name -> google.protobuf.Timestamp
-	48, // 70: schulkern.meals.v1.SaveMealSettingsResponse.settings:type_name -> schulkern.meals.v1.MealSettings
-	13, // 71: schulkern.meals.v1.MealService.GetFamilyMeals:input_type -> schulkern.meals.v1.GetFamilyMealsRequest
-	15, // 72: schulkern.meals.v1.MealService.ListMealSubscriptions:input_type -> schulkern.meals.v1.ListMealSubscriptionsRequest
-	20, // 73: schulkern.meals.v1.MealService.GetStudentMeals:input_type -> schulkern.meals.v1.GetStudentMealsRequest
-	23, // 74: schulkern.meals.v1.MealService.QuoteMeals:input_type -> schulkern.meals.v1.QuoteMealsRequest
-	25, // 75: schulkern.meals.v1.MealService.SubscribeMeals:input_type -> schulkern.meals.v1.SubscribeMealsRequest
-	27, // 76: schulkern.meals.v1.MealService.ChangeMeals:input_type -> schulkern.meals.v1.ChangeMealsRequest
-	29, // 77: schulkern.meals.v1.MealService.EndMeals:input_type -> schulkern.meals.v1.EndMealsRequest
-	31, // 78: schulkern.meals.v1.MealService.ListMealStudents:input_type -> schulkern.meals.v1.ListMealStudentsRequest
-	18, // 79: schulkern.meals.v1.MealService.ConfirmWeekdays:input_type -> schulkern.meals.v1.ConfirmWeekdaysRequest
-	34, // 80: schulkern.meals.v1.MealService.AddMeal:input_type -> schulkern.meals.v1.AddMealRequest
-	36, // 81: schulkern.meals.v1.MealService.CancelMeal:input_type -> schulkern.meals.v1.CancelMealRequest
-	38, // 82: schulkern.meals.v1.MealService.WaiveMeal:input_type -> schulkern.meals.v1.WaiveMealRequest
-	40, // 83: schulkern.meals.v1.MealService.GetKitchenDay:input_type -> schulkern.meals.v1.GetKitchenDayRequest
-	49, // 84: schulkern.meals.v1.MealService.GetMealSettings:input_type -> schulkern.meals.v1.GetMealSettingsRequest
-	51, // 85: schulkern.meals.v1.MealService.SaveMealSettings:input_type -> schulkern.meals.v1.SaveMealSettingsRequest
-	14, // 86: schulkern.meals.v1.MealService.GetFamilyMeals:output_type -> schulkern.meals.v1.GetFamilyMealsResponse
-	17, // 87: schulkern.meals.v1.MealService.ListMealSubscriptions:output_type -> schulkern.meals.v1.ListMealSubscriptionsResponse
-	21, // 88: schulkern.meals.v1.MealService.GetStudentMeals:output_type -> schulkern.meals.v1.GetStudentMealsResponse
-	24, // 89: schulkern.meals.v1.MealService.QuoteMeals:output_type -> schulkern.meals.v1.QuoteMealsResponse
-	26, // 90: schulkern.meals.v1.MealService.SubscribeMeals:output_type -> schulkern.meals.v1.SubscribeMealsResponse
-	28, // 91: schulkern.meals.v1.MealService.ChangeMeals:output_type -> schulkern.meals.v1.ChangeMealsResponse
-	30, // 92: schulkern.meals.v1.MealService.EndMeals:output_type -> schulkern.meals.v1.EndMealsResponse
-	33, // 93: schulkern.meals.v1.MealService.ListMealStudents:output_type -> schulkern.meals.v1.ListMealStudentsResponse
-	19, // 94: schulkern.meals.v1.MealService.ConfirmWeekdays:output_type -> schulkern.meals.v1.ConfirmWeekdaysResponse
-	35, // 95: schulkern.meals.v1.MealService.AddMeal:output_type -> schulkern.meals.v1.AddMealResponse
-	37, // 96: schulkern.meals.v1.MealService.CancelMeal:output_type -> schulkern.meals.v1.CancelMealResponse
-	39, // 97: schulkern.meals.v1.MealService.WaiveMeal:output_type -> schulkern.meals.v1.WaiveMealResponse
-	44, // 98: schulkern.meals.v1.MealService.GetKitchenDay:output_type -> schulkern.meals.v1.GetKitchenDayResponse
-	50, // 99: schulkern.meals.v1.MealService.GetMealSettings:output_type -> schulkern.meals.v1.GetMealSettingsResponse
-	52, // 100: schulkern.meals.v1.MealService.SaveMealSettings:output_type -> schulkern.meals.v1.SaveMealSettingsResponse
-	86, // [86:101] is the sub-list for method output_type
-	71, // [71:86] is the sub-list for method input_type
-	71, // [71:71] is the sub-list for extension type_name
-	71, // [71:71] is the sub-list for extension extendee
-	0,  // [0:71] is the sub-list for field type_name
+	55, // 21: schulkern.meals.v1.GetFamilyMealsRequest.view:type_name -> schulkern.core.v1.Role
+	8,  // 22: schulkern.meals.v1.GetFamilyMealsResponse.rules:type_name -> schulkern.meals.v1.MealRules
+	12, // 23: schulkern.meals.v1.GetFamilyMealsResponse.children:type_name -> schulkern.meals.v1.StudentMeals
+	9,  // 24: schulkern.meals.v1.MealSubscriptionRow.subscription:type_name -> schulkern.meals.v1.MealSubscription
+	8,  // 25: schulkern.meals.v1.ListMealSubscriptionsResponse.rules:type_name -> schulkern.meals.v1.MealRules
+	16, // 26: schulkern.meals.v1.ListMealSubscriptionsResponse.rows:type_name -> schulkern.meals.v1.MealSubscriptionRow
+	55, // 27: schulkern.meals.v1.ConfirmWeekdaysRequest.view:type_name -> schulkern.core.v1.Role
+	12, // 28: schulkern.meals.v1.ConfirmWeekdaysResponse.student:type_name -> schulkern.meals.v1.StudentMeals
+	55, // 29: schulkern.meals.v1.GetStudentMealsRequest.view:type_name -> schulkern.core.v1.Role
+	8,  // 30: schulkern.meals.v1.GetStudentMealsResponse.rules:type_name -> schulkern.meals.v1.MealRules
+	12, // 31: schulkern.meals.v1.GetStudentMealsResponse.student:type_name -> schulkern.meals.v1.StudentMeals
+	0,  // 32: schulkern.meals.v1.MealPlan.menu:type_name -> schulkern.meals.v1.MealMenu
+	1,  // 33: schulkern.meals.v1.MealPlan.period:type_name -> schulkern.meals.v1.MealPeriod
+	53, // 34: schulkern.meals.v1.MealPlan.first_day:type_name -> schulkern.common.v1.LocalDate
+	22, // 35: schulkern.meals.v1.QuoteMealsRequest.plan:type_name -> schulkern.meals.v1.MealPlan
+	55, // 36: schulkern.meals.v1.QuoteMealsRequest.view:type_name -> schulkern.core.v1.Role
+	11, // 37: schulkern.meals.v1.QuoteMealsResponse.lines:type_name -> schulkern.meals.v1.MealLine
+	22, // 38: schulkern.meals.v1.SubscribeMealsRequest.plan:type_name -> schulkern.meals.v1.MealPlan
+	55, // 39: schulkern.meals.v1.SubscribeMealsRequest.view:type_name -> schulkern.core.v1.Role
+	12, // 40: schulkern.meals.v1.SubscribeMealsResponse.student:type_name -> schulkern.meals.v1.StudentMeals
+	22, // 41: schulkern.meals.v1.ChangeMealsRequest.plan:type_name -> schulkern.meals.v1.MealPlan
+	55, // 42: schulkern.meals.v1.ChangeMealsRequest.view:type_name -> schulkern.core.v1.Role
+	12, // 43: schulkern.meals.v1.ChangeMealsResponse.student:type_name -> schulkern.meals.v1.StudentMeals
+	53, // 44: schulkern.meals.v1.EndMealsRequest.last_day:type_name -> schulkern.common.v1.LocalDate
+	55, // 45: schulkern.meals.v1.EndMealsRequest.view:type_name -> schulkern.core.v1.Role
+	12, // 46: schulkern.meals.v1.EndMealsResponse.student:type_name -> schulkern.meals.v1.StudentMeals
+	32, // 47: schulkern.meals.v1.ListMealStudentsResponse.students:type_name -> schulkern.meals.v1.MealStudent
+	53, // 48: schulkern.meals.v1.AddMealRequest.day:type_name -> schulkern.common.v1.LocalDate
+	0,  // 49: schulkern.meals.v1.AddMealRequest.menu:type_name -> schulkern.meals.v1.MealMenu
+	55, // 50: schulkern.meals.v1.AddMealRequest.view:type_name -> schulkern.core.v1.Role
+	12, // 51: schulkern.meals.v1.AddMealResponse.student:type_name -> schulkern.meals.v1.StudentMeals
+	53, // 52: schulkern.meals.v1.CancelMealRequest.day:type_name -> schulkern.common.v1.LocalDate
+	55, // 53: schulkern.meals.v1.CancelMealRequest.view:type_name -> schulkern.core.v1.Role
+	12, // 54: schulkern.meals.v1.CancelMealResponse.student:type_name -> schulkern.meals.v1.StudentMeals
+	53, // 55: schulkern.meals.v1.WaiveMealRequest.day:type_name -> schulkern.common.v1.LocalDate
+	12, // 56: schulkern.meals.v1.WaiveMealResponse.student:type_name -> schulkern.meals.v1.StudentMeals
+	53, // 57: schulkern.meals.v1.GetKitchenDayRequest.day:type_name -> schulkern.common.v1.LocalDate
+	2,  // 58: schulkern.meals.v1.KitchenTag.allergen:type_name -> schulkern.meals.v1.Allergen
+	3,  // 59: schulkern.meals.v1.KitchenTag.state:type_name -> schulkern.meals.v1.KitchenTagState
+	0,  // 60: schulkern.meals.v1.KitchenGuest.menu:type_name -> schulkern.meals.v1.MealMenu
+	4,  // 61: schulkern.meals.v1.KitchenGuest.kind:type_name -> schulkern.meals.v1.KitchenGuestKind
+	41, // 62: schulkern.meals.v1.KitchenGuest.tags:type_name -> schulkern.meals.v1.KitchenTag
+	0,  // 63: schulkern.meals.v1.KitchenTotal.menu:type_name -> schulkern.meals.v1.MealMenu
+	2,  // 64: schulkern.meals.v1.KitchenTotal.allergens:type_name -> schulkern.meals.v1.Allergen
+	53, // 65: schulkern.meals.v1.GetKitchenDayResponse.day:type_name -> schulkern.common.v1.LocalDate
+	43, // 66: schulkern.meals.v1.GetKitchenDayResponse.totals:type_name -> schulkern.meals.v1.KitchenTotal
+	42, // 67: schulkern.meals.v1.GetKitchenDayResponse.guests:type_name -> schulkern.meals.v1.KitchenGuest
+	7,  // 68: schulkern.meals.v1.GetKitchenDayResponse.sites:type_name -> schulkern.meals.v1.MealSite
+	53, // 69: schulkern.meals.v1.GetKitchenDayResponse.current_day:type_name -> schulkern.common.v1.LocalDate
+	53, // 70: schulkern.meals.v1.KitchenChanged.first_day:type_name -> schulkern.common.v1.LocalDate
+	53, // 71: schulkern.meals.v1.KitchenChanged.last_day:type_name -> schulkern.common.v1.LocalDate
+	1,  // 72: schulkern.meals.v1.MealSettings.periods:type_name -> schulkern.meals.v1.MealPeriod
+	7,  // 73: schulkern.meals.v1.MealSettings.sites:type_name -> schulkern.meals.v1.MealSite
+	53, // 74: schulkern.meals.v1.MealSettings.valid_from:type_name -> schulkern.common.v1.LocalDate
+	48, // 75: schulkern.meals.v1.GetMealSettingsResponse.settings:type_name -> schulkern.meals.v1.MealSettings
+	48, // 76: schulkern.meals.v1.SaveMealSettingsRequest.settings:type_name -> schulkern.meals.v1.MealSettings
+	53, // 77: schulkern.meals.v1.SaveMealSettingsRequest.valid_from:type_name -> schulkern.common.v1.LocalDate
+	54, // 78: schulkern.meals.v1.SaveMealSettingsResponse.saved_at:type_name -> google.protobuf.Timestamp
+	48, // 79: schulkern.meals.v1.SaveMealSettingsResponse.settings:type_name -> schulkern.meals.v1.MealSettings
+	13, // 80: schulkern.meals.v1.MealService.GetFamilyMeals:input_type -> schulkern.meals.v1.GetFamilyMealsRequest
+	15, // 81: schulkern.meals.v1.MealService.ListMealSubscriptions:input_type -> schulkern.meals.v1.ListMealSubscriptionsRequest
+	20, // 82: schulkern.meals.v1.MealService.GetStudentMeals:input_type -> schulkern.meals.v1.GetStudentMealsRequest
+	23, // 83: schulkern.meals.v1.MealService.QuoteMeals:input_type -> schulkern.meals.v1.QuoteMealsRequest
+	25, // 84: schulkern.meals.v1.MealService.SubscribeMeals:input_type -> schulkern.meals.v1.SubscribeMealsRequest
+	27, // 85: schulkern.meals.v1.MealService.ChangeMeals:input_type -> schulkern.meals.v1.ChangeMealsRequest
+	29, // 86: schulkern.meals.v1.MealService.EndMeals:input_type -> schulkern.meals.v1.EndMealsRequest
+	31, // 87: schulkern.meals.v1.MealService.ListMealStudents:input_type -> schulkern.meals.v1.ListMealStudentsRequest
+	18, // 88: schulkern.meals.v1.MealService.ConfirmWeekdays:input_type -> schulkern.meals.v1.ConfirmWeekdaysRequest
+	34, // 89: schulkern.meals.v1.MealService.AddMeal:input_type -> schulkern.meals.v1.AddMealRequest
+	36, // 90: schulkern.meals.v1.MealService.CancelMeal:input_type -> schulkern.meals.v1.CancelMealRequest
+	38, // 91: schulkern.meals.v1.MealService.WaiveMeal:input_type -> schulkern.meals.v1.WaiveMealRequest
+	40, // 92: schulkern.meals.v1.MealService.GetKitchenDay:input_type -> schulkern.meals.v1.GetKitchenDayRequest
+	49, // 93: schulkern.meals.v1.MealService.GetMealSettings:input_type -> schulkern.meals.v1.GetMealSettingsRequest
+	51, // 94: schulkern.meals.v1.MealService.SaveMealSettings:input_type -> schulkern.meals.v1.SaveMealSettingsRequest
+	14, // 95: schulkern.meals.v1.MealService.GetFamilyMeals:output_type -> schulkern.meals.v1.GetFamilyMealsResponse
+	17, // 96: schulkern.meals.v1.MealService.ListMealSubscriptions:output_type -> schulkern.meals.v1.ListMealSubscriptionsResponse
+	21, // 97: schulkern.meals.v1.MealService.GetStudentMeals:output_type -> schulkern.meals.v1.GetStudentMealsResponse
+	24, // 98: schulkern.meals.v1.MealService.QuoteMeals:output_type -> schulkern.meals.v1.QuoteMealsResponse
+	26, // 99: schulkern.meals.v1.MealService.SubscribeMeals:output_type -> schulkern.meals.v1.SubscribeMealsResponse
+	28, // 100: schulkern.meals.v1.MealService.ChangeMeals:output_type -> schulkern.meals.v1.ChangeMealsResponse
+	30, // 101: schulkern.meals.v1.MealService.EndMeals:output_type -> schulkern.meals.v1.EndMealsResponse
+	33, // 102: schulkern.meals.v1.MealService.ListMealStudents:output_type -> schulkern.meals.v1.ListMealStudentsResponse
+	19, // 103: schulkern.meals.v1.MealService.ConfirmWeekdays:output_type -> schulkern.meals.v1.ConfirmWeekdaysResponse
+	35, // 104: schulkern.meals.v1.MealService.AddMeal:output_type -> schulkern.meals.v1.AddMealResponse
+	37, // 105: schulkern.meals.v1.MealService.CancelMeal:output_type -> schulkern.meals.v1.CancelMealResponse
+	39, // 106: schulkern.meals.v1.MealService.WaiveMeal:output_type -> schulkern.meals.v1.WaiveMealResponse
+	44, // 107: schulkern.meals.v1.MealService.GetKitchenDay:output_type -> schulkern.meals.v1.GetKitchenDayResponse
+	50, // 108: schulkern.meals.v1.MealService.GetMealSettings:output_type -> schulkern.meals.v1.GetMealSettingsResponse
+	52, // 109: schulkern.meals.v1.MealService.SaveMealSettings:output_type -> schulkern.meals.v1.SaveMealSettingsResponse
+	95, // [95:110] is the sub-list for method output_type
+	80, // [80:95] is the sub-list for method input_type
+	80, // [80:80] is the sub-list for extension type_name
+	80, // [80:80] is the sub-list for extension extendee
+	0,  // [0:80] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_meals_v1_meals_proto_init() }
@@ -4141,6 +4251,15 @@ func file_schulkern_meals_v1_meals_proto_init() {
 	if File_schulkern_meals_v1_meals_proto != nil {
 		return
 	}
+	file_schulkern_meals_v1_meals_proto_msgTypes[6].OneofWrappers = []any{}
+	file_schulkern_meals_v1_meals_proto_msgTypes[11].OneofWrappers = []any{}
+	file_schulkern_meals_v1_meals_proto_msgTypes[13].OneofWrappers = []any{}
+	file_schulkern_meals_v1_meals_proto_msgTypes[16].OneofWrappers = []any{}
+	file_schulkern_meals_v1_meals_proto_msgTypes[18].OneofWrappers = []any{}
+	file_schulkern_meals_v1_meals_proto_msgTypes[20].OneofWrappers = []any{}
+	file_schulkern_meals_v1_meals_proto_msgTypes[22].OneofWrappers = []any{}
+	file_schulkern_meals_v1_meals_proto_msgTypes[27].OneofWrappers = []any{}
+	file_schulkern_meals_v1_meals_proto_msgTypes[29].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

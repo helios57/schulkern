@@ -13,6 +13,7 @@ package schedulesv1
 
 import (
 	v1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
+	v11 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
@@ -779,7 +780,9 @@ func (x *ScheduleRequest) GetStaffNames() []string {
 type GetScheduleRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// UUID of the student; empty for the caller's own timetable (a student with a login).
-	StudentId     string `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	StudentId string `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	// The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+	View          *v11.Role `protobuf:"varint,2,opt,name=view,proto3,enum=schulkern.core.v1.Role,oneof" json:"view,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -819,6 +822,13 @@ func (x *GetScheduleRequest) GetStudentId() string {
 		return x.StudentId
 	}
 	return ""
+}
+
+func (x *GetScheduleRequest) GetView() v11.Role {
+	if x != nil && x.View != nil {
+		return *x.View
+	}
+	return v11.Role(0)
 }
 
 // The timetable of a student.
@@ -2097,7 +2107,7 @@ var File_schulkern_schedules_v1_schedules_proto protoreflect.FileDescriptor
 
 const file_schulkern_schedules_v1_schedules_proto_rawDesc = "" +
 	"\n" +
-	"&schulkern/schedules/v1/schedules.proto\x12\x16schulkern.schedules.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1fschulkern/common/v1/types.proto\"\x98\x02\n" +
+	"&schulkern/schedules/v1/schedules.proto\x12\x16schulkern.schedules.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1fschulkern/common/v1/types.proto\x1a\x1fschulkern/core/v1/session.proto\"\x98\x02\n" +
 	"\x0fScheduleWarning\x128\n" +
 	"\x04rule\x18\x01 \x01(\x0e2$.schulkern.schedules.v1.ScheduleRuleR\x04rule\x12\x1b\n" +
 	"\thalf_days\x18\x02 \x01(\x05R\bhalfDays\x12\x18\n" +
@@ -2152,10 +2162,12 @@ const file_schulkern_schedules_v1_schedules_proto_rawDesc = "" +
 	"\apreview\x18\x12 \x01(\v2'.schulkern.schedules.v1.SchedulePreviewR\apreview\x12!\n" +
 	"\ffamily_names\x18\x13 \x03(\tR\vfamilyNames\x12\x1f\n" +
 	"\vstaff_names\x18\x14 \x03(\tR\n" +
-	"staffNames\"3\n" +
+	"staffNames\"n\n" +
 	"\x12GetScheduleRequest\x12\x1d\n" +
 	"\n" +
-	"student_id\x18\x01 \x01(\tR\tstudentId\"\xff\x03\n" +
+	"student_id\x18\x01 \x01(\tR\tstudentId\x120\n" +
+	"\x04view\x18\x02 \x01(\x0e2\x17.schulkern.core.v1.RoleH\x00R\x04view\x88\x01\x01B\a\n" +
+	"\x05_view\"\xff\x03\n" +
 	"\x13GetScheduleResponse\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x1d\n" +
@@ -2321,6 +2333,7 @@ var file_schulkern_schedules_v1_schedules_proto_goTypes = []any{
 	(*ScheduleSettingsChanged)(nil),        // 29: schulkern.schedules.v1.ScheduleSettingsChanged
 	(*v1.LocalDate)(nil),                   // 30: schulkern.common.v1.LocalDate
 	(*timestamppb.Timestamp)(nil),          // 31: google.protobuf.Timestamp
+	(v11.Role)(0),                          // 32: schulkern.core.v1.Role
 }
 var file_schulkern_schedules_v1_schedules_proto_depIdxs = []int32{
 	1,  // 0: schulkern.schedules.v1.ScheduleWarning.rule:type_name -> schulkern.schedules.v1.ScheduleRule
@@ -2337,47 +2350,48 @@ var file_schulkern_schedules_v1_schedules_proto_depIdxs = []int32{
 	31, // 11: schulkern.schedules.v1.ScheduleRequest.requested_at:type_name -> google.protobuf.Timestamp
 	31, // 12: schulkern.schedules.v1.ScheduleRequest.decided_at:type_name -> google.protobuf.Timestamp
 	5,  // 13: schulkern.schedules.v1.ScheduleRequest.preview:type_name -> schulkern.schedules.v1.SchedulePreview
-	6,  // 14: schulkern.schedules.v1.GetScheduleResponse.current:type_name -> schulkern.schedules.v1.SchedulePeriod
-	6,  // 15: schulkern.schedules.v1.GetScheduleResponse.upcoming:type_name -> schulkern.schedules.v1.SchedulePeriod
-	7,  // 16: schulkern.schedules.v1.GetScheduleResponse.requests:type_name -> schulkern.schedules.v1.ScheduleRequest
-	30, // 17: schulkern.schedules.v1.GetScheduleResponse.enrolled_through:type_name -> schulkern.common.v1.LocalDate
-	30, // 18: schulkern.schedules.v1.PreviewScheduleChangeRequest.effective_from:type_name -> schulkern.common.v1.LocalDate
-	5,  // 19: schulkern.schedules.v1.PreviewScheduleChangeResponse.preview:type_name -> schulkern.schedules.v1.SchedulePreview
-	30, // 20: schulkern.schedules.v1.RequestScheduleChangeRequest.effective_from:type_name -> schulkern.common.v1.LocalDate
-	7,  // 21: schulkern.schedules.v1.RequestScheduleChangeResponse.request:type_name -> schulkern.schedules.v1.ScheduleRequest
-	7,  // 22: schulkern.schedules.v1.ListScheduleRequestsResponse.open:type_name -> schulkern.schedules.v1.ScheduleRequest
-	7,  // 23: schulkern.schedules.v1.ListScheduleRequestsResponse.decided:type_name -> schulkern.schedules.v1.ScheduleRequest
-	7,  // 24: schulkern.schedules.v1.ApproveScheduleChangeResponse.request:type_name -> schulkern.schedules.v1.ScheduleRequest
-	7,  // 25: schulkern.schedules.v1.RejectScheduleChangeResponse.request:type_name -> schulkern.schedules.v1.ScheduleRequest
-	7,  // 26: schulkern.schedules.v1.WithdrawScheduleChangeResponse.request:type_name -> schulkern.schedules.v1.ScheduleRequest
-	22, // 27: schulkern.schedules.v1.ScheduleSettings.levels:type_name -> schulkern.schedules.v1.LevelHalfDays
-	23, // 28: schulkern.schedules.v1.GetScheduleSettingsResponse.settings:type_name -> schulkern.schedules.v1.ScheduleSettings
-	22, // 29: schulkern.schedules.v1.SaveScheduleSettingsRequest.levels:type_name -> schulkern.schedules.v1.LevelHalfDays
-	23, // 30: schulkern.schedules.v1.SaveScheduleSettingsResponse.settings:type_name -> schulkern.schedules.v1.ScheduleSettings
-	31, // 31: schulkern.schedules.v1.SaveScheduleSettingsResponse.saved_at:type_name -> google.protobuf.Timestamp
-	8,  // 32: schulkern.schedules.v1.ScheduleService.GetSchedule:input_type -> schulkern.schedules.v1.GetScheduleRequest
-	10, // 33: schulkern.schedules.v1.ScheduleService.PreviewScheduleChange:input_type -> schulkern.schedules.v1.PreviewScheduleChangeRequest
-	12, // 34: schulkern.schedules.v1.ScheduleService.RequestScheduleChange:input_type -> schulkern.schedules.v1.RequestScheduleChangeRequest
-	14, // 35: schulkern.schedules.v1.ScheduleService.ListScheduleRequests:input_type -> schulkern.schedules.v1.ListScheduleRequestsRequest
-	16, // 36: schulkern.schedules.v1.ScheduleService.ApproveScheduleChange:input_type -> schulkern.schedules.v1.ApproveScheduleChangeRequest
-	18, // 37: schulkern.schedules.v1.ScheduleService.RejectScheduleChange:input_type -> schulkern.schedules.v1.RejectScheduleChangeRequest
-	20, // 38: schulkern.schedules.v1.ScheduleService.WithdrawScheduleChange:input_type -> schulkern.schedules.v1.WithdrawScheduleChangeRequest
-	24, // 39: schulkern.schedules.v1.ScheduleService.GetScheduleSettings:input_type -> schulkern.schedules.v1.GetScheduleSettingsRequest
-	26, // 40: schulkern.schedules.v1.ScheduleService.SaveScheduleSettings:input_type -> schulkern.schedules.v1.SaveScheduleSettingsRequest
-	9,  // 41: schulkern.schedules.v1.ScheduleService.GetSchedule:output_type -> schulkern.schedules.v1.GetScheduleResponse
-	11, // 42: schulkern.schedules.v1.ScheduleService.PreviewScheduleChange:output_type -> schulkern.schedules.v1.PreviewScheduleChangeResponse
-	13, // 43: schulkern.schedules.v1.ScheduleService.RequestScheduleChange:output_type -> schulkern.schedules.v1.RequestScheduleChangeResponse
-	15, // 44: schulkern.schedules.v1.ScheduleService.ListScheduleRequests:output_type -> schulkern.schedules.v1.ListScheduleRequestsResponse
-	17, // 45: schulkern.schedules.v1.ScheduleService.ApproveScheduleChange:output_type -> schulkern.schedules.v1.ApproveScheduleChangeResponse
-	19, // 46: schulkern.schedules.v1.ScheduleService.RejectScheduleChange:output_type -> schulkern.schedules.v1.RejectScheduleChangeResponse
-	21, // 47: schulkern.schedules.v1.ScheduleService.WithdrawScheduleChange:output_type -> schulkern.schedules.v1.WithdrawScheduleChangeResponse
-	25, // 48: schulkern.schedules.v1.ScheduleService.GetScheduleSettings:output_type -> schulkern.schedules.v1.GetScheduleSettingsResponse
-	27, // 49: schulkern.schedules.v1.ScheduleService.SaveScheduleSettings:output_type -> schulkern.schedules.v1.SaveScheduleSettingsResponse
-	41, // [41:50] is the sub-list for method output_type
-	32, // [32:41] is the sub-list for method input_type
-	32, // [32:32] is the sub-list for extension type_name
-	32, // [32:32] is the sub-list for extension extendee
-	0,  // [0:32] is the sub-list for field type_name
+	32, // 14: schulkern.schedules.v1.GetScheduleRequest.view:type_name -> schulkern.core.v1.Role
+	6,  // 15: schulkern.schedules.v1.GetScheduleResponse.current:type_name -> schulkern.schedules.v1.SchedulePeriod
+	6,  // 16: schulkern.schedules.v1.GetScheduleResponse.upcoming:type_name -> schulkern.schedules.v1.SchedulePeriod
+	7,  // 17: schulkern.schedules.v1.GetScheduleResponse.requests:type_name -> schulkern.schedules.v1.ScheduleRequest
+	30, // 18: schulkern.schedules.v1.GetScheduleResponse.enrolled_through:type_name -> schulkern.common.v1.LocalDate
+	30, // 19: schulkern.schedules.v1.PreviewScheduleChangeRequest.effective_from:type_name -> schulkern.common.v1.LocalDate
+	5,  // 20: schulkern.schedules.v1.PreviewScheduleChangeResponse.preview:type_name -> schulkern.schedules.v1.SchedulePreview
+	30, // 21: schulkern.schedules.v1.RequestScheduleChangeRequest.effective_from:type_name -> schulkern.common.v1.LocalDate
+	7,  // 22: schulkern.schedules.v1.RequestScheduleChangeResponse.request:type_name -> schulkern.schedules.v1.ScheduleRequest
+	7,  // 23: schulkern.schedules.v1.ListScheduleRequestsResponse.open:type_name -> schulkern.schedules.v1.ScheduleRequest
+	7,  // 24: schulkern.schedules.v1.ListScheduleRequestsResponse.decided:type_name -> schulkern.schedules.v1.ScheduleRequest
+	7,  // 25: schulkern.schedules.v1.ApproveScheduleChangeResponse.request:type_name -> schulkern.schedules.v1.ScheduleRequest
+	7,  // 26: schulkern.schedules.v1.RejectScheduleChangeResponse.request:type_name -> schulkern.schedules.v1.ScheduleRequest
+	7,  // 27: schulkern.schedules.v1.WithdrawScheduleChangeResponse.request:type_name -> schulkern.schedules.v1.ScheduleRequest
+	22, // 28: schulkern.schedules.v1.ScheduleSettings.levels:type_name -> schulkern.schedules.v1.LevelHalfDays
+	23, // 29: schulkern.schedules.v1.GetScheduleSettingsResponse.settings:type_name -> schulkern.schedules.v1.ScheduleSettings
+	22, // 30: schulkern.schedules.v1.SaveScheduleSettingsRequest.levels:type_name -> schulkern.schedules.v1.LevelHalfDays
+	23, // 31: schulkern.schedules.v1.SaveScheduleSettingsResponse.settings:type_name -> schulkern.schedules.v1.ScheduleSettings
+	31, // 32: schulkern.schedules.v1.SaveScheduleSettingsResponse.saved_at:type_name -> google.protobuf.Timestamp
+	8,  // 33: schulkern.schedules.v1.ScheduleService.GetSchedule:input_type -> schulkern.schedules.v1.GetScheduleRequest
+	10, // 34: schulkern.schedules.v1.ScheduleService.PreviewScheduleChange:input_type -> schulkern.schedules.v1.PreviewScheduleChangeRequest
+	12, // 35: schulkern.schedules.v1.ScheduleService.RequestScheduleChange:input_type -> schulkern.schedules.v1.RequestScheduleChangeRequest
+	14, // 36: schulkern.schedules.v1.ScheduleService.ListScheduleRequests:input_type -> schulkern.schedules.v1.ListScheduleRequestsRequest
+	16, // 37: schulkern.schedules.v1.ScheduleService.ApproveScheduleChange:input_type -> schulkern.schedules.v1.ApproveScheduleChangeRequest
+	18, // 38: schulkern.schedules.v1.ScheduleService.RejectScheduleChange:input_type -> schulkern.schedules.v1.RejectScheduleChangeRequest
+	20, // 39: schulkern.schedules.v1.ScheduleService.WithdrawScheduleChange:input_type -> schulkern.schedules.v1.WithdrawScheduleChangeRequest
+	24, // 40: schulkern.schedules.v1.ScheduleService.GetScheduleSettings:input_type -> schulkern.schedules.v1.GetScheduleSettingsRequest
+	26, // 41: schulkern.schedules.v1.ScheduleService.SaveScheduleSettings:input_type -> schulkern.schedules.v1.SaveScheduleSettingsRequest
+	9,  // 42: schulkern.schedules.v1.ScheduleService.GetSchedule:output_type -> schulkern.schedules.v1.GetScheduleResponse
+	11, // 43: schulkern.schedules.v1.ScheduleService.PreviewScheduleChange:output_type -> schulkern.schedules.v1.PreviewScheduleChangeResponse
+	13, // 44: schulkern.schedules.v1.ScheduleService.RequestScheduleChange:output_type -> schulkern.schedules.v1.RequestScheduleChangeResponse
+	15, // 45: schulkern.schedules.v1.ScheduleService.ListScheduleRequests:output_type -> schulkern.schedules.v1.ListScheduleRequestsResponse
+	17, // 46: schulkern.schedules.v1.ScheduleService.ApproveScheduleChange:output_type -> schulkern.schedules.v1.ApproveScheduleChangeResponse
+	19, // 47: schulkern.schedules.v1.ScheduleService.RejectScheduleChange:output_type -> schulkern.schedules.v1.RejectScheduleChangeResponse
+	21, // 48: schulkern.schedules.v1.ScheduleService.WithdrawScheduleChange:output_type -> schulkern.schedules.v1.WithdrawScheduleChangeResponse
+	25, // 49: schulkern.schedules.v1.ScheduleService.GetScheduleSettings:output_type -> schulkern.schedules.v1.GetScheduleSettingsResponse
+	27, // 50: schulkern.schedules.v1.ScheduleService.SaveScheduleSettings:output_type -> schulkern.schedules.v1.SaveScheduleSettingsResponse
+	42, // [42:51] is the sub-list for method output_type
+	33, // [33:42] is the sub-list for method input_type
+	33, // [33:33] is the sub-list for extension type_name
+	33, // [33:33] is the sub-list for extension extendee
+	0,  // [0:33] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_schedules_v1_schedules_proto_init() }
@@ -2385,6 +2399,7 @@ func file_schulkern_schedules_v1_schedules_proto_init() {
 	if File_schulkern_schedules_v1_schedules_proto != nil {
 		return
 	}
+	file_schulkern_schedules_v1_schedules_proto_msgTypes[5].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

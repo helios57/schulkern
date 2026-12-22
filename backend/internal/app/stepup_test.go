@@ -22,10 +22,12 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/staff"
 	"github.com/helios57/schulkern/backend/internal/crypto"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/importer"
+	"github.com/helios57/schulkern/backend/internal/domain/meals"
 	accountv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/account/v1"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
+	mealsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/meals/v1"
 	"github.com/helios57/schulkern/backend/internal/testfx"
 )
 
@@ -72,6 +74,14 @@ func TestStepUp_everyMarkedRPCRefuses(t *testing.T) {
 		},
 		"/schulkern.core.v1.AdapterService/ApplyRoster": func(ctx context.Context, w *stepUpWorld) error {
 			_, err := w.adapters.ApplyRoster(ctx, &corev1.ApplyRosterRequest{RunId: newKey()})
+			return err
+		},
+		"/schulkern.meals.v1.MealImportService/ApplyMealImport": func(ctx context.Context, w *stepUpWorld) error {
+			_, err := w.meals.ApplyMealImport(ctx, &mealsv1.ApplyMealImportRequest{RunId: newKey(), Csv: []byte("a;b")})
+			return err
+		},
+		"/schulkern.account.v1.DeviceService/PairDevice": func(ctx context.Context, w *stepUpWorld) error {
+			_, err := w.devices.PairDevice(ctx, &accountv1.PairDeviceRequest{Code: "K7Q-4MXD", Name: "Küche", Scope: "KITCHEN"})
 			return err
 		},
 		"/schulkern.epochs.v1.CatalogImportService/ApplyCatalogImport": func(ctx context.Context, w *stepUpWorld) error {
@@ -138,6 +148,8 @@ type stepUpWorld struct {
 	account  *account.Service
 	adapters *adapters.Service
 	importer *importer.Service
+	devices  *account.DeviceService
+	meals    meals.MealImportService
 }
 
 func newStepUpWorld(t *testing.T) *stepUpWorld {
@@ -154,6 +166,8 @@ func newStepUpWorld(t *testing.T) *stepUpWorld {
 	w.account = account.NewService(w.pool, w.clock, log).WithSessions(sessions)
 	w.adapters = adapters.NewService(w.pool, w.clock, log, "", nil)
 	w.importer = importer.NewService(w.pool, w.clock, log)
+	w.devices = account.NewDeviceService(w.pool, w.clock, log, sessions, func() []string { return []string{"KITCHEN"} })
+	w.meals = meals.MealImportService{Service: meals.NewService(w.pool, w.clock, log)}
 	// Another school admin, so nothing is refused for want of one.
 	w.exec(`UPDATE users SET roles = roles | $1 WHERE email = 'petra.lang@example.ch'`, int32(authz.RoleSchoolAdmin))
 	w.exec(`UPDATE school_settings SET api_access = 'staff'`)

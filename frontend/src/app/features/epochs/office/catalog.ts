@@ -107,9 +107,11 @@ export function stateLook(o: Offering): Look {
 
 /**
  * The hint of a released offering: *Ziehung nötig* when more students asked than it has places,
- * *Unter Mindestgrösse* when fewer are enrolled than its minimum; none otherwise.
+ * *Lehrperson fehlt* for a copy whose teacher left, *Unter Mindestgrösse* when fewer are enrolled than its minimum; none otherwise.
  */
 export function hintLook(o: Offering): Look | null {
+  if (o.noLead && o.status !== OfferingStatus.OFFERING_STATUS_CANCELLED)
+    return { key: 'epochs.catalog.hint.noLead', tone: 'warn', icon: 'alert' };
   if (o.status !== OfferingStatus.OFFERING_STATUS_RELEASED) return null;
   const max = o.fields?.maxParticipants ?? 0;
   const min = o.fields?.minParticipants ?? 0;

@@ -7,6 +7,7 @@
 /* eslint-disable */
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { LocalDate } from "../../common/v1/types";
+import { Role, roleFromJSON, roleToJSON } from "../../core/v1/session";
 import { Epoch } from "./catalog";
 import { ModuleKind, moduleKindFromJSON, moduleKindToJSON } from "./modules";
 import {
@@ -505,6 +506,8 @@ export interface GetMyCompletionsRequest {
    * ended.
    */
   epochId: string;
+  /** The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles. */
+  view?: Role | undefined;
 }
 
 /** The tiles of a stretch of time: WS and modules enrolled and completed. */
@@ -661,6 +664,8 @@ export interface ReflectionGoal {
 export interface GetSelfReflectionRequest {
   /** The enrolment. */
   enrolmentId: string;
+  /** The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles. */
+  view?: Role | undefined;
 }
 
 /** A self-reflection with what the screen needs. */
@@ -718,7 +723,11 @@ export interface SaveSelfReflectionRequest {
   /** The answers before the assessment; at most three. */
   answers: string[];
   /** The review. */
-  review: ReflectionReview | undefined;
+  review:
+    | ReflectionReview
+    | undefined;
+  /** The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles. */
+  view?: Role | undefined;
 }
 
 /** The answer of SaveSelfReflection. */
@@ -739,6 +748,8 @@ export interface GetPlanReflectionsRequest {
   studentId: string;
   /** The epoch; empty for the one that runs today, else the latest that has started. */
   epochId: string;
+  /** The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles. */
+  view?: Role | undefined;
 }
 
 /** One school week of an epoch. */
@@ -852,6 +863,8 @@ export interface SavePlanReflectionRequest {
   statements: StatementAnswer[];
   /** The answers to questions to set (the epoch). */
   texts: QuestionAnswer[];
+  /** The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles. */
+  view?: Role | undefined;
 }
 
 /** The answer of SavePlanReflection. */
@@ -866,6 +879,8 @@ export interface GetMyGoalRequest {
   studentId: string;
   /** The epoch; required. */
   epochId: string;
+  /** The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles. */
+  view?: Role | undefined;
 }
 
 /** The goal of a student for an epoch. */
@@ -898,6 +913,8 @@ export interface SaveMyGoalRequest {
   epochId: string;
   /** The goal, at most 200 characters; empty clears it. */
   goal: string;
+  /** The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles. */
+  view?: Role | undefined;
 }
 
 /** The answer of SaveMyGoal. */
@@ -910,6 +927,8 @@ export interface SaveMyGoalResponse {
 export interface GetTimeLogRequest {
   /** The self module. */
   selfModuleId: string;
+  /** The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles. */
+  view?: Role | undefined;
 }
 
 /** One entry of a time log. */
@@ -978,6 +997,8 @@ export interface SaveTimeEntryRequest {
   minutes: number;
   /** What was done, at most 200 characters. */
   note: string;
+  /** The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles. */
+  view?: Role | undefined;
 }
 
 /** The answer of SaveTimeEntry. */
@@ -994,6 +1015,8 @@ export interface DeleteTimeEntryRequest {
   selfModuleId: string;
   /** The entry to delete. */
   entryId: string;
+  /** The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles. */
+  view?: Role | undefined;
 }
 
 /** The answer of DeleteTimeEntry. */
@@ -3496,7 +3519,7 @@ export const RecordSelfModuleCompletionResponse: MessageFns<RecordSelfModuleComp
 };
 
 function createBaseGetMyCompletionsRequest(): GetMyCompletionsRequest {
-  return { studentId: "", epochId: "" };
+  return { studentId: "", epochId: "", view: undefined };
 }
 
 export const GetMyCompletionsRequest: MessageFns<GetMyCompletionsRequest> = {
@@ -3506,6 +3529,9 @@ export const GetMyCompletionsRequest: MessageFns<GetMyCompletionsRequest> = {
     }
     if (message.epochId !== "") {
       writer.uint32(18).string(message.epochId);
+    }
+    if (message.view !== undefined) {
+      writer.uint32(24).int32(message.view);
     }
     return writer;
   },
@@ -3539,6 +3565,14 @@ export const GetMyCompletionsRequest: MessageFns<GetMyCompletionsRequest> = {
             message.epochId = reader.string();
             continue;
           }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.view = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3563,6 +3597,7 @@ export const GetMyCompletionsRequest: MessageFns<GetMyCompletionsRequest> = {
         : isSet(object.epoch_id)
         ? globalThis.String(object.epoch_id)
         : "",
+      view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
     };
   },
 
@@ -3574,6 +3609,9 @@ export const GetMyCompletionsRequest: MessageFns<GetMyCompletionsRequest> = {
     if (message.epochId !== "") {
       obj.epochId = message.epochId;
     }
+    if (message.view !== undefined) {
+      obj.view = roleToJSON(message.view);
+    }
     return obj;
   },
 
@@ -3584,6 +3622,7 @@ export const GetMyCompletionsRequest: MessageFns<GetMyCompletionsRequest> = {
     const message = createBaseGetMyCompletionsRequest();
     message.studentId = object.studentId ?? "";
     message.epochId = object.epochId ?? "";
+    message.view = object.view ?? undefined;
     return message;
   },
 };
@@ -4930,13 +4969,16 @@ export const ReflectionGoal: MessageFns<ReflectionGoal> = {
 };
 
 function createBaseGetSelfReflectionRequest(): GetSelfReflectionRequest {
-  return { enrolmentId: "" };
+  return { enrolmentId: "", view: undefined };
 }
 
 export const GetSelfReflectionRequest: MessageFns<GetSelfReflectionRequest> = {
   encode(message: GetSelfReflectionRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.enrolmentId !== "") {
       writer.uint32(10).string(message.enrolmentId);
+    }
+    if (message.view !== undefined) {
+      writer.uint32(16).int32(message.view);
     }
     return writer;
   },
@@ -4962,6 +5004,14 @@ export const GetSelfReflectionRequest: MessageFns<GetSelfReflectionRequest> = {
             message.enrolmentId = reader.string();
             continue;
           }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.view = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4981,6 +5031,7 @@ export const GetSelfReflectionRequest: MessageFns<GetSelfReflectionRequest> = {
         : isSet(object.enrolment_id)
         ? globalThis.String(object.enrolment_id)
         : "",
+      view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
     };
   },
 
@@ -4988,6 +5039,9 @@ export const GetSelfReflectionRequest: MessageFns<GetSelfReflectionRequest> = {
     const obj: any = {};
     if (message.enrolmentId !== "") {
       obj.enrolmentId = message.enrolmentId;
+    }
+    if (message.view !== undefined) {
+      obj.view = roleToJSON(message.view);
     }
     return obj;
   },
@@ -4998,6 +5052,7 @@ export const GetSelfReflectionRequest: MessageFns<GetSelfReflectionRequest> = {
   fromPartial(object: DeepPartial<GetSelfReflectionRequest>): GetSelfReflectionRequest {
     const message = createBaseGetSelfReflectionRequest();
     message.enrolmentId = object.enrolmentId ?? "";
+    message.view = object.view ?? undefined;
     return message;
   },
 };
@@ -5417,7 +5472,7 @@ export const GetSelfReflectionResponse: MessageFns<GetSelfReflectionResponse> = 
 };
 
 function createBaseSaveSelfReflectionRequest(): SaveSelfReflectionRequest {
-  return { idempotencyKey: "", enrolmentId: "", goalLevels: [], answers: [], review: undefined };
+  return { idempotencyKey: "", enrolmentId: "", goalLevels: [], answers: [], review: undefined, view: undefined };
 }
 
 export const SaveSelfReflectionRequest: MessageFns<SaveSelfReflectionRequest> = {
@@ -5440,6 +5495,9 @@ export const SaveSelfReflectionRequest: MessageFns<SaveSelfReflectionRequest> = 
     }
     if (message.review !== undefined) {
       ReflectionReview.encode(message.review, writer.uint32(42).fork()).join();
+    }
+    if (message.view !== undefined) {
+      writer.uint32(48).int32(message.view);
     }
     return writer;
   },
@@ -5507,6 +5565,14 @@ export const SaveSelfReflectionRequest: MessageFns<SaveSelfReflectionRequest> = 
             message.review = ReflectionReview.decode(reader, reader.uint32());
             continue;
           }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.view = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -5538,6 +5604,7 @@ export const SaveSelfReflectionRequest: MessageFns<SaveSelfReflectionRequest> = 
         : [],
       answers: globalThis.Array.isArray(object?.answers) ? object.answers.map((e: any) => globalThis.String(e)) : [],
       review: isSet(object.review) ? ReflectionReview.fromJSON(object.review) : undefined,
+      view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
     };
   },
 
@@ -5558,6 +5625,9 @@ export const SaveSelfReflectionRequest: MessageFns<SaveSelfReflectionRequest> = 
     if (message.review !== undefined) {
       obj.review = ReflectionReview.toJSON(message.review);
     }
+    if (message.view !== undefined) {
+      obj.view = roleToJSON(message.view);
+    }
     return obj;
   },
 
@@ -5573,6 +5643,7 @@ export const SaveSelfReflectionRequest: MessageFns<SaveSelfReflectionRequest> = 
     message.review = (object.review !== undefined && object.review !== null)
       ? ReflectionReview.fromPartial(object.review)
       : undefined;
+    message.view = object.view ?? undefined;
     return message;
   },
 };
@@ -5720,7 +5791,7 @@ export const SelfReflectionChanged: MessageFns<SelfReflectionChanged> = {
 };
 
 function createBaseGetPlanReflectionsRequest(): GetPlanReflectionsRequest {
-  return { studentId: "", epochId: "" };
+  return { studentId: "", epochId: "", view: undefined };
 }
 
 export const GetPlanReflectionsRequest: MessageFns<GetPlanReflectionsRequest> = {
@@ -5730,6 +5801,9 @@ export const GetPlanReflectionsRequest: MessageFns<GetPlanReflectionsRequest> = 
     }
     if (message.epochId !== "") {
       writer.uint32(18).string(message.epochId);
+    }
+    if (message.view !== undefined) {
+      writer.uint32(24).int32(message.view);
     }
     return writer;
   },
@@ -5763,6 +5837,14 @@ export const GetPlanReflectionsRequest: MessageFns<GetPlanReflectionsRequest> = 
             message.epochId = reader.string();
             continue;
           }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.view = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -5787,6 +5869,7 @@ export const GetPlanReflectionsRequest: MessageFns<GetPlanReflectionsRequest> = 
         : isSet(object.epoch_id)
         ? globalThis.String(object.epoch_id)
         : "",
+      view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
     };
   },
 
@@ -5798,6 +5881,9 @@ export const GetPlanReflectionsRequest: MessageFns<GetPlanReflectionsRequest> = 
     if (message.epochId !== "") {
       obj.epochId = message.epochId;
     }
+    if (message.view !== undefined) {
+      obj.view = roleToJSON(message.view);
+    }
     return obj;
   },
 
@@ -5808,6 +5894,7 @@ export const GetPlanReflectionsRequest: MessageFns<GetPlanReflectionsRequest> = 
     const message = createBaseGetPlanReflectionsRequest();
     message.studentId = object.studentId ?? "";
     message.epochId = object.epochId ?? "";
+    message.view = object.view ?? undefined;
     return message;
   },
 };
@@ -6586,6 +6673,7 @@ function createBaseSavePlanReflectionRequest(): SavePlanReflectionRequest {
     moduleLevels: [],
     statements: [],
     texts: [],
+    view: undefined,
   };
 }
 
@@ -6617,6 +6705,9 @@ export const SavePlanReflectionRequest: MessageFns<SavePlanReflectionRequest> = 
     }
     for (const v of message.texts) {
       QuestionAnswer.encode(v!, writer.uint32(74).fork()).join();
+    }
+    if (message.view !== undefined) {
+      writer.uint32(80).int32(message.view);
     }
     return writer;
   },
@@ -6706,6 +6797,14 @@ export const SavePlanReflectionRequest: MessageFns<SavePlanReflectionRequest> = 
             message.texts.push(QuestionAnswer.decode(reader, reader.uint32()));
             continue;
           }
+          case 10: {
+            if (tag !== 80) {
+              break;
+            }
+
+            message.view = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -6759,6 +6858,7 @@ export const SavePlanReflectionRequest: MessageFns<SavePlanReflectionRequest> = 
       texts: globalThis.Array.isArray(object?.texts)
         ? object.texts.map((e: any) => QuestionAnswer.fromJSON(e))
         : [],
+      view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
     };
   },
 
@@ -6791,6 +6891,9 @@ export const SavePlanReflectionRequest: MessageFns<SavePlanReflectionRequest> = 
     if (message.texts?.length) {
       obj.texts = message.texts.map((e) => QuestionAnswer.toJSON(e));
     }
+    if (message.view !== undefined) {
+      obj.view = roleToJSON(message.view);
+    }
     return obj;
   },
 
@@ -6810,6 +6913,7 @@ export const SavePlanReflectionRequest: MessageFns<SavePlanReflectionRequest> = 
     message.moduleLevels = object.moduleLevels?.map((e) => ModuleSatisfaction.fromPartial(e)) || [];
     message.statements = object.statements?.map((e) => StatementAnswer.fromPartial(e)) || [];
     message.texts = object.texts?.map((e) => QuestionAnswer.fromPartial(e)) || [];
+    message.view = object.view ?? undefined;
     return message;
   },
 };
@@ -6884,7 +6988,7 @@ export const SavePlanReflectionResponse: MessageFns<SavePlanReflectionResponse> 
 };
 
 function createBaseGetMyGoalRequest(): GetMyGoalRequest {
-  return { studentId: "", epochId: "" };
+  return { studentId: "", epochId: "", view: undefined };
 }
 
 export const GetMyGoalRequest: MessageFns<GetMyGoalRequest> = {
@@ -6894,6 +6998,9 @@ export const GetMyGoalRequest: MessageFns<GetMyGoalRequest> = {
     }
     if (message.epochId !== "") {
       writer.uint32(18).string(message.epochId);
+    }
+    if (message.view !== undefined) {
+      writer.uint32(24).int32(message.view);
     }
     return writer;
   },
@@ -6927,6 +7034,14 @@ export const GetMyGoalRequest: MessageFns<GetMyGoalRequest> = {
             message.epochId = reader.string();
             continue;
           }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.view = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -6951,6 +7066,7 @@ export const GetMyGoalRequest: MessageFns<GetMyGoalRequest> = {
         : isSet(object.epoch_id)
         ? globalThis.String(object.epoch_id)
         : "",
+      view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
     };
   },
 
@@ -6962,6 +7078,9 @@ export const GetMyGoalRequest: MessageFns<GetMyGoalRequest> = {
     if (message.epochId !== "") {
       obj.epochId = message.epochId;
     }
+    if (message.view !== undefined) {
+      obj.view = roleToJSON(message.view);
+    }
     return obj;
   },
 
@@ -6972,6 +7091,7 @@ export const GetMyGoalRequest: MessageFns<GetMyGoalRequest> = {
     const message = createBaseGetMyGoalRequest();
     message.studentId = object.studentId ?? "";
     message.epochId = object.epochId ?? "";
+    message.view = object.view ?? undefined;
     return message;
   },
 };
@@ -7189,7 +7309,7 @@ export const GetMyGoalResponse: MessageFns<GetMyGoalResponse> = {
 };
 
 function createBaseSaveMyGoalRequest(): SaveMyGoalRequest {
-  return { idempotencyKey: "", studentId: "", epochId: "", goal: "" };
+  return { idempotencyKey: "", studentId: "", epochId: "", goal: "", view: undefined };
 }
 
 export const SaveMyGoalRequest: MessageFns<SaveMyGoalRequest> = {
@@ -7205,6 +7325,9 @@ export const SaveMyGoalRequest: MessageFns<SaveMyGoalRequest> = {
     }
     if (message.goal !== "") {
       writer.uint32(34).string(message.goal);
+    }
+    if (message.view !== undefined) {
+      writer.uint32(40).int32(message.view);
     }
     return writer;
   },
@@ -7254,6 +7377,14 @@ export const SaveMyGoalRequest: MessageFns<SaveMyGoalRequest> = {
             message.goal = reader.string();
             continue;
           }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.view = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -7284,6 +7415,7 @@ export const SaveMyGoalRequest: MessageFns<SaveMyGoalRequest> = {
         ? globalThis.String(object.epoch_id)
         : "",
       goal: isSet(object.goal) ? globalThis.String(object.goal) : "",
+      view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
     };
   },
 
@@ -7301,6 +7433,9 @@ export const SaveMyGoalRequest: MessageFns<SaveMyGoalRequest> = {
     if (message.goal !== "") {
       obj.goal = message.goal;
     }
+    if (message.view !== undefined) {
+      obj.view = roleToJSON(message.view);
+    }
     return obj;
   },
 
@@ -7313,6 +7448,7 @@ export const SaveMyGoalRequest: MessageFns<SaveMyGoalRequest> = {
     message.studentId = object.studentId ?? "";
     message.epochId = object.epochId ?? "";
     message.goal = object.goal ?? "";
+    message.view = object.view ?? undefined;
     return message;
   },
 };
@@ -7385,13 +7521,16 @@ export const SaveMyGoalResponse: MessageFns<SaveMyGoalResponse> = {
 };
 
 function createBaseGetTimeLogRequest(): GetTimeLogRequest {
-  return { selfModuleId: "" };
+  return { selfModuleId: "", view: undefined };
 }
 
 export const GetTimeLogRequest: MessageFns<GetTimeLogRequest> = {
   encode(message: GetTimeLogRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.selfModuleId !== "") {
       writer.uint32(10).string(message.selfModuleId);
+    }
+    if (message.view !== undefined) {
+      writer.uint32(16).int32(message.view);
     }
     return writer;
   },
@@ -7417,6 +7556,14 @@ export const GetTimeLogRequest: MessageFns<GetTimeLogRequest> = {
             message.selfModuleId = reader.string();
             continue;
           }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.view = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -7436,6 +7583,7 @@ export const GetTimeLogRequest: MessageFns<GetTimeLogRequest> = {
         : isSet(object.self_module_id)
         ? globalThis.String(object.self_module_id)
         : "",
+      view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
     };
   },
 
@@ -7443,6 +7591,9 @@ export const GetTimeLogRequest: MessageFns<GetTimeLogRequest> = {
     const obj: any = {};
     if (message.selfModuleId !== "") {
       obj.selfModuleId = message.selfModuleId;
+    }
+    if (message.view !== undefined) {
+      obj.view = roleToJSON(message.view);
     }
     return obj;
   },
@@ -7453,6 +7604,7 @@ export const GetTimeLogRequest: MessageFns<GetTimeLogRequest> = {
   fromPartial(object: DeepPartial<GetTimeLogRequest>): GetTimeLogRequest {
     const message = createBaseGetTimeLogRequest();
     message.selfModuleId = object.selfModuleId ?? "";
+    message.view = object.view ?? undefined;
     return message;
   },
 };
@@ -7925,7 +8077,15 @@ export const GetTimeLogResponse: MessageFns<GetTimeLogResponse> = {
 };
 
 function createBaseSaveTimeEntryRequest(): SaveTimeEntryRequest {
-  return { idempotencyKey: "", selfModuleId: "", entryId: "", workedOn: undefined, minutes: 0, note: "" };
+  return {
+    idempotencyKey: "",
+    selfModuleId: "",
+    entryId: "",
+    workedOn: undefined,
+    minutes: 0,
+    note: "",
+    view: undefined,
+  };
 }
 
 export const SaveTimeEntryRequest: MessageFns<SaveTimeEntryRequest> = {
@@ -7947,6 +8107,9 @@ export const SaveTimeEntryRequest: MessageFns<SaveTimeEntryRequest> = {
     }
     if (message.note !== "") {
       writer.uint32(50).string(message.note);
+    }
+    if (message.view !== undefined) {
+      writer.uint32(56).int32(message.view);
     }
     return writer;
   },
@@ -8012,6 +8175,14 @@ export const SaveTimeEntryRequest: MessageFns<SaveTimeEntryRequest> = {
             message.note = reader.string();
             continue;
           }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.view = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -8048,6 +8219,7 @@ export const SaveTimeEntryRequest: MessageFns<SaveTimeEntryRequest> = {
         : undefined,
       minutes: isSet(object.minutes) ? globalThis.Number(object.minutes) : 0,
       note: isSet(object.note) ? globalThis.String(object.note) : "",
+      view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
     };
   },
 
@@ -8071,6 +8243,9 @@ export const SaveTimeEntryRequest: MessageFns<SaveTimeEntryRequest> = {
     if (message.note !== "") {
       obj.note = message.note;
     }
+    if (message.view !== undefined) {
+      obj.view = roleToJSON(message.view);
+    }
     return obj;
   },
 
@@ -8087,6 +8262,7 @@ export const SaveTimeEntryRequest: MessageFns<SaveTimeEntryRequest> = {
       : undefined;
     message.minutes = object.minutes ?? 0;
     message.note = object.note ?? "";
+    message.view = object.view ?? undefined;
     return message;
   },
 };
@@ -8159,7 +8335,7 @@ export const SaveTimeEntryResponse: MessageFns<SaveTimeEntryResponse> = {
 };
 
 function createBaseDeleteTimeEntryRequest(): DeleteTimeEntryRequest {
-  return { idempotencyKey: "", selfModuleId: "", entryId: "" };
+  return { idempotencyKey: "", selfModuleId: "", entryId: "", view: undefined };
 }
 
 export const DeleteTimeEntryRequest: MessageFns<DeleteTimeEntryRequest> = {
@@ -8172,6 +8348,9 @@ export const DeleteTimeEntryRequest: MessageFns<DeleteTimeEntryRequest> = {
     }
     if (message.entryId !== "") {
       writer.uint32(26).string(message.entryId);
+    }
+    if (message.view !== undefined) {
+      writer.uint32(32).int32(message.view);
     }
     return writer;
   },
@@ -8213,6 +8392,14 @@ export const DeleteTimeEntryRequest: MessageFns<DeleteTimeEntryRequest> = {
             message.entryId = reader.string();
             continue;
           }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.view = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -8242,6 +8429,7 @@ export const DeleteTimeEntryRequest: MessageFns<DeleteTimeEntryRequest> = {
         : isSet(object.entry_id)
         ? globalThis.String(object.entry_id)
         : "",
+      view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
     };
   },
 
@@ -8256,6 +8444,9 @@ export const DeleteTimeEntryRequest: MessageFns<DeleteTimeEntryRequest> = {
     if (message.entryId !== "") {
       obj.entryId = message.entryId;
     }
+    if (message.view !== undefined) {
+      obj.view = roleToJSON(message.view);
+    }
     return obj;
   },
 
@@ -8267,6 +8458,7 @@ export const DeleteTimeEntryRequest: MessageFns<DeleteTimeEntryRequest> = {
     message.idempotencyKey = object.idempotencyKey ?? "";
     message.selfModuleId = object.selfModuleId ?? "";
     message.entryId = object.entryId ?? "";
+    message.view = object.view ?? undefined;
     return message;
   },
 };

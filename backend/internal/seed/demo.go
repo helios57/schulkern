@@ -301,6 +301,10 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 		if err := writeRoster(ctx, tx, now, accounts, domain); err != nil {
 			return fmt.Errorf("roster: %w", err)
 		}
+		// With the roster, so the school year below is hers too.
+		if err := writeTwoRoles(ctx, tx, now, accounts); err != nil {
+			return fmt.Errorf("two roles: %w", err)
+		}
 		if err := writeLists(ctx, tx); err != nil {
 			return err
 		}
@@ -321,9 +325,6 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 		// So do the coach's reminders of undecided trials and unconfirmed plans (slice 2F.8).
 		if err := catalog.ScheduleAllReminders(ctx, tx, now); err != nil {
 			return err
-		}
-		if err := writeTwoRoles(ctx, tx, now, accounts); err != nil {
-			return fmt.Errorf("two roles: %w", err)
 		}
 		// Recoveries and exits go for everybody, a tester too: a plan somebody made on the demo never runs on the day after the reset.
 		for _, table := range []string{"recovery_requests", "staff_exits"} {

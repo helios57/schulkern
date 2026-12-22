@@ -25,8 +25,8 @@ test.describe('UJ-11 a link and the view it belongs to', () => {
     await server.quiesce();
     const office = await newPage();
     await useSession(office, 'karin');
-    await useSession(page, 'lukas');
     await lukasHasMia(office, server);
+    await useSession(page, 'lukas');
     const view = page.getByTestId('shell.brand.view');
     await expect(view).toHaveText('Ansicht: Lehrperson');
     await expect(page.getByTestId('week.title')).toBeVisible();

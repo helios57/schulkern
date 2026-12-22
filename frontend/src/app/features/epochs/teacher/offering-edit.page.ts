@@ -242,6 +242,8 @@ export class OfferingEditPage {
   protected readonly busy = signal<readonly BusyOffering[]>([]);
   /** The released offerings in the same room then: the release held back (ROOM_BUSY, slice 2A.8). */
   protected readonly roomBusy = signal<readonly BusyOffering[]>([]);
+  /** It has no lead teacher: the release held back (NO_LEAD). */
+  protected readonly noLead = signal(false);
   /** The room the warning ROOM_BUSY names, as the server answered it. */
   private readonly busyRoom = signal('');
   protected readonly reason = signal('');
@@ -336,6 +338,7 @@ export class OfferingEditPage {
     ...this.roomBusy().map((b) =>
       this.i18n.t('modules.offer.roomBusy', { room: this.busyRoom(), title: b.moduleTitle }),
     ),
+    ...(this.noLead() ? [this.i18n.t('modules.offer.noLead')] : []),
   ]);
   protected readonly overLine = computed(() => {
     const m = this.module();
@@ -727,6 +730,7 @@ export class OfferingEditPage {
   protected changed(): void {
     this.status.set(null);
     this.busy.set([]);
+    this.noLead.set(false);
     this.roomBusy.set([]);
     this.triedReason.set(false);
   }
@@ -929,6 +933,7 @@ export class OfferingEditPage {
       if (answer.warnings.length > 0) {
         this.busy.set(answer.busy);
         this.roomBusy.set(answer.roomBusy);
+        this.noLead.set(answer.warnings.includes('NO_LEAD'));
         this.busyRoom.set(answer.offering?.roomName ?? '');
         return;
       }
@@ -936,6 +941,7 @@ export class OfferingEditPage {
         this.take(answer.offering);
         this.busy.set([]);
         this.roomBusy.set([]);
+        this.noLead.set(false);
         this.reason.set('');
         this.showReleased.set(true);
       }

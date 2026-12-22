@@ -684,3 +684,28 @@ func TestPasskey_noneAndDatabaseErrors(t *testing.T) {
 
 func second[T any](_ T, err error) error        { return err }
 func third[A, B any](_ A, _ B, err error) error { return err }
+
+// UJ-11.E46 (Go): a person signed in on a shared tablet adds no passkey there: a device everybody uses would keep it. Neither does a
+// ceremony that began before the session became the tablet's.
+func TestPasskey_noneOnASharedTablet(t *testing.T) {
+	f := setup(t)
+	ctx := context.Background()
+	id, _ := f.identity(t, seed.Mirjam)
+	c, err := f.svc.BeginPasskey(ctx, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n := f.count(t, `WITH x AS (UPDATE auth_sessions SET idle_minutes = 2 WHERE session_id = $1::uuid RETURNING 1) SELECT count(*) FROM x`, id.SessionID); n != 1 {
+		t.Fatalf("%d sessions", n)
+	}
+	if _, err := f.svc.FinishPasskey(ctx, id, c.Token, "Tablet Küche", device(t).Create(c.Options)); !errors.Is(err, auth.ErrWrongState) {
+		t.Errorf("a passkey of the tablet: %v", err)
+	}
+	id.IdleMinutes = 2
+	if _, err := f.svc.BeginPasskey(ctx, id); !errors.Is(err, auth.ErrWrongState) {
+		t.Errorf("a ceremony on the tablet: %v", err)
+	}
+	if n := f.count(t, `SELECT count(*) FROM auth_passkeys`); n != 0 {
+		t.Errorf("%d passkeys", n)
+	}
+}

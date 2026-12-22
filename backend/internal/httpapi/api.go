@@ -164,14 +164,25 @@ func (b both) RegisterService(sd *grpc.ServiceDesc, ss any) {
 }
 
 // inViews is sd with every unary method run in the view its request names (session.WithView). The interceptors of wsgrpc run before the
-// request is decoded, so the method's own one does it.
+// request is decoded, so the method's own one does it. An interceptor the caller passes runs first and decides whether the method runs at
+// all, so it does not matter which wrapper of a service is the outer one.
 func inViews(sd *grpc.ServiceDesc) *grpc.ServiceDesc {
 	out := *sd
 	out.Methods = slices.Clone(sd.Methods)
 	for i, m := range sd.Methods {
-		out.Methods[i].Handler = func(srv any, ctx context.Context, dec func(any) error, _ grpc.UnaryServerInterceptor) (any, error) {
-			return m.Handler(srv, ctx, dec, func(ctx context.Context, req any, _ *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (any, error) {
-				return handler(session.WithView(ctx, req), req)
+		out.Methods[i].Handler = func(srv any, ctx context.Context, dec func(any) error, outer grpc.UnaryServerInterceptor) (any, error) {
+			return m.Handler(srv, ctx, dec, func(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (any, error) {
+				inView := func(ctx context.Context, req any) (any, error) {
+					ctx, err := session.WithView(ctx, req)
+					if err != nil {
+						return nil, err
+					}
+					return handler(ctx, req)
+				}
+				if outer == nil {
+					return inView(ctx, req)
+				}
+				return outer(ctx, req, info, inView)
 			})
 		}
 	}

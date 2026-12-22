@@ -501,9 +501,12 @@ message CopyEpochOfferingsResponse {
   int32 copied = 1;
   // The offerings of the source that could not be copied, in the order of the source; empty when all were.
   repeated LeftOutOffering left_out = 2;
+  // The offerings of the source whose drafts have no lead teacher, because theirs does not teach any more; the school admin names one
+  // (SaveOffering with a teacher_id), and Offering.no_lead marks them until then.
+  repeated LeftOutOffering without_lead = 3;
 }
 
-// An offering a copy of an epoch left out.
+// An offering a copy of an epoch left out, or copied without its lead teacher.
 message LeftOutOffering {
   // The ID of the source offering (UUID).
   string offering_id = 1;
@@ -511,10 +514,10 @@ message LeftOutOffering {
   string module_title = 2;
   // Its parallel group ("G1"), empty for none.
   string group_label = 3;
-  // Its teachers, by last name.
+  // Its teachers, by last name; empty with "teacher_left".
   repeated string teacher_names = 4;
   // Why: "offer_needs_time" (it had no fixed time, and its module has become an *Angebot*, which needs one; the way
-  // forward is to offer the module in the target epoch with a time).
+  // forward is to offer the module in the target epoch with a time), "teacher_left" (its lead teacher does not teach any more).
   string reason = 5;
 }
 
@@ -680,7 +683,7 @@ message ReleaseOfferingRequest {
 message ReleaseOfferingResponse {
   // The offering as it is now: still a draft when a warning held the release back.
   Offering offering = 1;
-  // Soft rules that held the release back ("TEACHER_BUSY", "ROOM_BUSY"); empty when it was released.
+  // Soft rules that held the release back ("TEACHER_BUSY", "ROOM_BUSY", "NO_LEAD"); empty when it was released.
   repeated string warnings = 2;
   // With TEACHER_BUSY: the offerings taught at the same time.
   repeated BusyOffering busy = 3;

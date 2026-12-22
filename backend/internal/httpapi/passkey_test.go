@@ -73,6 +73,12 @@ func TestPasskey_overHTTP(t *testing.T) {
 	if res.StatusCode != http.StatusOK || len(res.Cookies()) != 2 || decode[person](t, res).State != "FULL" {
 		t.Fatalf("the sign-in: %d with %d cookies", res.StatusCode, len(res.Cookies()))
 	}
+	// On a shared tablet she has a short session from the start, as with every other way to sign in (UJ-11.S6).
+	tablet := s.tablet()
+	shared := s.begin("/auth/passkey/sign-in/begin", "{}", tablet)
+	if p := decode[person](t, s.do("POST", "/auth/passkey/sign-in/finish", finish(shared.Token, "", device.Get(shared.Options)), tablet)); p.IdleMinutes == 0 {
+		t.Errorf("a long session on a shared tablet: %+v", p)
+	}
 	res = s.do("POST", "/auth/passkey/sign-in/finish", finish(c.Token, "", device.Get(c.Options)), nil)
 	if len(res.Cookies()) != 0 {
 		t.Error("a refused sign-in sets cookies")

@@ -366,14 +366,14 @@ var topics = map[string]i18n.Key{
 	KindAPIAccessNarrowed:      i18n.NoticeTopicAPI,
 	KindCoachDeputy:            i18n.NoticeTopicDeputy,
 	KindCoachDeputyFamily:      i18n.NoticeTopicDeputy,
-	KindRecoveryOpened:      i18n.NoticeTopicRecovery,
-	KindRecoveryDecided:     i18n.NoticeTopicRecovery,
+	KindRecoveryOpened:         i18n.NoticeTopicRecovery,
+	KindRecoveryDecided:        i18n.NoticeTopicRecovery,
 	KindLanguageOff:            i18n.NoticeTopicLanguage,
 	KindCalendarRenewed:        i18n.NoticeTopicCalendar,
 	KindStudentCalendarRenewed: i18n.NoticeTopicCalendar,
-	KindRecoveryOwn:         i18n.NoticeTopicRecovery,
-	KindStaffExit:           i18n.NoticeTopicExitMail,
-	KindStaffHandover:       i18n.NoticeTopicExitMail,
+	KindRecoveryOwn:            i18n.NoticeTopicRecovery,
+	KindStaffExit:              i18n.NoticeTopicExitMail,
+	KindStaffHandover:          i18n.NoticeTopicExitMail,
 }
 
 // Sender mails the neutral emails of notices (JobNoticeEmail).

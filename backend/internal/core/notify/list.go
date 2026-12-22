@@ -159,6 +159,16 @@ func viewOf(r Renderer, v View) authz.Role {
 		return r.View
 	case r.AboutStudent && v.family() && v.Reader.Roles.Has(authz.RoleGuardian):
 		return authz.RoleGuardian
+	case r.AboutStudent && !v.family() && v.Reader.Roles&(authz.RoleGuardian|authz.RoleStudentOS) != 0:
+		// About a student who is not her own child: read as staff, so a link to the start page never opens her own child's week.
+		if v.Reader.Roles.Has(authz.RoleTeacher) {
+			return authz.RoleTeacher
+		}
+		for _, role := range v.Reader.Roles.Each() {
+			if role.Staff() {
+				return role
+			}
+		}
 	}
 	return 0
 }

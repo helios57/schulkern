@@ -7,6 +7,7 @@ package schulkern.meals.v1;
 
 import "google/protobuf/timestamp.proto";
 import "schulkern/common/v1/types.proto";
+import "schulkern/core/v1/session.proto";
 
 option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/meals/v1;mealsv1";
 
@@ -341,7 +342,10 @@ message StudentMeals {
 }
 
 // Asks for the lunch of the own children.
-message GetFamilyMealsRequest {}
+message GetFamilyMealsRequest {
+  // The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+  optional schulkern.core.v1.Role view = 1;
+}
 
 // The lunch of the own children.
 message GetFamilyMealsResponse {
@@ -384,6 +388,8 @@ message ConfirmWeekdaysRequest {
   string student_id = 2;
   // Her subscription.
   string subscription_id = 3;
+  // The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+  optional schulkern.core.v1.Role view = 4;
 }
 
 // The lunch of the child afterwards.
@@ -396,6 +402,8 @@ message ConfirmWeekdaysResponse {
 message GetStudentMealsRequest {
   // The student.
   string student_id = 1;
+  // The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+  optional schulkern.core.v1.Role view = 2;
 }
 
 // The lunch of one child.
@@ -433,6 +441,8 @@ message QuoteMealsRequest {
   // The subscription the plan would change; empty for a new one. Its reduction stays in the quote unless the plan names another, and the quote
   // ends where a subscription begins that is planned after it.
   string subscription_id = 3;
+  // The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+  optional schulkern.core.v1.Role view = 4;
 }
 
 // What a subscription would cost.
@@ -455,6 +465,8 @@ message SubscribeMealsRequest {
   MealPlan plan = 3;
   // An optional message of staff to the guardians, at most 500 characters; ignored from a guardian.
   string message = 4;
+  // The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+  optional schulkern.core.v1.Role view = 5;
 }
 
 // The lunch of the child after the subscription.
@@ -475,6 +487,8 @@ message ChangeMealsRequest {
   MealPlan plan = 4;
   // An optional message of staff to the guardians, at most 500 characters; ignored from a guardian.
   string message = 5;
+  // The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+  optional schulkern.core.v1.Role view = 6;
 }
 
 // The lunch of the child after the change.
@@ -497,6 +511,8 @@ message EndMealsRequest {
   string withdraw_subscription_id = 5;
   // By staff: the subscription whose end is taken back instead, so that it goes on; empty otherwise.
   string resume_subscription_id = 6;
+  // The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+  optional schulkern.core.v1.Role view = 7;
 }
 
 // The lunch of the child after the end.
@@ -536,6 +552,8 @@ message AddMealRequest {
   schulkern.common.v1.LocalDate day = 3;
   // The menu of a single meal; not needed for a cancelled day.
   MealMenu menu = 4;
+  // The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+  optional schulkern.core.v1.Role view = 5;
 }
 
 // The lunch of the child after the addition.
@@ -552,6 +570,8 @@ message CancelMealRequest {
   string student_id = 2;
   // The day.
   schulkern.common.v1.LocalDate day = 3;
+  // The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+  optional schulkern.core.v1.Role view = 4;
 }
 
 // The lunch of the child after the cancellation.

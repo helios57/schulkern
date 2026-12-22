@@ -7,6 +7,7 @@
 /* eslint-disable */
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { LocalDate } from "../../common/v1/types";
+import { Role, roleFromJSON, roleToJSON } from "../../core/v1/session";
 import {
   Allergen,
   allergenFromJSON,
@@ -47,7 +48,11 @@ export interface MenuDish {
 /** Asks for the menu of a week. */
 export interface GetMenuWeekRequest {
   /** Any day of the week; unset for the current week, from Saturday on for the next one. */
-  day: LocalDate | undefined;
+  day:
+    | LocalDate
+    | undefined;
+  /** The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles. */
+  view?: Role | undefined;
 }
 
 /** The menu of a week. */
@@ -360,13 +365,16 @@ export const MenuDish: MessageFns<MenuDish> = {
 };
 
 function createBaseGetMenuWeekRequest(): GetMenuWeekRequest {
-  return { day: undefined };
+  return { day: undefined, view: undefined };
 }
 
 export const GetMenuWeekRequest: MessageFns<GetMenuWeekRequest> = {
   encode(message: GetMenuWeekRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.day !== undefined) {
       LocalDate.encode(message.day, writer.uint32(10).fork()).join();
+    }
+    if (message.view !== undefined) {
+      writer.uint32(16).int32(message.view);
     }
     return writer;
   },
@@ -392,6 +400,14 @@ export const GetMenuWeekRequest: MessageFns<GetMenuWeekRequest> = {
             message.day = LocalDate.decode(reader, reader.uint32());
             continue;
           }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.view = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -405,13 +421,19 @@ export const GetMenuWeekRequest: MessageFns<GetMenuWeekRequest> = {
   },
 
   fromJSON(object: any): GetMenuWeekRequest {
-    return { day: isSet(object.day) ? LocalDate.fromJSON(object.day) : undefined };
+    return {
+      day: isSet(object.day) ? LocalDate.fromJSON(object.day) : undefined,
+      view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
+    };
   },
 
   toJSON(message: GetMenuWeekRequest): unknown {
     const obj: any = {};
     if (message.day !== undefined) {
       obj.day = LocalDate.toJSON(message.day);
+    }
+    if (message.view !== undefined) {
+      obj.view = roleToJSON(message.view);
     }
     return obj;
   },
@@ -422,6 +444,7 @@ export const GetMenuWeekRequest: MessageFns<GetMenuWeekRequest> = {
   fromPartial(object: DeepPartial<GetMenuWeekRequest>): GetMenuWeekRequest {
     const message = createBaseGetMenuWeekRequest();
     message.day = (object.day !== undefined && object.day !== null) ? LocalDate.fromPartial(object.day) : undefined;
+    message.view = object.view ?? undefined;
     return message;
   },
 };

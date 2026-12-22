@@ -149,7 +149,8 @@
             !requests() &&
             !invitations() &&
             !importIssue() &&
-            !todos.any() && undeliverable() === 0
+            !todos.any() &&
+            undeliverable() === 0
           ) {
             <li class="sk-sm sk-muted" data-e2e="people.dashboard.calm">{{ i18n.t('people.dashboard.calm') }}</li>
           }

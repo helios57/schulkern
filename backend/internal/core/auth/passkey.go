@@ -254,9 +254,10 @@ func (s *Service) takeCeremony(ctx context.Context, kind, sessionID, token strin
 
 // canAddPasskey reports whether a session may add a passkey: a full one, or a staff session that still has to
 // set up its second factor (the invitation's method step, the page after a recovery). Never one that still owes
-// its factor, nor a demo session, whose persona every visitor shares.
+// its factor, nor a demo session, whose persona every visitor shares, nor a person's session on a shared tablet: the passkey would be
+// kept by a device everybody uses.
 func canAddPasskey(id Identity) bool {
-	return !id.Demo && (id.State == StateFull || id.State == StateSetupRequired && (!id.Recovering || id.Recovered))
+	return !id.Demo && id.IdleMinutes == 0 && (id.State == StateFull || id.State == StateSetupRequired && (!id.Recovering || id.Recovered))
 }
 
 // BeginPasskey starts adding a passkey to the session's account. A full session proves presence first: who owes a

@@ -301,7 +301,7 @@ func (s *Service) handUnit(ctx context.Context, tx pgx.Tx, now time.Time, h Hand
 
 // DeputyAccounts are the others of the periods as a deputy that go on after her last day: a handover holds their accounts with the
 // rest, in one order.
-func DeputyAccounts(ctx context.Context, tx pgx.Tx, userID string, lastDay time.Time) ([]string, error) {
+func DeputyAccounts(ctx context.Context, tx Querier, userID string, lastDay time.Time) ([]string, error) {
 	rows, err := tx.Query(ctx, `
 		SELECT DISTINCT CASE WHEN coach_user_id = $1::uuid THEN deputy_user_id ELSE coach_user_id END::text FROM coach_deputies
 		WHERE $1::uuid IN (coach_user_id, deputy_user_id) AND upper(period) > $2::date`, userID, lastDay.Format(time.DateOnly))
@@ -391,7 +391,7 @@ func (s *Service) handStudents(ctx context.Context, tx pgx.Tx, now time.Time, h 
 	if s.hooks == nil {
 		return facts, nil
 	}
-	return facts, s.hooks.coachesMoved(ctx, tx, now, from, to)
+	return facts, s.hooks.coachesMoved(ctx, tx, now, h.Actor, from, to)
 }
 
 // handClass gives the class its new class teacher; an imported class keeps her over the next import, which still names the

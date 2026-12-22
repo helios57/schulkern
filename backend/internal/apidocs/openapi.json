@@ -332,6 +332,13 @@
             "description": "The address the sign-in link goes to (always active).",
             "type": "string"
           },
+          "passkeys": {
+            "description": "The passkeys of the account, the oldest first.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.account.v1.Passkey"
+            },
+            "type": "array"
+          },
           "password": {
             "description": "Whether a password is set, and since when.",
             "type": "boolean"
@@ -579,6 +586,23 @@
             "description": "The topic of the change (\"Coach-Wechsel\").",
             "type": "string"
           },
+          "view": {
+            "description": "The view the link belongs to, for a caller with several roles: opening it switches to that view. UNSPECIFIED when it opens in any of them; a page of one view alone switches by itself.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
+            "type": "string"
+          },
           "what": {
             "description": "What changed, before → after (\"Coach von Nora: Lukas Meier → Petra Lang\").",
             "type": "string"
@@ -674,6 +698,43 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "schulkern.account.v1.Passkey": {
+        "description": "A passkey of the caller as the account page lists it: never its key.",
+        "properties": {
+          "createdAt": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When it was added."
+          },
+          "id": {
+            "description": "The id of the passkey (UUID).",
+            "type": "string"
+          },
+          "label": {
+            "description": "The name the person gave it, e.g. \"iPhone von Mirjam\".",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.account.v1.RemovePasskeyRequest": {
+        "description": "Asks to remove one of the caller's passkeys.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "A UUID per confirmation: the retry after the step-up sends the same one, and a repeat removes nothing twice.",
+            "type": "string"
+          },
+          "passkeyId": {
+            "description": "The id of the passkey (UUID); it must be one of the caller's.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.account.v1.RemovePasskeyResponse": {
+        "description": "Confirms the removal; carries no fields.",
+        "properties": {},
         "type": "object"
       },
       "schulkern.account.v1.RenewCalendarFeedRequest": {
@@ -1326,6 +1387,23 @@
           },
           "slotId": {
             "description": "The slot as the caller saw it; ABORTED \"stale\" when the family moved the conference meanwhile.",
+            "type": "string"
+          },
+          "view": {
+            "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
             "type": "string"
           }
         },
@@ -3135,8 +3213,16 @@
             "$ref": "#/components/schemas/google.protobuf.Timestamp",
             "description": "When the person last signed in; unset when never."
           },
+          "passkey": {
+            "description": "Whether the person has a passkey. For guardians and students it is one more way to sign in: the link by email still opens the account alone.",
+            "type": "boolean"
+          },
+          "recovering": {
+            "description": "The account waits for the new second factor of a recovery: only the recovery link opens it (sign_in_link is false).",
+            "type": "boolean"
+          },
           "secondFactor": {
-            "description": "Whether the person has set up a second factor.",
+            "description": "Whether the person confirms every sign-in with a second factor: an authenticator app, or for staff a passkey.",
             "type": "boolean"
           },
           "secondFactorRequired": {
@@ -3156,7 +3242,8 @@
               "PERSON_STATUS_NOT_INVITED",
               "PERSON_STATUS_NO_LOGIN",
               "PERSON_STATUS_LOCKED",
-              "PERSON_STATUS_UNDELIVERABLE"
+              "PERSON_STATUS_UNDELIVERABLE",
+              "PERSON_STATUS_LEFT"
             ],
             "type": "string"
           },
@@ -3411,6 +3498,30 @@
           "run": {
             "$ref": "#/components/schemas/schulkern.core.v1.SyncRun",
             "description": "The run, with status APPLIED."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.ApproveStaffRecoveryRequest": {
+        "description": "Asks to approve a recovery.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "A UUID per decision: the retry after the step-up sends the same one.",
+            "type": "string"
+          },
+          "recoveryId": {
+            "description": "The recovery (UUID).",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.ApproveStaffRecoveryResponse": {
+        "description": "The approved recovery.",
+        "properties": {
+          "recovery": {
+            "$ref": "#/components/schemas/schulkern.core.v1.StaffRecovery",
+            "description": "The recovery, approved."
           }
         },
         "type": "object"
@@ -3946,6 +4057,53 @@
         },
         "type": "object"
       },
+      "schulkern.core.v1.CompleteStaffHandoverRequest": {
+        "description": "Asks to hand over what is still open.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "A UUID per click: a repeat hands nothing over twice.",
+            "type": "string"
+          },
+          "overrideReason": {
+            "description": "Why somebody without the role as a teacher takes over classes, coachees, offerings and modules; at most 500 characters.",
+            "type": "string"
+          },
+          "successorUserId": {
+            "description": "The account of who takes over (UUID).",
+            "type": "string"
+          },
+          "userId": {
+            "description": "The account of the person who left (UUID).",
+            "type": "string"
+          },
+          "version": {
+            "description": "The version of the exit the page shows.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.CompleteStaffHandoverResponse": {
+        "description": "The handover after the attempt.",
+        "properties": {
+          "exit": {
+            "$ref": "#/components/schemas/schulkern.core.v1.StaffExit",
+            "description": "The exit: DONE, or ENDED with what is still open; unset while a warning holds it back."
+          },
+          "warnings": {
+            "description": "SUCCESSOR_NO_TEACHER: nothing goes over until the request comes with a reason.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.core.v1.CorrectEmailRequest": {
         "description": "Asks to correct an address the mail server refused.",
         "properties": {
@@ -4181,6 +4339,34 @@
         },
         "type": "object"
       },
+      "schulkern.core.v1.DeclineStaffRecoveryRequest": {
+        "description": "Asks to decline a recovery.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "A UUID per decision: a repeat declines nothing twice.",
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why; 1 to 500 characters after trimming. The opener reads it.",
+            "type": "string"
+          },
+          "recoveryId": {
+            "description": "The recovery (UUID).",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.DeclineStaffRecoveryResponse": {
+        "description": "The declined recovery.",
+        "properties": {
+          "recovery": {
+            "$ref": "#/components/schemas/schulkern.core.v1.StaffRecovery",
+            "description": "The recovery, declined."
+          }
+        },
+        "type": "object"
+      },
       "schulkern.core.v1.DeleteTimeGridRequest": {
         "description": "Removes a time grid with its windows.",
         "properties": {
@@ -4373,7 +4559,8 @@
               "PERSON_STATUS_NOT_INVITED",
               "PERSON_STATUS_NO_LOGIN",
               "PERSON_STATUS_LOCKED",
-              "PERSON_STATUS_UNDELIVERABLE"
+              "PERSON_STATUS_UNDELIVERABLE",
+              "PERSON_STATUS_LEFT"
             ],
             "type": "string"
           }
@@ -4685,6 +4872,13 @@
             "$ref": "#/components/schemas/schulkern.core.v1.EnrolmentStanding",
             "description": "The epoch of the enrolment card; unset without the feature epochs or an epoch of the school year (the feature fills it through a core interface)."
           },
+          "handovers": {
+            "description": "The handovers of staff members who left that are still open, the oldest first; for the school admin only.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.StaffHandover"
+            },
+            "type": "array"
+          },
           "invitationsOpen": {
             "description": "Accounts invited and not yet signed in.",
             "format": "int32",
@@ -4708,6 +4902,13 @@
             "description": "The newest entries of the audit trail, newest first; empty for anyone but the school admin.",
             "items": {
               "$ref": "#/components/schemas/schulkern.core.v1.AuditEntry"
+            },
+            "type": "array"
+          },
+          "recoveries": {
+            "description": "The recoveries of staff members the caller can approve or decline, the oldest first; for the school admin only, never one she opened herself.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.StaffRecovery"
             },
             "type": "array"
           },
@@ -4791,6 +4992,30 @@
           "settings": {
             "$ref": "#/components/schemas/schulkern.core.v1.SchoolSettings",
             "description": "The settings with their current version."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.GetStaffStandingRequest": {
+        "description": "Asks what is under way for a staff member.",
+        "properties": {
+          "userId": {
+            "description": "The staff member's account (UUID).",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.GetStaffStandingResponse": {
+        "description": "What is under way for a staff member.",
+        "properties": {
+          "exit": {
+            "$ref": "#/components/schemas/schulkern.core.v1.StaffExit",
+            "description": "Her exit: the planned one, else one whose handover is open, else the one carried out while she has no staff role since; unset without one."
+          },
+          "recovery": {
+            "$ref": "#/components/schemas/schulkern.core.v1.StaffRecovery",
+            "description": "Her open recovery, or the last one decided within 7 days; unset without one."
           }
         },
         "type": "object"
@@ -4930,9 +5155,49 @@
               "PERSON_STATUS_NOT_INVITED",
               "PERSON_STATUS_NO_LOGIN",
               "PERSON_STATUS_LOCKED",
-              "PERSON_STATUS_UNDELIVERABLE"
+              "PERSON_STATUS_UNDELIVERABLE",
+              "PERSON_STATUS_LEFT"
             ],
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.HandedOver": {
+        "description": "What one person took over of somebody who left.",
+        "properties": {
+          "items": {
+            "description": "What she took over.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.HandoverItem"
+            },
+            "type": "array"
+          },
+          "name": {
+            "description": "Her name.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.HandoverItem": {
+        "description": "One kind of what goes to the successor.",
+        "properties": {
+          "count": {
+            "description": "How many.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "kind": {
+            "description": "What: \"classes\", \"coachees\", \"deputies\" (periods in which she stands in for a coach), or a feature's own kind (\"offerings\", \"sheets\" for offerings of an ended epoch whose completion sheet is still open, \"modules\").",
+            "type": "string"
+          },
+          "names": {
+            "description": "Their names, for the classes and the open completion sheets.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -5159,6 +5424,33 @@
             "type": "array"
           }
         },
+        "type": "object"
+      },
+      "schulkern.core.v1.LiftStaffExitRequest": {
+        "description": "Asks to lift an exit.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "A UUID per click: a repeat lifts nothing twice.",
+            "type": "string"
+          },
+          "userId": {
+            "description": "The staff member's account (UUID).",
+            "type": "string"
+          },
+          "version": {
+            "description": "The version of the exit the page shows.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.LiftStaffExitResponse": {
+        "description": "The exit is lifted.",
+        "properties": {},
         "type": "object"
       },
       "schulkern.core.v1.LinkGuardianRequest": {
@@ -5431,7 +5723,8 @@
               "PERSON_STATUS_NOT_INVITED",
               "PERSON_STATUS_NO_LOGIN",
               "PERSON_STATUS_LOCKED",
-              "PERSON_STATUS_UNDELIVERABLE"
+              "PERSON_STATUS_UNDELIVERABLE",
+              "PERSON_STATUS_LEFT"
             ],
             "type": "string"
           }
@@ -5591,6 +5884,10 @@
             "description": "The display name of the child's coach, empty when she has none.",
             "type": "string"
           },
+          "coachSince": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "Since when she has this coach, when that changed within the last 30 days; unset otherwise."
+          },
           "firstName": {
             "description": "The child's first name.",
             "type": "string"
@@ -5657,6 +5954,38 @@
           "requestedAt": {
             "$ref": "#/components/schemas/google.protobuf.Timestamp",
             "description": "When the request was made."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.OpenStaffRecoveryRequest": {
+        "description": "Asks to open a recovery.",
+        "properties": {
+          "checkedInPerson": {
+            "description": "The caller confirms that she checked the person herself, face to face.",
+            "type": "boolean"
+          },
+          "idempotencyKey": {
+            "description": "A UUID per form: a repeat opens nothing twice.",
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why, and how she was checked; 1 to 500 characters after trimming.",
+            "type": "string"
+          },
+          "userId": {
+            "description": "The staff member's account (UUID).",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.OpenStaffRecoveryResponse": {
+        "description": "The opened recovery.",
+        "properties": {
+          "recovery": {
+            "$ref": "#/components/schemas/schulkern.core.v1.StaffRecovery",
+            "description": "The recovery, open."
           }
         },
         "type": "object"
@@ -6094,7 +6423,8 @@
               "PERSON_STATUS_NOT_INVITED",
               "PERSON_STATUS_NO_LOGIN",
               "PERSON_STATUS_LOCKED",
-              "PERSON_STATUS_UNDELIVERABLE"
+              "PERSON_STATUS_UNDELIVERABLE",
+              "PERSON_STATUS_LEFT"
             ],
             "type": "string"
           }
@@ -6117,6 +6447,72 @@
           "number": {
             "description": "The number: E.164 in answers; on input also the Swiss national form.",
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.PlanStaffExitRequest": {
+        "description": "Asks to plan or change an exit.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "A UUID per form: the retry with a reason or after the step-up sends the same one.",
+            "type": "string"
+          },
+          "lastDay": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "Her last day."
+          },
+          "message": {
+            "description": "A message to the two; optional, at most 200 characters.",
+            "type": "string"
+          },
+          "overrideReason": {
+            "description": "Why a warning is all right; at most 500 characters.",
+            "type": "string"
+          },
+          "replacementUserId": {
+            "description": "Who becomes the successor of those whose successor she is (UUID); needed for the warning IS_SUCCESSOR, else empty.",
+            "type": "string"
+          },
+          "successorUserId": {
+            "description": "The account of the successor (UUID).",
+            "type": "string"
+          },
+          "userId": {
+            "description": "The staff member's account (UUID).",
+            "type": "string"
+          },
+          "version": {
+            "description": "The version of the exit the page shows; 0 when it shows none.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.PlanStaffExitResponse": {
+        "description": "The planned exit, or the warnings that hold it back.",
+        "properties": {
+          "exit": {
+            "$ref": "#/components/schemas/schulkern.core.v1.StaffExit",
+            "description": "The exit; unset while a warning holds it back."
+          },
+          "successorFor": {
+            "description": "The names of those whose successor she is, with IS_SUCCESSOR.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "warnings": {
+            "description": "SUCCESSOR_NO_TEACHER or IS_SUCCESSOR: nothing is stored until the request comes with a reason or a replacement.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -6148,6 +6544,61 @@
             "description": "The target band in tenths of a WS (min = max for a fixed value); 0 without a plan.",
             "format": "int32",
             "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.PreviewStaffExitRequest": {
+        "description": "Asks what an exit would do.",
+        "properties": {
+          "lastDay": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The last day."
+          },
+          "userId": {
+            "description": "The staff member's account (UUID).",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.PreviewStaffExitResponse": {
+        "description": "What an exit would do.",
+        "properties": {
+          "children": {
+            "description": "The children she is a guardian of: that role stays.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "endingRoles": {
+            "description": "The staff roles that end.",
+            "items": {
+              "description": "The roles of AUTH-AND-SECURITY §3 (internal/core/authz).",
+              "enum": [
+                "ROLE_UNSPECIFIED",
+                "ROLE_GUARDIAN",
+                "ROLE_STUDENT_OS",
+                "ROLE_TEACHER",
+                "ROLE_SECRETARY",
+                "ROLE_KITCHEN_STAFF",
+                "ROLE_CARE_STAFF",
+                "ROLE_BUS_DRIVER",
+                "ROLE_FINANCE_ADMIN",
+                "ROLE_SCHOOL_ADMIN",
+                "ROLE_DPO_AUDITOR"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "items": {
+            "description": "What goes to the successor; a kind she has none of is not listed.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.HandoverItem"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -7386,6 +7837,151 @@
         },
         "type": "object"
       },
+      "schulkern.core.v1.StaffExit": {
+        "description": "A staff member's exit.",
+        "properties": {
+          "accessOpen": {
+            "description": "Her last day is over and her access could not be ended: a school admin locks the account by hand and plans the exit again.",
+            "type": "boolean"
+          },
+          "handed": {
+            "description": "Who took over what; empty before the day.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.HandedOver"
+            },
+            "type": "array"
+          },
+          "lastDay": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "Her last day; it is carried out at 23:59 of it in the school's time."
+          },
+          "message": {
+            "description": "The message to the two; empty without one.",
+            "type": "string"
+          },
+          "open": {
+            "description": "What is still open; empty unless the state is ENDED.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.HandoverItem"
+            },
+            "type": "array"
+          },
+          "overrideReason": {
+            "description": "Why the successor needs no teacher role; empty without a warning.",
+            "type": "string"
+          },
+          "state": {
+            "description": "Where it stands.",
+            "enum": [
+              "STAFF_EXIT_STATE_UNSPECIFIED",
+              "STAFF_EXIT_STATE_PLANNED",
+              "STAFF_EXIT_STATE_DONE",
+              "STAFF_EXIT_STATE_ENDED"
+            ],
+            "type": "string"
+          },
+          "successorName": {
+            "description": "The successor's name.",
+            "type": "string"
+          },
+          "successorUserId": {
+            "description": "The account of the successor (UUID).",
+            "type": "string"
+          },
+          "version": {
+            "description": "The version of the plan, for the next change.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.StaffHandover": {
+        "description": "The handover of somebody who left that is still open, for the dashboard.",
+        "properties": {
+          "accessOpen": {
+            "description": "Not the handover but the access is open: it could not be ended at the end of her last day.",
+            "type": "boolean"
+          },
+          "name": {
+            "description": "Her name.",
+            "type": "string"
+          },
+          "open": {
+            "description": "What is still open.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.HandoverItem"
+            },
+            "type": "array"
+          },
+          "userId": {
+            "description": "The account of the person who left (UUID).",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.StaffRecovery": {
+        "description": "A staff member's recovery.",
+        "properties": {
+          "decidedAt": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When it was decided; unset while it is open."
+          },
+          "decidedByName": {
+            "description": "Who approved or declined it; empty while it is open.",
+            "type": "string"
+          },
+          "declineReason": {
+            "description": "Why it was declined; empty otherwise.",
+            "type": "string"
+          },
+          "id": {
+            "description": "The id of the recovery (UUID).",
+            "type": "string"
+          },
+          "name": {
+            "description": "The name of the person it is for.",
+            "type": "string"
+          },
+          "openedAt": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When it was opened."
+          },
+          "openedByMe": {
+            "description": "Whether the caller opened it herself: then she cannot decide it.",
+            "type": "boolean"
+          },
+          "openedByName": {
+            "description": "Who checked her in person and opened it.",
+            "type": "string"
+          },
+          "reason": {
+            "description": "The reason and the way of the check, in the opener's words.",
+            "type": "string"
+          },
+          "state": {
+            "description": "Where it stands.",
+            "enum": [
+              "STAFF_RECOVERY_STATE_UNSPECIFIED",
+              "STAFF_RECOVERY_STATE_OPEN",
+              "STAFF_RECOVERY_STATE_APPROVED",
+              "STAFF_RECOVERY_STATE_DECLINED",
+              "STAFF_RECOVERY_STATE_EXPIRED",
+              "STAFF_RECOVERY_STATE_CLOSED"
+            ],
+            "type": "string"
+          },
+          "userId": {
+            "description": "The account it is for (UUID).",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.core.v1.StaffRef": {
         "description": "A reference to a staff member.",
         "properties": {
@@ -8042,6 +8638,25 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "schulkern.core.v1.WithdrawStaffRecoveryRequest": {
+        "description": "Asks to take the caller's own recovery back.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "A UUID per click: a repeat withdraws nothing twice.",
+            "type": "string"
+          },
+          "recoveryId": {
+            "description": "The recovery (UUID).",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.WithdrawStaffRecoveryResponse": {
+        "description": "The recovery is withdrawn.",
+        "properties": {},
         "type": "object"
       },
       "schulkern.core.v1.WorkloadBand": {
@@ -9329,6 +9944,23 @@
           "studentId": {
             "description": "The student; empty for the caller's own enrolment.",
             "type": "string"
+          },
+          "view": {
+            "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
+            "type": "string"
           }
         },
         "type": "object"
@@ -9375,6 +10007,13 @@
           },
           "leftOut": {
             "description": "The offerings of the source that could not be copied, in the order of the source; empty when all were.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.LeftOutOffering"
+            },
+            "type": "array"
+          },
+          "withoutLead": {
+            "description": "The offerings of the source whose drafts have no lead teacher, because theirs does not teach any more; the school admin names one (SaveOffering with a teacher_id), and Offering.no_lead marks them until then.",
             "items": {
               "$ref": "#/components/schemas/schulkern.epochs.v1.LeftOutOffering"
             },
@@ -9720,6 +10359,23 @@
           "selfModuleId": {
             "description": "The self module.",
             "type": "string"
+          },
+          "view": {
+            "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
+            "type": "string"
           }
         },
         "type": "object"
@@ -9926,6 +10582,23 @@
           "trial": {
             "description": "Takes part on trial: saved as PENDING with the warning TRIAL (and the other warnings the pick has), whatever the offering's places; the note is kept. Staff acting on the student's behalf may not set it (PERMISSION_DENIED \"on_behalf\").",
             "type": "boolean"
+          },
+          "view": {
+            "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
+            "type": "string"
           }
         },
         "type": "object"
@@ -9977,6 +10650,23 @@
           },
           "studentId": {
             "description": "Empty for the caller's own.",
+            "type": "string"
+          },
+          "view": {
+            "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
             "type": "string"
           }
         },
@@ -10747,6 +11437,23 @@
           "studentId": {
             "description": "The student whose view the catalogue is; empty for the caller's own.",
             "type": "string"
+          },
+          "view": {
+            "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
+            "type": "string"
           }
         },
         "type": "object"
@@ -11278,6 +11985,23 @@
           "studentId": {
             "description": "The student; empty for the caller's own report.",
             "type": "string"
+          },
+          "view": {
+            "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
+            "type": "string"
           }
         },
         "type": "object"
@@ -11301,6 +12025,23 @@
           },
           "studentId": {
             "description": "The student; empty for the caller's own report.",
+            "type": "string"
+          },
+          "view": {
+            "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
             "type": "string"
           }
         },
@@ -11412,6 +12153,23 @@
           "studentId": {
             "description": "The student; empty for the caller's own record.",
             "type": "string"
+          },
+          "view": {
+            "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
+            "type": "string"
           }
         },
         "type": "object"
@@ -11486,6 +12244,23 @@
           },
           "studentId": {
             "description": "The student; empty for the caller's own record.",
+            "type": "string"
+          },
+          "view": {
+            "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
             "type": "string"
           }
         },
@@ -11615,6 +12390,23 @@
           "studentId": {
             "description": "Empty for the caller's own.",
             "type": "string"
+          },
+          "view": {
+            "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
+            "type": "string"
           }
         },
         "type": "object"
@@ -11736,6 +12528,23 @@
           "studentId": {
             "description": "The student; empty for the caller's own record.",
             "type": "string"
+          },
+          "view": {
+            "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
+            "type": "string"
           }
         },
         "type": "object"
@@ -11759,6 +12568,23 @@
           },
           "studentId": {
             "description": "The student; empty for the caller's own plan.",
+            "type": "string"
+          },
+          "view": {
+            "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
             "type": "string"
           }
         },
@@ -11935,6 +12761,23 @@
           "id": {
             "description": "UUID of the self module; INVALID_ARGUMENT \"id\" otherwise.",
             "type": "string"
+          },
+          "view": {
+            "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
+            "type": "string"
           }
         },
         "type": "object"
@@ -12009,6 +12852,23 @@
         "properties": {
           "enrolmentId": {
             "description": "The enrolment.",
+            "type": "string"
+          },
+          "view": {
+            "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
             "type": "string"
           }
         },
@@ -12426,6 +13286,23 @@
           "selfModuleId": {
             "description": "The self module.",
             "type": "string"
+          },
+          "view": {
+            "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
+            "type": "string"
           }
         },
         "type": "object"
@@ -12447,16 +13324,29 @@
             "description": "The epoch (UUID); empty for the epoch being planned.",
             "type": "string"
           },
-          "family": {
-            "description": "The view of a student and her guardians, also for a person who is staff as well.",
-            "type": "boolean"
-          },
           "gridId": {
             "description": "The time grid (UUID); empty as in GetTimetableRequest.",
             "type": "string"
           },
           "studentId": {
             "description": "The student whose view it is (UUID); empty for the caller's own.",
+            "type": "string"
+          },
+          "view": {
+            "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
             "type": "string"
           }
         },
@@ -12479,16 +13369,29 @@
             "description": "The epoch (UUID); empty for the epoch being planned.",
             "type": "string"
           },
-          "family": {
-            "description": "The view of a student and her guardians (*Module suchen*), also for a person who is staff as well.",
-            "type": "boolean"
-          },
           "gridId": {
             "description": "The time grid (UUID); empty for the student's own grid, for staff for the grid most offerings of the epoch use.",
             "type": "string"
           },
           "studentId": {
             "description": "The student whose view it is (UUID); empty for the caller's own.",
+            "type": "string"
+          },
+          "view": {
+            "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
             "type": "string"
           }
         },
@@ -12571,6 +13474,23 @@
           },
           "studentId": {
             "description": "Empty for the caller's own.",
+            "type": "string"
+          },
+          "view": {
+            "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
             "type": "string"
           }
         },
@@ -12664,6 +13584,23 @@
           "studentId": {
             "description": "The student; empty for the caller's own.",
             "type": "string"
+          },
+          "view": {
+            "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
+            "type": "string"
           }
         },
         "type": "object"
@@ -12708,6 +13645,23 @@
             "description": "The student; empty for the caller's own report.",
             "type": "string"
           },
+          "view": {
+            "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
+            "type": "string"
+          },
           "yearId": {
             "description": "The school year; empty for the one that began last.",
             "type": "string"
@@ -12730,6 +13684,23 @@
         "properties": {
           "studentId": {
             "description": "The student; empty for the caller's own report.",
+            "type": "string"
+          },
+          "view": {
+            "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
             "type": "string"
           },
           "yearId": {
@@ -12943,7 +13914,7 @@
         "type": "object"
       },
       "schulkern.epochs.v1.LeftOutOffering": {
-        "description": "An offering a copy of an epoch left out.",
+        "description": "An offering a copy of an epoch left out, or copied without its lead teacher.",
         "properties": {
           "groupLabel": {
             "description": "Its parallel group (\"G1\"), empty for none.",
@@ -12958,11 +13929,11 @@
             "type": "string"
           },
           "reason": {
-            "description": "Why: \"offer_needs_time\" (it had no fixed time, and its module has become an *Angebot*, which needs one; the way forward is to offer the module in the target epoch with a time).",
+            "description": "Why: \"offer_needs_time\" (it had no fixed time, and its module has become an *Angebot*, which needs one; the way forward is to offer the module in the target epoch with a time), \"teacher_left\" (its lead teacher does not teach any more).",
             "type": "string"
           },
           "teacherNames": {
-            "description": "Its teachers, by last name.",
+            "description": "Its teachers, by last name; empty with \"teacher_left\".",
             "items": {
               "type": "string"
             },
@@ -13144,6 +14115,23 @@
           },
           "studentId": {
             "description": "The student (UUID); empty for the caller's own, or, with coach_user_id, none.",
+            "type": "string"
+          },
+          "view": {
+            "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
             "type": "string"
           }
         },
@@ -14342,6 +15330,10 @@
             "description": "The title of the module.",
             "type": "string"
           },
+          "noLead": {
+            "description": "No lead teacher: a copy whose teacher does not teach any more, until the school admin names one.",
+            "type": "boolean"
+          },
           "otherGrid": {
             "description": "The offering belongs to another time grid than the student's (#214): grid_name then stands on it with a frame in the accent colour of the school's theme. Set only in the views of one student (her week grid, search list, offering page and plan); false elsewhere.",
             "type": "boolean"
@@ -15424,6 +16416,23 @@
           "studentId": {
             "description": "Empty for the caller's own; a guardian or the school admin names the student (INVALID_ARGUMENT \"student_id\" when not a UUID, PERMISSION_DENIED \"student\" when the caller may not act for her).",
             "type": "string"
+          },
+          "view": {
+            "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
+            "type": "string"
           }
         },
         "type": "object"
@@ -15782,7 +16791,7 @@
             "type": "array"
           },
           "warnings": {
-            "description": "Soft rules that held the release back (\"TEACHER_BUSY\", \"ROOM_BUSY\"); empty when it was released.",
+            "description": "Soft rules that held the release back (\"TEACHER_BUSY\", \"ROOM_BUSY\", \"NO_LEAD\"); empty when it was released.",
             "items": {
               "type": "string"
             },
@@ -15851,6 +16860,23 @@
           },
           "studentId": {
             "description": "Empty for the caller's own.",
+            "type": "string"
+          },
+          "view": {
+            "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
             "type": "string"
           }
         },
@@ -16114,6 +17140,23 @@
           "studentId": {
             "description": "Empty for the caller's own.",
             "type": "string"
+          },
+          "view": {
+            "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
+            "type": "string"
           }
         },
         "type": "object"
@@ -16263,6 +17306,23 @@
           },
           "idempotencyKey": {
             "description": "UUID that makes the command repeatable: a repeat with the same key returns the same result and resubmits nothing twice.",
+            "type": "string"
+          },
+          "view": {
+            "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
             "type": "string"
           }
         },
@@ -16627,6 +17687,23 @@
           "studentId": {
             "description": "The student; empty for the caller's own record.",
             "type": "string"
+          },
+          "view": {
+            "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
+            "type": "string"
           }
         },
         "type": "object"
@@ -16811,6 +17888,23 @@
             },
             "type": "array"
           },
+          "view": {
+            "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
+            "type": "string"
+          },
           "weekStart": {
             "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
             "description": "The Monday of the week; unset for the epoch reflection."
@@ -16912,6 +18006,23 @@
           "review": {
             "$ref": "#/components/schemas/schulkern.epochs.v1.ReflectionReview",
             "description": "The review."
+          },
+          "view": {
+            "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
+            "type": "string"
           }
         },
         "type": "object"
@@ -17041,6 +18152,23 @@
           },
           "selfModuleId": {
             "description": "The self module.",
+            "type": "string"
+          },
+          "view": {
+            "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
             "type": "string"
           },
           "workedOn": {
@@ -17278,6 +18406,23 @@
           },
           "subject": {
             "description": "The name of a subject; empty for all.",
+            "type": "string"
+          },
+          "view": {
+            "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
             "type": "string"
           },
           "weekday": {
@@ -17727,6 +18872,23 @@
           },
           "studentId": {
             "description": "The student; empty for the caller's own enrolment.",
+            "type": "string"
+          },
+          "view": {
+            "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
             "type": "string"
           }
         },
@@ -18471,6 +19633,23 @@
           },
           "studentId": {
             "description": "Empty for the caller's own.",
+            "type": "string"
+          },
+          "view": {
+            "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
             "type": "string"
           }
         },
@@ -19293,6 +20472,23 @@
           "studentId": {
             "description": "The student; empty for the caller's own enrolment.",
             "type": "string"
+          },
+          "view": {
+            "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
+            "type": "string"
           }
         },
         "type": "object"
@@ -19666,6 +20862,23 @@
           "studentId": {
             "description": "The student.",
             "type": "string"
+          },
+          "view": {
+            "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
+            "type": "string"
           }
         },
         "type": "object"
@@ -19774,6 +20987,23 @@
           "studentId": {
             "description": "The student.",
             "type": "string"
+          },
+          "view": {
+            "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
+            "type": "string"
           }
         },
         "type": "object"
@@ -19837,6 +21067,23 @@
           "subscriptionId": {
             "description": "The subscription.",
             "type": "string"
+          },
+          "view": {
+            "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
+            "type": "string"
           }
         },
         "type": "object"
@@ -19864,6 +21111,23 @@
           },
           "subscriptionId": {
             "description": "Her subscription.",
+            "type": "string"
+          },
+          "view": {
+            "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
             "type": "string"
           }
         },
@@ -19921,6 +21185,23 @@
           },
           "studentId": {
             "description": "The student.",
+            "type": "string"
+          },
+          "view": {
+            "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
             "type": "string"
           },
           "withdrawSubscriptionId": {
@@ -19993,7 +21274,25 @@
       },
       "schulkern.meals.v1.GetFamilyMealsRequest": {
         "description": "Asks for the lunch of the own children.",
-        "properties": {},
+        "properties": {
+          "view": {
+            "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "schulkern.meals.v1.GetFamilyMealsResponse": {
@@ -20147,6 +21446,23 @@
           "day": {
             "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
             "description": "Any day of the week; unset for the current week, from Saturday on for the next one."
+          },
+          "view": {
+            "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
+            "type": "string"
           }
         },
         "type": "object"
@@ -20245,6 +21561,23 @@
         "properties": {
           "studentId": {
             "description": "The student.",
+            "type": "string"
+          },
+          "view": {
+            "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
             "type": "string"
           }
         },
@@ -21156,6 +22489,23 @@
           "subscriptionId": {
             "description": "The subscription the plan would change; empty for a new one. Its reduction stays in the quote unless the plan names another, and the quote ends where a subscription begins that is planned after it.",
             "type": "string"
+          },
+          "view": {
+            "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
+            "type": "string"
           }
         },
         "type": "object"
@@ -21411,6 +22761,23 @@
           "studentId": {
             "description": "The student.",
             "type": "string"
+          },
+          "view": {
+            "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
+            "type": "string"
           }
         },
         "type": "object"
@@ -21502,6 +22869,23 @@
         "properties": {
           "studentId": {
             "description": "UUID of the student; empty for the caller's own timetable (a student with a login).",
+            "type": "string"
+          },
+          "view": {
+            "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
             "type": "string"
           }
         },
@@ -22824,6 +24208,101 @@
         "x-schulkern-step-up": false,
         "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.account.v1.AccountService/RemovePasskey": {
+      "post": {
+        "description": "Removes one of the caller's passkeys. It signs nobody in any more, her other sessions end (their sockets close with 1008) and she gets the email \"Anmeldemethode entfernt: Passkey\". FAILED_PRECONDITION \"STEP_UP_REQUIRED\" with a second factor older than 10 minutes (staff, or an authenticator app), \"SIGN_IN_AGAIN\" for everyone else from a session that is older than 10 minutes, \"last_factor\" for a staff member's only second factor, \"demo\" in a demo session; nothing is removed then. NOT_FOUND \"not found\" for a passkey that is not hers or whose id is not a UUID. INVALID_ARGUMENT \"idempotency_key\" (not a UUID, or already used for another command). Adding one is plain HTTP (POST /auth/passkey/begin and /finish), because the invitation's method step does it for a session without a socket.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, KITCHEN_STAFF, CARE_STAFF, BUS_DRIVER, FINANCE_ADMIN, SCHOOL_ADMIN, DPO_AUDITOR (row \"Own account and notifications\" of PROFILES §3); browser only: a key never calls it; asks for a second factor: not through a key.",
+        "operationId": "AccountService_RemovePasskey",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "passkeyId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.account.v1.RemovePasskeyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.account.v1.RemovePasskeyResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Removes one of the caller's passkeys.",
+        "tags": [
+          "AccountService"
+        ],
+        "x-schulkern-action": "auth.session.own",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "FAILED_PRECONDITION",
+          "NOT_FOUND",
+          "INVALID_ARGUMENT"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "Own account and notifications",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "step_up_required",
+          "last_factor",
+          "demo",
+          "idempotency_key"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "STUDENT_OS",
+          "TEACHER",
+          "SECRETARY",
+          "KITCHEN_STAFF",
+          "CARE_STAFF",
+          "BUS_DRIVER",
+          "FINANCE_ADMIN",
+          "SCHOOL_ADMIN",
+          "DPO_AUDITOR"
+        ],
+        "x-schulkern-step-up": true,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": [
+          "SIGN_IN_AGAIN"
+        ]
       }
     },
     "/api/v1/schulkern.account.v1.AccountService/RevokeApiKey": {
@@ -25087,7 +26566,8 @@
                 "bookingId": "\u003cid from a List... answer\u003e",
                 "message": "\u003cfree text from the person\u003e",
                 "removeSlot": "\u003ctrue or false: ask the person\u003e",
-                "slotId": "\u003cid from a List... answer\u003e"
+                "slotId": "\u003cid from a List... answer\u003e",
+                "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.comm.v1.CancelConferenceRequest"
@@ -27842,7 +29322,7 @@
               "example": {
                 "query": "\u003cquery\u003e",
                 "classId": "\u003cid from a List... answer\u003e",
-                "status": "\u003cone of: PERSON_STATUS_ACTIVE, PERSON_STATUS_INVITED, PERSON_STATUS_NOT_INVITED, PERSON_STATUS_NO_LOGIN, PERSON_STATUS_LOCKED, PERSON_STATUS_UNDELIVERABLE\u003e",
+                "status": "\u003cone of: PERSON_STATUS_ACTIVE, PERSON_STATUS_INVITED, PERSON_STATUS_NOT_INVITED, PERSON_STATUS_NO_LOGIN, PERSON_STATUS_LOCKED, PERSON_STATUS_UNDELIVERABLE, PERSON_STATUS_LEFT\u003e",
                 "siteId": "\u003cid from a List... answer\u003e"
               },
               "schema": {
@@ -29524,7 +31004,7 @@
     },
     "/api/v1/schulkern.core.v1.MasterDataService/UnlockAccount": {
       "post": {
-        "description": "Unlocks it: the account gets back the state it had, and the person the neutral email \"Konto entsperrt\"; an account that is not locked stays as it is, with no email. NOT_FOUND \"not found\" for an unknown person; FAILED_PRECONDITION \"no_account\" for a person without an account; PERMISSION_DENIED \"not_admin\" when the caller is no longer an active school admin. Only the school admin.\n\nRights: roles SCHOOL_ADMIN (row \"Roles, staff lifecycle, guardian links and flags, account locks\" of PROFILES §3).",
+        "description": "Unlocks it: the account gets back the state it had, and the person the neutral email \"Konto entsperrt\"; an account that is not locked stays as it is, with no email. NOT_FOUND \"not found\" for an unknown person; FAILED_PRECONDITION \"no_account\" for a person without an account, \"left\" for a staff member who left and has no role any more (a role comes first); PERMISSION_DENIED \"not_admin\" when the caller is no longer an active school admin. Only the school admin.\n\nRights: roles SCHOOL_ADMIN (row \"Roles, staff lifecycle, guardian links and flags, account locks\" of PROFILES §3).",
         "operationId": "MasterDataService_UnlockAccount",
         "parameters": [
           {
@@ -29594,6 +31074,7 @@
         "x-schulkern-read-only": false,
         "x-schulkern-reasons": [
           "no_account",
+          "left",
           "not_admin"
         ],
         "x-schulkern-roles": [
@@ -31014,6 +32495,772 @@
           "demo_logo"
         ],
         "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.StaffService/ApproveStaffRecovery": {
+      "post": {
+        "description": "Approves a recovery: in one transaction her password, passkeys, authenticator app, recovery codes, connected accounts, API keys and sessions end, her sockets close with 1008 and a single-use link of 15 minutes goes to her email; until she has set up a new second factor nothing works, and no other way signs her in: when the link runs out unused, a new recovery is opened. The opener gets a notice. FAILED_PRECONDITION \"STEP_UP_REQUIRED\" with a second factor older than 10 minutes, \"opener\" when the caller opened it herself, \"self\" for the own account, \"not_open\" for one that is decided, replaced or ended (withdrawn, older than 24 hours, or its opener or she was locked or lost the role), \"not_active\" when the account is not active any more. NOT_FOUND \"not found\". INVALID_ARGUMENT \"idempotency_key\" (not a UUID, or already used for another command).\n\nRights: roles SCHOOL_ADMIN (row \"Roles, staff lifecycle, guardian links and flags, account locks\" of PROFILES §3); browser only: a key never calls it; asks for a second factor: not through a key.",
+        "operationId": "StaffService_ApproveStaffRecovery",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "recoveryId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.ApproveStaffRecoveryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.ApproveStaffRecoveryResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Approves a recovery: in one transaction her password, passkeys, authenticator app, recovery codes, connected accounts, API keys and sessions end, her sockets close with 1008 and a single-use link of 15 minutes goes to her email; until she has set up a new second factor nothing works, and no other way signs her in: when the link runs out unused, a new recovery is opened.",
+        "tags": [
+          "StaffService"
+        ],
+        "x-schulkern-action": "people.staff_and_links",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "FAILED_PRECONDITION",
+          "NOT_FOUND",
+          "INVALID_ARGUMENT"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "Roles, staff lifecycle, guardian links and flags, account locks",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "step_up_required",
+          "opener",
+          "self",
+          "not_open",
+          "not_active",
+          "idempotency_key"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": true,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.StaffService/CompleteStaffHandover": {
+      "post": {
+        "description": "Hands over what is still open after somebody left: everything the named successor can take goes to her, and everyone concerned is told; the answer shows what is open now. SUCCESSOR_NO_TEACHER in the warnings holds it back until override_reason is given (audited). INVALID_ARGUMENT \"successor\" (none, no staff member or a locked account), \"reason\" (longer than 500 characters), \"idempotency_key\" (not a UUID, or already used for another command). FAILED_PRECONDITION \"no_handover\" when none is open, \"STEP_UP_REQUIRED\" and \"demo\" as for PlanStaffExit. ABORTED \"stale\" when the exit changed since version was read. NOT_FOUND \"not found\".\n\nRights: roles SCHOOL_ADMIN (row \"Roles, staff lifecycle, guardian links and flags, account locks\" of PROFILES §3); asks for a second factor: not through a key.",
+        "operationId": "StaffService_CompleteStaffHandover",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "userId": "\u003cid from a List... answer\u003e",
+                "successorUserId": "\u003cid from a List... answer\u003e",
+                "version": "\u003cnumber\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.CompleteStaffHandoverRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.CompleteStaffHandoverResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Hands over what is still open after somebody left: everything the named successor can take goes to her, and everyone concerned is told; the answer shows what is open now.",
+        "tags": [
+          "StaffService"
+        ],
+        "x-schulkern-action": "people.staff_and_links",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "FAILED_PRECONDITION",
+          "ABORTED",
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "Roles, staff lifecycle, guardian links and flags, account locks",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "successor",
+          "reason",
+          "idempotency_key",
+          "no_handover",
+          "step_up_required",
+          "demo",
+          "stale"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": true,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.StaffService/DeclineStaffRecovery": {
+      "post": {
+        "description": "Declines a recovery with a reason, which the opener gets as a notice; nothing changes for the staff member, who hears that it ended, without the reason. INVALID_ARGUMENT \"reason\" (empty, or longer than 500 characters), \"idempotency_key\" (not a UUID, or already used for another command). FAILED_PRECONDITION \"opener\", \"self\" and \"not_open\" as for ApproveStaffRecovery. NOT_FOUND \"not found\".\n\nRights: roles SCHOOL_ADMIN (row \"Roles, staff lifecycle, guardian links and flags, account locks\" of PROFILES §3); browser only: a key never calls it.",
+        "operationId": "StaffService_DeclineStaffRecovery",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "recoveryId": "\u003cid from a List... answer\u003e",
+                "reason": "\u003cfree text from the person\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.DeclineStaffRecoveryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.DeclineStaffRecoveryResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Declines a recovery with a reason, which the opener gets as a notice; nothing changes for the staff member, who hears that it ended, without the reason.",
+        "tags": [
+          "StaffService"
+        ],
+        "x-schulkern-action": "people.staff_and_links",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "FAILED_PRECONDITION",
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "Roles, staff lifecycle, guardian links and flags, account locks",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "reason",
+          "idempotency_key",
+          "opener",
+          "self",
+          "not_open"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.StaffService/GetStaffStanding": {
+      "post": {
+        "description": "What is under way for a staff member, as her page shows it: her open recovery, or one decided within the last 7 days, and her exit: the planned one, one whose handover is open (also when she works here again in another role), or the one carried out while she has no staff role since. NOT_FOUND \"not found\" for an account without a staff role or an ID that is no UUID.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Roles, staff lifecycle, guardian links and flags, account locks\" of PROFILES §3); a read-only key may call it.",
+        "operationId": "StaffService_GetStaffStanding",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "userId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.GetStaffStandingRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.GetStaffStandingResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "What is under way for a staff member, as her page shows it: her open recovery, or one decided within the last 7 days, and her exit: the planned one, one whose handover is open (also when she works here again in another role), or the one carried out while she has no staff role since.",
+        "tags": [
+          "StaffService"
+        ],
+        "x-schulkern-action": "people.staff_recovery",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-profiles-row": "Roles, staff lifecycle, guardian links and flags, account locks",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.StaffService/LiftStaffExit": {
+      "post": {
+        "description": "Lifts the planned exit: on the day nothing happens; she and the successor are told. FAILED_PRECONDITION \"no_exit\" when none is planned, \"self\", \"STEP_UP_REQUIRED\" and \"demo\" as for PlanStaffExit. ABORTED \"stale\" as there. NOT_FOUND \"not found\". INVALID_ARGUMENT \"idempotency_key\" (not a UUID, or already used for another command).\n\nRights: roles SCHOOL_ADMIN (row \"Roles, staff lifecycle, guardian links and flags, account locks\" of PROFILES §3); asks for a second factor: not through a key.",
+        "operationId": "StaffService_LiftStaffExit",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "userId": "\u003cid from a List... answer\u003e",
+                "version": "\u003cnumber\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.LiftStaffExitRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.LiftStaffExitResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Lifts the planned exit: on the day nothing happens; she and the successor are told.",
+        "tags": [
+          "StaffService"
+        ],
+        "x-schulkern-action": "people.staff_and_links",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "FAILED_PRECONDITION",
+          "ABORTED",
+          "NOT_FOUND",
+          "INVALID_ARGUMENT"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "Roles, staff lifecycle, guardian links and flags, account locks",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "no_exit",
+          "self",
+          "step_up_required",
+          "demo",
+          "stale",
+          "idempotency_key"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": true,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.StaffService/OpenStaffRecovery": {
+      "post": {
+        "description": "Opens a recovery for a staff member who has lost every second factor, after a check in person: nothing changes for her until another person approves it, and every school admin who can gets a notice. She is told too, by email in any case. When nobody decides it within 24 hours it ends, and the opener and she are told. An open recovery that somebody else opened is replaced; the caller's own is answered as it is. INVALID_ARGUMENT \"checked\" (the check in person is not confirmed), \"reason\" (empty, or longer than 500 characters), \"idempotency_key\" (not a UUID, or already used for another command). NOT_FOUND \"not found\" (no staff member). FAILED_PRECONDITION \"self\" for the own account, \"not_active\" for an account that is not active (locked, or never accepted its invitation), \"sole_admin\" for the only active school admin (nobody could approve it; the operator recovers her with recover-admin), \"no_approver\" when the caller is the only school admin who could approve it (somebody else of the office opens it), \"STEP_UP_REQUIRED\" with a second factor older than 10 minutes, \"demo\" for the account of a tester from a demo session. PERMISSION_DENIED \"not_office\" when the caller lost the role meanwhile.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Roles, staff lifecycle, guardian links and flags, account locks\" of PROFILES §3); browser only: a key never calls it; asks for a second factor: not through a key.",
+        "operationId": "StaffService_OpenStaffRecovery",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "userId": "\u003cid from a List... answer\u003e",
+                "checkedInPerson": "\u003ctrue or false: ask the person\u003e",
+                "reason": "\u003cfree text from the person\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.OpenStaffRecoveryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.OpenStaffRecoveryResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Opens a recovery for a staff member who has lost every second factor, after a check in person: nothing changes for her until another person approves it, and every school admin who can gets a notice.",
+        "tags": [
+          "StaffService"
+        ],
+        "x-schulkern-action": "people.staff_recovery",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND",
+          "FAILED_PRECONDITION",
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "Roles, staff lifecycle, guardian links and flags, account locks",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "checked",
+          "reason",
+          "idempotency_key",
+          "self",
+          "not_active",
+          "sole_admin",
+          "no_approver",
+          "step_up_required",
+          "demo",
+          "not_office"
+        ],
+        "x-schulkern-roles": [
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": true,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.StaffService/PlanStaffExit": {
+      "post": {
+        "description": "Plans a staff member's exit on a last day with a successor, or changes the planned one. Nothing else changes until 23:59 of that day; then her staff roles, sessions, sign-in links and API keys end, and after that, independently of it, the classes she leads, her coachees, what every feature keeps in her name (offerings, open completion sheets, modules) and her periods as a deputy go to the successor, and everyone concerned is told once. What the successor cannot take goes to the school admin who planned it if she is a teacher, and what nobody can take stays open (CompleteStaffHandover). An account with another role (a guardian) stays with it, any other is locked. The day of the only school admin who can act moves on by one. She and the successor get a notice of each change with the message. Two warnings hold the plan back: SUCCESSOR_NO_TEACHER (the successor of a teacher has no teacher role) until override_reason is given (audited), and IS_SUCCESSOR (she is the successor of somebody who leaves on that day or later, successor_for) until replacement_user_id names who takes her place there. INVALID_ARGUMENT \"last_day\" (none, over, or more than two years ahead), \"successor\" (none, the person herself, no staff member, a locked account, or one who leaves by then), \"message\" (longer than 200 characters or more than one line), \"reason\" (longer than 500 characters), \"idempotency_key\" (not a UUID, or already used for another command). FAILED_PRECONDITION \"self\" for the own account, \"STEP_UP_REQUIRED\" with a second factor older than 10 minutes, \"demo\" for the account of a tester from a demo session. ABORTED \"stale\" when the exit was planned, changed or lifted since version was read. NOT_FOUND \"not found\".\n\nRights: roles SCHOOL_ADMIN (row \"Roles, staff lifecycle, guardian links and flags, account locks\" of PROFILES §3); asks for a second factor: not through a key.",
+        "operationId": "StaffService_PlanStaffExit",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "userId": "\u003cid from a List... answer\u003e",
+                "lastDay": {
+                  "year": "\u003cnumber\u003e",
+                  "month": "\u003cnumber\u003e",
+                  "day": "\u003cnumber\u003e"
+                },
+                "successorUserId": "\u003cid from a List... answer\u003e",
+                "message": "\u003cfree text from the person\u003e",
+                "version": "\u003cnumber\u003e",
+                "replacementUserId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.PlanStaffExitRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.PlanStaffExitResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Plans a staff member's exit on a last day with a successor, or changes the planned one.",
+        "tags": [
+          "StaffService"
+        ],
+        "x-schulkern-action": "people.staff_and_links",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "FAILED_PRECONDITION",
+          "ABORTED",
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "Roles, staff lifecycle, guardian links and flags, account locks",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "last_day",
+          "successor",
+          "message",
+          "reason",
+          "idempotency_key",
+          "self",
+          "step_up_required",
+          "demo",
+          "stale"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": true,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.StaffService/PreviewStaffExit": {
+      "post": {
+        "description": "What an exit on a last day would do: what goes to the successor, which roles end and what stays. Nothing is stored. NOT_FOUND \"not found\" (no staff member). INVALID_ARGUMENT \"last_day\" (none, or no day of the calendar).\n\nRights: roles SCHOOL_ADMIN (row \"Roles, staff lifecycle, guardian links and flags, account locks\" of PROFILES §3); a read-only key may call it.",
+        "operationId": "StaffService_PreviewStaffExit",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "userId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "lastDay": {
+                  "year": 2027,
+                  "month": 1,
+                  "day": 11
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.PreviewStaffExitRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.PreviewStaffExitResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "What an exit on a last day would do: what goes to the successor, which roles end and what stays.",
+        "tags": [
+          "StaffService"
+        ],
+        "x-schulkern-action": "people.staff_and_links",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "NOT_FOUND",
+          "INVALID_ARGUMENT"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-profiles-row": "Roles, staff lifecycle, guardian links and flags, account locks",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "last_day"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.StaffService/WithdrawStaffRecovery": {
+      "post": {
+        "description": "Takes the caller's own open recovery back; the to-do of the school admins goes and the person hears that it ended. FAILED_PRECONDITION \"not_opener\" for one of somebody else, \"not_open\" as above. NOT_FOUND \"not found\". INVALID_ARGUMENT \"idempotency_key\" (not a UUID, or already used for another command).\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Roles, staff lifecycle, guardian links and flags, account locks\" of PROFILES §3); browser only: a key never calls it.",
+        "operationId": "StaffService_WithdrawStaffRecovery",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "recoveryId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.WithdrawStaffRecoveryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.WithdrawStaffRecoveryResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Takes the caller's own open recovery back; the to-do of the school admins goes and the person hears that it ended.",
+        "tags": [
+          "StaffService"
+        ],
+        "x-schulkern-action": "people.staff_recovery",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "FAILED_PRECONDITION",
+          "NOT_FOUND",
+          "INVALID_ARGUMENT"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "Roles, staff lifecycle, guardian links and flags, account locks",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "not_opener",
+          "not_open",
+          "idempotency_key"
+        ],
+        "x-schulkern-roles": [
+          "SECRETARY",
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
@@ -34330,7 +36577,8 @@
               "example": {
                 "studentId": "\u003cid from a List... answer\u003e",
                 "coachUserId": "\u003cid from a List... answer\u003e",
-                "epochId": "\u003cid from a List... answer\u003e"
+                "epochId": "\u003cid from a List... answer\u003e",
+                "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.ListCoachingAppointmentsRequest"
@@ -34566,7 +36814,8 @@
             "application/json": {
               "example": {
                 "selfModuleId": "\u003cid from a List... answer\u003e",
-                "entryId": "\u003cid from a List... answer\u003e"
+                "entryId": "\u003cid from a List... answer\u003e",
+                "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.DeleteTimeEntryRequest"
@@ -34790,7 +37039,8 @@
             "application/json": {
               "example": {
                 "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+                "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "view": "ROLE_GUARDIAN"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.GetMyCompletionsRequest"
@@ -34865,7 +37115,8 @@
             "application/json": {
               "example": {
                 "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+                "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "view": "ROLE_GUARDIAN"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.GetMyGoalRequest"
@@ -34938,7 +37189,8 @@
             "application/json": {
               "example": {
                 "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+                "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "view": "ROLE_GUARDIAN"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.GetPlanReflectionsRequest"
@@ -35087,7 +37339,8 @@
           "content": {
             "application/json": {
               "example": {
-                "enrolmentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+                "enrolmentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "view": "ROLE_GUARDIAN"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.GetSelfReflectionRequest"
@@ -35162,7 +37415,8 @@
           "content": {
             "application/json": {
               "example": {
-                "selfModuleId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+                "selfModuleId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "view": "ROLE_GUARDIAN"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.GetTimeLogRequest"
@@ -35451,7 +37705,8 @@
               "example": {
                 "studentId": "\u003cid from a List... answer\u003e",
                 "epochId": "\u003cid from a List... answer\u003e",
-                "goal": "\u003cgoal\u003e"
+                "goal": "\u003cgoal\u003e",
+                "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.SaveMyGoalRequest"
@@ -35563,7 +37818,8 @@
                     "question": "\u003cnumber\u003e",
                     "text": "\u003ctext\u003e"
                   }
-                ]
+                ],
+                "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.SavePlanReflectionRequest"
@@ -35674,7 +37930,8 @@
                   "estimateRight": "\u003cone of: YES_NO_YES, YES_NO_NO\u003e",
                   "preparationGood": "\u003cone of: YES_NO_YES, YES_NO_NO\u003e",
                   "next": "\u003cnext\u003e"
-                }
+                },
+                "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.SaveSelfReflectionRequest"
@@ -35775,7 +38032,8 @@
                   "day": "\u003cnumber\u003e"
                 },
                 "minutes": "\u003cnumber\u003e",
-                "note": "\u003cfree text from the person\u003e"
+                "note": "\u003cfree text from the person\u003e",
+                "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.SaveTimeEntryRequest"
@@ -39095,7 +41353,8 @@
               "example": {
                 "studentId": "\u003cid from a List... answer\u003e",
                 "enrolmentId": "\u003cid from a List... answer\u003e",
-                "alternativeOfferingId": "\u003cid from a List... answer\u003e"
+                "alternativeOfferingId": "\u003cid from a List... answer\u003e",
+                "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.ConvertTrialRequest"
@@ -39287,7 +41546,8 @@
                 "offeringId": "\u003cid from a List... answer\u003e",
                 "studentNote": "\u003cstudent note\u003e",
                 "alternativeOfferingId": "\u003cid from a List... answer\u003e",
-                "trial": "\u003ctrue or false: ask the person\u003e"
+                "trial": "\u003ctrue or false: ask the person\u003e",
+                "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.EnrolRequest"
@@ -39396,7 +41656,8 @@
               "example": {
                 "studentId": "\u003cid from a List... answer\u003e",
                 "offeringId": "\u003cid from a List... answer\u003e",
-                "fromEpochNumber": "\u003cnumber\u003e"
+                "fromEpochNumber": "\u003cnumber\u003e",
+                "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.EnrolSeriesRequest"
@@ -39481,7 +41742,8 @@
             "application/json": {
               "example": {
                 "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+                "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "view": "ROLE_GUARDIAN"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.GetCataloguePdfRequest"
@@ -39561,7 +41823,8 @@
             "application/json": {
               "example": {
                 "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "offeringId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+                "offeringId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "view": "ROLE_GUARDIAN"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.GetOfferingInfoRequest"
@@ -39640,7 +41903,8 @@
             "application/json": {
               "example": {
                 "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+                "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "view": "ROLE_GUARDIAN"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.GetPlanRequest"
@@ -39794,7 +42058,8 @@
             "application/json": {
               "example": {
                 "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+                "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "view": "ROLE_GUARDIAN"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.GetWeekGridRequest"
@@ -39872,7 +42137,8 @@
             "application/json": {
               "example": {
                 "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+                "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "view": "ROLE_GUARDIAN"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.GetWeekPlanPdfRequest"
@@ -40043,7 +42309,8 @@
                 "studentId": "\u003cid from a List... answer\u003e",
                 "enrolmentIds": [
                   "\u003cid from a List... answer\u003e"
-                ]
+                ],
+                "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.RemoveEnrolmentsRequest"
@@ -40235,7 +42502,8 @@
             "application/json": {
               "example": {
                 "studentId": "\u003cid from a List... answer\u003e",
-                "removalId": "\u003cid from a List... answer\u003e"
+                "removalId": "\u003cid from a List... answer\u003e",
+                "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.RestoreEnrolmentsRequest"
@@ -40325,7 +42593,8 @@
                 "noFixedTime": false,
                 "kind": "MODULE_KIND_GUIDED",
                 "onlyFreeWindows": false,
-                "onlyWithPlaces": false
+                "onlyWithPlaces": false,
+                "view": "ROLE_GUARDIAN"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.SearchOfferingsRequest"
@@ -40416,7 +42685,8 @@
               "example": {
                 "studentId": "\u003cid from a List... answer\u003e",
                 "enrolmentId": "\u003cid from a List... answer\u003e",
-                "alternativeOfferingId": "\u003cid from a List... answer\u003e"
+                "alternativeOfferingId": "\u003cid from a List... answer\u003e",
+                "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.SetAlternativeRequest"
@@ -40611,7 +42881,8 @@
             "application/json": {
               "example": {
                 "studentId": "\u003cid from a List... answer\u003e",
-                "epochId": "\u003cid from a List... answer\u003e"
+                "epochId": "\u003cid from a List... answer\u003e",
+                "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.SubmitPlanRequest"
@@ -40805,7 +43076,8 @@
                 "studentId": "\u003cid from a List... answer\u003e",
                 "enrolmentId": "\u003cid from a List... answer\u003e",
                 "sendRequest": "\u003ctrue or false: ask the person\u003e",
-                "requestReason": "\u003cfree text from the person\u003e"
+                "requestReason": "\u003cfree text from the person\u003e",
+                "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.WithdrawRequest"
@@ -41366,7 +43638,8 @@
             "application/json": {
               "example": {
                 "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+                "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "view": "ROLE_GUARDIAN"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.GetEpochReportRequest"
@@ -41446,7 +43719,8 @@
             "application/json": {
               "example": {
                 "studentId": "\u003cid from a List... answer\u003e",
-                "epochId": "\u003cid from a List... answer\u003e"
+                "epochId": "\u003cid from a List... answer\u003e",
+                "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.GetEpochReportPdfRequest"
@@ -41674,7 +43948,8 @@
             "application/json": {
               "example": {
                 "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "yearId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+                "yearId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "view": "ROLE_GUARDIAN"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.GetYearReportRequest"
@@ -41754,7 +44029,8 @@
             "application/json": {
               "example": {
                 "studentId": "\u003cid from a List... answer\u003e",
-                "yearId": "\u003cid from a List... answer\u003e"
+                "yearId": "\u003cid from a List... answer\u003e",
+                "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.GetYearReportPdfRequest"
@@ -41993,7 +44269,8 @@
           "content": {
             "application/json": {
               "example": {
-                "id": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+                "id": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "view": "ROLE_GUARDIAN"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.GetSelfModuleRequest"
@@ -42089,7 +44366,8 @@
                   "workloadTenths": "\u003cnumber\u003e",
                   "weekday": "\u003cnumber\u003e",
                   "window": "\u003cnumber\u003e"
-                }
+                },
+                "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.ProposeSelfModuleRequest"
@@ -42195,7 +44473,8 @@
                   "workloadTenths": "\u003cnumber\u003e",
                   "weekday": "\u003cnumber\u003e",
                   "window": "\u003cnumber\u003e"
-                }
+                },
+                "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.ResubmitSelfModuleRequest"
@@ -43617,7 +45896,7 @@
     },
     "/api/v1/schulkern.epochs.v1.TimetableService/GetTimetable": {
       "post": {
-        "description": "The timetable of one epoch and one grid. Staff who send no student and not family get the staff view; everyone else the view of a student: her own, or the one of student_id for her guardians and for staff who read her plan. INVALID_ARGUMENT \"epoch_id\", \"grid\" (not a UUID) or \"student_id\"; NOT_FOUND \"epoch\" for no such epoch and \"grid\" for no such grid or one the student does not see; PERMISSION_DENIED \"student\" for another student; FAILED_PRECONDITION \"timetable_off\" for the view of a student while the school does not show the timetable to families.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epochs: catalog and offerings\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "The timetable of one epoch and one grid. Staff who send no student get the staff view; in the view of a guardian, and for everyone else, it is the view of a student: her own, or the one of student_id for her guardians and for staff who read her plan. INVALID_ARGUMENT \"epoch_id\", \"grid\" (not a UUID) or \"student_id\"; NOT_FOUND \"epoch\" for no such epoch and \"grid\" for no such grid or one the student does not see; PERMISSION_DENIED \"student\" for another student; FAILED_PRECONDITION \"timetable_off\" for the view of a student while the school does not show the timetable to families.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epochs: catalog and offerings\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "TimetableService_GetTimetable",
         "requestBody": {
           "content": {
@@ -43626,7 +45905,7 @@
                 "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "gridId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "family": false
+                "view": "ROLE_GUARDIAN"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.GetTimetableRequest"
@@ -43709,7 +45988,7 @@
                 "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "gridId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "family": false
+                "view": "ROLE_GUARDIAN"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.GetTimetablePdfRequest"
@@ -44313,7 +46592,8 @@
                   "month": "\u003cnumber\u003e",
                   "day": "\u003cnumber\u003e"
                 },
-                "menu": "\u003cone of: MEAL_MENU_STANDARD, MEAL_MENU_VEGETARIAN, MEAL_MENU_VEGAN\u003e"
+                "menu": "\u003cone of: MEAL_MENU_STANDARD, MEAL_MENU_VEGETARIAN, MEAL_MENU_VEGAN\u003e",
+                "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.meals.v1.AddMealRequest"
@@ -44411,7 +46691,8 @@
                   "year": "\u003cnumber\u003e",
                   "month": "\u003cnumber\u003e",
                   "day": "\u003cnumber\u003e"
-                }
+                },
+                "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.meals.v1.CancelMealRequest"
@@ -44517,7 +46798,8 @@
                   "discountHundredths": "\u003cnumber\u003e",
                   "discountReason": "\u003cfree text from the person\u003e"
                 },
-                "message": "\u003cfree text from the person\u003e"
+                "message": "\u003cfree text from the person\u003e",
+                "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.meals.v1.ChangeMealsRequest"
@@ -44604,7 +46886,8 @@
             "application/json": {
               "example": {
                 "studentId": "\u003cid from a List... answer\u003e",
-                "subscriptionId": "\u003cid from a List... answer\u003e"
+                "subscriptionId": "\u003cid from a List... answer\u003e",
+                "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.meals.v1.ConfirmWeekdaysRequest"
@@ -44693,7 +46976,8 @@
                 },
                 "message": "\u003cfree text from the person\u003e",
                 "withdrawSubscriptionId": "\u003cid from a List... answer\u003e",
-                "resumeSubscriptionId": "\u003cid from a List... answer\u003e"
+                "resumeSubscriptionId": "\u003cid from a List... answer\u003e",
+                "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.meals.v1.EndMealsRequest"
@@ -44775,7 +47059,9 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "example": {},
+              "example": {
+                "view": "ROLE_GUARDIAN"
+              },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.meals.v1.GetFamilyMealsRequest"
               }
@@ -44983,7 +47269,8 @@
           "content": {
             "application/json": {
               "example": {
-                "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+                "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "view": "ROLE_GUARDIAN"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.meals.v1.GetStudentMealsRequest"
@@ -45204,7 +47491,8 @@
                   "discountHundredths": 1,
                   "discountReason": "\u003cfree text from the person\u003e"
                 },
-                "subscriptionId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+                "subscriptionId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "view": "ROLE_GUARDIAN"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.meals.v1.QuoteMealsRequest"
@@ -45421,7 +47709,8 @@
                   "discountHundredths": "\u003cnumber\u003e",
                   "discountReason": "\u003cfree text from the person\u003e"
                 },
-                "message": "\u003cfree text from the person\u003e"
+                "message": "\u003cfree text from the person\u003e",
+                "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.meals.v1.SubscribeMealsRequest"
@@ -45610,7 +47899,8 @@
                   "year": 2027,
                   "month": 1,
                   "day": 11
-                }
+                },
+                "view": "ROLE_GUARDIAN"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.meals.v1.GetMenuWeekRequest"
@@ -46226,7 +48516,8 @@
           "content": {
             "application/json": {
               "example": {
-                "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+                "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "view": "ROLE_GUARDIAN"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.schedules.v1.GetScheduleRequest"
@@ -47022,6 +49313,10 @@
     {
       "description": "The RPCs of schulkern.meals.v1.StaffMealService.",
       "name": "StaffMealService"
+    },
+    {
+      "description": "The RPCs of schulkern.core.v1.StaffService.",
+      "name": "StaffService"
     },
     {
       "description": "The RPCs of schulkern.epochs.v1.SurveyService.",

@@ -410,7 +410,7 @@ func TestExit_everyFailedStatementStopsIt(t *testing.T) {
 		f.id(t, "miriam.hofer@example.ch"), lukas, now)
 	in := staff.ExitPlan{UserID: lukas, SuccessorID: petra, LastDay: time.Date(2027, 1, 15, 0, 0, 0, 0, time.UTC)}
 	f.everyStatementFails(t, "plan", func(tx *failing) error {
-		_, _, err := staff.PlanExit(ctx, tx, now, admin, karin.SessionID, in, notifyBatch(now))
+		_, _, err := f.svc.PlanExit(ctx, tx, now, admin, karin.SessionID, in, notifyBatch(now))
 		return err
 	})
 	if _, _, err := f.plan(karinCtx, 1, &corev1.PlanStaffExitRequest{UserId: lukas, SuccessorUserId: petra}); err != nil {
@@ -419,7 +419,7 @@ func TestExit_everyFailedStatementStopsIt(t *testing.T) {
 	f.everyStatementFails(t, "change", func(tx *failing) error {
 		in := in
 		in.LastDay, in.Version = time.Date(2027, 1, 29, 0, 0, 0, 0, time.UTC), 1
-		_, _, err := staff.PlanExit(ctx, tx, now, admin, karin.SessionID, in, notifyBatch(now))
+		_, _, err := f.svc.PlanExit(ctx, tx, now, admin, karin.SessionID, in, notifyBatch(now))
 		return err
 	})
 	f.everyStatementFails(t, "lift", func(tx *failing) error {

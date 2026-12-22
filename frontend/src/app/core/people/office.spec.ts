@@ -1,13 +1,13 @@
-import { Component, inject } from '@angular/core';
+import { Component, EnvironmentInjector } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { CanMatchFn, Router, Routes, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { NG_GO_RPC_CLIENT, provideNgGoRpc } from 'nggorpc';
-import { of } from 'rxjs';
+import { GrpcError, GrpcStatus, NG_GO_RPC_CLIENT, provideNgGoRpc } from 'nggorpc';
+import { Observable, of, throwError } from 'rxjs';
 import { Role, WhoAmIResponse } from '../../../gen/schulkern/core/v1/session';
 import { SessionStore } from '../rpc/session.store';
-import { viewTransport } from '../rpc/view-transport';
-import { familyOrBehalf, familyStart, officeOnly, officeStart, teacherOnly, teacherStart } from './office';
+import { sendView } from '../rpc/view';
+import { VIEW_CHOSEN, familyOrBehalf, familyStart, officeOnly, officeStart, teacherOnly, teacherStart } from './office';
 
 @Component({ template: '' })
 class Page {}
@@ -36,6 +36,7 @@ describe('the views of a person with several roles', () => {
           page('people', officeOnly),
           page('coachees', teacherOnly),
           page('plan', familyOrBehalf),
+          page('plan/search', familyOrBehalf),
           { path: '**', redirectTo: '' },
         ]),
       ],
@@ -65,6 +66,17 @@ describe('the views of a person with several roles', () => {
     expect(await open('/')).toEqual(['/', 'teacher', ROLE_TEACHER]);
   });
 
+  it('does not switch her back when she has just chosen her view on a page of the other one', async () => {
+    const open = await setUp(ROLE_GUARDIAN, ROLE_TEACHER);
+    expect(await open('/coachees')).toEqual(['/coachees', 'coachees', ROLE_TEACHER]);
+    const [store, router] = [TestBed.inject(SessionStore), TestBed.inject(Router)];
+    store.choose(ROLE_GUARDIAN);
+    await router.navigateByUrl('/coachees', { onSameUrlNavigation: 'reload', info: VIEW_CHOSEN });
+    expect([router.url, store.view()]).toEqual(['/', ROLE_GUARDIAN]);
+    // A link does, as before.
+    expect((await open('/coachees'))[2]).toBe(ROLE_TEACHER);
+  });
+
   it('switches to no view she does not have', async () => {
     const open = await setUp(ROLE_GUARDIAN, ROLE_TEACHER);
     await open('/plan');
@@ -76,43 +88,84 @@ describe('the views of a person with several roles', () => {
     expect((await open('/plan?student=nora'))[2]).toBe(ROLE_TEACHER);
     expect((await open('/people'))[2]).toBe(ROLE_SCHOOL_ADMIN);
     expect((await open('/plan?student=nora'))[2]).toBe(ROLE_SCHOOL_ADMIN);
-    expect((await open('/plan'))[2]).toBe(ROLE_GUARDIAN);
+    expect((await open('/plan/search?q=holz'))[0]).toBe('/plan/search?q=holz&student=nora');
+    // Out of the area and back without naming her: her own child's plan, in the family's view.
+    await open('/people');
+    expect(await open('/plan')).toEqual(['/plan', 'plan', ROLE_GUARDIAN]);
   });
 
-  it('says the view in the requests of a person with several roles only', () => {
-    const sent: unknown[] = [];
-    TestBed.configureTestingModule({
-      providers: [
-        provideRouter([]),
-        provideNgGoRpc(),
-        SessionStore,
-        {
-          provide: 'transport',
-          useFactory: () => {
-            const client = inject(NG_GO_RPC_CLIENT);
-            const real = client.createTransport.bind(client);
-            client.createTransport = () =>
-              Object.assign(real(), {
-                request: (_s: unknown, _m: unknown, message: unknown) => {
-                  sent.push(message);
-                  return of({});
-                },
-              });
-            return viewTransport();
+  it.each([ROLE_TEACHER, ROLE_SCHOOL_ADMIN])(
+    'keeps the student while staff search and filter (role %s)',
+    async (role) => {
+      const open = await setUp(role);
+      await open('/plan?student=nora');
+      expect(await open('/plan/search')).toEqual(['/plan/search?student=nora', 'plan/search', role]);
+      // Every letter of a search is a new address that names only the filters.
+      for (const q of ['h', 'ho'])
+        expect((await open(`/plan/search?q=${q}`))[0]).toBe(`/plan/search?q=${q}&student=nora`);
+      expect((await open('/plan'))[0]).toBe('/plan?student=nora');
+      expect((await open('/plan?student=jonas'))[0]).toBe('/plan?student=jonas');
+      // Without a student the page is a family's.
+      await open('/');
+      expect((await open('/plan/search'))[0]).toBe('/');
+    },
+  );
+
+  describe('sendView', () => {
+    const withField = { name: 'GetPlan', requestType: { create: () => ({ studentId: '', view: undefined }) } };
+    const without = { name: 'ListEpochs', requestType: { create: () => ({ yearId: '' }) } };
+
+    function transportOf(answer: () => Observable<unknown> = () => of({})) {
+      const sent: unknown[] = [];
+      TestBed.configureTestingModule({ providers: [provideRouter([]), provideNgGoRpc(), SessionStore] });
+      const client = TestBed.inject(NG_GO_RPC_CLIENT);
+      const create = client.createTransport.bind(client);
+      client.createTransport = () =>
+        Object.assign(create(), {
+          request: (_service: unknown, _method: unknown, message: unknown) => {
+            sent.push(message);
+            return answer();
           },
-        },
-      ],
+        });
+      sendView(client, TestBed.inject(EnvironmentInjector));
+      const transport = client.createTransport();
+      const store = TestBed.inject(SessionStore);
+      const ask = (method: unknown, message: object) => {
+        const call = transport.request({ fullName: 'epochs.PlanService' } as never, method as never, message as never);
+        (call as Observable<unknown>).subscribe({ error: () => undefined });
+        return sent.at(-1);
+      };
+      const be = (...roles: Role[]) => store.me.set({ userId: 'lukas', roles } as unknown as WhoAmIResponse);
+      return { store, ask, be };
+    }
+
+    it('says the view in every request that has the field, for a person with several roles only', () => {
+      const { store, ask, be } = transportOf();
+      be(ROLE_GUARDIAN);
+      expect(ask(withField, { studentId: 'mia' })).toEqual({ studentId: 'mia' });
+      be(ROLE_GUARDIAN, ROLE_TEACHER);
+      expect(ask(withField, { studentId: 'mia' })).toEqual({ studentId: 'mia', view: ROLE_TEACHER });
+      store.choose(ROLE_GUARDIAN);
+      expect(ask(withField, { studentId: 'mia' })).toEqual({ studentId: 'mia', view: ROLE_GUARDIAN });
+      expect(ask(withField, { view: ROLE_TEACHER })).toEqual({ view: ROLE_TEACHER });
+      expect(ask(without, { yearId: 'y' })).toEqual({ yearId: 'y' });
     });
-    const store = TestBed.inject(SessionStore);
-    const transport = TestBed.inject('transport' as never) as ReturnType<typeof viewTransport>;
-    const ask = (roles: Role[]) => {
-      store.me.set({ userId: 'lukas', roles } as unknown as WhoAmIResponse);
-      transport.request({} as never, {} as never, { studentId: 'mia' } as never);
-      return sent.at(-1);
-    };
-    expect(ask([ROLE_GUARDIAN])).toEqual({ studentId: 'mia' });
-    expect(ask([ROLE_GUARDIAN, ROLE_TEACHER])).toEqual({ studentId: 'mia', view: ROLE_TEACHER });
-    store.choose(ROLE_GUARDIAN);
-    expect(ask([ROLE_GUARDIAN, ROLE_TEACHER])).toEqual({ studentId: 'mia', view: ROLE_GUARDIAN });
+
+    it('takes a field the request does not have for an error in development', () => {
+      const { ask, be } = transportOf();
+      be(ROLE_TEACHER);
+      expect(() => ask(without, { yearId: 'y', view: ROLE_TEACHER })).toThrow(
+        'ListEpochs: the request has no field view',
+      );
+    });
+
+    it('asks again who she is when the server refuses the view', () => {
+      const refused = new GrpcError(GrpcStatus.PERMISSION_DENIED, 'view');
+      const { store, ask, be } = transportOf(() => throwError(() => refused));
+      be(ROLE_GUARDIAN, ROLE_TEACHER);
+      const refresh = vi.spyOn(store, 'refresh').mockResolvedValue();
+      ask(withField, { studentId: 'mia' });
+      expect(refresh).toHaveBeenCalledTimes(1);
+    });
   });
 });

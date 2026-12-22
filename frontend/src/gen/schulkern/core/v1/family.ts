@@ -6,6 +6,7 @@
 
 /* eslint-disable */
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
+import { LocalDate } from "../../common/v1/types";
 
 export const protobufPackage = "schulkern.core.v1";
 
@@ -49,6 +50,8 @@ export interface MyChild {
    * pickup alone: the page then offers no way to it.
    */
   seesTimetable: boolean;
+  /** Since when she has this coach, when that changed within the last 30 days (UJ-11.S4); unset otherwise. */
+  coachSince: LocalDate | undefined;
 }
 
 /**
@@ -190,6 +193,7 @@ function createBaseMyChild(): MyChild {
     infoOnly: false,
     hasLogin: false,
     seesTimetable: false,
+    coachSince: undefined,
   };
 }
 
@@ -221,6 +225,9 @@ export const MyChild: MessageFns<MyChild> = {
     }
     if (message.seesTimetable !== false) {
       writer.uint32(72).bool(message.seesTimetable);
+    }
+    if (message.coachSince !== undefined) {
+      LocalDate.encode(message.coachSince, writer.uint32(82).fork()).join();
     }
     return writer;
   },
@@ -310,6 +317,14 @@ export const MyChild: MessageFns<MyChild> = {
             message.seesTimetable = reader.bool();
             continue;
           }
+          case 10: {
+            if (tag !== 82) {
+              break;
+            }
+
+            message.coachSince = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -369,6 +384,11 @@ export const MyChild: MessageFns<MyChild> = {
         : isSet(object.sees_timetable)
         ? globalThis.Boolean(object.sees_timetable)
         : false,
+      coachSince: isSet(object.coachSince)
+        ? LocalDate.fromJSON(object.coachSince)
+        : isSet(object.coach_since)
+        ? LocalDate.fromJSON(object.coach_since)
+        : undefined,
     };
   },
 
@@ -401,6 +421,9 @@ export const MyChild: MessageFns<MyChild> = {
     if (message.seesTimetable !== false) {
       obj.seesTimetable = message.seesTimetable;
     }
+    if (message.coachSince !== undefined) {
+      obj.coachSince = LocalDate.toJSON(message.coachSince);
+    }
     return obj;
   },
 
@@ -418,6 +441,9 @@ export const MyChild: MessageFns<MyChild> = {
     message.infoOnly = object.infoOnly ?? false;
     message.hasLogin = object.hasLogin ?? false;
     message.seesTimetable = object.seesTimetable ?? false;
+    message.coachSince = (object.coachSince !== undefined && object.coachSince !== null)
+      ? LocalDate.fromPartial(object.coachSince)
+      : undefined;
     return message;
   },
 };

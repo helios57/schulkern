@@ -1,7 +1,14 @@
-import { EnvironmentProviders } from '@angular/core';
-import { AuthenticationError, GrpcStatus } from 'nggorpc';
+import {
+  EnvironmentInjector,
+  EnvironmentProviders,
+  inject,
+  makeEnvironmentProviders,
+  provideEnvironmentInitializer,
+} from '@angular/core';
+import { AuthenticationError, GrpcStatus, NG_GO_RPC_CLIENT } from 'nggorpc';
 import { provideNgGoRpcMultiTab } from 'nggorpc/multi-tab';
 import { callQueue } from './call-queue';
+import { sendView } from './view';
 
 /** The constant subprotocol the server echoes (REALTIME-AND-TRANSPORT §1). */
 export const SUBPROTOCOL = 'nggorpc.v1';
@@ -39,12 +46,16 @@ export function socketUrl(location: Pick<Location, 'protocol' | 'host'>): string
 /**
  * One NgGoRPC client per browser (REQ-TECH-RPC-004): the leader tab holds the socket, the others
  * proxy through a BroadcastChannel. A close with 1008 (a revoked session) ends in auth_failed in
- * every tab, without reconnecting. tablet is true for the view of a paired device.
+ * every tab, without reconnecting. Its requests say the view of a person with several roles (sendView). tablet is true for the view of a
+ * paired device.
  */
 export function provideRpc(tablet = false): EnvironmentProviders {
-  return provideNgGoRpcMultiTab(
-    { pingInterval: 20000, subprotocols: () => ticketSubprotocols(tablet), interceptors: [callQueue()] },
-    // A person's tabs and the tablet's view never share a socket: each has the identity its ticket was for.
-    { channelName: tablet ? RPC_CHANNEL + '-tablet' : RPC_CHANNEL },
-  );
+  return makeEnvironmentProviders([
+    provideNgGoRpcMultiTab(
+      { pingInterval: 20000, subprotocols: () => ticketSubprotocols(tablet), interceptors: [callQueue()] },
+      // A person's tabs and the tablet's view never share a socket: each has the identity its ticket was for.
+      { channelName: tablet ? RPC_CHANNEL + '-tablet' : RPC_CHANNEL },
+    ),
+    provideEnvironmentInitializer(() => sendView(inject(NG_GO_RPC_CLIENT), inject(EnvironmentInjector))),
+  ]);
 }

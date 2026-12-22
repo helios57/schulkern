@@ -396,8 +396,10 @@ type Offering struct {
 	OtherGrid bool `protobuf:"varint,34,opt,name=other_grid,json=otherGrid,proto3" json:"other_grid,omitempty"`
 	// Its module does not count in the evaluation: it keeps its place in the plan and is in no sum.
 	ExcludedFromEvaluation bool `protobuf:"varint,35,opt,name=excluded_from_evaluation,json=excludedFromEvaluation,proto3" json:"excluded_from_evaluation,omitempty"`
-	unknownFields          protoimpl.UnknownFields
-	sizeCache              protoimpl.SizeCache
+	// No lead teacher: a copy whose teacher does not teach any more, until the school admin names one.
+	NoLead        bool `protobuf:"varint,36,opt,name=no_lead,json=noLead,proto3" json:"no_lead,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Offering) Reset() {
@@ -671,6 +673,13 @@ func (x *Offering) GetOtherGrid() bool {
 func (x *Offering) GetExcludedFromEvaluation() bool {
 	if x != nil {
 		return x.ExcludedFromEvaluation
+	}
+	return false
+}
+
+func (x *Offering) GetNoLead() bool {
+	if x != nil {
+		return x.NoLead
 	}
 	return false
 }
@@ -1396,7 +1405,7 @@ const file_schulkern_epochs_v1_offerings_proto_rawDesc = "" +
 	"\aown_end\x18\x0f \x01(\tR\x06ownEnd\x125\n" +
 	"\x17personal_for_student_id\x18\x10 \x01(\tR\x14personalForStudentId\x12\x17\n" +
 	"\agrid_id\x18\x11 \x01(\tR\x06gridId\x12\x17\n" +
-	"\atype_id\x18\x12 \x01(\tR\x06typeId\"\x84\n" +
+	"\atype_id\x18\x12 \x01(\tR\x06typeId\"\x9d\n" +
 	"\n" +
 	"\bOffering\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1b\n" +
@@ -1446,7 +1455,8 @@ const file_schulkern_epochs_v1_offerings_proto_rawDesc = "" +
 	"\x10type_from_module\x18! \x01(\bR\x0etypeFromModule\x12\x1d\n" +
 	"\n" +
 	"other_grid\x18\" \x01(\bR\totherGrid\x128\n" +
-	"\x18excluded_from_evaluation\x18# \x01(\bR\x16excludedFromEvaluation\"\xe7\x01\n" +
+	"\x18excluded_from_evaluation\x18# \x01(\bR\x16excludedFromEvaluation\x12\x17\n" +
+	"\ano_lead\x18$ \x01(\bR\x06noLead\"\xe7\x01\n" +
 	"\x0eOfferingSeries\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1f\n" +
 	"\vfirst_epoch\x18\x02 \x01(\x05R\n" +

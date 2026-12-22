@@ -10,6 +10,7 @@
 package corev1
 
 import (
+	v1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -129,6 +130,8 @@ type MyChild struct {
 	// The caller may read the child's timetable (custody, academic view or information only); false for a link that is for bills or
 	// pickup alone: the page then offers no way to it.
 	SeesTimetable bool `protobuf:"varint,9,opt,name=sees_timetable,json=seesTimetable,proto3" json:"sees_timetable,omitempty"`
+	// Since when she has this coach, when that changed within the last 30 days (UJ-11.S4); unset otherwise.
+	CoachSince    *v1.LocalDate `protobuf:"bytes,10,opt,name=coach_since,json=coachSince,proto3" json:"coach_since,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -226,6 +229,13 @@ func (x *MyChild) GetSeesTimetable() bool {
 	return false
 }
 
+func (x *MyChild) GetCoachSince() *v1.LocalDate {
+	if x != nil {
+		return x.CoachSince
+	}
+	return nil
+}
+
 // The live event of a change to a guardian's children (scope "user:<the guardian's account>"): a
 // link, its rights or a child's master data changed. It carries nothing; the start page loads again.
 type ChildrenChanged struct {
@@ -268,10 +278,10 @@ var File_schulkern_core_v1_family_proto protoreflect.FileDescriptor
 
 const file_schulkern_core_v1_family_proto_rawDesc = "" +
 	"\n" +
-	"\x1eschulkern/core/v1/family.proto\x12\x11schulkern.core.v1\"\x17\n" +
+	"\x1eschulkern/core/v1/family.proto\x12\x11schulkern.core.v1\x1a\x1fschulkern/common/v1/types.proto\"\x17\n" +
 	"\x15ListMyChildrenRequest\"P\n" +
 	"\x16ListMyChildrenResponse\x126\n" +
-	"\bchildren\x18\x01 \x03(\v2\x1a.schulkern.core.v1.MyChildR\bchildren\"\xb1\x02\n" +
+	"\bchildren\x18\x01 \x03(\v2\x1a.schulkern.core.v1.MyChildR\bchildren\"\xf2\x02\n" +
 	"\aMyChild\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x1d\n" +
@@ -285,7 +295,10 @@ const file_schulkern_core_v1_family_proto_rawDesc = "" +
 	"coach_name\x18\x06 \x01(\tR\tcoachName\x12\x1b\n" +
 	"\tinfo_only\x18\a \x01(\bR\binfoOnly\x12\x1b\n" +
 	"\thas_login\x18\b \x01(\bR\bhasLogin\x12%\n" +
-	"\x0esees_timetable\x18\t \x01(\bR\rseesTimetable\"\x11\n" +
+	"\x0esees_timetable\x18\t \x01(\bR\rseesTimetable\x12?\n" +
+	"\vcoach_since\x18\n" +
+	" \x01(\v2\x1e.schulkern.common.v1.LocalDateR\n" +
+	"coachSince\"\x11\n" +
 	"\x0fChildrenChanged2v\n" +
 	"\rFamilyService\x12e\n" +
 	"\x0eListMyChildren\x12(.schulkern.core.v1.ListMyChildrenRequest\x1a).schulkern.core.v1.ListMyChildrenResponseBMZKgithub.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1;corev1b\x06proto3"
@@ -308,16 +321,18 @@ var file_schulkern_core_v1_family_proto_goTypes = []any{
 	(*ListMyChildrenResponse)(nil), // 1: schulkern.core.v1.ListMyChildrenResponse
 	(*MyChild)(nil),                // 2: schulkern.core.v1.MyChild
 	(*ChildrenChanged)(nil),        // 3: schulkern.core.v1.ChildrenChanged
+	(*v1.LocalDate)(nil),           // 4: schulkern.common.v1.LocalDate
 }
 var file_schulkern_core_v1_family_proto_depIdxs = []int32{
 	2, // 0: schulkern.core.v1.ListMyChildrenResponse.children:type_name -> schulkern.core.v1.MyChild
-	0, // 1: schulkern.core.v1.FamilyService.ListMyChildren:input_type -> schulkern.core.v1.ListMyChildrenRequest
-	1, // 2: schulkern.core.v1.FamilyService.ListMyChildren:output_type -> schulkern.core.v1.ListMyChildrenResponse
-	2, // [2:3] is the sub-list for method output_type
-	1, // [1:2] is the sub-list for method input_type
-	1, // [1:1] is the sub-list for extension type_name
-	1, // [1:1] is the sub-list for extension extendee
-	0, // [0:1] is the sub-list for field type_name
+	4, // 1: schulkern.core.v1.MyChild.coach_since:type_name -> schulkern.common.v1.LocalDate
+	0, // 2: schulkern.core.v1.FamilyService.ListMyChildren:input_type -> schulkern.core.v1.ListMyChildrenRequest
+	1, // 3: schulkern.core.v1.FamilyService.ListMyChildren:output_type -> schulkern.core.v1.ListMyChildrenResponse
+	3, // [3:4] is the sub-list for method output_type
+	2, // [2:3] is the sub-list for method input_type
+	2, // [2:2] is the sub-list for extension type_name
+	2, // [2:2] is the sub-list for extension extendee
+	0, // [0:2] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_core_v1_family_proto_init() }

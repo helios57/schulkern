@@ -7,6 +7,7 @@
 /* eslint-disable */
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { LocalDate } from "../../common/v1/types";
+import { Role, roleFromJSON, roleToJSON } from "../../core/v1/session";
 import { Epoch } from "./catalog";
 import { CompletionStatus, completionStatusFromJSON, completionStatusToJSON } from "./completions";
 import { ExportFile } from "./exports";
@@ -474,6 +475,8 @@ export interface GetYearReportRequest {
   studentId: string;
   /** The school year; empty for the one that began last. */
   yearId: string;
+  /** The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles. */
+  view?: Role | undefined;
 }
 
 /** The answer of GetYearReport. */
@@ -488,6 +491,8 @@ export interface GetEpochReportPdfRequest {
   studentId: string;
   /** The epoch. */
   epochId: string;
+  /** The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles. */
+  view?: Role | undefined;
 }
 
 /** The answer of GetEpochReportPdf. */
@@ -502,6 +507,8 @@ export interface GetYearReportPdfRequest {
   studentId: string;
   /** The school year; empty for the one that began last. */
   yearId: string;
+  /** The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles. */
+  view?: Role | undefined;
 }
 
 /** The answer of GetYearReportPdf. */
@@ -516,6 +523,8 @@ export interface GetEpochReportRequest {
   studentId: string;
   /** The epoch; empty for the last one that has started. */
   epochId: string;
+  /** The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles. */
+  view?: Role | undefined;
 }
 
 /** The answer of GetEpochReport. */
@@ -2868,7 +2877,7 @@ export const YearReport: MessageFns<YearReport> = {
 };
 
 function createBaseGetYearReportRequest(): GetYearReportRequest {
-  return { studentId: "", yearId: "" };
+  return { studentId: "", yearId: "", view: undefined };
 }
 
 export const GetYearReportRequest: MessageFns<GetYearReportRequest> = {
@@ -2878,6 +2887,9 @@ export const GetYearReportRequest: MessageFns<GetYearReportRequest> = {
     }
     if (message.yearId !== "") {
       writer.uint32(18).string(message.yearId);
+    }
+    if (message.view !== undefined) {
+      writer.uint32(24).int32(message.view);
     }
     return writer;
   },
@@ -2911,6 +2923,14 @@ export const GetYearReportRequest: MessageFns<GetYearReportRequest> = {
             message.yearId = reader.string();
             continue;
           }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.view = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2935,6 +2955,7 @@ export const GetYearReportRequest: MessageFns<GetYearReportRequest> = {
         : isSet(object.year_id)
         ? globalThis.String(object.year_id)
         : "",
+      view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
     };
   },
 
@@ -2946,6 +2967,9 @@ export const GetYearReportRequest: MessageFns<GetYearReportRequest> = {
     if (message.yearId !== "") {
       obj.yearId = message.yearId;
     }
+    if (message.view !== undefined) {
+      obj.view = roleToJSON(message.view);
+    }
     return obj;
   },
 
@@ -2956,6 +2980,7 @@ export const GetYearReportRequest: MessageFns<GetYearReportRequest> = {
     const message = createBaseGetYearReportRequest();
     message.studentId = object.studentId ?? "";
     message.yearId = object.yearId ?? "";
+    message.view = object.view ?? undefined;
     return message;
   },
 };
@@ -3030,7 +3055,7 @@ export const GetYearReportResponse: MessageFns<GetYearReportResponse> = {
 };
 
 function createBaseGetEpochReportPdfRequest(): GetEpochReportPdfRequest {
-  return { studentId: "", epochId: "" };
+  return { studentId: "", epochId: "", view: undefined };
 }
 
 export const GetEpochReportPdfRequest: MessageFns<GetEpochReportPdfRequest> = {
@@ -3040,6 +3065,9 @@ export const GetEpochReportPdfRequest: MessageFns<GetEpochReportPdfRequest> = {
     }
     if (message.epochId !== "") {
       writer.uint32(18).string(message.epochId);
+    }
+    if (message.view !== undefined) {
+      writer.uint32(24).int32(message.view);
     }
     return writer;
   },
@@ -3073,6 +3101,14 @@ export const GetEpochReportPdfRequest: MessageFns<GetEpochReportPdfRequest> = {
             message.epochId = reader.string();
             continue;
           }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.view = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3097,6 +3133,7 @@ export const GetEpochReportPdfRequest: MessageFns<GetEpochReportPdfRequest> = {
         : isSet(object.epoch_id)
         ? globalThis.String(object.epoch_id)
         : "",
+      view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
     };
   },
 
@@ -3108,6 +3145,9 @@ export const GetEpochReportPdfRequest: MessageFns<GetEpochReportPdfRequest> = {
     if (message.epochId !== "") {
       obj.epochId = message.epochId;
     }
+    if (message.view !== undefined) {
+      obj.view = roleToJSON(message.view);
+    }
     return obj;
   },
 
@@ -3118,6 +3158,7 @@ export const GetEpochReportPdfRequest: MessageFns<GetEpochReportPdfRequest> = {
     const message = createBaseGetEpochReportPdfRequest();
     message.studentId = object.studentId ?? "";
     message.epochId = object.epochId ?? "";
+    message.view = object.view ?? undefined;
     return message;
   },
 };
@@ -3192,7 +3233,7 @@ export const GetEpochReportPdfResponse: MessageFns<GetEpochReportPdfResponse> = 
 };
 
 function createBaseGetYearReportPdfRequest(): GetYearReportPdfRequest {
-  return { studentId: "", yearId: "" };
+  return { studentId: "", yearId: "", view: undefined };
 }
 
 export const GetYearReportPdfRequest: MessageFns<GetYearReportPdfRequest> = {
@@ -3202,6 +3243,9 @@ export const GetYearReportPdfRequest: MessageFns<GetYearReportPdfRequest> = {
     }
     if (message.yearId !== "") {
       writer.uint32(18).string(message.yearId);
+    }
+    if (message.view !== undefined) {
+      writer.uint32(24).int32(message.view);
     }
     return writer;
   },
@@ -3235,6 +3279,14 @@ export const GetYearReportPdfRequest: MessageFns<GetYearReportPdfRequest> = {
             message.yearId = reader.string();
             continue;
           }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.view = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3259,6 +3311,7 @@ export const GetYearReportPdfRequest: MessageFns<GetYearReportPdfRequest> = {
         : isSet(object.year_id)
         ? globalThis.String(object.year_id)
         : "",
+      view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
     };
   },
 
@@ -3270,6 +3323,9 @@ export const GetYearReportPdfRequest: MessageFns<GetYearReportPdfRequest> = {
     if (message.yearId !== "") {
       obj.yearId = message.yearId;
     }
+    if (message.view !== undefined) {
+      obj.view = roleToJSON(message.view);
+    }
     return obj;
   },
 
@@ -3280,6 +3336,7 @@ export const GetYearReportPdfRequest: MessageFns<GetYearReportPdfRequest> = {
     const message = createBaseGetYearReportPdfRequest();
     message.studentId = object.studentId ?? "";
     message.yearId = object.yearId ?? "";
+    message.view = object.view ?? undefined;
     return message;
   },
 };
@@ -3354,7 +3411,7 @@ export const GetYearReportPdfResponse: MessageFns<GetYearReportPdfResponse> = {
 };
 
 function createBaseGetEpochReportRequest(): GetEpochReportRequest {
-  return { studentId: "", epochId: "" };
+  return { studentId: "", epochId: "", view: undefined };
 }
 
 export const GetEpochReportRequest: MessageFns<GetEpochReportRequest> = {
@@ -3364,6 +3421,9 @@ export const GetEpochReportRequest: MessageFns<GetEpochReportRequest> = {
     }
     if (message.epochId !== "") {
       writer.uint32(18).string(message.epochId);
+    }
+    if (message.view !== undefined) {
+      writer.uint32(24).int32(message.view);
     }
     return writer;
   },
@@ -3397,6 +3457,14 @@ export const GetEpochReportRequest: MessageFns<GetEpochReportRequest> = {
             message.epochId = reader.string();
             continue;
           }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.view = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3421,6 +3489,7 @@ export const GetEpochReportRequest: MessageFns<GetEpochReportRequest> = {
         : isSet(object.epoch_id)
         ? globalThis.String(object.epoch_id)
         : "",
+      view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
     };
   },
 
@@ -3432,6 +3501,9 @@ export const GetEpochReportRequest: MessageFns<GetEpochReportRequest> = {
     if (message.epochId !== "") {
       obj.epochId = message.epochId;
     }
+    if (message.view !== undefined) {
+      obj.view = roleToJSON(message.view);
+    }
     return obj;
   },
 
@@ -3442,6 +3514,7 @@ export const GetEpochReportRequest: MessageFns<GetEpochReportRequest> = {
     const message = createBaseGetEpochReportRequest();
     message.studentId = object.studentId ?? "";
     message.epochId = object.epochId ?? "";
+    message.view = object.view ?? undefined;
     return message;
   },
 };

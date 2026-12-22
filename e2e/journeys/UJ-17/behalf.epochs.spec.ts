@@ -144,6 +144,17 @@ test.describe('UJ-17 the office decides and enrols on behalf', () => {
     await expect(pick.getByTestId('plan.option.entered')).toHaveText('eingetragen von Andrea Brunner');
     await shot('UJ-17.S36', 'Planner', andrea);
 
+    // She stays with Elin while she searches (every letter is a new address) and goes back to the week.
+    await andrea.getByTestId('plan.nav.search').click();
+    await andrea.getByTestId('browse.q').pressSequentially('Chor');
+    await expect(andrea).toHaveURL(`/plan/search?q=Chor&student=${elinId}`);
+    // The search shows her free time windows first; Chor is in the one she has it in.
+    await andrea.getByTestId('browse.showAll').click();
+    await expect(andrea).toHaveURL(new RegExp(`[?&]student=${elinId}`));
+    await expect(andrea.getByTestId('browse.card').filter({ hasText: 'Chor' })).toBeVisible();
+    await andrea.getByTestId('browse.nav.week').click();
+    await expect(andrea.getByTestId('plan.behalf')).toContainText('bearbeitet durch Andrea Brunner');
+
     // Elin and her guardian see it live; each has the notice naming who enrolled her, so has her coach.
     await expect(option(elin, 3, 2, 'Chor')).toHaveAttribute('aria-checked', 'true');
     await expect(option(stefan, 3, 2, 'Chor')).toHaveAttribute('aria-checked', 'true');

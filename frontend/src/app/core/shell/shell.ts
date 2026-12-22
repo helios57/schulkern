@@ -27,7 +27,7 @@ import { I18n, I18nKey } from '../i18n/i18n';
 import { SessionStore } from '../rpc/session.store';
 import { School } from '../school';
 import { loadStyles } from '../styles';
-import { mealStaffView, officeView, staffMealView } from '../people/office';
+import { VIEW_CHOSEN, mealStaffView, officeView, staffMealView } from '../people/office';
 import { NotificationStore } from '../notifications/notifications.store';
 import { numericDate } from '../people/labels';
 import { mealExportOn } from './features';
@@ -321,13 +321,15 @@ export class Shell {
 
   /**
    * Another view of the person: the page at the same address may be another one there (*Mittagstisch* of a teacher and of a guardian), or
-   * none, then the start page follows. The router matches the address again. Typed text that is not saved is asked for first.
+   * none, then the start page follows. The router matches the address again, without its query, which names what the former view chose.
+   * Typed text that is not saved is asked for first.
    */
   protected async choose(role: Role): Promise<void> {
     this.closeMenu();
     if (role === this.session.view() || !(await this.unsaved.mayLeave())) return;
     this.session.choose(role);
-    await this.router.navigateByUrl(this.router.url, { onSameUrlNavigation: 'reload' });
+    const address = this.router.url.split(/[?#]/)[0]!;
+    await this.router.navigateByUrl(address, { onSameUrlNavigation: 'reload', info: VIEW_CHOSEN });
   }
 
   protected closeMenu(): void {

@@ -287,6 +287,8 @@ export interface CancelConferenceRequest {
   removeSlot: boolean;
   /** The slot as the caller saw it; ABORTED "stale" when the family moved the conference meanwhile. */
   slotId: string;
+  /** The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles. */
+  view?: Role | undefined;
 }
 
 /** The conference is cancelled. */
@@ -2416,7 +2418,7 @@ export const JoinConferenceResponse: MessageFns<JoinConferenceResponse> = {
 };
 
 function createBaseCancelConferenceRequest(): CancelConferenceRequest {
-  return { idempotencyKey: "", bookingId: "", message: "", removeSlot: false, slotId: "" };
+  return { idempotencyKey: "", bookingId: "", message: "", removeSlot: false, slotId: "", view: undefined };
 }
 
 export const CancelConferenceRequest: MessageFns<CancelConferenceRequest> = {
@@ -2435,6 +2437,9 @@ export const CancelConferenceRequest: MessageFns<CancelConferenceRequest> = {
     }
     if (message.slotId !== "") {
       writer.uint32(42).string(message.slotId);
+    }
+    if (message.view !== undefined) {
+      writer.uint32(48).int32(message.view);
     }
     return writer;
   },
@@ -2492,6 +2497,14 @@ export const CancelConferenceRequest: MessageFns<CancelConferenceRequest> = {
             message.slotId = reader.string();
             continue;
           }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.view = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2527,6 +2540,7 @@ export const CancelConferenceRequest: MessageFns<CancelConferenceRequest> = {
         : isSet(object.slot_id)
         ? globalThis.String(object.slot_id)
         : "",
+      view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
     };
   },
 
@@ -2547,6 +2561,9 @@ export const CancelConferenceRequest: MessageFns<CancelConferenceRequest> = {
     if (message.slotId !== "") {
       obj.slotId = message.slotId;
     }
+    if (message.view !== undefined) {
+      obj.view = roleToJSON(message.view);
+    }
     return obj;
   },
 
@@ -2560,6 +2577,7 @@ export const CancelConferenceRequest: MessageFns<CancelConferenceRequest> = {
     message.message = object.message ?? "";
     message.removeSlot = object.removeSlot ?? false;
     message.slotId = object.slotId ?? "";
+    message.view = object.view ?? undefined;
     return message;
   },
 };

@@ -156,40 +156,40 @@ func Feature() feature.Feature {
 				for kind, renderer := range offerings.WindowRenderers() {
 					r.Notices.Register(kind, renderer)
 				}
-				for kind, renderer := range plans.DrawRenderers() {
+				for kind, renderer := range plans.StaffLinks(plans.DrawRenderers()) {
 					r.Notices.Register(kind, renderer)
 				}
-				for kind, renderer := range plans.CoachRenderers() {
+				for kind, renderer := range plans.StaffLinks(plans.CoachRenderers()) {
 					r.Notices.Register(kind, renderer)
 				}
-				for kind, renderer := range plans.CoachingRenderers() {
+				for kind, renderer := range plans.StaffLinks(plans.CoachingRenderers()) {
 					r.Notices.Register(kind, renderer)
 				}
-				for kind, renderer := range plans.DecisionRenderers() {
+				for kind, renderer := range plans.StaffLinks(plans.DecisionRenderers()) {
 					r.Notices.Register(kind, renderer)
 				}
-				for kind, renderer := range plans.PlanRenderers() {
+				for kind, renderer := range plans.StaffLinks(plans.PlanRenderers()) {
 					r.Notices.Register(kind, renderer)
 				}
-				for kind, renderer := range plans.SelfRenderers() {
+				for kind, renderer := range plans.StaffLinks(plans.SelfRenderers()) {
 					r.Notices.Register(kind, renderer)
 				}
-				for kind, renderer := range plans.GridUnlockRenderers() {
+				for kind, renderer := range plans.StaffLinks(plans.GridUnlockRenderers()) {
 					r.Notices.Register(kind, renderer)
 				}
-				for kind, renderer := range plans.GridRuleRenderers() {
+				for kind, renderer := range plans.StaffLinks(plans.GridRuleRenderers()) {
 					r.Notices.Register(kind, renderer)
 				}
-				for kind, renderer := range plans.ReminderRenderers() {
+				for kind, renderer := range plans.StaffLinks(plans.ReminderRenderers()) {
 					r.Notices.Register(kind, renderer)
 				}
-				for kind, renderer := range plans.CoachReminderRenderers() {
+				for kind, renderer := range plans.StaffLinks(plans.CoachReminderRenderers()) {
 					r.Notices.Register(kind, renderer)
 				}
-				for kind, renderer := range plans.RequestRenderers() {
+				for kind, renderer := range plans.StaffLinks(plans.RequestRenderers()) {
 					r.Notices.Register(kind, renderer)
 				}
-				for kind, renderer := range plans.RemarkRenderers() {
+				for kind, renderer := range plans.StaffLinks(plans.RemarkRenderers()) {
 					r.Notices.Register(kind, renderer)
 				}
 				for kind, renderer := range completions.Renderers() {

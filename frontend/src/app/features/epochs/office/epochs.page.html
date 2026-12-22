@@ -397,7 +397,7 @@
         <sk-field [label]="i18n.t('epochs.copy.source')" [help]="i18n.t('epochs.copy.source.help')">
           <select
             skInput
-            (change)="copySource.set(value($event)); copyStatus.set(null); copyLeft.set([])"
+            (change)="copySource.set(value($event)); copyStatus.set(null); copyLeft.set([]); copyNoLead.set([])"
             data-e2e="epochs.copy.source"
           >
             @for (src of sources(); track src.id) {
@@ -435,6 +435,19 @@
               <ul class="sk-tt-names">
                 @for (o of copyLeft(); track $index) {
                   <li lang="de" data-e2e="epochs.copy.left.row">{{ o }}</li>
+                }
+              </ul>
+            </div>
+          </div>
+        }
+        @if (copyNoLead().length > 0) {
+          <div class="sk-notice-line" role="alert" data-e2e="epochs.copy.noLead">
+            <sk-icon name="alert" />
+            <div>
+              {{ i18n.t('epochs.copy.noLead') }}
+              <ul class="sk-tt-names">
+                @for (o of copyNoLead(); track $index) {
+                  <li lang="de" data-e2e="epochs.copy.noLead.row">{{ o }}</li>
                 }
               </ul>
             </div>

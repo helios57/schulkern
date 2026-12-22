@@ -105,11 +105,11 @@ export class SessionStore {
       this.school.applyTheme(Number(event.rowVersion), SchoolThemeChanged.decode(event.payload).hasLogo);
     });
     const snapshots = stream?.snapshots.subscribe(() => {
-      void this.reload();
+      void this.refresh();
       void this.school.load();
     });
     // A child of hers was linked or unlinked: she may have the view of a guardian now, or none any more.
-    const kids = stream?.of(CHILDREN_CHANGED).subscribe(() => void this.reload());
+    const kids = stream?.of(CHILDREN_CHANGED).subscribe(() => void this.refresh());
     inject(DestroyRef).onDestroy(() => {
       failures.unsubscribe();
       changes?.unsubscribe();
@@ -129,8 +129,8 @@ export class SessionStore {
     keepView(this.me()?.userId ?? '', role);
   }
 
-  /** Asks WhoAmI again and takes the appearance it reports, if newer than the one held. */
-  private async reload(): Promise<void> {
+  /** Asks WhoAmI again: who she is now, with the appearance it reports, if newer than the one held. */
+  async refresh(): Promise<void> {
     try {
       const me = await firstValueFrom(
         this.transport.request(SessionServiceDefinition, SessionServiceDefinition.methods.whoAmI, {}),

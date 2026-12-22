@@ -336,7 +336,8 @@ type GetStaffStandingResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Her open recovery, or the last one decided within 7 days; unset without one.
 	Recovery *StaffRecovery `protobuf:"bytes,1,opt,name=recovery,proto3" json:"recovery,omitempty"`
-	// Her planned exit, or the one carried out while she has no staff role since; unset without one.
+	// Her exit: the planned one, else one whose handover is open, else the one carried out while she has no staff role since; unset without
+	// one.
 	Exit          *StaffExit `protobuf:"bytes,2,opt,name=exit,proto3" json:"exit,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

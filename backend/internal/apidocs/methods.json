@@ -416,6 +416,12 @@
       "json": "providers",
       "type": "string[]",
       "description": "The provider accounts connected to the account: \"MICROSOFT\", \"GOOGLE\", the school account first."
+     },
+     {
+      "name": "passkeys",
+      "json": "passkeys",
+      "type": "Passkey[]",
+      "description": "The passkeys of the account, the oldest first."
      }
     ]
    },
@@ -755,6 +761,82 @@
     "locale": "\u003clanguage: de-CH, fr-CH, it-CH or en\u003e"
    },
    "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"ids\":[\"\u003cid from a List... answer\u003e\"],\"all\":\"\u003ctrue or false: ask the person\u003e\",\"locale\":\"\u003clanguage: de-CH, fr-CH, it-CH or en\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.account.v1.AccountService/MarkNotificationsRead"
+  },
+  {
+   "service": "AccountService",
+   "package": "schulkern.account.v1",
+   "name": "RemovePasskey",
+   "path": "/api/v1/schulkern.account.v1.AccountService/RemovePasskey",
+   "summary": "Removes one of the caller's passkeys.",
+   "description": "Removes one of the caller's passkeys. It signs nobody in any more, her other sessions end (their sockets close with 1008) and she gets the email \"Anmeldemethode entfernt: Passkey\". FAILED_PRECONDITION \"STEP_UP_REQUIRED\" with a second factor older than 10 minutes (staff, or an authenticator app), \"SIGN_IN_AGAIN\" for everyone else from a session that is older than 10 minutes, \"last_factor\" for a staff member's only second factor, \"demo\" in a demo session; nothing is removed then. NOT_FOUND \"not found\" for a passkey that is not hers or whose id is not a UUID. INVALID_ARGUMENT \"idempotency_key\" (not a UUID, or already used for another command). Adding one is plain HTTP (POST /auth/passkey/begin and /finish), because the invitation's method step does it for a session without a socket.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": true,
+   "rights": {
+    "action": "auth.session.own",
+    "row": "Own account and notifications",
+    "roles": [
+     "GUARDIAN",
+     "STUDENT_OS",
+     "TEACHER",
+     "SECRETARY",
+     "KITCHEN_STAFF",
+     "CARE_STAFF",
+     "BUS_DRIVER",
+     "FINANCE_ADMIN",
+     "SCHOOL_ADMIN",
+     "DPO_AUDITOR"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": true
+   },
+   "codes": [
+    "FAILED_PRECONDITION",
+    "NOT_FOUND",
+    "INVALID_ARGUMENT"
+   ],
+   "reasons": [
+    "step_up_required",
+    "last_factor",
+    "demo",
+    "idempotency_key"
+   ],
+   "warningCodes": [
+    "SIGN_IN_AGAIN"
+   ],
+   "request": {
+    "name": "RemovePasskeyRequest",
+    "fullName": "schulkern.account.v1.RemovePasskeyRequest",
+    "description": "Asks to remove one of the caller's passkeys.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID per confirmation: the retry after the step-up sends the same one, and a repeat removes nothing twice."
+     },
+     {
+      "name": "passkey_id",
+      "json": "passkeyId",
+      "type": "string",
+      "description": "The id of the passkey (UUID); it must be one of the caller's."
+     }
+    ]
+   },
+   "response": {
+    "name": "RemovePasskeyResponse",
+    "fullName": "schulkern.account.v1.RemovePasskeyResponse",
+    "description": "Confirms the removal; carries no fields.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "passkeyId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"passkeyId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.account.v1.AccountService/RemovePasskey"
   },
   {
    "service": "AccountService",
@@ -3192,6 +3274,25 @@
       "json": "slotId",
       "type": "string",
       "description": "The slot as the caller saw it; ABORTED \"stale\" when the family moved the conference meanwhile."
+     },
+     {
+      "name": "view",
+      "json": "view",
+      "type": "Role",
+      "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+      "values": [
+       "ROLE_UNSPECIFIED",
+       "ROLE_GUARDIAN",
+       "ROLE_STUDENT_OS",
+       "ROLE_TEACHER",
+       "ROLE_SECRETARY",
+       "ROLE_KITCHEN_STAFF",
+       "ROLE_CARE_STAFF",
+       "ROLE_BUS_DRIVER",
+       "ROLE_FINANCE_ADMIN",
+       "ROLE_SCHOOL_ADMIN",
+       "ROLE_DPO_AUDITOR"
+      ]
      }
     ]
    },
@@ -3206,9 +3307,10 @@
     "bookingId": "\u003cid from a List... answer\u003e",
     "message": "\u003cfree text from the person\u003e",
     "removeSlot": "\u003ctrue or false: ask the person\u003e",
-    "slotId": "\u003cid from a List... answer\u003e"
+    "slotId": "\u003cid from a List... answer\u003e",
+    "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"bookingId\":\"\u003cid from a List... answer\u003e\",\"message\":\"\u003cfree text from the person\u003e\",\"removeSlot\":\"\u003ctrue or false: ask the person\u003e\",\"slotId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.ConferenceService/CancelConference"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"bookingId\":\"\u003cid from a List... answer\u003e\",\"message\":\"\u003cfree text from the person\u003e\",\"removeSlot\":\"\u003ctrue or false: ask the person\u003e\",\"slotId\":\"\u003cid from a List... answer\u003e\",\"view\":\"\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.ConferenceService/CancelConference"
   },
   {
    "service": "ConferenceService",
@@ -6117,7 +6219,8 @@
        "PERSON_STATUS_NOT_INVITED",
        "PERSON_STATUS_NO_LOGIN",
        "PERSON_STATUS_LOCKED",
-       "PERSON_STATUS_UNDELIVERABLE"
+       "PERSON_STATUS_UNDELIVERABLE",
+       "PERSON_STATUS_LEFT"
       ]
      },
      {
@@ -6144,10 +6247,10 @@
    "example": {
     "query": "\u003cquery\u003e",
     "classId": "\u003cid from a List... answer\u003e",
-    "status": "\u003cone of: PERSON_STATUS_ACTIVE, PERSON_STATUS_INVITED, PERSON_STATUS_NOT_INVITED, PERSON_STATUS_NO_LOGIN, PERSON_STATUS_LOCKED, PERSON_STATUS_UNDELIVERABLE\u003e",
+    "status": "\u003cone of: PERSON_STATUS_ACTIVE, PERSON_STATUS_INVITED, PERSON_STATUS_NOT_INVITED, PERSON_STATUS_NO_LOGIN, PERSON_STATUS_LOCKED, PERSON_STATUS_UNDELIVERABLE, PERSON_STATUS_LEFT\u003e",
     "siteId": "\u003cid from a List... answer\u003e"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"query\":\"\u003cquery\u003e\",\"classId\":\"\u003cid from a List... answer\u003e\",\"status\":\"\u003cone of: PERSON_STATUS_ACTIVE, PERSON_STATUS_INVITED, PERSON_STATUS_NOT_INVITED, PERSON_STATUS_NO_LOGIN, PERSON_STATUS_LOCKED, PERSON_STATUS_UNDELIVERABLE\u003e\",\"siteId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/ExportClassList"
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"query\":\"\u003cquery\u003e\",\"classId\":\"\u003cid from a List... answer\u003e\",\"status\":\"\u003cone of: PERSON_STATUS_ACTIVE, PERSON_STATUS_INVITED, PERSON_STATUS_NOT_INVITED, PERSON_STATUS_NO_LOGIN, PERSON_STATUS_LOCKED, PERSON_STATUS_UNDELIVERABLE, PERSON_STATUS_LEFT\u003e\",\"siteId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/ExportClassList"
   },
   {
    "service": "MasterDataService",
@@ -6324,6 +6427,18 @@
       "json": "oldestRequest",
       "type": "OldestRequest",
       "description": "The request that has waited longest; unset when there is none."
+     },
+     {
+      "name": "recoveries",
+      "json": "recoveries",
+      "type": "StaffRecovery[]",
+      "description": "The recoveries of staff members the caller can approve or decline, the oldest first; for the school admin only, never one she opened herself."
+     },
+     {
+      "name": "handovers",
+      "json": "handovers",
+      "type": "StaffHandover[]",
+      "description": "The handovers of staff members who left that are still open, the oldest first; for the school admin only."
      }
     ]
    },
@@ -6796,7 +6911,8 @@
        "PERSON_STATUS_NOT_INVITED",
        "PERSON_STATUS_NO_LOGIN",
        "PERSON_STATUS_LOCKED",
-       "PERSON_STATUS_UNDELIVERABLE"
+       "PERSON_STATUS_UNDELIVERABLE",
+       "PERSON_STATUS_LEFT"
       ]
      },
      {
@@ -7867,7 +7983,7 @@
    "name": "UnlockAccount",
    "path": "/api/v1/schulkern.core.v1.MasterDataService/UnlockAccount",
    "summary": "Unlocks it: the account gets back the state it had, and the person the neutral email \"Konto entsperrt\"; an account that is not locked stays as it is, with no email.",
-   "description": "Unlocks it: the account gets back the state it had, and the person the neutral email \"Konto entsperrt\"; an account that is not locked stays as it is, with no email. NOT_FOUND \"not found\" for an unknown person; FAILED_PRECONDITION \"no_account\" for a person without an account; PERMISSION_DENIED \"not_admin\" when the caller is no longer an active school admin. Only the school admin.",
+   "description": "Unlocks it: the account gets back the state it had, and the person the neutral email \"Konto entsperrt\"; an account that is not locked stays as it is, with no email. NOT_FOUND \"not found\" for an unknown person; FAILED_PRECONDITION \"no_account\" for a person without an account, \"left\" for a staff member who left and has no role any more (a role comes first); PERMISSION_DENIED \"not_admin\" when the caller is no longer an active school admin. Only the school admin.",
    "command": true,
    "template": true,
    "notes": [],
@@ -7890,6 +8006,7 @@
    ],
    "reasons": [
     "no_account",
+    "left",
     "not_admin"
    ],
    "warningCodes": [],
@@ -9598,6 +9715,793 @@
    "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"expectedVersion\":\"\u003cnumber\u003e\",\"theme\":{\"hue\":\"\u003cnumber\u003e\",\"chroma\":\"\u003cnumber\u003e\",\"accentHue\":\"\u003cnumber\u003e\",\"corners\":\"\u003cone of: THEME_CORNERS_SHARP, THEME_CORNERS_SOFT, THEME_CORNERS_ROUND\u003e\",\"font\":\"\u003cone of: THEME_FONT_INTER, THEME_FONT_SYSTEM, THEME_FONT_ATKINSON\u003e\",\"defaultScheme\":\"\u003cone of: THEME_SCHEME_DEVICE, THEME_SCHEME_LIGHT, THEME_SCHEME_DARK\u003e\"},\"logoPng\":\"\u003cbase64\u003e\",\"removeLogo\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.SettingsService/SetTheme"
   },
   {
+   "service": "StaffService",
+   "package": "schulkern.core.v1",
+   "name": "ApproveStaffRecovery",
+   "path": "/api/v1/schulkern.core.v1.StaffService/ApproveStaffRecovery",
+   "summary": "Approves a recovery: in one transaction her password, passkeys, authenticator app, recovery codes, connected accounts, API keys and sessions end, her sockets close with 1008 and a single-use link of 15 minutes goes to her email; until she has set up a new second factor nothing works, and no other way signs her in: when the link runs out unused, a new recovery is opened.",
+   "description": "Approves a recovery: in one transaction her password, passkeys, authenticator app, recovery codes, connected accounts, API keys and sessions end, her sockets close with 1008 and a single-use link of 15 minutes goes to her email; until she has set up a new second factor nothing works, and no other way signs her in: when the link runs out unused, a new recovery is opened. The opener gets a notice. FAILED_PRECONDITION \"STEP_UP_REQUIRED\" with a second factor older than 10 minutes, \"opener\" when the caller opened it herself, \"self\" for the own account, \"not_open\" for one that is decided, replaced or ended (withdrawn, older than 24 hours, or its opener or she was locked or lost the role), \"not_active\" when the account is not active any more. NOT_FOUND \"not found\". INVALID_ARGUMENT \"idempotency_key\" (not a UUID, or already used for another command).",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "people.staff_and_links",
+    "row": "Roles, staff lifecycle, guardian links and flags, account locks",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": true
+   },
+   "codes": [
+    "FAILED_PRECONDITION",
+    "NOT_FOUND",
+    "INVALID_ARGUMENT"
+   ],
+   "reasons": [
+    "step_up_required",
+    "opener",
+    "self",
+    "not_open",
+    "not_active",
+    "idempotency_key"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "ApproveStaffRecoveryRequest",
+    "fullName": "schulkern.core.v1.ApproveStaffRecoveryRequest",
+    "description": "Asks to approve a recovery.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID per decision: the retry after the step-up sends the same one."
+     },
+     {
+      "name": "recovery_id",
+      "json": "recoveryId",
+      "type": "string",
+      "description": "The recovery (UUID)."
+     }
+    ]
+   },
+   "response": {
+    "name": "ApproveStaffRecoveryResponse",
+    "fullName": "schulkern.core.v1.ApproveStaffRecoveryResponse",
+    "description": "The approved recovery.",
+    "fields": [
+     {
+      "name": "recovery",
+      "json": "recovery",
+      "type": "StaffRecovery",
+      "description": "The recovery, approved."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "recoveryId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"recoveryId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.StaffService/ApproveStaffRecovery"
+  },
+  {
+   "service": "StaffService",
+   "package": "schulkern.core.v1",
+   "name": "CompleteStaffHandover",
+   "path": "/api/v1/schulkern.core.v1.StaffService/CompleteStaffHandover",
+   "summary": "Hands over what is still open after somebody left: everything the named successor can take goes to her, and everyone concerned is told; the answer shows what is open now.",
+   "description": "Hands over what is still open after somebody left: everything the named successor can take goes to her, and everyone concerned is told; the answer shows what is open now. SUCCESSOR_NO_TEACHER in the warnings holds it back until override_reason is given (audited). INVALID_ARGUMENT \"successor\" (none, no staff member or a locked account), \"reason\" (longer than 500 characters), \"idempotency_key\" (not a UUID, or already used for another command). FAILED_PRECONDITION \"no_handover\" when none is open, \"STEP_UP_REQUIRED\" and \"demo\" as for PlanStaffExit. ABORTED \"stale\" when the exit changed since version was read. NOT_FOUND \"not found\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": true,
+   "warnings": true,
+   "rights": {
+    "action": "people.staff_and_links",
+    "row": "Roles, staff lifecycle, guardian links and flags, account locks",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": true
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "FAILED_PRECONDITION",
+    "ABORTED",
+    "NOT_FOUND"
+   ],
+   "reasons": [
+    "successor",
+    "reason",
+    "idempotency_key",
+    "no_handover",
+    "step_up_required",
+    "demo",
+    "stale"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "CompleteStaffHandoverRequest",
+    "fullName": "schulkern.core.v1.CompleteStaffHandoverRequest",
+    "description": "Asks to hand over what is still open.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID per click: a repeat hands nothing over twice."
+     },
+     {
+      "name": "user_id",
+      "json": "userId",
+      "type": "string",
+      "description": "The account of the person who left (UUID)."
+     },
+     {
+      "name": "successor_user_id",
+      "json": "successorUserId",
+      "type": "string",
+      "description": "The account of who takes over (UUID)."
+     },
+     {
+      "name": "version",
+      "json": "version",
+      "type": "int64 (as a string)",
+      "description": "The version of the exit the page shows."
+     },
+     {
+      "name": "override_reason",
+      "json": "overrideReason",
+      "type": "string",
+      "description": "Why somebody without the role as a teacher takes over classes, coachees, offerings and modules; at most 500 characters."
+     }
+    ]
+   },
+   "response": {
+    "name": "CompleteStaffHandoverResponse",
+    "fullName": "schulkern.core.v1.CompleteStaffHandoverResponse",
+    "description": "The handover after the attempt.",
+    "fields": [
+     {
+      "name": "exit",
+      "json": "exit",
+      "type": "StaffExit",
+      "description": "The exit: DONE, or ENDED with what is still open; unset while a warning holds it back."
+     },
+     {
+      "name": "warnings",
+      "json": "warnings",
+      "type": "string[]",
+      "description": "SUCCESSOR_NO_TEACHER: nothing goes over until the request comes with a reason."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "userId": "\u003cid from a List... answer\u003e",
+    "successorUserId": "\u003cid from a List... answer\u003e",
+    "version": "\u003cnumber\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"userId\":\"\u003cid from a List... answer\u003e\",\"successorUserId\":\"\u003cid from a List... answer\u003e\",\"version\":\"\u003cnumber\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.StaffService/CompleteStaffHandover"
+  },
+  {
+   "service": "StaffService",
+   "package": "schulkern.core.v1",
+   "name": "DeclineStaffRecovery",
+   "path": "/api/v1/schulkern.core.v1.StaffService/DeclineStaffRecovery",
+   "summary": "Declines a recovery with a reason, which the opener gets as a notice; nothing changes for the staff member, who hears that it ended, without the reason.",
+   "description": "Declines a recovery with a reason, which the opener gets as a notice; nothing changes for the staff member, who hears that it ended, without the reason. INVALID_ARGUMENT \"reason\" (empty, or longer than 500 characters), \"idempotency_key\" (not a UUID, or already used for another command). FAILED_PRECONDITION \"opener\", \"self\" and \"not_open\" as for ApproveStaffRecovery. NOT_FOUND \"not found\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "people.staff_and_links",
+    "row": "Roles, staff lifecycle, guardian links and flags, account locks",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "FAILED_PRECONDITION",
+    "NOT_FOUND"
+   ],
+   "reasons": [
+    "reason",
+    "idempotency_key",
+    "opener",
+    "self",
+    "not_open"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "DeclineStaffRecoveryRequest",
+    "fullName": "schulkern.core.v1.DeclineStaffRecoveryRequest",
+    "description": "Asks to decline a recovery.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID per decision: a repeat declines nothing twice."
+     },
+     {
+      "name": "recovery_id",
+      "json": "recoveryId",
+      "type": "string",
+      "description": "The recovery (UUID)."
+     },
+     {
+      "name": "reason",
+      "json": "reason",
+      "type": "string",
+      "description": "Why; 1 to 500 characters after trimming. The opener reads it."
+     }
+    ]
+   },
+   "response": {
+    "name": "DeclineStaffRecoveryResponse",
+    "fullName": "schulkern.core.v1.DeclineStaffRecoveryResponse",
+    "description": "The declined recovery.",
+    "fields": [
+     {
+      "name": "recovery",
+      "json": "recovery",
+      "type": "StaffRecovery",
+      "description": "The recovery, declined."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "recoveryId": "\u003cid from a List... answer\u003e",
+    "reason": "\u003cfree text from the person\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"recoveryId\":\"\u003cid from a List... answer\u003e\",\"reason\":\"\u003cfree text from the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.StaffService/DeclineStaffRecovery"
+  },
+  {
+   "service": "StaffService",
+   "package": "schulkern.core.v1",
+   "name": "GetStaffStanding",
+   "path": "/api/v1/schulkern.core.v1.StaffService/GetStaffStanding",
+   "summary": "What is under way for a staff member, as her page shows it: her open recovery, or one decided within the last 7 days, and her exit: the planned one, one whose handover is open (also when she works here again in another role), or the one carried out while she has no staff role since.",
+   "description": "What is under way for a staff member, as her page shows it: her open recovery, or one decided within the last 7 days, and her exit: the planned one, one whose handover is open (also when she works here again in another role), or the one carried out while she has no staff role since. NOT_FOUND \"not found\" for an account without a staff role or an ID that is no UUID.",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "people.staff_recovery",
+    "row": "Roles, staff lifecycle, guardian links and flags, account locks",
+    "roles": [
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "NOT_FOUND"
+   ],
+   "reasons": [],
+   "warningCodes": [],
+   "request": {
+    "name": "GetStaffStandingRequest",
+    "fullName": "schulkern.core.v1.GetStaffStandingRequest",
+    "description": "Asks what is under way for a staff member.",
+    "fields": [
+     {
+      "name": "user_id",
+      "json": "userId",
+      "type": "string",
+      "description": "The staff member's account (UUID)."
+     }
+    ]
+   },
+   "response": {
+    "name": "GetStaffStandingResponse",
+    "fullName": "schulkern.core.v1.GetStaffStandingResponse",
+    "description": "What is under way for a staff member.",
+    "fields": [
+     {
+      "name": "recovery",
+      "json": "recovery",
+      "type": "StaffRecovery",
+      "description": "Her open recovery, or the last one decided within 7 days; unset without one."
+     },
+     {
+      "name": "exit",
+      "json": "exit",
+      "type": "StaffExit",
+      "description": "Her exit: the planned one, else one whose handover is open, else the one carried out while she has no staff role since; unset without one."
+     }
+    ]
+   },
+   "example": {
+    "userId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"userId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.StaffService/GetStaffStanding"
+  },
+  {
+   "service": "StaffService",
+   "package": "schulkern.core.v1",
+   "name": "LiftStaffExit",
+   "path": "/api/v1/schulkern.core.v1.StaffService/LiftStaffExit",
+   "summary": "Lifts the planned exit: on the day nothing happens; she and the successor are told.",
+   "description": "Lifts the planned exit: on the day nothing happens; she and the successor are told. FAILED_PRECONDITION \"no_exit\" when none is planned, \"self\", \"STEP_UP_REQUIRED\" and \"demo\" as for PlanStaffExit. ABORTED \"stale\" as there. NOT_FOUND \"not found\". INVALID_ARGUMENT \"idempotency_key\" (not a UUID, or already used for another command).",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "people.staff_and_links",
+    "row": "Roles, staff lifecycle, guardian links and flags, account locks",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": true
+   },
+   "codes": [
+    "FAILED_PRECONDITION",
+    "ABORTED",
+    "NOT_FOUND",
+    "INVALID_ARGUMENT"
+   ],
+   "reasons": [
+    "no_exit",
+    "self",
+    "step_up_required",
+    "demo",
+    "stale",
+    "idempotency_key"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "LiftStaffExitRequest",
+    "fullName": "schulkern.core.v1.LiftStaffExitRequest",
+    "description": "Asks to lift an exit.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID per click: a repeat lifts nothing twice."
+     },
+     {
+      "name": "user_id",
+      "json": "userId",
+      "type": "string",
+      "description": "The staff member's account (UUID)."
+     },
+     {
+      "name": "version",
+      "json": "version",
+      "type": "int64 (as a string)",
+      "description": "The version of the exit the page shows."
+     }
+    ]
+   },
+   "response": {
+    "name": "LiftStaffExitResponse",
+    "fullName": "schulkern.core.v1.LiftStaffExitResponse",
+    "description": "The exit is lifted.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "userId": "\u003cid from a List... answer\u003e",
+    "version": "\u003cnumber\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"userId\":\"\u003cid from a List... answer\u003e\",\"version\":\"\u003cnumber\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.StaffService/LiftStaffExit"
+  },
+  {
+   "service": "StaffService",
+   "package": "schulkern.core.v1",
+   "name": "OpenStaffRecovery",
+   "path": "/api/v1/schulkern.core.v1.StaffService/OpenStaffRecovery",
+   "summary": "Opens a recovery for a staff member who has lost every second factor, after a check in person: nothing changes for her until another person approves it, and every school admin who can gets a notice.",
+   "description": "Opens a recovery for a staff member who has lost every second factor, after a check in person: nothing changes for her until another person approves it, and every school admin who can gets a notice. She is told too, by email in any case. When nobody decides it within 24 hours it ends, and the opener and she are told. An open recovery that somebody else opened is replaced; the caller's own is answered as it is. INVALID_ARGUMENT \"checked\" (the check in person is not confirmed), \"reason\" (empty, or longer than 500 characters), \"idempotency_key\" (not a UUID, or already used for another command). NOT_FOUND \"not found\" (no staff member). FAILED_PRECONDITION \"self\" for the own account, \"not_active\" for an account that is not active (locked, or never accepted its invitation), \"sole_admin\" for the only active school admin (nobody could approve it; the operator recovers her with recover-admin), \"no_approver\" when the caller is the only school admin who could approve it (somebody else of the office opens it), \"STEP_UP_REQUIRED\" with a second factor older than 10 minutes, \"demo\" for the account of a tester from a demo session. PERMISSION_DENIED \"not_office\" when the caller lost the role meanwhile.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "people.staff_recovery",
+    "row": "Roles, staff lifecycle, guardian links and flags, account locks",
+    "roles": [
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": true
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "NOT_FOUND",
+    "FAILED_PRECONDITION",
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [
+    "checked",
+    "reason",
+    "idempotency_key",
+    "self",
+    "not_active",
+    "sole_admin",
+    "no_approver",
+    "step_up_required",
+    "demo",
+    "not_office"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "OpenStaffRecoveryRequest",
+    "fullName": "schulkern.core.v1.OpenStaffRecoveryRequest",
+    "description": "Asks to open a recovery.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID per form: a repeat opens nothing twice."
+     },
+     {
+      "name": "user_id",
+      "json": "userId",
+      "type": "string",
+      "description": "The staff member's account (UUID)."
+     },
+     {
+      "name": "checked_in_person",
+      "json": "checkedInPerson",
+      "type": "bool",
+      "description": "The caller confirms that she checked the person herself, face to face."
+     },
+     {
+      "name": "reason",
+      "json": "reason",
+      "type": "string",
+      "description": "Why, and how she was checked; 1 to 500 characters after trimming."
+     }
+    ]
+   },
+   "response": {
+    "name": "OpenStaffRecoveryResponse",
+    "fullName": "schulkern.core.v1.OpenStaffRecoveryResponse",
+    "description": "The opened recovery.",
+    "fields": [
+     {
+      "name": "recovery",
+      "json": "recovery",
+      "type": "StaffRecovery",
+      "description": "The recovery, open."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "userId": "\u003cid from a List... answer\u003e",
+    "checkedInPerson": "\u003ctrue or false: ask the person\u003e",
+    "reason": "\u003cfree text from the person\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"userId\":\"\u003cid from a List... answer\u003e\",\"checkedInPerson\":\"\u003ctrue or false: ask the person\u003e\",\"reason\":\"\u003cfree text from the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.StaffService/OpenStaffRecovery"
+  },
+  {
+   "service": "StaffService",
+   "package": "schulkern.core.v1",
+   "name": "PlanStaffExit",
+   "path": "/api/v1/schulkern.core.v1.StaffService/PlanStaffExit",
+   "summary": "Plans a staff member's exit on a last day with a successor, or changes the planned one.",
+   "description": "Plans a staff member's exit on a last day with a successor, or changes the planned one. Nothing else changes until 23:59 of that day; then her staff roles, sessions, sign-in links and API keys end, and after that, independently of it, the classes she leads, her coachees, what every feature keeps in her name (offerings, open completion sheets, modules) and her periods as a deputy go to the successor, and everyone concerned is told once. What the successor cannot take goes to the school admin who planned it if she is a teacher, and what nobody can take stays open (CompleteStaffHandover). An account with another role (a guardian) stays with it, any other is locked. The day of the only school admin who can act moves on by one. She and the successor get a notice of each change with the message. Two warnings hold the plan back: SUCCESSOR_NO_TEACHER (the successor of a teacher has no teacher role) until override_reason is given (audited), and IS_SUCCESSOR (she is the successor of somebody who leaves on that day or later, successor_for) until replacement_user_id names who takes her place there. INVALID_ARGUMENT \"last_day\" (none, over, or more than two years ahead), \"successor\" (none, the person herself, no staff member, a locked account, or one who leaves by then), \"message\" (longer than 200 characters or more than one line), \"reason\" (longer than 500 characters), \"idempotency_key\" (not a UUID, or already used for another command). FAILED_PRECONDITION \"self\" for the own account, \"STEP_UP_REQUIRED\" with a second factor older than 10 minutes, \"demo\" for the account of a tester from a demo session. ABORTED \"stale\" when the exit was planned, changed or lifted since version was read. NOT_FOUND \"not found\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": true,
+   "warnings": true,
+   "rights": {
+    "action": "people.staff_and_links",
+    "row": "Roles, staff lifecycle, guardian links and flags, account locks",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": true
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "FAILED_PRECONDITION",
+    "ABORTED",
+    "NOT_FOUND"
+   ],
+   "reasons": [
+    "last_day",
+    "successor",
+    "message",
+    "reason",
+    "idempotency_key",
+    "self",
+    "step_up_required",
+    "demo",
+    "stale"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "PlanStaffExitRequest",
+    "fullName": "schulkern.core.v1.PlanStaffExitRequest",
+    "description": "Asks to plan or change an exit.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID per form: the retry with a reason or after the step-up sends the same one."
+     },
+     {
+      "name": "user_id",
+      "json": "userId",
+      "type": "string",
+      "description": "The staff member's account (UUID)."
+     },
+     {
+      "name": "last_day",
+      "json": "lastDay",
+      "type": "LocalDate",
+      "description": "Her last day."
+     },
+     {
+      "name": "successor_user_id",
+      "json": "successorUserId",
+      "type": "string",
+      "description": "The account of the successor (UUID)."
+     },
+     {
+      "name": "message",
+      "json": "message",
+      "type": "string",
+      "description": "A message to the two; optional, at most 200 characters."
+     },
+     {
+      "name": "override_reason",
+      "json": "overrideReason",
+      "type": "string",
+      "description": "Why a warning is all right; at most 500 characters."
+     },
+     {
+      "name": "version",
+      "json": "version",
+      "type": "int64 (as a string)",
+      "description": "The version of the exit the page shows; 0 when it shows none."
+     },
+     {
+      "name": "replacement_user_id",
+      "json": "replacementUserId",
+      "type": "string",
+      "description": "Who becomes the successor of those whose successor she is (UUID); needed for the warning IS_SUCCESSOR, else empty."
+     }
+    ]
+   },
+   "response": {
+    "name": "PlanStaffExitResponse",
+    "fullName": "schulkern.core.v1.PlanStaffExitResponse",
+    "description": "The planned exit, or the warnings that hold it back.",
+    "fields": [
+     {
+      "name": "exit",
+      "json": "exit",
+      "type": "StaffExit",
+      "description": "The exit; unset while a warning holds it back."
+     },
+     {
+      "name": "warnings",
+      "json": "warnings",
+      "type": "string[]",
+      "description": "SUCCESSOR_NO_TEACHER or IS_SUCCESSOR: nothing is stored until the request comes with a reason or a replacement."
+     },
+     {
+      "name": "successor_for",
+      "json": "successorFor",
+      "type": "string[]",
+      "description": "The names of those whose successor she is, with IS_SUCCESSOR."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "userId": "\u003cid from a List... answer\u003e",
+    "lastDay": {
+     "year": "\u003cnumber\u003e",
+     "month": "\u003cnumber\u003e",
+     "day": "\u003cnumber\u003e"
+    },
+    "successorUserId": "\u003cid from a List... answer\u003e",
+    "message": "\u003cfree text from the person\u003e",
+    "version": "\u003cnumber\u003e",
+    "replacementUserId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"userId\":\"\u003cid from a List... answer\u003e\",\"lastDay\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"successorUserId\":\"\u003cid from a List... answer\u003e\",\"message\":\"\u003cfree text from the person\u003e\",\"version\":\"\u003cnumber\u003e\",\"replacementUserId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.StaffService/PlanStaffExit"
+  },
+  {
+   "service": "StaffService",
+   "package": "schulkern.core.v1",
+   "name": "PreviewStaffExit",
+   "path": "/api/v1/schulkern.core.v1.StaffService/PreviewStaffExit",
+   "summary": "What an exit on a last day would do: what goes to the successor, which roles end and what stays.",
+   "description": "What an exit on a last day would do: what goes to the successor, which roles end and what stays. Nothing is stored. NOT_FOUND \"not found\" (no staff member). INVALID_ARGUMENT \"last_day\" (none, or no day of the calendar).",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "people.staff_and_links",
+    "row": "Roles, staff lifecycle, guardian links and flags, account locks",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "NOT_FOUND",
+    "INVALID_ARGUMENT"
+   ],
+   "reasons": [
+    "last_day"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "PreviewStaffExitRequest",
+    "fullName": "schulkern.core.v1.PreviewStaffExitRequest",
+    "description": "Asks what an exit would do.",
+    "fields": [
+     {
+      "name": "user_id",
+      "json": "userId",
+      "type": "string",
+      "description": "The staff member's account (UUID)."
+     },
+     {
+      "name": "last_day",
+      "json": "lastDay",
+      "type": "LocalDate",
+      "description": "The last day."
+     }
+    ]
+   },
+   "response": {
+    "name": "PreviewStaffExitResponse",
+    "fullName": "schulkern.core.v1.PreviewStaffExitResponse",
+    "description": "What an exit would do.",
+    "fields": [
+     {
+      "name": "items",
+      "json": "items",
+      "type": "HandoverItem[]",
+      "description": "What goes to the successor; a kind she has none of is not listed."
+     },
+     {
+      "name": "ending_roles",
+      "json": "endingRoles",
+      "type": "Role[]",
+      "description": "The staff roles that end.",
+      "values": [
+       "ROLE_UNSPECIFIED",
+       "ROLE_GUARDIAN",
+       "ROLE_STUDENT_OS",
+       "ROLE_TEACHER",
+       "ROLE_SECRETARY",
+       "ROLE_KITCHEN_STAFF",
+       "ROLE_CARE_STAFF",
+       "ROLE_BUS_DRIVER",
+       "ROLE_FINANCE_ADMIN",
+       "ROLE_SCHOOL_ADMIN",
+       "ROLE_DPO_AUDITOR"
+      ]
+     },
+     {
+      "name": "children",
+      "json": "children",
+      "type": "string[]",
+      "description": "The children she is a guardian of: that role stays."
+     }
+    ]
+   },
+   "example": {
+    "userId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+    "lastDay": {
+     "year": 2027,
+     "month": 1,
+     "day": 11
+    }
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"userId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"lastDay\":{\"year\":2027,\"month\":1,\"day\":11}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.StaffService/PreviewStaffExit"
+  },
+  {
+   "service": "StaffService",
+   "package": "schulkern.core.v1",
+   "name": "WithdrawStaffRecovery",
+   "path": "/api/v1/schulkern.core.v1.StaffService/WithdrawStaffRecovery",
+   "summary": "Takes the caller's own open recovery back; the to-do of the school admins goes and the person hears that it ended.",
+   "description": "Takes the caller's own open recovery back; the to-do of the school admins goes and the person hears that it ended. FAILED_PRECONDITION \"not_opener\" for one of somebody else, \"not_open\" as above. NOT_FOUND \"not found\". INVALID_ARGUMENT \"idempotency_key\" (not a UUID, or already used for another command).",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "people.staff_recovery",
+    "row": "Roles, staff lifecycle, guardian links and flags, account locks",
+    "roles": [
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "FAILED_PRECONDITION",
+    "NOT_FOUND",
+    "INVALID_ARGUMENT"
+   ],
+   "reasons": [
+    "not_opener",
+    "not_open",
+    "idempotency_key"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "WithdrawStaffRecoveryRequest",
+    "fullName": "schulkern.core.v1.WithdrawStaffRecoveryRequest",
+    "description": "Asks to take the caller's own recovery back.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID per click: a repeat withdraws nothing twice."
+     },
+     {
+      "name": "recovery_id",
+      "json": "recoveryId",
+      "type": "string",
+      "description": "The recovery (UUID)."
+     }
+    ]
+   },
+   "response": {
+    "name": "WithdrawStaffRecoveryResponse",
+    "fullName": "schulkern.core.v1.WithdrawStaffRecoveryResponse",
+    "description": "The recovery is withdrawn.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "recoveryId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"recoveryId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.StaffService/WithdrawStaffRecovery"
+  },
+  {
    "service": "CatalogImportService",
    "package": "schulkern.epochs.v1",
    "name": "ApplyCatalogImport",
@@ -10011,6 +10915,12 @@
       "json": "leftOut",
       "type": "LeftOutOffering[]",
       "description": "The offerings of the source that could not be copied, in the order of the source; empty when all were."
+     },
+     {
+      "name": "without_lead",
+      "json": "withoutLead",
+      "type": "LeftOutOffering[]",
+      "description": "The offerings of the source whose drafts have no lead teacher, because theirs does not teach any more; the school admin names one (SaveOffering with a teacher_id), and Offering.no_lead marks them until then."
      }
     ]
    },
@@ -11108,7 +12018,7 @@
       "name": "warnings",
       "json": "warnings",
       "type": "string[]",
-      "description": "Soft rules that held the release back (\"TEACHER_BUSY\", \"ROOM_BUSY\"); empty when it was released."
+      "description": "Soft rules that held the release back (\"TEACHER_BUSY\", \"ROOM_BUSY\", \"NO_LEAD\"); empty when it was released."
      },
      {
       "name": "busy",
@@ -13166,6 +14076,25 @@
       "json": "epochId",
       "type": "string",
       "description": "The epoch (UUID); empty for the epoch being planned."
+     },
+     {
+      "name": "view",
+      "json": "view",
+      "type": "Role",
+      "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+      "values": [
+       "ROLE_UNSPECIFIED",
+       "ROLE_GUARDIAN",
+       "ROLE_STUDENT_OS",
+       "ROLE_TEACHER",
+       "ROLE_SECRETARY",
+       "ROLE_KITCHEN_STAFF",
+       "ROLE_CARE_STAFF",
+       "ROLE_BUS_DRIVER",
+       "ROLE_FINANCE_ADMIN",
+       "ROLE_SCHOOL_ADMIN",
+       "ROLE_DPO_AUDITOR"
+      ]
      }
     ]
    },
@@ -13197,9 +14126,10 @@
    "example": {
     "studentId": "\u003cid from a List... answer\u003e",
     "coachUserId": "\u003cid from a List... answer\u003e",
-    "epochId": "\u003cid from a List... answer\u003e"
+    "epochId": "\u003cid from a List... answer\u003e",
+    "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"coachUserId\":\"\u003cid from a List... answer\u003e\",\"epochId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CoachingService/ListCoachingAppointments"
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"coachUserId\":\"\u003cid from a List... answer\u003e\",\"epochId\":\"\u003cid from a List... answer\u003e\",\"view\":\"\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CoachingService/ListCoachingAppointments"
   },
   {
    "service": "CoachingService",
@@ -13417,6 +14347,25 @@
       "json": "entryId",
       "type": "string",
       "description": "The entry to delete."
+     },
+     {
+      "name": "view",
+      "json": "view",
+      "type": "Role",
+      "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+      "values": [
+       "ROLE_UNSPECIFIED",
+       "ROLE_GUARDIAN",
+       "ROLE_STUDENT_OS",
+       "ROLE_TEACHER",
+       "ROLE_SECRETARY",
+       "ROLE_KITCHEN_STAFF",
+       "ROLE_CARE_STAFF",
+       "ROLE_BUS_DRIVER",
+       "ROLE_FINANCE_ADMIN",
+       "ROLE_SCHOOL_ADMIN",
+       "ROLE_DPO_AUDITOR"
+      ]
      }
     ]
    },
@@ -13436,9 +14385,10 @@
    "example": {
     "idempotencyKey": "\u003cnew UUID per change\u003e",
     "selfModuleId": "\u003cid from a List... answer\u003e",
-    "entryId": "\u003cid from a List... answer\u003e"
+    "entryId": "\u003cid from a List... answer\u003e",
+    "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"selfModuleId\":\"\u003cid from a List... answer\u003e\",\"entryId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CompletionService/DeleteTimeEntry"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"selfModuleId\":\"\u003cid from a List... answer\u003e\",\"entryId\":\"\u003cid from a List... answer\u003e\",\"view\":\"\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CompletionService/DeleteTimeEntry"
   },
   {
    "service": "CompletionService",
@@ -13685,6 +14635,25 @@
       "json": "epochId",
       "type": "string",
       "description": "An epoch of the school year to read (the link of a notice); empty for the current school year, in the summer the one that ended."
+     },
+     {
+      "name": "view",
+      "json": "view",
+      "type": "Role",
+      "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+      "values": [
+       "ROLE_UNSPECIFIED",
+       "ROLE_GUARDIAN",
+       "ROLE_STUDENT_OS",
+       "ROLE_TEACHER",
+       "ROLE_SECRETARY",
+       "ROLE_KITCHEN_STAFF",
+       "ROLE_CARE_STAFF",
+       "ROLE_BUS_DRIVER",
+       "ROLE_FINANCE_ADMIN",
+       "ROLE_SCHOOL_ADMIN",
+       "ROLE_DPO_AUDITOR"
+      ]
      }
     ]
    },
@@ -13745,9 +14714,10 @@
    },
    "example": {
     "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-    "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+    "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+    "view": "ROLE_GUARDIAN"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"epochId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CompletionService/GetMyCompletions"
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"epochId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"view\":\"ROLE_GUARDIAN\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CompletionService/GetMyCompletions"
   },
   {
    "service": "CompletionService",
@@ -13799,6 +14769,25 @@
       "json": "epochId",
       "type": "string",
       "description": "The epoch; required."
+     },
+     {
+      "name": "view",
+      "json": "view",
+      "type": "Role",
+      "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+      "values": [
+       "ROLE_UNSPECIFIED",
+       "ROLE_GUARDIAN",
+       "ROLE_STUDENT_OS",
+       "ROLE_TEACHER",
+       "ROLE_SECRETARY",
+       "ROLE_KITCHEN_STAFF",
+       "ROLE_CARE_STAFF",
+       "ROLE_BUS_DRIVER",
+       "ROLE_FINANCE_ADMIN",
+       "ROLE_SCHOOL_ADMIN",
+       "ROLE_DPO_AUDITOR"
+      ]
      }
     ]
    },
@@ -13817,9 +14806,10 @@
    },
    "example": {
     "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-    "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+    "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+    "view": "ROLE_GUARDIAN"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"epochId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CompletionService/GetMyGoal"
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"epochId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"view\":\"ROLE_GUARDIAN\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CompletionService/GetMyGoal"
   },
   {
    "service": "CompletionService",
@@ -13876,6 +14866,25 @@
       "json": "epochId",
       "type": "string",
       "description": "The epoch; empty for the one that runs today, else the latest that has started."
+     },
+     {
+      "name": "view",
+      "json": "view",
+      "type": "Role",
+      "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+      "values": [
+       "ROLE_UNSPECIFIED",
+       "ROLE_GUARDIAN",
+       "ROLE_STUDENT_OS",
+       "ROLE_TEACHER",
+       "ROLE_SECRETARY",
+       "ROLE_KITCHEN_STAFF",
+       "ROLE_CARE_STAFF",
+       "ROLE_BUS_DRIVER",
+       "ROLE_FINANCE_ADMIN",
+       "ROLE_SCHOOL_ADMIN",
+       "ROLE_DPO_AUDITOR"
+      ]
      }
     ]
    },
@@ -13894,9 +14903,10 @@
    },
    "example": {
     "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-    "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+    "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+    "view": "ROLE_GUARDIAN"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"epochId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CompletionService/GetPlanReflections"
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"epochId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"view\":\"ROLE_GUARDIAN\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CompletionService/GetPlanReflections"
   },
   {
    "service": "CompletionService",
@@ -14010,6 +15020,25 @@
       "json": "enrolmentId",
       "type": "string",
       "description": "The enrolment."
+     },
+     {
+      "name": "view",
+      "json": "view",
+      "type": "Role",
+      "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+      "values": [
+       "ROLE_UNSPECIFIED",
+       "ROLE_GUARDIAN",
+       "ROLE_STUDENT_OS",
+       "ROLE_TEACHER",
+       "ROLE_SECRETARY",
+       "ROLE_KITCHEN_STAFF",
+       "ROLE_CARE_STAFF",
+       "ROLE_BUS_DRIVER",
+       "ROLE_FINANCE_ADMIN",
+       "ROLE_SCHOOL_ADMIN",
+       "ROLE_DPO_AUDITOR"
+      ]
      }
     ]
    },
@@ -14027,9 +15056,10 @@
     ]
    },
    "example": {
-    "enrolmentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+    "enrolmentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+    "view": "ROLE_GUARDIAN"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"enrolmentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CompletionService/GetSelfReflection"
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"enrolmentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"view\":\"ROLE_GUARDIAN\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CompletionService/GetSelfReflection"
   },
   {
    "service": "CompletionService",
@@ -14078,6 +15108,25 @@
       "json": "selfModuleId",
       "type": "string",
       "description": "The self module."
+     },
+     {
+      "name": "view",
+      "json": "view",
+      "type": "Role",
+      "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+      "values": [
+       "ROLE_UNSPECIFIED",
+       "ROLE_GUARDIAN",
+       "ROLE_STUDENT_OS",
+       "ROLE_TEACHER",
+       "ROLE_SECRETARY",
+       "ROLE_KITCHEN_STAFF",
+       "ROLE_CARE_STAFF",
+       "ROLE_BUS_DRIVER",
+       "ROLE_FINANCE_ADMIN",
+       "ROLE_SCHOOL_ADMIN",
+       "ROLE_DPO_AUDITOR"
+      ]
      }
     ]
    },
@@ -14095,9 +15144,10 @@
     ]
    },
    "example": {
-    "selfModuleId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+    "selfModuleId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+    "view": "ROLE_GUARDIAN"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"selfModuleId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CompletionService/GetTimeLog"
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"selfModuleId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"view\":\"ROLE_GUARDIAN\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CompletionService/GetTimeLog"
   },
   {
    "service": "CompletionService",
@@ -14376,6 +15426,25 @@
       "json": "goal",
       "type": "string",
       "description": "The goal, at most 200 characters; empty clears it."
+     },
+     {
+      "name": "view",
+      "json": "view",
+      "type": "Role",
+      "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+      "values": [
+       "ROLE_UNSPECIFIED",
+       "ROLE_GUARDIAN",
+       "ROLE_STUDENT_OS",
+       "ROLE_TEACHER",
+       "ROLE_SECRETARY",
+       "ROLE_KITCHEN_STAFF",
+       "ROLE_CARE_STAFF",
+       "ROLE_BUS_DRIVER",
+       "ROLE_FINANCE_ADMIN",
+       "ROLE_SCHOOL_ADMIN",
+       "ROLE_DPO_AUDITOR"
+      ]
      }
     ]
    },
@@ -14396,9 +15465,10 @@
     "idempotencyKey": "\u003cnew UUID per change\u003e",
     "studentId": "\u003cid from a List... answer\u003e",
     "epochId": "\u003cid from a List... answer\u003e",
-    "goal": "\u003cgoal\u003e"
+    "goal": "\u003cgoal\u003e",
+    "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"epochId\":\"\u003cid from a List... answer\u003e\",\"goal\":\"\u003cgoal\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CompletionService/SaveMyGoal"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"epochId\":\"\u003cid from a List... answer\u003e\",\"goal\":\"\u003cgoal\u003e\",\"view\":\"\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CompletionService/SaveMyGoal"
   },
   {
    "service": "CompletionService",
@@ -14508,6 +15578,25 @@
       "json": "texts",
       "type": "QuestionAnswer[]",
       "description": "The answers to questions to set (the epoch)."
+     },
+     {
+      "name": "view",
+      "json": "view",
+      "type": "Role",
+      "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+      "values": [
+       "ROLE_UNSPECIFIED",
+       "ROLE_GUARDIAN",
+       "ROLE_STUDENT_OS",
+       "ROLE_TEACHER",
+       "ROLE_SECRETARY",
+       "ROLE_KITCHEN_STAFF",
+       "ROLE_CARE_STAFF",
+       "ROLE_BUS_DRIVER",
+       "ROLE_FINANCE_ADMIN",
+       "ROLE_SCHOOL_ADMIN",
+       "ROLE_DPO_AUDITOR"
+      ]
      }
     ]
    },
@@ -14554,9 +15643,10 @@
       "question": "\u003cnumber\u003e",
       "text": "\u003ctext\u003e"
      }
-    ]
+    ],
+    "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"epochId\":\"\u003cid from a List... answer\u003e\",\"weekStart\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"answers\":[\"\u003canswers\u003e\"],\"catalogId\":\"\u003cid from a List... answer\u003e\",\"moduleLevels\":[{\"moduleId\":\"\u003cid from a List... answer\u003e\",\"level\":\"\u003cone of: SATISFACTION_VERY, SATISFACTION_SATISFIED, SATISFACTION_LITTLE, SATISFACTION_NOT\u003e\"}],\"statements\":[{\"statement\":\"\u003cnumber\u003e\",\"answer\":\"\u003cnumber\u003e\"}],\"texts\":[{\"question\":\"\u003cnumber\u003e\",\"text\":\"\u003ctext\u003e\"}]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CompletionService/SavePlanReflection"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"epochId\":\"\u003cid from a List... answer\u003e\",\"weekStart\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"answers\":[\"\u003canswers\u003e\"],\"catalogId\":\"\u003cid from a List... answer\u003e\",\"moduleLevels\":[{\"moduleId\":\"\u003cid from a List... answer\u003e\",\"level\":\"\u003cone of: SATISFACTION_VERY, SATISFACTION_SATISFIED, SATISFACTION_LITTLE, SATISFACTION_NOT\u003e\"}],\"statements\":[{\"statement\":\"\u003cnumber\u003e\",\"answer\":\"\u003cnumber\u003e\"}],\"texts\":[{\"question\":\"\u003cnumber\u003e\",\"text\":\"\u003ctext\u003e\"}],\"view\":\"\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CompletionService/SavePlanReflection"
   },
   {
    "service": "CompletionService",
@@ -14641,6 +15731,25 @@
       "json": "review",
       "type": "ReflectionReview",
       "description": "The review."
+     },
+     {
+      "name": "view",
+      "json": "view",
+      "type": "Role",
+      "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+      "values": [
+       "ROLE_UNSPECIFIED",
+       "ROLE_GUARDIAN",
+       "ROLE_STUDENT_OS",
+       "ROLE_TEACHER",
+       "ROLE_SECRETARY",
+       "ROLE_KITCHEN_STAFF",
+       "ROLE_CARE_STAFF",
+       "ROLE_BUS_DRIVER",
+       "ROLE_FINANCE_ADMIN",
+       "ROLE_SCHOOL_ADMIN",
+       "ROLE_DPO_AUDITOR"
+      ]
      }
     ]
    },
@@ -14670,9 +15779,10 @@
      "estimateRight": "\u003cone of: YES_NO_YES, YES_NO_NO\u003e",
      "preparationGood": "\u003cone of: YES_NO_YES, YES_NO_NO\u003e",
      "next": "\u003cnext\u003e"
-    }
+    },
+    "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"enrolmentId\":\"\u003cid from a List... answer\u003e\",\"goalLevels\":[\"\u003cone of: GOAL_LEVEL_PRACTISING, GOAL_LEVEL_GOOD, GOAL_LEVEL_VERY_GOOD\u003e\"],\"answers\":[\"\u003canswers\u003e\"],\"review\":{\"estimateRight\":\"\u003cone of: YES_NO_YES, YES_NO_NO\u003e\",\"preparationGood\":\"\u003cone of: YES_NO_YES, YES_NO_NO\u003e\",\"next\":\"\u003cnext\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CompletionService/SaveSelfReflection"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"enrolmentId\":\"\u003cid from a List... answer\u003e\",\"goalLevels\":[\"\u003cone of: GOAL_LEVEL_PRACTISING, GOAL_LEVEL_GOOD, GOAL_LEVEL_VERY_GOOD\u003e\"],\"answers\":[\"\u003canswers\u003e\"],\"review\":{\"estimateRight\":\"\u003cone of: YES_NO_YES, YES_NO_NO\u003e\",\"preparationGood\":\"\u003cone of: YES_NO_YES, YES_NO_NO\u003e\",\"next\":\"\u003cnext\u003e\"},\"view\":\"\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CompletionService/SaveSelfReflection"
   },
   {
    "service": "CompletionService",
@@ -14760,6 +15870,25 @@
       "json": "note",
       "type": "string",
       "description": "What was done, at most 200 characters."
+     },
+     {
+      "name": "view",
+      "json": "view",
+      "type": "Role",
+      "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+      "values": [
+       "ROLE_UNSPECIFIED",
+       "ROLE_GUARDIAN",
+       "ROLE_STUDENT_OS",
+       "ROLE_TEACHER",
+       "ROLE_SECRETARY",
+       "ROLE_KITCHEN_STAFF",
+       "ROLE_CARE_STAFF",
+       "ROLE_BUS_DRIVER",
+       "ROLE_FINANCE_ADMIN",
+       "ROLE_SCHOOL_ADMIN",
+       "ROLE_DPO_AUDITOR"
+      ]
      }
     ]
    },
@@ -14786,9 +15915,10 @@
      "day": "\u003cnumber\u003e"
     },
     "minutes": "\u003cnumber\u003e",
-    "note": "\u003cfree text from the person\u003e"
+    "note": "\u003cfree text from the person\u003e",
+    "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"selfModuleId\":\"\u003cid from a List... answer\u003e\",\"entryId\":\"\u003cid from a List... answer\u003e\",\"workedOn\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"minutes\":\"\u003cnumber\u003e\",\"note\":\"\u003cfree text from the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CompletionService/SaveTimeEntry"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"selfModuleId\":\"\u003cid from a List... answer\u003e\",\"entryId\":\"\u003cid from a List... answer\u003e\",\"workedOn\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"minutes\":\"\u003cnumber\u003e\",\"note\":\"\u003cfree text from the person\u003e\",\"view\":\"\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CompletionService/SaveTimeEntry"
   },
   {
    "service": "CompletionService",
@@ -18232,6 +19362,25 @@
       "json": "alternativeOfferingId",
       "type": "string",
       "description": "An alternative to name when the conversion asks for a place in a limited offering; empty for none."
+     },
+     {
+      "name": "view",
+      "json": "view",
+      "type": "Role",
+      "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+      "values": [
+       "ROLE_UNSPECIFIED",
+       "ROLE_GUARDIAN",
+       "ROLE_STUDENT_OS",
+       "ROLE_TEACHER",
+       "ROLE_SECRETARY",
+       "ROLE_KITCHEN_STAFF",
+       "ROLE_CARE_STAFF",
+       "ROLE_BUS_DRIVER",
+       "ROLE_FINANCE_ADMIN",
+       "ROLE_SCHOOL_ADMIN",
+       "ROLE_DPO_AUDITOR"
+      ]
      }
     ]
    },
@@ -18258,9 +19407,10 @@
     "idempotencyKey": "\u003cnew UUID per change\u003e",
     "studentId": "\u003cid from a List... answer\u003e",
     "enrolmentId": "\u003cid from a List... answer\u003e",
-    "alternativeOfferingId": "\u003cid from a List... answer\u003e"
+    "alternativeOfferingId": "\u003cid from a List... answer\u003e",
+    "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"enrolmentId\":\"\u003cid from a List... answer\u003e\",\"alternativeOfferingId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.PlanService/ConvertTrial"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"enrolmentId\":\"\u003cid from a List... answer\u003e\",\"alternativeOfferingId\":\"\u003cid from a List... answer\u003e\",\"view\":\"\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.PlanService/ConvertTrial"
   },
   {
    "service": "PlanService",
@@ -18455,6 +19605,25 @@
       "json": "trial",
       "type": "bool",
       "description": "Takes part on trial: saved as PENDING with the warning TRIAL (and the other warnings the pick has), whatever the offering's places; the note is kept. Staff acting on the student's behalf may not set it (PERMISSION_DENIED \"on_behalf\")."
+     },
+     {
+      "name": "view",
+      "json": "view",
+      "type": "Role",
+      "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+      "values": [
+       "ROLE_UNSPECIFIED",
+       "ROLE_GUARDIAN",
+       "ROLE_STUDENT_OS",
+       "ROLE_TEACHER",
+       "ROLE_SECRETARY",
+       "ROLE_KITCHEN_STAFF",
+       "ROLE_CARE_STAFF",
+       "ROLE_BUS_DRIVER",
+       "ROLE_FINANCE_ADMIN",
+       "ROLE_SCHOOL_ADMIN",
+       "ROLE_DPO_AUDITOR"
+      ]
      }
     ]
    },
@@ -18501,9 +19670,10 @@
     "offeringId": "\u003cid from a List... answer\u003e",
     "studentNote": "\u003cstudent note\u003e",
     "alternativeOfferingId": "\u003cid from a List... answer\u003e",
-    "trial": "\u003ctrue or false: ask the person\u003e"
+    "trial": "\u003ctrue or false: ask the person\u003e",
+    "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"offeringId\":\"\u003cid from a List... answer\u003e\",\"studentNote\":\"\u003cstudent note\u003e\",\"alternativeOfferingId\":\"\u003cid from a List... answer\u003e\",\"trial\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.PlanService/Enrol"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"offeringId\":\"\u003cid from a List... answer\u003e\",\"studentNote\":\"\u003cstudent note\u003e\",\"alternativeOfferingId\":\"\u003cid from a List... answer\u003e\",\"trial\":\"\u003ctrue or false: ask the person\u003e\",\"view\":\"\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.PlanService/Enrol"
   },
   {
    "service": "PlanService",
@@ -18579,6 +19749,25 @@
       "json": "fromEpochNumber",
       "type": "int32",
       "description": "The number of the first epoch to enrol in; the epochs before it are left out."
+     },
+     {
+      "name": "view",
+      "json": "view",
+      "type": "Role",
+      "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+      "values": [
+       "ROLE_UNSPECIFIED",
+       "ROLE_GUARDIAN",
+       "ROLE_STUDENT_OS",
+       "ROLE_TEACHER",
+       "ROLE_SECRETARY",
+       "ROLE_KITCHEN_STAFF",
+       "ROLE_CARE_STAFF",
+       "ROLE_BUS_DRIVER",
+       "ROLE_FINANCE_ADMIN",
+       "ROLE_SCHOOL_ADMIN",
+       "ROLE_DPO_AUDITOR"
+      ]
      }
     ]
    },
@@ -18605,9 +19794,10 @@
     "idempotencyKey": "\u003cnew UUID per change\u003e",
     "studentId": "\u003cid from a List... answer\u003e",
     "offeringId": "\u003cid from a List... answer\u003e",
-    "fromEpochNumber": "\u003cnumber\u003e"
+    "fromEpochNumber": "\u003cnumber\u003e",
+    "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"offeringId\":\"\u003cid from a List... answer\u003e\",\"fromEpochNumber\":\"\u003cnumber\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.PlanService/EnrolSeries"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"offeringId\":\"\u003cid from a List... answer\u003e\",\"fromEpochNumber\":\"\u003cnumber\u003e\",\"view\":\"\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.PlanService/EnrolSeries"
   },
   {
    "service": "PlanService",
@@ -18666,6 +19856,25 @@
       "json": "epochId",
       "type": "string",
       "description": "The epoch; empty for the epoch being planned."
+     },
+     {
+      "name": "view",
+      "json": "view",
+      "type": "Role",
+      "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+      "values": [
+       "ROLE_UNSPECIFIED",
+       "ROLE_GUARDIAN",
+       "ROLE_STUDENT_OS",
+       "ROLE_TEACHER",
+       "ROLE_SECRETARY",
+       "ROLE_KITCHEN_STAFF",
+       "ROLE_CARE_STAFF",
+       "ROLE_BUS_DRIVER",
+       "ROLE_FINANCE_ADMIN",
+       "ROLE_SCHOOL_ADMIN",
+       "ROLE_DPO_AUDITOR"
+      ]
      }
     ]
    },
@@ -18684,9 +19893,10 @@
    },
    "example": {
     "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-    "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+    "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+    "view": "ROLE_GUARDIAN"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"epochId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.PlanService/GetCataloguePdf"
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"epochId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"view\":\"ROLE_GUARDIAN\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.PlanService/GetCataloguePdf"
   },
   {
    "service": "PlanService",
@@ -18744,6 +19954,25 @@
       "json": "offeringId",
       "type": "string",
       "description": "The ID of the offering."
+     },
+     {
+      "name": "view",
+      "json": "view",
+      "type": "Role",
+      "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+      "values": [
+       "ROLE_UNSPECIFIED",
+       "ROLE_GUARDIAN",
+       "ROLE_STUDENT_OS",
+       "ROLE_TEACHER",
+       "ROLE_SECRETARY",
+       "ROLE_KITCHEN_STAFF",
+       "ROLE_CARE_STAFF",
+       "ROLE_BUS_DRIVER",
+       "ROLE_FINANCE_ADMIN",
+       "ROLE_SCHOOL_ADMIN",
+       "ROLE_DPO_AUDITOR"
+      ]
      }
     ]
    },
@@ -18840,9 +20069,10 @@
    },
    "example": {
     "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-    "offeringId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+    "offeringId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+    "view": "ROLE_GUARDIAN"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"offeringId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.PlanService/GetOfferingInfo"
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"offeringId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"view\":\"ROLE_GUARDIAN\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.PlanService/GetOfferingInfo"
   },
   {
    "service": "PlanService",
@@ -18899,6 +20129,25 @@
       "json": "epochId",
       "type": "string",
       "description": "The epoch; empty for the epoch being planned."
+     },
+     {
+      "name": "view",
+      "json": "view",
+      "type": "Role",
+      "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+      "values": [
+       "ROLE_UNSPECIFIED",
+       "ROLE_GUARDIAN",
+       "ROLE_STUDENT_OS",
+       "ROLE_TEACHER",
+       "ROLE_SECRETARY",
+       "ROLE_KITCHEN_STAFF",
+       "ROLE_CARE_STAFF",
+       "ROLE_BUS_DRIVER",
+       "ROLE_FINANCE_ADMIN",
+       "ROLE_SCHOOL_ADMIN",
+       "ROLE_DPO_AUDITOR"
+      ]
      }
     ]
    },
@@ -18977,9 +20226,10 @@
    },
    "example": {
     "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-    "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+    "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+    "view": "ROLE_GUARDIAN"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"epochId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.PlanService/GetPlan"
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"epochId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"view\":\"ROLE_GUARDIAN\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.PlanService/GetPlan"
   },
   {
    "service": "PlanService",
@@ -19117,6 +20367,25 @@
       "json": "epochId",
       "type": "string",
       "description": "Empty for the epoch to plan."
+     },
+     {
+      "name": "view",
+      "json": "view",
+      "type": "Role",
+      "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+      "values": [
+       "ROLE_UNSPECIFIED",
+       "ROLE_GUARDIAN",
+       "ROLE_STUDENT_OS",
+       "ROLE_TEACHER",
+       "ROLE_SECRETARY",
+       "ROLE_KITCHEN_STAFF",
+       "ROLE_CARE_STAFF",
+       "ROLE_BUS_DRIVER",
+       "ROLE_FINANCE_ADMIN",
+       "ROLE_SCHOOL_ADMIN",
+       "ROLE_DPO_AUDITOR"
+      ]
      }
     ]
    },
@@ -19183,9 +20452,10 @@
    },
    "example": {
     "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-    "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+    "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+    "view": "ROLE_GUARDIAN"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"epochId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.PlanService/GetWeekGrid"
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"epochId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"view\":\"ROLE_GUARDIAN\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.PlanService/GetWeekGrid"
   },
   {
    "service": "PlanService",
@@ -19244,6 +20514,25 @@
       "json": "epochId",
       "type": "string",
       "description": "The epoch; empty for the epoch being planned."
+     },
+     {
+      "name": "view",
+      "json": "view",
+      "type": "Role",
+      "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+      "values": [
+       "ROLE_UNSPECIFIED",
+       "ROLE_GUARDIAN",
+       "ROLE_STUDENT_OS",
+       "ROLE_TEACHER",
+       "ROLE_SECRETARY",
+       "ROLE_KITCHEN_STAFF",
+       "ROLE_CARE_STAFF",
+       "ROLE_BUS_DRIVER",
+       "ROLE_FINANCE_ADMIN",
+       "ROLE_SCHOOL_ADMIN",
+       "ROLE_DPO_AUDITOR"
+      ]
      }
     ]
    },
@@ -19262,9 +20551,10 @@
    },
    "example": {
     "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-    "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+    "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+    "view": "ROLE_GUARDIAN"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"epochId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.PlanService/GetWeekPlanPdf"
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"epochId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"view\":\"ROLE_GUARDIAN\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.PlanService/GetWeekPlanPdf"
   },
   {
    "service": "PlanService",
@@ -19415,6 +20705,25 @@
       "json": "enrolmentIds",
       "type": "string[]",
       "description": "The enrolments to remove (UUIDs), 1 to 20 of one plan."
+     },
+     {
+      "name": "view",
+      "json": "view",
+      "type": "Role",
+      "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+      "values": [
+       "ROLE_UNSPECIFIED",
+       "ROLE_GUARDIAN",
+       "ROLE_STUDENT_OS",
+       "ROLE_TEACHER",
+       "ROLE_SECRETARY",
+       "ROLE_KITCHEN_STAFF",
+       "ROLE_CARE_STAFF",
+       "ROLE_BUS_DRIVER",
+       "ROLE_FINANCE_ADMIN",
+       "ROLE_SCHOOL_ADMIN",
+       "ROLE_DPO_AUDITOR"
+      ]
      }
     ]
    },
@@ -19466,9 +20775,10 @@
     "studentId": "\u003cid from a List... answer\u003e",
     "enrolmentIds": [
      "\u003cid from a List... answer\u003e"
-    ]
+    ],
+    "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"enrolmentIds\":[\"\u003cid from a List... answer\u003e\"]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.PlanService/RemoveEnrolments"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"enrolmentIds\":[\"\u003cid from a List... answer\u003e\"],\"view\":\"\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.PlanService/RemoveEnrolments"
   },
   {
    "service": "PlanService",
@@ -19644,6 +20954,25 @@
       "json": "removalId",
       "type": "string",
       "description": "The removal_id that Withdraw, RemoveEnrolments or Enrol answered (a UUID)."
+     },
+     {
+      "name": "view",
+      "json": "view",
+      "type": "Role",
+      "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+      "values": [
+       "ROLE_UNSPECIFIED",
+       "ROLE_GUARDIAN",
+       "ROLE_STUDENT_OS",
+       "ROLE_TEACHER",
+       "ROLE_SECRETARY",
+       "ROLE_KITCHEN_STAFF",
+       "ROLE_CARE_STAFF",
+       "ROLE_BUS_DRIVER",
+       "ROLE_FINANCE_ADMIN",
+       "ROLE_SCHOOL_ADMIN",
+       "ROLE_DPO_AUDITOR"
+      ]
      }
     ]
    },
@@ -19669,9 +20998,10 @@
    "example": {
     "idempotencyKey": "\u003cnew UUID per change\u003e",
     "studentId": "\u003cid from a List... answer\u003e",
-    "removalId": "\u003cid from a List... answer\u003e"
+    "removalId": "\u003cid from a List... answer\u003e",
+    "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"removalId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.PlanService/RestoreEnrolments"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"removalId\":\"\u003cid from a List... answer\u003e\",\"view\":\"\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.PlanService/RestoreEnrolments"
   },
   {
    "service": "PlanService",
@@ -19779,6 +21109,25 @@
       "json": "onlyWithPlaces",
       "type": "bool",
       "description": "*Noch Plätze frei*: not the offerings whose confirmed and requested students reach the maximum."
+     },
+     {
+      "name": "view",
+      "json": "view",
+      "type": "Role",
+      "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+      "values": [
+       "ROLE_UNSPECIFIED",
+       "ROLE_GUARDIAN",
+       "ROLE_STUDENT_OS",
+       "ROLE_TEACHER",
+       "ROLE_SECRETARY",
+       "ROLE_KITCHEN_STAFF",
+       "ROLE_CARE_STAFF",
+       "ROLE_BUS_DRIVER",
+       "ROLE_FINANCE_ADMIN",
+       "ROLE_SCHOOL_ADMIN",
+       "ROLE_DPO_AUDITOR"
+      ]
      }
     ]
    },
@@ -19840,9 +21189,10 @@
     "noFixedTime": false,
     "kind": "MODULE_KIND_GUIDED",
     "onlyFreeWindows": false,
-    "onlyWithPlaces": false
+    "onlyWithPlaces": false,
+    "view": "ROLE_GUARDIAN"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"epochId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"query\":\"Beispiel\",\"subject\":\"Beispiel\",\"weekday\":1,\"noFixedTime\":false,\"kind\":\"MODULE_KIND_GUIDED\",\"onlyFreeWindows\":false,\"onlyWithPlaces\":false}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.PlanService/SearchOfferings"
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"epochId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"query\":\"Beispiel\",\"subject\":\"Beispiel\",\"weekday\":1,\"noFixedTime\":false,\"kind\":\"MODULE_KIND_GUIDED\",\"onlyFreeWindows\":false,\"onlyWithPlaces\":false,\"view\":\"ROLE_GUARDIAN\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.PlanService/SearchOfferings"
   },
   {
    "service": "PlanService",
@@ -19919,6 +21269,25 @@
       "json": "alternativeOfferingId",
       "type": "string",
       "description": "Empty for no alternative."
+     },
+     {
+      "name": "view",
+      "json": "view",
+      "type": "Role",
+      "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+      "values": [
+       "ROLE_UNSPECIFIED",
+       "ROLE_GUARDIAN",
+       "ROLE_STUDENT_OS",
+       "ROLE_TEACHER",
+       "ROLE_SECRETARY",
+       "ROLE_KITCHEN_STAFF",
+       "ROLE_CARE_STAFF",
+       "ROLE_BUS_DRIVER",
+       "ROLE_FINANCE_ADMIN",
+       "ROLE_SCHOOL_ADMIN",
+       "ROLE_DPO_AUDITOR"
+      ]
      }
     ]
    },
@@ -19939,9 +21308,10 @@
     "idempotencyKey": "\u003cnew UUID per change\u003e",
     "studentId": "\u003cid from a List... answer\u003e",
     "enrolmentId": "\u003cid from a List... answer\u003e",
-    "alternativeOfferingId": "\u003cid from a List... answer\u003e"
+    "alternativeOfferingId": "\u003cid from a List... answer\u003e",
+    "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"enrolmentId\":\"\u003cid from a List... answer\u003e\",\"alternativeOfferingId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.PlanService/SetAlternative"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"enrolmentId\":\"\u003cid from a List... answer\u003e\",\"alternativeOfferingId\":\"\u003cid from a List... answer\u003e\",\"view\":\"\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.PlanService/SetAlternative"
   },
   {
    "service": "PlanService",
@@ -20111,6 +21481,25 @@
       "json": "epochId",
       "type": "string",
       "description": "Empty for the epoch to plan."
+     },
+     {
+      "name": "view",
+      "json": "view",
+      "type": "Role",
+      "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+      "values": [
+       "ROLE_UNSPECIFIED",
+       "ROLE_GUARDIAN",
+       "ROLE_STUDENT_OS",
+       "ROLE_TEACHER",
+       "ROLE_SECRETARY",
+       "ROLE_KITCHEN_STAFF",
+       "ROLE_CARE_STAFF",
+       "ROLE_BUS_DRIVER",
+       "ROLE_FINANCE_ADMIN",
+       "ROLE_SCHOOL_ADMIN",
+       "ROLE_DPO_AUDITOR"
+      ]
      }
     ]
    },
@@ -20130,9 +21519,10 @@
    "example": {
     "idempotencyKey": "\u003cnew UUID per change\u003e",
     "studentId": "\u003cid from a List... answer\u003e",
-    "epochId": "\u003cid from a List... answer\u003e"
+    "epochId": "\u003cid from a List... answer\u003e",
+    "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"epochId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.PlanService/SubmitPlan"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"epochId\":\"\u003cid from a List... answer\u003e\",\"view\":\"\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.PlanService/SubmitPlan"
   },
   {
    "service": "PlanService",
@@ -20348,6 +21738,25 @@
       "json": "overrideReason",
       "type": "string",
       "description": "The reason a staff member gives to remove the enrolment after the window; required for that, at most 500 characters."
+     },
+     {
+      "name": "view",
+      "json": "view",
+      "type": "Role",
+      "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+      "values": [
+       "ROLE_UNSPECIFIED",
+       "ROLE_GUARDIAN",
+       "ROLE_STUDENT_OS",
+       "ROLE_TEACHER",
+       "ROLE_SECRETARY",
+       "ROLE_KITCHEN_STAFF",
+       "ROLE_CARE_STAFF",
+       "ROLE_BUS_DRIVER",
+       "ROLE_FINANCE_ADMIN",
+       "ROLE_SCHOOL_ADMIN",
+       "ROLE_DPO_AUDITOR"
+      ]
      }
     ]
    },
@@ -20405,9 +21814,10 @@
     "studentId": "\u003cid from a List... answer\u003e",
     "enrolmentId": "\u003cid from a List... answer\u003e",
     "sendRequest": "\u003ctrue or false: ask the person\u003e",
-    "requestReason": "\u003cfree text from the person\u003e"
+    "requestReason": "\u003cfree text from the person\u003e",
+    "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"enrolmentId\":\"\u003cid from a List... answer\u003e\",\"sendRequest\":\"\u003ctrue or false: ask the person\u003e\",\"requestReason\":\"\u003cfree text from the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.PlanService/Withdraw"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"enrolmentId\":\"\u003cid from a List... answer\u003e\",\"sendRequest\":\"\u003ctrue or false: ask the person\u003e\",\"requestReason\":\"\u003cfree text from the person\u003e\",\"view\":\"\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.PlanService/Withdraw"
   },
   {
    "service": "ReflectionCatalogService",
@@ -21008,6 +22418,25 @@
       "json": "epochId",
       "type": "string",
       "description": "The epoch; empty for the last one that has started."
+     },
+     {
+      "name": "view",
+      "json": "view",
+      "type": "Role",
+      "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+      "values": [
+       "ROLE_UNSPECIFIED",
+       "ROLE_GUARDIAN",
+       "ROLE_STUDENT_OS",
+       "ROLE_TEACHER",
+       "ROLE_SECRETARY",
+       "ROLE_KITCHEN_STAFF",
+       "ROLE_CARE_STAFF",
+       "ROLE_BUS_DRIVER",
+       "ROLE_FINANCE_ADMIN",
+       "ROLE_SCHOOL_ADMIN",
+       "ROLE_DPO_AUDITOR"
+      ]
      }
     ]
    },
@@ -21044,9 +22473,10 @@
    },
    "example": {
     "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-    "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+    "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+    "view": "ROLE_GUARDIAN"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"epochId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.ReportService/GetEpochReport"
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"epochId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"view\":\"ROLE_GUARDIAN\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.ReportService/GetEpochReport"
   },
   {
    "service": "ReportService",
@@ -21097,6 +22527,25 @@
       "json": "epochId",
       "type": "string",
       "description": "The epoch."
+     },
+     {
+      "name": "view",
+      "json": "view",
+      "type": "Role",
+      "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+      "values": [
+       "ROLE_UNSPECIFIED",
+       "ROLE_GUARDIAN",
+       "ROLE_STUDENT_OS",
+       "ROLE_TEACHER",
+       "ROLE_SECRETARY",
+       "ROLE_KITCHEN_STAFF",
+       "ROLE_CARE_STAFF",
+       "ROLE_BUS_DRIVER",
+       "ROLE_FINANCE_ADMIN",
+       "ROLE_SCHOOL_ADMIN",
+       "ROLE_DPO_AUDITOR"
+      ]
      }
     ]
    },
@@ -21115,9 +22564,10 @@
    },
    "example": {
     "studentId": "\u003cid from a List... answer\u003e",
-    "epochId": "\u003cid from a List... answer\u003e"
+    "epochId": "\u003cid from a List... answer\u003e",
+    "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"epochId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.ReportService/GetEpochReportPdf"
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"epochId\":\"\u003cid from a List... answer\u003e\",\"view\":\"\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.ReportService/GetEpochReportPdf"
   },
   {
    "service": "ReportService",
@@ -21360,6 +22810,25 @@
       "json": "yearId",
       "type": "string",
       "description": "The school year; empty for the one that began last."
+     },
+     {
+      "name": "view",
+      "json": "view",
+      "type": "Role",
+      "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+      "values": [
+       "ROLE_UNSPECIFIED",
+       "ROLE_GUARDIAN",
+       "ROLE_STUDENT_OS",
+       "ROLE_TEACHER",
+       "ROLE_SECRETARY",
+       "ROLE_KITCHEN_STAFF",
+       "ROLE_CARE_STAFF",
+       "ROLE_BUS_DRIVER",
+       "ROLE_FINANCE_ADMIN",
+       "ROLE_SCHOOL_ADMIN",
+       "ROLE_DPO_AUDITOR"
+      ]
      }
     ]
    },
@@ -21378,9 +22847,10 @@
    },
    "example": {
     "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-    "yearId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+    "yearId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+    "view": "ROLE_GUARDIAN"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"yearId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.ReportService/GetYearReport"
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"yearId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"view\":\"ROLE_GUARDIAN\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.ReportService/GetYearReport"
   },
   {
    "service": "ReportService",
@@ -21431,6 +22901,25 @@
       "json": "yearId",
       "type": "string",
       "description": "The school year; empty for the one that began last."
+     },
+     {
+      "name": "view",
+      "json": "view",
+      "type": "Role",
+      "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+      "values": [
+       "ROLE_UNSPECIFIED",
+       "ROLE_GUARDIAN",
+       "ROLE_STUDENT_OS",
+       "ROLE_TEACHER",
+       "ROLE_SECRETARY",
+       "ROLE_KITCHEN_STAFF",
+       "ROLE_CARE_STAFF",
+       "ROLE_BUS_DRIVER",
+       "ROLE_FINANCE_ADMIN",
+       "ROLE_SCHOOL_ADMIN",
+       "ROLE_DPO_AUDITOR"
+      ]
      }
     ]
    },
@@ -21449,9 +22938,10 @@
    },
    "example": {
     "studentId": "\u003cid from a List... answer\u003e",
-    "yearId": "\u003cid from a List... answer\u003e"
+    "yearId": "\u003cid from a List... answer\u003e",
+    "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"yearId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.ReportService/GetYearReportPdf"
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"yearId\":\"\u003cid from a List... answer\u003e\",\"view\":\"\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.ReportService/GetYearReportPdf"
   },
   {
    "service": "ReportService",
@@ -21685,6 +23175,25 @@
       "json": "id",
       "type": "string",
       "description": "UUID of the self module; INVALID_ARGUMENT \"id\" otherwise."
+     },
+     {
+      "name": "view",
+      "json": "view",
+      "type": "Role",
+      "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+      "values": [
+       "ROLE_UNSPECIFIED",
+       "ROLE_GUARDIAN",
+       "ROLE_STUDENT_OS",
+       "ROLE_TEACHER",
+       "ROLE_SECRETARY",
+       "ROLE_KITCHEN_STAFF",
+       "ROLE_CARE_STAFF",
+       "ROLE_BUS_DRIVER",
+       "ROLE_FINANCE_ADMIN",
+       "ROLE_SCHOOL_ADMIN",
+       "ROLE_DPO_AUDITOR"
+      ]
      }
     ]
    },
@@ -21774,9 +23283,10 @@
     ]
    },
    "example": {
-    "id": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+    "id": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+    "view": "ROLE_GUARDIAN"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"id\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.SelfModuleService/GetSelfModule"
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"id\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"view\":\"ROLE_GUARDIAN\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.SelfModuleService/GetSelfModule"
   },
   {
    "service": "SelfModuleService",
@@ -21854,6 +23364,25 @@
       "json": "fields",
       "type": "SelfModuleFields",
       "description": "The content of the proposal."
+     },
+     {
+      "name": "view",
+      "json": "view",
+      "type": "Role",
+      "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+      "values": [
+       "ROLE_UNSPECIFIED",
+       "ROLE_GUARDIAN",
+       "ROLE_STUDENT_OS",
+       "ROLE_TEACHER",
+       "ROLE_SECRETARY",
+       "ROLE_KITCHEN_STAFF",
+       "ROLE_CARE_STAFF",
+       "ROLE_BUS_DRIVER",
+       "ROLE_FINANCE_ADMIN",
+       "ROLE_SCHOOL_ADMIN",
+       "ROLE_DPO_AUDITOR"
+      ]
      }
     ]
    },
@@ -21881,9 +23410,10 @@
      "workloadTenths": "\u003cnumber\u003e",
      "weekday": "\u003cnumber\u003e",
      "window": "\u003cnumber\u003e"
-    }
+    },
+    "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"epochId\":\"\u003cid from a List... answer\u003e\",\"fields\":{\"title\":\"\u003ctitle\u003e\",\"goals\":\"\u003cgoals\u003e\",\"commitments\":\"\u003ccommitments\u003e\",\"workloadTenths\":\"\u003cnumber\u003e\",\"weekday\":\"\u003cnumber\u003e\",\"window\":\"\u003cnumber\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.SelfModuleService/ProposeSelfModule"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"epochId\":\"\u003cid from a List... answer\u003e\",\"fields\":{\"title\":\"\u003ctitle\u003e\",\"goals\":\"\u003cgoals\u003e\",\"commitments\":\"\u003ccommitments\u003e\",\"workloadTenths\":\"\u003cnumber\u003e\",\"weekday\":\"\u003cnumber\u003e\",\"window\":\"\u003cnumber\u003e\"},\"view\":\"\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.SelfModuleService/ProposeSelfModule"
   },
   {
    "service": "SelfModuleService",
@@ -21953,6 +23483,25 @@
       "json": "fields",
       "type": "SelfModuleFields",
       "description": "The revised content, which replaces all earlier fields; the same limits as in a proposal."
+     },
+     {
+      "name": "view",
+      "json": "view",
+      "type": "Role",
+      "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+      "values": [
+       "ROLE_UNSPECIFIED",
+       "ROLE_GUARDIAN",
+       "ROLE_STUDENT_OS",
+       "ROLE_TEACHER",
+       "ROLE_SECRETARY",
+       "ROLE_KITCHEN_STAFF",
+       "ROLE_CARE_STAFF",
+       "ROLE_BUS_DRIVER",
+       "ROLE_FINANCE_ADMIN",
+       "ROLE_SCHOOL_ADMIN",
+       "ROLE_DPO_AUDITOR"
+      ]
      }
     ]
    },
@@ -21979,9 +23528,10 @@
      "workloadTenths": "\u003cnumber\u003e",
      "weekday": "\u003cnumber\u003e",
      "window": "\u003cnumber\u003e"
-    }
+    },
+    "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"id\":\"\u003cid from a List... answer\u003e\",\"fields\":{\"title\":\"\u003ctitle\u003e\",\"goals\":\"\u003cgoals\u003e\",\"commitments\":\"\u003ccommitments\u003e\",\"workloadTenths\":\"\u003cnumber\u003e\",\"weekday\":\"\u003cnumber\u003e\",\"window\":\"\u003cnumber\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.SelfModuleService/ResubmitSelfModule"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"id\":\"\u003cid from a List... answer\u003e\",\"fields\":{\"title\":\"\u003ctitle\u003e\",\"goals\":\"\u003cgoals\u003e\",\"commitments\":\"\u003ccommitments\u003e\",\"workloadTenths\":\"\u003cnumber\u003e\",\"weekday\":\"\u003cnumber\u003e\",\"window\":\"\u003cnumber\u003e\"},\"view\":\"\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.SelfModuleService/ResubmitSelfModule"
   },
   {
    "service": "SurveyService",
@@ -23501,7 +25051,7 @@
    "path": "/api/v1/schulkern.epochs.v1.TimetableService/GetTimetable",
    "feature": "epochs",
    "summary": "The timetable of one epoch and one grid.",
-   "description": "The timetable of one epoch and one grid. Staff who send no student and not family get the staff view; everyone else the view of a student: her own, or the one of student_id for her guardians and for staff who read her plan. INVALID_ARGUMENT \"epoch_id\", \"grid\" (not a UUID) or \"student_id\"; NOT_FOUND \"epoch\" for no such epoch and \"grid\" for no such grid or one the student does not see; PERMISSION_DENIED \"student\" for another student; FAILED_PRECONDITION \"timetable_off\" for the view of a student while the school does not show the timetable to families.",
+   "description": "The timetable of one epoch and one grid. Staff who send no student get the staff view; in the view of a guardian, and for everyone else, it is the view of a student: her own, or the one of student_id for her guardians and for staff who read her plan. INVALID_ARGUMENT \"epoch_id\", \"grid\" (not a UUID) or \"student_id\"; NOT_FOUND \"epoch\" for no such epoch and \"grid\" for no such grid or one the student does not see; PERMISSION_DENIED \"student\" for another student; FAILED_PRECONDITION \"timetable_off\" for the view of a student while the school does not show the timetable to families.",
    "command": false,
    "template": false,
    "notes": [],
@@ -23560,10 +25110,23 @@
       "description": "The student whose view it is (UUID); empty for the caller's own."
      },
      {
-      "name": "family",
-      "json": "family",
-      "type": "bool",
-      "description": "The view of a student and her guardians (*Module suchen*), also for a person who is staff as well."
+      "name": "view",
+      "json": "view",
+      "type": "Role",
+      "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+      "values": [
+       "ROLE_UNSPECIFIED",
+       "ROLE_GUARDIAN",
+       "ROLE_STUDENT_OS",
+       "ROLE_TEACHER",
+       "ROLE_SECRETARY",
+       "ROLE_KITCHEN_STAFF",
+       "ROLE_CARE_STAFF",
+       "ROLE_BUS_DRIVER",
+       "ROLE_FINANCE_ADMIN",
+       "ROLE_SCHOOL_ADMIN",
+       "ROLE_DPO_AUDITOR"
+      ]
      }
     ]
    },
@@ -23626,9 +25189,9 @@
     "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
     "gridId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
     "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-    "family": false
+    "view": "ROLE_GUARDIAN"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"epochId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"gridId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"family\":false}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.TimetableService/GetTimetable"
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"epochId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"gridId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"view\":\"ROLE_GUARDIAN\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.TimetableService/GetTimetable"
   },
   {
    "service": "TimetableService",
@@ -23688,10 +25251,23 @@
       "description": "The student whose view it is (UUID); empty for the caller's own."
      },
      {
-      "name": "family",
-      "json": "family",
-      "type": "bool",
-      "description": "The view of a student and her guardians, also for a person who is staff as well."
+      "name": "view",
+      "json": "view",
+      "type": "Role",
+      "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+      "values": [
+       "ROLE_UNSPECIFIED",
+       "ROLE_GUARDIAN",
+       "ROLE_STUDENT_OS",
+       "ROLE_TEACHER",
+       "ROLE_SECRETARY",
+       "ROLE_KITCHEN_STAFF",
+       "ROLE_CARE_STAFF",
+       "ROLE_BUS_DRIVER",
+       "ROLE_FINANCE_ADMIN",
+       "ROLE_SCHOOL_ADMIN",
+       "ROLE_DPO_AUDITOR"
+      ]
      }
     ]
    },
@@ -23712,9 +25288,9 @@
     "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
     "gridId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
     "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-    "family": false
+    "view": "ROLE_GUARDIAN"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"epochId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"gridId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"family\":false}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.TimetableService/GetTimetablePdf"
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"epochId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"gridId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"view\":\"ROLE_GUARDIAN\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.TimetableService/GetTimetablePdf"
   },
   {
    "service": "TimetableService",
@@ -24319,6 +25895,25 @@
        "MEAL_MENU_VEGETARIAN",
        "MEAL_MENU_VEGAN"
       ]
+     },
+     {
+      "name": "view",
+      "json": "view",
+      "type": "Role",
+      "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+      "values": [
+       "ROLE_UNSPECIFIED",
+       "ROLE_GUARDIAN",
+       "ROLE_STUDENT_OS",
+       "ROLE_TEACHER",
+       "ROLE_SECRETARY",
+       "ROLE_KITCHEN_STAFF",
+       "ROLE_CARE_STAFF",
+       "ROLE_BUS_DRIVER",
+       "ROLE_FINANCE_ADMIN",
+       "ROLE_SCHOOL_ADMIN",
+       "ROLE_DPO_AUDITOR"
+      ]
      }
     ]
    },
@@ -24343,9 +25938,10 @@
      "month": "\u003cnumber\u003e",
      "day": "\u003cnumber\u003e"
     },
-    "menu": "\u003cone of: MEAL_MENU_STANDARD, MEAL_MENU_VEGETARIAN, MEAL_MENU_VEGAN\u003e"
+    "menu": "\u003cone of: MEAL_MENU_STANDARD, MEAL_MENU_VEGETARIAN, MEAL_MENU_VEGAN\u003e",
+    "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"day\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"menu\":\"\u003cone of: MEAL_MENU_STANDARD, MEAL_MENU_VEGETARIAN, MEAL_MENU_VEGAN\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.meals.v1.MealService/AddMeal"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"day\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"menu\":\"\u003cone of: MEAL_MENU_STANDARD, MEAL_MENU_VEGETARIAN, MEAL_MENU_VEGAN\u003e\",\"view\":\"\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.meals.v1.MealService/AddMeal"
   },
   {
    "service": "MealService",
@@ -24408,6 +26004,25 @@
       "json": "day",
       "type": "LocalDate",
       "description": "The day."
+     },
+     {
+      "name": "view",
+      "json": "view",
+      "type": "Role",
+      "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+      "values": [
+       "ROLE_UNSPECIFIED",
+       "ROLE_GUARDIAN",
+       "ROLE_STUDENT_OS",
+       "ROLE_TEACHER",
+       "ROLE_SECRETARY",
+       "ROLE_KITCHEN_STAFF",
+       "ROLE_CARE_STAFF",
+       "ROLE_BUS_DRIVER",
+       "ROLE_FINANCE_ADMIN",
+       "ROLE_SCHOOL_ADMIN",
+       "ROLE_DPO_AUDITOR"
+      ]
      }
     ]
    },
@@ -24431,9 +26046,10 @@
      "year": "\u003cnumber\u003e",
      "month": "\u003cnumber\u003e",
      "day": "\u003cnumber\u003e"
-    }
+    },
+    "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"day\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.meals.v1.MealService/CancelMeal"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"day\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"view\":\"\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.meals.v1.MealService/CancelMeal"
   },
   {
    "service": "MealService",
@@ -24505,6 +26121,25 @@
       "json": "message",
       "type": "string",
       "description": "An optional message of staff to the guardians, at most 500 characters; ignored from a guardian."
+     },
+     {
+      "name": "view",
+      "json": "view",
+      "type": "Role",
+      "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+      "values": [
+       "ROLE_UNSPECIFIED",
+       "ROLE_GUARDIAN",
+       "ROLE_STUDENT_OS",
+       "ROLE_TEACHER",
+       "ROLE_SECRETARY",
+       "ROLE_KITCHEN_STAFF",
+       "ROLE_CARE_STAFF",
+       "ROLE_BUS_DRIVER",
+       "ROLE_FINANCE_ADMIN",
+       "ROLE_SCHOOL_ADMIN",
+       "ROLE_DPO_AUDITOR"
+      ]
      }
     ]
    },
@@ -24540,9 +26175,10 @@
      "discountHundredths": "\u003cnumber\u003e",
      "discountReason": "\u003cfree text from the person\u003e"
     },
-    "message": "\u003cfree text from the person\u003e"
+    "message": "\u003cfree text from the person\u003e",
+    "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"subscriptionId\":\"\u003cid from a List... answer\u003e\",\"plan\":{\"weekdays\":[\"\u003cnumber\u003e\"],\"menu\":\"\u003cone of: MEAL_MENU_STANDARD, MEAL_MENU_VEGETARIAN, MEAL_MENU_VEGAN\u003e\",\"period\":\"\u003cone of: MEAL_PERIOD_YEAR, MEAL_PERIOD_UNTIL_CHRISTMAS, MEAL_PERIOD_UNTIL_EASTER, MEAL_PERIOD_MONTH, MEAL_PERIOD_QUARTER\u003e\",\"firstDay\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"siteId\":\"\u003cid from a List... answer\u003e\",\"discountHundredths\":\"\u003cnumber\u003e\",\"discountReason\":\"\u003cfree text from the person\u003e\"},\"message\":\"\u003cfree text from the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.meals.v1.MealService/ChangeMeals"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"subscriptionId\":\"\u003cid from a List... answer\u003e\",\"plan\":{\"weekdays\":[\"\u003cnumber\u003e\"],\"menu\":\"\u003cone of: MEAL_MENU_STANDARD, MEAL_MENU_VEGETARIAN, MEAL_MENU_VEGAN\u003e\",\"period\":\"\u003cone of: MEAL_PERIOD_YEAR, MEAL_PERIOD_UNTIL_CHRISTMAS, MEAL_PERIOD_UNTIL_EASTER, MEAL_PERIOD_MONTH, MEAL_PERIOD_QUARTER\u003e\",\"firstDay\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"siteId\":\"\u003cid from a List... answer\u003e\",\"discountHundredths\":\"\u003cnumber\u003e\",\"discountReason\":\"\u003cfree text from the person\u003e\"},\"message\":\"\u003cfree text from the person\u003e\",\"view\":\"\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.meals.v1.MealService/ChangeMeals"
   },
   {
    "service": "MealService",
@@ -24597,6 +26233,25 @@
       "json": "subscriptionId",
       "type": "string",
       "description": "Her subscription."
+     },
+     {
+      "name": "view",
+      "json": "view",
+      "type": "Role",
+      "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+      "values": [
+       "ROLE_UNSPECIFIED",
+       "ROLE_GUARDIAN",
+       "ROLE_STUDENT_OS",
+       "ROLE_TEACHER",
+       "ROLE_SECRETARY",
+       "ROLE_KITCHEN_STAFF",
+       "ROLE_CARE_STAFF",
+       "ROLE_BUS_DRIVER",
+       "ROLE_FINANCE_ADMIN",
+       "ROLE_SCHOOL_ADMIN",
+       "ROLE_DPO_AUDITOR"
+      ]
      }
     ]
    },
@@ -24616,9 +26271,10 @@
    "example": {
     "idempotencyKey": "\u003cnew UUID per change\u003e",
     "studentId": "\u003cid from a List... answer\u003e",
-    "subscriptionId": "\u003cid from a List... answer\u003e"
+    "subscriptionId": "\u003cid from a List... answer\u003e",
+    "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"subscriptionId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.meals.v1.MealService/ConfirmWeekdays"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"subscriptionId\":\"\u003cid from a List... answer\u003e\",\"view\":\"\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.meals.v1.MealService/ConfirmWeekdays"
   },
   {
    "service": "MealService",
@@ -24705,6 +26361,25 @@
       "json": "resumeSubscriptionId",
       "type": "string",
       "description": "By staff: the subscription whose end is taken back instead, so that it goes on; empty otherwise."
+     },
+     {
+      "name": "view",
+      "json": "view",
+      "type": "Role",
+      "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+      "values": [
+       "ROLE_UNSPECIFIED",
+       "ROLE_GUARDIAN",
+       "ROLE_STUDENT_OS",
+       "ROLE_TEACHER",
+       "ROLE_SECRETARY",
+       "ROLE_KITCHEN_STAFF",
+       "ROLE_CARE_STAFF",
+       "ROLE_BUS_DRIVER",
+       "ROLE_FINANCE_ADMIN",
+       "ROLE_SCHOOL_ADMIN",
+       "ROLE_DPO_AUDITOR"
+      ]
      }
     ]
    },
@@ -24731,9 +26406,10 @@
     },
     "message": "\u003cfree text from the person\u003e",
     "withdrawSubscriptionId": "\u003cid from a List... answer\u003e",
-    "resumeSubscriptionId": "\u003cid from a List... answer\u003e"
+    "resumeSubscriptionId": "\u003cid from a List... answer\u003e",
+    "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"lastDay\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"message\":\"\u003cfree text from the person\u003e\",\"withdrawSubscriptionId\":\"\u003cid from a List... answer\u003e\",\"resumeSubscriptionId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.meals.v1.MealService/EndMeals"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"lastDay\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"message\":\"\u003cfree text from the person\u003e\",\"withdrawSubscriptionId\":\"\u003cid from a List... answer\u003e\",\"resumeSubscriptionId\":\"\u003cid from a List... answer\u003e\",\"view\":\"\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.meals.v1.MealService/EndMeals"
   },
   {
    "service": "MealService",
@@ -24770,7 +26446,27 @@
     "name": "GetFamilyMealsRequest",
     "fullName": "schulkern.meals.v1.GetFamilyMealsRequest",
     "description": "Asks for the lunch of the own children.",
-    "fields": []
+    "fields": [
+     {
+      "name": "view",
+      "json": "view",
+      "type": "Role",
+      "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+      "values": [
+       "ROLE_UNSPECIFIED",
+       "ROLE_GUARDIAN",
+       "ROLE_STUDENT_OS",
+       "ROLE_TEACHER",
+       "ROLE_SECRETARY",
+       "ROLE_KITCHEN_STAFF",
+       "ROLE_CARE_STAFF",
+       "ROLE_BUS_DRIVER",
+       "ROLE_FINANCE_ADMIN",
+       "ROLE_SCHOOL_ADMIN",
+       "ROLE_DPO_AUDITOR"
+      ]
+     }
+    ]
    },
    "response": {
     "name": "GetFamilyMealsResponse",
@@ -24791,8 +26487,10 @@
      }
     ]
    },
-   "example": {},
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}' \\\n  $SCHULKERN_URL/api/v1/schulkern.meals.v1.MealService/GetFamilyMeals"
+   "example": {
+    "view": "ROLE_GUARDIAN"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"view\":\"ROLE_GUARDIAN\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.meals.v1.MealService/GetFamilyMeals"
   },
   {
    "service": "MealService",
@@ -25000,6 +26698,25 @@
       "json": "studentId",
       "type": "string",
       "description": "The student."
+     },
+     {
+      "name": "view",
+      "json": "view",
+      "type": "Role",
+      "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+      "values": [
+       "ROLE_UNSPECIFIED",
+       "ROLE_GUARDIAN",
+       "ROLE_STUDENT_OS",
+       "ROLE_TEACHER",
+       "ROLE_SECRETARY",
+       "ROLE_KITCHEN_STAFF",
+       "ROLE_CARE_STAFF",
+       "ROLE_BUS_DRIVER",
+       "ROLE_FINANCE_ADMIN",
+       "ROLE_SCHOOL_ADMIN",
+       "ROLE_DPO_AUDITOR"
+      ]
      }
     ]
    },
@@ -25023,9 +26740,10 @@
     ]
    },
    "example": {
-    "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+    "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+    "view": "ROLE_GUARDIAN"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.meals.v1.MealService/GetStudentMeals"
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"view\":\"ROLE_GUARDIAN\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.meals.v1.MealService/GetStudentMeals"
   },
   {
    "service": "MealService",
@@ -25194,6 +26912,25 @@
       "json": "subscriptionId",
       "type": "string",
       "description": "The subscription the plan would change; empty for a new one. Its reduction stays in the quote unless the plan names another, and the quote ends where a subscription begins that is planned after it."
+     },
+     {
+      "name": "view",
+      "json": "view",
+      "type": "Role",
+      "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+      "values": [
+       "ROLE_UNSPECIFIED",
+       "ROLE_GUARDIAN",
+       "ROLE_STUDENT_OS",
+       "ROLE_TEACHER",
+       "ROLE_SECRETARY",
+       "ROLE_KITCHEN_STAFF",
+       "ROLE_CARE_STAFF",
+       "ROLE_BUS_DRIVER",
+       "ROLE_FINANCE_ADMIN",
+       "ROLE_SCHOOL_ADMIN",
+       "ROLE_DPO_AUDITOR"
+      ]
      }
     ]
    },
@@ -25239,9 +26976,10 @@
      "discountHundredths": 1,
      "discountReason": "\u003cfree text from the person\u003e"
     },
-    "subscriptionId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+    "subscriptionId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+    "view": "ROLE_GUARDIAN"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"plan\":{\"weekdays\":[1],\"menu\":\"MEAL_MENU_STANDARD\",\"period\":\"MEAL_PERIOD_YEAR\",\"firstDay\":{\"year\":2027,\"month\":1,\"day\":11},\"siteId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"discountHundredths\":1,\"discountReason\":\"\u003cfree text from the person\u003e\"},\"subscriptionId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.meals.v1.MealService/QuoteMeals"
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"plan\":{\"weekdays\":[1],\"menu\":\"MEAL_MENU_STANDARD\",\"period\":\"MEAL_PERIOD_YEAR\",\"firstDay\":{\"year\":2027,\"month\":1,\"day\":11},\"siteId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"discountHundredths\":1,\"discountReason\":\"\u003cfree text from the person\u003e\"},\"subscriptionId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"view\":\"ROLE_GUARDIAN\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.meals.v1.MealService/QuoteMeals"
   },
   {
    "service": "MealService",
@@ -25438,6 +27176,25 @@
       "json": "message",
       "type": "string",
       "description": "An optional message of staff to the guardians, at most 500 characters; ignored from a guardian."
+     },
+     {
+      "name": "view",
+      "json": "view",
+      "type": "Role",
+      "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+      "values": [
+       "ROLE_UNSPECIFIED",
+       "ROLE_GUARDIAN",
+       "ROLE_STUDENT_OS",
+       "ROLE_TEACHER",
+       "ROLE_SECRETARY",
+       "ROLE_KITCHEN_STAFF",
+       "ROLE_CARE_STAFF",
+       "ROLE_BUS_DRIVER",
+       "ROLE_FINANCE_ADMIN",
+       "ROLE_SCHOOL_ADMIN",
+       "ROLE_DPO_AUDITOR"
+      ]
      }
     ]
    },
@@ -25472,9 +27229,10 @@
      "discountHundredths": "\u003cnumber\u003e",
      "discountReason": "\u003cfree text from the person\u003e"
     },
-    "message": "\u003cfree text from the person\u003e"
+    "message": "\u003cfree text from the person\u003e",
+    "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"plan\":{\"weekdays\":[\"\u003cnumber\u003e\"],\"menu\":\"\u003cone of: MEAL_MENU_STANDARD, MEAL_MENU_VEGETARIAN, MEAL_MENU_VEGAN\u003e\",\"period\":\"\u003cone of: MEAL_PERIOD_YEAR, MEAL_PERIOD_UNTIL_CHRISTMAS, MEAL_PERIOD_UNTIL_EASTER, MEAL_PERIOD_MONTH, MEAL_PERIOD_QUARTER\u003e\",\"firstDay\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"siteId\":\"\u003cid from a List... answer\u003e\",\"discountHundredths\":\"\u003cnumber\u003e\",\"discountReason\":\"\u003cfree text from the person\u003e\"},\"message\":\"\u003cfree text from the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.meals.v1.MealService/SubscribeMeals"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"plan\":{\"weekdays\":[\"\u003cnumber\u003e\"],\"menu\":\"\u003cone of: MEAL_MENU_STANDARD, MEAL_MENU_VEGETARIAN, MEAL_MENU_VEGAN\u003e\",\"period\":\"\u003cone of: MEAL_PERIOD_YEAR, MEAL_PERIOD_UNTIL_CHRISTMAS, MEAL_PERIOD_UNTIL_EASTER, MEAL_PERIOD_MONTH, MEAL_PERIOD_QUARTER\u003e\",\"firstDay\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"siteId\":\"\u003cid from a List... answer\u003e\",\"discountHundredths\":\"\u003cnumber\u003e\",\"discountReason\":\"\u003cfree text from the person\u003e\"},\"message\":\"\u003cfree text from the person\u003e\",\"view\":\"\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.meals.v1.MealService/SubscribeMeals"
   },
   {
    "service": "MealService",
@@ -25627,6 +27385,25 @@
       "json": "day",
       "type": "LocalDate",
       "description": "Any day of the week; unset for the current week, from Saturday on for the next one."
+     },
+     {
+      "name": "view",
+      "json": "view",
+      "type": "Role",
+      "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+      "values": [
+       "ROLE_UNSPECIFIED",
+       "ROLE_GUARDIAN",
+       "ROLE_STUDENT_OS",
+       "ROLE_TEACHER",
+       "ROLE_SECRETARY",
+       "ROLE_KITCHEN_STAFF",
+       "ROLE_CARE_STAFF",
+       "ROLE_BUS_DRIVER",
+       "ROLE_FINANCE_ADMIN",
+       "ROLE_SCHOOL_ADMIN",
+       "ROLE_DPO_AUDITOR"
+      ]
      }
     ]
    },
@@ -25648,9 +27425,10 @@
      "year": 2027,
      "month": 1,
      "day": 11
-    }
+    },
+    "view": "ROLE_GUARDIAN"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"day\":{\"year\":2027,\"month\":1,\"day\":11}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.meals.v1.MenuService/GetMenuWeek"
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"day\":{\"year\":2027,\"month\":1,\"day\":11},\"view\":\"ROLE_GUARDIAN\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.meals.v1.MenuService/GetMenuWeek"
   },
   {
    "service": "MenuService",
@@ -26276,6 +28054,25 @@
       "json": "studentId",
       "type": "string",
       "description": "UUID of the student; empty for the caller's own timetable (a student with a login)."
+     },
+     {
+      "name": "view",
+      "json": "view",
+      "type": "Role",
+      "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+      "values": [
+       "ROLE_UNSPECIFIED",
+       "ROLE_GUARDIAN",
+       "ROLE_STUDENT_OS",
+       "ROLE_TEACHER",
+       "ROLE_SECRETARY",
+       "ROLE_KITCHEN_STAFF",
+       "ROLE_CARE_STAFF",
+       "ROLE_BUS_DRIVER",
+       "ROLE_FINANCE_ADMIN",
+       "ROLE_SCHOOL_ADMIN",
+       "ROLE_DPO_AUDITOR"
+      ]
      }
     ]
    },
@@ -26353,9 +28150,10 @@
     ]
    },
    "example": {
-    "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+    "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+    "view": "ROLE_GUARDIAN"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.schedules.v1.ScheduleService/GetSchedule"
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"view\":\"ROLE_GUARDIAN\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.schedules.v1.ScheduleService/GetSchedule"
   },
   {
    "service": "ScheduleService",

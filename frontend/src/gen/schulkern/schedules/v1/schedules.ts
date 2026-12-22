@@ -8,6 +8,7 @@
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { Timestamp } from "../../../google/protobuf/timestamp";
 import { LocalDate } from "../../common/v1/types";
+import { Role, roleFromJSON, roleToJSON } from "../../core/v1/session";
 
 export const protobufPackage = "schulkern.schedules.v1";
 
@@ -303,6 +304,8 @@ export interface ScheduleRequest {
 export interface GetScheduleRequest {
   /** UUID of the student; empty for the caller's own timetable (a student with a login). */
   studentId: string;
+  /** The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles. */
+  view?: Role | undefined;
 }
 
 /** The timetable of a student. */
@@ -1597,13 +1600,16 @@ export const ScheduleRequest: MessageFns<ScheduleRequest> = {
 };
 
 function createBaseGetScheduleRequest(): GetScheduleRequest {
-  return { studentId: "" };
+  return { studentId: "", view: undefined };
 }
 
 export const GetScheduleRequest: MessageFns<GetScheduleRequest> = {
   encode(message: GetScheduleRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.studentId !== "") {
       writer.uint32(10).string(message.studentId);
+    }
+    if (message.view !== undefined) {
+      writer.uint32(16).int32(message.view);
     }
     return writer;
   },
@@ -1629,6 +1635,14 @@ export const GetScheduleRequest: MessageFns<GetScheduleRequest> = {
             message.studentId = reader.string();
             continue;
           }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.view = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1648,6 +1662,7 @@ export const GetScheduleRequest: MessageFns<GetScheduleRequest> = {
         : isSet(object.student_id)
         ? globalThis.String(object.student_id)
         : "",
+      view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
     };
   },
 
@@ -1655,6 +1670,9 @@ export const GetScheduleRequest: MessageFns<GetScheduleRequest> = {
     const obj: any = {};
     if (message.studentId !== "") {
       obj.studentId = message.studentId;
+    }
+    if (message.view !== undefined) {
+      obj.view = roleToJSON(message.view);
     }
     return obj;
   },
@@ -1665,6 +1683,7 @@ export const GetScheduleRequest: MessageFns<GetScheduleRequest> = {
   fromPartial(object: DeepPartial<GetScheduleRequest>): GetScheduleRequest {
     const message = createBaseGetScheduleRequest();
     message.studentId = object.studentId ?? "";
+    message.view = object.view ?? undefined;
     return message;
   },
 };

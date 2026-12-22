@@ -274,6 +274,8 @@ export interface Offering {
   otherGrid: boolean;
   /** Its module does not count in the evaluation: it keeps its place in the plan and is in no sum. */
   excludedFromEvaluation: boolean;
+  /** No lead teacher: a copy whose teacher does not teach any more, until the school admin names one. */
+  noLead: boolean;
 }
 
 /**
@@ -878,6 +880,7 @@ function createBaseOffering(): Offering {
     typeFromModule: false,
     otherGrid: false,
     excludedFromEvaluation: false,
+    noLead: false,
   };
 }
 
@@ -990,6 +993,9 @@ export const Offering: MessageFns<Offering> = {
     }
     if (message.excludedFromEvaluation !== false) {
       writer.uint32(280).bool(message.excludedFromEvaluation);
+    }
+    if (message.noLead !== false) {
+      writer.uint32(288).bool(message.noLead);
     }
     return writer;
   },
@@ -1287,6 +1293,14 @@ export const Offering: MessageFns<Offering> = {
             message.excludedFromEvaluation = reader.bool();
             continue;
           }
+          case 36: {
+            if (tag !== 288) {
+              break;
+            }
+
+            message.noLead = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1432,6 +1446,11 @@ export const Offering: MessageFns<Offering> = {
         : isSet(object.excluded_from_evaluation)
         ? globalThis.Boolean(object.excluded_from_evaluation)
         : false,
+      noLead: isSet(object.noLead)
+        ? globalThis.Boolean(object.noLead)
+        : isSet(object.no_lead)
+        ? globalThis.Boolean(object.no_lead)
+        : false,
     };
   },
 
@@ -1542,6 +1561,9 @@ export const Offering: MessageFns<Offering> = {
     if (message.excludedFromEvaluation !== false) {
       obj.excludedFromEvaluation = message.excludedFromEvaluation;
     }
+    if (message.noLead !== false) {
+      obj.noLead = message.noLead;
+    }
     return obj;
   },
 
@@ -1591,6 +1613,7 @@ export const Offering: MessageFns<Offering> = {
     message.typeFromModule = object.typeFromModule ?? false;
     message.otherGrid = object.otherGrid ?? false;
     message.excludedFromEvaluation = object.excludedFromEvaluation ?? false;
+    message.noLead = object.noLead ?? false;
     return message;
   },
 };

@@ -354,9 +354,14 @@ export interface CopyEpochOfferingsResponse {
   copied: number;
   /** The offerings of the source that could not be copied, in the order of the source; empty when all were. */
   leftOut: LeftOutOffering[];
+  /**
+   * The offerings of the source whose drafts have no lead teacher, because theirs does not teach any more; the school admin names one
+   * (SaveOffering with a teacher_id), and Offering.no_lead marks them until then.
+   */
+  withoutLead: LeftOutOffering[];
 }
 
-/** An offering a copy of an epoch left out. */
+/** An offering a copy of an epoch left out, or copied without its lead teacher. */
 export interface LeftOutOffering {
   /** The ID of the source offering (UUID). */
   offeringId: string;
@@ -364,11 +369,11 @@ export interface LeftOutOffering {
   moduleTitle: string;
   /** Its parallel group ("G1"), empty for none. */
   groupLabel: string;
-  /** Its teachers, by last name. */
+  /** Its teachers, by last name; empty with "teacher_left". */
   teacherNames: string[];
   /**
    * Why: "offer_needs_time" (it had no fixed time, and its module has become an *Angebot*, which needs one; the way
-   * forward is to offer the module in the target epoch with a time).
+   * forward is to offer the module in the target epoch with a time), "teacher_left" (its lead teacher does not teach any more).
    */
   reason: string;
 }
@@ -564,7 +569,7 @@ export interface ReleaseOfferingResponse {
   offering:
     | Offering
     | undefined;
-  /** Soft rules that held the release back ("TEACHER_BUSY", "ROOM_BUSY"); empty when it was released. */
+  /** Soft rules that held the release back ("TEACHER_BUSY", "ROOM_BUSY", "NO_LEAD"); empty when it was released. */
   warnings: string[];
   /** With TEACHER_BUSY: the offerings taught at the same time. */
   busy: BusyOffering[];
@@ -3428,7 +3433,7 @@ export const CopyEpochOfferingsRequest: MessageFns<CopyEpochOfferingsRequest> = 
 };
 
 function createBaseCopyEpochOfferingsResponse(): CopyEpochOfferingsResponse {
-  return { copied: 0, leftOut: [] };
+  return { copied: 0, leftOut: [], withoutLead: [] };
 }
 
 export const CopyEpochOfferingsResponse: MessageFns<CopyEpochOfferingsResponse> = {
@@ -3438,6 +3443,9 @@ export const CopyEpochOfferingsResponse: MessageFns<CopyEpochOfferingsResponse> 
     }
     for (const v of message.leftOut) {
       LeftOutOffering.encode(v!, writer.uint32(18).fork()).join();
+    }
+    for (const v of message.withoutLead) {
+      LeftOutOffering.encode(v!, writer.uint32(26).fork()).join();
     }
     return writer;
   },
@@ -3471,6 +3479,14 @@ export const CopyEpochOfferingsResponse: MessageFns<CopyEpochOfferingsResponse> 
             message.leftOut.push(LeftOutOffering.decode(reader, reader.uint32()));
             continue;
           }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.withoutLead.push(LeftOutOffering.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3491,6 +3507,11 @@ export const CopyEpochOfferingsResponse: MessageFns<CopyEpochOfferingsResponse> 
         : globalThis.Array.isArray(object?.left_out)
         ? object.left_out.map((e: any) => LeftOutOffering.fromJSON(e))
         : [],
+      withoutLead: globalThis.Array.isArray(object?.withoutLead)
+        ? object.withoutLead.map((e: any) => LeftOutOffering.fromJSON(e))
+        : globalThis.Array.isArray(object?.without_lead)
+        ? object.without_lead.map((e: any) => LeftOutOffering.fromJSON(e))
+        : [],
     };
   },
 
@@ -3502,6 +3523,9 @@ export const CopyEpochOfferingsResponse: MessageFns<CopyEpochOfferingsResponse> 
     if (message.leftOut?.length) {
       obj.leftOut = message.leftOut.map((e) => LeftOutOffering.toJSON(e));
     }
+    if (message.withoutLead?.length) {
+      obj.withoutLead = message.withoutLead.map((e) => LeftOutOffering.toJSON(e));
+    }
     return obj;
   },
 
@@ -3512,6 +3536,7 @@ export const CopyEpochOfferingsResponse: MessageFns<CopyEpochOfferingsResponse> 
     const message = createBaseCopyEpochOfferingsResponse();
     message.copied = object.copied ?? 0;
     message.leftOut = object.leftOut?.map((e) => LeftOutOffering.fromPartial(e)) || [];
+    message.withoutLead = object.withoutLead?.map((e) => LeftOutOffering.fromPartial(e)) || [];
     return message;
   },
 };

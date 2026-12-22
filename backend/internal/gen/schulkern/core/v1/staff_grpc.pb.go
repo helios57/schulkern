@@ -41,10 +41,12 @@ const (
 // Authorization (PROFILES §3, *Roles, staff lifecycle, guardian links and flags, account locks*): the secretary and the
 // school admin read what is under way and open a recovery; the school admin alone approves or declines one. Everyone
 // else gets PERMISSION_DENIED.
-// An exit is planned, changed and lifted, and an open handover completed, by the school admin alone.
+// An exit is planned, changed and lifted, and an open handover completed, by the school admin alone, with a second factor of the last 10
+// minutes.
 type StaffServiceClient interface {
 	// What is under way for a staff member, as her page shows it: her open recovery, or one decided within the last 7
-	// days, and her planned exit, or the one carried out while she has no staff role since. NOT_FOUND "not found" for an account without a staff role or an ID that is no UUID.
+	// days, and her exit: the planned one, one whose handover is open (also when she works here again in another role), or the one carried
+	// out while she has no staff role since. NOT_FOUND "not found" for an account without a staff role or an ID that is no UUID.
 	GetStaffStanding(ctx context.Context, in *GetStaffStandingRequest, opts ...grpc.CallOption) (*GetStaffStandingResponse, error)
 	// Opens a recovery for a staff member who has lost every second factor (slice 5C.2; UJ-11.S3, E41), after a check in
 	// person: nothing changes for her until another person approves it, and every school admin who can gets a notice. She is
@@ -217,10 +219,12 @@ func (c *staffServiceClient) CompleteStaffHandover(ctx context.Context, in *Comp
 // Authorization (PROFILES §3, *Roles, staff lifecycle, guardian links and flags, account locks*): the secretary and the
 // school admin read what is under way and open a recovery; the school admin alone approves or declines one. Everyone
 // else gets PERMISSION_DENIED.
-// An exit is planned, changed and lifted, and an open handover completed, by the school admin alone.
+// An exit is planned, changed and lifted, and an open handover completed, by the school admin alone, with a second factor of the last 10
+// minutes.
 type StaffServiceServer interface {
 	// What is under way for a staff member, as her page shows it: her open recovery, or one decided within the last 7
-	// days, and her planned exit, or the one carried out while she has no staff role since. NOT_FOUND "not found" for an account without a staff role or an ID that is no UUID.
+	// days, and her exit: the planned one, one whose handover is open (also when she works here again in another role), or the one carried
+	// out while she has no staff role since. NOT_FOUND "not found" for an account without a staff role or an ID that is no UUID.
 	GetStaffStanding(context.Context, *GetStaffStandingRequest) (*GetStaffStandingResponse, error)
 	// Opens a recovery for a staff member who has lost every second factor (slice 5C.2; UJ-11.S3, E41), after a check in
 	// person: nothing changes for her until another person approves it, and every school admin who can gets a notice. She is

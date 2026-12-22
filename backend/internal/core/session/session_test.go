@@ -208,7 +208,7 @@ type inView corev1.Role
 
 func (v inView) GetView() corev1.Role { return corev1.Role(v) }
 
-// UJ-11.S5: the request of a call names the view, and one that names none keeps every role.
+// UJ-11.S5: the request of a call names the view, one that names none keeps every role, and a view she does not hold is refused.
 func TestWithView(t *testing.T) {
 	bg := context.Background()
 	both := authz.RoleTeacher | authz.RoleGuardian
@@ -217,11 +217,18 @@ func TestWithView(t *testing.T) {
 		req  any
 		want authz.Role
 	}{"the guardian's": {inView(corev1.Role_ROLE_GUARDIAN), authz.RoleGuardian}, "none": {inView(0), both}, "no field": {&corev1.WhoAmIRequest{}, both}} {
-		if p, _ := session.PrincipalFrom(session.WithView(ctx, c.req)); p.Roles != c.want || p.SessionID != "s" {
-			t.Errorf("%s: %v", name, p)
+		got, err := session.WithView(ctx, c.req)
+		if p, _ := session.PrincipalFrom(got); err != nil || p.Roles != c.want || p.SessionID != "s" {
+			t.Errorf("%s: %v, %v", name, p, err)
 		}
 	}
-	if _, ok := session.PrincipalFrom(session.WithView(bg, inView(corev1.Role_ROLE_GUARDIAN))); ok {
-		t.Error("a view made a principal")
+	for name, view := range map[string]corev1.Role{"a role she has not": corev1.Role_ROLE_SCHOOL_ADMIN, "no role": 99} {
+		if _, err := session.WithView(ctx, inView(view)); status.Code(err) != codes.PermissionDenied || status.Convert(err).Message() != session.ErrView {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	got, err := session.WithView(bg, inView(corev1.Role_ROLE_GUARDIAN))
+	if _, ok := session.PrincipalFrom(got); ok || err != nil {
+		t.Errorf("a view made a principal: %v", err)
 	}
 }

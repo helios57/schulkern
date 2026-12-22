@@ -3,7 +3,15 @@ import { Routes } from '@angular/router';
 import epochsCss from '../../../styles/epochs.css' with { loader: 'file' };
 import mealsCss from '../../../styles/meals.css' with { loader: 'file' };
 import { I18n } from '../../core/i18n/i18n';
-import { asGuardian, guardianOnly, guardianStart, kitchenOnly, mealStaffOnly, mealStaffStart, staffMealStart } from '../../core/people/office';
+import {
+  asGuardian,
+  guardianOnly,
+  guardianStart,
+  kitchenOnly,
+  mealStaffOnly,
+  mealStaffStart,
+  staffMealStart,
+} from '../../core/people/office';
 import { adminOnly } from '../../core/settings/admin';
 import { loadStyles } from '../../core/styles';
 import { MealsApi } from './meals.api';

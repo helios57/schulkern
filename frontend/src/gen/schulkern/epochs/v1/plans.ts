@@ -295,6 +295,8 @@ export interface RemoveEnrolmentsRequest {
   studentId: string;
   /** The enrolments to remove (UUIDs), 1 to 20 of one plan. */
   enrolmentIds: string[];
+  /** The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles. */
+  view?: Role | undefined;
 }
 
 /** The plan without the enrolments, or the warning that held the call back. */
@@ -323,6 +325,8 @@ export interface RestoreEnrolmentsRequest {
   studentId: string;
   /** The removal_id that Withdraw, RemoveEnrolments or Enrol answered (a UUID). */
   removalId: string;
+  /** The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles. */
+  view?: Role | undefined;
 }
 
 /**
@@ -1756,7 +1760,7 @@ export const GetWeekGridResponse: MessageFns<GetWeekGridResponse> = {
 };
 
 function createBaseRemoveEnrolmentsRequest(): RemoveEnrolmentsRequest {
-  return { idempotencyKey: "", studentId: "", enrolmentIds: [] };
+  return { idempotencyKey: "", studentId: "", enrolmentIds: [], view: undefined };
 }
 
 export const RemoveEnrolmentsRequest: MessageFns<RemoveEnrolmentsRequest> = {
@@ -1769,6 +1773,9 @@ export const RemoveEnrolmentsRequest: MessageFns<RemoveEnrolmentsRequest> = {
     }
     for (const v of message.enrolmentIds) {
       writer.uint32(26).string(v!);
+    }
+    if (message.view !== undefined) {
+      writer.uint32(32).int32(message.view);
     }
     return writer;
   },
@@ -1810,6 +1817,14 @@ export const RemoveEnrolmentsRequest: MessageFns<RemoveEnrolmentsRequest> = {
             message.enrolmentIds.push(reader.string());
             continue;
           }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.view = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1839,6 +1854,7 @@ export const RemoveEnrolmentsRequest: MessageFns<RemoveEnrolmentsRequest> = {
         : globalThis.Array.isArray(object?.enrolment_ids)
         ? object.enrolment_ids.map((e: any) => globalThis.String(e))
         : [],
+      view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
     };
   },
 
@@ -1853,6 +1869,9 @@ export const RemoveEnrolmentsRequest: MessageFns<RemoveEnrolmentsRequest> = {
     if (message.enrolmentIds?.length) {
       obj.enrolmentIds = message.enrolmentIds;
     }
+    if (message.view !== undefined) {
+      obj.view = roleToJSON(message.view);
+    }
     return obj;
   },
 
@@ -1864,6 +1883,7 @@ export const RemoveEnrolmentsRequest: MessageFns<RemoveEnrolmentsRequest> = {
     message.idempotencyKey = object.idempotencyKey ?? "";
     message.studentId = object.studentId ?? "";
     message.enrolmentIds = object.enrolmentIds?.map((e) => e) || [];
+    message.view = object.view ?? undefined;
     return message;
   },
 };
@@ -2034,7 +2054,7 @@ export const RemoveEnrolmentsResponse: MessageFns<RemoveEnrolmentsResponse> = {
 };
 
 function createBaseRestoreEnrolmentsRequest(): RestoreEnrolmentsRequest {
-  return { idempotencyKey: "", studentId: "", removalId: "" };
+  return { idempotencyKey: "", studentId: "", removalId: "", view: undefined };
 }
 
 export const RestoreEnrolmentsRequest: MessageFns<RestoreEnrolmentsRequest> = {
@@ -2047,6 +2067,9 @@ export const RestoreEnrolmentsRequest: MessageFns<RestoreEnrolmentsRequest> = {
     }
     if (message.removalId !== "") {
       writer.uint32(26).string(message.removalId);
+    }
+    if (message.view !== undefined) {
+      writer.uint32(32).int32(message.view);
     }
     return writer;
   },
@@ -2088,6 +2111,14 @@ export const RestoreEnrolmentsRequest: MessageFns<RestoreEnrolmentsRequest> = {
             message.removalId = reader.string();
             continue;
           }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.view = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2117,6 +2148,7 @@ export const RestoreEnrolmentsRequest: MessageFns<RestoreEnrolmentsRequest> = {
         : isSet(object.removal_id)
         ? globalThis.String(object.removal_id)
         : "",
+      view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
     };
   },
 
@@ -2131,6 +2163,9 @@ export const RestoreEnrolmentsRequest: MessageFns<RestoreEnrolmentsRequest> = {
     if (message.removalId !== "") {
       obj.removalId = message.removalId;
     }
+    if (message.view !== undefined) {
+      obj.view = roleToJSON(message.view);
+    }
     return obj;
   },
 
@@ -2142,6 +2177,7 @@ export const RestoreEnrolmentsRequest: MessageFns<RestoreEnrolmentsRequest> = {
     message.idempotencyKey = object.idempotencyKey ?? "";
     message.studentId = object.studentId ?? "";
     message.removalId = object.removalId ?? "";
+    message.view = object.view ?? undefined;
     return message;
   },
 };

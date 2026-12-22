@@ -277,4 +277,15 @@ describe('StaffExitPanel', () => {
     await settle();
     expect(at('accessOpen')!.textContent).toContain('konnte am 15.01.2027 um 23:59 nicht beendet werden');
   });
+
+  it('says that nobody takes over once the account of the successor is gone', async () => {
+    const { api, at, settle } = await render({
+      GetStaffStanding: () => of({ exit: { ...exit(2n), successorUserId: '', successorName: '' } }),
+    });
+    await api.load('lukas');
+    await settle();
+    expect(at('planned.text')!.textContent!.trim()).toBe(
+      '15.01.2027, 23:59 · Ohne Nachfolge: Das Konto der Nachfolge gibt es nicht mehr. Wähle unter «Ändern» jemanden, sonst bleibt die Übergabe offen.',
+    );
+  });
 });

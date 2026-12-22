@@ -8,6 +8,7 @@
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { Timestamp } from "../../../google/protobuf/timestamp";
 import { LocalDate } from "../../common/v1/types";
+import { Role, roleFromJSON, roleToJSON } from "../../core/v1/session";
 
 export const protobufPackage = "schulkern.meals.v1";
 
@@ -640,6 +641,8 @@ export interface StudentMeals {
 
 /** Asks for the lunch of the own children. */
 export interface GetFamilyMealsRequest {
+  /** The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles. */
+  view?: Role | undefined;
 }
 
 /** The lunch of the own children. */
@@ -688,6 +691,8 @@ export interface ConfirmWeekdaysRequest {
   studentId: string;
   /** Her subscription. */
   subscriptionId: string;
+  /** The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles. */
+  view?: Role | undefined;
 }
 
 /** The lunch of the child afterwards. */
@@ -700,6 +705,8 @@ export interface ConfirmWeekdaysResponse {
 export interface GetStudentMealsRequest {
   /** The student. */
   studentId: string;
+  /** The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles. */
+  view?: Role | undefined;
 }
 
 /** The lunch of one child. */
@@ -745,6 +752,8 @@ export interface QuoteMealsRequest {
    * ends where a subscription begins that is planned after it.
    */
   subscriptionId: string;
+  /** The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles. */
+  view?: Role | undefined;
 }
 
 /** What a subscription would cost. */
@@ -769,6 +778,8 @@ export interface SubscribeMealsRequest {
     | undefined;
   /** An optional message of staff to the guardians, at most 500 characters; ignored from a guardian. */
   message: string;
+  /** The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles. */
+  view?: Role | undefined;
 }
 
 /** The lunch of the child after the subscription. */
@@ -791,6 +802,8 @@ export interface ChangeMealsRequest {
     | undefined;
   /** An optional message of staff to the guardians, at most 500 characters; ignored from a guardian. */
   message: string;
+  /** The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles. */
+  view?: Role | undefined;
 }
 
 /** The lunch of the child after the change. */
@@ -815,6 +828,8 @@ export interface EndMealsRequest {
   withdrawSubscriptionId: string;
   /** By staff: the subscription whose end is taken back instead, so that it goes on; empty otherwise. */
   resumeSubscriptionId: string;
+  /** The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles. */
+  view?: Role | undefined;
 }
 
 /** The lunch of the child after the end. */
@@ -857,6 +872,8 @@ export interface AddMealRequest {
     | undefined;
   /** The menu of a single meal; not needed for a cancelled day. */
   menu: MealMenu;
+  /** The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles. */
+  view?: Role | undefined;
 }
 
 /** The lunch of the child after the addition. */
@@ -872,7 +889,11 @@ export interface CancelMealRequest {
   /** The student. */
   studentId: string;
   /** The day. */
-  day: LocalDate | undefined;
+  day:
+    | LocalDate
+    | undefined;
+  /** The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles. */
+  view?: Role | undefined;
 }
 
 /** The lunch of the child after the cancellation. */
@@ -2587,11 +2608,14 @@ export const StudentMeals: MessageFns<StudentMeals> = {
 };
 
 function createBaseGetFamilyMealsRequest(): GetFamilyMealsRequest {
-  return {};
+  return { view: undefined };
 }
 
 export const GetFamilyMealsRequest: MessageFns<GetFamilyMealsRequest> = {
-  encode(_: GetFamilyMealsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+  encode(message: GetFamilyMealsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.view !== undefined) {
+      writer.uint32(8).int32(message.view);
+    }
     return writer;
   },
 
@@ -2608,6 +2632,14 @@ export const GetFamilyMealsRequest: MessageFns<GetFamilyMealsRequest> = {
       while (reader.pos < end) {
         const tag = reader.uint32();
         switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.view = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2620,20 +2652,24 @@ export const GetFamilyMealsRequest: MessageFns<GetFamilyMealsRequest> = {
     }
   },
 
-  fromJSON(_: any): GetFamilyMealsRequest {
-    return {};
+  fromJSON(object: any): GetFamilyMealsRequest {
+    return { view: isSet(object.view) ? roleFromJSON(object.view) : undefined };
   },
 
-  toJSON(_: GetFamilyMealsRequest): unknown {
+  toJSON(message: GetFamilyMealsRequest): unknown {
     const obj: any = {};
+    if (message.view !== undefined) {
+      obj.view = roleToJSON(message.view);
+    }
     return obj;
   },
 
   create(base?: DeepPartial<GetFamilyMealsRequest>): GetFamilyMealsRequest {
     return GetFamilyMealsRequest.fromPartial(base ?? {});
   },
-  fromPartial(_: DeepPartial<GetFamilyMealsRequest>): GetFamilyMealsRequest {
+  fromPartial(object: DeepPartial<GetFamilyMealsRequest>): GetFamilyMealsRequest {
     const message = createBaseGetFamilyMealsRequest();
+    message.view = object.view ?? undefined;
     return message;
   },
 };
@@ -3018,7 +3054,7 @@ export const ListMealSubscriptionsResponse: MessageFns<ListMealSubscriptionsResp
 };
 
 function createBaseConfirmWeekdaysRequest(): ConfirmWeekdaysRequest {
-  return { idempotencyKey: "", studentId: "", subscriptionId: "" };
+  return { idempotencyKey: "", studentId: "", subscriptionId: "", view: undefined };
 }
 
 export const ConfirmWeekdaysRequest: MessageFns<ConfirmWeekdaysRequest> = {
@@ -3031,6 +3067,9 @@ export const ConfirmWeekdaysRequest: MessageFns<ConfirmWeekdaysRequest> = {
     }
     if (message.subscriptionId !== "") {
       writer.uint32(26).string(message.subscriptionId);
+    }
+    if (message.view !== undefined) {
+      writer.uint32(32).int32(message.view);
     }
     return writer;
   },
@@ -3072,6 +3111,14 @@ export const ConfirmWeekdaysRequest: MessageFns<ConfirmWeekdaysRequest> = {
             message.subscriptionId = reader.string();
             continue;
           }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.view = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3101,6 +3148,7 @@ export const ConfirmWeekdaysRequest: MessageFns<ConfirmWeekdaysRequest> = {
         : isSet(object.subscription_id)
         ? globalThis.String(object.subscription_id)
         : "",
+      view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
     };
   },
 
@@ -3115,6 +3163,9 @@ export const ConfirmWeekdaysRequest: MessageFns<ConfirmWeekdaysRequest> = {
     if (message.subscriptionId !== "") {
       obj.subscriptionId = message.subscriptionId;
     }
+    if (message.view !== undefined) {
+      obj.view = roleToJSON(message.view);
+    }
     return obj;
   },
 
@@ -3126,6 +3177,7 @@ export const ConfirmWeekdaysRequest: MessageFns<ConfirmWeekdaysRequest> = {
     message.idempotencyKey = object.idempotencyKey ?? "";
     message.studentId = object.studentId ?? "";
     message.subscriptionId = object.subscriptionId ?? "";
+    message.view = object.view ?? undefined;
     return message;
   },
 };
@@ -3200,13 +3252,16 @@ export const ConfirmWeekdaysResponse: MessageFns<ConfirmWeekdaysResponse> = {
 };
 
 function createBaseGetStudentMealsRequest(): GetStudentMealsRequest {
-  return { studentId: "" };
+  return { studentId: "", view: undefined };
 }
 
 export const GetStudentMealsRequest: MessageFns<GetStudentMealsRequest> = {
   encode(message: GetStudentMealsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.studentId !== "") {
       writer.uint32(10).string(message.studentId);
+    }
+    if (message.view !== undefined) {
+      writer.uint32(16).int32(message.view);
     }
     return writer;
   },
@@ -3232,6 +3287,14 @@ export const GetStudentMealsRequest: MessageFns<GetStudentMealsRequest> = {
             message.studentId = reader.string();
             continue;
           }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.view = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3251,6 +3314,7 @@ export const GetStudentMealsRequest: MessageFns<GetStudentMealsRequest> = {
         : isSet(object.student_id)
         ? globalThis.String(object.student_id)
         : "",
+      view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
     };
   },
 
@@ -3258,6 +3322,9 @@ export const GetStudentMealsRequest: MessageFns<GetStudentMealsRequest> = {
     const obj: any = {};
     if (message.studentId !== "") {
       obj.studentId = message.studentId;
+    }
+    if (message.view !== undefined) {
+      obj.view = roleToJSON(message.view);
     }
     return obj;
   },
@@ -3268,6 +3335,7 @@ export const GetStudentMealsRequest: MessageFns<GetStudentMealsRequest> = {
   fromPartial(object: DeepPartial<GetStudentMealsRequest>): GetStudentMealsRequest {
     const message = createBaseGetStudentMealsRequest();
     message.studentId = object.studentId ?? "";
+    message.view = object.view ?? undefined;
     return message;
   },
 };
@@ -3567,7 +3635,7 @@ export const MealPlan: MessageFns<MealPlan> = {
 };
 
 function createBaseQuoteMealsRequest(): QuoteMealsRequest {
-  return { studentId: "", plan: undefined, subscriptionId: "" };
+  return { studentId: "", plan: undefined, subscriptionId: "", view: undefined };
 }
 
 export const QuoteMealsRequest: MessageFns<QuoteMealsRequest> = {
@@ -3580,6 +3648,9 @@ export const QuoteMealsRequest: MessageFns<QuoteMealsRequest> = {
     }
     if (message.subscriptionId !== "") {
       writer.uint32(26).string(message.subscriptionId);
+    }
+    if (message.view !== undefined) {
+      writer.uint32(32).int32(message.view);
     }
     return writer;
   },
@@ -3621,6 +3692,14 @@ export const QuoteMealsRequest: MessageFns<QuoteMealsRequest> = {
             message.subscriptionId = reader.string();
             continue;
           }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.view = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3646,6 +3725,7 @@ export const QuoteMealsRequest: MessageFns<QuoteMealsRequest> = {
         : isSet(object.subscription_id)
         ? globalThis.String(object.subscription_id)
         : "",
+      view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
     };
   },
 
@@ -3660,6 +3740,9 @@ export const QuoteMealsRequest: MessageFns<QuoteMealsRequest> = {
     if (message.subscriptionId !== "") {
       obj.subscriptionId = message.subscriptionId;
     }
+    if (message.view !== undefined) {
+      obj.view = roleToJSON(message.view);
+    }
     return obj;
   },
 
@@ -3671,6 +3754,7 @@ export const QuoteMealsRequest: MessageFns<QuoteMealsRequest> = {
     message.studentId = object.studentId ?? "";
     message.plan = (object.plan !== undefined && object.plan !== null) ? MealPlan.fromPartial(object.plan) : undefined;
     message.subscriptionId = object.subscriptionId ?? "";
+    message.view = object.view ?? undefined;
     return message;
   },
 };
@@ -3786,7 +3870,7 @@ export const QuoteMealsResponse: MessageFns<QuoteMealsResponse> = {
 };
 
 function createBaseSubscribeMealsRequest(): SubscribeMealsRequest {
-  return { idempotencyKey: "", studentId: "", plan: undefined, message: "" };
+  return { idempotencyKey: "", studentId: "", plan: undefined, message: "", view: undefined };
 }
 
 export const SubscribeMealsRequest: MessageFns<SubscribeMealsRequest> = {
@@ -3802,6 +3886,9 @@ export const SubscribeMealsRequest: MessageFns<SubscribeMealsRequest> = {
     }
     if (message.message !== "") {
       writer.uint32(34).string(message.message);
+    }
+    if (message.view !== undefined) {
+      writer.uint32(40).int32(message.view);
     }
     return writer;
   },
@@ -3851,6 +3938,14 @@ export const SubscribeMealsRequest: MessageFns<SubscribeMealsRequest> = {
             message.message = reader.string();
             continue;
           }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.view = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3877,6 +3972,7 @@ export const SubscribeMealsRequest: MessageFns<SubscribeMealsRequest> = {
         : "",
       plan: isSet(object.plan) ? MealPlan.fromJSON(object.plan) : undefined,
       message: isSet(object.message) ? globalThis.String(object.message) : "",
+      view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
     };
   },
 
@@ -3894,6 +3990,9 @@ export const SubscribeMealsRequest: MessageFns<SubscribeMealsRequest> = {
     if (message.message !== "") {
       obj.message = message.message;
     }
+    if (message.view !== undefined) {
+      obj.view = roleToJSON(message.view);
+    }
     return obj;
   },
 
@@ -3906,6 +4005,7 @@ export const SubscribeMealsRequest: MessageFns<SubscribeMealsRequest> = {
     message.studentId = object.studentId ?? "";
     message.plan = (object.plan !== undefined && object.plan !== null) ? MealPlan.fromPartial(object.plan) : undefined;
     message.message = object.message ?? "";
+    message.view = object.view ?? undefined;
     return message;
   },
 };
@@ -3980,7 +4080,7 @@ export const SubscribeMealsResponse: MessageFns<SubscribeMealsResponse> = {
 };
 
 function createBaseChangeMealsRequest(): ChangeMealsRequest {
-  return { idempotencyKey: "", studentId: "", subscriptionId: "", plan: undefined, message: "" };
+  return { idempotencyKey: "", studentId: "", subscriptionId: "", plan: undefined, message: "", view: undefined };
 }
 
 export const ChangeMealsRequest: MessageFns<ChangeMealsRequest> = {
@@ -3999,6 +4099,9 @@ export const ChangeMealsRequest: MessageFns<ChangeMealsRequest> = {
     }
     if (message.message !== "") {
       writer.uint32(42).string(message.message);
+    }
+    if (message.view !== undefined) {
+      writer.uint32(48).int32(message.view);
     }
     return writer;
   },
@@ -4056,6 +4159,14 @@ export const ChangeMealsRequest: MessageFns<ChangeMealsRequest> = {
             message.message = reader.string();
             continue;
           }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.view = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4087,6 +4198,7 @@ export const ChangeMealsRequest: MessageFns<ChangeMealsRequest> = {
         : "",
       plan: isSet(object.plan) ? MealPlan.fromJSON(object.plan) : undefined,
       message: isSet(object.message) ? globalThis.String(object.message) : "",
+      view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
     };
   },
 
@@ -4107,6 +4219,9 @@ export const ChangeMealsRequest: MessageFns<ChangeMealsRequest> = {
     if (message.message !== "") {
       obj.message = message.message;
     }
+    if (message.view !== undefined) {
+      obj.view = roleToJSON(message.view);
+    }
     return obj;
   },
 
@@ -4120,6 +4235,7 @@ export const ChangeMealsRequest: MessageFns<ChangeMealsRequest> = {
     message.subscriptionId = object.subscriptionId ?? "";
     message.plan = (object.plan !== undefined && object.plan !== null) ? MealPlan.fromPartial(object.plan) : undefined;
     message.message = object.message ?? "";
+    message.view = object.view ?? undefined;
     return message;
   },
 };
@@ -4201,6 +4317,7 @@ function createBaseEndMealsRequest(): EndMealsRequest {
     message: "",
     withdrawSubscriptionId: "",
     resumeSubscriptionId: "",
+    view: undefined,
   };
 }
 
@@ -4223,6 +4340,9 @@ export const EndMealsRequest: MessageFns<EndMealsRequest> = {
     }
     if (message.resumeSubscriptionId !== "") {
       writer.uint32(50).string(message.resumeSubscriptionId);
+    }
+    if (message.view !== undefined) {
+      writer.uint32(56).int32(message.view);
     }
     return writer;
   },
@@ -4288,6 +4408,14 @@ export const EndMealsRequest: MessageFns<EndMealsRequest> = {
             message.resumeSubscriptionId = reader.string();
             continue;
           }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.view = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4328,6 +4456,7 @@ export const EndMealsRequest: MessageFns<EndMealsRequest> = {
         : isSet(object.resume_subscription_id)
         ? globalThis.String(object.resume_subscription_id)
         : "",
+      view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
     };
   },
 
@@ -4351,6 +4480,9 @@ export const EndMealsRequest: MessageFns<EndMealsRequest> = {
     if (message.resumeSubscriptionId !== "") {
       obj.resumeSubscriptionId = message.resumeSubscriptionId;
     }
+    if (message.view !== undefined) {
+      obj.view = roleToJSON(message.view);
+    }
     return obj;
   },
 
@@ -4367,6 +4499,7 @@ export const EndMealsRequest: MessageFns<EndMealsRequest> = {
     message.message = object.message ?? "";
     message.withdrawSubscriptionId = object.withdrawSubscriptionId ?? "";
     message.resumeSubscriptionId = object.resumeSubscriptionId ?? "";
+    message.view = object.view ?? undefined;
     return message;
   },
 };
@@ -4697,7 +4830,7 @@ export const ListMealStudentsResponse: MessageFns<ListMealStudentsResponse> = {
 };
 
 function createBaseAddMealRequest(): AddMealRequest {
-  return { idempotencyKey: "", studentId: "", day: undefined, menu: 0 };
+  return { idempotencyKey: "", studentId: "", day: undefined, menu: 0, view: undefined };
 }
 
 export const AddMealRequest: MessageFns<AddMealRequest> = {
@@ -4713,6 +4846,9 @@ export const AddMealRequest: MessageFns<AddMealRequest> = {
     }
     if (message.menu !== 0) {
       writer.uint32(32).int32(message.menu);
+    }
+    if (message.view !== undefined) {
+      writer.uint32(40).int32(message.view);
     }
     return writer;
   },
@@ -4762,6 +4898,14 @@ export const AddMealRequest: MessageFns<AddMealRequest> = {
             message.menu = reader.int32() as any;
             continue;
           }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.view = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4788,6 +4932,7 @@ export const AddMealRequest: MessageFns<AddMealRequest> = {
         : "",
       day: isSet(object.day) ? LocalDate.fromJSON(object.day) : undefined,
       menu: isSet(object.menu) ? mealMenuFromJSON(object.menu) : 0,
+      view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
     };
   },
 
@@ -4805,6 +4950,9 @@ export const AddMealRequest: MessageFns<AddMealRequest> = {
     if (message.menu !== 0) {
       obj.menu = mealMenuToJSON(message.menu);
     }
+    if (message.view !== undefined) {
+      obj.view = roleToJSON(message.view);
+    }
     return obj;
   },
 
@@ -4817,6 +4965,7 @@ export const AddMealRequest: MessageFns<AddMealRequest> = {
     message.studentId = object.studentId ?? "";
     message.day = (object.day !== undefined && object.day !== null) ? LocalDate.fromPartial(object.day) : undefined;
     message.menu = object.menu ?? 0;
+    message.view = object.view ?? undefined;
     return message;
   },
 };
@@ -4891,7 +5040,7 @@ export const AddMealResponse: MessageFns<AddMealResponse> = {
 };
 
 function createBaseCancelMealRequest(): CancelMealRequest {
-  return { idempotencyKey: "", studentId: "", day: undefined };
+  return { idempotencyKey: "", studentId: "", day: undefined, view: undefined };
 }
 
 export const CancelMealRequest: MessageFns<CancelMealRequest> = {
@@ -4904,6 +5053,9 @@ export const CancelMealRequest: MessageFns<CancelMealRequest> = {
     }
     if (message.day !== undefined) {
       LocalDate.encode(message.day, writer.uint32(26).fork()).join();
+    }
+    if (message.view !== undefined) {
+      writer.uint32(32).int32(message.view);
     }
     return writer;
   },
@@ -4945,6 +5097,14 @@ export const CancelMealRequest: MessageFns<CancelMealRequest> = {
             message.day = LocalDate.decode(reader, reader.uint32());
             continue;
           }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.view = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4970,6 +5130,7 @@ export const CancelMealRequest: MessageFns<CancelMealRequest> = {
         ? globalThis.String(object.student_id)
         : "",
       day: isSet(object.day) ? LocalDate.fromJSON(object.day) : undefined,
+      view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
     };
   },
 
@@ -4984,6 +5145,9 @@ export const CancelMealRequest: MessageFns<CancelMealRequest> = {
     if (message.day !== undefined) {
       obj.day = LocalDate.toJSON(message.day);
     }
+    if (message.view !== undefined) {
+      obj.view = roleToJSON(message.view);
+    }
     return obj;
   },
 
@@ -4995,6 +5159,7 @@ export const CancelMealRequest: MessageFns<CancelMealRequest> = {
     message.idempotencyKey = object.idempotencyKey ?? "";
     message.studentId = object.studentId ?? "";
     message.day = (object.day !== undefined && object.day !== null) ? LocalDate.fromPartial(object.day) : undefined;
+    message.view = object.view ?? undefined;
     return message;
   },
 };

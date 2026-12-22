@@ -2,14 +2,14 @@ import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
 import commCss from '../../../styles/comm.css' with { loader: 'file' };
 import { I18n } from '../../core/i18n/i18n';
-import { asGuardian, officeOrTeacher } from '../../core/people/office';
+import { asGuardian, officeOrTeacher, viewIs } from '../../core/people/office';
 import { loadStyles } from '../../core/styles';
 import { CommApi } from './comm.api';
 import { commDictionary } from './comm.i18n';
 import { ConferencesApi } from './conferences.api';
 import { Files } from './files';
 import { PhoneApi } from './phone.api';
-import { staffView, tabsOf, viewIs } from './view';
+import { staffView, tabsOf } from './view';
 
 /** *Post* for whoever has it (PROFILES §3): the families, teachers and the office. */
 const postOnly = viewIs((role) => tabsOf(role).length > 0);

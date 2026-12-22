@@ -1,5 +1,5 @@
 import { Injector, inject, runInInjectionContext } from '@angular/core';
-import { CanActivateFn, CanMatchFn, Router } from '@angular/router';
+import { CanActivateFn, CanMatchFn, RedirectCommand, Router } from '@angular/router';
 import { Role } from '../../../gen/schulkern/core/v1/session';
 import { SessionStore } from '../rpc/session.store';
 
@@ -22,7 +22,7 @@ const familyView = (role: Role) => role === Role.ROLE_STUDENT_OS || role === Rol
  * A match guard for an address that means another page in each view (the start page): the chosen view decides, and it never changes.
  * On a deep link it asks WhoAmI itself.
  */
-const viewIs =
+export const viewIs =
   (fits: (role: Role) => boolean): CanMatchFn =>
   async () => {
     const session = inject(SessionStore);
@@ -30,17 +30,23 @@ const viewIs =
     return fits(session.view());
   };
 
+/** The `info` of the navigation after a person chose another view in the account menu (Shell.choose). */
+export const VIEW_CHOSEN = 'view-chosen';
+
 /**
  * A match guard for a page of one view: a link leads there whichever view is open, from an email too. A person who has the role is
  * switched to it, and the header says so (UJ-11.E50); everyone else's address matches nothing and ends on the start page
- * (UJ-17.E6, E7). Switching gives no right: the server decides by her roles.
+ * (UJ-17.E6, E7). Switching gives no right: the server decides by her roles. When she has just chosen her view herself, the page she
+ * was on does not switch her back: it is matched for the chosen view, or the start page follows.
  */
 export const viewFor =
   (fits: (role: Role) => boolean): CanMatchFn =>
   async () => {
     const session = inject(SessionStore);
+    const chosen = inject(Router).currentNavigation()?.extras.info === VIEW_CHOSEN;
     if (session.me() === null) await session.start();
     if (fits(session.view())) return true;
+    if (chosen) return false;
     const role = session.roles().find(fits);
     if (role === undefined) return false;
     session.choose(role);
@@ -90,13 +96,28 @@ export const auditOnly = viewFor(auditView);
 /** The teacher's pages (/coachees, slice 2C.1). */
 export const teacherOnly = viewFor(teacherView);
 
-/** The family's pages (/plan). Staff open the plan of a student they act for with ?student= (slice 2C.3) in their own view. */
+/**
+ * The family's pages (/plan). Staff open the plan of a student they act for with ?student= (slice 2C.3) in their own view. This guard
+ * alone keeps the student while they move about in the area: no link, filter or search of its pages has to name her.
+ */
 export const familyOrBehalf: CanMatchFn = async (route, segments, ...rest) => {
   const session = inject(SessionStore);
   const injector = inject(Injector);
-  const behalf = inject(Router).currentNavigation()?.initialUrl.queryParamMap.has('student');
+  const router = inject(Router);
+  const navigation = router.currentNavigation();
   if (session.me() === null) await session.start();
-  if (behalf && !familyView(session.view())) return true;
+  if (navigation && !familyView(session.view())) {
+    const target = navigation.initialUrl;
+    if (target.queryParamMap.has('student')) return true;
+    const here = router.parseUrl(router.url);
+    const student = here.queryParamMap.get('student');
+    if (student && here.root.children['primary']?.segments[0]?.path === 'plan') {
+      const kept = router.parseUrl(router.serializeUrl(target));
+      kept.queryParams = { ...kept.queryParams, student };
+      const { state, replaceUrl, info } = navigation.extras;
+      return new RedirectCommand(kept, { state, replaceUrl, info });
+    }
+  }
   return runInInjectionContext(injector, () => viewFor(familyView)(route, segments, ...rest)) as Promise<boolean>;
 };
 

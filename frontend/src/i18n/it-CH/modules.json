@@ -172,6 +172,7 @@
   "offer.more.pass": "{n} % per il superamento",
   "offer.busy": "Insegni già «{title}» il {slot}.",
   "offer.roomBusy": "L'aula «{room}» è allora occupata da «{title}».",
+  "offer.noLead": "L’offerta non ha un docente. La direzione ne sceglie uno.",
   "offer.pass": "Richiesto per il superamento (%)",
   "offer.pass.help": "Facoltativo. Appare come proposta sui fogli di valutazione; decide il docente.",
   "offer.pass.error": "Inserire un numero da 1 a 100.",

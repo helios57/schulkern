@@ -2,9 +2,12 @@ package httpapi
 
 import (
 	"context"
+	"slices"
 	"testing"
 
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 
 	"github.com/helios57/schulkern/backend/internal/core/authz"
@@ -36,14 +39,16 @@ func TestInViews(t *testing.T) {
 	sd := inViews(reg.sd)
 	both := authz.RoleTeacher | authz.RoleGuardian
 	ctx := session.WithPrincipal(context.Background(), session.Principal{UserID: "a", SessionID: "s", Roles: both})
+	var refused error
 	call := func(req *epochsv1.GetTimetableRequest) authz.Role {
 		t.Helper()
+		srv.roles = 0
 		for _, m := range sd.Methods {
 			if m.MethodName != "GetTimetable" {
 				continue
 			}
 			if _, err := m.Handler(srv, ctx, func(in any) error { proto.Merge(in.(proto.Message), req); return nil }, nil); err != nil {
-				t.Fatal(err)
+				refused = err
 			}
 			return srv.roles
 		}
@@ -56,7 +61,78 @@ func TestInViews(t *testing.T) {
 	if got := call(&epochsv1.GetTimetableRequest{}); got != both {
 		t.Errorf("no view: %v", got)
 	}
-	if got := call(&epochsv1.GetTimetableRequest{View: corev1.Role_ROLE_SCHOOL_ADMIN.Enum()}); got != both {
-		t.Errorf("a role she has not: %v", got)
+	if got := call(&epochsv1.GetTimetableRequest{View: corev1.Role_ROLE_SCHOOL_ADMIN.Enum()}); got != 0 || status.Code(refused) != codes.PermissionDenied {
+		t.Errorf("a role she has not: %v, %v", got, refused)
+	}
+}
+
+// refusing wraps every method of sd with an interceptor of its own, as a wrapper that stops refused calls does: it sees the decoded request
+// and answers without the method, or, when it lets the call pass, hands it on.
+func refusing(sd *grpc.ServiceDesc, refuse *bool, saw *[]proto.Message) *grpc.ServiceDesc {
+	out := *sd
+	out.Methods = nil
+	for _, m := range sd.Methods {
+		out.Methods = append(out.Methods, grpc.MethodDesc{MethodName: m.MethodName, Handler: func(srv any, ctx context.Context, dec func(any) error, outer grpc.UnaryServerInterceptor) (any, error) {
+			if !*refuse {
+				return m.Handler(srv, ctx, dec, outer)
+			}
+			return m.Handler(srv, ctx, dec, func(_ context.Context, req any, _ *grpc.UnaryServerInfo, _ grpc.UnaryHandler) (any, error) {
+				*saw = append(*saw, req.(proto.Message))
+				return nil, status.Error(codes.PermissionDenied, "refused")
+			})
+		}})
+	}
+	return &out
+}
+
+// A call that another wrapper of the service refuses never runs, whichever of the two is the outer one, and a call it lets pass runs in its
+// view: the interceptor inViews is given is not dropped.
+func TestInViews_anInterceptorThatRefuses(t *testing.T) {
+	var reg oneService
+	epochsv1.RegisterTimetableServiceServer(&reg, &seenRoles{})
+	both := authz.RoleTeacher | authz.RoleGuardian
+	ctx := session.WithPrincipal(context.Background(), session.Principal{UserID: "a", SessionID: "s", Roles: both})
+	req := &epochsv1.GetTimetableRequest{EpochId: "e", View: corev1.Role_ROLE_GUARDIAN.Enum()}
+	for name, wrap := range map[string]func(refuse *bool, saw *[]proto.Message) *grpc.ServiceDesc{
+		"the refusal outside": func(refuse *bool, saw *[]proto.Message) *grpc.ServiceDesc {
+			return refusing(inViews(reg.sd), refuse, saw)
+		},
+		"the view outside": func(refuse *bool, saw *[]proto.Message) *grpc.ServiceDesc {
+			return inViews(refusing(reg.sd, refuse, saw))
+		},
+	} {
+		refuse, saw := true, []proto.Message{}
+		sd := wrap(&refuse, &saw)
+		i := slices.IndexFunc(sd.Methods, func(m grpc.MethodDesc) bool { return m.MethodName == "GetTimetable" })
+		call := func() (authz.Role, error) {
+			srv := &seenRoles{}
+			_, err := sd.Methods[i].Handler(srv, ctx, func(in any) error { proto.Merge(in.(proto.Message), req); return nil }, nil)
+			return srv.roles, err
+		}
+		if ran, err := call(); ran != 0 || status.Convert(err).Message() != "refused" {
+			t.Errorf("%s: the method ran as %v, %v", name, ran, err)
+		}
+		if len(saw) != 1 || !proto.Equal(saw[0], req) {
+			t.Errorf("%s: the refusal saw %v", name, saw)
+		}
+		refuse = false
+		if ran, err := call(); ran != authz.RoleGuardian || err != nil {
+			t.Errorf("%s: a call that passes ran as %v, %v", name, ran, err)
+		}
+	}
+	// The interceptor of a caller is asked too, and first: also for a view she does not hold.
+	asked := 0
+	sd := inViews(reg.sd)
+	srv := &seenRoles{}
+	i := slices.IndexFunc(sd.Methods, func(m grpc.MethodDesc) bool { return m.MethodName == "GetTimetable" })
+	_, err := sd.Methods[i].Handler(srv, ctx, func(in any) error {
+		proto.Merge(in.(proto.Message), &epochsv1.GetTimetableRequest{View: corev1.Role_ROLE_SCHOOL_ADMIN.Enum()})
+		return nil
+	}, func(context.Context, any, *grpc.UnaryServerInfo, grpc.UnaryHandler) (any, error) {
+		asked++
+		return nil, status.Error(codes.PermissionDenied, "refused")
+	})
+	if asked != 1 || srv.roles != 0 || status.Convert(err).Message() != "refused" {
+		t.Errorf("asked %d times, ran as %v, %v", asked, srv.roles, err)
 	}
 }

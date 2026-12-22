@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signa
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import type { LocalDate } from '../../../../gen/schulkern/common/v1/types';
-import { Epoch, EpochState, EpochYear } from '../../../../gen/schulkern/epochs/v1/catalog';
+import { Epoch, EpochState, EpochYear, LeftOutOffering } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { zurichTime } from '../../../core/format/zurich-time';
 import { EventStream } from '../../../core/rpc/events';
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
@@ -131,6 +131,8 @@ export class EpochsPage {
   protected readonly copyStatus = signal<StatusLine | null>(null);
   /** What the last copy left out (UJ-17.E97): "Holzwerkstatt III · G1 (Lukas Meier)". */
   protected readonly copyLeft = signal<readonly string[]>([]);
+  /** The copies without a lead teacher: theirs does not teach any more. */
+  protected readonly copyNoLead = signal<readonly string[]>([]);
 
   protected readonly check = computed(() => checkDraft(this.draft(), this.epochs(), this.selected()));
   /** The number of the epoch in the form (the next one for a new epoch). */
@@ -179,6 +181,7 @@ export class EpochsPage {
   protected async copy(): Promise<void> {
     if (this.copying()) return;
     this.copyLeft.set([]);
+    this.copyNoLead.set([]);
     if (this.isNew()) {
       this.copyStatus.set({ key: 'epochs.copy.saveFirst' });
       return;
@@ -196,11 +199,11 @@ export class EpochsPage {
         key: 'epochs.copy.done',
         params: { n: String(answer.copied), from: String(src.number), to: String(this.number()) },
       });
-      this.copyLeft.set(
-        answer.leftOut.map(
-          (o) => `${[o.moduleTitle, o.groupLabel].filter((x) => x).join(' · ')} (${o.teacherNames.join(', ')})`,
-        ),
-      );
+      const row = (o: LeftOutOffering) =>
+        [o.moduleTitle, o.groupLabel].filter((x) => x).join(' · ') +
+        (o.teacherNames.length > 0 ? ` (${o.teacherNames.join(', ')})` : '');
+      this.copyLeft.set(answer.leftOut.map(row));
+      this.copyNoLead.set(answer.withoutLead.map(row));
     } catch (error) {
       console.warn('copying the offerings failed', error);
       this.copyStatus.set({ key: 'epochs.copy.failed' });

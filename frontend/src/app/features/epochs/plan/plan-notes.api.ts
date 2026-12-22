@@ -1,4 +1,5 @@
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
+import { NG_GO_RPC_CLIENT } from 'nggorpc';
 import { firstValueFrom } from 'rxjs';
 import type { LocalDate } from '../../../../gen/schulkern/common/v1/types';
 import {
@@ -9,7 +10,6 @@ import {
 } from '../../../../gen/schulkern/epochs/v1/completions';
 import { ModuleSatisfaction, QuestionAnswer, StatementAnswer } from '../../../../gen/schulkern/epochs/v1/reflections';
 import { EventStream } from '../../../core/rpc/events';
-import { viewTransport } from '../../../core/rpc/view-transport';
 
 /** The live events of a weekly or epoch reflection or a goal saved, of a time entry saved or deleted and of a completion recorded (slice 2F.4). */
 const EVENTS = [
@@ -30,7 +30,7 @@ const EVENTS = [
  */
 @Injectable()
 export class PlanNotesApi {
-  private readonly transport = viewTransport();
+  private readonly transport = inject(NG_GO_RPC_CLIENT).createTransport();
   private readonly service = CompletionServiceDefinition;
   readonly changes = signal(0);
 

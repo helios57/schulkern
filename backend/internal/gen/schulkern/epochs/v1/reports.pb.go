@@ -15,6 +15,7 @@ package epochsv1
 
 import (
 	v1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
+	v11 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -1291,7 +1292,9 @@ type GetYearReportRequest struct {
 	// The student; empty for the caller's own report.
 	StudentId string `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
 	// The school year; empty for the one that began last.
-	YearId        string `protobuf:"bytes,2,opt,name=year_id,json=yearId,proto3" json:"year_id,omitempty"`
+	YearId string `protobuf:"bytes,2,opt,name=year_id,json=yearId,proto3" json:"year_id,omitempty"`
+	// The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+	View          *v11.Role `protobuf:"varint,3,opt,name=view,proto3,enum=schulkern.core.v1.Role,oneof" json:"view,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1338,6 +1341,13 @@ func (x *GetYearReportRequest) GetYearId() string {
 		return x.YearId
 	}
 	return ""
+}
+
+func (x *GetYearReportRequest) GetView() v11.Role {
+	if x != nil && x.View != nil {
+		return *x.View
+	}
+	return v11.Role(0)
 }
 
 // The answer of GetYearReport.
@@ -1392,7 +1402,9 @@ type GetEpochReportPdfRequest struct {
 	// The student; empty for the caller's own report.
 	StudentId string `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
 	// The epoch.
-	EpochId       string `protobuf:"bytes,2,opt,name=epoch_id,json=epochId,proto3" json:"epoch_id,omitempty"`
+	EpochId string `protobuf:"bytes,2,opt,name=epoch_id,json=epochId,proto3" json:"epoch_id,omitempty"`
+	// The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+	View          *v11.Role `protobuf:"varint,3,opt,name=view,proto3,enum=schulkern.core.v1.Role,oneof" json:"view,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1439,6 +1451,13 @@ func (x *GetEpochReportPdfRequest) GetEpochId() string {
 		return x.EpochId
 	}
 	return ""
+}
+
+func (x *GetEpochReportPdfRequest) GetView() v11.Role {
+	if x != nil && x.View != nil {
+		return *x.View
+	}
+	return v11.Role(0)
 }
 
 // The answer of GetEpochReportPdf.
@@ -1493,7 +1512,9 @@ type GetYearReportPdfRequest struct {
 	// The student; empty for the caller's own report.
 	StudentId string `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
 	// The school year; empty for the one that began last.
-	YearId        string `protobuf:"bytes,2,opt,name=year_id,json=yearId,proto3" json:"year_id,omitempty"`
+	YearId string `protobuf:"bytes,2,opt,name=year_id,json=yearId,proto3" json:"year_id,omitempty"`
+	// The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+	View          *v11.Role `protobuf:"varint,3,opt,name=view,proto3,enum=schulkern.core.v1.Role,oneof" json:"view,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1540,6 +1561,13 @@ func (x *GetYearReportPdfRequest) GetYearId() string {
 		return x.YearId
 	}
 	return ""
+}
+
+func (x *GetYearReportPdfRequest) GetView() v11.Role {
+	if x != nil && x.View != nil {
+		return *x.View
+	}
+	return v11.Role(0)
 }
 
 // The answer of GetYearReportPdf.
@@ -1594,7 +1622,9 @@ type GetEpochReportRequest struct {
 	// The student; empty for the caller's own report.
 	StudentId string `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
 	// The epoch; empty for the last one that has started.
-	EpochId       string `protobuf:"bytes,2,opt,name=epoch_id,json=epochId,proto3" json:"epoch_id,omitempty"`
+	EpochId string `protobuf:"bytes,2,opt,name=epoch_id,json=epochId,proto3" json:"epoch_id,omitempty"`
+	// The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+	View          *v11.Role `protobuf:"varint,3,opt,name=view,proto3,enum=schulkern.core.v1.Role,oneof" json:"view,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1641,6 +1671,13 @@ func (x *GetEpochReportRequest) GetEpochId() string {
 		return x.EpochId
 	}
 	return ""
+}
+
+func (x *GetEpochReportRequest) GetView() v11.Role {
+	if x != nil && x.View != nil {
+		return *x.View
+	}
+	return v11.Role(0)
 }
 
 // The answer of GetEpochReport.
@@ -3855,7 +3892,7 @@ var File_schulkern_epochs_v1_reports_proto protoreflect.FileDescriptor
 
 const file_schulkern_epochs_v1_reports_proto_rawDesc = "" +
 	"\n" +
-	"!schulkern/epochs/v1/reports.proto\x12\x13schulkern.epochs.v1\x1a\x1fschulkern/common/v1/types.proto\x1a!schulkern/epochs/v1/catalog.proto\x1a%schulkern/epochs/v1/completions.proto\x1a!schulkern/epochs/v1/exports.proto\x1a!schulkern/epochs/v1/modules.proto\"\x8d\x03\n" +
+	"!schulkern/epochs/v1/reports.proto\x12\x13schulkern.epochs.v1\x1a\x1fschulkern/common/v1/types.proto\x1a\x1fschulkern/core/v1/session.proto\x1a!schulkern/epochs/v1/catalog.proto\x1a%schulkern/epochs/v1/completions.proto\x1a!schulkern/epochs/v1/exports.proto\x1a!schulkern/epochs/v1/modules.proto\"\x8d\x03\n" +
 	"\rReportFigures\x12\x18\n" +
 	"\amodules\x18\x01 \x01(\x05R\amodules\x12+\n" +
 	"\x11completed_modules\x18\x02 \x01(\x05R\x10completedModules\x12!\n" +
@@ -3964,29 +4001,37 @@ const file_schulkern_epochs_v1_reports_proto_rawDesc = "" +
 	"\afigures\x18\f \x01(\v2\".schulkern.epochs.v1.ReportFiguresR\afigures\x12%\n" +
 	"\x0eaverage_tenths\x18\r \x01(\x05R\raverageTenths\x129\n" +
 	"\x06target\x18\x0e \x01(\v2!.schulkern.epochs.v1.ReportTargetR\x06target\x12?\n" +
-	"\bsubjects\x18\x0f \x03(\v2#.schulkern.epochs.v1.SubjectFiguresR\bsubjects\"N\n" +
+	"\bsubjects\x18\x0f \x03(\v2#.schulkern.epochs.v1.SubjectFiguresR\bsubjects\"\x89\x01\n" +
 	"\x14GetYearReportRequest\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x17\n" +
-	"\ayear_id\x18\x02 \x01(\tR\x06yearId\"P\n" +
+	"\ayear_id\x18\x02 \x01(\tR\x06yearId\x120\n" +
+	"\x04view\x18\x03 \x01(\x0e2\x17.schulkern.core.v1.RoleH\x00R\x04view\x88\x01\x01B\a\n" +
+	"\x05_view\"P\n" +
 	"\x15GetYearReportResponse\x127\n" +
-	"\x06report\x18\x01 \x01(\v2\x1f.schulkern.epochs.v1.YearReportR\x06report\"T\n" +
+	"\x06report\x18\x01 \x01(\v2\x1f.schulkern.epochs.v1.YearReportR\x06report\"\x8f\x01\n" +
 	"\x18GetEpochReportPdfRequest\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x19\n" +
-	"\bepoch_id\x18\x02 \x01(\tR\aepochId\"P\n" +
+	"\bepoch_id\x18\x02 \x01(\tR\aepochId\x120\n" +
+	"\x04view\x18\x03 \x01(\x0e2\x17.schulkern.core.v1.RoleH\x00R\x04view\x88\x01\x01B\a\n" +
+	"\x05_view\"P\n" +
 	"\x19GetEpochReportPdfResponse\x123\n" +
-	"\x04file\x18\x01 \x01(\v2\x1f.schulkern.epochs.v1.ExportFileR\x04file\"Q\n" +
+	"\x04file\x18\x01 \x01(\v2\x1f.schulkern.epochs.v1.ExportFileR\x04file\"\x8c\x01\n" +
 	"\x17GetYearReportPdfRequest\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x17\n" +
-	"\ayear_id\x18\x02 \x01(\tR\x06yearId\"O\n" +
+	"\ayear_id\x18\x02 \x01(\tR\x06yearId\x120\n" +
+	"\x04view\x18\x03 \x01(\x0e2\x17.schulkern.core.v1.RoleH\x00R\x04view\x88\x01\x01B\a\n" +
+	"\x05_view\"O\n" +
 	"\x18GetYearReportPdfResponse\x123\n" +
-	"\x04file\x18\x01 \x01(\v2\x1f.schulkern.epochs.v1.ExportFileR\x04file\"Q\n" +
+	"\x04file\x18\x01 \x01(\v2\x1f.schulkern.epochs.v1.ExportFileR\x04file\"\x8c\x01\n" +
 	"\x15GetEpochReportRequest\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x19\n" +
-	"\bepoch_id\x18\x02 \x01(\tR\aepochId\"\x82\x02\n" +
+	"\bepoch_id\x18\x02 \x01(\tR\aepochId\x120\n" +
+	"\x04view\x18\x03 \x01(\x0e2\x17.schulkern.core.v1.RoleH\x00R\x04view\x88\x01\x01B\a\n" +
+	"\x05_view\"\x82\x02\n" +
 	"\x16GetEpochReportResponse\x128\n" +
 	"\x06report\x18\x01 \x01(\v2 .schulkern.epochs.v1.EpochReportR\x06report\x12=\n" +
 	"\n" +
@@ -4279,7 +4324,8 @@ var file_schulkern_epochs_v1_reports_proto_goTypes = []any{
 	(CompletionStatus)(0),                  // 50: schulkern.epochs.v1.CompletionStatus
 	(*v1.LocalDate)(nil),                   // 51: schulkern.common.v1.LocalDate
 	(*Epoch)(nil),                          // 52: schulkern.epochs.v1.Epoch
-	(*ExportFile)(nil),                     // 53: schulkern.epochs.v1.ExportFile
+	(v11.Role)(0),                          // 53: schulkern.core.v1.Role
+	(*ExportFile)(nil),                     // 54: schulkern.epochs.v1.ExportFile
 }
 var file_schulkern_epochs_v1_reports_proto_depIdxs = []int32{
 	1,  // 0: schulkern.epochs.v1.ReportTarget.standing:type_name -> schulkern.epochs.v1.TargetStanding
@@ -4313,79 +4359,83 @@ var file_schulkern_epochs_v1_reports_proto_depIdxs = []int32{
 	4,  // 28: schulkern.epochs.v1.YearReport.figures:type_name -> schulkern.epochs.v1.ReportFigures
 	5,  // 29: schulkern.epochs.v1.YearReport.target:type_name -> schulkern.epochs.v1.ReportTarget
 	8,  // 30: schulkern.epochs.v1.YearReport.subjects:type_name -> schulkern.epochs.v1.SubjectFigures
-	12, // 31: schulkern.epochs.v1.GetYearReportResponse.report:type_name -> schulkern.epochs.v1.YearReport
-	53, // 32: schulkern.epochs.v1.GetEpochReportPdfResponse.file:type_name -> schulkern.epochs.v1.ExportFile
-	53, // 33: schulkern.epochs.v1.GetYearReportPdfResponse.file:type_name -> schulkern.epochs.v1.ExportFile
-	9,  // 34: schulkern.epochs.v1.GetEpochReportResponse.report:type_name -> schulkern.epochs.v1.EpochReport
-	51, // 35: schulkern.epochs.v1.GetEpochReportResponse.year_first:type_name -> schulkern.common.v1.LocalDate
-	51, // 36: schulkern.epochs.v1.GetEpochReportResponse.year_last:type_name -> schulkern.common.v1.LocalDate
-	52, // 37: schulkern.epochs.v1.GetEpochReportResponse.epochs:type_name -> schulkern.epochs.v1.Epoch
-	51, // 38: schulkern.epochs.v1.StatisticsPeriod.year_first:type_name -> schulkern.common.v1.LocalDate
-	51, // 39: schulkern.epochs.v1.StatisticsPeriod.year_last:type_name -> schulkern.common.v1.LocalDate
-	52, // 40: schulkern.epochs.v1.StatisticsPeriod.epochs:type_name -> schulkern.epochs.v1.Epoch
-	0,  // 41: schulkern.epochs.v1.StatisticsEpoch.state:type_name -> schulkern.epochs.v1.ReportState
-	4,  // 42: schulkern.epochs.v1.StatisticsEpoch.figures:type_name -> schulkern.epochs.v1.ReportFigures
-	5,  // 43: schulkern.epochs.v1.StatisticsEpoch.target:type_name -> schulkern.epochs.v1.ReportTarget
-	4,  // 44: schulkern.epochs.v1.StatisticsRow.figures:type_name -> schulkern.epochs.v1.ReportFigures
-	5,  // 45: schulkern.epochs.v1.StatisticsRow.target:type_name -> schulkern.epochs.v1.ReportTarget
-	22, // 46: schulkern.epochs.v1.StatisticsRow.epochs:type_name -> schulkern.epochs.v1.StatisticsEpoch
-	0,  // 47: schulkern.epochs.v1.Statistics.state:type_name -> schulkern.epochs.v1.ReportState
-	51, // 48: schulkern.epochs.v1.Statistics.as_of:type_name -> schulkern.common.v1.LocalDate
-	23, // 49: schulkern.epochs.v1.Statistics.rows:type_name -> schulkern.epochs.v1.StatisticsRow
-	24, // 50: schulkern.epochs.v1.Statistics.feedback:type_name -> schulkern.epochs.v1.FeedbackStatistics
-	25, // 51: schulkern.epochs.v1.Statistics.summary:type_name -> schulkern.epochs.v1.StatisticsSummary
-	51, // 52: schulkern.epochs.v1.StatisticsCoach.deputy_until:type_name -> schulkern.common.v1.LocalDate
-	27, // 53: schulkern.epochs.v1.GetCoachStatisticsResponse.coach:type_name -> schulkern.epochs.v1.StatisticsCoach
-	27, // 54: schulkern.epochs.v1.GetCoachStatisticsResponse.coaches:type_name -> schulkern.epochs.v1.StatisticsCoach
-	21, // 55: schulkern.epochs.v1.GetCoachStatisticsResponse.period:type_name -> schulkern.epochs.v1.StatisticsPeriod
-	26, // 56: schulkern.epochs.v1.GetCoachStatisticsResponse.statistics:type_name -> schulkern.epochs.v1.Statistics
-	53, // 57: schulkern.epochs.v1.GetCoachOverviewPdfResponse.file:type_name -> schulkern.epochs.v1.ExportFile
-	53, // 58: schulkern.epochs.v1.GetCoachReportsPdfResponse.file:type_name -> schulkern.epochs.v1.ExportFile
-	3,  // 59: schulkern.epochs.v1.SubjectStatistics.group:type_name -> schulkern.epochs.v1.SubjectGroup
-	4,  // 60: schulkern.epochs.v1.SubjectStatistics.figures:type_name -> schulkern.epochs.v1.ReportFigures
-	21, // 61: schulkern.epochs.v1.SchoolStatistics.period:type_name -> schulkern.epochs.v1.StatisticsPeriod
-	26, // 62: schulkern.epochs.v1.SchoolStatistics.statistics:type_name -> schulkern.epochs.v1.Statistics
-	34, // 63: schulkern.epochs.v1.SchoolStatistics.subjects:type_name -> schulkern.epochs.v1.SubjectStatistics
-	35, // 64: schulkern.epochs.v1.GetSchoolStatisticsResponse.statistics:type_name -> schulkern.epochs.v1.SchoolStatistics
-	53, // 65: schulkern.epochs.v1.GetSchoolStatisticsPdfResponse.file:type_name -> schulkern.epochs.v1.ExportFile
-	50, // 66: schulkern.epochs.v1.YearModule.status:type_name -> schulkern.epochs.v1.CompletionStatus
-	41, // 67: schulkern.epochs.v1.YearStudent.modules:type_name -> schulkern.epochs.v1.YearModule
-	51, // 68: schulkern.epochs.v1.TeacherYear.year_first:type_name -> schulkern.common.v1.LocalDate
-	51, // 69: schulkern.epochs.v1.TeacherYear.year_last:type_name -> schulkern.common.v1.LocalDate
-	52, // 70: schulkern.epochs.v1.TeacherYear.epochs:type_name -> schulkern.epochs.v1.Epoch
-	40, // 71: schulkern.epochs.v1.TeacherYear.teacher:type_name -> schulkern.epochs.v1.YearTeacher
-	40, // 72: schulkern.epochs.v1.TeacherYear.teachers:type_name -> schulkern.epochs.v1.YearTeacher
-	43, // 73: schulkern.epochs.v1.TeacherYear.students:type_name -> schulkern.epochs.v1.YearStudent
-	42, // 74: schulkern.epochs.v1.TeacherYear.general_texts:type_name -> schulkern.epochs.v1.OfferingText
-	44, // 75: schulkern.epochs.v1.ListTeacherYearResponse.year:type_name -> schulkern.epochs.v1.TeacherYear
-	53, // 76: schulkern.epochs.v1.ExportTeacherYearResponse.file:type_name -> schulkern.epochs.v1.ExportFile
-	19, // 77: schulkern.epochs.v1.ReportService.GetEpochReport:input_type -> schulkern.epochs.v1.GetEpochReportRequest
-	13, // 78: schulkern.epochs.v1.ReportService.GetYearReport:input_type -> schulkern.epochs.v1.GetYearReportRequest
-	15, // 79: schulkern.epochs.v1.ReportService.GetEpochReportPdf:input_type -> schulkern.epochs.v1.GetEpochReportPdfRequest
-	17, // 80: schulkern.epochs.v1.ReportService.GetYearReportPdf:input_type -> schulkern.epochs.v1.GetYearReportPdfRequest
-	28, // 81: schulkern.epochs.v1.ReportService.GetCoachStatistics:input_type -> schulkern.epochs.v1.GetCoachStatisticsRequest
-	30, // 82: schulkern.epochs.v1.ReportService.GetCoachOverviewPdf:input_type -> schulkern.epochs.v1.GetCoachOverviewPdfRequest
-	32, // 83: schulkern.epochs.v1.ReportService.GetCoachReportsPdf:input_type -> schulkern.epochs.v1.GetCoachReportsPdfRequest
-	36, // 84: schulkern.epochs.v1.ReportService.GetSchoolStatistics:input_type -> schulkern.epochs.v1.GetSchoolStatisticsRequest
-	38, // 85: schulkern.epochs.v1.ReportService.GetSchoolStatisticsPdf:input_type -> schulkern.epochs.v1.GetSchoolStatisticsPdfRequest
-	45, // 86: schulkern.epochs.v1.ReportService.ListTeacherYear:input_type -> schulkern.epochs.v1.ListTeacherYearRequest
-	47, // 87: schulkern.epochs.v1.ReportService.ExportTeacherYear:input_type -> schulkern.epochs.v1.ExportTeacherYearRequest
-	20, // 88: schulkern.epochs.v1.ReportService.GetEpochReport:output_type -> schulkern.epochs.v1.GetEpochReportResponse
-	14, // 89: schulkern.epochs.v1.ReportService.GetYearReport:output_type -> schulkern.epochs.v1.GetYearReportResponse
-	16, // 90: schulkern.epochs.v1.ReportService.GetEpochReportPdf:output_type -> schulkern.epochs.v1.GetEpochReportPdfResponse
-	18, // 91: schulkern.epochs.v1.ReportService.GetYearReportPdf:output_type -> schulkern.epochs.v1.GetYearReportPdfResponse
-	29, // 92: schulkern.epochs.v1.ReportService.GetCoachStatistics:output_type -> schulkern.epochs.v1.GetCoachStatisticsResponse
-	31, // 93: schulkern.epochs.v1.ReportService.GetCoachOverviewPdf:output_type -> schulkern.epochs.v1.GetCoachOverviewPdfResponse
-	33, // 94: schulkern.epochs.v1.ReportService.GetCoachReportsPdf:output_type -> schulkern.epochs.v1.GetCoachReportsPdfResponse
-	37, // 95: schulkern.epochs.v1.ReportService.GetSchoolStatistics:output_type -> schulkern.epochs.v1.GetSchoolStatisticsResponse
-	39, // 96: schulkern.epochs.v1.ReportService.GetSchoolStatisticsPdf:output_type -> schulkern.epochs.v1.GetSchoolStatisticsPdfResponse
-	46, // 97: schulkern.epochs.v1.ReportService.ListTeacherYear:output_type -> schulkern.epochs.v1.ListTeacherYearResponse
-	48, // 98: schulkern.epochs.v1.ReportService.ExportTeacherYear:output_type -> schulkern.epochs.v1.ExportTeacherYearResponse
-	88, // [88:99] is the sub-list for method output_type
-	77, // [77:88] is the sub-list for method input_type
-	77, // [77:77] is the sub-list for extension type_name
-	77, // [77:77] is the sub-list for extension extendee
-	0,  // [0:77] is the sub-list for field type_name
+	53, // 31: schulkern.epochs.v1.GetYearReportRequest.view:type_name -> schulkern.core.v1.Role
+	12, // 32: schulkern.epochs.v1.GetYearReportResponse.report:type_name -> schulkern.epochs.v1.YearReport
+	53, // 33: schulkern.epochs.v1.GetEpochReportPdfRequest.view:type_name -> schulkern.core.v1.Role
+	54, // 34: schulkern.epochs.v1.GetEpochReportPdfResponse.file:type_name -> schulkern.epochs.v1.ExportFile
+	53, // 35: schulkern.epochs.v1.GetYearReportPdfRequest.view:type_name -> schulkern.core.v1.Role
+	54, // 36: schulkern.epochs.v1.GetYearReportPdfResponse.file:type_name -> schulkern.epochs.v1.ExportFile
+	53, // 37: schulkern.epochs.v1.GetEpochReportRequest.view:type_name -> schulkern.core.v1.Role
+	9,  // 38: schulkern.epochs.v1.GetEpochReportResponse.report:type_name -> schulkern.epochs.v1.EpochReport
+	51, // 39: schulkern.epochs.v1.GetEpochReportResponse.year_first:type_name -> schulkern.common.v1.LocalDate
+	51, // 40: schulkern.epochs.v1.GetEpochReportResponse.year_last:type_name -> schulkern.common.v1.LocalDate
+	52, // 41: schulkern.epochs.v1.GetEpochReportResponse.epochs:type_name -> schulkern.epochs.v1.Epoch
+	51, // 42: schulkern.epochs.v1.StatisticsPeriod.year_first:type_name -> schulkern.common.v1.LocalDate
+	51, // 43: schulkern.epochs.v1.StatisticsPeriod.year_last:type_name -> schulkern.common.v1.LocalDate
+	52, // 44: schulkern.epochs.v1.StatisticsPeriod.epochs:type_name -> schulkern.epochs.v1.Epoch
+	0,  // 45: schulkern.epochs.v1.StatisticsEpoch.state:type_name -> schulkern.epochs.v1.ReportState
+	4,  // 46: schulkern.epochs.v1.StatisticsEpoch.figures:type_name -> schulkern.epochs.v1.ReportFigures
+	5,  // 47: schulkern.epochs.v1.StatisticsEpoch.target:type_name -> schulkern.epochs.v1.ReportTarget
+	4,  // 48: schulkern.epochs.v1.StatisticsRow.figures:type_name -> schulkern.epochs.v1.ReportFigures
+	5,  // 49: schulkern.epochs.v1.StatisticsRow.target:type_name -> schulkern.epochs.v1.ReportTarget
+	22, // 50: schulkern.epochs.v1.StatisticsRow.epochs:type_name -> schulkern.epochs.v1.StatisticsEpoch
+	0,  // 51: schulkern.epochs.v1.Statistics.state:type_name -> schulkern.epochs.v1.ReportState
+	51, // 52: schulkern.epochs.v1.Statistics.as_of:type_name -> schulkern.common.v1.LocalDate
+	23, // 53: schulkern.epochs.v1.Statistics.rows:type_name -> schulkern.epochs.v1.StatisticsRow
+	24, // 54: schulkern.epochs.v1.Statistics.feedback:type_name -> schulkern.epochs.v1.FeedbackStatistics
+	25, // 55: schulkern.epochs.v1.Statistics.summary:type_name -> schulkern.epochs.v1.StatisticsSummary
+	51, // 56: schulkern.epochs.v1.StatisticsCoach.deputy_until:type_name -> schulkern.common.v1.LocalDate
+	27, // 57: schulkern.epochs.v1.GetCoachStatisticsResponse.coach:type_name -> schulkern.epochs.v1.StatisticsCoach
+	27, // 58: schulkern.epochs.v1.GetCoachStatisticsResponse.coaches:type_name -> schulkern.epochs.v1.StatisticsCoach
+	21, // 59: schulkern.epochs.v1.GetCoachStatisticsResponse.period:type_name -> schulkern.epochs.v1.StatisticsPeriod
+	26, // 60: schulkern.epochs.v1.GetCoachStatisticsResponse.statistics:type_name -> schulkern.epochs.v1.Statistics
+	54, // 61: schulkern.epochs.v1.GetCoachOverviewPdfResponse.file:type_name -> schulkern.epochs.v1.ExportFile
+	54, // 62: schulkern.epochs.v1.GetCoachReportsPdfResponse.file:type_name -> schulkern.epochs.v1.ExportFile
+	3,  // 63: schulkern.epochs.v1.SubjectStatistics.group:type_name -> schulkern.epochs.v1.SubjectGroup
+	4,  // 64: schulkern.epochs.v1.SubjectStatistics.figures:type_name -> schulkern.epochs.v1.ReportFigures
+	21, // 65: schulkern.epochs.v1.SchoolStatistics.period:type_name -> schulkern.epochs.v1.StatisticsPeriod
+	26, // 66: schulkern.epochs.v1.SchoolStatistics.statistics:type_name -> schulkern.epochs.v1.Statistics
+	34, // 67: schulkern.epochs.v1.SchoolStatistics.subjects:type_name -> schulkern.epochs.v1.SubjectStatistics
+	35, // 68: schulkern.epochs.v1.GetSchoolStatisticsResponse.statistics:type_name -> schulkern.epochs.v1.SchoolStatistics
+	54, // 69: schulkern.epochs.v1.GetSchoolStatisticsPdfResponse.file:type_name -> schulkern.epochs.v1.ExportFile
+	50, // 70: schulkern.epochs.v1.YearModule.status:type_name -> schulkern.epochs.v1.CompletionStatus
+	41, // 71: schulkern.epochs.v1.YearStudent.modules:type_name -> schulkern.epochs.v1.YearModule
+	51, // 72: schulkern.epochs.v1.TeacherYear.year_first:type_name -> schulkern.common.v1.LocalDate
+	51, // 73: schulkern.epochs.v1.TeacherYear.year_last:type_name -> schulkern.common.v1.LocalDate
+	52, // 74: schulkern.epochs.v1.TeacherYear.epochs:type_name -> schulkern.epochs.v1.Epoch
+	40, // 75: schulkern.epochs.v1.TeacherYear.teacher:type_name -> schulkern.epochs.v1.YearTeacher
+	40, // 76: schulkern.epochs.v1.TeacherYear.teachers:type_name -> schulkern.epochs.v1.YearTeacher
+	43, // 77: schulkern.epochs.v1.TeacherYear.students:type_name -> schulkern.epochs.v1.YearStudent
+	42, // 78: schulkern.epochs.v1.TeacherYear.general_texts:type_name -> schulkern.epochs.v1.OfferingText
+	44, // 79: schulkern.epochs.v1.ListTeacherYearResponse.year:type_name -> schulkern.epochs.v1.TeacherYear
+	54, // 80: schulkern.epochs.v1.ExportTeacherYearResponse.file:type_name -> schulkern.epochs.v1.ExportFile
+	19, // 81: schulkern.epochs.v1.ReportService.GetEpochReport:input_type -> schulkern.epochs.v1.GetEpochReportRequest
+	13, // 82: schulkern.epochs.v1.ReportService.GetYearReport:input_type -> schulkern.epochs.v1.GetYearReportRequest
+	15, // 83: schulkern.epochs.v1.ReportService.GetEpochReportPdf:input_type -> schulkern.epochs.v1.GetEpochReportPdfRequest
+	17, // 84: schulkern.epochs.v1.ReportService.GetYearReportPdf:input_type -> schulkern.epochs.v1.GetYearReportPdfRequest
+	28, // 85: schulkern.epochs.v1.ReportService.GetCoachStatistics:input_type -> schulkern.epochs.v1.GetCoachStatisticsRequest
+	30, // 86: schulkern.epochs.v1.ReportService.GetCoachOverviewPdf:input_type -> schulkern.epochs.v1.GetCoachOverviewPdfRequest
+	32, // 87: schulkern.epochs.v1.ReportService.GetCoachReportsPdf:input_type -> schulkern.epochs.v1.GetCoachReportsPdfRequest
+	36, // 88: schulkern.epochs.v1.ReportService.GetSchoolStatistics:input_type -> schulkern.epochs.v1.GetSchoolStatisticsRequest
+	38, // 89: schulkern.epochs.v1.ReportService.GetSchoolStatisticsPdf:input_type -> schulkern.epochs.v1.GetSchoolStatisticsPdfRequest
+	45, // 90: schulkern.epochs.v1.ReportService.ListTeacherYear:input_type -> schulkern.epochs.v1.ListTeacherYearRequest
+	47, // 91: schulkern.epochs.v1.ReportService.ExportTeacherYear:input_type -> schulkern.epochs.v1.ExportTeacherYearRequest
+	20, // 92: schulkern.epochs.v1.ReportService.GetEpochReport:output_type -> schulkern.epochs.v1.GetEpochReportResponse
+	14, // 93: schulkern.epochs.v1.ReportService.GetYearReport:output_type -> schulkern.epochs.v1.GetYearReportResponse
+	16, // 94: schulkern.epochs.v1.ReportService.GetEpochReportPdf:output_type -> schulkern.epochs.v1.GetEpochReportPdfResponse
+	18, // 95: schulkern.epochs.v1.ReportService.GetYearReportPdf:output_type -> schulkern.epochs.v1.GetYearReportPdfResponse
+	29, // 96: schulkern.epochs.v1.ReportService.GetCoachStatistics:output_type -> schulkern.epochs.v1.GetCoachStatisticsResponse
+	31, // 97: schulkern.epochs.v1.ReportService.GetCoachOverviewPdf:output_type -> schulkern.epochs.v1.GetCoachOverviewPdfResponse
+	33, // 98: schulkern.epochs.v1.ReportService.GetCoachReportsPdf:output_type -> schulkern.epochs.v1.GetCoachReportsPdfResponse
+	37, // 99: schulkern.epochs.v1.ReportService.GetSchoolStatistics:output_type -> schulkern.epochs.v1.GetSchoolStatisticsResponse
+	39, // 100: schulkern.epochs.v1.ReportService.GetSchoolStatisticsPdf:output_type -> schulkern.epochs.v1.GetSchoolStatisticsPdfResponse
+	46, // 101: schulkern.epochs.v1.ReportService.ListTeacherYear:output_type -> schulkern.epochs.v1.ListTeacherYearResponse
+	48, // 102: schulkern.epochs.v1.ReportService.ExportTeacherYear:output_type -> schulkern.epochs.v1.ExportTeacherYearResponse
+	92, // [92:103] is the sub-list for method output_type
+	81, // [81:92] is the sub-list for method input_type
+	81, // [81:81] is the sub-list for extension type_name
+	81, // [81:81] is the sub-list for extension extendee
+	0,  // [0:81] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_epochs_v1_reports_proto_init() }
@@ -4398,6 +4448,10 @@ func file_schulkern_epochs_v1_reports_proto_init() {
 	file_schulkern_epochs_v1_exports_proto_init()
 	file_schulkern_epochs_v1_modules_proto_init()
 	file_schulkern_epochs_v1_reports_proto_msgTypes[2].OneofWrappers = []any{}
+	file_schulkern_epochs_v1_reports_proto_msgTypes[9].OneofWrappers = []any{}
+	file_schulkern_epochs_v1_reports_proto_msgTypes[11].OneofWrappers = []any{}
+	file_schulkern_epochs_v1_reports_proto_msgTypes[13].OneofWrappers = []any{}
+	file_schulkern_epochs_v1_reports_proto_msgTypes[15].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

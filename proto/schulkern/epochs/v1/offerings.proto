@@ -175,6 +175,8 @@ message Offering {
   bool other_grid = 34;
   // Its module does not count in the evaluation: it keeps its place in the plan and is in no sum.
   bool excluded_from_evaluation = 35;
+  // No lead teacher: a copy whose teacher does not teach any more, until the school admin names one.
+  bool no_lead = 36;
 }
 
 // The series (*Reihe*) of the offerings of one module in several epochs of one school year (slice 2D.22; REQ-CUST-ACAD-046;

@@ -147,7 +147,7 @@ func (s *Service) PlanStaffExit(ctx context.Context, req *corev1.PlanStaffExitRe
 				return err
 			}
 		}
-		x, warned, err := PlanExit(ctx, tx, now, actor, p.SessionID, in, batch)
+		x, warned, err := s.PlanExit(ctx, tx, now, actor, p.SessionID, in, batch)
 		if err != nil {
 			warnings = warned
 			return err

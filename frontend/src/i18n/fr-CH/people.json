@@ -280,6 +280,7 @@
   "exit.saveAnyway": "Planifier quand même",
   "exit.planned": "Départ prévu",
   "exit.planned.text": "{day}, 23:59 · Relève {successor}. D’ici là, {name} travaille comme avant.",
+  "exit.planned.nobody": "{day}, 23:59 · Sans relève : le compte de la relève n’existe plus. Choisis quelqu’un sous «Modifier», sinon la transmission reste ouverte.",
   "exit.change": "Modifier",
   "exit.lift": "Annuler le départ",
   "exit.done": "Parti le {day}. Toutes les sessions ont pris fin. Les entrées passées restent sous {name}.",

@@ -1,8 +1,5 @@
-import { inject } from '@angular/core';
-import { CanMatchFn } from '@angular/router';
 import { Role } from '../../../gen/schulkern/core/v1/session';
 import type { I18nKey } from '../../core/i18n/i18n';
-import { SessionStore } from '../../core/rpc/session.store';
 
 /** A page of *Post* as its tab. */
 export interface PostTab {
@@ -23,12 +20,3 @@ export function tabsOf(role: Role): PostTab[] {
   if (staffView(role)) return [announcements, conferences];
   return role === Role.ROLE_STUDENT_OS ? [announcements] : [];
 }
-
-/** A match guard for the views that pass; on a deep link it asks WhoAmI itself. */
-export const viewIs =
-  (passes: (role: Role) => boolean): CanMatchFn =>
-  async () => {
-    const session = inject(SessionStore);
-    if (session.me() === null) await session.start();
-    return passes(session.view());
-  };

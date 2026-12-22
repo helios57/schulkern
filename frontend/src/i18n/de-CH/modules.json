@@ -172,6 +172,7 @@
   "offer.more.pass": "{n} % für den Abschluss",
   "offer.busy": "Du unterrichtest am {slot} bereits «{title}».",
   "offer.roomBusy": "Der Raum «{room}» ist dann durch «{title}» belegt.",
+  "offer.noLead": "Das Angebot hat keine Lehrperson. Die Schulleitung wählt eine unter «Lehrperson wechseln».",
   "offer.pass": "Verlangt für den Abschluss (%)",
   "offer.pass.help": "Freiwillig. Steht als Vorschlag auf den Abschlussblättern; über den Abschluss entscheidet die Lehrperson.",
   "offer.pass.error": "Bitte eine Zahl von 1 bis 100 eintragen.",

@@ -262,6 +262,8 @@ message CancelConferenceRequest {
   bool remove_slot = 4;
   // The slot as the caller saw it; ABORTED "stale" when the family moved the conference meanwhile.
   string slot_id = 5;
+  // The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+  optional schulkern.core.v1.Role view = 6;
 }
 
 // The conference is cancelled.

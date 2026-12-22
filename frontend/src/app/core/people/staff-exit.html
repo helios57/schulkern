@@ -166,7 +166,11 @@
         <h2 class="sk-h3 sk-m0" id="pd-xp">{{ i18n.t('people.exit.planned') }}</h2>
         <p class="sk-sm sk-m0" data-e2e="people.exit.planned.text">
           {{
-            i18n.t('people.exit.planned.text', { day: dayText(x.lastDay), successor: x.successorName, name: name() })
+            i18n.t(x.successorUserId ? 'people.exit.planned.text' : 'people.exit.planned.nobody', {
+              day: dayText(x.lastDay),
+              successor: x.successorName,
+              name: name(),
+            })
           }}
         </p>
       </div>

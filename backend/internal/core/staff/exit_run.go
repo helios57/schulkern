@@ -427,9 +427,10 @@ func postpone(ctx context.Context, tx pgx.Tx, now time.Time, x *Exit) error {
 }
 
 // OpenHandovers are what is open after somebody's last day, the oldest first, for the dashboard of the school admins
-// (people.Service.WithHandovers): an access that could not be ended and is not locked by hand, and a handover with something left.
+// (people.Service.WithHandovers): an access that could not be ended, and a handover with something left. Once such an access is locked
+// by hand, what she holds is still nobody's: it stays a to-do until the exit is planned again or everything went to somebody.
 func (s *Service) OpenHandovers(ctx context.Context, db people.Querier) ([]*corev1.StaffHandover, error) {
-	rows, err := db.Query(ctx, exitQuery+`WHERE x.state = 'ENDED' OR (x.state = 'PLANNED' AND x.told_open_at IS NOT NULL AND u.status <> 'LOCKED')
+	rows, err := db.Query(ctx, exitQuery+`WHERE x.state = 'ENDED' OR (x.state = 'PLANNED' AND x.told_open_at IS NOT NULL)
 		ORDER BY x.last_day, x.exit_id`)
 	if err != nil {
 		return nil, fmt.Errorf("staff: reading the open handovers: %w", err)
@@ -441,8 +442,14 @@ func (s *Service) OpenHandovers(ctx context.Context, db people.Querier) ([]*core
 	var out []*corev1.StaffHandover
 	for _, x := range list {
 		if x.State == Planned {
-			out = append(out, &corev1.StaffHandover{UserId: x.UserID, Name: x.Name, AccessOpen: true})
-			continue
+			var locked bool
+			if err := db.QueryRow(ctx, `SELECT status = 'LOCKED' FROM users WHERE user_id = $1::uuid`, x.UserID).Scan(&locked); err != nil {
+				return nil, fmt.Errorf("staff: reading an account: %w", err)
+			}
+			if !locked {
+				out = append(out, &corev1.StaffHandover{UserId: x.UserID, Name: x.Name, AccessOpen: true})
+				continue
+			}
 		}
 		items, err := s.people.Open(ctx, db, x.UserID, x.LastDay)
 		if err != nil {

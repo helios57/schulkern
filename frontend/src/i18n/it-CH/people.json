@@ -280,6 +280,7 @@
   "exit.saveAnyway": "Pianificare comunque",
   "exit.planned": "Partenza prevista",
   "exit.planned.text": "{day}, 23:59 · Subentra {successor}. Fino ad allora {name} lavora come prima.",
+  "exit.planned.nobody": "{day}, 23:59 · Senza chi subentra: l’account non esiste più. Scegli qualcuno in «Modifica», altrimenti il passaggio resta aperto.",
   "exit.change": "Modifica",
   "exit.lift": "Annulla la partenza",
   "exit.done": "Partito il {day}. Tutte le sessioni sono terminate. Le voci passate restano sotto {name}.",

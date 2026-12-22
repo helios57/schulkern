@@ -155,7 +155,7 @@
 
 ### `UJ-17.S30` — Copy the Offerings of an Epoch
 1. **Action:** `UP-09` selects Epoch 3 and clicks *21 Angebote kopieren* with the source *Epoche 2* (screens: `Epochs`, `Catalog`).
-2. **Expected:** 21 `DRAFT` offerings in Epoch 3 with module, group, time windows, room, teachers, workload and places; no enrolments. Students see none of them until a teacher or the office releases them; each teacher finds theirs as *Entwurf* in *Meine Module* and gets one notice (*"Karin Tobler hat 6 Angebote aus Epoche 2 für dich kopiert."*).
+2. **Expected:** 21 `DRAFT` offerings in Epoch 3 with module, group, time windows, room, teachers, workload and places; no enrolments. Students see none of them until a teacher or the office releases them; each teacher finds theirs as *Entwurf* in *Meine Module* and gets one notice (*"Karin Tobler hat 6 Angebote aus Epoche 2 für dich kopiert."*). *(Go)* A copy brings nobody back who does not teach any more: such a draft has no lead teacher, the page names it under *"Ohne Lehrperson kopiert …"*, the list of the epoch marks it *Lehrperson fehlt* until the school admin gives it to somebody (*Lehrperson wechseln*), and a release before that needs a reason.
 
 ### `UJ-17.S31` — The Catalog of Offerings
 1. **Action:** `UP-09` opens *Module*, selects *Epoche 2*, filters *Di*, then subject *Gestalten*, then *Ohne feste Zeit* (screens: `Catalog`).
@@ -179,7 +179,7 @@
 
 ### `UJ-17.S36` — The Office Enrols on a Student's Behalf
 1. **Action:** `UP-12` opens Elin Bucher's plan (the link on her person page is `UJ-17.S52`) and enrols her in *Chor* (Wed W2) (screens: `PersonDetail`, `Planner`, `AuditTrail`).
-2. **Expected:** `CONFIRMED`, marked *eingetragen von Andrea Brunner*; Elin, her guardians and her coach see it live and each get a notice (who enrolled her), as does the teacher of *Chor*; one audit row (*Einschreibung im Namen*, actor role *Sekretariat*).
+2. **Expected:** `CONFIRMED`, marked *eingetragen von Andrea Brunner*; Elin, her guardians and her coach see it live and each get a notice (who enrolled her), as does the teacher of *Chor*; one audit row (*Einschreibung im Namen*, actor role *Sekretariat*). While `UP-12` types a search in *Module suchen* and goes back to the week, the plan stays Elin's.
 
 ### `UJ-17.S37` — Move a Student to Another Group
 1. **Action:** After confirmation `UP-09` opens *In andere Gruppe verschieben* on *Geografie: Alpen · G1*, picks Nora Keller, target *G2 · Di 11:00–12:00* and the reason *"Empfehlung des Coachs"* (screens: `OfferingDetail`, `MyWeek`, `TeacherModule`).
@@ -231,7 +231,7 @@
 
 ### `UJ-17.S49` — Remove a Guardian Link
 1. **Action:** `UP-09` clicks *Verknüpfung lösen* for a guardian who was linked to Elin Bucher by mistake and is signed in (screens: `PersonDetail`, `Home`).
-2. **Expected:** Live, the guardian no longer sees Elin; she gets a notice that the link was removed, and earlier notices about Elin are gone from her list (`UJ-11.E14`). Elin's other guardians are not told. One audit row (before, after).
+2. **Expected:** Live, the guardian no longer sees Elin; she gets a notice that the link was removed, and earlier notices about Elin are gone from her list (`UJ-11.E14`). Elin's other guardians are not told. One audit row (before, after). *(Go)* A guardian who has another role at the school and no child left loses the role as a guardian with the link, and the view *Elternteil* goes at once (`UJ-11.S5`).
 
 ### `UJ-17.S50` — Rooms
 1. **Action:** `UP-09` opens *Räume* in the settings, adds *Atelier*, renames *Zimmer 5* to *Zimmer 5 (Labor)*, removes the unused *Zimmer 9* and tries to add *Atelier* again (screens: `SettingsSchool`).

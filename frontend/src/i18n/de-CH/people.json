@@ -280,6 +280,7 @@
   "exit.saveAnyway": "Trotzdem planen",
   "exit.planned": "Austritt geplant",
   "exit.planned.text": "{day}, 23:59 · Nachfolge {successor}. Bis dahin arbeitet {name} wie bisher.",
+  "exit.planned.nobody": "{day}, 23:59 · Ohne Nachfolge: Das Konto der Nachfolge gibt es nicht mehr. Wähle unter «Ändern» jemanden, sonst bleibt die Übergabe offen.",
   "exit.change": "Ändern",
   "exit.lift": "Austritt aufheben",
   "exit.done": "Ausgetreten am {day}. Alle Sitzungen sind beendet. Frühere Einträge bleiben unter {name}.",

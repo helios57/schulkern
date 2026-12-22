@@ -9,6 +9,7 @@ syntax = "proto3";
 package schulkern.epochs.v1;
 
 import "schulkern/common/v1/types.proto";
+import "schulkern/core/v1/session.proto";
 import "schulkern/epochs/v1/catalog.proto";
 import "schulkern/epochs/v1/completions.proto";
 import "schulkern/epochs/v1/exports.proto";
@@ -321,6 +322,8 @@ message GetYearReportRequest {
   string student_id = 1;
   // The school year; empty for the one that began last.
   string year_id = 2;
+  // The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+  optional schulkern.core.v1.Role view = 3;
 }
 
 // The answer of GetYearReport.
@@ -335,6 +338,8 @@ message GetEpochReportPdfRequest {
   string student_id = 1;
   // The epoch.
   string epoch_id = 2;
+  // The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+  optional schulkern.core.v1.Role view = 3;
 }
 
 // The answer of GetEpochReportPdf.
@@ -349,6 +354,8 @@ message GetYearReportPdfRequest {
   string student_id = 1;
   // The school year; empty for the one that began last.
   string year_id = 2;
+  // The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+  optional schulkern.core.v1.Role view = 3;
 }
 
 // The answer of GetYearReportPdf.
@@ -363,6 +370,8 @@ message GetEpochReportRequest {
   string student_id = 1;
   // The epoch; empty for the last one that has started.
   string epoch_id = 2;
+  // The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+  optional schulkern.core.v1.Role view = 3;
 }
 
 // The answer of GetEpochReport.

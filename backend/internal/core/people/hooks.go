@@ -35,10 +35,10 @@ type PlanFacts interface {
 // Hooks are the PlanFacts and TaughtGroups of the enabled features, registered once at start (feature.Registrar) and
 // read-only afterwards. The zero value and nil know nothing.
 type Hooks struct {
-	plans    []PlanFacts
+	plans      []PlanFacts
 	lifecycles []Lifecycle
-	taught   []TaughtGroups
-	contacts []ContactObserver
+	taught     []TaughtGroups
+	contacts   []ContactObserver
 }
 
 // ContactObserver hears, in the transaction of the change, what a feature that shows the numbers of guardians to each other has to follow

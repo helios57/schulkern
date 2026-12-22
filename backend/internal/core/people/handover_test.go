@@ -590,3 +590,48 @@ func TestRestoreClass_checksItsTeacher(t *testing.T) {
 		}
 	}
 }
+
+// One lock order (AUTH-AND-SECURITY, *Lock order*): a change of roles that ends a period as a deputy takes the accounts of both sides at
+// once, in the order of their keys, as a handover does. A transaction that holds the first one gets the second.
+func TestSetRoles_locksTheOtherSideOfAPeriodInOrder(t *testing.T) {
+	bg := context.Background()
+	x := newExit(t)
+	first, second := x.miriam, x.petra
+	if first > second {
+		first, second = second, first
+	}
+	x.deputy(first, second, "[2027-01-01,2027-02-01)")
+	ctx := x.as("UP-09")
+	holder, err := x.pool.Begin(bg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = holder.Rollback(bg) }()
+	hold := func(id string) error {
+		_, err := holder.Exec(bg, `SELECT 1 FROM users WHERE user_id = $1::uuid FOR NO KEY UPDATE NOWAIT`, id)
+		return err
+	}
+	if err := hold(first); err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan error, 1)
+	go func() {
+		_, err := x.svc.SetRoles(ctx, &corev1.SetRolesRequest{IdempotencyKey: key(1), Id: second, Roles: []corev1.Role{corev1.Role_ROLE_SECRETARY}})
+		done <- err
+	}()
+	testfx.Eventually(t, "the change of roles waits for the first account", func() bool {
+		return x.count(`SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'`) == 1
+	})
+	if err := hold(second); err != nil {
+		t.Errorf("the change of roles holds the second account while it waits for the first: %v", err)
+	}
+	if err := holder.Rollback(bg); err != nil {
+		t.Fatal(err)
+	}
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+	if n := x.count(`SELECT count(*) FROM coach_deputies WHERE upper(period) > '2027-01-11'`); n != 0 {
+		t.Errorf("%d periods still run", n)
+	}
+}
