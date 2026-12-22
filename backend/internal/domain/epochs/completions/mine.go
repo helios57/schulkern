@@ -11,17 +11,19 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/modules"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
 
 // The completions of a student per epoch and school year (slice 2F.3; REQ-CUST-ACAD-018; UJ-15.S20, UJ-02.S7; board Completions): what
 // the student and her guardians see in *Meine Abschlüsse*. WS enrolled are the weekly hours of the confirmed enrolments and the
 // approved self modules; WS completed those of the modules recorded as *Abgeschlossen*, *Abgeschlossen mit Upgrade* or *Besucht*, so a module
-// that is *Nicht abgeschlossen*, *LK oder Produkt fehlt* or open (also after *Bitte abmelden*, which the family does not see) counts as enrolled only. A module without WS (*Lernzeit*) is listed and counted in neither sum.
+// that is *Nicht abgeschlossen*, *LK oder Produkt fehlt* or open (also after *Bitte abmelden*, which the family does not see) counts as enrolled only. *Lernzeit* is listed and counted in neither sum; a module of the
+// *Modulform Angebot* counts as a module and adds no WS.
 
 // count adds a row to a tile.
 func count(t *epochsv1.CompletionTotals, r *epochsv1.MyCompletion) {
-	if r.WorkloadTenths == 0 {
+	if r.ModuleKind == epochsv1.ModuleKind_MODULE_KIND_STUDY_TIME {
 		return
 	}
 	t.Modules++
@@ -124,7 +126,7 @@ func epochRows(ctx context.Context, db catalog.DB, student, epoch string) ([]*ep
 		       coalesce((o.workload_ws * 10)::integer, 0), coalesce(mc.status, ''), coalesce(mc.comment, ''), mc.tests_percent, mc.tasks_percent,
 		       mc.assessed_on, coalesce(mc.required_percent, o.pass_percent), `+upgradeCols+`, mc.goal_ratings,
 		       coalesce(en.individual_goals, m.learning_goals), sr.payload,
-		       coalesce(ru.first_name || ' ' || ru.last_name, ''), mc.recorded_at
+		       coalesce(ru.first_name || ' ' || ru.last_name, ''), mc.recorded_at, m.kind
 		FROM epoch_plans pl
 		JOIN enrolments en ON en.plan_id = pl.plan_id
 		JOIN module_offerings o ON o.offering_id = en.offering_id
@@ -139,16 +141,17 @@ func epochRows(ctx context.Context, db catalog.DB, student, epoch string) ([]*ep
 	}
 	rows, err := pgx.CollectRows(found, func(r pgx.CollectableRow) (*epochsv1.MyCompletion, error) {
 		var row epochsv1.MyCompletion
-		var st string
+		var st, kind string
 		var tests, tasks, required *int16
 		var assessed, at *time.Time
 		var stored, reflected []byte
 		var current []string
 		sh := sheet{}
 		if err := r.Scan(&row.EnrolmentId, &row.Title, &row.Teachers, &row.WorkloadTenths, &st, &row.Comment, &tests, &tasks,
-			&assessed, &required, &sh.raw, &sh.has, &sh.retakeOn, &sh.retakePct, &stored, &current, &reflected, &row.RecordedByName, &at); err != nil {
+			&assessed, &required, &sh.raw, &sh.has, &sh.retakeOn, &sh.retakePct, &stored, &current, &reflected, &row.RecordedByName, &at, &kind); err != nil {
 			return nil, err
 		}
+		row.ModuleKind = modules.KindOf(kind)
 		sh.status = st
 		if st == RemovalRequested {
 			// *Bitte abmelden* is between the teacher and the coach: the family sees the module as open, without the sheet.
@@ -198,7 +201,7 @@ func epochRows(ctx context.Context, db catalog.DB, student, epoch string) ([]*ep
 		return nil, err
 	}
 	more, err := pgx.CollectRows(selves, func(r pgx.CollectableRow) (*epochsv1.MyCompletion, error) {
-		var row epochsv1.MyCompletion
+		row := epochsv1.MyCompletion{ModuleKind: epochsv1.ModuleKind_MODULE_KIND_SELF}
 		var st string
 		var at *time.Time
 		if err := r.Scan(&row.SelfModuleId, &row.Title, &row.Teachers, &row.WorkloadTenths, &st, &row.Comment, &row.RecordedByName, &at); err != nil {

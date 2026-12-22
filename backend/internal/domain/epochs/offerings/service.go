@@ -424,7 +424,7 @@ func (s *Service) GetOffering(ctx context.Context, req *epochsv1.GetOfferingRequ
 }
 
 // fields are the checked fields of the form; weekday 0 is *Ohne feste Zeit*, room "" none, max 0 none;
-// group, topic and second "" none, pass 0 none; workload is the stored value (NULL for STUDY_TIME).
+// group, topic and second "" none, pass 0 none; workload is the stored value (NULL for STUDY_TIME and OFFER).
 type fields struct {
 	epoch                string
 	weekday, first, last int
@@ -489,16 +489,21 @@ func check(ctx context.Context, tx pgx.Tx, moduleID string, in *epochsv1.Offerin
 	case f.grid != "" && !isUUID(f.grid):
 		return f, status.Error(codes.InvalidArgument, "grid")
 	}
-	// The module's weekly hours stand for none given; STUDY_TIME has none.
-	var studyTime bool
-	err := tx.QueryRow(ctx, `SELECT kind = 'STUDY_TIME', workload_ws::text FROM modules WHERE module_id = $1::uuid`, moduleID).Scan(&studyTime, &f.workload)
+	// The module's weekly hours stand for none given; STUDY_TIME and OFFER have none. The module is held (FOR SHARE), so its
+	// Modulform does not change until the offering is saved.
+	var kind string
+	err := tx.QueryRow(ctx, `SELECT kind, workload_ws::text FROM modules WHERE module_id = $1::uuid FOR SHARE`, moduleID).Scan(&kind, &f.workload)
 	if err != nil {
 		return f, err
 	}
+	noHours := modules.NoHours(modules.KindOf(kind))
 	switch {
-	case studyTime && tenths != 0:
+	case kind == modules.Kinds[epochsv1.ModuleKind_MODULE_KIND_OFFER] && f.weekday == 0:
+		// An *Angebot* always has a fixed time (REQ-CUST-ACAD-007).
+		return f, status.Error(codes.InvalidArgument, "offer_needs_time")
+	case noHours && tenths != 0:
 		return f, status.Error(codes.InvalidArgument, "workload")
-	case !studyTime && tenths != 0:
+	case !noHours && tenths != 0:
 		w := fmt.Sprintf("%d.%d", tenths/10, tenths%10)
 		f.workload = &w
 	}
@@ -1355,8 +1360,19 @@ func (s *Service) CopyOffering(ctx context.Context, req *epochsv1.CopyOfferingRe
 // position) and writes its live event; pgx.ErrNoRows when there is no such epoch. It returns the
 // draft, its teachers, the programme weeks that did not fit and the number of weeks of the epoch.
 func copyInto(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, offeringID, epochID string) (string, []string, []*epochsv1.DroppedWeek, int, error) {
+	// A cancelled offering without a fixed time may be older than its module's change to an *Angebot*, which needs one. The module is
+	// held, as in a save.
+	var untimed bool
+	err := tx.QueryRow(ctx, `SELECT m.kind = 'OFFER' AND o.weekday IS NULL FROM module_offerings o JOIN modules m ON m.module_id = o.module_id
+		WHERE o.offering_id = $1::uuid FOR SHARE OF m`, offeringID).Scan(&untimed)
+	if err == nil && untimed {
+		err = status.Error(codes.InvalidArgument, "offer_needs_time")
+	}
+	if err != nil {
+		return "", nil, nil, 0, err
+	}
 	var id string
-	err := tx.QueryRow(ctx, `
+	err = tx.QueryRow(ctx, `
 		INSERT INTO module_offerings (module_id, epoch_id, weekday, first_window, last_window, room_id, workload_ws,
 		                              max_participants, min_participants, group_label, pass_percent, created_at, updated_at, starts_at, ends_at,
 		                              personal_for_student_id, grid_id, type_id)

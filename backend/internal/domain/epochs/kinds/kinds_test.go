@@ -625,3 +625,39 @@ func TestKinds_newArtenGoLast(t *testing.T) {
 		t.Errorf("the first Art of its kind: %v %v", o, err)
 	}
 }
+
+// UJ-14.S34, REQ-CUST-ACAD-039: a module names its Art by the label, so it follows a renamed Art, unless another grid keeps the
+// old label; a label taken away leaves the module without one.
+func TestKinds_theModulesFollowARenamedArt(t *testing.T) {
+	s := newSite(t)
+	admin := s.as(s.id(`SELECT user_id::text FROM users WHERE roles & $1 <> 0 ORDER BY user_id LIMIT 1`, int32(authz.RoleSchoolAdmin)))
+	svc := kinds.NewService(s.pool, s.clock, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	def := s.id(`SELECT time_grid_id::text FROM time_grids WHERE is_default`)
+	other := s.id(`INSERT INTO time_grids (name, level_id) VALUES ('Mittelstufe', (SELECT level_id::text FROM school_levels ORDER BY grade_from LIMIT 1)::uuid) RETURNING time_grid_id::text`)
+	guided := epochsv1.ModuleKind_MODULE_KIND_GUIDED
+	save := func(grid, id, label string) string {
+		t.Helper()
+		out, err := svc.SaveOfferingTypes(admin, &epochsv1.SaveOfferingTypesRequest{IdempotencyKey: key(), GridId: grid,
+			Types: []*epochsv1.OfferingType{{Id: id, Label: label, Kind: guided}}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return out.Types[0].Id
+	}
+	a, b := save(def, "", "Werkstatt"), save(other, "", "Werkstatt")
+	if _, err := s.pool.Exec(context.Background(), `UPDATE modules SET type_label = 'Werkstatt' WHERE title = 'Holzwerkstatt I'`); err != nil {
+		t.Fatal(err)
+	}
+	art := func() string {
+		return s.id(`SELECT coalesce(type_label, '-') FROM modules WHERE title = 'Holzwerkstatt I'`)
+	}
+	if save(def, a, "Atelier"); art() != "Werkstatt" {
+		t.Errorf("another grid keeps the label: %s", art())
+	}
+	if save(other, b, "Atelier 2"); art() != "Atelier 2" {
+		t.Errorf("the last one renamed: %s", art())
+	}
+	if save(other, b, ""); art() != "-" {
+		t.Errorf("no label any more: %s", art())
+	}
+}

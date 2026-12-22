@@ -55,6 +55,12 @@ var Kinds = map[epochsv1.ModuleKind]string{
 	epochsv1.ModuleKind_MODULE_KIND_TASKS:        "TASKS",
 	epochsv1.ModuleKind_MODULE_KIND_SELF:         "SELF",
 	epochsv1.ModuleKind_MODULE_KIND_STUDY_TIME:   "STUDY_TIME",
+	epochsv1.ModuleKind_MODULE_KIND_OFFER:        "OFFER",
+}
+
+// NoHours tells whether a kind counts no weekly hours: *Lernzeit* and the *Modulform Angebot*.
+func NoHours(k epochsv1.ModuleKind) bool {
+	return k == epochsv1.ModuleKind_MODULE_KIND_STUDY_TIME || k == epochsv1.ModuleKind_MODULE_KIND_OFFER
 }
 
 // KindOf is the proto kind of a stored one (UNSPECIFIED for none).
@@ -74,7 +80,7 @@ type Fields struct {
 	Title       string
 	SubjectID   string // "" for *ohne Fach*
 	Kind        epochsv1.ModuleKind
-	Workload    int // tenths of a WS; 0 for STUDY_TIME
+	Workload    int // tenths of a WS; 0 for STUDY_TIME and OFFER
 	Description string
 	// The texts of *Mehr zum Modul* (slice 2A.6), all optional.
 	CompletionCriteria string
@@ -82,12 +88,15 @@ type Fields struct {
 	AdditionalInfo     string
 	// Code is the code the form shows (UpdateModule only): it must be the module's own.
 	Code string
+	// TypeLabel is the label of the Art its offerings take over ("" for none).
+	TypeLabel string
 }
 
 // clean trims the fields and checks them; the error is INVALID_ARGUMENT naming the first wrong field.
 func clean(f Fields) (Fields, error) {
 	f.Title, f.Description, f.SubjectID = strings.TrimSpace(f.Title), strings.TrimSpace(f.Description), strings.TrimSpace(f.SubjectID)
 	f.CompletionCriteria, f.AdditionalInfo = strings.TrimSpace(f.CompletionCriteria), strings.TrimSpace(f.AdditionalInfo)
+	f.TypeLabel = strings.TrimSpace(f.TypeLabel)
 	goals := make([]string, 0, len(f.LearningGoals))
 	for _, g := range f.LearningGoals {
 		if g = strings.TrimSpace(g); g != "" {
@@ -111,7 +120,7 @@ func clean(f Fields) (Fields, error) {
 	case len(f.LearningGoals) > MaxGoals || slices.ContainsFunc(f.LearningGoals, func(g string) bool { return utf8.RuneCountInString(g) > MaxGoal }):
 		return f, status.Error(codes.InvalidArgument, "learning_goals")
 	}
-	if f.Kind == epochsv1.ModuleKind_MODULE_KIND_STUDY_TIME {
+	if NoHours(f.Kind) {
 		if f.Workload != 0 {
 			return f, status.Error(codes.InvalidArgument, "workload")
 		}
@@ -146,6 +155,9 @@ func Create(ctx context.Context, tx pgx.Tx, now time.Time, ownerID string, f Fie
 			return "", err
 		}
 	}
+	if f.TypeLabel, err = typeLabel(ctx, tx, f, "", ""); err != nil {
+		return "", err
+	}
 	var number int
 	if err := tx.QueryRow(ctx, `
 		INSERT INTO module_code_numbers (prefix, last_number) VALUES ($1, 1)
@@ -156,12 +168,30 @@ func Create(ctx context.Context, tx pgx.Tx, now time.Time, ownerID string, f Fie
 	var id string
 	err = tx.QueryRow(ctx, `
 		INSERT INTO modules (code, title, subject_id, kind, workload_ws, description, owner_user_id, created_at, updated_at,
-		                     completion_criteria, learning_goals, additional_info)
-		VALUES ($1, $2, NULLIF($3, '')::uuid, $4, $5::numeric, $6, $7::uuid, $8, $8, $9, $10, $11)
+		                     completion_criteria, learning_goals, additional_info, type_label)
+		VALUES ($1, $2, NULLIF($3, '')::uuid, $4, $5::numeric, $6, $7::uuid, $8, $8, $9, $10, $11, NULLIF($12, ''))
 		RETURNING module_id::text`,
 		fmt.Sprintf("%s-%03d", prefix, number), f.Title, f.SubjectID, Kinds[f.Kind], workload(f.Workload), f.Description, ownerID, now,
-		f.CompletionCriteria, f.LearningGoals, f.AdditionalInfo).Scan(&id)
+		f.CompletionCriteria, f.LearningGoals, f.AdditionalInfo, f.TypeLabel).Scan(&id)
 	return id, err
+}
+
+// typeLabel checks the label of the Art a module names: one that a time grid has for its kind (returned as the school wrote
+// it), or the one it has already (a removed Art keeps its name at the module). INVALID_ARGUMENT "type_label" otherwise.
+func typeLabel(ctx context.Context, tx pgx.Tx, f Fields, wasKind, was string) (string, error) {
+	if f.TypeLabel == "" {
+		return "", nil
+	}
+	var label string
+	err := tx.QueryRow(ctx, `SELECT label FROM offering_types WHERE kind = $1 AND lower(label) = lower($2) ORDER BY label = $2 DESC, grid_id LIMIT 1`,
+		Kinds[f.Kind], f.TypeLabel).Scan(&label)
+	if errors.Is(err, pgx.ErrNoRows) {
+		if wasKind == Kinds[f.Kind] && strings.EqualFold(was, f.TypeLabel) {
+			return was, nil
+		}
+		return "", status.Error(codes.InvalidArgument, "type_label")
+	}
+	return label, err
 }
 
 // Service implements ModuleService.
@@ -216,7 +246,7 @@ const selectModules = `
 	       (SELECT count(DISTINCT o.epoch_id) FROM module_offerings o WHERE o.module_id = m.module_id AND o.status = 'RELEASED')::integer,
 	       m.completion_criteria, m.learning_goals, m.additional_info, m.archived_at IS NOT NULL,
 	       EXISTS (SELECT 1 FROM module_offerings o WHERE o.module_id = m.module_id AND o.released_at IS NOT NULL),
-	       coalesce(s.colour, 0)
+	       coalesce(s.colour, 0), coalesce(m.type_label, '')
 	FROM modules m
 	LEFT JOIN subjects s ON s.subject_id = m.subject_id
 	LEFT JOIN users u ON u.user_id = m.owner_user_id`
@@ -232,7 +262,7 @@ func list(ctx context.Context, db Querier, p session.Principal, where string, ar
 		var kind, owner string
 		var tenths int32
 		if err := row.Scan(&m.Id, &m.Code, &m.Title, &m.SubjectId, &m.SubjectName, &kind, &tenths, &m.Description, &m.OwnerName, &owner, &m.TimesOffered,
-			&m.CompletionCriteria, &m.LearningGoals, &m.AdditionalInfo, &m.Archived, &m.EverOffered, &m.SubjectColour); err != nil {
+			&m.CompletionCriteria, &m.LearningGoals, &m.AdditionalInfo, &m.Archived, &m.EverOffered, &m.SubjectColour, &m.TypeLabel); err != nil {
 			return nil, err
 		}
 		m.Kind, m.WorkloadTenths, m.OwnerUserId = kindOf(kind), tenths, owner
@@ -353,17 +383,28 @@ func (s *Service) GetModule(ctx context.Context, req *epochsv1.GetModuleRequest)
 
 func fieldsOf(f *epochsv1.ModuleFields) Fields {
 	return Fields{Title: f.GetTitle(), SubjectID: f.GetSubjectId(), Kind: f.GetKind(), Workload: int(f.GetWorkloadTenths()), Description: f.GetDescription(),
-		CompletionCriteria: f.GetCompletionCriteria(), LearningGoals: f.GetLearningGoals(), AdditionalInfo: f.GetAdditionalInfo(), Code: f.GetCode()}
+		CompletionCriteria: f.GetCompletionCriteria(), LearningGoals: f.GetLearningGoals(), AdditionalInfo: f.GetAdditionalInfo(), Code: f.GetCode(),
+		TypeLabel: f.GetTypeLabel()}
 }
 
 // command runs a change once per idempotency key (PROTO-CONTRACTS §4): the answer is stored in
-// processed_commands in the change's own transaction, so a repeated request gets the first answer.
+// processed_commands in the change's own transaction, so a repeated request gets the first answer. A
+// transaction PostgreSQL aborts for a deadlock (an offering of the module saved meanwhile) runs again.
 func (s *Service) command(ctx context.Context, p session.Principal, key, method string, out proto.Message,
 	do func(tx pgx.Tx, now time.Time) error) error {
 	if !isUUID(key) {
 		return status.Error(codes.InvalidArgument, "idempotency_key")
 	}
 	now := s.clock.Now()
+	return catalog.Retried(func() error {
+		proto.Reset(out)
+		return s.once(ctx, p, key, method, out, now, do)
+	})
+}
+
+// once is one attempt of a command.
+func (s *Service) once(ctx context.Context, p session.Principal, key, method string, out proto.Message, now time.Time,
+	do func(tx pgx.Tx, now time.Time) error) error {
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('command:' || $1))`, key); err != nil {
 			return err
@@ -435,8 +476,9 @@ func (s *Service) UpdateModule(ctx context.Context, req *epochsv1.UpdateModuleRe
 	}
 	out := &epochsv1.UpdateModuleResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "UpdateModule", out, func(tx pgx.Tx, now time.Time) error {
-		var owner, code string
-		err := tx.QueryRow(ctx, `SELECT coalesce(owner_user_id::text, ''), code FROM modules WHERE module_id = $1::uuid FOR UPDATE`, req.GetModuleId()).Scan(&owner, &code)
+		var owner, code, wasKind, wasLabel string
+		err := tx.QueryRow(ctx, `SELECT coalesce(owner_user_id::text, ''), code, kind, coalesce(type_label, '') FROM modules
+			WHERE module_id = $1::uuid FOR UPDATE`, req.GetModuleId()).Scan(&owner, &code, &wasKind, &wasLabel)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return status.Error(codes.NotFound, "module")
 		}
@@ -458,13 +500,20 @@ func (s *Service) UpdateModule(ctx context.Context, req *epochsv1.UpdateModuleRe
 				return status.Error(codes.InvalidArgument, "subject")
 			}
 		}
+		label, err := typeLabel(ctx, tx, f, wasKind, wasLabel)
+		if err != nil {
+			return err
+		}
+		if err := changeKind(ctx, tx, now, req.GetModuleId(), wasKind, f); err != nil {
+			return err
+		}
 		if _, err := tx.Exec(ctx, `
 			UPDATE modules SET title = $2, subject_id = NULLIF($3, '')::uuid, kind = $4, workload_ws = $5::numeric,
 			       description = $6, updated_at = $7, row_version = row_version + 1,
-			       completion_criteria = $8, learning_goals = $9, additional_info = $10
+			       completion_criteria = $8, learning_goals = $9, additional_info = $10, type_label = NULLIF($11, '')
 			WHERE module_id = $1::uuid`,
 			req.GetModuleId(), f.Title, f.SubjectID, Kinds[f.Kind], workload(f.Workload), f.Description, now,
-			f.CompletionCriteria, f.LearningGoals, f.AdditionalInfo); err != nil {
+			f.CompletionCriteria, f.LearningGoals, f.AdditionalInfo, label); err != nil {
 			return err
 		}
 		// An Art belongs to a kind: a changed kind leaves the offerings without a chosen Art (slice 2D.11).
@@ -484,6 +533,34 @@ func (s *Service) UpdateModule(ctx context.Context, req *epochsv1.UpdateModuleRe
 		return nil, s.done("changing a module", err)
 	}
 	return out, nil
+}
+
+// changeKind follows a changed Modulform in the module's offerings (the module row is locked, and a save of an offering reads
+// it FOR SHARE, so neither overtakes the other): OFFER needs a fixed time in every offering that is not cancelled
+// (FAILED_PRECONDITION "offer_needs_time:<epoch numbers>"), a kind without weekly hours clears those of the offerings, and a
+// change back to one with weekly hours gives them the module's.
+func changeKind(ctx context.Context, tx pgx.Tx, now time.Time, moduleID, was string, f Fields) error {
+	if was == Kinds[f.Kind] {
+		return nil
+	}
+	if f.Kind == epochsv1.ModuleKind_MODULE_KIND_OFFER {
+		var untimed string
+		if err := tx.QueryRow(ctx, `
+			SELECT coalesce(string_agg(DISTINCT e.number::text, ','), '') FROM module_offerings o JOIN epochs e ON e.epoch_id = o.epoch_id
+			WHERE o.module_id = $1::uuid AND o.weekday IS NULL AND o.status <> 'CANCELLED'`, moduleID).Scan(&untimed); err != nil {
+			return err
+		}
+		if untimed != "" {
+			return status.Error(codes.FailedPrecondition, "offer_needs_time:"+untimed)
+		}
+	}
+	hadNone := NoHours(kindOf(was))
+	if hadNone == NoHours(f.Kind) {
+		return nil
+	}
+	_, err := tx.Exec(ctx, `UPDATE module_offerings SET workload_ws = $2::numeric, updated_at = $3 WHERE module_id = $1::uuid`,
+		moduleID, workload(f.Workload), now)
+	return err
 }
 
 // offeringEvent is the live event of an offering (offerings.EventType; the package cannot be imported

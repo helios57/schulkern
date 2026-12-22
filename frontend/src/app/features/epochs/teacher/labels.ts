@@ -1,7 +1,7 @@
 import { Module, ModuleKind } from '../../../../gen/schulkern/epochs/v1/modules';
 import type { I18n, I18nKey } from '../../../core/i18n/i18n';
 
-/** The kinds in the order the form offers them, with their name and their explanation. */
+/** The kinds (*Modulform*) in the order the form offers them, with their name and their explanation. */
 export const KINDS: readonly { kind: ModuleKind; name: I18nKey; help: I18nKey }[] = [
   { kind: ModuleKind.MODULE_KIND_GUIDED, name: 'modules.kind.guided', help: 'modules.kind.guided.help' },
   {
@@ -12,7 +12,13 @@ export const KINDS: readonly { kind: ModuleKind; name: I18nKey; help: I18nKey }[
   { kind: ModuleKind.MODULE_KIND_TASKS, name: 'modules.kind.tasks', help: 'modules.kind.tasks.help' },
   { kind: ModuleKind.MODULE_KIND_SELF, name: 'modules.kind.self', help: 'modules.kind.self.help' },
   { kind: ModuleKind.MODULE_KIND_STUDY_TIME, name: 'modules.kind.studyTime', help: 'modules.kind.studyTime.help' },
+  { kind: ModuleKind.MODULE_KIND_OFFER, name: 'modules.kind.offer', help: 'modules.kind.offer.help' },
 ];
+
+/** The kinds without weekly hours: *Lernzeit* and the *Modulform Angebot*. */
+export function noHours(kind: ModuleKind | undefined): boolean {
+  return kind === ModuleKind.MODULE_KIND_STUDY_TIME || kind === ModuleKind.MODULE_KIND_OFFER;
+}
 
 /** The weekly hours the form offers, in tenths (1, 1,5, 2 and 3 WS). */
 export const WORKLOADS: readonly number[] = [10, 15, 20, 30];
@@ -34,10 +40,9 @@ export function subjectName(i18n: I18n, m: Module): string {
   return m.subjectName || i18n.t('modules.noSubject');
 }
 
-/** "Technik · Treffpunkt · 1 WS"; *Lernzeit* without weekly hours. */
+/** "Technik · Treffpunkt · 1 WS"; *Lernzeit* and *Angebot* without weekly hours. */
 export function meta(i18n: I18n, m: Module): string {
   const parts = [subjectName(i18n, m), kindName(i18n, m.kind)];
-  if (m.kind !== ModuleKind.MODULE_KIND_STUDY_TIME)
-    parts.push(i18n.t('modules.ws', { n: hours(i18n, m.workloadTenths) }));
+  if (!noHours(m.kind)) parts.push(i18n.t('modules.ws', { n: hours(i18n, m.workloadTenths) }));
   return parts.join(' · ');
 }

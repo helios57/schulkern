@@ -14,14 +14,15 @@ export const protobufFileName = "schulkern/epochs/v1/modules.proto";
 /**
  * ModuleService: the module catalog of the epochs feature (REQ-CUST-ACAD-007, REQ-CUST-ACAD-012; slice
  * 2A.2, UJ-14.S1, S14, E1, E6, E21). A teacher creates and edits her own modules in one short form
- * (title, subject, kind, weekly hours, description); the code is generated from the subject's prefix
+ * (title, subject, *Modulform*, weekly hours, description); the code is generated from the subject's prefix
  * (MOD without a subject) and the next running number, and never changes. Every teacher reads the
  * whole catalog; the school admin creates and edits every module.
  */
 
 /**
- * The kind of a module (GLOSSARY): *Treffpunkt*, *Treffpunkt mit Aufträgen*, *Selbstauftrag*,
- * *Selbstmodul*, *Lernzeit*.
+ * The kind of a module, *Modulform* on every screen (GLOSSARY): *Treffpunkt*, *Treffpunkt mit
+ * Aufträgen*, *Selbstauftrag*, *Selbstmodul*, *Lernzeit*, *Angebot*. Not to be confused with the *Arten*
+ * of a time grid (OfferingType), the school's own labels for one kind.
  */
 export enum ModuleKind {
   /** MODULE_KIND_UNSPECIFIED - Not set; refused as a module kind. */
@@ -36,6 +37,12 @@ export enum ModuleKind {
   MODULE_KIND_SELF = 4,
   /** MODULE_KIND_STUDY_TIME - No weekly hours. */
   MODULE_KIND_STUDY_TIME = 5,
+  /**
+   * MODULE_KIND_OFFER - Course of interest (*Angebot*), for example dance or cooking: its offerings always have a fixed time
+   * and it counts no weekly hours, but it is a module like any other and gets the completion sheet or the
+   * feedback of its participant's level (REQ-CUST-ACAD-051).
+   */
+  MODULE_KIND_OFFER = 6,
   UNRECOGNIZED = -1,
 }
 
@@ -59,6 +66,9 @@ export function moduleKindFromJSON(object: any): ModuleKind {
     case 5:
     case "MODULE_KIND_STUDY_TIME":
       return ModuleKind.MODULE_KIND_STUDY_TIME;
+    case 6:
+    case "MODULE_KIND_OFFER":
+      return ModuleKind.MODULE_KIND_OFFER;
     case -1:
     case "UNRECOGNIZED":
     default:
@@ -80,6 +90,8 @@ export function moduleKindToJSON(object: ModuleKind): string {
       return "MODULE_KIND_SELF";
     case ModuleKind.MODULE_KIND_STUDY_TIME:
       return "MODULE_KIND_STUDY_TIME";
+    case ModuleKind.MODULE_KIND_OFFER:
+      return "MODULE_KIND_OFFER";
     case ModuleKind.UNRECOGNIZED:
     default:
       return "UNRECOGNIZED";
@@ -153,7 +165,7 @@ export interface Module {
   subjectName: string;
   /** The kind of the module. */
   kind: ModuleKind;
-  /** Weekly hours in tenths (15 = 1.5 WS), 5 to 995 in steps of 5; 0 for STUDY_TIME. */
+  /** Weekly hours in tenths (15 = 1.5 WS), 5 to 995 in steps of 5; 0 for STUDY_TIME and OFFER. */
   workloadTenths: number;
   /** The overview the families read in the planner, at most 4000 characters. */
   description: string;
@@ -191,6 +203,12 @@ export interface Module {
    * (slice 2A.11).
    */
   subjectColour: number;
+  /**
+   * The label of the *Art* its offerings take over (REQ-CUST-ACAD-039): an offering without an *Art* of its
+   * own shows the *Art* of its grid with this label and the module's kind, else the first of that kind.
+   * Empty for none.
+   */
+  typeLabel: string;
 }
 
 /** A rule of a module; every rule only warns. */
@@ -300,8 +318,8 @@ export interface ModuleFields {
   /** The kind of the module, required (not MODULE_KIND_UNSPECIFIED). */
   kind: ModuleKind;
   /**
-   * Weekly hours in tenths, in halves (5, 10, 15, … up to 995); required for every kind but STUDY_TIME,
-   * where it must be 0.
+   * Weekly hours in tenths, in halves (5, 10, 15, … up to 995); required for every kind but STUDY_TIME
+   * and OFFER, where it must be 0.
    */
   workloadTenths: number;
   /** The overview the families read, required, at most 4000 characters. */
@@ -317,6 +335,11 @@ export interface ModuleFields {
    * INVALID_ARGUMENT "code" (a code never changes, UJ-14.E8). Empty is accepted; ignored by CreateModule.
    */
   code: string;
+  /**
+   * The label of the *Art* its offerings take over, one of the labels the school's time grids have for the
+   * module's kind (compared without regard to case); empty for none.
+   */
+  typeLabel: string;
 }
 
 /** Creates a module owned by the caller. */
@@ -447,6 +470,7 @@ function createBaseModule(): Module {
     archived: false,
     everOffered: false,
     subjectColour: 0,
+    typeLabel: "",
   };
 }
 
@@ -508,6 +532,9 @@ export const Module: MessageFns<Module> = {
     }
     if (message.subjectColour !== 0) {
       writer.uint32(152).int32(message.subjectColour);
+    }
+    if (message.typeLabel !== "") {
+      writer.uint32(162).string(message.typeLabel);
     }
     return writer;
   },
@@ -677,6 +704,14 @@ export const Module: MessageFns<Module> = {
             message.subjectColour = reader.int32();
             continue;
           }
+          case 20: {
+            if (tag !== 162) {
+              break;
+            }
+
+            message.typeLabel = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -756,6 +791,11 @@ export const Module: MessageFns<Module> = {
         : isSet(object.subject_colour)
         ? globalThis.Number(object.subject_colour)
         : 0,
+      typeLabel: isSet(object.typeLabel)
+        ? globalThis.String(object.typeLabel)
+        : isSet(object.type_label)
+        ? globalThis.String(object.type_label)
+        : "",
     };
   },
 
@@ -818,6 +858,9 @@ export const Module: MessageFns<Module> = {
     if (message.subjectColour !== 0) {
       obj.subjectColour = Math.round(message.subjectColour);
     }
+    if (message.typeLabel !== "") {
+      obj.typeLabel = message.typeLabel;
+    }
     return obj;
   },
 
@@ -845,6 +888,7 @@ export const Module: MessageFns<Module> = {
     message.archived = object.archived ?? false;
     message.everOffered = object.everOffered ?? false;
     message.subjectColour = object.subjectColour ?? 0;
+    message.typeLabel = object.typeLabel ?? "";
     return message;
   },
 };
@@ -1779,6 +1823,7 @@ function createBaseModuleFields(): ModuleFields {
     learningGoals: [],
     additionalInfo: "",
     code: "",
+    typeLabel: "",
   };
 }
 
@@ -1810,6 +1855,9 @@ export const ModuleFields: MessageFns<ModuleFields> = {
     }
     if (message.code !== "") {
       writer.uint32(74).string(message.code);
+    }
+    if (message.typeLabel !== "") {
+      writer.uint32(82).string(message.typeLabel);
     }
     return writer;
   },
@@ -1899,6 +1947,14 @@ export const ModuleFields: MessageFns<ModuleFields> = {
             message.code = reader.string();
             continue;
           }
+          case 10: {
+            if (tag !== 82) {
+              break;
+            }
+
+            message.typeLabel = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1942,6 +1998,11 @@ export const ModuleFields: MessageFns<ModuleFields> = {
         ? globalThis.String(object.additional_info)
         : "",
       code: isSet(object.code) ? globalThis.String(object.code) : "",
+      typeLabel: isSet(object.typeLabel)
+        ? globalThis.String(object.typeLabel)
+        : isSet(object.type_label)
+        ? globalThis.String(object.type_label)
+        : "",
     };
   },
 
@@ -1974,6 +2035,9 @@ export const ModuleFields: MessageFns<ModuleFields> = {
     if (message.code !== "") {
       obj.code = message.code;
     }
+    if (message.typeLabel !== "") {
+      obj.typeLabel = message.typeLabel;
+    }
     return obj;
   },
 
@@ -1991,6 +2055,7 @@ export const ModuleFields: MessageFns<ModuleFields> = {
     message.learningGoals = object.learningGoals?.map((e) => e) || [];
     message.additionalInfo = object.additionalInfo ?? "";
     message.code = object.code ?? "";
+    message.typeLabel = object.typeLabel ?? "";
     return message;
   },
 };
@@ -3040,7 +3105,8 @@ export const ModuleServiceDefinition = {
      * "title" (empty or more than 120 characters), "description" (empty or more than 4000), "kind" (not
      * set), "subject" (not a UUID or no such subject), "completion_criteria" and "additional_info" (more
      * than 2000), "learning_goals" (more than 15, or a line of more than 200 characters), "workload"
-     * (not 0.5 to 99.5 WS in halves; for STUDY_TIME anything but 0), "idempotency_key".
+     * (not 0.5 to 99.5 WS in halves; for STUDY_TIME and OFFER anything but 0), "type_label" (no time grid
+     * has an *Art* of this kind with this label), "idempotency_key".
      */
     createModule: {
       name: "CreateModule",
@@ -3052,10 +3118,13 @@ export const ModuleServiceDefinition = {
     },
     /**
      * Changes a module's fields; the code stays. A changed kind clears the offerings' chosen Art of
-     * another kind, and the screens showing its released offerings are told (no notice). The same
-     * INVALID_ARGUMENT as CreateModule, plus "module_id" and "code" (a code other than the module's own);
+     * another kind, and the screens showing its released offerings are told (no notice). A change to a
+     * kind without weekly hours clears those of its offerings, a change back gives them the module's. The
+     * same INVALID_ARGUMENT as CreateModule (a "type_label" the module already has is kept, also when the
+     * school removed that *Art*), plus "module_id" and "code" (a code other than the module's own);
      * NOT_FOUND "module" for no such module; PERMISSION_DENIED "not_owner" for a teacher who did not
-     * create it.
+     * create it; FAILED_PRECONDITION "offer_needs_time:<epoch numbers>" for a change to OFFER while an
+     * offering that is not cancelled has no fixed time (the numbers of their epochs, "2,3").
      */
     updateModule: {
       name: "UpdateModule",

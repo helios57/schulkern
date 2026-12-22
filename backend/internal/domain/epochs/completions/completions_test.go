@@ -725,3 +725,28 @@ func TestRenderers_storedLegacyNotices(t *testing.T) {
 		t.Errorf("no student: %+v", got)
 	}
 }
+
+// UJ-16.S66, REQ-CUST-ACAD-018: a module of the *Modulform Angebot* counts as a module and adds no WS; *Lernzeit* counts as neither.
+func TestTheModulformAngebotCountsAsAModule(t *testing.T) {
+	s := newSite(t)
+	nora := s.student("Lara", "Wenger")
+	for title, kind := range map[string]string{"Tanzen": "OFFER", "Aufgabenzeit": "STUDY_TIME"} {
+		s.id(`INSERT INTO modules (code, title, kind, description, owner_user_id, created_at, updated_at)
+			SELECT 'MOD-90' || length($2::text), $1, $2, 'Text.', owner_user_id, created_at, updated_at FROM modules WHERE title = 'Holzwerkstatt I' RETURNING module_id::text`, title, kind)
+	}
+	dance := s.offering("Tanzen", 1, 1, 1, nora)
+	s.offering("Aufgabenzeit", 2, 1, 1, nora)
+	s.offering("Holzwerkstatt I", 4, 4, 4, nora)
+	s.at(2026, 12, 15)
+	if _, err := s.record(s.staff(authz.RoleSchoolAdmin), dance, entry(nora, done, "", nil, nil)); err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.svc.GetMyCompletions(s.as(s.id(`SELECT user_id::text FROM students WHERE student_id = $1::uuid`, nora)), &epochsv1.GetMyCompletionsRequest{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ep := got.Epochs[len(got.Epochs)-1]
+	if len(ep.Rows) != 3 || ep.Totals.Modules != 2 || ep.Totals.CompletedModules != 1 || ep.Totals.EnrolledTenths == 0 || ep.Totals.CompletedTenths != 0 {
+		t.Errorf("rows %d, totals %v", len(ep.Rows), ep.Totals)
+	}
+}

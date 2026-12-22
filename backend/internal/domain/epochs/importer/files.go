@@ -62,6 +62,7 @@ const (
 	codeWindowUnknown  = "window_unknown"
 	codeTimeBoth       = "time_both"
 	codeTimeInvalid    = "time_invalid"
+	codeOfferNeedsTime = "offer_needs_time"
 	codeGridUnknown    = "grid_unknown"
 	codeRoomUnknown    = "room_unknown"
 	codeTeacherUnknown = "teacher_unknown"

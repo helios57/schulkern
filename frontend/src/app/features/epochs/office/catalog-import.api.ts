@@ -86,6 +86,7 @@ const PROBLEMS: Readonly<Record<string, readonly [I18nKey, I18nKey]>> = {
   window_unknown: ['epochs.import.problem.window_unknown', 'epochs.import.todo.window_unknown'],
   time_both: ['epochs.import.problem.time_both', 'epochs.import.todo.time_both'],
   time_invalid: ['epochs.import.problem.time_invalid', 'epochs.import.todo.time_invalid'],
+  offer_needs_time: ['epochs.import.problem.offer_needs_time', 'epochs.import.todo.offer_needs_time'],
   grid_unknown: ['epochs.import.problem.grid_unknown', 'epochs.import.todo.grid_unknown'],
   room_unknown: ['epochs.import.problem.room_unknown', 'epochs.import.todo.room_unknown'],
   teacher_unknown: ['epochs.import.problem.teacher_unknown', 'epochs.import.todo.teacher_unknown'],

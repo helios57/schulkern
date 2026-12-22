@@ -28,7 +28,7 @@ import (
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
 
-// MaxTypes is the most Arten one save takes (the five kinds with a few labels each).
+// MaxTypes is the most Arten one save takes (the six kinds with a few labels each).
 const MaxTypes = 60
 
 // Service implements the Arten RPCs of CatalogService (the school admin saves and removes, everyone reads).
@@ -215,11 +215,11 @@ func (s *Service) SaveOfferingTypes(ctx context.Context, req *epochsv1.SaveOffer
 		}
 		var changes []audit.Entry
 		type write struct {
-			id, label string
-			colour    int32
-			kind      string
-			position  int32
-			add       bool
+			id, label, was string
+			colour         int32
+			kind           string
+			position       int32
+			add            bool
 		}
 		var writes []write
 		for _, t := range items {
@@ -248,7 +248,7 @@ func (s *Service) SaveOfferingTypes(ctx context.Context, req *epochsv1.SaveOffer
 			if old.Label == label && old.Colour == t.GetColour() {
 				continue
 			}
-			writes = append(writes, write{id: old.Id, label: label, colour: t.GetColour()})
+			writes = append(writes, write{id: old.Id, label: label, was: old.Label, colour: t.GetColour(), kind: modules.Kinds[old.Kind]})
 			changes = append(changes, audit.Entry{
 				Before: audited(old), After: audited(&epochsv1.OfferingType{Label: label, Kind: old.Kind, Colour: t.GetColour()}),
 			})
@@ -269,6 +269,17 @@ func (s *Service) SaveOfferingTypes(ctx context.Context, req *epochsv1.SaveOffer
 		}
 		if _, err := tx.Exec(ctx, `SET CONSTRAINTS offering_types_label_key IMMEDIATE`); err != nil {
 			return err
+		}
+		// A module names its Art by the label: it follows a renamed one, unless another grid keeps the old label.
+		for _, w := range writes {
+			if w.was == "" || w.was == w.label {
+				continue
+			}
+			if _, err := tx.Exec(ctx, `
+				UPDATE modules SET type_label = nullif($3, '') WHERE kind = $1 AND lower(type_label) = lower($2)
+				  AND NOT EXISTS (SELECT 1 FROM offering_types t WHERE t.kind = $1 AND lower(t.label) = lower($2))`, w.kind, w.was, w.label); err != nil {
+				return err
+			}
 		}
 		if out.Types, err = List(ctx, tx, grid, true); err != nil {
 			return err

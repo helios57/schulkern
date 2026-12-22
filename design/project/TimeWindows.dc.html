@@ -91,7 +91,7 @@ a{color:inherit}
       <ul style="list-style: none; margin: 0; padding: 0; display: grid; gap: 12px">
         <li style="display: grid; gap: 8px; padding: 12px; border: 1px solid var(--sk-border); border-radius: var(--sk-r)">
           <div class="sk-field"><label class="sk-label" for="tw-a1">Bezeichnung</label><input class="sk-input" id="tw-a1" type="text" value="Input"></div>
-          <p class="sk-sm" style="margin: 0"><span class="sk-muted">Sorte:</span> <span class="sk-strong">Treffpunkt</span> <span class="sk-xs sk-muted">· wird von 2 Angeboten genutzt</span></p>
+          <p class="sk-sm" style="margin: 0"><span class="sk-muted">Modulform:</span> <span class="sk-strong">Treffpunkt</span> <span class="sk-xs sk-muted">· wird von 2 Angeboten genutzt</span></p>
           <div role="group" aria-label="Farbe von «Input»" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px">
             <button type="button" class="sk-btn" style="min-height: 44px" aria-label="Keine Farbe">×</button>
             <button type="button" class="sk-btn" style="min-height: 44px; background: var(--sk-subject-8); border-color: var(--sk-text)" aria-pressed="true" aria-label="Blau">✓</button>
@@ -104,11 +104,15 @@ a{color:inherit}
         </li>
         <li style="display: grid; gap: 8px; padding: 12px; border: 1px solid var(--sk-border); border-radius: var(--sk-r)">
           <div class="sk-field"><label class="sk-label" for="tw-a2">Bezeichnung</label><input class="sk-input" id="tw-a2" type="text" value="Input" aria-invalid="true"><span class="sk-error" role="alert">Diese Art gibt es in diesem Raster schon.</span></div>
-          <p class="sk-sm" style="margin: 0"><span class="sk-muted">Sorte:</span> <span class="sk-strong">Treffpunkt</span></p>
+          <p class="sk-sm" style="margin: 0"><span class="sk-muted">Modulform:</span> <span class="sk-strong">Treffpunkt</span></p>
         </li>
         <li style="display: grid; gap: 8px; padding: 12px; border: 1px solid var(--sk-border); border-radius: var(--sk-r)">
           <div class="sk-field"><label class="sk-label" for="tw-a3">Bezeichnung</label><input class="sk-input" id="tw-a3" type="text" value="Selbstauftrag"></div>
-          <p class="sk-sm" style="margin: 0"><span class="sk-muted">Sorte:</span> <span class="sk-strong">Selbstauftrag</span></p>
+          <p class="sk-sm" style="margin: 0"><span class="sk-muted">Modulform:</span> <span class="sk-strong">Selbstauftrag</span></p>
+        </li>
+        <li style="display: grid; gap: 8px; padding: 12px; border: 1px solid var(--sk-border); border-radius: var(--sk-r)">
+          <div class="sk-field"><label class="sk-label" for="tw-a4">Bezeichnung</label><input class="sk-input" id="tw-a4" type="text" value="Kochen"></div>
+          <p class="sk-sm" style="margin: 0"><span class="sk-muted">Modulform:</span> <span class="sk-strong">Angebot</span></p>
         </li>
         <!-- Eine neue Art steht zuunterst, kommt ins Bild und hat den Cursor im Namen; nach dem Speichern steht sie bei ihrer Sorte (#359). -->
         <li style="display: grid; gap: 8px; padding: 12px; border: 1px solid var(--sk-primary); border-radius: var(--sk-r)">
@@ -116,7 +120,7 @@ a{color:inherit}
           <p class="sk-sm" style="margin: 0"><span class="sk-muted">Sorte:</span> <span class="sk-strong">Treffpunkt</span></p>
         </li>
       </ul>
-      <div class="sk-field"><label class="sk-label" for="tw-akind">Sorte der neuen Art</label><select class="sk-input" id="tw-akind"><option>Treffpunkt</option><option>Treffpunkt mit Aufträgen</option><option>Selbstauftrag</option><option>Selbstmodul</option><option>Lernzeit/Blockzeit</option></select></div>
+      <div class="sk-field"><label class="sk-label" for="tw-akind">Modulform der neuen Art</label><select class="sk-input" id="tw-akind"><option>Treffpunkt</option><option>Treffpunkt mit Aufträgen</option><option>Selbstauftrag</option><option>Selbstmodul</option><option>Lernzeit/Blockzeit</option><option>Angebot</option></select></div>
       <button type="button" class="sk-btn" style="min-height: 44px; width: 100%">Art hinzufügen</button>
       <button type="button" class="sk-btn sk-btn--primary" style="min-height: 44px; width: 100%">Arten speichern</button>
       <div class="sk-save-ok" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Gespeichert um 14:07</div>

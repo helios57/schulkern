@@ -5536,7 +5536,7 @@
         "description": "A problem of a row, or a row that was skipped.",
         "properties": {
           "code": {
-            "description": "Machine-readable kind: \"exists\" for a row that is already there and skipped, otherwise one of the problem codes the page names (encoding, missing_column, columns, too_many_rows, id_missing, id_duplicate, value_missing, value_too_long, kind_invalid, hours_invalid, subject_unknown, owner_unknown, owner_not_teacher, module_unknown, module_archived, epoch_unknown, weekday_invalid, window_unknown, time_both, time_invalid, grid_unknown, room_unknown, teacher_unknown, teacher_locked, owner_locked, epoch_mixed, number_invalid).",
+            "description": "Machine-readable kind: \"exists\" for a row that is already there and skipped, otherwise one of the problem codes the page names (encoding, missing_column, columns, too_many_rows, id_missing, id_duplicate, value_missing, value_too_long, kind_invalid, hours_invalid, subject_unknown, owner_unknown, owner_not_teacher, module_unknown, module_archived, epoch_unknown, weekday_invalid, window_unknown, time_both, time_invalid, offer_needs_time, grid_unknown, room_unknown, teacher_unknown, teacher_locked, owner_locked, epoch_mixed, number_invalid).",
             "type": "string"
           },
           "column": {
@@ -9400,7 +9400,8 @@
               "MODULE_KIND_GUIDED_TASKS",
               "MODULE_KIND_TASKS",
               "MODULE_KIND_SELF",
-              "MODULE_KIND_STUDY_TIME"
+              "MODULE_KIND_STUDY_TIME",
+              "MODULE_KIND_OFFER"
             ],
             "type": "string"
           },
@@ -9448,8 +9449,12 @@
             "description": "The title of the module, at most 120 characters.",
             "type": "string"
           },
+          "typeLabel": {
+            "description": "The label of the *Art* its offerings take over: an offering without an *Art* of its own shows the *Art* of its grid with this label and the module's kind, else the first of that kind. Empty for none.",
+            "type": "string"
+          },
           "workloadTenths": {
-            "description": "Weekly hours in tenths (15 = 1.5 WS), 5 to 995 in steps of 5; 0 for STUDY_TIME.",
+            "description": "Weekly hours in tenths (15 = 1.5 WS), 5 to 995 in steps of 5; 0 for STUDY_TIME and OFFER.",
             "format": "int32",
             "type": "integer"
           }
@@ -9483,7 +9488,8 @@
               "MODULE_KIND_GUIDED_TASKS",
               "MODULE_KIND_TASKS",
               "MODULE_KIND_SELF",
-              "MODULE_KIND_STUDY_TIME"
+              "MODULE_KIND_STUDY_TIME",
+              "MODULE_KIND_OFFER"
             ],
             "type": "string"
           },
@@ -9502,8 +9508,12 @@
             "description": "The title, required, at most 120 characters (leading and trailing blanks are trimmed).",
             "type": "string"
           },
+          "typeLabel": {
+            "description": "The label of the *Art* its offerings take over, one of the labels the school's time grids have for the module's kind (compared without regard to case); empty for none.",
+            "type": "string"
+          },
           "workloadTenths": {
-            "description": "Weekly hours in tenths, in halves (5, 10, 15, … up to 995); required for every kind but STUDY_TIME, where it must be 0.",
+            "description": "Weekly hours in tenths, in halves (5, 10, 15, … up to 995); required for every kind but STUDY_TIME and OFFER, where it must be 0.",
             "format": "int32",
             "type": "integer"
           }
@@ -9673,6 +9683,19 @@
             },
             "type": "array"
           },
+          "moduleKind": {
+            "description": "The kind of the module (SELF for a self module): STUDY_TIME counts as no module, OFFER counts as one without WS.",
+            "enum": [
+              "MODULE_KIND_UNSPECIFIED",
+              "MODULE_KIND_GUIDED",
+              "MODULE_KIND_GUIDED_TASKS",
+              "MODULE_KIND_TASKS",
+              "MODULE_KIND_SELF",
+              "MODULE_KIND_STUDY_TIME",
+              "MODULE_KIND_OFFER"
+            ],
+            "type": "string"
+          },
           "recordedByName": {
             "description": "The display name of the person who recorded the completion last; empty while nothing is recorded.",
             "type": "string"
@@ -9724,7 +9747,7 @@
             "type": "array"
           },
           "workloadTenths": {
-            "description": "The weekly hours in tenths of a WS; 0 for a module without WS (*Lernzeit*).",
+            "description": "The weekly hours in tenths of a WS; 0 for a module without WS (*Lernzeit*, *Modulform Angebot*).",
             "format": "int32",
             "type": "integer"
           }
@@ -9870,7 +9893,8 @@
               "MODULE_KIND_GUIDED_TASKS",
               "MODULE_KIND_TASKS",
               "MODULE_KIND_SELF",
-              "MODULE_KIND_STUDY_TIME"
+              "MODULE_KIND_STUDY_TIME",
+              "MODULE_KIND_OFFER"
             ],
             "type": "string"
           },
@@ -9952,7 +9976,7 @@
             "type": "integer"
           },
           "typeId": {
-            "description": "The Art it shows: the chosen one, else the first Art of its kind in its grid; all empty/0 when the grid has none of that kind (the built-in label of module_kind stands). type_label replaces the kind's built-in label wherever the kind shows; type_colour 1-12, when set, replaces the subject's colour; 0 for none.",
+            "description": "The Art it shows: the chosen one, else the Art of its grid with the label of its module (Module.type_label), else the first Art of its kind in its grid; all empty/0 when the grid has none of that kind (the built-in label of module_kind stands). type_label replaces the kind's built-in label wherever the kind shows; type_colour 1-12, when set, replaces the subject's colour; 0 for none.",
             "type": "string"
           },
           "typeLabel": {
@@ -9965,7 +9989,7 @@
             "type": "integer"
           },
           "workloadTenths": {
-            "description": "Weekly hours in tenths, taken from the module when it was created; 0 for STUDY_TIME.",
+            "description": "Weekly hours in tenths, taken from the module when it was created; 0 for STUDY_TIME and OFFER.",
             "format": "int32",
             "type": "integer"
           }
@@ -10033,7 +10057,7 @@
             "type": "integer"
           },
           "noFixedTime": {
-            "description": "*Ohne feste Zeit*: weekday and windows must stay 0, else INVALID_ARGUMENT \"time\".",
+            "description": "*Ohne feste Zeit*: weekday and windows must stay 0, else INVALID_ARGUMENT \"time\". A module of the kind OFFER always has a fixed time: INVALID_ARGUMENT \"offer_needs_time\".",
             "type": "boolean"
           },
           "ownEnd": {
@@ -10066,7 +10090,7 @@
             "type": "string"
           },
           "typeId": {
-            "description": "The Art of the offering: an offering_type of its grid with its module's kind; empty for none, which shows the first Art of its kind in the grid (else the built-in label). Only a read of the offering's own fields fills it with the chosen Art, never with the one shown by default. An Art of another grid or kind is INVALID_ARGUMENT \"type\".",
+            "description": "The Art of the offering: an offering_type of its grid with its module's kind; empty for none, which takes over the module's Art (Module.type_label) when the grid has it, else shows the first Art of its kind in the grid (else the built-in label). Only a read of the offering's own fields fills it with the chosen Art, never with the one shown by default. An Art of another grid or kind is INVALID_ARGUMENT \"type\".",
             "type": "string"
           },
           "weekday": {
@@ -10075,7 +10099,7 @@
             "type": "integer"
           },
           "workloadTenths": {
-            "description": "Weekly hours in tenths, in steps of 5 (halves), 0–995: 0 takes the module's (and is the only value for STUDY_TIME); anything else is INVALID_ARGUMENT \"workload\".",
+            "description": "Weekly hours in tenths, in steps of 5 (halves), 0–995: 0 takes the module's (and is the only value for STUDY_TIME and OFFER); anything else is INVALID_ARGUMENT \"workload\".",
             "format": "int32",
             "type": "integer"
           }
@@ -10241,7 +10265,8 @@
               "MODULE_KIND_GUIDED_TASKS",
               "MODULE_KIND_TASKS",
               "MODULE_KIND_SELF",
-              "MODULE_KIND_STUDY_TIME"
+              "MODULE_KIND_STUDY_TIME",
+              "MODULE_KIND_OFFER"
             ],
             "type": "string"
           },
@@ -11944,7 +11969,8 @@
               "MODULE_KIND_GUIDED_TASKS",
               "MODULE_KIND_TASKS",
               "MODULE_KIND_SELF",
-              "MODULE_KIND_STUDY_TIME"
+              "MODULE_KIND_STUDY_TIME",
+              "MODULE_KIND_OFFER"
             ],
             "type": "string"
           },
@@ -19279,7 +19305,7 @@
     },
     "/api/v1/schulkern.epochs.v1.CatalogService/CopyOffering": {
       "post": {
-        "description": "Copies an offering into another epoch as a DRAFT: group, time, room, teachers (with the lead), time grid and Art, weekly hours, pass mark, places and the week programme (weeks beyond the target epoch are dropped and named); not the topic and no enrolments. A cancelled source can be copied. Every teacher of the copy is told. The teachers of the source and the school admin. INVALID_ARGUMENT \"epoch\" (no UUID or no such epoch), \"offering_id\", \"idempotency_key\". NOT_FOUND \"offering\" as for GetOffering; PERMISSION_DENIED \"not_teacher\" for a teacher who does not teach it; FAILED_PRECONDITION \"module_archived\" for an archived module.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Epochs: catalog and offerings\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "Copies an offering into another epoch as a DRAFT: group, time, room, teachers (with the lead), time grid and Art, weekly hours, pass mark, places and the week programme (weeks beyond the target epoch are dropped and named); not the topic and no enrolments. A cancelled source can be copied. Every teacher of the copy is told. The teachers of the source and the school admin. INVALID_ARGUMENT \"epoch\" (no UUID or no such epoch), \"offering_id\", \"idempotency_key\", \"offer_needs_time\" (a source without a fixed time of a module that has become an *Angebot*). NOT_FOUND \"offering\" as for GetOffering; PERMISSION_DENIED \"not_teacher\" for a teacher who does not teach it; FAILED_PRECONDITION \"module_archived\" for an archived module.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Epochs: catalog and offerings\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "CatalogService_CopyOffering",
         "parameters": [
           {
@@ -19354,6 +19380,7 @@
           "epoch",
           "offering_id",
           "idempotency_key",
+          "offer_needs_time",
           "offering",
           "not_teacher",
           "module_archived"
@@ -20914,7 +20941,7 @@
                     "id": "\u003cid from a List... answer\u003e",
                     "gridId": "\u003cid from a List... answer\u003e",
                     "label": "\u003clabel\u003e",
-                    "kind": "\u003cone of: MODULE_KIND_GUIDED, MODULE_KIND_GUIDED_TASKS, MODULE_KIND_TASKS, MODULE_KIND_SELF, MODULE_KIND_STUDY_TIME\u003e",
+                    "kind": "\u003cone of: MODULE_KIND_GUIDED, MODULE_KIND_GUIDED_TASKS, MODULE_KIND_TASKS, MODULE_KIND_SELF, MODULE_KIND_STUDY_TIME, MODULE_KIND_OFFER\u003e",
                     "colour": "\u003cnumber\u003e",
                     "uses": "\u003cnumber\u003e"
                   }
@@ -25122,7 +25149,7 @@
     },
     "/api/v1/schulkern.epochs.v1.ModuleService/CreateModule": {
       "post": {
-        "description": "Creates a module owned by the caller; the code is the subject's prefix (MOD without a subject) and the next running number. Text fields are trimmed and empty learning goals dropped. INVALID_ARGUMENT \"title\" (empty or more than 120 characters), \"description\" (empty or more than 4000), \"kind\" (not set), \"subject\" (not a UUID or no such subject), \"completion_criteria\" and \"additional_info\" (more than 2000), \"learning_goals\" (more than 15, or a line of more than 200 characters), \"workload\" (not 0.5 to 99.5 WS in halves; for STUDY_TIME anything but 0), \"idempotency_key\".\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Epochs: catalog and offerings\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "Creates a module owned by the caller; the code is the subject's prefix (MOD without a subject) and the next running number. Text fields are trimmed and empty learning goals dropped. INVALID_ARGUMENT \"title\" (empty or more than 120 characters), \"description\" (empty or more than 4000), \"kind\" (not set), \"subject\" (not a UUID or no such subject), \"completion_criteria\" and \"additional_info\" (more than 2000), \"learning_goals\" (more than 15, or a line of more than 200 characters), \"workload\" (not 0.5 to 99.5 WS in halves; for STUDY_TIME and OFFER anything but 0), \"type_label\" (no time grid has an *Art* of this kind with this label), \"idempotency_key\".\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Epochs: catalog and offerings\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "ModuleService_CreateModule",
         "parameters": [
           {
@@ -25143,7 +25170,7 @@
                 "fields": {
                   "title": "\u003ctitle\u003e",
                   "subjectId": "\u003cid from a List... answer\u003e",
-                  "kind": "\u003cone of: MODULE_KIND_GUIDED, MODULE_KIND_GUIDED_TASKS, MODULE_KIND_TASKS, MODULE_KIND_SELF, MODULE_KIND_STUDY_TIME\u003e",
+                  "kind": "\u003cone of: MODULE_KIND_GUIDED, MODULE_KIND_GUIDED_TASKS, MODULE_KIND_TASKS, MODULE_KIND_SELF, MODULE_KIND_STUDY_TIME, MODULE_KIND_OFFER\u003e",
                   "workloadTenths": "\u003cnumber\u003e",
                   "description": "\u003cdescription\u003e",
                   "completionCriteria": "\u003ccompletion criteria\u003e",
@@ -25151,7 +25178,8 @@
                     "\u003clearning goals\u003e"
                   ],
                   "additionalInfo": "\u003cadditional info\u003e",
-                  "code": "\u003ccode\u003e"
+                  "code": "\u003ccode\u003e",
+                  "typeLabel": "\u003ctype label\u003e"
                 }
               },
               "schema": {
@@ -25210,6 +25238,7 @@
           "additional_info",
           "learning_goals",
           "workload",
+          "type_label",
           "idempotency_key"
         ],
         "x-schulkern-roles": [
@@ -25701,7 +25730,7 @@
     },
     "/api/v1/schulkern.epochs.v1.ModuleService/UpdateModule": {
       "post": {
-        "description": "Changes a module's fields; the code stays. A changed kind clears the offerings' chosen Art of another kind, and the screens showing its released offerings are told (no notice). The same INVALID_ARGUMENT as CreateModule, plus \"module_id\" and \"code\" (a code other than the module's own); NOT_FOUND \"module\" for no such module; PERMISSION_DENIED \"not_owner\" for a teacher who did not create it.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Epochs: catalog and offerings\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "Changes a module's fields; the code stays. A changed kind clears the offerings' chosen Art of another kind, and the screens showing its released offerings are told (no notice). A change to a kind without weekly hours clears those of its offerings, a change back gives them the module's. The same INVALID_ARGUMENT as CreateModule (a \"type_label\" the module already has is kept, also when the school removed that *Art*), plus \"module_id\" and \"code\" (a code other than the module's own); NOT_FOUND \"module\" for no such module; PERMISSION_DENIED \"not_owner\" for a teacher who did not create it; FAILED_PRECONDITION \"offer_needs_time:\u003cepoch numbers\u003e\" for a change to OFFER while an offering that is not cancelled has no fixed time (the numbers of their epochs, \"2, 3\").\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Epochs: catalog and offerings\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "ModuleService_UpdateModule",
         "parameters": [
           {
@@ -25723,7 +25752,7 @@
                 "fields": {
                   "title": "\u003ctitle\u003e",
                   "subjectId": "\u003cid from a List... answer\u003e",
-                  "kind": "\u003cone of: MODULE_KIND_GUIDED, MODULE_KIND_GUIDED_TASKS, MODULE_KIND_TASKS, MODULE_KIND_SELF, MODULE_KIND_STUDY_TIME\u003e",
+                  "kind": "\u003cone of: MODULE_KIND_GUIDED, MODULE_KIND_GUIDED_TASKS, MODULE_KIND_TASKS, MODULE_KIND_SELF, MODULE_KIND_STUDY_TIME, MODULE_KIND_OFFER\u003e",
                   "workloadTenths": "\u003cnumber\u003e",
                   "description": "\u003cdescription\u003e",
                   "completionCriteria": "\u003ccompletion criteria\u003e",
@@ -25731,7 +25760,8 @@
                     "\u003clearning goals\u003e"
                   ],
                   "additionalInfo": "\u003cadditional info\u003e",
-                  "code": "\u003ccode\u003e"
+                  "code": "\u003ccode\u003e",
+                  "typeLabel": "\u003ctype label\u003e"
                 }
               },
               "schema": {
@@ -25777,13 +25807,15 @@
         "x-schulkern-codes": [
           "INVALID_ARGUMENT",
           "NOT_FOUND",
-          "PERMISSION_DENIED"
+          "PERMISSION_DENIED",
+          "FAILED_PRECONDITION"
         ],
         "x-schulkern-command": true,
         "x-schulkern-feature": "epochs",
         "x-schulkern-profiles-row": "Epochs: catalog and offerings",
         "x-schulkern-read-only": false,
         "x-schulkern-reasons": [
+          "type_label",
           "module_id",
           "code",
           "module",

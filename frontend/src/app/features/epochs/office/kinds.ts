@@ -24,13 +24,14 @@ export interface KindRow {
 
 export const MAX_LABEL = 30;
 
-/** The five kinds in the order of the module form. */
+/** The six kinds in the order of the module form. */
 export const KIND_ORDER: readonly ModuleKind[] = [
   ModuleKind.MODULE_KIND_GUIDED,
   ModuleKind.MODULE_KIND_GUIDED_TASKS,
   ModuleKind.MODULE_KIND_TASKS,
   ModuleKind.MODULE_KIND_SELF,
   ModuleKind.MODULE_KIND_STUDY_TIME,
+  ModuleKind.MODULE_KIND_OFFER,
 ];
 
 let counter = 0;

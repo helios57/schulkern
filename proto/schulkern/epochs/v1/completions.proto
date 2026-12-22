@@ -11,6 +11,7 @@ package schulkern.epochs.v1;
 
 import "schulkern/common/v1/types.proto";
 import "schulkern/epochs/v1/catalog.proto";
+import "schulkern/epochs/v1/modules.proto";
 import "schulkern/epochs/v1/reflections.proto";
 
 option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1;epochsv1";
@@ -444,7 +445,7 @@ message MyCompletion {
   string title = 3;
   // The teachers, joined; for a self module the coach who approved it.
   string teachers = 4;
-  // The weekly hours in tenths of a WS; 0 for a module without WS (*Lernzeit*).
+  // The weekly hours in tenths of a WS; 0 for a module without WS (*Lernzeit*, *Modulform Angebot*).
   int32 workload_tenths = 5;
   // The status of the sheet; UNSPECIFIED while nothing is recorded and for *Bitte abmelden* (*offen*; the family does not see it).
   CompletionStatus status = 6;
@@ -469,6 +470,8 @@ message MyCompletion {
   schulkern.common.v1.LocalDate recorded_on = 16;
   // The upgrades of the sheet in their order (slice 2F.9); none for a self module.
   repeated Upgrade upgrades = 17;
+  // The kind of the module (SELF for a self module): STUDY_TIME counts as no module, OFFER counts as one without WS.
+  ModuleKind module_kind = 25;
 }
 
 // One epoch with its modules and tiles.

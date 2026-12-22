@@ -1,10 +1,9 @@
 import type { TimeGrid } from '../../../../gen/schulkern/core/v1/settings';
-import { ModuleKind } from '../../../../gen/schulkern/epochs/v1/modules';
 import { Offering, OfferingStatus } from '../../../../gen/schulkern/epochs/v1/offerings';
 import type { I18n, I18nKey } from '../../../core/i18n/i18n';
 import type { ChipTone } from '../../../ui/chip';
 import type { IconName } from '../../../ui/icon';
-import { hours } from '../teacher/labels';
+import { hours, noHours } from '../teacher/labels';
 
 /** The rows the catalog shows at first and adds with each *Weitere … laden*. */
 export const PAGE = 20;
@@ -66,9 +65,9 @@ export function enrolledText(i18n: I18n, o: Offering): string {
   return i18n.t('epochs.catalog.noneYet');
 }
 
-/** *WS*: the weekly hours, "keine" for *Lernzeit*. */
+/** *WS*: the weekly hours, "–" for *Lernzeit* and *Angebot*. */
 export function workloadText(i18n: I18n, o: Offering): string {
-  return o.moduleKind === ModuleKind.MODULE_KIND_STUDY_TIME || o.workloadTenths === 0
+  return noHours(o.moduleKind) || o.workloadTenths === 0
     ? i18n.t('epochs.catalog.ws.none')
     : hours(i18n, o.workloadTenths);
 }

@@ -28,7 +28,7 @@ const card = (page: Page, title: string) =>
     .filter({ has: page.getByTestId('modules.card.title').getByText(title, { exact: true }) });
 
 test.describe('UJ-14 the Art of an offering', () => {
-  test('Holzwerkstatt III changes from Input to Werkstatt: green in Meine Module and the week, nobody told; Werken has no field Art @UJ-14.S27 @phone', async ({
+  test('Holzwerkstatt III changes from Input to Werkstatt: green in Meine Module and the week, nobody told; Werken shows the built-in label @UJ-14.S27 @phone', async ({
     page,
     server,
     newPage,
@@ -89,12 +89,13 @@ test.describe('UJ-14 the Art of an offering', () => {
     await expect(type).toHaveAttribute('data-colour', String(GREEN));
     await shot('UJ-14.S27', 'Modules');
 
-    // Werken on Mittelstufe Spielhausen has only one Art of its kind: no field Art.
+    // Werken on Mittelstufe Spielhausen, which has no own Art of its Modulform: the field shows the built-in label.
     await card(page, WERKEN).getByTestId('modules.card.change').click();
     await page.getByTestId('offeringEdit.reopen').click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Angebot ändern');
     await expect(page.getByTestId('offeringEdit.timeGrid')).toBeVisible();
-    await expect(page.getByTestId('offeringEdit.type')).toHaveCount(0);
+    await expect(page.getByTestId('offeringEdit.type').locator('option')).toHaveText(['Treffpunkt']);
+    await expect(page.getByTestId('offeringEdit.type.missing')).toHaveCount(0);
 
     // The teacher's week of Epoch 3 draws it in green with its Art.
     await server.clock.set(`${seed.epochs[2]!.firstDay}T09:00:00+01:00`);

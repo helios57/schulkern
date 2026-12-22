@@ -156,7 +156,8 @@ type CatalogServiceClient interface {
 	// teachers (with the lead), time grid and Art, weekly hours, pass mark, places and the week programme
 	// (weeks beyond the target epoch are dropped and named); not the topic and no enrolments. A cancelled
 	// source can be copied. Every teacher of the copy is told. The teachers of the source and the school
-	// admin. INVALID_ARGUMENT "epoch" (no UUID or no such epoch), "offering_id", "idempotency_key".
+	// admin. INVALID_ARGUMENT "epoch" (no UUID or no such epoch), "offering_id", "idempotency_key",
+	// "offer_needs_time" (a source without a fixed time of a module that has become an *Angebot*).
 	// NOT_FOUND "offering" as for GetOffering; PERMISSION_DENIED "not_teacher" for a teacher who does not
 	// teach it; FAILED_PRECONDITION "module_archived" for an archived module.
 	CopyOffering(ctx context.Context, in *CopyOfferingRequest, opts ...grpc.CallOption) (*CopyOfferingResponse, error)
@@ -678,7 +679,8 @@ type CatalogServiceServer interface {
 	// teachers (with the lead), time grid and Art, weekly hours, pass mark, places and the week programme
 	// (weeks beyond the target epoch are dropped and named); not the topic and no enrolments. A cancelled
 	// source can be copied. Every teacher of the copy is told. The teachers of the source and the school
-	// admin. INVALID_ARGUMENT "epoch" (no UUID or no such epoch), "offering_id", "idempotency_key".
+	// admin. INVALID_ARGUMENT "epoch" (no UUID or no such epoch), "offering_id", "idempotency_key",
+	// "offer_needs_time" (a source without a fixed time of a module that has become an *Angebot*).
 	// NOT_FOUND "offering" as for GetOffering; PERMISSION_DENIED "not_teacher" for a teacher who does not
 	// teach it; FAILED_PRECONDITION "module_archived" for an archived module.
 	CopyOffering(context.Context, *CopyOfferingRequest) (*CopyOfferingResponse, error)

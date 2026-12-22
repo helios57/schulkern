@@ -95,6 +95,7 @@ export async function describeOffering(
         completionCriteria: texts.criteria,
         learningGoals: texts.goals,
         additionalInfo: texts.info,
+        typeLabel: '',
         code: module.code,
       },
     }),

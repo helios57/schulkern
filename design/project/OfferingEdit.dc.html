@@ -127,8 +127,11 @@ a{color:inherit}
           <div class="sk-help">Steht beim Titel in der Suche, auf der Modulseite und im Wochenplan. Die Beschreibung des Moduls bleibt gleich.</div>
         </div>
 
-        <!-- Art (Folge 2D.11): nur wenn das Raster mehr als eine Art der Sorte des Moduls hat; die erste ist vorgewaehlt. -->
+        <!-- Art: immer sichtbar, vorausgefüllt mit der Art des Moduls, sonst mit der ersten Art dieser Modulform im Raster.
+             Hat das Raster keine Art mit dem Namen des Moduls, steht der Hinweis darunter. Ein Modul der Modulform Angebot
+             hat kein «Ohne feste Zeit» und keine Wochenstunden. -->
         <div class="sk-field"><label class="sk-label" for="oe-art">Art</label><select class="sk-input" id="oe-art"><option selected>Input</option><option>Werkstatt</option></select><div class="sk-help">So heisst und sieht das Angebot in diesem Raster aus. Eine Art ändert keine Regel.</div></div>
+        <p class="sk-notice-line" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><span>Art «Kochen» gibt es in diesem Raster nicht.</span></p>
 
         <fieldset style="margin: 0; padding: 0; border: 0; min-width: 0">
           <legend class="sk-label" style="padding: 0">Wann?</legend>

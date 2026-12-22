@@ -119,7 +119,7 @@ a{color:inherit}
           </select>
         </div>
         <div class="sk-field" style="flex: 1 1 130px">
-          <label class="sk-label" for="cat-kind">Art</label>
+          <label class="sk-label" for="cat-kind">Modulform</label>
           <select class="sk-input" id="cat-kind" value="{{kind}}" onChange="{{setKind}}">
             <sc-for list="{{kinds}}" as="k" hint-placeholder-count="6">
               <option value="{{k.v}}">{{k.label}}</option>
@@ -216,7 +216,7 @@ class Component extends DCLogic {
       draw: { hint: 'Ziehung nötig', hintCls: 'sk-chip sk-chip--accent', hintIcon: icons.clock },
       low: { hint: 'Unter Mindestgrösse', hintCls: 'sk-chip sk-chip--warn', hintIcon: icons.warn }
     };
-    const kindNames = { T: 'Treffpunkt', TA: 'Treffpunkt mit Aufträgen', SA: 'Selbstauftrag', SM: 'Selbstmodul', L: 'Lernzeit' };
+    const kindNames = { T: 'Treffpunkt', TA: 'Treffpunkt mit Aufträgen', SA: 'Selbstauftrag', SM: 'Selbstmodul', L: 'Lernzeit', A: 'Angebot' };
     const full = [['08:30', '09:30'], ['09:45', '10:45'], ['11:00', '12:00'], ['13:30', '14:30'], ['14:45', '15:45']];
     const short = [['08:45', '09:45'], ['10:00', '11:00']];
     const times = { Mo: full, Di: full, Mi: short, Do: full, Fr: short };
@@ -242,21 +242,21 @@ class Component extends DCLogic {
         name: 'Epoche 2', range: '26.10.–18.12.2026', total: 68, state: 'Einschreibung offen', chipCls: 'sk-chip sk-chip--primary', icon: icons.clock,
         info: 'Einschreibung 28.09.–09.10.2026 · Ziehung 09.10., 18:00 · Abschlusswoche 14.–18.12. · 47 von 55 Plänen bestätigt', open: true, enrol: true,
         rows: [
-          o('Mo', 1, 1, 'Lernzeit', 'ohne Fach', 'L', 'keine', 'Lukas Meier', 'offen', '12'),
+          o('Mo', 1, 1, 'Lernzeit', 'ohne Fach', 'L', '–', 'Lukas Meier', 'offen', '12'),
           o('Mo', 2, 2, 'Geschichte: Entdeckungen', 'Geschichte', 'TA', '1,5', 'Petra Lang', 'offen', '16'),
           o('Mo', 3, 3, 'Englisch A2', 'Englisch', 'TA', '1,5', 'Daniel Ryser', 'offen', '15'),
           o('Mo', 4, 4, 'Mathematik: Prozentrechnen', 'Mathematik', 'TA', '1,5', 'Lukas Meier', 'offen', '18'),
           o('Mo', 5, 5, 'Bewegung und Entspannung', 'Sport', 'T', '1', 'Daniel Ryser', 'offen', '9'),
           o('Mo', 5, 5, 'Werkstatt: Velo flicken', 'Technik', 'T', '1', 'Lukas Meier', 'max. 8', 'noch keine', 'D'),
           o('Di', 1, 1, 'Französisch B1', 'Französisch', 'T', '1,5', 'Daniel Ryser', 'offen', '17', 'R', '', 1),
-          o('Di', 1, 1, 'Lernzeit', 'ohne Fach', 'L', 'keine', 'Miriam Hofer', 'offen', '9'),
+          o('Di', 1, 1, 'Lernzeit', 'ohne Fach', 'L', '–', 'Miriam Hofer', 'offen', '9'),
           o('Di', 2, 2, 'Geografie: Alpen · G1', 'Geografie', 'TA', '1,5', 'Petra Lang', 'offen', '14'),
           o('Di', 3, 3, 'Geografie: Alpen · G2', 'Geografie', 'TA', '1,5', 'Petra Lang', 'offen', '12'),
           o('Di', 3, 3, 'Handarbeit', 'Gestalten', 'T', '1', 'Ruth Ammann', 'max. 10', '8 angefragt'),
           o('Di', 4, 5, 'Holzwerkstatt II', 'Werken', 'T', '2', 'Lukas Meier', '6–12', '11 angefragt', 'R', '', 2),
           o('Di', 4, 4, 'Robotik-Labor · G1', 'Technik', 'T', '1', 'Simon Hunziker', 'max. 8', '11 angefragt', 'R', 'draw', 1),
           o('Di', 4, 4, 'Töpfern', 'Gestalten', 'T', '1', 'Ruth Ammann', 'min. 6', '3', 'R', 'low'),
-          o('Di', 5, 5, 'Lernzeit', 'ohne Fach', 'L', 'keine', 'Miriam Hofer', 'offen', '6'),
+          o('Di', 5, 5, 'Lernzeit', 'ohne Fach', 'L', '–', 'Miriam Hofer', 'offen', '6'),
           o('Mi', 1, 1, 'Deutsch: Erzählen', 'Deutsch', 'TA', '1,5', 'Petra Lang', 'offen', '15'),
           o('Mi', 2, 2, 'Chor', 'Musik', 'T', '1', 'Miriam Hofer', 'offen', '19'),
           o('Do', 1, 1, 'Naturlehre: Wasser · G1', 'Naturlehre', 'TA', '1,5', 'Simon Hunziker', 'offen', '13'),
@@ -307,7 +307,7 @@ class Component extends DCLogic {
       subject: st.subject, setSubject: (ev) => this.setState({ subject: ev.target.value }),
       subjects: [{ v: '', label: 'Alle Fächer' }].concat(uniq(ep.rows.map((r) => r.subject)).map((s) => ({ v: s, label: s }))),
       kind: st.kind, setKind: (ev) => this.setState({ kind: ev.target.value }),
-      kinds: [{ v: '', label: 'Alle Arten' }].concat(Object.keys(kindNames).map((k) => ({ v: k, label: kindNames[k] }))),
+      kinds: [{ v: '', label: 'Alle Modulformen' }].concat(Object.keys(kindNames).map((k) => ({ v: k, label: kindNames[k] }))),
       countLabel: filtered
         ? rows.length + ' Treffer von ' + ep.total + ' Angeboten in ' + ep.name
         : ep.total + ' Angebote in ' + ep.name + ' · ' + rows.length + ' angezeigt',

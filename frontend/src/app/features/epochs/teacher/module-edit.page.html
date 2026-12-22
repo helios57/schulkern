@@ -50,9 +50,18 @@
     </sk-field>
   </div>
 
+  <sk-field [label]="i18n.t('modules.form.art')" [help]="i18n.t('modules.form.art.help')">
+    <select skInput (change)="art.set(value($event)); status.set(null)" data-e2e="moduleEdit.art">
+      <option value="" [selected]="art() === ''">{{ i18n.t('modules.form.art.none') }}</option>
+      @for (a of arts(); track a) {
+        <option [value]="a" [selected]="art().toLowerCase() === a.toLowerCase()">{{ a }}</option>
+      }
+    </select>
+  </sk-field>
+
   <div class="sk-field">
     <span class="sk-label" id="me-ws-label">{{ i18n.t('modules.form.ws') }}</span>
-    @if (studyTime()) {
+    @if (noHours()) {
       <div class="sk-sm sk-muted" data-e2e="moduleEdit.noWs">{{ i18n.t('modules.form.ws.none') }}</div>
     } @else {
       <div class="sk-seg sk-md-ws" role="group" aria-labelledby="me-ws-label" data-e2e="moduleEdit.ws">
@@ -363,7 +372,9 @@
         }
       </div>
       @if (failedSave()) {
-        <div class="sk-error" role="alert" data-e2e="moduleEdit.failed">{{ i18n.t('modules.form.saveFailed') }}</div>
+        <div class="sk-error" role="alert" data-e2e="moduleEdit.failed">
+          {{ failedText() || i18n.t('modules.form.saveFailed') }}
+        </div>
       }
     </div>
   }

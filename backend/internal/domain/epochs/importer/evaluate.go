@@ -340,7 +340,7 @@ func (p *plan) moduleRow(w *world, r adapters.Row, ext string) (moduleRow, []iss
 	switch {
 	case f.Kind == epochsv1.ModuleKind_MODULE_KIND_UNSPECIFIED:
 		bad("kind", codeKindInvalid, kind)
-	case f.Kind == epochsv1.ModuleKind_MODULE_KIND_STUDY_TIME:
+	case modules.NoHours(f.Kind):
 		if hours != "" && hours != "0" {
 			bad("weekly_hours", codeHoursInvalid, hours)
 		}
@@ -462,6 +462,10 @@ func (p *plan) offeringRow(w *world, r adapters.Row, ext string, created map[str
 	f.GridId = grid
 
 	p.timeOf(w, r, grid, f, bad)
+	if f.NoFixedTime && module.kind == modules.Kinds[epochsv1.ModuleKind_MODULE_KIND_OFFER] {
+		// An *Angebot* always has a fixed time (REQ-CUST-ACAD-007).
+		bad("weekday", codeOfferNeedsTime, "")
+	}
 
 	if rm := r.Get("room"); rm != "" {
 		id, ok := w.rooms[strings.ToLower(rm)]
@@ -506,7 +510,7 @@ func (p *plan) offeringRow(w *world, r adapters.Row, ext string, created map[str
 
 	if v := r.Get("workload_ws"); v != "" {
 		n, ok := tenths(v)
-		if !ok || module.kind == "STUDY_TIME" {
+		if !ok || modules.NoHours(modules.KindOf(module.kind)) {
 			bad("workload_ws", codeHoursInvalid, v)
 		}
 		f.WorkloadTenths = int32(n)

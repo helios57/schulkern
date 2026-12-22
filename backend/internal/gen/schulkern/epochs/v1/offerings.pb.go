@@ -90,7 +90,8 @@ type OfferingFields struct {
 	// The id of the epoch the offering takes place in (UUID). A malformed or unknown id is INVALID_ARGUMENT
 	// "epoch"; once the offering is released, a change of it is FAILED_PRECONDITION "epoch_fixed".
 	EpochId string `protobuf:"bytes,1,opt,name=epoch_id,json=epochId,proto3" json:"epoch_id,omitempty"`
-	// *Ohne feste Zeit*: weekday and windows must stay 0, else INVALID_ARGUMENT "time".
+	// *Ohne feste Zeit*: weekday and windows must stay 0, else INVALID_ARGUMENT "time". A module of the kind
+	// OFFER always has a fixed time: INVALID_ARGUMENT "offer_needs_time".
 	NoFixedTime bool `protobuf:"varint,2,opt,name=no_fixed_time,json=noFixedTime,proto3" json:"no_fixed_time,omitempty"`
 	// 1 Monday … 5 Friday; 0 only with no_fixed_time. Any other value is INVALID_ARGUMENT "time".
 	Weekday int32 `protobuf:"varint,3,opt,name=weekday,proto3" json:"weekday,omitempty"`
@@ -118,7 +119,7 @@ type OfferingFields struct {
 	// else is INVALID_ARGUMENT "pass_percent".
 	PassPercent int32 `protobuf:"varint,11,opt,name=pass_percent,json=passPercent,proto3" json:"pass_percent,omitempty"`
 	// Weekly hours in tenths, in steps of 5 (halves), 0–995: 0 takes the module's (and is the only value for
-	// STUDY_TIME); anything else is INVALID_ARGUMENT "workload".
+	// STUDY_TIME and OFFER); anything else is INVALID_ARGUMENT "workload".
 	WorkloadTenths int32 `protobuf:"varint,12,opt,name=workload_tenths,json=workloadTenths,proto3" json:"workload_tenths,omitempty"`
 	// The second teacher (the user ID of a user with the teacher role); empty for none; anything else is
 	// INVALID_ARGUMENT "second_teacher". A teacher added or removed is told.
@@ -140,7 +141,8 @@ type OfferingFields struct {
 	// INVALID_ARGUMENT "grid".
 	GridId string `protobuf:"bytes,17,opt,name=grid_id,json=gridId,proto3" json:"grid_id,omitempty"`
 	// The Art of the offering (slice 2D.11; REQ-CUST-ACAD-039): an offering_type of its grid with its module's
-	// kind; empty for none, which shows the first Art of its kind in the grid (else the built-in label). Only a
+	// kind; empty for none, which takes over the module's Art (Module.type_label) when the grid has it, else
+	// shows the first Art of its kind in the grid (else the built-in label). Only a
 	// read of the offering's own fields fills it with the chosen Art, never with the one shown by default. An
 	// Art of another grid or kind is INVALID_ARGUMENT "type".
 	TypeId        string `protobuf:"bytes,18,opt,name=type_id,json=typeId,proto3" json:"type_id,omitempty"`
@@ -328,7 +330,7 @@ type Offering struct {
 	RoomName string `protobuf:"bytes,9,opt,name=room_name,json=roomName,proto3" json:"room_name,omitempty"`
 	// Whether the offering is a draft, released or cancelled.
 	Status OfferingStatus `protobuf:"varint,10,opt,name=status,proto3,enum=schulkern.epochs.v1.OfferingStatus" json:"status,omitempty"`
-	// Weekly hours in tenths, taken from the module when it was created; 0 for STUDY_TIME.
+	// Weekly hours in tenths, taken from the module when it was created; 0 for STUDY_TIME and OFFER.
 	WorkloadTenths int32 `protobuf:"varint,11,opt,name=workload_tenths,json=workloadTenths,proto3" json:"workload_tenths,omitempty"`
 	// "Lukas Meier".
 	TeacherNames []string `protobuf:"bytes,12,rep,name=teacher_names,json=teacherNames,proto3" json:"teacher_names,omitempty"`
@@ -371,7 +373,8 @@ type Offering struct {
 	Lottery bool `protobuf:"varint,26,opt,name=lottery,proto3" json:"lottery,omitempty"`
 	// The name of its time grid (slice 2D.10).
 	GridName string `protobuf:"bytes,27,opt,name=grid_name,json=gridName,proto3" json:"grid_name,omitempty"`
-	// The Art it shows (slice 2D.11; REQ-CUST-ACAD-039): the chosen one, else the first Art of its kind in its grid;
+	// The Art it shows (slice 2D.11; REQ-CUST-ACAD-039): the chosen one, else the Art of its grid with the label of
+	// its module (Module.type_label), else the first Art of its kind in its grid;
 	// all empty/0 when the grid has none of that kind (the built-in label of module_kind stands). type_label
 	// replaces the kind's built-in label wherever the kind shows; type_colour 1-12, when set, replaces the
 	// subject's colour; 0 for none.

@@ -1,9 +1,10 @@
 // Package kinds holds the kinds (*Arten*) of the time grids (slice 2D.11; REQ-CUST-ACAD-039, -007, -036; UJ-17.S70, E45,
 // UJ-14.S27, UJ-15.S39; ADR-27, DATA-MODEL §4, offering_types). A grid keeps a list of Arten: a label of the school's own
-// choosing, one of the five module kinds (fixed once saved) and an optional colour of the palette. An Art only changes
+// choosing, one of the six module kinds (fixed once saved) and an optional colour of the palette. An Art only changes
 // how an offering is shown, never a rule. No label of a school is built in: a kind without a stored Art shows its
-// built-in label without a colour. An offering names its Art in type_id; without one it shows the first Art of its kind
-// in its grid (by position), so a change of that list reaches it live without a notice.
+// built-in label without a colour. An offering names its Art in type_id; without one it takes over the Art of its module
+// (modules.type_label) that its grid has for its kind, else it shows the first Art of its kind in its grid (by position), so a
+// change of the module or of that list reaches it live without a notice.
 package kinds
 
 import (
@@ -59,8 +60,8 @@ func List(ctx context.Context, db Querier, gridID string, withUses bool) ([]*epo
 	})
 }
 
-// Fill sets what each offering shows for its Art (type_id, type_label, type_colour): the chosen Art, else the first Art
-// of its module's kind in its grid, else nothing (the built-in label of the kind stands). Its fields' type_id is the
+// Fill sets what each offering shows for its Art (type_id, type_label, type_colour): the chosen Art, else the Art
+// with its module's label, else the first Art of its module's kind in its grid, else nothing (the built-in label of the kind stands). Its fields' type_id is the
 // chosen one only. One read for all the offerings.
 func Fill(ctx context.Context, db Querier, offerings ...*epochsv1.Offering) error {
 	ids := make([]string, 0, len(offerings))
@@ -84,7 +85,7 @@ func Fill(ctx context.Context, db Querier, offerings ...*epochsv1.Offering) erro
 		LEFT JOIN LATERAL (
 		    SELECT t.type_id, t.label, t.colour FROM offering_types t
 		    WHERE t.grid_id = o.grid_id AND t.kind = m.kind
-		    ORDER BY coalesce(t.type_id = o.type_id, false) DESC, t.position, t.type_id LIMIT 1) t ON true
+		    ORDER BY coalesce(t.type_id = o.type_id, false) DESC, coalesce(lower(t.label) = lower(m.type_label), false) DESC, t.position, t.type_id LIMIT 1) t ON true
 		WHERE o.offering_id = ANY($1::uuid[])`, ids)
 	if err != nil {
 		return err

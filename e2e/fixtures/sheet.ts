@@ -41,6 +41,7 @@ export async function goalsAndPass(
           completionCriteria: module.completionCriteria,
           learningGoals: goals,
           additionalInfo: module.additionalInfo,
+          typeLabel: module.typeLabel,
           code: module.code,
         },
       }),

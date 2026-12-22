@@ -24,7 +24,7 @@ import { Field, Input } from '../../../ui/field';
 import { Icon } from '../../../ui/icon';
 import { CancelPanel } from '../office/cancel-panel';
 import { KindsApi } from '../office/kinds.api';
-import { WORKLOADS, hours, kindName, meta } from './labels';
+import { WORKLOADS, hours, kindName, meta, noHours } from './labels';
 import { ModulesApi } from './modules.api';
 import { SeriesForm } from './series-form';
 import {
@@ -130,19 +130,30 @@ export class OfferingEditPage {
   protected readonly windows = computed(() =>
     this.manyGrids() ? this.allWindows().filter((w) => w.gridId === this.gridId()) : this.allWindows(),
   );
-  /** The kinds (*Arten*) of every grid (slice 2D.11): the field *Art* offers those of the form's grid for the module's kind. */
+  /** The kinds (*Arten*) of every grid (slice 2D.11): the field *Art* offers those of the form's grid for the module's Modulform. */
   private readonly types = signal<readonly OfferingType[]>([]);
   /** False when the kinds did not load: a save then sends the Art the offering has. */
   private readonly typesLoaded = signal(false);
-  /** The Art the offering names; empty for none (it then shows the first of its kind). */
+  /** The Art the offering names; empty for none (it then takes over the module's, else shows the first of its kind). */
   protected readonly typeId = signal('');
   protected readonly typeOptions = computed(() =>
     this.types().filter((t) => t.gridId === this.gridId() && t.kind === this.module()?.kind),
   );
-  /** The Art the field shows: the chosen one, else the first of the kind (what the offering shows without a choice). */
-  protected readonly typeShown = computed(() => {
-    const options = this.typeOptions();
-    return options.find((t) => t.id === this.typeId())?.id ?? options[0]?.id ?? '';
+  /** The Art of the module by its name; undefined when the module names none or the grid has none of that name. */
+  private readonly moduleType = computed(() => {
+    const name = this.module()?.typeLabel.toLowerCase();
+    return name ? this.typeOptions().find((t) => t.label.toLowerCase() === name) : undefined;
+  });
+  /** What the offering shows without a choice of its own: the module's Art, else the first of the kind in the grid. */
+  private readonly taken = computed(() => (this.moduleType() ?? this.typeOptions()[0])?.id ?? '');
+  /** The Art the field shows: the chosen one, else the one taken over. */
+  protected readonly typeShown = computed(
+    () => this.typeOptions().find((t) => t.id === this.typeId())?.id ?? this.taken(),
+  );
+  /** *Art «Kochen» gibt es in diesem Raster nicht.*: the module's Art when the grid has none of that name. */
+  protected readonly typeMissing = computed(() => {
+    const name = this.module()?.typeLabel ?? '';
+    return name && this.typesLoaded() && !this.moduleType() ? this.i18n.t('modules.offer.art.missing', { name }) : '';
   });
   /** The offering as saved; null while new. */
   protected readonly offering = signal<Offering | null>(null);
@@ -247,7 +258,9 @@ export class OfferingEditPage {
   protected readonly released = computed(() => this.offering()?.status === OfferingStatus.OFFERING_STATUS_RELEASED);
   /** The status a cancelled offering has; it has no series to form. */
   protected readonly cancelledStatus = OfferingStatus.OFFERING_STATUS_CANCELLED;
-  protected readonly studyTime = computed(() => this.module()?.kind === ModuleKind.MODULE_KIND_STUDY_TIME);
+  protected readonly noHours = computed(() => noHours(this.module()?.kind));
+  /** An *Angebot* always has a fixed time: the form offers no *Ohne feste Zeit* (UJ-14.S33). */
+  protected readonly needsTime = computed(() => this.module()?.kind === ModuleKind.MODULE_KIND_OFFER);
   /** The weekly hours to pick: 1, 1,5, 2 and 3, and the module's own when it is another. */
   protected readonly workloads = computed(() => {
     const own = this.module()?.workloadTenths ?? 0;
@@ -257,7 +270,7 @@ export class OfferingEditPage {
   /** The line under *Weitere Angaben*: "2 WS · eine Lehrperson". */
   protected readonly moreSummary = computed(() => {
     const parts: string[] = [];
-    if (!this.studyTime()) parts.push(this.i18n.t('modules.ws', { n: hours(this.i18n, this.workload()) }));
+    if (!this.noHours()) parts.push(this.i18n.t('modules.ws', { n: hours(this.i18n, this.workload()) }));
     const second = this.teachers().find((t) => t.userId === this.second());
     parts.push(
       second ? this.i18n.t('modules.offer.more.with', { name: second.name }) : this.i18n.t('modules.offer.more.alone'),
@@ -483,12 +496,17 @@ export class OfferingEditPage {
     try {
       const offeringId = this.route.queryParamMap.get('offering');
       const fromId = this.route.queryParamMap.get('from');
-      const [all, mine, settings, offering, from] = await Promise.all([
+      const [all, mine, settings, offering, from, types] = await Promise.all([
         this.pickModule ? this.api.all() : Promise.resolve([]),
         this.api.myOfferings(),
         this.api.schoolSettings(),
         offeringId ? this.api.offering(offeringId) : Promise.resolve(undefined),
         fromId && !offeringId ? this.api.offering(fromId) : Promise.resolve(undefined),
+        // With the rest, so the form never shows before its *Art* and its epoch are known.
+        this.kinds.list('').catch((error: unknown) => {
+          console.warn('the kinds did not load', error);
+          return null;
+        }),
       ]);
       const moduleId = this.moduleId || offering?.moduleId;
       const module = moduleId ? await this.api.get(moduleId) : undefined;
@@ -502,10 +520,6 @@ export class OfferingEditPage {
       this.rooms.set(settings?.rooms ?? []);
       this.allWindows.set(settings?.timeWindows ?? []);
       this.grids.set(settings?.timeGrids ?? []);
-      const types = await this.kinds.list('').catch((error: unknown) => {
-        console.warn('the kinds did not load', error);
-        return null;
-      });
       this.types.set(types ?? []);
       this.typesLoaded.set(types !== null);
       this.gridId.set((this.grids().find((g) => g.isDefault) ?? this.grids()[0])?.id ?? '');
@@ -546,6 +560,8 @@ export class OfferingEditPage {
     if (!m) return;
     this.module.set(m);
     this.workload.set(m.workloadTenths);
+    this.typeId.set('');
+    if (this.needsTime()) this.noFixedTime.set(false);
     const owner = this.teachers().some((t) => t.userId === m.ownerUserId) ? m.ownerUserId : '';
     this.teacherId.set(owner);
     if (this.second() === owner) this.second.set('');
@@ -710,10 +726,10 @@ export class OfferingEditPage {
       groupLabel: this.group().trim(),
       topic: this.topic().trim(),
       passPercent: this.pass().trim() ? Number(this.pass().trim()) : 0,
-      workloadTenths: this.studyTime() ? 0 : this.workload(),
+      workloadTenths: this.noHours() ? 0 : this.workload(),
       secondTeacherId: this.second(),
       personalForStudentId: this.personal(),
-      // Only an Art that was chosen on purpose is saved: the first of the kind needs no row.
+      // Only an Art that differs from the one taken over is saved.
       // Without the list of kinds nothing is known to be gone, so the Art the offering has stays.
       typeId: !this.typesLoaded() || this.typeOptions().some((t) => t.id === this.typeId()) ? this.typeId() : '',
     };
@@ -724,9 +740,9 @@ export class OfferingEditPage {
     return kindName(this.i18n, this.module()?.kind ?? ModuleKind.MODULE_KIND_GUIDED);
   }
 
-  /** *Art*: the first of the kind stands for no choice, so a later change of that list reaches the offering. */
+  /** *Art*: the one taken over stands for no choice, so a later change of the module or the list reaches the offering. */
   protected setType(id: string): void {
-    this.typeId.set(id === this.typeOptions()[0]?.id && !this.typeId() ? '' : id);
+    this.typeId.set(id === this.taken() ? '' : id);
     this.changed();
   }
 

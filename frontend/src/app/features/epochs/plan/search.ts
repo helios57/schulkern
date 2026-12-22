@@ -42,6 +42,7 @@ const KIND_VALUES: readonly ModuleKind[] = [
   ModuleKind.MODULE_KIND_TASKS,
   ModuleKind.MODULE_KIND_SELF,
   ModuleKind.MODULE_KIND_STUDY_TIME,
+  ModuleKind.MODULE_KIND_OFFER,
 ];
 
 /** The filters of an address: what it does not say is the default; a value it cannot read is ignored. */

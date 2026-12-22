@@ -1,6 +1,6 @@
 // ModuleService: the module catalog of the epochs feature (REQ-CUST-ACAD-007, REQ-CUST-ACAD-012; slice
 // 2A.2, UJ-14.S1, S14, E1, E6, E21). A teacher creates and edits her own modules in one short form
-// (title, subject, kind, weekly hours, description); the code is generated from the subject's prefix
+// (title, subject, *Modulform*, weekly hours, description); the code is generated from the subject's prefix
 // (MOD without a subject) and the next running number, and never changes. Every teacher reads the
 // whole catalog; the school admin creates and edits every module.
 
@@ -27,8 +27,9 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-// The kind of a module (GLOSSARY): *Treffpunkt*, *Treffpunkt mit Aufträgen*, *Selbstauftrag*,
-// *Selbstmodul*, *Lernzeit*.
+// The kind of a module, *Modulform* on every screen (GLOSSARY): *Treffpunkt*, *Treffpunkt mit
+// Aufträgen*, *Selbstauftrag*, *Selbstmodul*, *Lernzeit*, *Angebot*. Not to be confused with the *Arten*
+// of a time grid (OfferingType), the school's own labels for one kind.
 type ModuleKind int32
 
 const (
@@ -44,6 +45,10 @@ const (
 	ModuleKind_MODULE_KIND_SELF ModuleKind = 4
 	// No weekly hours.
 	ModuleKind_MODULE_KIND_STUDY_TIME ModuleKind = 5
+	// Course of interest (*Angebot*), for example dance or cooking: its offerings always have a fixed time
+	// and it counts no weekly hours, but it is a module like any other and gets the completion sheet or the
+	// feedback of its participant's level (REQ-CUST-ACAD-051).
+	ModuleKind_MODULE_KIND_OFFER ModuleKind = 6
 )
 
 // Enum value maps for ModuleKind.
@@ -55,6 +60,7 @@ var (
 		3: "MODULE_KIND_TASKS",
 		4: "MODULE_KIND_SELF",
 		5: "MODULE_KIND_STUDY_TIME",
+		6: "MODULE_KIND_OFFER",
 	}
 	ModuleKind_value = map[string]int32{
 		"MODULE_KIND_UNSPECIFIED":  0,
@@ -63,6 +69,7 @@ var (
 		"MODULE_KIND_TASKS":        3,
 		"MODULE_KIND_SELF":         4,
 		"MODULE_KIND_STUDY_TIME":   5,
+		"MODULE_KIND_OFFER":        6,
 	}
 )
 
@@ -166,7 +173,7 @@ type Module struct {
 	SubjectName string `protobuf:"bytes,5,opt,name=subject_name,json=subjectName,proto3" json:"subject_name,omitempty"`
 	// The kind of the module.
 	Kind ModuleKind `protobuf:"varint,6,opt,name=kind,proto3,enum=schulkern.epochs.v1.ModuleKind" json:"kind,omitempty"`
-	// Weekly hours in tenths (15 = 1.5 WS), 5 to 995 in steps of 5; 0 for STUDY_TIME.
+	// Weekly hours in tenths (15 = 1.5 WS), 5 to 995 in steps of 5; 0 for STUDY_TIME and OFFER.
 	WorkloadTenths int32 `protobuf:"varint,7,opt,name=workload_tenths,json=workloadTenths,proto3" json:"workload_tenths,omitempty"`
 	// The overview the families read in the planner, at most 4000 characters.
 	Description string `protobuf:"bytes,8,opt,name=description,proto3" json:"description,omitempty"`
@@ -196,6 +203,10 @@ type Module struct {
 	// The subject's colour, 1-12 of the palette; 0 when the subject has none and for *ohne Fach*
 	// (slice 2A.11).
 	SubjectColour int32 `protobuf:"varint,19,opt,name=subject_colour,json=subjectColour,proto3" json:"subject_colour,omitempty"`
+	// The label of the *Art* its offerings take over (REQ-CUST-ACAD-039): an offering without an *Art* of its
+	// own shows the *Art* of its grid with this label and the module's kind, else the first of that kind.
+	// Empty for none.
+	TypeLabel     string `protobuf:"bytes,20,opt,name=type_label,json=typeLabel,proto3" json:"type_label,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -361,6 +372,13 @@ func (x *Module) GetSubjectColour() int32 {
 		return x.SubjectColour
 	}
 	return 0
+}
+
+func (x *Module) GetTypeLabel() string {
+	if x != nil {
+		return x.TypeLabel
+	}
+	return ""
 }
 
 // A rule of a module; every rule only warns.
@@ -927,8 +945,8 @@ type ModuleFields struct {
 	SubjectId string `protobuf:"bytes,2,opt,name=subject_id,json=subjectId,proto3" json:"subject_id,omitempty"`
 	// The kind of the module, required (not MODULE_KIND_UNSPECIFIED).
 	Kind ModuleKind `protobuf:"varint,3,opt,name=kind,proto3,enum=schulkern.epochs.v1.ModuleKind" json:"kind,omitempty"`
-	// Weekly hours in tenths, in halves (5, 10, 15, … up to 995); required for every kind but STUDY_TIME,
-	// where it must be 0.
+	// Weekly hours in tenths, in halves (5, 10, 15, … up to 995); required for every kind but STUDY_TIME
+	// and OFFER, where it must be 0.
 	WorkloadTenths int32 `protobuf:"varint,4,opt,name=workload_tenths,json=workloadTenths,proto3" json:"workload_tenths,omitempty"`
 	// The overview the families read, required, at most 4000 characters.
 	Description string `protobuf:"bytes,5,opt,name=description,proto3" json:"description,omitempty"`
@@ -940,7 +958,10 @@ type ModuleFields struct {
 	AdditionalInfo string `protobuf:"bytes,8,opt,name=additional_info,json=additionalInfo,proto3" json:"additional_info,omitempty"`
 	// UpdateModule only: the code the form shows (read-only); a code other than the module's own is
 	// INVALID_ARGUMENT "code" (a code never changes, UJ-14.E8). Empty is accepted; ignored by CreateModule.
-	Code          string `protobuf:"bytes,9,opt,name=code,proto3" json:"code,omitempty"`
+	Code string `protobuf:"bytes,9,opt,name=code,proto3" json:"code,omitempty"`
+	// The label of the *Art* its offerings take over, one of the labels the school's time grids have for the
+	// module's kind (compared without regard to case); empty for none.
+	TypeLabel     string `protobuf:"bytes,10,opt,name=type_label,json=typeLabel,proto3" json:"type_label,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1034,6 +1055,13 @@ func (x *ModuleFields) GetAdditionalInfo() string {
 func (x *ModuleFields) GetCode() string {
 	if x != nil {
 		return x.Code
+	}
+	return ""
+}
+
+func (x *ModuleFields) GetTypeLabel() string {
+	if x != nil {
+		return x.TypeLabel
 	}
 	return ""
 }
@@ -1664,7 +1692,7 @@ var File_schulkern_epochs_v1_modules_proto protoreflect.FileDescriptor
 
 const file_schulkern_epochs_v1_modules_proto_rawDesc = "" +
 	"\n" +
-	"!schulkern/epochs/v1/modules.proto\x12\x13schulkern.epochs.v1\"\xa6\x05\n" +
+	"!schulkern/epochs/v1/modules.proto\x12\x13schulkern.epochs.v1\"\xc5\x05\n" +
 	"\x06Module\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04code\x18\x02 \x01(\tR\x04code\x12\x14\n" +
@@ -1687,7 +1715,9 @@ const file_schulkern_epochs_v1_modules_proto_rawDesc = "" +
 	"\x05rules\x18\x10 \x03(\v2\x1f.schulkern.epochs.v1.ModuleRuleR\x05rules\x12\x1a\n" +
 	"\barchived\x18\x11 \x01(\bR\barchived\x12!\n" +
 	"\fever_offered\x18\x12 \x01(\bR\veverOffered\x12%\n" +
-	"\x0esubject_colour\x18\x13 \x01(\x05R\rsubjectColour\"\x8d\x02\n" +
+	"\x0esubject_colour\x18\x13 \x01(\x05R\rsubjectColour\x12\x1d\n" +
+	"\n" +
+	"type_label\x18\x14 \x01(\tR\ttypeLabel\"\x8d\x02\n" +
 	"\n" +
 	"ModuleRule\x121\n" +
 	"\x04kind\x18\x01 \x01(\x0e2\x1d.schulkern.epochs.v1.RuleKindR\x04kind\x12\x1d\n" +
@@ -1725,7 +1755,7 @@ const file_schulkern_epochs_v1_modules_proto_rawDesc = "" +
 	"\x10GetModuleRequest\x12\x1b\n" +
 	"\tmodule_id\x18\x01 \x01(\tR\bmoduleId\"H\n" +
 	"\x11GetModuleResponse\x123\n" +
-	"\x06module\x18\x01 \x01(\v2\x1b.schulkern.epochs.v1.ModuleR\x06module\"\xd8\x02\n" +
+	"\x06module\x18\x01 \x01(\v2\x1b.schulkern.epochs.v1.ModuleR\x06module\"\xf7\x02\n" +
 	"\fModuleFields\x12\x14\n" +
 	"\x05title\x18\x01 \x01(\tR\x05title\x12\x1d\n" +
 	"\n" +
@@ -1736,7 +1766,10 @@ const file_schulkern_epochs_v1_modules_proto_rawDesc = "" +
 	"\x13completion_criteria\x18\x06 \x01(\tR\x12completionCriteria\x12%\n" +
 	"\x0elearning_goals\x18\a \x03(\tR\rlearningGoals\x12'\n" +
 	"\x0fadditional_info\x18\b \x01(\tR\x0eadditionalInfo\x12\x12\n" +
-	"\x04code\x18\t \x01(\tR\x04code\"y\n" +
+	"\x04code\x18\t \x01(\tR\x04code\x12\x1d\n" +
+	"\n" +
+	"type_label\x18\n" +
+	" \x01(\tR\ttypeLabel\"y\n" +
 	"\x13CreateModuleRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x129\n" +
 	"\x06fields\x18\x02 \x01(\v2!.schulkern.epochs.v1.ModuleFieldsR\x06fields\"K\n" +
@@ -1767,7 +1800,7 @@ const file_schulkern_epochs_v1_modules_proto_rawDesc = "" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1b\n" +
 	"\tmodule_id\x18\x02 \x01(\tR\bmoduleId\"L\n" +
 	"\x15RestoreModuleResponse\x123\n" +
-	"\x06module\x18\x01 \x01(\v2\x1b.schulkern.epochs.v1.ModuleR\x06module*\xa8\x01\n" +
+	"\x06module\x18\x01 \x01(\v2\x1b.schulkern.epochs.v1.ModuleR\x06module*\xbf\x01\n" +
 	"\n" +
 	"ModuleKind\x12\x1b\n" +
 	"\x17MODULE_KIND_UNSPECIFIED\x10\x00\x12\x16\n" +
@@ -1775,7 +1808,8 @@ const file_schulkern_epochs_v1_modules_proto_rawDesc = "" +
 	"\x18MODULE_KIND_GUIDED_TASKS\x10\x02\x12\x15\n" +
 	"\x11MODULE_KIND_TASKS\x10\x03\x12\x14\n" +
 	"\x10MODULE_KIND_SELF\x10\x04\x12\x1a\n" +
-	"\x16MODULE_KIND_STUDY_TIME\x10\x05*u\n" +
+	"\x16MODULE_KIND_STUDY_TIME\x10\x05\x12\x15\n" +
+	"\x11MODULE_KIND_OFFER\x10\x06*u\n" +
 	"\bRuleKind\x12\x19\n" +
 	"\x15RULE_KIND_UNSPECIFIED\x10\x00\x12\x19\n" +
 	"\x15RULE_KIND_GRADE_RANGE\x10\x01\x12\x1a\n" +

@@ -1,6 +1,6 @@
 // ModuleService: the module catalog of the epochs feature (REQ-CUST-ACAD-007, REQ-CUST-ACAD-012; slice
 // 2A.2, UJ-14.S1, S14, E1, E6, E21). A teacher creates and edits her own modules in one short form
-// (title, subject, kind, weekly hours, description); the code is generated from the subject's prefix
+// (title, subject, *Modulform*, weekly hours, description); the code is generated from the subject's prefix
 // (MOD without a subject) and the next running number, and never changes. Every teacher reads the
 // whole catalog; the school admin creates and edits every module.
 
@@ -64,13 +64,17 @@ type ModuleServiceClient interface {
 	// "title" (empty or more than 120 characters), "description" (empty or more than 4000), "kind" (not
 	// set), "subject" (not a UUID or no such subject), "completion_criteria" and "additional_info" (more
 	// than 2000), "learning_goals" (more than 15, or a line of more than 200 characters), "workload"
-	// (not 0.5 to 99.5 WS in halves; for STUDY_TIME anything but 0), "idempotency_key".
+	// (not 0.5 to 99.5 WS in halves; for STUDY_TIME and OFFER anything but 0), "type_label" (no time grid
+	// has an *Art* of this kind with this label), "idempotency_key".
 	CreateModule(ctx context.Context, in *CreateModuleRequest, opts ...grpc.CallOption) (*CreateModuleResponse, error)
 	// Changes a module's fields; the code stays. A changed kind clears the offerings' chosen Art of
-	// another kind, and the screens showing its released offerings are told (no notice). The same
-	// INVALID_ARGUMENT as CreateModule, plus "module_id" and "code" (a code other than the module's own);
+	// another kind, and the screens showing its released offerings are told (no notice). A change to a
+	// kind without weekly hours clears those of its offerings, a change back gives them the module's. The
+	// same INVALID_ARGUMENT as CreateModule (a "type_label" the module already has is kept, also when the
+	// school removed that *Art*), plus "module_id" and "code" (a code other than the module's own);
 	// NOT_FOUND "module" for no such module; PERMISSION_DENIED "not_owner" for a teacher who did not
-	// create it.
+	// create it; FAILED_PRECONDITION "offer_needs_time:<epoch numbers>" for a change to OFFER while an
+	// offering that is not cancelled has no fixed time (the numbers of their epochs, "2,3").
 	UpdateModule(ctx context.Context, in *UpdateModuleRequest, opts ...grpc.CallOption) (*UpdateModuleResponse, error)
 	// Replaces the rules of a module (slice 2A.3, UJ-14.S3, S4, UJ-02.E3); a rule never blocks an
 	// enrolment. The screens showing its released offerings are told (no notice). INVALID_ARGUMENT "rules"
@@ -224,13 +228,17 @@ type ModuleServiceServer interface {
 	// "title" (empty or more than 120 characters), "description" (empty or more than 4000), "kind" (not
 	// set), "subject" (not a UUID or no such subject), "completion_criteria" and "additional_info" (more
 	// than 2000), "learning_goals" (more than 15, or a line of more than 200 characters), "workload"
-	// (not 0.5 to 99.5 WS in halves; for STUDY_TIME anything but 0), "idempotency_key".
+	// (not 0.5 to 99.5 WS in halves; for STUDY_TIME and OFFER anything but 0), "type_label" (no time grid
+	// has an *Art* of this kind with this label), "idempotency_key".
 	CreateModule(context.Context, *CreateModuleRequest) (*CreateModuleResponse, error)
 	// Changes a module's fields; the code stays. A changed kind clears the offerings' chosen Art of
-	// another kind, and the screens showing its released offerings are told (no notice). The same
-	// INVALID_ARGUMENT as CreateModule, plus "module_id" and "code" (a code other than the module's own);
+	// another kind, and the screens showing its released offerings are told (no notice). A change to a
+	// kind without weekly hours clears those of its offerings, a change back gives them the module's. The
+	// same INVALID_ARGUMENT as CreateModule (a "type_label" the module already has is kept, also when the
+	// school removed that *Art*), plus "module_id" and "code" (a code other than the module's own);
 	// NOT_FOUND "module" for no such module; PERMISSION_DENIED "not_owner" for a teacher who did not
-	// create it.
+	// create it; FAILED_PRECONDITION "offer_needs_time:<epoch numbers>" for a change to OFFER while an
+	// offering that is not cancelled has no fixed time (the numbers of their epochs, "2,3").
 	UpdateModule(context.Context, *UpdateModuleRequest) (*UpdateModuleResponse, error)
 	// Replaces the rules of a module (slice 2A.3, UJ-14.S3, S4, UJ-02.E3); a rule never blocks an
 	// enrolment. The screens showing its released offerings are told (no notice). INVALID_ARGUMENT "rules"

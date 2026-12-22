@@ -24,6 +24,13 @@ export const ARTEN = {
   blockzeit: { label: 'Blockzeit', kind: ModuleKind.MODULE_KIND_STUDY_TIME, colour: GREEN },
 } as const;
 
+/** The Arten of the Modulform Angebot of UJ-17.S96 on Mittelstufe Spielhausen, in their order. */
+export const ANGEBOTE = [
+  { label: '', kind: ModuleKind.MODULE_KIND_OFFER, colour: 9 },
+  { label: 'draussen', kind: ModuleKind.MODULE_KIND_OFFER, colour: GREEN },
+  { label: 'Kochen', kind: ModuleKind.MODULE_KIND_OFFER, colour: ORANGE },
+] as const;
+
 /** Saves Arten into a grid, in this order; returns the IDs by label. */
 export async function saveArten(
   rpc: RawRpc,

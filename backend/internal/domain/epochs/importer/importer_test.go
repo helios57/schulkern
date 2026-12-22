@@ -487,6 +487,7 @@ func TestImport_rowProblems(t *testing.T) {
 		"M-1;T;;GUIDED;0.3;D;;;;":                 "weekly_hours:hours_invalid",
 		"M-1;T;;GUIDED;;D;;;;":                    "weekly_hours:hours_invalid",
 		"M-1;T;;STUDY_TIME;1;D;;;;":               "weekly_hours:hours_invalid",
+		"M-1;T;;OFFER;1;D;;;;":                    "weekly_hours:hours_invalid",
 	}
 	for row, want := range mods {
 		run := s.dry(modulesHeader+row+"\n", "")
@@ -539,6 +540,12 @@ func TestImport_rowProblems(t *testing.T) {
 	st := offeringsHeader + "O-1;M-2;3;;;;;;;;;;;;;;\nO-1;M-2;3;;;;;;;;;;;;;;\nO-2;M-2;3;;;;;;;;;;;2;;;\n"
 	if got := problems(s.dry("", st)); !slices.Equal(got, []string{"offerings.csv:3:external_id:id_duplicate", "offerings.csv:4:workload_ws:hours_invalid"}) {
 		t.Errorf("study time: %v", got)
+	}
+	// A module of the *Modulform Angebot* takes no workload and always has a fixed time (REQ-CUST-ACAD-007).
+	angebot := modulesHeader + "M-9;Tanzen;;OFFER;;D;;;;\n"
+	st = offeringsHeader + "O-1;M-9;3;;;;;;;;;;;;;;\nO-2;M-9;3;;;Mo;;;09:00;10:00;;;;2;;;\nO-3;M-9;3;;;Mo;;;09:00;10:00;;;;;;;\n"
+	if got := problems(s.dry(angebot, st)); !slices.Equal(got, []string{"offerings.csv:2:weekday:offer_needs_time", "offerings.csv:3:workload_ws:hours_invalid"}) {
+		t.Errorf("Angebot: %v", got)
 	}
 }
 

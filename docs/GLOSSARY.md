@@ -46,6 +46,9 @@ English is the working language; Swiss terms stay where a translation would lose
 | *10. Schuljahr* | grade `12` | Voluntary tenth school year after OS 9. |
 | *KESB* | child protection authority | *Kindes- und Erwachsenenschutzbehörde*; may issue contact or pickup restrictions. |
 | *Coach* / *Lernbegleitung* | `coach` (`coach_user_id`) | The teacher who accompanies a student: plans each epoch with them, confirms the epoch plan, approves self modules, decides pending enrolments (as does the offering's teacher) and owns the workload rule. |
+| *Modulform* | `modules.kind` | What a module is: *Treffpunkt*, *Treffpunkt mit Aufträgen*, *Selbstauftrag*, *Selbstmodul*, *Lernzeit* or *Angebot*; rules depend on it. The word on every screen. |
+| *Art* | `offering_types`, `modules.type_label` | The school's own label (and colour) for one *Modulform* on one time grid; chosen at the module, taken over by its offerings; it changes only how an offering is shown. |
+| *Angebot* (*Modulform*) | kind `OFFER` | A course of interest, for example dance or cooking: always a fixed time, no weekly hours. Written *Modulform Angebot* where it could be confused with an offering of an epoch (`module_offerings`). |
 | *Lernzeit* / *Blockzeit* | kind `STUDY_TIME` | Supervised work time for module assignments; no workload of its own. |
 | *Lernbericht* | learning report | Qualitative report on a student's learning (often instead of grades). |
 | *Mittagstisch* | lunch service | School lunch with recurring subscriptions and cutoffs. |

@@ -1,6 +1,6 @@
 // ModuleService: the module catalog of the epochs feature (REQ-CUST-ACAD-007, REQ-CUST-ACAD-012; slice
 // 2A.2, UJ-14.S1, S14, E1, E6, E21). A teacher creates and edits her own modules in one short form
-// (title, subject, kind, weekly hours, description); the code is generated from the subject's prefix
+// (title, subject, *Modulform*, weekly hours, description); the code is generated from the subject's prefix
 // (MOD without a subject) and the next running number, and never changes. Every teacher reads the
 // whole catalog; the school admin creates and edits every module.
 syntax = "proto3";
@@ -33,13 +33,17 @@ service ModuleService {
   // "title" (empty or more than 120 characters), "description" (empty or more than 4000), "kind" (not
   // set), "subject" (not a UUID or no such subject), "completion_criteria" and "additional_info" (more
   // than 2000), "learning_goals" (more than 15, or a line of more than 200 characters), "workload"
-  // (not 0.5 to 99.5 WS in halves; for STUDY_TIME anything but 0), "idempotency_key".
+  // (not 0.5 to 99.5 WS in halves; for STUDY_TIME and OFFER anything but 0), "type_label" (no time grid
+  // has an *Art* of this kind with this label), "idempotency_key".
   rpc CreateModule(CreateModuleRequest) returns (CreateModuleResponse);
   // Changes a module's fields; the code stays. A changed kind clears the offerings' chosen Art of
-  // another kind, and the screens showing its released offerings are told (no notice). The same
-  // INVALID_ARGUMENT as CreateModule, plus "module_id" and "code" (a code other than the module's own);
+  // another kind, and the screens showing its released offerings are told (no notice). A change to a
+  // kind without weekly hours clears those of its offerings, a change back gives them the module's. The
+  // same INVALID_ARGUMENT as CreateModule (a "type_label" the module already has is kept, also when the
+  // school removed that *Art*), plus "module_id" and "code" (a code other than the module's own);
   // NOT_FOUND "module" for no such module; PERMISSION_DENIED "not_owner" for a teacher who did not
-  // create it.
+  // create it; FAILED_PRECONDITION "offer_needs_time:<epoch numbers>" for a change to OFFER while an
+  // offering that is not cancelled has no fixed time (the numbers of their epochs, "2,3").
   rpc UpdateModule(UpdateModuleRequest) returns (UpdateModuleResponse);
   // Replaces the rules of a module (slice 2A.3, UJ-14.S3, S4, UJ-02.E3); a rule never blocks an
   // enrolment. The screens showing its released offerings are told (no notice). INVALID_ARGUMENT "rules"
@@ -67,8 +71,9 @@ service ModuleService {
   rpc RestoreModule(RestoreModuleRequest) returns (RestoreModuleResponse);
 }
 
-// The kind of a module (GLOSSARY): *Treffpunkt*, *Treffpunkt mit Aufträgen*, *Selbstauftrag*,
-// *Selbstmodul*, *Lernzeit*.
+// The kind of a module, *Modulform* on every screen (GLOSSARY): *Treffpunkt*, *Treffpunkt mit
+// Aufträgen*, *Selbstauftrag*, *Selbstmodul*, *Lernzeit*, *Angebot*. Not to be confused with the *Arten*
+// of a time grid (OfferingType), the school's own labels for one kind.
 enum ModuleKind {
   // Not set; refused as a module kind.
   MODULE_KIND_UNSPECIFIED = 0;
@@ -82,6 +87,10 @@ enum ModuleKind {
   MODULE_KIND_SELF = 4;
   // No weekly hours.
   MODULE_KIND_STUDY_TIME = 5;
+  // Course of interest (*Angebot*), for example dance or cooking: its offerings always have a fixed time
+  // and it counts no weekly hours, but it is a module like any other and gets the completion sheet or the
+  // feedback of its participant's level (REQ-CUST-ACAD-051).
+  MODULE_KIND_OFFER = 6;
 }
 
 // A module of the catalog.
@@ -99,7 +108,7 @@ message Module {
   string subject_name = 5;
   // The kind of the module.
   ModuleKind kind = 6;
-  // Weekly hours in tenths (15 = 1.5 WS), 5 to 995 in steps of 5; 0 for STUDY_TIME.
+  // Weekly hours in tenths (15 = 1.5 WS), 5 to 995 in steps of 5; 0 for STUDY_TIME and OFFER.
   int32 workload_tenths = 7;
   // The overview the families read in the planner, at most 4000 characters.
   string description = 8;
@@ -129,6 +138,10 @@ message Module {
   // The subject's colour, 1-12 of the palette; 0 when the subject has none and for *ohne Fach*
   // (slice 2A.11).
   int32 subject_colour = 19;
+  // The label of the *Art* its offerings take over (REQ-CUST-ACAD-039): an offering without an *Art* of its
+  // own shows the *Art* of its grid with this label and the module's kind, else the first of that kind.
+  // Empty for none.
+  string type_label = 20;
 }
 
 // The kind of a module rule. Every kind only warns, none blocks an enrolment.
@@ -241,8 +254,8 @@ message ModuleFields {
   string subject_id = 2;
   // The kind of the module, required (not MODULE_KIND_UNSPECIFIED).
   ModuleKind kind = 3;
-  // Weekly hours in tenths, in halves (5, 10, 15, … up to 995); required for every kind but STUDY_TIME,
-  // where it must be 0.
+  // Weekly hours in tenths, in halves (5, 10, 15, … up to 995); required for every kind but STUDY_TIME
+  // and OFFER, where it must be 0.
   int32 workload_tenths = 4;
   // The overview the families read, required, at most 4000 characters.
   string description = 5;
@@ -255,6 +268,9 @@ message ModuleFields {
   // UpdateModule only: the code the form shows (read-only); a code other than the module's own is
   // INVALID_ARGUMENT "code" (a code never changes, UJ-14.E8). Empty is accepted; ignored by CreateModule.
   string code = 9;
+  // The label of the *Art* its offerings take over, one of the labels the school's time grids have for the
+  // module's kind (compared without regard to case); empty for none.
+  string type_label = 10;
 }
 
 // Creates a module owned by the caller.

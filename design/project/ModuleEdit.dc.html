@@ -73,14 +73,21 @@ a{color:inherit}
           <div class="sk-help">Die Fächerliste pflegt die Schulleitung in den Einstellungen. Das Fach bestimmt den Code.</div>
         </div>
         <div class="sk-field">
-          <label class="sk-label" for="me-kind">Art</label>
+          <label class="sk-label" for="me-kind">Modulform</label>
           <select class="sk-input" id="me-kind" value="{{kind}}" onChange="{{setKind}}">
-            <sc-for list="{{kinds}}" as="k" hint-placeholder-count="5">
+            <sc-for list="{{kinds}}" as="k" hint-placeholder-count="6">
               <option value="{{k.v}}">{{k.name}}</option>
             </sc-for>
           </select>
           <div class="sk-help" role="status">{{kindText}}</div>
         </div>
+      </div>
+
+      <!-- Art: die Namen der Arten aller Zeitraster für diese Modulform; jedes Angebot übernimmt sie. -->
+      <div class="sk-field">
+        <label class="sk-label" for="me-art">Art</label>
+        <select class="sk-input" id="me-art"><option selected>Keine Vorgabe (erste Art des Zeitrasters)</option><sc-for list="{{arts}}" as="a" hint-placeholder-count="2"><option>{{a.name}}</option></sc-for></select>
+        <div class="sk-help">So heisst und sieht das Modul im Stundenplan aus. Jedes Angebot übernimmt die Art und kann sie ändern.</div>
       </div>
 
       <div class="sk-field">
@@ -94,7 +101,7 @@ a{color:inherit}
           <div class="sk-help">So viel zählt das Modul im Epochenplan. Beim Anbieten lässt sich der Wert noch anpassen.</div>
         </sc-if>
         <sc-if value="{{noWs}}" hint-placeholder-val="{{ false }}">
-          <div class="sk-sm sk-muted">Lernzeit zählt keine Wochenstunden.</div>
+          <div class="sk-sm sk-muted">Diese Modulform zählt keine Wochenstunden.</div>
         </sc-if>
       </div>
 
@@ -355,8 +362,10 @@ class Component extends DCLogic {
       ['TA', 'Treffpunkt mit Aufträgen', 'Geführtes Treffen, dazu Aufträge für die Lernzeit.'],
       ['SA', 'Selbstauftrag', 'Aufträge ohne feste Zeit; die Lernenden teilen sich die Arbeit selbst ein.'],
       ['SM', 'Selbstmodul', 'Selbst gestaltetes Vorhaben, mit dem Coach vereinbart.'],
-      ['L', 'Lernzeit', 'Betreute Lernzeit im Zeitfenster; zählt keine Wochenstunden.']
+      ['L', 'Lernzeit', 'Betreute Lernzeit im Zeitfenster; zählt keine Wochenstunden.'],
+      ['A', 'Angebot', 'Kurs nach Interesse, zum Beispiel Tanzen oder Kochen. Hat immer eine feste Zeit und zählt keine Wochenstunden.']
     ];
+    const arts = { T: ['Input', 'Werkstatt'], TA: ['Input mit Auftrag'], L: ['Blockzeit'], A: ['draussen', 'Kochen'] };
     const addRule = () => {
       if (draft.k === 'mod' && !draft.id) return;
       const rest = rules.filter((r) => !(draft.k === 'grade' && r.k === 'grade') && !(draft.k === 'talk' && r.k === 'talk'));
@@ -372,7 +381,8 @@ class Component extends DCLogic {
       kinds: kinds.map((k) => ({ v: k[0], name: k[1] })),
       kind: st.kind, kindText: (kinds.find((k) => k[0] === st.kind) || kinds[0])[2],
       setKind: (ev) => this.setState({ kind: ev.target.value, status: '' }),
-      hasWs: st.kind !== 'L', noWs: st.kind === 'L',
+      arts: (arts[st.kind] || []).map((name) => ({ name: name })),
+      hasWs: st.kind !== 'L' && st.kind !== 'A', noWs: st.kind === 'L' || st.kind === 'A',
       wsOptions: ['1', '1,5', '2', '3'].map((w) => ({ label: w, on: st.ws === w, pick: () => this.setState({ ws: w, status: '' }) })),
       excluded: st.excluded, toggleExcluded: () => this.setState({ excluded: !st.excluded, status: '' }),
       noRules: rules.length === 0,

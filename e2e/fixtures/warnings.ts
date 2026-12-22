@@ -78,6 +78,7 @@ export async function createModule(
         completionCriteria: '',
         learningGoals: [],
         additionalInfo: '',
+        typeLabel: '',
         code: '',
       },
     }),

@@ -8,7 +8,10 @@ import { Button } from '../../../ui/button';
 import { Field, Input } from '../../../ui/field';
 import { Icon } from '../../../ui/icon';
 import { gradePick } from '../../../core/people/labels';
-import { KINDS, WORKLOADS, hours } from './labels';
+import { GrpcError, GrpcStatus } from 'nggorpc';
+import { OfferingType } from '../../../../gen/schulkern/epochs/v1/offerings';
+import { KindsApi } from '../office/kinds.api';
+import { KINDS, WORKLOADS, hours, noHours } from './labels';
 import { ModulesApi } from './modules.api';
 import { RULE_GRADES, agreementRule, cyclePath, gradeRule, moduleRule, ruleText } from './rules';
 
@@ -31,12 +34,13 @@ interface FormErrors {
 
 /**
  * A module in one short form (board ModuleEdit; slice 2A.2, UJ-14.S1, E1, E6, E21): title, subject,
- * kind, weekly hours (none for *Lernzeit*) and description, all required; the code is generated when
+ * *Modulform*, weekly hours (none for *Lernzeit* and *Angebot*) and description, all required; the code is generated when
  * it is first saved and shown read-only under *Weitere Angaben*. The route /modules/new creates, the
  * route /modules/:id edits. *Mehr zum Modul* (slice 2A.6, UJ-14.E10): completion criteria, at most 15
  * learning goals of at most 200 characters and additional information, all optional. Rules (slice
  * 2A.3, UJ-14.S3, S4, UJ-02.E3): a grade range, the modules to have attended and *Nur nach Absprache*;
- * they never block anyone, only a prerequisite that would lead back to this module is refused.
+ * they never block anyone, only a prerequisite that would lead back to this module is refused. *Art* (wishes #184 and
+ * #354, UJ-14.S34): one of the names the time grids have for the Modulform; every offering takes it over.
  */
 @Component({
   selector: 'sk-module-edit-page',
@@ -49,6 +53,7 @@ export class ModuleEditPage {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(ModulesApi);
   private readonly router = inject(Router);
+  private readonly kindsApi = inject(KindsApi);
 
   private readonly route = inject(ActivatedRoute).snapshot;
   /** The module's ID; empty on /modules/new. */
@@ -68,6 +73,20 @@ export class ModuleEditPage {
   protected readonly subject = signal('');
   protected readonly kind = signal<ModuleKind>(ModuleKind.MODULE_KIND_GUIDED);
   protected readonly workload = signal(20);
+  /** The *Arten* of every time grid; the field *Art* offers the names of those of the chosen Modulform. */
+  private readonly types = signal<readonly OfferingType[]>([]);
+  /** The name of the Art the offerings take over; empty for none. */
+  protected readonly art = signal('');
+  protected readonly arts = computed(() => {
+    const names = new Map<string, string>();
+    for (const t of this.types()) {
+      if (t.kind === this.kind() && t.label && !names.has(t.label.toLowerCase()))
+        names.set(t.label.toLowerCase(), t.label);
+    }
+    // A name the school removed since stays on the module until another is chosen.
+    if (this.art() && !names.has(this.art().toLowerCase())) names.set(this.art().toLowerCase(), this.art());
+    return [...names.values()].sort((a, b) => a.localeCompare(b, 'de'));
+  });
   protected readonly description = signal('');
   protected readonly criteria = signal('');
   protected readonly goals = signal<readonly string[]>([]);
@@ -154,10 +173,12 @@ export class ModuleEditPage {
     this.route.queryParamMap.get('saved') ? 'modules.form.saved' : null,
   );
   protected readonly failedSave = signal(false);
+  /** What the failed save says: the general text, or which epochs keep the module from becoming an *Angebot*. */
+  protected readonly failedText = signal('');
   /** One key per save: a repeated click or a retry after a lost answer saves once. */
   private key = crypto.randomUUID();
 
-  protected readonly studyTime = computed(() => this.kind() === ModuleKind.MODULE_KIND_STUDY_TIME);
+  protected readonly noHours = computed(() => noHours(this.kind()));
   protected readonly kindHelp = computed(() => KINDS.find((k) => k.kind === this.kind())?.help ?? KINDS[0].help);
   /** New, or the caller may change it (her own; the school admin every one). */
   protected readonly editable = computed(() => !this.id || !!this.module()?.editable);
@@ -195,6 +216,10 @@ export class ModuleEditPage {
       },
       (error: unknown) => console.warn('the catalog did not load', error),
     );
+    void this.kindsApi.list('').then(
+      (types) => this.types.set(types),
+      (error: unknown) => console.warn('the kinds did not load', error),
+    );
     if (this.id) {
       void this.api.get(this.id).then(
         (m) => {
@@ -213,6 +238,7 @@ export class ModuleEditPage {
     this.title.set(m.title);
     this.subject.set(m.subjectId);
     this.kind.set(m.kind);
+    this.art.set(m.typeLabel);
     this.workload.set(m.workloadTenths || 20);
     this.description.set(m.description);
     this.criteria.set(m.completionCriteria);
@@ -271,14 +297,18 @@ export class ModuleEditPage {
     this.status.set(null);
   }
 
+  /** Another Modulform has other *Arten*: the chosen one starts over, unless the new one has the same name too. */
   protected setKind(raw: string): void {
     this.kind.set(Number(raw) as ModuleKind);
+    const art = this.art().toLowerCase();
+    if (!this.types().some((t) => t.kind === this.kind() && t.label.toLowerCase() === art)) this.art.set('');
     this.status.set(null);
   }
 
   /** *Modul löschen*, confirmed (UJ-14.S23): the module is gone and the page goes back to the list. */
   protected async deleteModule(): Promise<void> {
     if (this.saving()) return;
+    this.failedText.set('');
     this.saving.set(true);
     this.failedSave.set(false);
     try {
@@ -296,6 +326,7 @@ export class ModuleEditPage {
   /** *Archivieren* and *Wiederherstellen* (UJ-14.E14): the page shows the module's new state. */
   protected async setArchived(archive: boolean): Promise<void> {
     if (this.saving()) return;
+    this.failedText.set('');
     this.saving.set(true);
     this.failedSave.set(false);
     try {
@@ -310,6 +341,21 @@ export class ModuleEditPage {
     } finally {
       this.saving.set(false);
     }
+  }
+
+  /** The epochs an offering without a fixed time keeps from the Modulform *Angebot* (UJ-14.E33); empty for another failure. */
+  private refusal(error: unknown): string {
+    const reason = 'offer_needs_time:';
+    if (
+      !(error instanceof GrpcError) ||
+      error.code !== GrpcStatus.FAILED_PRECONDITION ||
+      !error.message.startsWith(reason)
+    )
+      return '';
+    const epochs = error.message.slice(reason.length).split(',');
+    return this.i18n.t(epochs.length === 1 ? 'modules.form.offerNeedsTime.one' : 'modules.form.offerNeedsTime.many', {
+      epochs: epochs.join(', '),
+    });
   }
 
   protected async save(): Promise<void> {
@@ -330,7 +376,7 @@ export class ModuleEditPage {
       title: this.title().trim(),
       subjectId: this.subject(),
       kind: this.kind(),
-      workloadTenths: this.studyTime() ? 0 : this.workload(),
+      workloadTenths: this.noHours() ? 0 : this.workload(),
       description: this.description().trim(),
       completionCriteria: this.criteria().trim(),
       learningGoals: this.goals()
@@ -338,6 +384,7 @@ export class ModuleEditPage {
         .filter((g) => g),
       additionalInfo: this.info().trim(),
       code: this.module()?.code ?? '',
+      typeLabel: this.art(),
     };
     try {
       if (!this.id) {
@@ -355,6 +402,7 @@ export class ModuleEditPage {
       this.status.set('modules.form.saved');
     } catch (error) {
       console.warn('saving the module failed', error);
+      this.failedText.set(this.refusal(error));
       this.failedSave.set(true);
     } finally {
       this.saving.set(false);

@@ -156,6 +156,11 @@
   max-width: 320px;
 }
 
+/* In a column the 220 px are a width, not a height. */
+.sk-vstack > .sk-oe-seg {
+  flex: none;
+}
+
 /* The released card. */
 .sk-oe-done {
   max-width: 640px;

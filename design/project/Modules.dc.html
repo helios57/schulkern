@@ -202,7 +202,7 @@ a{color:inherit}
           </select>
         </div>
         <div class="sk-field" style="flex: 1 1 130px">
-          <label class="sk-label" for="mod-kind">Art</label>
+          <label class="sk-label" for="mod-kind">Modulform</label>
           <select class="sk-input" id="mod-kind" value="{{kind}}" onChange="{{setKind}}">
             <sc-for list="{{kinds}}" as="k" hint-placeholder-count="6">
               <option value="{{k.v}}">{{k.label}}</option>
@@ -220,7 +220,7 @@ a{color:inherit}
           <div style="overflow-x: auto">
             <table class="sk-table sk-table--cards">
               <thead>
-                <tr><th>Modul</th><th>Code</th><th>Fach</th><th>Art</th><th>Regeln</th><th>Angeboten</th><th>Aktion</th></tr>
+                <tr><th>Modul</th><th>Code</th><th>Fach</th><th>Modulform</th><th>Regeln</th><th>Angeboten</th><th>Aktion</th></tr>
               </thead>
               <tbody>
                 <sc-for list="{{rows}}" as="r" hint-placeholder-count="12">
@@ -228,7 +228,7 @@ a{color:inherit}
                     <td>{{r.title}}</td>
                     <td data-label="Code" class="sk-num" style="white-space: nowrap">{{r.code}}</td>
                     <td data-label="Fach"><span style="{{r.subjStyle}}">{{r.subject}}</span></td>
-                    <td data-label="Art">{{r.kind}}</td>
+                    <td data-label="Modulform">{{r.kind}}</td>
                     <td data-label="Regeln">{{r.rules}}</td>
                     <td data-label="Angeboten" class="sk-num" style="white-space: nowrap">{{r.offered}}</td>
                     <td><sc-if value="{{r.own}}" hint-placeholder-val="{{ true }}"><a href="OfferingEdit.dc.html" class="sk-btn sk-btn--soft" aria-label="{{r.offerLabel}}">Für Epoche 2 anbieten</a></sc-if><sc-if value="{{r.other}}" hint-placeholder-val="{{ false }}"><span class="sk-xs sk-muted">{{r.owner}}</span></sc-if></td>
@@ -282,7 +282,7 @@ class Component extends DCLogic {
       none: { state: 'Noch nicht angeboten', chipCls: 'sk-chip', icon: icons.none }
     };
     const change = (id, patch, toast) => () => this.setState({ mods: st.mods.map((m) => (m.id === id ? Object.assign({}, m, patch) : m)), toast: toast });
-    const kindNames = { T: 'Treffpunkt', TA: 'Treffpunkt mit Aufträgen', SA: 'Selbstauftrag', SM: 'Selbstmodul', L: 'Lernzeit' };
+    const kindNames = { T: 'Treffpunkt', TA: 'Treffpunkt mit Aufträgen', SA: 'Selbstauftrag', SM: 'Selbstmodul', L: 'Lernzeit', A: 'Angebot' };
     const c = (title, code, subject, k, rules, offered) => ({ title: title, code: code, subject: subject, k: k, kind: kindNames[k], rules: rules || 'keine', offered: offered, offerLabel: title + ' für Epoche 2 anbieten', own: ['WER-001', 'WER-002', 'WER-003', 'WER-004', 'KLA-001', 'TEC-001', 'MAT-007', 'LER-001'].indexOf(code) >= 0, other: ['WER-001', 'WER-002', 'WER-003', 'WER-004', 'KLA-001', 'TEC-001', 'MAT-007', 'LER-001'].indexOf(code) < 0, owner: 'Modul einer anderen Lehrperson' });
     const subjNo = { 'Deutsch': 1, 'Englisch': 8, 'Französisch': 9, 'Geografie': 5, 'Mathematik': 7, 'Technik': 12, 'Werken': 4 };
     const subjStyle = (s) => 'display: inline-block; padding: 1px 8px; border-radius: 99px; color: var(--sk-text); background: ' + (subjNo[s] ? 'var(--sk-subject-' + subjNo[s] + ')' : 'var(--sk-sunken)');
@@ -365,7 +365,7 @@ class Component extends DCLogic {
       subject: st.subject, setSubject: (ev) => this.setState({ subject: ev.target.value }),
       subjects: [{ v: '', label: 'Alle Fächer' }].concat(uniq(school.map((r) => r.subject)).map((s) => ({ v: s, label: s }))),
       kind: st.kind, setKind: (ev) => this.setState({ kind: ev.target.value }),
-      kinds: [{ v: '', label: 'Alle Arten' }].concat(Object.keys(kindNames).map((k) => ({ v: k, label: kindNames[k] }))),
+      kinds: [{ v: '', label: 'Alle Modulformen' }].concat(Object.keys(kindNames).map((k) => ({ v: k, label: kindNames[k] }))),
       countLabel: rows.length + ' von ' + school.length + ' Modulen',
       rows: rows.map((r) => Object.assign({}, r, { subjStyle: subjStyle(r.subject) })), hasRows: rows.length > 0, noRows: rows.length === 0,
       clearFilter: () => this.setState({ q: '', subject: '', kind: '' })

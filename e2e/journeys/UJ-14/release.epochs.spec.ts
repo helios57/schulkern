@@ -89,6 +89,7 @@ test.describe('UJ-14 released offerings are live', () => {
             completionCriteria: '',
             learningGoals: [],
             additionalInfo: '',
+            typeLabel: '',
             code: '',
           },
         }),

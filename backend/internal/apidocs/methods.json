@@ -6476,7 +6476,7 @@
    "path": "/api/v1/schulkern.epochs.v1.CatalogService/CopyOffering",
    "feature": "epochs",
    "summary": "Copies an offering into another epoch as a DRAFT: group, time, room, teachers (with the lead), time grid and Art, weekly hours, pass mark, places and the week programme (weeks beyond the target epoch are dropped and named); not the topic and no enrolments.",
-   "description": "Copies an offering into another epoch as a DRAFT: group, time, room, teachers (with the lead), time grid and Art, weekly hours, pass mark, places and the week programme (weeks beyond the target epoch are dropped and named); not the topic and no enrolments. A cancelled source can be copied. Every teacher of the copy is told. The teachers of the source and the school admin. INVALID_ARGUMENT \"epoch\" (no UUID or no such epoch), \"offering_id\", \"idempotency_key\". NOT_FOUND \"offering\" as for GetOffering; PERMISSION_DENIED \"not_teacher\" for a teacher who does not teach it; FAILED_PRECONDITION \"module_archived\" for an archived module.",
+   "description": "Copies an offering into another epoch as a DRAFT: group, time, room, teachers (with the lead), time grid and Art, weekly hours, pass mark, places and the week programme (weeks beyond the target epoch are dropped and named); not the topic and no enrolments. A cancelled source can be copied. Every teacher of the copy is told. The teachers of the source and the school admin. INVALID_ARGUMENT \"epoch\" (no UUID or no such epoch), \"offering_id\", \"idempotency_key\", \"offer_needs_time\" (a source without a fixed time of a module that has become an *Angebot*). NOT_FOUND \"offering\" as for GetOffering; PERMISSION_DENIED \"not_teacher\" for a teacher who does not teach it; FAILED_PRECONDITION \"module_archived\" for an archived module.",
    "command": true,
    "template": true,
    "notes": [],
@@ -6503,6 +6503,7 @@
     "epoch",
     "offering_id",
     "idempotency_key",
+    "offer_needs_time",
     "offering",
     "not_teacher",
     "module_archived"
@@ -8186,13 +8187,13 @@
       "id": "\u003cid from a List... answer\u003e",
       "gridId": "\u003cid from a List... answer\u003e",
       "label": "\u003clabel\u003e",
-      "kind": "\u003cone of: MODULE_KIND_GUIDED, MODULE_KIND_GUIDED_TASKS, MODULE_KIND_TASKS, MODULE_KIND_SELF, MODULE_KIND_STUDY_TIME\u003e",
+      "kind": "\u003cone of: MODULE_KIND_GUIDED, MODULE_KIND_GUIDED_TASKS, MODULE_KIND_TASKS, MODULE_KIND_SELF, MODULE_KIND_STUDY_TIME, MODULE_KIND_OFFER\u003e",
       "colour": "\u003cnumber\u003e",
       "uses": "\u003cnumber\u003e"
      }
     ]
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"gridId\":\"\u003cid from a List... answer\u003e\",\"types\":[{\"id\":\"\u003cid from a List... answer\u003e\",\"gridId\":\"\u003cid from a List... answer\u003e\",\"label\":\"\u003clabel\u003e\",\"kind\":\"\u003cone of: MODULE_KIND_GUIDED, MODULE_KIND_GUIDED_TASKS, MODULE_KIND_TASKS, MODULE_KIND_SELF, MODULE_KIND_STUDY_TIME\u003e\",\"colour\":\"\u003cnumber\u003e\",\"uses\":\"\u003cnumber\u003e\"}]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CatalogService/SaveOfferingTypes"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"gridId\":\"\u003cid from a List... answer\u003e\",\"types\":[{\"id\":\"\u003cid from a List... answer\u003e\",\"gridId\":\"\u003cid from a List... answer\u003e\",\"label\":\"\u003clabel\u003e\",\"kind\":\"\u003cone of: MODULE_KIND_GUIDED, MODULE_KIND_GUIDED_TASKS, MODULE_KIND_TASKS, MODULE_KIND_SELF, MODULE_KIND_STUDY_TIME, MODULE_KIND_OFFER\u003e\",\"colour\":\"\u003cnumber\u003e\",\"uses\":\"\u003cnumber\u003e\"}]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CatalogService/SaveOfferingTypes"
   },
   {
    "service": "CatalogService",
@@ -12812,7 +12813,7 @@
    "path": "/api/v1/schulkern.epochs.v1.ModuleService/CreateModule",
    "feature": "epochs",
    "summary": "Creates a module owned by the caller; the code is the subject's prefix (MOD without a subject) and the next running number.",
-   "description": "Creates a module owned by the caller; the code is the subject's prefix (MOD without a subject) and the next running number. Text fields are trimmed and empty learning goals dropped. INVALID_ARGUMENT \"title\" (empty or more than 120 characters), \"description\" (empty or more than 4000), \"kind\" (not set), \"subject\" (not a UUID or no such subject), \"completion_criteria\" and \"additional_info\" (more than 2000), \"learning_goals\" (more than 15, or a line of more than 200 characters), \"workload\" (not 0.5 to 99.5 WS in halves; for STUDY_TIME anything but 0), \"idempotency_key\".",
+   "description": "Creates a module owned by the caller; the code is the subject's prefix (MOD without a subject) and the next running number. Text fields are trimmed and empty learning goals dropped. INVALID_ARGUMENT \"title\" (empty or more than 120 characters), \"description\" (empty or more than 4000), \"kind\" (not set), \"subject\" (not a UUID or no such subject), \"completion_criteria\" and \"additional_info\" (more than 2000), \"learning_goals\" (more than 15, or a line of more than 200 characters), \"workload\" (not 0.5 to 99.5 WS in halves; for STUDY_TIME and OFFER anything but 0), \"type_label\" (no time grid has an *Art* of this kind with this label), \"idempotency_key\".",
    "command": true,
    "template": true,
    "notes": [],
@@ -12841,6 +12842,7 @@
     "additional_info",
     "learning_goals",
     "workload",
+    "type_label",
     "idempotency_key"
    ],
    "warningCodes": [],
@@ -12881,7 +12883,7 @@
     "fields": {
      "title": "\u003ctitle\u003e",
      "subjectId": "\u003cid from a List... answer\u003e",
-     "kind": "\u003cone of: MODULE_KIND_GUIDED, MODULE_KIND_GUIDED_TASKS, MODULE_KIND_TASKS, MODULE_KIND_SELF, MODULE_KIND_STUDY_TIME\u003e",
+     "kind": "\u003cone of: MODULE_KIND_GUIDED, MODULE_KIND_GUIDED_TASKS, MODULE_KIND_TASKS, MODULE_KIND_SELF, MODULE_KIND_STUDY_TIME, MODULE_KIND_OFFER\u003e",
      "workloadTenths": "\u003cnumber\u003e",
      "description": "\u003cdescription\u003e",
      "completionCriteria": "\u003ccompletion criteria\u003e",
@@ -12889,10 +12891,11 @@
       "\u003clearning goals\u003e"
      ],
      "additionalInfo": "\u003cadditional info\u003e",
-     "code": "\u003ccode\u003e"
+     "code": "\u003ccode\u003e",
+     "typeLabel": "\u003ctype label\u003e"
     }
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"fields\":{\"title\":\"\u003ctitle\u003e\",\"subjectId\":\"\u003cid from a List... answer\u003e\",\"kind\":\"\u003cone of: MODULE_KIND_GUIDED, MODULE_KIND_GUIDED_TASKS, MODULE_KIND_TASKS, MODULE_KIND_SELF, MODULE_KIND_STUDY_TIME\u003e\",\"workloadTenths\":\"\u003cnumber\u003e\",\"description\":\"\u003cdescription\u003e\",\"completionCriteria\":\"\u003ccompletion criteria\u003e\",\"learningGoals\":[\"\u003clearning goals\u003e\"],\"additionalInfo\":\"\u003cadditional info\u003e\",\"code\":\"\u003ccode\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.ModuleService/CreateModule"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"fields\":{\"title\":\"\u003ctitle\u003e\",\"subjectId\":\"\u003cid from a List... answer\u003e\",\"kind\":\"\u003cone of: MODULE_KIND_GUIDED, MODULE_KIND_GUIDED_TASKS, MODULE_KIND_TASKS, MODULE_KIND_SELF, MODULE_KIND_STUDY_TIME, MODULE_KIND_OFFER\u003e\",\"workloadTenths\":\"\u003cnumber\u003e\",\"description\":\"\u003cdescription\u003e\",\"completionCriteria\":\"\u003ccompletion criteria\u003e\",\"learningGoals\":[\"\u003clearning goals\u003e\"],\"additionalInfo\":\"\u003cadditional info\u003e\",\"code\":\"\u003ccode\u003e\",\"typeLabel\":\"\u003ctype label\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.ModuleService/CreateModule"
   },
   {
    "service": "ModuleService",
@@ -13339,7 +13342,7 @@
    "path": "/api/v1/schulkern.epochs.v1.ModuleService/UpdateModule",
    "feature": "epochs",
    "summary": "Changes a module's fields; the code stays.",
-   "description": "Changes a module's fields; the code stays. A changed kind clears the offerings' chosen Art of another kind, and the screens showing its released offerings are told (no notice). The same INVALID_ARGUMENT as CreateModule, plus \"module_id\" and \"code\" (a code other than the module's own); NOT_FOUND \"module\" for no such module; PERMISSION_DENIED \"not_owner\" for a teacher who did not create it.",
+   "description": "Changes a module's fields; the code stays. A changed kind clears the offerings' chosen Art of another kind, and the screens showing its released offerings are told (no notice). A change to a kind without weekly hours clears those of its offerings, a change back gives them the module's. The same INVALID_ARGUMENT as CreateModule (a \"type_label\" the module already has is kept, also when the school removed that *Art*), plus \"module_id\" and \"code\" (a code other than the module's own); NOT_FOUND \"module\" for no such module; PERMISSION_DENIED \"not_owner\" for a teacher who did not create it; FAILED_PRECONDITION \"offer_needs_time:\u003cepoch numbers\u003e\" for a change to OFFER while an offering that is not cancelled has no fixed time (the numbers of their epochs, \"2, 3\").",
    "command": true,
    "template": true,
    "notes": [],
@@ -13359,9 +13362,11 @@
    "codes": [
     "INVALID_ARGUMENT",
     "NOT_FOUND",
-    "PERMISSION_DENIED"
+    "PERMISSION_DENIED",
+    "FAILED_PRECONDITION"
    ],
    "reasons": [
+    "type_label",
     "module_id",
     "code",
     "module",
@@ -13412,7 +13417,7 @@
     "fields": {
      "title": "\u003ctitle\u003e",
      "subjectId": "\u003cid from a List... answer\u003e",
-     "kind": "\u003cone of: MODULE_KIND_GUIDED, MODULE_KIND_GUIDED_TASKS, MODULE_KIND_TASKS, MODULE_KIND_SELF, MODULE_KIND_STUDY_TIME\u003e",
+     "kind": "\u003cone of: MODULE_KIND_GUIDED, MODULE_KIND_GUIDED_TASKS, MODULE_KIND_TASKS, MODULE_KIND_SELF, MODULE_KIND_STUDY_TIME, MODULE_KIND_OFFER\u003e",
      "workloadTenths": "\u003cnumber\u003e",
      "description": "\u003cdescription\u003e",
      "completionCriteria": "\u003ccompletion criteria\u003e",
@@ -13420,10 +13425,11 @@
       "\u003clearning goals\u003e"
      ],
      "additionalInfo": "\u003cadditional info\u003e",
-     "code": "\u003ccode\u003e"
+     "code": "\u003ccode\u003e",
+     "typeLabel": "\u003ctype label\u003e"
     }
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"moduleId\":\"\u003cid from a List... answer\u003e\",\"fields\":{\"title\":\"\u003ctitle\u003e\",\"subjectId\":\"\u003cid from a List... answer\u003e\",\"kind\":\"\u003cone of: MODULE_KIND_GUIDED, MODULE_KIND_GUIDED_TASKS, MODULE_KIND_TASKS, MODULE_KIND_SELF, MODULE_KIND_STUDY_TIME\u003e\",\"workloadTenths\":\"\u003cnumber\u003e\",\"description\":\"\u003cdescription\u003e\",\"completionCriteria\":\"\u003ccompletion criteria\u003e\",\"learningGoals\":[\"\u003clearning goals\u003e\"],\"additionalInfo\":\"\u003cadditional info\u003e\",\"code\":\"\u003ccode\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.ModuleService/UpdateModule"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"moduleId\":\"\u003cid from a List... answer\u003e\",\"fields\":{\"title\":\"\u003ctitle\u003e\",\"subjectId\":\"\u003cid from a List... answer\u003e\",\"kind\":\"\u003cone of: MODULE_KIND_GUIDED, MODULE_KIND_GUIDED_TASKS, MODULE_KIND_TASKS, MODULE_KIND_SELF, MODULE_KIND_STUDY_TIME, MODULE_KIND_OFFER\u003e\",\"workloadTenths\":\"\u003cnumber\u003e\",\"description\":\"\u003cdescription\u003e\",\"completionCriteria\":\"\u003ccompletion criteria\u003e\",\"learningGoals\":[\"\u003clearning goals\u003e\"],\"additionalInfo\":\"\u003cadditional info\u003e\",\"code\":\"\u003ccode\u003e\",\"typeLabel\":\"\u003ctype label\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.ModuleService/UpdateModule"
   },
   {
    "service": "PlanService",
@@ -14798,7 +14804,8 @@
        "MODULE_KIND_GUIDED_TASKS",
        "MODULE_KIND_TASKS",
        "MODULE_KIND_SELF",
-       "MODULE_KIND_STUDY_TIME"
+       "MODULE_KIND_STUDY_TIME",
+       "MODULE_KIND_OFFER"
       ]
      },
      {

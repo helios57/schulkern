@@ -25,7 +25,14 @@ const lernwil = seed.grids.grids[1]!.name;
 const GUIDED = ModuleKind.MODULE_KIND_GUIDED;
 const TASKS = ModuleKind.MODULE_KIND_GUIDED_TASKS;
 const STUDY = ModuleKind.MODULE_KIND_STUDY_TIME;
-const BUILT_IN = ['Treffpunkt', 'Treffpunkt mit Aufträgen', 'Selbstauftrag', 'Selbstmodul', 'Lernzeit/Blockzeit'];
+const BUILT_IN = [
+  'Treffpunkt',
+  'Treffpunkt mit Aufträgen',
+  'Selbstauftrag',
+  'Selbstmodul',
+  'Lernzeit/Blockzeit',
+  'Angebot',
+];
 
 const row = (page: Page, kind: ModuleKind) => page.locator(`[data-e2e="kinds.row"][data-kind="${kind}"]`);
 const swatch = (page: Page, kind: ModuleKind, n: number) =>
@@ -88,16 +95,16 @@ test.describe('UJ-17 kinds of a time grid', () => {
     await expect(card('Holzwerkstatt II').getByTestId('modules.card.offering')).toHaveCount(1);
     await expect(card('Holzwerkstatt II').getByTestId('modules.card.type')).toHaveCount(0);
 
-    // Every grid starts with the five kinds under their built-in labels, without colour.
+    // Every grid starts with the six Modulformen under their built-in labels, without colour.
     await page.goto('/settings/time-windows');
     await page.getByTestId('tw.grid.select').selectOption({ label: seed.grids.defaultName });
     await expectLabels(page, BUILT_IN);
     await expect(page.locator('[data-e2e="kinds.row"] [data-e2e="kinds.row.colour"][aria-pressed="true"]')).toHaveCount(
-      5,
+      6,
     );
     await expect(
       page.locator('[data-e2e="kinds.row"] [data-e2e="kinds.row.colour"][data-n="0"][aria-pressed="true"]'),
-    ).toHaveCount(5);
+    ).toHaveCount(6);
 
     // The Standardraster: Treffpunkt becomes Input (Blau), Werkstatt is added to Treffpunkt (Grün), Treffpunkt mit Aufträgen
     // becomes Input mit Auftrag (Orange).
@@ -106,7 +113,7 @@ test.describe('UJ-17 kinds of a time grid', () => {
     await expect(row(page, GUIDED).getByTestId('kinds.row.colourName')).toHaveText('Blau');
     await page.getByTestId('kinds.add.kind').selectOption({ label: 'Treffpunkt' });
     await page.getByTestId('kinds.add').click();
-    await expect(page.getByTestId('kinds.row')).toHaveCount(6);
+    await expect(page.getByTestId('kinds.row')).toHaveCount(7);
     // The new Art is the last row, on the screen and with the cursor in its name (issue #359).
     const fresh = page.getByTestId('kinds.row').last();
     await expect(fresh.getByTestId('kinds.row.kind')).toHaveText('Treffpunkt');
@@ -127,6 +134,7 @@ test.describe('UJ-17 kinds of a time grid', () => {
       'Selbstauftrag',
       'Selbstmodul',
       'Lernzeit/Blockzeit',
+      'Angebot',
     ]);
     await expect(page.getByTestId('kinds.row.kind')).toHaveText([
       'Treffpunkt',
@@ -135,20 +143,21 @@ test.describe('UJ-17 kinds of a time grid', () => {
       'Selbstauftrag',
       'Selbstmodul',
       'Lernzeit/Blockzeit',
+      'Angebot',
     ]);
     await expect(
       row(page, GUIDED).first().locator('[data-e2e="kinds.row.colour"][aria-pressed="true"]'),
     ).toHaveAttribute('data-n', String(BLUE));
     await shot('UJ-17.S70', 'TimeWindows');
 
-    // Mittelstufe Spielhausen: Lernzeit/Blockzeit becomes Blockzeit (Grün); the other four stay as they are.
+    // Mittelstufe Spielhausen: Lernzeit/Blockzeit becomes Blockzeit (Grün); the other five stay as they are.
     await page.getByTestId('tw.grid.select').selectOption({ label: spielhausen });
     await expectLabels(page, BUILT_IN);
     await row(page, STUDY).getByTestId('kinds.row.label').fill('Blockzeit');
     await swatch(page, STUDY, GREEN).click();
     await page.getByTestId('kinds.save').click();
     await expect(page.getByTestId('kinds.note')).toHaveText('Gespeichert um 09:00');
-    await expectLabels(page, ['Blockzeit', ...BUILT_IN.slice(0, 4)]);
+    await expectLabels(page, ['Blockzeit', ...BUILT_IN.slice(0, 4), 'Angebot']);
     // Mittelstufe Lernwil is unchanged.
     await page.getByTestId('tw.grid.select').selectOption({ label: lernwil });
     await expectLabels(page, BUILT_IN);
@@ -216,6 +225,7 @@ test.describe('UJ-17 kinds of a time grid', () => {
       'Selbstauftrag',
       'Selbstmodul',
       'Lernzeit/Blockzeit',
+      'Angebot',
     ]);
 
     // Entfernen on Werkstatt, which Holzwerkstatt III names: refused with the number.
@@ -230,6 +240,7 @@ test.describe('UJ-17 kinds of a time grid', () => {
       'Selbstauftrag',
       'Selbstmodul',
       'Lernzeit/Blockzeit',
+      'Angebot',
     ]);
     await shot('UJ-17.E45', 'TimeWindows');
 
@@ -251,6 +262,7 @@ test.describe('UJ-17 kinds of a time grid', () => {
       'Selbstauftrag',
       'Selbstmodul',
       'Lernzeit/Blockzeit',
+      'Angebot',
     ]);
 
     // The secretary and the teacher call SaveOfferingTypes through the raw RPC: PERMISSION_DENIED, the list stays.
@@ -312,6 +324,7 @@ test.describe('UJ-17 kinds of a time grid', () => {
       'Selbstauftrag',
       'Selbstmodul',
       'Lernzeit/Blockzeit',
+      'Angebot',
     ]);
     await expect(row(page, TASKS).getByTestId('kinds.row.remove')).toHaveCount(0);
     await shot('UJ-17.E45', 'TimeWindows');

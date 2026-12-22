@@ -210,7 +210,7 @@ test.describe('UJ-14 modules of the catalog', () => {
     await expect(page.getByTestId('moduleEdit.ws')).toBeVisible();
     await page.getByTestId('moduleEdit.kind').selectOption({ label: 'Lernzeit/Blockzeit' });
     await expect(page.getByTestId('moduleEdit.ws')).toHaveCount(0);
-    await expect(page.getByTestId('moduleEdit.noWs')).toHaveText('Lernzeit zählt keine Wochenstunden.');
+    await expect(page.getByTestId('moduleEdit.noWs')).toHaveText('Diese Modulform zählt keine Wochenstunden.');
     await shot('UJ-14.E6', 'ModuleEdit');
 
     await page.getByTestId('moduleEdit.title').fill('Lernzeit Mathematik');
@@ -265,6 +265,7 @@ test.describe('UJ-14 modules of the catalog', () => {
       completionCriteria: 'Anwesenheit, Werkstück, Lernkontrolle',
       learningGoals,
       additionalInfo: 'Arbeitskleidung mitbringen',
+      typeLabel: '',
       code: holz.code,
     });
     try {

@@ -188,6 +188,7 @@ test.describe('UJ-14 own time', () => {
             completionCriteria: '',
             learningGoals: [],
             additionalInfo: '',
+            typeLabel: '',
           },
         }),
       );

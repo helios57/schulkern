@@ -25,7 +25,7 @@ const f = files();
 
 /** The eight problems of the files, in file order: where they are and what the page says. */
 const PROBLEMS = [
-  { file: 'modules.csv', line: BAD_KIND_ROW, column: 'kind', text: `Art «${bad.kindName}» ist keine der fünf Arten.` },
+  { file: 'modules.csv', line: BAD_KIND_ROW, column: 'kind', text: `Modulform «${bad.kindName}» ist keine der sechs Modulformen.` },
   {
     file: 'modules.csv',
     line: BAD_SUBJECT_ROW,

@@ -636,7 +636,8 @@ type CatalogImportIssue struct {
 	// Machine-readable kind: "exists" for a row that is already there and skipped, otherwise one of the problem codes
 	// the page names (encoding, missing_column, columns, too_many_rows, id_missing, id_duplicate, value_missing,
 	// value_too_long, kind_invalid, hours_invalid, subject_unknown, owner_unknown, owner_not_teacher, module_unknown,
-	// module_archived, epoch_unknown, weekday_invalid, window_unknown, time_both, time_invalid, grid_unknown, room_unknown,
+	// module_archived, epoch_unknown, weekday_invalid, window_unknown, time_both, time_invalid, offer_needs_time, grid_unknown,
+	// room_unknown,
 	// teacher_unknown, teacher_locked, owner_locked, epoch_mixed, number_invalid).
 	Code string `protobuf:"bytes,4,opt,name=code,proto3" json:"code,omitempty"`
 	// The row's external_id, "" when it has none.

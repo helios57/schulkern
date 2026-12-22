@@ -77,7 +77,10 @@ export interface OfferingFields {
    * "epoch"; once the offering is released, a change of it is FAILED_PRECONDITION "epoch_fixed".
    */
   epochId: string;
-  /** Ohne feste Zeit*: weekday and windows must stay 0, else INVALID_ARGUMENT "time". */
+  /**
+   * Ohne feste Zeit*: weekday and windows must stay 0, else INVALID_ARGUMENT "time". A module of the kind
+   * OFFER always has a fixed time: INVALID_ARGUMENT "offer_needs_time".
+   */
   noFixedTime: boolean;
   /** 1 Monday … 5 Friday; 0 only with no_fixed_time. Any other value is INVALID_ARGUMENT "time". */
   weekday: number;
@@ -118,7 +121,7 @@ export interface OfferingFields {
   passPercent: number;
   /**
    * Weekly hours in tenths, in steps of 5 (halves), 0–995: 0 takes the module's (and is the only value for
-   * STUDY_TIME); anything else is INVALID_ARGUMENT "workload".
+   * STUDY_TIME and OFFER); anything else is INVALID_ARGUMENT "workload".
    */
   workloadTenths: number;
   /**
@@ -150,7 +153,8 @@ export interface OfferingFields {
   gridId: string;
   /**
    * The Art of the offering (slice 2D.11; REQ-CUST-ACAD-039): an offering_type of its grid with its module's
-   * kind; empty for none, which shows the first Art of its kind in the grid (else the built-in label). Only a
+   * kind; empty for none, which takes over the module's Art (Module.type_label) when the grid has it, else
+   * shows the first Art of its kind in the grid (else the built-in label). Only a
    * read of the offering's own fields fills it with the chosen Art, never with the one shown by default. An
    * Art of another grid or kind is INVALID_ARGUMENT "type".
    */
@@ -184,7 +188,7 @@ export interface Offering {
   roomName: string;
   /** Whether the offering is a draft, released or cancelled. */
   status: OfferingStatus;
-  /** Weekly hours in tenths, taken from the module when it was created; 0 for STUDY_TIME. */
+  /** Weekly hours in tenths, taken from the module when it was created; 0 for STUDY_TIME and OFFER. */
   workloadTenths: number;
   /** "Lukas Meier". */
   teacherNames: string[];
@@ -240,7 +244,8 @@ export interface Offering {
   /** The name of its time grid (slice 2D.10). */
   gridName: string;
   /**
-   * The Art it shows (slice 2D.11; REQ-CUST-ACAD-039): the chosen one, else the first Art of its kind in its grid;
+   * The Art it shows (slice 2D.11; REQ-CUST-ACAD-039): the chosen one, else the Art of its grid with the label of
+   * its module (Module.type_label), else the first Art of its kind in its grid;
    * all empty/0 when the grid has none of that kind (the built-in label of module_kind stands). type_label
    * replaces the kind's built-in label wherever the kind shows; type_colour 1-12, when set, replaces the
    * subject's colour; 0 for none.

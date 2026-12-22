@@ -11,7 +11,7 @@
   5. Subject colours: the setup of these steps sets *Werken* orange and *Mathematik* blue through `SetSubjectColour` (the same values as the result of `UJ-17.S63`, which itself starts from none); every other subject has none (neutral).
   6. For `UJ-15.S5`: the setup also releases the module *Lesecafé* without a subject (*ohne Fach*; Ruth Ammann, Fri W2, 1 WS, no maximum) in Epoch 2.
   7. For the steps dated before `2026-09-15` (the year planning and the series): the accounts of the staff, of the students with a login and of the guardians already exist and are active; the setup creates them so.
-- **Phone (390 px):** S1–S5, S9, S10, S13, S16–S20, S27, S28, S29, S32, S33, S34, S35, S36, S37, S38, S39, S40, S41, S42, S44, S45, S46, S47, S48, S49, S68, E2 and E21 also run in the phone project (boards `Planner`, `Browse`, `OfferingInfo`, `MyWeek`, `Completions`, `Reports`, `SelfModule`, `SelfReflection`, `CoachPlans`); on the phone the planner shows one day at a time with the day tabs.
+- **Phone (390 px):** S1–S5, S9, S10, S13, S16–S20, S27, S28, S29, S32, S33, S34, S35, S36, S37, S38, S39, S40, S41, S42, S44, S45, S46, S47, S48, S49, S57, S68, E2 and E21 also run in the phone project (boards `Planner`, `Browse`, `OfferingInfo`, `MyWeek`, `Completions`, `Reports`, `SelfModule`, `SelfReflection`, `CoachPlans`); on the phone the planner shows one day at a time with the day tabs.
 
 "Live" means within 2 s without reload (AGENTS.md §6). A step without `(screens: …)` is a Go integration test on the real binary; a clause marked *(Go)* is asserted by a Go test with the same step tag ([matrix](00-TRACEABILITY-MATRIX.md)).
 
@@ -214,6 +214,10 @@
 1. **Action:** With the settings of `UJ-17.S90` and an appointment of `UP-04` for Nora alone on Tue W3 (`11:00–12:00`), *wöchentlich*, from `2026-10-20`, with the note *"Gruppenraum"* (set up by this step), on `2026-10-20` `UP-03` opens *Meine Woche* and downloads the week plan PDF of Epoch 2; `UP-01` opens Nora's week (screens: `MyWeek`, `WeekPlanPdf`).
 2. **Expected:** Nora's week shows on Tuesday `11:00–12:00` the card *"Coaching · Lukas Meier · Gruppenraum"* in the coaching style (no subject or *Art* colour, no WS); the fixed block *Coaching* on Wednesday and Friday stays. `UP-01` sees the same. The PDF shows the same card without WS, and its WS total equals the plan's (`19 WS`). Opening the week and downloading the PDF send no notice.
 
+### `UJ-15.S57` — An *Angebot* Adds No Weekly Hours
+1. **Action:** With *Tanzen* (*Modulform* *Angebot*, no maximum, Fri W1) released in Epoch 2, Nora opens *Module suchen*, filters *Art* *Angebot* and enrols; then she opens the week planner (screens: `Browse`, `Planner`).
+2. **Expected:** The filter lists the built-in *Angebot* once, because her grid has no own *Art* of that *Modulform*; the card of *Tanzen* reads *Angebot* and *ohne WS*. The enrolment is `CONFIRMED` at once; the WS total stays as it was and the number of modules grows by one. The planner shows *Tanzen* on Friday without WS. Nobody else is notified.
+
 ### `UJ-15.S68` — A Child Whose Level Has No Report
 1. **Action:** On `2026-12-19`, with the evaluations of `UJ-17.S89` (Leo's *Mittelstufe* on *Rückmeldung, im Jahresbericht*, Nora's *Oberstufe* on *Abschlussblatt*), `UP-01` opens *Auswertung* for Nora and switches to *Leo · 3. Klasse*; then she clicks *Zu Leos Woche* and calls `GetEpochReport` for Leo through the raw RPC (screens: `Reports`, `MyWeek`).
 2. **Expected:** Nora's report stands as in `UJ-02.S8`. For Leo the page reads *"Für Leo gibt es keine Auswertung."* and *"Auf der Stufe von Leo gibt es keine Abschlüsse und keine Epochenauswertung. Wie es Leo geht, besprecht ihr mit dem Coach."*, without figures and without *Als PDF exportieren*; nothing says that a feedback exists. In Leo's week the tabs *Abschlüsse* and *Auswertung* are gone; switched back to Nora they are there. The call answers `FAILED_PRECONDITION` `feedback_level`.
@@ -223,6 +227,7 @@
 2. **Expected:** Epoch 2 reads *5 Module* enrolled (*ohne Wochenstunden*), *4 von 5* completed and *80 %* of the modules completed; there is no figure in WS, no *Ziel* and no *Unter dem Ziel*. The summary counts modules by subject, and every module has its status and comment without a column WS. *Schuljahr* lists each module with *ohne WS* in the column of its status and under Epoch 2 *"80 % der Module abgeschlossen (4 von 5)"*. *(Go)* A plan with modules of both kinds counts WS, and a module without WS reads «–» and counts as a module.
 
 ## Edge Cases
+
 
 | Case ID | Trigger | Expected |
 | :--- | :--- | :--- |

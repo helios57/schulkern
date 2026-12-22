@@ -1,3 +1,4 @@
+import { ModuleKind } from '../../../../gen/schulkern/epochs/v1/modules';
 import { describe, expect, it } from 'vitest';
 import {
   CompletionStatus,
@@ -40,6 +41,7 @@ const row = (p: Partial<MyCompletion>): MyCompletion => ({
   goals: [],
   recordedByName: '',
   recordedOn: undefined,
+  moduleKind: ModuleKind.MODULE_KIND_GUIDED,
   ...p,
 });
 

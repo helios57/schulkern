@@ -7,7 +7,7 @@
   1. School, time windows, Epoch 2 and offerings as in `UJ-02` and `UJ-15`; today is `2026-10-06` (`clock.Clock`) unless a step sets another date.
   2. `UP-04` coaches 10 students: eight OS students and Leo and Mael (Primary 3 and 4). Plans for Epoch 2: Nora Keller (OS 8, band 22–24, `SUBMITTED`, 19 WS), Jonas Flury (OS 9, band 16–18, `SUBMITTED`, 14.5 WS), Luca Bianchi (OS 8, no plan), Elin Bucher (OS 7), Finn Gerber (OS 8), Lara Wenger (OS 7), Mia Roth (OS 9), Tim Aebi (OS 7), Leo and Mael (all `CONFIRMED`).
   3. `UP-04` teaches six offerings in Epoch 2: *Lernzeit* (Mon W1), *Mathematik: Prozentrechnen* (Mon W4), *Holzwerkstatt II* (Tue W4–W5, max 12, 11 participants), *Geometrie: Dreiecke* (Thu W2), *Werken* (Thu W4, rule grades 1–6, 9 participants), *Klassenrat* (Fri W2); the fixed block *Coaching* is on Wed and Fri `11:00–11:45`.
-- **Phone (390 px):** S1–S4, S7, S9, S11, S14, S15, S16, S17, S21, S24, S26, S27, S28, S29, S30, S31, S32, S33, S34, S35, S36, S38, S39, S40, S41, S43, S44, S45, S46, S50, S51, S52, S53, S54, S55, S56, S57, E6 and E27 also run in the phone project (boards `TeacherWeek`, `CoachPlans`, `TeacherModule`, `SelfReflection`, `SelfModuleReview`, `CoachReports`, `Planner`, `Modules`, `Catalog`, `Enrolments`, `Completions`); on the phone the coach list and the coachee's plan are two views with *Alle Coachees* to go back.
+- **Phone (390 px):** S1–S4, S7, S9, S11, S14, S15, S16, S17, S21, S24, S26, S27, S28, S29, S30, S31, S32, S33, S34, S35, S36, S38, S39, S40, S41, S43, S44, S45, S46, S50, S51, S52, S53, S54, S55, S56, S57, S66, E6 and E27 also run in the phone project (boards `TeacherWeek`, `CoachPlans`, `TeacherModule`, `SelfReflection`, `SelfModuleReview`, `CoachReports`, `Planner`, `Modules`, `Catalog`, `Enrolments`, `Completions`); on the phone the coach list and the coachee's plan are two views with *Alle Coachees* to go back.
 
 "Live" means within 2 s without reload (AGENTS.md §6). A step without `(screens: …)` is a Go integration test on the real binary; a clause marked *(Go)* is asserted by a Go test with the same step tag ([matrix](00-TRACEABILITY-MATRIX.md)).
 
@@ -260,6 +260,10 @@
 ### `UJ-16.S77` — Coachees with Feedback in the Coach Statistics
 1. **Action:** With the evaluations of `UJ-17.S89`, Leo has four Epoch 2 offerings, three of them with personal sentences, and Mael five, all with personal sentences (set up by this step). On `2026-12-19` `UP-04` opens *Auswertungen* for Epoch 2, exports *Gruppenübersicht als PDF* and *Alle Berichte als PDF* and clicks *Rückmeldungen lesen* for Leo (screens: `CoachReports`, `StatisticsPdf`, `CoachPlans`).
 2. **Expected:** The table and the tiles hold his eight coachees of the *Oberstufe* (*8 mit Wochenstunden · dazu 2 mit Rückmeldung*). Below, *Mit Rückmeldung* lists Leo with *4* offerings and *3 von 4 geschrieben* and Mael with *5* and *5 von 5 geschrieben*, without a status, WS or target. The group overview holds both lists, the combined file eight reports. The link opens Leo's plan with *Rückmeldungen* (`UJ-16.S53`).
+
+### `UJ-16.S66` — The Completion Sheet of an *Angebot*
+1. **Action:** In the closing week of Epoch 2 `UP-04` opens the participants of his *Angebot* *Tanzen* (Nora enrolled; her level uses the completion sheet) and sets her status *Abgeschlossen*; Nora opens *Meine Abschlüsse* (screens: `TeacherModule`, `Completions`).
+2. **Expected:** The *Angebot* has the same completion sheet as every module (on a level with *Rückmeldung* it has the feedback of `REQ-CUST-ACAD-051` instead). Nora's list shows *Tanzen* with *Abgeschlossen* and WS *–*; the tile of Epoch 2 counts it as one completed module and adds no WS. Saving tells nobody.
 
 ## Edge Cases
 

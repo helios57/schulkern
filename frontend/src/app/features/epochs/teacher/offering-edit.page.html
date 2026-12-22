@@ -143,14 +143,19 @@
       />
     </sk-field>
 
-    @if (typeOptions().length > 1) {
-      <sk-field [label]="i18n.t('modules.offer.art')" [help]="i18n.t('modules.offer.art.help')">
-        <select skInput (change)="setType(value($event))" data-e2e="offeringEdit.type">
-          @for (t of typeOptions(); track t.id) {
-            <option [value]="t.id" [selected]="typeShown() === t.id">{{ t.label || kindLabel() }}</option>
-          }
-        </select>
-      </sk-field>
+    <sk-field [label]="i18n.t('modules.offer.art')" [help]="i18n.t('modules.offer.art.help')">
+      <select skInput (change)="setType(value($event))" data-e2e="offeringEdit.type">
+        @for (t of typeOptions(); track t.id) {
+          <option [value]="t.id" [selected]="typeShown() === t.id">{{ t.label || kindLabel() }}</option>
+        } @empty {
+          <option value="" selected>{{ offering()?.typeLabel || kindLabel() }}</option>
+        }
+      </select>
+    </sk-field>
+    @if (typeMissing()) {
+      <p class="sk-notice-line" role="status" data-e2e="offeringEdit.type.missing">
+        <sk-icon name="alert" /><span>{{ typeMissing() }}</span>
+      </p>
     }
 
     <fieldset class="sk-oe-set">
@@ -309,14 +314,16 @@
             </div>
           }
         }
-        <label class="sk-check"
-          ><input
-            type="checkbox"
-            [checked]="noFixedTime()"
-            (change)="setNoFixedTime(!noFixedTime())"
-            data-e2e="offeringEdit.noFixedTime"
-          />{{ i18n.t('modules.offer.noFixedTime') }}</label
-        >
+        @if (!needsTime()) {
+          <label class="sk-check"
+            ><input
+              type="checkbox"
+              [checked]="noFixedTime()"
+              (change)="setNoFixedTime(!noFixedTime())"
+              data-e2e="offeringEdit.noFixedTime"
+            />{{ i18n.t('modules.offer.noFixedTime') }}</label
+          >
+        }
         <div class="sk-sm" role="status" data-e2e="offeringEdit.slot">
           <span class="sk-strong">{{ slot() }}</span>
           @if (noFixedTime()) {
@@ -439,7 +446,7 @@
           <div class="sk-vstack">
             <div class="sk-field">
               <span class="sk-label" id="oe-ws-label">{{ i18n.t('modules.form.ws') }}</span>
-              @if (studyTime()) {
+              @if (noHours()) {
                 <div class="sk-sm sk-muted">{{ i18n.t('modules.form.ws.none') }}</div>
               } @else {
                 <div class="sk-seg sk-md-ws" role="group" aria-labelledby="oe-ws-label" data-e2e="offeringEdit.ws">
