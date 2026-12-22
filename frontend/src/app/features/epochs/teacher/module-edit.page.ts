@@ -43,6 +43,7 @@ interface FormErrors {
  * they never block anyone, only a prerequisite that would lead back to this module is refused. *Art* (wishes 184 and
  * 354, UJ-14.S34): one of the names the time grids have for the Modulform; every offering takes it over. A Modulform without weekly
  * hours that takes them from confirmed plans is saved only with a reason (UJ-14.E36).
+ * The form of an existing module shows once the module is there, so nothing typed is replaced by what was still loading.
  */
 @Component({
   selector: 'sk-module-edit-page',
