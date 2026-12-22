@@ -49,6 +49,17 @@
       @if (problem(); as key) {
         <p class="sk-error sk-m0" role="alert" data-e2e="settings.languages.failed">{{ i18n.t(key) }}</p>
       }
+      @if (stale()) {
+        <div class="sk-banner" role="alert" data-e2e="settings.languages.stale">
+          <sk-icon name="alert" />
+          <div class="sk-vstack">
+            <span>{{ i18n.t('settings.stale.kept') }}</span>
+            <button skButton class="sk-self-start" (click)="open()" data-e2e="settings.languages.loadNew">
+              {{ i18n.t('settings.stale.load') }}
+            </button>
+          </div>
+        </div>
+      }
       <div class="sk-actions">
         <button skButton (click)="close()" data-e2e="settings.languages.cancel">{{ i18n.t('settings.cancel') }}</button>
         <button skButton variant="primary" type="submit" [disabled]="saving()" data-e2e="settings.languages.save">
@@ -73,9 +84,6 @@
       }
     </ul>
     <p class="sk-help sk-m0">{{ i18n.t('settings.languages.help') }}</p>
-    @if (problem(); as key) {
-      <p class="sk-error sk-m0" role="alert" data-e2e="settings.languages.failed">{{ i18n.t(key) }}</p>
-    }
   }
   <div class="sk-xs sk-muted" role="status" data-e2e="settings.languages.saved">
     @if (savedAt(); as time) {

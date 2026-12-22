@@ -330,3 +330,69 @@ func TestOffice_twoRenewalsAtOnce(t *testing.T) {
 		t.Errorf("%d links work, the first one: %t", alive, o.fetched(first) != "")
 	}
 }
+
+// A child who left has a dead link, which the office still finds and replaces, so the old one stays dead when she comes back. In
+// the summer today lies in no school year: the link of a child who stays works, and the office lists her with her next class.
+func TestOffice_betweenAndAfterTheEnrolments(t *testing.T) {
+	o := newOffice(t)
+	kid := o.studentWithoutLogin()
+	first := o.create(students, kid)
+	class := o.id(`SELECT class_id::text FROM classes ORDER BY name LIMIT 1`)
+	period := func(from, to string) {
+		o.exec(`DELETE FROM student_enrollments WHERE student_id = $1::uuid`, kid)
+		o.exec(`INSERT INTO student_enrollments (student_id, active_period, grade, class_id) VALUES ($1::uuid, daterange($2::date, $3::date), 4, $4::uuid)`,
+			kid, from, to, class)
+	}
+	period("2025-08-18", "2026-10-06") // yesterday was the last day
+	if o.fetched(first) != "" {
+		t.Error("the link of a child who left works")
+	}
+	if p := o.find(students, kid); p.GetEnrolled() || !p.GetActive() || p.GetClassName() != "" {
+		t.Errorf("a child who left: %v", p)
+	}
+	second := o.renew(students, kid)
+	if o.fetched(second) != "" {
+		t.Error("the new link of a child who left works")
+	}
+	period("2025-08-18", "2026-10-07") // today is the last day
+	if o.fetched(second) == "" || o.fetched(first) != "" {
+		t.Error("on the last day the link is dead, or the replaced one works")
+	}
+	period("2026-10-19", "2027-07-01") // the next enrolment is still to come
+	if p := o.find(students, kid); o.fetched(second) == "" || !p.GetEnrolled() || p.GetClassName() == "" || p.GetGrade() != 4 {
+		t.Errorf("before the next enrolment: %v", p)
+	}
+	// Without an enrolment and without a link she is not in the list.
+	o.exec(`DELETE FROM student_enrollments WHERE student_id = $1::uuid`, kid)
+	o.exec(`DELETE FROM ical_feeds`)
+	if _, err := o.office.CreatePersonCalendarFeed(o.ctx, &corev1.CreatePersonCalendarFeedRequest{Group: students, PersonId: kid}); code(err) != codes.NotFound {
+		t.Errorf("a link for a child who left: %v", err)
+	}
+}
+
+// A locked account gets no link, for a teacher and for a student with a login: it would be dead from the start.
+func TestOffice_noLinkForALockedAccount(t *testing.T) {
+	o := newOffice(t)
+	student := o.id(`SELECT s.student_id::text FROM students s JOIN users u USING (user_id) JOIN student_enrollments e USING (student_id)
+		WHERE u.status = 'ACTIVE' AND e.active_period @> '2026-10-06'::date ORDER BY s.student_id LIMIT 1`)
+	refused := func(err error) bool {
+		return code(err) == codes.FailedPrecondition && strings.HasSuffix(err.Error(), "locked")
+	}
+	for id, group := range map[string]corev1.CalendarGroup{o.teacher(): teachers, student: students} {
+		o.create(group, id)
+		if o.find(group, id).GetLocked() {
+			t.Fatal("locked before")
+		}
+		o.exec(`UPDATE users SET status = 'LOCKED' WHERE user_id = $1::uuid OR user_id = (SELECT user_id FROM students WHERE student_id = $1::uuid)`, id)
+		if !o.find(group, id).GetLocked() {
+			t.Error("the list does not say that the account is locked")
+		}
+		if _, err := o.office.RenewPersonCalendarFeed(o.ctx, &corev1.RenewPersonCalendarFeedRequest{Group: group, PersonId: id}); !refused(err) {
+			t.Errorf("renewing: %v", err)
+		}
+		o.exec(`DELETE FROM ical_feeds`)
+		if _, err := o.office.CreatePersonCalendarFeed(o.ctx, &corev1.CreatePersonCalendarFeedRequest{Group: group, PersonId: id}); !refused(err) {
+			t.Errorf("a new link: %v", err)
+		}
+	}
+}

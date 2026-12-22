@@ -33,7 +33,7 @@ const (
 	CalendarGroup_CALENDAR_GROUP_UNSPECIFIED CalendarGroup = 0
 	// The teachers: their offerings and the fixed blocks.
 	CalendarGroup_CALENDAR_GROUP_TEACHERS CalendarGroup = 1
-	// The students of the current school year: their confirmed modules.
+	// The students with a current or coming enrolment, and those who left and still have a link: their confirmed modules.
 	CalendarGroup_CALENDAR_GROUP_STUDENTS CalendarGroup = 2
 )
 
@@ -92,7 +92,12 @@ type PersonCalendar struct {
 	// Whether a subscription link exists (its value is never returned again).
 	Active bool `protobuf:"varint,5,opt,name=active,proto3" json:"active,omitempty"`
 	// When the link was created or last renewed; unset while there is none.
-	Since         *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=since,proto3" json:"since,omitempty"`
+	Since *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=since,proto3" json:"since,omitempty"`
+	// True while the account is locked: there is no link to hand out, because it would answer 404.
+	Locked bool `protobuf:"varint,7,opt,name=locked,proto3" json:"locked,omitempty"`
+	// True for a teacher and for a student with a current or coming enrolment. A student who left is listed while she has a
+	// link: it answers 404, and renewing it makes sure that the old one stays dead when she comes back.
+	Enrolled      bool `protobuf:"varint,8,opt,name=enrolled,proto3" json:"enrolled,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -167,6 +172,20 @@ func (x *PersonCalendar) GetSince() *timestamppb.Timestamp {
 		return x.Since
 	}
 	return nil
+}
+
+func (x *PersonCalendar) GetLocked() bool {
+	if x != nil {
+		return x.Locked
+	}
+	return false
+}
+
+func (x *PersonCalendar) GetEnrolled() bool {
+	if x != nil {
+		return x.Enrolled
+	}
+	return false
 }
 
 // Asks for the people of a group.
@@ -613,7 +632,7 @@ var File_schulkern_core_v1_calendars_proto protoreflect.FileDescriptor
 
 const file_schulkern_core_v1_calendars_proto_rawDesc = "" +
 	"\n" +
-	"!schulkern/core/v1/calendars.proto\x12\x11schulkern.core.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xc0\x01\n" +
+	"!schulkern/core/v1/calendars.proto\x12\x11schulkern.core.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xf4\x01\n" +
 	"\x0ePersonCalendar\x12\x1b\n" +
 	"\tperson_id\x18\x01 \x01(\tR\bpersonId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1d\n" +
@@ -621,7 +640,9 @@ const file_schulkern_core_v1_calendars_proto_rawDesc = "" +
 	"class_name\x18\x03 \x01(\tR\tclassName\x12\x14\n" +
 	"\x05grade\x18\x04 \x01(\x05R\x05grade\x12\x16\n" +
 	"\x06active\x18\x05 \x01(\bR\x06active\x120\n" +
-	"\x05since\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\x05since\"T\n" +
+	"\x05since\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\x05since\x12\x16\n" +
+	"\x06locked\x18\a \x01(\bR\x06locked\x12\x1a\n" +
+	"\benrolled\x18\b \x01(\bR\benrolled\"T\n" +
 	"\x1aListPersonCalendarsRequest\x126\n" +
 	"\x05group\x18\x01 \x01(\x0e2 .schulkern.core.v1.CalendarGroupR\x05group\"l\n" +
 	"\x1bListPersonCalendarsResponse\x129\n" +

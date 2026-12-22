@@ -91,11 +91,15 @@ export class PersonCalendars {
     }
   }
 
-  /** The class and grade of a student, and whether a link is active. */
+  /** The class and grade of a student, or that she left; then the active link, or that a locked account gets none. */
   protected meta(p: PersonCalendar): string {
     const grade = gradeText(p.grade);
-    const place = this.students() ? [p.className, this.i18n.t(grade.key, grade.params)] : [];
-    return [...place, p.active ? this.i18n.t('people.calendars.active') : ''].filter(Boolean).join(' · ');
+    const parts: string[] = [];
+    if (this.students() && p.enrolled) parts.push(p.className, this.i18n.t(grade.key, grade.params));
+    if (this.students() && !p.enrolled) parts.push(this.i18n.t('people.calendars.left'));
+    if (p.locked) parts.push(this.i18n.t('people.calendars.locked'));
+    else if (p.active) parts.push(this.i18n.t('people.calendars.active'));
+    return parts.filter(Boolean).join(' · ');
   }
 
   protected since(p: PersonCalendar): string {

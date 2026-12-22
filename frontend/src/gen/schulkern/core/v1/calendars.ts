@@ -23,7 +23,7 @@ export enum CalendarGroup {
   CALENDAR_GROUP_UNSPECIFIED = 0,
   /** CALENDAR_GROUP_TEACHERS - The teachers: their offerings and the fixed blocks. */
   CALENDAR_GROUP_TEACHERS = 1,
-  /** CALENDAR_GROUP_STUDENTS - The students of the current school year: their confirmed modules. */
+  /** CALENDAR_GROUP_STUDENTS - The students with a current or coming enrolment, and those who left and still have a link: their confirmed modules. */
   CALENDAR_GROUP_STUDENTS = 2,
   UNRECOGNIZED = -1,
 }
@@ -73,7 +73,16 @@ export interface PersonCalendar {
   /** Whether a subscription link exists (its value is never returned again). */
   active: boolean;
   /** When the link was created or last renewed; unset while there is none. */
-  since: Date | undefined;
+  since:
+    | Date
+    | undefined;
+  /** True while the account is locked: there is no link to hand out, because it would answer 404. */
+  locked: boolean;
+  /**
+   * True for a teacher and for a student with a current or coming enrolment. A student who left is listed while she has a
+   * link: it answers 404, and renewing it makes sure that the old one stays dead when she comes back.
+   */
+  enrolled: boolean;
 }
 
 /** Asks for the people of a group. */
@@ -145,7 +154,16 @@ export interface RenewPersonCalendarFeedResponse {
 }
 
 function createBasePersonCalendar(): PersonCalendar {
-  return { personId: "", name: "", className: "", grade: 0, active: false, since: undefined };
+  return {
+    personId: "",
+    name: "",
+    className: "",
+    grade: 0,
+    active: false,
+    since: undefined,
+    locked: false,
+    enrolled: false,
+  };
 }
 
 export const PersonCalendar: MessageFns<PersonCalendar> = {
@@ -167,6 +185,12 @@ export const PersonCalendar: MessageFns<PersonCalendar> = {
     }
     if (message.since !== undefined) {
       Timestamp.encode(toTimestamp(message.since), writer.uint32(50).fork()).join();
+    }
+    if (message.locked !== false) {
+      writer.uint32(56).bool(message.locked);
+    }
+    if (message.enrolled !== false) {
+      writer.uint32(64).bool(message.enrolled);
     }
     return writer;
   },
@@ -232,6 +256,22 @@ export const PersonCalendar: MessageFns<PersonCalendar> = {
             message.since = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
             continue;
           }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.locked = reader.bool();
+            continue;
+          }
+          case 8: {
+            if (tag !== 64) {
+              break;
+            }
+
+            message.enrolled = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -260,6 +300,8 @@ export const PersonCalendar: MessageFns<PersonCalendar> = {
       grade: isSet(object.grade) ? globalThis.Number(object.grade) : 0,
       active: isSet(object.active) ? globalThis.Boolean(object.active) : false,
       since: isSet(object.since) ? fromJsonTimestamp(object.since) : undefined,
+      locked: isSet(object.locked) ? globalThis.Boolean(object.locked) : false,
+      enrolled: isSet(object.enrolled) ? globalThis.Boolean(object.enrolled) : false,
     };
   },
 
@@ -283,6 +325,12 @@ export const PersonCalendar: MessageFns<PersonCalendar> = {
     if (message.since !== undefined) {
       obj.since = message.since.toISOString();
     }
+    if (message.locked !== false) {
+      obj.locked = message.locked;
+    }
+    if (message.enrolled !== false) {
+      obj.enrolled = message.enrolled;
+    }
     return obj;
   },
 
@@ -297,6 +345,8 @@ export const PersonCalendar: MessageFns<PersonCalendar> = {
     message.grade = object.grade ?? 0;
     message.active = object.active ?? false;
     message.since = object.since ?? undefined;
+    message.locked = object.locked ?? false;
+    message.enrolled = object.enrolled ?? false;
     return message;
   },
 };
@@ -1016,7 +1066,8 @@ export const OfficeCalendarServiceDefinition = {
   methods: {
     /**
      * The people of a group with whether they have a subscription link, by last name, never the link itself: every teacher,
-     * or every student of the current school year. INVALID_ARGUMENT "group" when the group is not set.
+     * or every student with a current or coming enrolment and whoever else still has a link. INVALID_ARGUMENT "group" when the
+     * group is not set.
      */
     listPersonCalendars: {
       name: "ListPersonCalendars",
@@ -1041,7 +1092,7 @@ export const OfficeCalendarServiceDefinition = {
     /**
      * Creates the subscription of a person and returns its link once; for a student without a login too. Nobody is told.
      * ALREADY_EXISTS "feed" when she has one (renew it instead); FAILED_PRECONDITION "demo" for a demo visitor, whose links
-     * everyone could use; INVALID_ARGUMENT "group" and NOT_FOUND "person" as for the file.
+     * everyone could use, and "locked" while her account is locked; INVALID_ARGUMENT "group" and NOT_FOUND "person" as for the file.
      */
     createPersonCalendarFeed: {
       name: "CreatePersonCalendarFeed",

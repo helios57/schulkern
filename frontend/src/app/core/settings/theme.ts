@@ -1,5 +1,22 @@
-import { SchoolTheme, ThemeCorners, ThemeFont, ThemeScheme } from '../../../gen/schulkern/core/v1/theme';
+import { SchoolTheme, ThemeCorners, ThemeFont, ThemeScheme, ThemeState } from '../../../gen/schulkern/core/v1/theme';
 import type { I18nKey } from '../i18n/i18n';
+
+/** The stored theme a form was opened with, and a newer one that somebody else saved meanwhile. */
+export interface Opened {
+  state: ThemeState;
+  newer: ThemeState | null;
+}
+
+/**
+ * A stored theme arrives (the first answer, a live change, a gap). A form without a choice of its own follows it. One with
+ * choices stays on the state it was opened with, and so on its version: the server then refuses its save instead of taking
+ * back what the other person saved (UJ-11.E8).
+ */
+export function arrived(held: Opened | null, state: ThemeState, dirty: boolean): Opened {
+  if (!held) return { state, newer: null };
+  if (state.version <= (held.newer ?? held.state).version) return held;
+  return dirty ? { state: held.state, newer: state } : { state, newer: null };
+}
 
 /** A preset of the studio (design/README §3): a hue, an intensity and an accent. */
 export interface Preset {

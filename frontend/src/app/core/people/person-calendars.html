@@ -58,7 +58,7 @@
             >
               <sk-icon name="download" />{{ i18n.t('people.calendars.file') }}
             </button>
-            @if (!demo()) {
+            @if (!demo() && !p.locked) {
               <button
                 skButton
                 [attr.aria-label]="i18n.t('people.calendars.feed.label', { name: p.name })"
@@ -78,6 +78,9 @@
                   {{ i18n.t('people.calendars.once') }}
                 </p>
                 <p class="sk-sm sk-num sk-cal-link" data-e2e="calendars.link">{{ address }}</p>
+                @if (!p.enrolled) {
+                  <p class="sk-sm sk-m0" data-e2e="calendars.left">{{ i18n.t('people.calendars.left.link') }}</p>
+                }
               } @else if (p.active) {
                 <p class="sk-sm sk-m0">
                   <span class="sk-strong" data-e2e="calendars.since">{{

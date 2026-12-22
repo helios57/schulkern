@@ -271,6 +271,7 @@ test.describe('UJ-11 the school theme', () => {
   test('a preset that is not saved shows in the preview alone; Zurücksetzen takes it back @UJ-11.E8', async ({
     page,
     newPage,
+    newTab,
     server,
     mail,
     shot,
@@ -296,6 +297,25 @@ test.describe('UJ-11 the school theme', () => {
     await expect(page.getByTestId('theme.preview.dark')).toHaveCSS('--sk-h', '220');
     await expect(page.getByTestId('theme.hint')).toHaveText('Das Speichern wird im Protokoll vermerkt.');
     await auditRows(page, 0);
+
+    // A second window saves while a choice is open here: the choice stays, but it never takes back what was saved.
+    await openStudio(page);
+    await page.getByTestId('theme.preset.beere').click();
+    const second = await newTab();
+    await second.goto('/');
+    await openStudio(second);
+    await second.getByTestId('theme.preset.wald').click();
+    await second.getByTestId('theme.save').click();
+    await expect(second.getByTestId('theme.saved')).toBeVisible();
+    await expect(page.getByTestId('theme.stale')).toContainText('Inzwischen hat jemand anderes hier gespeichert.');
+    await expect(page.getByTestId('theme.preset.beere')).toHaveAttribute('aria-pressed', 'true');
+    await shot('UJ-11.E8', 'ThemeStudio');
+    await page.getByTestId('theme.save').click();
+    await expect(page.getByTestId('theme.stale')).toBeVisible();
+    expect(await (await page.request.get('/theme.css')).text()).toContain('--sk-h:155;');
+    await page.getByTestId('theme.loadNew').click();
+    await expect(page.getByTestId('theme.stale')).toHaveCount(0);
+    await expect(page.getByTestId('theme.preset.wald')).toHaveAttribute('aria-pressed', 'true');
   });
 
   test('a yellow hue at full intensity is saved and stays readable in both schemes @UJ-11.E16', async ({

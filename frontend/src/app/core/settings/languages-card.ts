@@ -41,6 +41,8 @@ export class LanguagesCard {
   protected readonly draft = signal<LanguageDraft | null>(null);
   protected readonly refused = signal<I18nKey | null>(null);
   protected readonly problem = signal<I18nKey | null>(null);
+  /** Somebody else saved meanwhile: the choice stays, and it cannot be saved before *Neuen Stand laden*. */
+  protected readonly stale = signal(false);
   protected readonly saving = signal(false);
   protected readonly savedAt = signal('');
   private key = '';
@@ -65,11 +67,13 @@ export class LanguagesCard {
     this.draft.set(this.shown());
     this.refused.set(null);
     this.problem.set(null);
+    this.stale.set(false);
     this.savedAt.set('');
   }
 
   protected close(): void {
     this.draft.set(null);
+    this.stale.set(false);
     this.problem.set(null);
   }
 
@@ -110,9 +114,8 @@ export class LanguagesCard {
     } catch (error) {
       console.warn('saving the languages failed', error);
       if (error instanceof GrpcError && error.code === GrpcStatus.ABORTED) {
-        // The settings changed since the form opened: the card shows the new state.
-        this.draft.set(null);
-        this.problem.set('settings.error.stale');
+        // The settings changed since the form opened: the choice stays as ticked until *Neuen Stand laden*.
+        this.stale.set(true);
         await this.api.load().catch(() => undefined);
       } else {
         this.problem.set('settings.error.save');

@@ -1,5 +1,5 @@
 import { ThemeCorners, ThemeFont, ThemeScheme } from '../../../gen/schulkern/core/v1/theme';
-import { INTENSITIES, PRESETS, fileSize, presetOf, primaryContrast, sameTheme } from './theme';
+import { INTENSITIES, PRESETS, arrived, fileSize, presetOf, primaryContrast, sameTheme } from './theme';
 
 const AARE = {
   hue: 220,
@@ -53,5 +53,19 @@ describe('the school theme', () => {
     expect(fileSize(10)).toBe('1 KB');
     expect(fileSize(1024 * 1024)).toBe('1 MB');
     expect(fileSize(1.5 * 1024 * 1024)).toBe('1.5 MB');
+  });
+
+  it('keeps the version it was opened with while something is chosen', () => {
+    const at = (version: bigint) => ({ theme: { ...AARE, hue: Number(version) }, hasLogo: false, version });
+    const opened = arrived(null, at(1n), false);
+    // Nothing chosen: the form follows.
+    expect(arrived(opened, at(2n), false)).toEqual({ state: at(2n), newer: null });
+    // Something chosen: a save goes out with the version of the opening.
+    const waiting = arrived(opened, at(2n), true);
+    expect(waiting).toEqual({ state: at(1n), newer: at(2n) });
+    expect(arrived(waiting, at(3n), true)).toEqual({ state: at(1n), newer: at(3n) });
+    // The same or an older state again changes nothing.
+    expect(arrived(waiting, at(2n), true)).toBe(waiting);
+    expect(arrived(waiting, at(1n), false)).toBe(waiting);
   });
 });

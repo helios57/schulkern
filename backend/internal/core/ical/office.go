@@ -42,10 +42,13 @@ type person struct {
 	since         *time.Time
 	kind          accountv1.CalendarKind
 	studentRecord string // the student's ID; "" for a teacher
+	locked        bool   // the account is locked: a link would answer 404
+	enrolled      bool   // a teacher, or a student with a current or coming enrolment
 }
 
 func (p person) proto() *corev1.PersonCalendar {
-	out := &corev1.PersonCalendar{PersonId: p.id, Name: p.name, ClassName: p.class, Grade: p.grade, Active: p.since != nil}
+	out := &corev1.PersonCalendar{PersonId: p.id, Name: p.name, ClassName: p.class, Grade: p.grade, Active: p.since != nil,
+		Locked: p.locked, Enrolled: p.enrolled}
 	if p.since != nil {
 		out.Since = timestamppb.New(*p.since)
 	}
@@ -55,18 +58,25 @@ func (p person) proto() *corev1.PersonCalendar {
 func (p person) scope() scope { return scope{ok: true, student: p.studentRecord} }
 
 const teachersSQL = `
-	SELECT u.user_id::text, u.user_id::text, u.first_name || ' ' || u.last_name, '', 0, coalesce(f.renewed_at, f.created_at)
+	SELECT u.user_id::text, u.user_id::text, u.first_name || ' ' || u.last_name, '', 0, coalesce(f.renewed_at, f.created_at),
+	       u.status = 'LOCKED', true
 	FROM users u LEFT JOIN ical_feeds f ON f.user_id = u.user_id AND f.kind = 'TEACHER'
 	WHERE u.roles & $1 <> 0 AND ($2 = '' OR u.user_id = NULLIF($2, '')::uuid) AND $3::date IS NOT NULL
 	ORDER BY u.last_name, u.first_name, u.user_id`
 
+// The students with a current or coming enrolment (in the summer that of the next school year), and whoever else still has a
+// link: the office can always replace it, so the old one stays dead when she comes back.
 const studentsSQL = `
-	SELECT s.student_id::text, coalesce(s.user_id::text, ''), s.first_name || ' ' || s.last_name, c.name, e.grade, coalesce(f.renewed_at, f.created_at)
+	SELECT s.student_id::text, coalesce(s.user_id::text, ''), s.first_name || ' ' || s.last_name, coalesce(e.name, ''),
+	       coalesce(e.grade, 0), coalesce(f.renewed_at, f.created_at), coalesce(u.status = 'LOCKED', false), e.name IS NOT NULL
 	FROM students s
-	JOIN student_enrollments e ON e.student_id = s.student_id AND e.active_period @> $3::date
-	JOIN classes c ON c.class_id = e.class_id
+	LEFT JOIN users u ON u.user_id = s.user_id
+	LEFT JOIN LATERAL (
+		SELECT c.name, x.grade FROM student_enrollments x JOIN classes c USING (class_id)
+		WHERE x.student_id = s.student_id AND NOT x.active_period << daterange($3::date, NULL)
+		ORDER BY lower(x.active_period) LIMIT 1) e ON true
 	LEFT JOIN ical_feeds f ON f.kind = 'STUDENT' AND (f.student_id = s.student_id OR f.user_id = s.user_id)
-	WHERE $1::int IS NOT NULL AND ($2 = '' OR s.student_id = NULLIF($2, '')::uuid)
+	WHERE $1::int IS NOT NULL AND ($2 = '' OR s.student_id = NULLIF($2, '')::uuid) AND (e.name IS NOT NULL OR f.feed_id IS NOT NULL)
 	ORDER BY s.last_name, s.first_name, s.student_id`
 
 // read lists the people of a group; with an ID only that one.
@@ -81,7 +91,7 @@ func (o *Office) read(ctx context.Context, db people.Querier, group corev1.Calen
 	}
 	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (person, error) {
 		p := person{group: group, kind: accountv1.CalendarKind_CALENDAR_KIND_TEACHER}
-		err := r.Scan(&p.id, &p.user, &p.name, &p.class, &p.grade, &p.since)
+		err := r.Scan(&p.id, &p.user, &p.name, &p.class, &p.grade, &p.since, &p.locked, &p.enrolled)
 		if group == corev1.CalendarGroup_CALENDAR_GROUP_STUDENTS {
 			p.kind, p.studentRecord = accountv1.CalendarKind_CALENDAR_KIND_STUDENT, p.id
 		}
@@ -233,6 +243,9 @@ func (o *Office) link(ctx context.Context, group corev1.CalendarGroup, id string
 		}
 		if who, err = o.one(ctx, tx, group, id); err != nil {
 			return err
+		}
+		if who.locked {
+			return status.Error(codes.FailedPrecondition, "locked")
 		}
 		if !renew {
 			return o.create(ctx, tx, now, p, who, hash)

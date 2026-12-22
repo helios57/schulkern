@@ -3538,10 +3538,18 @@
             "description": "A student's class; empty for a teacher.",
             "type": "string"
           },
+          "enrolled": {
+            "description": "True for a teacher and for a student with a current or coming enrolment. A student who left is listed while she has a link: it answers 404, and renewing it makes sure that the old one stays dead when she comes back.",
+            "type": "boolean"
+          },
           "grade": {
             "description": "A student's grade, 0-12; 0 for a teacher.",
             "format": "int32",
             "type": "integer"
+          },
+          "locked": {
+            "description": "True while the account is locked: there is no link to hand out, because it would answer 404.",
+            "type": "boolean"
           },
           "name": {
             "description": "First and last name.",
@@ -19623,7 +19631,7 @@
     },
     "/api/v1/schulkern.core.v1.OfficeCalendarService/CreatePersonCalendarFeed": {
       "post": {
-        "description": "Creates the subscription of a person and returns its link once; for a student without a login too. Nobody is told. ALREADY_EXISTS \"feed\" when she has one (renew it instead); FAILED_PRECONDITION \"demo\" for a demo visitor, whose links everyone could use; INVALID_ARGUMENT \"group\" and NOT_FOUND \"person\" as for the file.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Calendar links of other people\" of PROFILES §3); browser only: a key never calls it.",
+        "description": "Creates the subscription of a person and returns its link once; for a student without a login too. Nobody is told. ALREADY_EXISTS \"feed\" when she has one (renew it instead); FAILED_PRECONDITION \"demo\" for a demo visitor, whose links everyone could use, and \"locked\" while her account is locked; INVALID_ARGUMENT \"group\" and NOT_FOUND \"person\" as for the file.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Calendar links of other people\" of PROFILES §3); browser only: a key never calls it.",
         "operationId": "OfficeCalendarService_CreatePersonCalendarFeed",
         "requestBody": {
           "content": {
@@ -19684,6 +19692,7 @@
         "x-schulkern-reasons": [
           "feed",
           "demo",
+          "locked",
           "group",
           "person"
         ],
@@ -19769,7 +19778,7 @@
     },
     "/api/v1/schulkern.core.v1.OfficeCalendarService/ListPersonCalendars": {
       "post": {
-        "description": "The people of a group with whether they have a subscription link, by last name, never the link itself: every teacher, or every student of the current school year. INVALID_ARGUMENT \"group\" when the group is not set.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Calendar links of other people\" of PROFILES §3); browser only: a key never calls it.",
+        "description": "The people of a group with whether they have a subscription link, by last name, never the link itself: every teacher, or every student with a current or coming enrolment and whoever else still has a link. INVALID_ARGUMENT \"group\" when the group is not set.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Calendar links of other people\" of PROFILES §3); browser only: a key never calls it.",
         "operationId": "OfficeCalendarService_ListPersonCalendars",
         "requestBody": {
           "content": {
@@ -19811,7 +19820,7 @@
             "bearerKey": []
           }
         ],
-        "summary": "The people of a group with whether they have a subscription link, by last name, never the link itself: every teacher, or every student of the current school year.",
+        "summary": "The people of a group with whether they have a subscription link, by last name, never the link itself: every teacher, or every student with a current or coming enrolment and whoever else still has a link.",
         "tags": [
           "OfficeCalendarService"
         ],

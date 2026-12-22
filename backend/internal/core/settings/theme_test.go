@@ -8,6 +8,7 @@ import (
 	"image/color"
 	"image/jpeg"
 	"image/png"
+	"maps"
 	"math"
 	"math/rand/v2"
 	"os"
@@ -72,7 +73,18 @@ func TestTheme_everyColourKeepsItsContrast(t *testing.T) {
 		}
 		return out
 	}
-	schemes := map[string]map[string]role{"light": read(block(":root,")), "dark": read(block(`:root[data-scheme="dark"],`))}
+	// Later blocks win, as in the browser.
+	over := func(blocks ...string) map[string]role {
+		out := map[string]role{}
+		for _, b := range blocks {
+			maps.Copy(out, read(b))
+		}
+		return out
+	}
+	light, dark := block(":root,"), block(`:root[data-scheme="dark"],`)
+	high, darkHigh := block(`:root[data-contrast="high"],`), block(`:root[data-scheme="dark"][data-contrast="high"],`)
+	schemes := map[string]map[string]role{"light": over(light), "dark": over(light, dark),
+		"light, high contrast": over(light, high), "dark, high contrast": over(light, dark, high, darkHigh)}
 	text := [][2]string{{"on-primary", "primary"}, {"on-primary", "primary-hover"}, {"primary-text", "primary-soft"}, {"primary-text", "surface"},
 		{"primary-text", "bg"}, {"primary-text", "sunken"}, {"text", "bg"}, {"text", "surface"}, {"muted", "bg"}, {"muted", "sunken"},
 		{"muted", "primary-soft"}, {"on-accent", "accent"}, {"accent-text", "accent-soft"}, {"accent-text", "surface"}}
@@ -84,6 +96,10 @@ func TestTheme_everyColourKeepsItsContrast(t *testing.T) {
 		return math.Pow((v+0.055)/1.055, 2.4)
 	}
 	for name, roles := range schemes {
+		least := 4.5
+		if strings.Contains(name, "high") {
+			least = 7
+		}
 		luminance := func(what string, chroma, hue float64) float64 {
 			r, ok := roles[what]
 			if !ok {
@@ -106,7 +122,7 @@ func TestTheme_everyColourKeepsItsContrast(t *testing.T) {
 						}
 					}
 				}
-				check(text, 4.5)
+				check(text, least)
 				check(controls, 3)
 			}
 		}

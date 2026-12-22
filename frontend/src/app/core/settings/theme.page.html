@@ -290,6 +290,17 @@
             <sk-icon name="alert" />{{ i18n.t(p.key, p.params) }}
           </p>
         }
+        @if (newer()) {
+          <div class="sk-banner" role="alert" data-e2e="theme.stale">
+            <sk-icon name="alert" />
+            <div class="sk-vstack">
+              <span>{{ i18n.t('settings.stale.kept') }}</span>
+              <button skButton class="sk-self-start" (click)="reset()" data-e2e="theme.loadNew">
+                {{ i18n.t('settings.stale.load') }}
+              </button>
+            </div>
+          </div>
+        }
         <div class="sk-actions">
           <button skButton [disabled]="saving()" (click)="reset()" data-e2e="theme.reset">
             {{ i18n.t('settings.theme.reset') }}

@@ -20,7 +20,9 @@ import {
   DEFAULT_SCHEMES,
   FONTS,
   INTENSITIES,
+  Opened,
   PRESETS,
+  arrived,
   fileSize,
   presetOf,
   primaryContrast,
@@ -74,8 +76,11 @@ export class ThemePage {
     { scheme: 'dark', label: 'settings.theme.preview.dark', alt: 'settings.theme.preview.dark.alt' },
   ];
 
-  /** The theme as it is stored; null until the first answer. */
-  private readonly stored = signal<ThemeState | null>(null);
+  /** The stored theme this form was opened with, and a newer one; null until the first answer. */
+  private readonly held = signal<Opened | null>(null);
+  private readonly stored = computed(() => this.held()?.state ?? null);
+  /** Somebody else saved meanwhile: the choice stays, and it cannot be saved before *Neuen Stand laden*. */
+  protected readonly newer = computed(() => !!this.held()?.newer && !this.saving());
   /** The choice on this page. */
   protected readonly draft = signal<SchoolTheme | null>(null);
   protected readonly logoDraft = signal<LogoDraft | null>(null);
@@ -142,13 +147,12 @@ export class ThemePage {
     if (answer.state) this.take(answer.state);
   }
 
-  /** Takes a stored theme; choices that are not saved stay on the page. */
+  /** Takes a stored theme; choices that are not saved stay on the page, with the version they were made on. */
   private take(state: ThemeState): void {
-    const held = this.stored();
-    if (held && state.version < held.version) return;
-    const keep = this.dirty();
-    this.stored.set(state);
-    if (!keep && state.theme) this.draft.set(state.theme);
+    const dirty = this.dirty();
+    const held = arrived(this.held(), state, dirty);
+    this.held.set(held);
+    if (!dirty && held.state.theme) this.draft.set(held.state.theme);
   }
 
   protected set(patch: Partial<SchoolTheme>): void {
@@ -192,7 +196,10 @@ export class ThemePage {
     this.touched();
   }
 
+  /** Drops what is not saved, only at this click: back to the stored theme, or to the newer one that somebody else saved. */
   protected reset(): void {
+    const newer = this.held()?.newer;
+    if (newer) this.held.set({ state: newer, newer: null });
     this.logoDraft.set(null);
     this.logoProblem.set(null);
     const theme = this.stored()?.theme;
@@ -218,8 +225,9 @@ export class ThemePage {
         }),
       );
       const state = answer.state;
+      const newer = this.held()?.newer;
       if (state?.theme) {
-        this.stored.set(state);
+        this.held.set({ state, newer: null });
         this.draft.set(state.theme);
         // This client restyles with the answer, the others with the live change.
         this.school.applyTheme(Number(state.version), state.hasLogo);
@@ -228,13 +236,13 @@ export class ThemePage {
       this.logoProblem.set(null);
       this.key = crypto.randomUUID();
       this.saved.set(true);
+      if (newer) this.take(newer); // the live change of this save, or one that somebody made right after it
     } catch (error) {
       console.warn('saving the theme failed', error);
       if (error instanceof GrpcError && error.code === GrpcStatus.ABORTED) {
-        // Someone saved meanwhile: the choice stays on the page and can be saved over the new state.
-        this.problem.set({ key: 'settings.theme.stale' });
-        this.key = crypto.randomUUID();
+        // Somebody else saved meanwhile and the live change did not come yet: the newer state is asked for, the choice stays.
         await this.load().catch(() => undefined);
+        if (!this.held()?.newer) this.problem.set({ key: 'settings.error.save' });
       } else if (error instanceof GrpcError && error.message === 'demo_logo') {
         this.problem.set({ key: 'settings.theme.logo.demo' });
       } else {

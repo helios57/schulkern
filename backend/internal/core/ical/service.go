@@ -378,7 +378,7 @@ func (s *Service) RenewCalendarFeed(ctx context.Context, req *accountv1.RenewCal
 }
 
 // Fetch answers a subscription: the file name of the URL (`<secret>.ics`) and the calendar as it stands now. found is false for a
-// secret that is unknown, was renewed, or belongs to a person who no longer has the calendar or whose account is locked; the
+// secret that is unknown, was renewed, or belongs to a person who no longer has the calendar, a student who left, or a locked account; the
 // caller answers 404 for all of them alike.
 func (s *Service) Fetch(ctx context.Context, file string) (body []byte, found bool, err error) {
 	token, ok := strings.CutSuffix(file, ".ics")
@@ -407,6 +407,9 @@ func (s *Service) Fetch(ctx context.Context, file string) (body []byte, found bo
 	if userID != "" {
 		sc, err = s.scopeOf(ctx, day(now), userID, authz.Role(roles), kind)
 	}
+	if err == nil && sc.ok && kind == accountv1.CalendarKind_CALENDAR_KIND_STUDENT {
+		sc.ok, err = s.enrolled(ctx, day(now), sc.student)
+	}
 	if err != nil || !sc.ok {
 		return nil, false, err
 	}
@@ -415,6 +418,15 @@ func (s *Service) Fetch(ctx context.Context, file string) (body []byte, found bo
 		return nil, false, err
 	}
 	return data, true, nil
+}
+
+// enrolled reports whether a student has a current or coming enrolment: the link of one who left is dead, and in the summer
+// that of one who stays works.
+func (s *Service) enrolled(ctx context.Context, today time.Time, student string) (ok bool, err error) {
+	err = s.pool.QueryRow(ctx, `
+		SELECT EXISTS (SELECT 1 FROM student_enrollments WHERE student_id = $1::uuid AND NOT active_period << daterange($2::date, NULL))`,
+		student, today.Format(time.DateOnly)).Scan(&ok)
+	return ok, err
 }
 
 // validToken reports whether the text has the alphabet of a secret, so a made-up path never reaches the database.

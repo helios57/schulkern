@@ -38,14 +38,15 @@ const (
 // never with the link.
 type OfficeCalendarServiceClient interface {
 	// The people of a group with whether they have a subscription link, by last name, never the link itself: every teacher,
-	// or every student of the current school year. INVALID_ARGUMENT "group" when the group is not set.
+	// or every student with a current or coming enrolment and whoever else still has a link. INVALID_ARGUMENT "group" when the
+	// group is not set.
 	ListPersonCalendars(ctx context.Context, in *ListPersonCalendarsRequest, opts ...grpc.CallOption) (*ListPersonCalendarsResponse, error)
 	// The calendar of a person as a one-time `.ics` file, the same as her own (CalendarService.ExportCalendar).
 	// INVALID_ARGUMENT "group"; NOT_FOUND "person" for someone who is not in the group.
 	ExportPersonCalendar(ctx context.Context, in *ExportPersonCalendarRequest, opts ...grpc.CallOption) (*ExportPersonCalendarResponse, error)
 	// Creates the subscription of a person and returns its link once; for a student without a login too. Nobody is told.
 	// ALREADY_EXISTS "feed" when she has one (renew it instead); FAILED_PRECONDITION "demo" for a demo visitor, whose links
-	// everyone could use; INVALID_ARGUMENT "group" and NOT_FOUND "person" as for the file.
+	// everyone could use, and "locked" while her account is locked; INVALID_ARGUMENT "group" and NOT_FOUND "person" as for the file.
 	CreatePersonCalendarFeed(ctx context.Context, in *CreatePersonCalendarFeedRequest, opts ...grpc.CallOption) (*CreatePersonCalendarFeedResponse, error)
 	// Replaces the secret of the subscription: the old link answers 404 from this call on, the new one is returned once. The
 	// teacher, or the student and her guardians, are told that the old link no longer works. NOT_FOUND "feed" when she has
@@ -111,14 +112,15 @@ func (c *officeCalendarServiceClient) RenewPersonCalendarFeed(ctx context.Contex
 // never with the link.
 type OfficeCalendarServiceServer interface {
 	// The people of a group with whether they have a subscription link, by last name, never the link itself: every teacher,
-	// or every student of the current school year. INVALID_ARGUMENT "group" when the group is not set.
+	// or every student with a current or coming enrolment and whoever else still has a link. INVALID_ARGUMENT "group" when the
+	// group is not set.
 	ListPersonCalendars(context.Context, *ListPersonCalendarsRequest) (*ListPersonCalendarsResponse, error)
 	// The calendar of a person as a one-time `.ics` file, the same as her own (CalendarService.ExportCalendar).
 	// INVALID_ARGUMENT "group"; NOT_FOUND "person" for someone who is not in the group.
 	ExportPersonCalendar(context.Context, *ExportPersonCalendarRequest) (*ExportPersonCalendarResponse, error)
 	// Creates the subscription of a person and returns its link once; for a student without a login too. Nobody is told.
 	// ALREADY_EXISTS "feed" when she has one (renew it instead); FAILED_PRECONDITION "demo" for a demo visitor, whose links
-	// everyone could use; INVALID_ARGUMENT "group" and NOT_FOUND "person" as for the file.
+	// everyone could use, and "locked" while her account is locked; INVALID_ARGUMENT "group" and NOT_FOUND "person" as for the file.
 	CreatePersonCalendarFeed(context.Context, *CreatePersonCalendarFeedRequest) (*CreatePersonCalendarFeedResponse, error)
 	// Replaces the secret of the subscription: the old link answers 404 from this call on, the new one is returned once. The
 	// teacher, or the student and her guardians, are told that the old link no longer works. NOT_FOUND "feed" when she has

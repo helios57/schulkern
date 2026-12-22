@@ -14,14 +14,15 @@ option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulker
 // never with the link.
 service OfficeCalendarService {
   // The people of a group with whether they have a subscription link, by last name, never the link itself: every teacher,
-  // or every student of the current school year. INVALID_ARGUMENT "group" when the group is not set.
+  // or every student with a current or coming enrolment and whoever else still has a link. INVALID_ARGUMENT "group" when the
+  // group is not set.
   rpc ListPersonCalendars(ListPersonCalendarsRequest) returns (ListPersonCalendarsResponse);
   // The calendar of a person as a one-time `.ics` file, the same as her own (CalendarService.ExportCalendar).
   // INVALID_ARGUMENT "group"; NOT_FOUND "person" for someone who is not in the group.
   rpc ExportPersonCalendar(ExportPersonCalendarRequest) returns (ExportPersonCalendarResponse);
   // Creates the subscription of a person and returns its link once; for a student without a login too. Nobody is told.
   // ALREADY_EXISTS "feed" when she has one (renew it instead); FAILED_PRECONDITION "demo" for a demo visitor, whose links
-  // everyone could use; INVALID_ARGUMENT "group" and NOT_FOUND "person" as for the file.
+  // everyone could use, and "locked" while her account is locked; INVALID_ARGUMENT "group" and NOT_FOUND "person" as for the file.
   rpc CreatePersonCalendarFeed(CreatePersonCalendarFeedRequest) returns (CreatePersonCalendarFeedResponse);
   // Replaces the secret of the subscription: the old link answers 404 from this call on, the new one is returned once. The
   // teacher, or the student and her guardians, are told that the old link no longer works. NOT_FOUND "feed" when she has
@@ -35,7 +36,7 @@ enum CalendarGroup {
   CALENDAR_GROUP_UNSPECIFIED = 0;
   // The teachers: their offerings and the fixed blocks.
   CALENDAR_GROUP_TEACHERS = 1;
-  // The students of the current school year: their confirmed modules.
+  // The students with a current or coming enrolment, and those who left and still have a link: their confirmed modules.
   CALENDAR_GROUP_STUDENTS = 2;
 }
 
@@ -53,6 +54,11 @@ message PersonCalendar {
   bool active = 5;
   // When the link was created or last renewed; unset while there is none.
   google.protobuf.Timestamp since = 6;
+  // True while the account is locked: there is no link to hand out, because it would answer 404.
+  bool locked = 7;
+  // True for a teacher and for a student with a current or coming enrolment. A student who left is listed while she has a
+  // link: it answers 404, and renewing it makes sure that the old one stays dead when she comes back.
+  bool enrolled = 8;
 }
 
 // Asks for the people of a group.

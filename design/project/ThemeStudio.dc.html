@@ -195,6 +195,9 @@ a{color:inherit}
         </section>
 
         <section aria-label="Speichern" style="display: flex; flex-direction: column; gap: 8px">
+          <sc-if value="{{newer}}" hint-placeholder-val="{{ false }}">
+            <div class="sk-banner" role="alert"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="display: flex; flex-direction: column; gap: 8px"><span>Inzwischen hat jemand anderes hier gespeichert. Deine Auswahl steht noch da, lässt sich so aber nicht speichern. «Neuen Stand laden» verwirft sie und zeigt, was jetzt gilt.</span><button type="button" class="sk-btn" style="align-self: flex-start" onClick="{{reset}}">Neuen Stand laden</button></div></div>
+          </sc-if>
           <div class="sk-actions">
             <button type="button" class="sk-btn" onClick="{{reset}}">Zurücksetzen</button>
             <button type="button" class="sk-btn sk-btn--primary" onClick="{{save}}">Speichern</button>
@@ -212,7 +215,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"logo":{"editor":"enum","default":"Bisheriges Logo","options":["Bisheriges Logo","Neues Logo","Zu gross"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1380}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"logo":{"editor":"enum","default":"Bisheriges Logo","options":["Bisheriges Logo","Neues Logo","Zu gross"],"section":"Board state"},"other":{"editor":"enum","default":"Niemand sonst","options":["Niemand sonst","Jemand hat gespeichert"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1380}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -264,7 +267,7 @@ class Component extends DCLogic {
       frameStyle: vars + '; ' + (phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1380px'),
       vars: vars,
       hue: h,
-      saved: st.saved, unsaved: !st.saved,
+      saved: st.saved, unsaved: !st.saved, newer: this.props.other === 'Jemand hat gespeichert',
       hint: st.dirty ? 'Nicht gespeichert. Die Vorschau zeigt die Auswahl; für alle anderen gilt noch das bisherige Erscheinungsbild.' : 'Das Speichern wird im Protokoll vermerkt.',
       setHue: (e) => this.setState({ h: Number(e.target.value), saved: false, dirty: true }),
       logoNew: st.logo === 'new', logoBig: st.logo === 'big',
