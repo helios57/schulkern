@@ -1,26 +1,31 @@
 package comm_test
 
 import (
-	"context"
 	"fmt"
+	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
-	"github.com/jackc/pgx/v5"
 	"google.golang.org/grpc/codes"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/domain/comm"
 	commv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/comm/v1"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
+	"github.com/helios57/schulkern/backend/internal/pdf/pdftest"
 )
 
+// *Telefonnummern zum Abmachen* (slice 9B.8; REQ-CUST-COMM-017, -019; UJ-04.S12, S64, E11, E53, E61).
+
 const (
-	mobile     = corev1.PhoneKind_PHONE_KIND_MOBILE
-	landline   = corev1.PhoneKind_PHONE_KIND_PRIVATE
-	noNumber   = corev1.PhoneKind_PHONE_KIND_UNSPECIFIED
 	mirjamCell = "+41790001122"
+	sandraCell = "+41790002211"
+	retoCell   = "+41790004341"
+	byLevel    = commv1.PhoneListPer_PHONE_LIST_PER_LEVEL
+	byClass    = commv1.PhoneListPer_PHONE_LIST_PER_CLASS
+	marcoA     = "marco.aeschlimann@example.ch"
 )
 
 func (s *site) phone(email, kind, number string) {
@@ -34,439 +39,491 @@ func (s *site) guardian(email string) string {
 	return get[string](s, `SELECT guardian_id::text FROM guardians WHERE user_id = $1::uuid`, s.user(email))
 }
 
-// sharePhone shares the number of a kind for a child, or withdraws it, and reads what holds after it.
-func (s *site) sharePhone(email, student string, kind corev1.PhoneKind) (*commv1.GetPhoneShareResponse, error) {
-	seen := ""
-	if kind != noNumber {
-		name := strings.TrimPrefix(kind.String(), "PHONE_KIND_")
-		seen = get[string](s, `SELECT coalesce((SELECT number FROM guardian_phones JOIN guardians USING (guardian_id) WHERE user_id = $1::uuid AND kind = $2), '')`, s.user(email), name)
-	}
-	if err := s.shareSeen(email, student, kind, seen); err != nil {
-		return nil, err
-	}
-	return s.phones.GetPhoneShare(s.as(email), &commv1.GetPhoneShareRequest{})
-}
-
-// shareSeen shares the number of a kind for a child after she saw the number.
-func (s *site) shareSeen(email, student string, kind corev1.PhoneKind, number string) error {
-	_, err := s.phones.SetPhoneShare(s.as(email), &commv1.SetPhoneShareRequest{IdempotencyKey: key(), StudentId: student, Kind: kind, TextVersion: 1, Number: number})
+// enterPhone releases a number for a child.
+func (s *site) enterPhone(email, student, label, number string) error {
+	_, err := s.phones.SavePhoneEntry(s.as(email), &commv1.SavePhoneEntryRequest{IdempotencyKey: key(), StudentId: student, Label: label, Number: number, TextVersion: 2, Per: byLevel})
 	return err
 }
 
-// listEvents are the persons told so far that a list changed.
-func (s *site) listEvents() int {
-	return get[int](s, `SELECT count(*)::int FROM domain_events WHERE type = 'schulkern.comm.v1.PhoneListChanged'`)
-}
-
-// toldLast reports whether the newest event about a list goes to the person.
-func (s *site) toldLast(email string) bool {
-	return get[bool](s, `SELECT 'user:' || $1 = ANY(scopes) FROM domain_events WHERE type = 'schulkern.comm.v1.PhoneListChanged' ORDER BY event_id DESC LIMIT 1`, s.user(email))
-}
-
-// sharing is what a guardian shares: "Leo +41790001122, Norah -".
-func (s *site) sharing(email string) string {
+func (s *site) mustEnter(email, student, label, number string) {
 	s.t.Helper()
-	out, err := s.phones.GetPhoneShare(s.as(email), &commv1.GetPhoneShareRequest{})
-	if err != nil {
-		s.t.Fatal(err)
-	}
-	var rows []string
-	for _, c := range out.Children {
-		number := c.Number
-		if number == "" {
-			number = "-"
-		}
-		rows = append(rows, c.FirstName+" "+number)
-	}
-	return strings.Join(rows, ", ")
-}
-
-// office changes the numbers of a guardian as the office does.
-func (s *site) office(email string, phones ...*corev1.Phone) {
-	s.t.Helper()
-	if _, err := s.people.UpdateGuardianContact(s.as(andrea), &corev1.UpdateGuardianContactRequest{IdempotencyKey: key(), Id: s.guardian(email), Phones: phones}); err != nil {
+	if err := s.enterPhone(email, student, label, number); err != nil {
 		s.t.Fatal(err)
 	}
 }
 
-// phoneList is a list as "Mirjam Keller (Leo Keller) +41790001122*", the own row with a star.
-func (s *site) phoneList(email, class string) (string, error) {
-	out, err := s.phones.GetPhoneList(s.as(email), &commv1.GetPhoneListRequest{ClassId: class})
+// entry is the entry with the label of a child.
+func (s *site) entry(student, label string) *commv1.PhoneEntry {
+	s.t.Helper()
+	out, err := s.phones.GetPhoneEntries(s.as(andrea), &commv1.GetPhoneEntriesRequest{StudentId: student})
 	if err != nil {
-		return "", err
+		s.t.Fatal(err)
 	}
-	if !out.Offered {
-		return "not offered", nil
-	}
-	var rows []string
-	for _, x := range out.Entries {
-		row := fmt.Sprintf("%s (%s) %s", x.Name, strings.Join(x.Children, "+"), x.Number)
-		if x.Own {
-			row += "*"
+	for _, e := range out.Children[0].Entries {
+		if e.Label == label {
+			return e
 		}
-		rows = append(rows, row)
 	}
-	return strings.Join(rows, " | "), nil
+	s.t.Fatalf("no entry %s", label)
+	return nil
 }
 
-// UJ-04.S12, E11: only shared numbers, read only by the guardians of a child in the class who are not information-only.
-func TestPhoneList(t *testing.T) {
+func numbersOf(list []*commv1.PhoneListPupil) string {
+	var rows []string
+	for _, x := range list {
+		var numbers []string
+		for _, n := range x.Numbers {
+			numbers = append(numbers, n.Label+" "+n.Number)
+		}
+		rows = append(rows, fmt.Sprintf("%s %s: %s", x.FirstName, x.LastName, strings.Join(numbers, ", ")))
+	}
+	return strings.Join(rows, " | ")
+}
+
+// phoneList is the first list of a guardian: "Leo Keller: Mami +41790001122 | …".
+func (s *site) phoneList(email string) string {
+	s.t.Helper()
+	out, err := s.phones.GetPhoneList(s.as(email), &commv1.GetPhoneListRequest{})
+	switch {
+	case err != nil:
+		return err.Error()
+	case !out.Offered:
+		return "not offered"
+	case out.ListId == "":
+		return "by phone"
+	}
+	return numbersOf(out.Pupils)
+}
+
+// school is every list as a member of the staff reads it, only the children with a number.
+func (s *site) schoolList(email string) string {
+	s.t.Helper()
+	out, err := s.phones.GetSchoolPhoneList(s.as(email), &commv1.GetSchoolPhoneListRequest{})
+	if err != nil {
+		return err.Error()
+	}
+	return numbersOf(slices.DeleteFunc(out.Pupils, func(x *commv1.PhoneListPupil) bool { return len(x.Numbers) == 0 }))
+}
+
+// log is who did what with the entries: "RELEASED mirjam@example.ch, …".
+func (s *site) phoneLog() string {
+	return get[string](s, `SELECT coalesce(string_agg(l.action || ' ' || coalesce(u.email::text, '-'), ', ' ORDER BY l.done_at, l.log_id), '') FROM phone_entry_log l LEFT JOIN users u ON u.user_id = l.done_by`)
+}
+
+func (s *site) ban(student, guardian, name string) {
+	s.exec(`INSERT INTO pickup_restrictions (student_id, guardian_id, person_name, reference, valid_period, recorded_at)
+		VALUES ($1::uuid, NULLIF($2, '')::uuid, NULLIF($3, ''), 'KESB 2026-1', '[2026-01-01,)', '2026-01-01')`, student, guardian, name)
+}
+
+func (s *site) setPhones(offered bool, per commv1.PhoneListPer, most int32) error {
+	s.t.Helper()
+	got, err := s.settings.GetCommSettings(s.as(karin), &commv1.GetCommSettingsRequest{})
+	if err != nil {
+		s.t.Fatal(err)
+	}
+	got.Settings.PhoneList, got.Settings.PhoneListPer, got.Settings.PhoneListEntries = offered, per, most
+	_, err = s.settings.SaveCommSettings(s.as(karin), &commv1.SaveCommSettingsRequest{IdempotencyKey: key(), Settings: got.Settings})
+	return err
+}
+
+// UJ-04.S12, S64 (Go): a list holds the children of the level with a number, by first name, whoever entered it; every parent of the level reads it.
+func TestPhoneNumbers(t *testing.T) {
 	s := newSite(t)
-	leo, norah, mael := s.student("Leo", "Keller"), s.norah(), s.student("Mael", "Wyss")
+	leo, mael, ben := s.student("Leo", "Keller"), s.student("Mael", "Wyss"), s.student("Ben", "Aeschlimann")
 	s.graf(mael)
-	class, basis := s.class("3./4. Klasse"), s.class("Basisstufe")
-	want := func(what, email, list string) {
-		t.Helper()
-		got, err := s.phoneList(email, class)
-		if err != nil {
-			t.Fatalf("%s: %v", what, err)
-		}
-		s.eq(what, got, list)
+	s.eq("nobody released one", s.phoneList(sandra), "")
+	s.mustEnter(mirjam, leo, " Mami ", "079 000 11 22")
+	s.mustEnter(sandra, mael, "Sandra", sandraCell)
+	s.mustEnter(sandra, mael, "Reto", retoCell)
+	s.mustEnter(marcoA, ben, "Papi", "+41790003355")
+	list := "Leo Keller: Mami +41790001122 | Mael Wyss: Sandra +41790002211, Reto +41790004341"
+	for _, who := range []string{sandra, reto, daniel} { // Daniel has the information alone
+		s.eq(who, s.phoneList(who), list)
 	}
-	want("nobody shares", mirjam, "")
-	s.phone(mirjam, "MOBILE", mirjamCell)
-	s.phone(mirjam, "PRIVATE", "+41440003344")
-	s.phone(sandra, "MOBILE", "+41790002211")
-	_, err := s.sharePhone(mirjam, leo, corev1.PhoneKind_PHONE_KIND_WORK)
-	s.want("a number she does not have", err, codes.InvalidArgument, "kind")
-	_, err = s.sharePhone(mirjam, mael, mobile)
-	s.want("the child of another family", err, codes.PermissionDenied, "phone_list")
-	_, err = s.sharePhone(mirjam, "x", mobile)
-	s.want("no child", err, codes.InvalidArgument, "student_id")
-	_, err = s.phones.SetPhoneShare(s.as(mirjam), &commv1.SetPhoneShareRequest{IdempotencyKey: key(), StudentId: leo, Kind: mobile, TextVersion: 2})
-	s.want("another text than the one that holds", err, codes.Aborted, "stale")
+	s.eq("another level", s.phoneList(marcoA), "Ben Aeschlimann: Papi +41790003355")
+	for _, who := range []string{lukas, andrea, karin} {
+		s.eq(who+" reads every list", s.schoolList(who), "Ben Aeschlimann: Papi +41790003355 | "+list)
+	}
+	out, err := s.phones.GetPhoneList(s.as(mirjam), &commv1.GetPhoneListRequest{})
+	if err != nil || len(out.Groups) != 2 || out.Groups[0].Children[0] != "Leo" || out.Groups[0].Site != "" || out.Groups[0].Name == "" || out.ByPhone {
+		t.Errorf("Mirjam's lists: %v %v", out, err)
+	}
+	other, err := s.phones.GetPhoneList(s.as(mirjam), &commv1.GetPhoneListRequest{ListId: out.Groups[1].Id})
+	if err != nil || other.ListId != out.Groups[1].Id || len(other.Pupils) != 0 {
+		t.Errorf("the list of her other child: %v %v", other, err)
+	}
+	_, err = s.phones.GetPhoneList(s.as(marcoA), &commv1.GetPhoneListRequest{ListId: out.Groups[0].Id})
+	s.want("the list of another level", err, codes.PermissionDenied, "list")
 
-	// She agrees for Leo; Norah's class is asked for on its own.
-	out, err := s.sharePhone(mirjam, leo, mobile)
-	if err != nil || len(out.Phones) != 2 || out.Phones[0].Kind != mobile || !out.Offered || out.TextVersion != 1 || out.Children[0].Name != "Leo Keller" {
-		t.Fatalf("%v %v", out, err)
+	// Reto hears of what Sandra entered, nobody of what she did herself, and no notice holds a number; nothing kept for a retry does either.
+	s.run()
+	s.wantTold(sandra)
+	s.wantTold(reto, "Für Mael steht eine neue Telefonnummer auf der Liste zum Abmachen. Du kannst sie jederzeit zurückziehen.", "Für Mael steht eine neue Telefonnummer auf der Liste zum Abmachen. Du kannst sie jederzeit zurückziehen.")
+	for _, table := range []string{"notifications", "comm_sendings"} {
+		column := map[string]string{"notifications": "payload", "comm_sendings": "params"}[table]
+		if n := get[int](s, `SELECT count(*)::int FROM `+table+` WHERE position(convert_to('+4179', 'UTF8') in `+column+`) > 0`); n != 0 {
+			t.Errorf("%d rows of %s hold a number", n, table)
+		}
 	}
-	s.eq("for Leo alone", s.sharing(mirjam), "Leo "+mirjamCell+", Norah -")
-	want("Mirjam's list", mirjam, "Mirjam Keller (Leo Keller) +41790001122*")
-	want("Sandra reads it and is not on it", sandra, "Mirjam Keller (Leo Keller) +41790001122")
-	if _, err := s.sharePhone(mirjam, norah, landline); err != nil {
-		t.Fatal(err)
-	}
-	s.eq("another number for Norah", s.sharing(mirjam), "Leo "+mirjamCell+", Norah +41440003344")
-	first, err := s.phones.GetPhoneList(s.as(mirjam), &commv1.GetPhoneListRequest{})
-	if err != nil || len(first.Classes) != 2 || first.ClassId != class || first.OwnNumber != mirjamCell || first.Classes[0].Children[0] != "Leo" {
-		t.Errorf("without a class: %v %v", first, err)
-	}
-	if _, err = s.sharePhone(mirjam, leo, noNumber); err != nil {
-		t.Fatal(err)
-	}
-	s.eq("Norah's stays", s.sharing(mirjam), "Leo -, Norah +41440003344")
-	want("withdrawn", sandra, "")
-	// Nothing that is kept for a retry holds a number.
 	if n := get[int](s, `SELECT count(*)::int FROM processed_commands WHERE position(convert_to('+4179', 'UTF8') in response) > 0`); n != 0 {
 		t.Errorf("%d stored answers hold a number", n)
 	}
-
-	// E11: another class, an information-only guardian, the class teacher and the office.
-	_, err = s.phoneList(sandra, basis)
-	s.want("a guardian of another class", err, codes.PermissionDenied, "class")
-	for _, who := range []string{daniel, lukas, karin} {
-		_, err = s.phoneList(who, class)
-		s.want(who+" reads the list", err, codes.PermissionDenied, "class")
-		_, err = s.sharePhone(who, mael, mobile)
-		s.want(who+" shares a number", err, codes.PermissionDenied, "phone_list")
-	}
-	_, err = s.phoneList(mirjam, "x")
-	s.want("no class", err, codes.InvalidArgument, "class_id")
-
-	// Whose right ends is on no list any more and reads none; a locked account is on none either.
-	if _, err := s.sharePhone(sandra, mael, mobile); err != nil {
-		t.Fatal(err)
-	}
-	want("Sandra shares", mirjam, "Sandra Wyss (Mael Wyss) +41790002211")
-	s.exec(`UPDATE users SET status = 'LOCKED' WHERE user_id = $1::uuid`, s.user(sandra))
-	want("a locked account", mirjam, "")
-	s.exec(`UPDATE users SET status = 'ACTIVE' WHERE user_id = $1::uuid`, s.user(sandra))
-	s.infoOnly(sandra, mael)
-	want("information-only", mirjam, "")
+	s.eq("who released", s.phoneLog(), "RELEASED "+mirjam+", RELEASED "+sandra+", RELEASED "+sandra+", RELEASED "+marcoA)
 }
 
-// A consent is for one number and ends for good: when the number changes, also when the old one comes back, and when the school stops its
-// lists. What stays for a year is that there was one, without the number.
-func TestPhoneList_aConsentEnds(t *testing.T) {
+// UJ-04.S12, E61 (Go): who enters and withdraws, what is refused, and that a change needs the version she saw.
+func TestPhoneNumbers_entering(t *testing.T) {
 	s := newSite(t)
-	leo := s.student("Leo", "Keller")
-	cell := &corev1.Phone{Kind: mobile, Number: mirjamCell}
-	home := &corev1.Phone{Kind: landline, Number: "+41440003344"}
-	s.office(mirjam, cell)
-	agree := func() {
+	leo, mael := s.student("Leo", "Keller"), s.student("Mael", "Wyss")
+	s.graf(mael)
+	for _, c := range []struct {
+		who, student, label, number string
+		code                        codes.Code
+		says                        string
+	}{
+		{mirjam, "x", "Mami", mirjamCell, codes.InvalidArgument, "student_id"},
+		{mirjam, leo, " ", mirjamCell, codes.InvalidArgument, "label"},
+		{mirjam, leo, strings.Repeat("x", 31), mirjamCell, codes.InvalidArgument, "label"},
+		{mirjam, leo, "Mami", "zwei", codes.InvalidArgument, "number"},
+		{mirjam, mael, "Mami", mirjamCell, codes.PermissionDenied, "student"},
+		{daniel, mael, "Daniel", mirjamCell, codes.PermissionDenied, "student"}, // the information alone
+		{lukas, leo, "Coach", mirjamCell, codes.PermissionDenied, "student"},
+	} {
+		s.want(c.who+" "+c.label, s.enterPhone(c.who, c.student, c.label, c.number), c.code, c.says)
+	}
+	save := func(who, id string, version int64, label, number string) error {
+		_, err := s.phones.SavePhoneEntry(s.as(who), &commv1.SavePhoneEntryRequest{IdempotencyKey: key(), StudentId: leo, EntryId: id, Version: version, Label: label, Number: number, TextVersion: 2, Per: byLevel})
+		return err
+	}
+	s.want("no entry", save(mirjam, "x", 1, "Mami", mirjamCell), codes.InvalidArgument, "entry_id")
+	s.want("an entry that is not there", save(mirjam, leo, 1, "Mami", mirjamCell), codes.NotFound, "entry")
+	for _, req := range []*commv1.SavePhoneEntryRequest{{TextVersion: 1, Per: byLevel}, {TextVersion: 2, Per: byClass}} {
+		req.IdempotencyKey, req.StudentId, req.Label, req.Number = key(), leo, "Mami", mirjamCell
+		_, err := s.phones.SavePhoneEntry(s.as(mirjam), req)
+		s.want("another text than the one that holds", err, codes.Aborted, "stale")
+	}
+	for i, n := range []string{mirjamCell, "+41790001123", "+41790001124"} {
+		s.mustEnter(mirjam, leo, fmt.Sprintf("Nummer %d", i+1), n)
+	}
+	s.want("twice the same", s.enterPhone(mirjam, leo, "Mami", mirjamCell), codes.AlreadyExists, "number")
+	s.want("a fourth", s.enterPhone(andrea, leo, "Mami", "+41790001125"), codes.FailedPrecondition, "full")
+
+	e := s.entry(leo, "Nummer 1")
+	if err := save(andrea, e.Id, e.Version, "Mami", mirjamCell); err != nil {
+		t.Fatal(err)
+	}
+	s.want("the version of before", save(mirjam, e.Id, e.Version, "Mama", mirjamCell), codes.Aborted, "stale")
+	e = s.entry(leo, "Mami")
+	if err := save(andrea, e.Id, e.Version, "Mami", mirjamCell); err != nil || s.entry(leo, "Mami").Version != e.Version {
+		t.Errorf("the same once more: %v", err)
+	}
+
+	// The office entered it: Mirjam is told, and it is new for her until she confirms.
+	mine := func() *commv1.PhoneEntry {
 		t.Helper()
-		if _, err := s.sharePhone(mirjam, leo, mobile); err != nil {
-			t.Fatal(err)
+		out, err := s.phones.GetPhoneEntries(s.as(mirjam), &commv1.GetPhoneEntriesRequest{})
+		if err != nil || len(out.Children) != 2 || out.Most != 3 || out.TextVersion != 2 || out.Per != byLevel {
+			t.Fatalf("%v %v", out, err)
+		}
+		at := slices.IndexFunc(out.Children, func(c *commv1.PhoneEntryChild) bool { return c.StudentId == leo })
+		return out.Children[at].Entries[0]
+	}
+	if x := mine(); !x.New || !x.ByOffice || x.By != "Andrea Brunner" {
+		t.Errorf("entered by the office: %v", x)
+	}
+	if _, err := s.phones.ConfirmPhoneEntries(s.as(mirjam), &commv1.ConfirmPhoneEntriesRequest{IdempotencyKey: key()}); err != nil || mine().New {
+		t.Errorf("confirmed: %v", err)
+	}
+	remove := func(who, id string) error {
+		_, err := s.phones.RemovePhoneEntry(s.as(who), &commv1.RemovePhoneEntryRequest{IdempotencyKey: key(), EntryId: id})
+		return err
+	}
+	s.want("no entry to withdraw", remove(mirjam, "x"), codes.InvalidArgument, "entry_id")
+	s.want("somebody else's", remove(sandra, e.Id), codes.PermissionDenied, "student")
+	if err := remove(mirjam, e.Id); err != nil {
+		t.Fatal(err)
+	}
+	s.want("withdrawn already", remove(mirjam, e.Id), codes.NotFound, "entry")
+	s.eq("it is on no list", s.phoneList(sandra), "Leo Keller: Nummer 2 +41790001123, Nummer 3 +41790001124")
+
+	for _, id := range []string{mael, ""} {
+		out, err := s.phones.GetPhoneEntries(s.as(daniel), &commv1.GetPhoneEntriesRequest{StudentId: id})
+		if id != "" {
+			s.want("the entries for whom she does not decide", err, codes.PermissionDenied, "student")
+		} else if err != nil || out.Offered {
+			t.Errorf("nobody to decide for: %v %v", out, err)
 		}
 	}
-	agree()
-	s.office(mirjam, cell, home)
-	s.eq("another number beside it", s.sharing(mirjam), "Leo "+mirjamCell+", Norah -")
-	s.office(mirjam, &corev1.Phone{Kind: mobile, Number: "+41790009999"}, home)
-	s.eq("a new number", s.sharing(mirjam), "Leo -, Norah -")
-	s.office(mirjam, cell, home)
-	s.eq("the old one again", s.sharing(mirjam), "Leo -, Norah -")
-	agree()
+	_, err := s.phones.GetPhoneEntries(s.as(andrea), &commv1.GetPhoneEntriesRequest{StudentId: "x"})
+	s.want("no child", err, codes.InvalidArgument, "student_id")
+	_, err = s.phones.GetPhoneList(s.as(lukas), &commv1.GetPhoneListRequest{})
+	s.want("a teacher without a child", err, codes.PermissionDenied, "list")
+}
 
-	settings := func(offered bool) {
-		t.Helper()
-		got, err := s.settings.GetCommSettings(s.as(karin), &commv1.GetCommSettingsRequest{})
+// Two people who enter the last number at once: one is refused.
+func TestPhoneNumbers_atOnce(t *testing.T) {
+	s := newSite(t)
+	leo := s.student("Leo", "Keller")
+	if err := s.setPhones(true, byLevel, 1); err != nil {
+		t.Fatal(err)
+	}
+	errs := make([]error, 4)
+	var wg sync.WaitGroup
+	for i := range errs {
+		who := []string{mirjam, andrea}[i%2]
+		wg.Go(func() { errs[i] = s.enterPhone(who, leo, "Mami", fmt.Sprintf("+4179000112%d", i)) })
+	}
+	wg.Wait()
+	done := 0
+	for _, err := range errs {
+		if err == nil {
+			done++
+		} else {
+			s.want("the others", err, codes.FailedPrecondition, "full")
+		}
+	}
+	if n := get[int](s, `SELECT count(*)::int FROM phone_entries`); done != 1 || n != 1 {
+		t.Errorf("%d released, %d entries", done, n)
+	}
+}
+
+// UJ-04.E61 (Go): a pickup restriction hides the list with the child and the person's number, in every role, and forbids entries, also for old ones.
+func TestPhoneNumbers_restriction(t *testing.T) {
+	s := newSite(t)
+	leo, mael, ben := s.student("Leo", "Keller"), s.student("Mael", "Wyss"), s.student("Ben", "Aeschlimann")
+	s.phone(reto, "MOBILE", retoCell)
+	s.mustEnter(mirjam, leo, "Mami", mirjamCell)
+	s.mustEnter(sandra, mael, "Mami", sandraCell)
+	s.mustEnter(sandra, mael, "Papi", retoCell)                       // his number of the contact data
+	s.mustEnter(reto, mael, "Arbeit", "+41440004342")                 // he entered it himself
+	s.exec(`DELETE FROM guardian_phones WHERE number = $1`, retoCell) // the office has another one now
+	s.mustEnter(marcoA, ben, "Papi", "+41790003355")
+	s.ban(mael, s.guardian(reto), "")
+
+	list := "Leo Keller: Mami +41790001122 | Mael Wyss: Mami +41790002211"
+	s.eq("Sandra", s.phoneList(sandra), list)
+	s.eq("a teacher", s.schoolList(lukas), "Ben Aeschlimann: Papi +41790003355 | "+list)
+	s.eq("Reto", s.phoneList(reto), "by phone")
+	s.want("Reto enters", s.enterPhone(reto, mael, "Papi", "+41790009999"), codes.PermissionDenied, "student")
+	_, err := s.phones.RemovePhoneEntry(s.as(reto), &commv1.RemovePhoneEntryRequest{IdempotencyKey: key(), EntryId: s.entry(mael, "Mami").Id})
+	s.want("Reto withdraws", err, codes.PermissionDenied, "student")
+	if out, err := s.phones.GetPhoneEntries(s.as(reto), &commv1.GetPhoneEntriesRequest{}); err != nil || out.Offered {
+		t.Errorf("Reto's entries: %v %v", out, err)
+	}
+	if e := s.entry(mael, "Papi"); !e.Hidden || !s.entry(mael, "Arbeit").Hidden || s.entry(mael, "Mami").Hidden {
+		t.Errorf("the office does not see which are hidden: %v", e)
+	}
+	s.phone(reto, "WORK", "+41440004343")
+	s.want("his number once more", s.enterPhone(sandra, mael, "Geschäft", "+41440004343"), codes.FailedPrecondition, "restricted")
+
+	// The same as a teacher and as the office: the lists of the other levels stay.
+	for _, roles := range []int{5, 9} { // guardian with teacher, guardian with secretary
+		s.exec(`UPDATE users SET roles = $2 WHERE user_id = $1::uuid`, s.user(reto), roles)
+		s.eq("Reto on the staff", s.schoolList(reto), "Ben Aeschlimann: Papi +41790003355")
+		s.want("Reto enters for the school", s.enterPhone(reto, mael, "Papi", "+41790009999"), codes.PermissionDenied, "student")
+		out, err := s.phones.GetPhoneEntries(s.as(reto), &commv1.GetPhoneEntriesRequest{StudentId: mael})
+		if err == nil {
+			t.Errorf("Reto reads the entries: %v", out)
+		}
+	}
+	if err := s.enterPhone(reto, ben, "Büro", "+41440009999"); err != nil {
+		t.Errorf("for another child he acts as the office: %v", err)
+	}
+
+	// A person without an account, by her name on the list or in the emergency contacts.
+	s.exec(`INSERT INTO emergency_contacts (student_id, contact_id, place, name, relationship, phones, phone_kinds, set_at)
+		VALUES ($1::uuid, uuidv7(), 9, 'Karl Hug', 'Onkel', '{+41790007777}', '{MOBILE}', '2026-01-01')`, leo)
+	s.ban(leo, "", "Karl Hug")
+	s.want("by the emergency contact", s.enterPhone(mirjam, leo, "Onkel", "+41790007777"), codes.FailedPrecondition, "restricted")
+	s.want("by the name", s.enterPhone(mirjam, leo, "Hug Karl", "+41790008888"), codes.FailedPrecondition, "restricted")
+	s.mustEnter(mirjam, leo, "Tante", "+41790008888")
+}
+
+// UJ-04.E53 (Go): whom a list is for and how many numbers a child has are settings; other readers mean that everybody is asked again and told.
+func TestPhoneNumbers_settings(t *testing.T) {
+	s := newSite(t)
+	leo, mael := s.student("Leo", "Keller"), s.student("Mael", "Wyss")
+	s.exec(`UPDATE student_enrollments SET class_id = $1::uuid WHERE student_id = $2::uuid`, s.class("5./6. Klasse"), mael)
+	s.mustEnter(mirjam, leo, "Mami", mirjamCell)
+	s.mustEnter(sandra, mael, "Mami", sandraCell)
+	s.want("no such list", s.setPhones(true, 9, 3), codes.InvalidArgument, "phone_list_per")
+	s.want("too many", s.setPhones(true, byLevel, 6), codes.InvalidArgument, "phone_list_entries")
+	if err := s.setPhones(true, byLevel, 1); err != nil {
+		t.Fatal(err)
+	}
+	s.eq("fewer entries leave what is there", s.phoneList(sandra), "Leo Keller: Mami +41790001122 | Mael Wyss: Mami +41790002211")
+	s.run()
+	s.exec(`DELETE FROM notifications`)
+	if err := s.setPhones(true, byClass, 1); err != nil {
+		t.Fatal(err)
+	}
+	s.eq("other readers", s.schoolList(karin), "")
+	s.run()
+	s.wantTold(mirjam, "Die Schule hat die Liste zum Abmachen geändert. Die Nummern von Leo stehen nicht mehr darauf. Gibt es die Liste noch, kannst du sie neu freigeben.")
+	s.wantTold(sandra, "Die Schule hat die Liste zum Abmachen geändert. Die Nummern von Mael stehen nicht mehr darauf. Gibt es die Liste noch, kannst du sie neu freigeben.")
+	s.want("the text of before", s.enterPhone(mirjam, leo, "Mami", mirjamCell), codes.Aborted, "stale")
+	for who, student := range map[string]string{mirjam: leo, sandra: mael} {
+		_, err := s.phones.SavePhoneEntry(s.as(who), &commv1.SavePhoneEntryRequest{IdempotencyKey: key(), StudentId: student, Label: "Mami", Number: mirjamCell, TextVersion: 2, Per: byClass})
 		if err != nil {
 			t.Fatal(err)
 		}
-		got.Settings.PhoneList = offered
-		if _, err := s.settings.SaveCommSettings(s.as(karin), &commv1.SaveCommSettingsRequest{IdempotencyKey: key(), Settings: got.Settings}); err != nil {
-			t.Fatal(err)
-		}
 	}
-	settings(false)
-	if list, err := s.phoneList(mirjam, s.class("3./4. Klasse")); err != nil || list != "not offered" {
-		t.Errorf("not offered: %q %v", list, err)
+	s.eq("a class of her own", s.phoneList(sandra), "Mael Wyss: Mami +41790001122")
+	if out, err := s.phones.GetPhoneList(s.as(sandra), &commv1.GetPhoneListRequest{}); err != nil || out.Groups[0].Name != "5./6. Klasse" {
+		t.Errorf("the list of a class: %v %v", out, err)
 	}
-	_, err := s.sharePhone(mirjam, leo, mobile)
-	s.want("sharing", err, codes.FailedPrecondition, "not_offered")
-	if out, err := s.sharePhone(mirjam, leo, noNumber); err != nil || out.Offered || len(out.Phones) != 0 {
-		t.Errorf("withdrawing always works: %v %v", out, err)
+	if err := s.setPhones(false, byClass, 1); err != nil {
+		t.Fatal(err)
 	}
-	settings(true)
-	s.eq("offered again", s.sharing(mirjam), "Leo -, Norah -")
+	s.eq("not offered", s.phoneList(sandra), "not offered")
+	s.eq("nor to the school", s.schoolList(lukas), "")
+	s.want("entering", s.enterPhone(mirjam, leo, "Mami", mirjamCell), codes.FailedPrecondition, "not_offered")
+	if out, err := s.phones.GetPhoneEntries(s.as(mirjam), &commv1.GetPhoneEntriesRequest{}); err != nil || out.Offered {
+		t.Errorf("the entries: %v %v", out, err)
+	}
+	_, err := s.phones.ExportPhoneListPdf(s.as(lukas), &commv1.ExportPhoneListPdfRequest{})
+	s.want("the file", err, codes.FailedPrecondition, "not_offered")
+}
 
-	proof := func() string {
-		return get[string](s, `SELECT coalesce(string_agg(granted_on || '/' || coalesce(ended_on::text, '-') || '/' || text_version || '/' || (number IS NULL), ' ' ORDER BY consent_id), '') FROM phone_list_consents`)
+// UJ-04.S12 (Go): the entries follow the child to another level, end when she leaves or the right of who released them ends, and only who released or
+// withdrew when stays for a year, without the number.
+func TestPhoneNumbers_followTheChild(t *testing.T) {
+	s := newSite(t)
+	leo, mael := s.student("Leo", "Keller"), s.student("Mael", "Wyss")
+	s.mustEnter(mirjam, leo, "Mami", mirjamCell)
+	s.mustEnter(sandra, mael, "Mami", sandraCell)
+	s.mustEnter(andrea, mael, "Büro", "+41440009999")
+	// Leo's grade is now one of another level.
+	s.exec(`UPDATE student_enrollments SET grade = 1 WHERE student_id = $1::uuid`, leo)
+	s.eq("the level he left", s.phoneList(sandra), "Mael Wyss: Mami +41790002211, Büro +41440009999")
+	s.eq("the level he came to", s.phoneList(marcoA), "Leo Keller: Mami +41790001122")
+
+	before := get[int](s, `SELECT count(*)::int FROM domain_events WHERE type = 'schulkern.comm.v1.PhoneListChanged'`)
+	if _, err := s.people.SetGuardianFlags(s.as(karin), &corev1.SetGuardianFlagsRequest{IdempotencyKey: key(), StudentId: mael, GuardianId: s.guardian(sandra),
+		Flags: &corev1.GuardianFlags{InfoOnly: true}}); err != nil {
+		t.Fatal(err)
 	}
-	s.eq("what is kept", proof(), "2026-09-21/2026-09-21/1/true 2026-09-21/2026-09-21/1/true")
+	s.eq("she decides no more", s.phoneList(reto), "Mael Wyss: Büro +41440009999")
+	if after := get[int](s, `SELECT count(*)::int FROM domain_events WHERE type = 'schulkern.comm.v1.PhoneListChanged'`); after != before+1 {
+		t.Errorf("%d events for the open lists", after-before)
+	}
+
+	// Mael's last day is today: tomorrow he is on no list, and the look in the morning deletes his entries.
+	s.exec(`UPDATE student_enrollments SET active_period = daterange(lower(active_period), '2026-09-22') WHERE student_id = $1::uuid`, mael)
+	s.clock.Set(time.Date(2026, 9, 22, 0, 30, 0, 0, clock.Zurich))
+	s.eq("gone at midnight", s.schoolList(karin), "Leo Keller: Mami +41790001122")
+	s.clock.Set(time.Date(2026, 9, 22, 6, 0, 0, 0, clock.Zurich))
+	s.run()
+	if n := get[int](s, `SELECT count(*)::int FROM phone_entries WHERE student_id = $1::uuid`, mael); n != 0 {
+		t.Errorf("%d entries of a child who left", n)
+	}
+	s.want("for a child who left", s.enterPhone(andrea, mael, "Büro", "+41440009999"), codes.PermissionDenied, "student")
+	s.eq("what is kept", s.phoneLog(), "RELEASED "+mirjam+", RELEASED "+sandra+", RELEASED "+andrea+", ENDED -, ENDED -")
+
+	// The summer after the last year nobody has left; a year after the end the log goes, but not that of an entry that is still there.
+	s.clock.Set(time.Date(2027, 7, 20, 6, 0, 0, 0, clock.Zurich))
+	s.run()
+	s.eq("in the holidays", s.phoneList(mirjam), "Leo Keller: Mami +41790001122")
+	s.exec(`INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-07-08)')`)
+	s.exec(`INSERT INTO classes (academic_year_id, name) SELECT academic_year_id, 'Mittelstufe' FROM academic_years WHERE name = '2027/28'`)
+	s.exec(`INSERT INTO student_enrollments (student_id, active_period, grade, class_id) SELECT $1::uuid, '[2027-08-16,2028-07-08)', 6, class_id FROM classes WHERE name = 'Mittelstufe'`, leo)
 	s.clock.Set(time.Date(2027, 9, 21, 6, 0, 0, 0, clock.Zurich))
 	s.run()
-	s.eq("a year later", proof(), "2026-09-21/2026-09-21/1/true 2026-09-21/2026-09-21/1/true")
-	s.clock.Set(time.Date(2027, 9, 22, 6, 0, 0, 0, clock.Zurich))
+	s.eq("within the year", s.phoneLog(), "RELEASED "+mirjam+", RELEASED "+sandra+", RELEASED "+andrea+", ENDED -, ENDED -")
+	s.clock.Set(time.Date(2027, 9, 23, 6, 0, 0, 0, clock.Zurich))
 	s.run()
-	s.eq("a day more", proof(), "")
+	s.eq("a year later", s.phoneLog(), "RELEASED "+mirjam)
+	s.eq("and Leo in his new level", s.phoneList(mirjam), "Leo Keller: Mami +41790001122")
 	s.pool.Close()
 	if err := comm.PhonesJob(s.pool, s.clock); err == nil {
 		t.Error("without a database the look runs again")
 	}
 }
 
-// The consent follows the child: to another class, not out of the school, and not beyond the link; in the summer the list is that of the
-// coming year.
-func TestPhoneList_followsTheChild(t *testing.T) {
+// Who agreed to the list of a class agreed to other readers: nothing of it is shown, and the look in the morning ends it.
+func TestPhoneNumbers_theOldList(t *testing.T) {
 	s := newSite(t)
-	leo, mael := s.student("Leo", "Keller"), s.student("Mael", "Wyss")
-	class, basis := s.class("3./4. Klasse"), s.class("Basisstufe")
-	const father = "marco.aeschlimann@example.ch"
-	s.phone(mirjam, "MOBILE", mirjamCell)
-	s.phone(sandra, "MOBILE", "+41790002211")
-	for who, student := range map[string]string{mirjam: leo, sandra: mael} {
-		if _, err := s.sharePhone(who, student, mobile); err != nil {
-			t.Fatal(err)
-		}
+	leo := s.student("Leo", "Keller")
+	s.exec(`INSERT INTO phone_list_consents (guardian_id, student_id, kind, number, text_version, granted_on) VALUES ($1::uuid, $2::uuid, 'MOBILE', $3, 1, '2026-09-01')`, s.guardian(mirjam), leo, mirjamCell)
+	s.eq("her list", s.phoneList(mirjam), "")
+	if err := comm.PhonesJob(s.pool, s.clock); err != nil {
+		t.Fatal(err)
 	}
-	read := func(email, class string) string {
+	s.eq("what is kept", get[string](s, `SELECT string_agg(granted_on || '/' || coalesce(ended_on::text, '-') || '/' || (number IS NULL), ' ') FROM phone_list_consents`), "2026-09-01/2026-09-21/true")
+}
+
+// UJ-04.S64 (Go): the page with the day, for a guardian her list, for the staff what they chose, one audit row without a name.
+func TestPhoneNumbers_pdf(t *testing.T) {
+	s := newSite(t)
+	leo, mael, ben := s.student("Leo", "Keller"), s.student("Mael", "Wyss"), s.student("Ben", "Aeschlimann")
+	s.exec(`INSERT INTO sites (name) VALUES ('Lernwil')`)
+	spielhausen := get[string](s, `INSERT INTO sites (name) VALUES ('Spielhausen') RETURNING site_id::text`)
+	s.exec(`UPDATE classes SET site_id = $1::uuid WHERE name IN ('Basisstufe', '3./4. Klasse')`, spielhausen)
+	pdf := func(who string, req *commv1.ExportPhoneListPdfRequest) string {
 		t.Helper()
-		out, err := s.phoneList(email, class)
+		out, err := s.phones.ExportPhoneListPdf(s.as(who), req)
 		if err != nil {
 			t.Fatal(err)
 		}
-		return out
+		if out.FileName != "telefonnummern-zum-abmachen-2026-09-21.pdf" {
+			t.Errorf("the file is %q", out.FileName)
+		}
+		return string(pdftest.Plain(out.Data))
 	}
-	s.exec(`UPDATE student_enrollments SET class_id = $1::uuid WHERE student_id = $2::uuid`, basis, leo)
-	s.eq("the old class", read(sandra, class), "Sandra Wyss (Mael Wyss) +41790002211*")
-	s.eq("the new class", read(father, basis), "Mirjam Keller (Leo Keller) "+mirjamCell)
-	s.morning(9, 22)
-	s.eq("the next morning", read(father, basis), "Mirjam Keller (Leo Keller) "+mirjamCell)
-
-	// Sandra's link ends, Leo leaves the school: the lists lose them at once, and the consents end in the morning.
-	s.exec(`UPDATE student_guardians SET valid_period = daterange(lower(valid_period), '2026-09-22') WHERE student_id = $1::uuid AND guardian_id = $2::uuid`, mael, s.guardian(sandra))
-	s.eq("an ended link", read(reto, class), "")
-	s.exec(`UPDATE student_enrollments SET active_period = daterange(lower(active_period), '2026-09-22') WHERE student_id = $1::uuid`, leo)
-	s.eq("a child who left", read(father, basis), "")
-	open := func() int {
-		return get[int](s, `SELECT count(*)::int FROM phone_list_consents WHERE ended_on IS NULL`)
-	}
-	if open() != 2 {
-		t.Fatalf("%d consents before the morning", open())
-	}
-	s.morning(9, 23)
-	if open() != 0 {
-		t.Errorf("%d consents of nobody", open())
-	}
-
-	// Summer: next year's classes hold already, and nobody has left.
-	s.phone(father, "MOBILE", "+41790003355")
-	if _, err := s.sharePhone(father, s.student("Ben", "Aeschlimann"), mobile); err != nil {
+	_, err := s.phones.ExportPhoneListPdf(s.as(karin), &commv1.ExportPhoneListPdfRequest{})
+	s.want("nobody released one", err, codes.FailedPrecondition, "empty")
+	s.mustEnter(mirjam, leo, "Mami", mirjamCell)
+	s.mustEnter(sandra, mael, "Sandra", sandraCell)
+	s.mustEnter(marcoA, ben, "Papi", "+41790003355")
+	list, err := s.phones.GetPhoneList(s.as(mirjam), &commv1.GetPhoneListRequest{})
+	if err != nil {
 		t.Fatal(err)
 	}
-	s.exec(`INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-07-08)')`)
-	next := get[string](s, `INSERT INTO classes (academic_year_id, name) SELECT academic_year_id, 'Mittelstufe' FROM academic_years WHERE name = '2027/28' RETURNING class_id::text`)
-	s.exec(`INSERT INTO student_enrollments (student_id, active_period, grade, class_id) VALUES ($1::uuid, '[2027-08-16,2028-07-08)', 6, $2::uuid)`, s.student("Ben", "Aeschlimann"), next)
-	s.clock.Set(time.Date(2027, 8, 1, 6, 0, 0, 0, clock.Zurich))
+	level := list.Groups[0].Name
+	file := pdf(mirjam, &commv1.ExportPhoneListPdfRequest{ListId: list.ListId})
+	for _, text := range []string{"Standort", "Spielhausen", level, "Stand: 21.09.2026", "2 Kinder", "Leo Keller", "Mami", "+41 79 000 11 22", "Mael Wyss"} {
+		if !strings.Contains(file, text) {
+			t.Errorf("no %q in Mirjam's file", text)
+		}
+	}
+	if strings.Contains(file, "Aeschlimann") {
+		t.Error("a child of another level is in Mirjam's file")
+	}
+	_, err = s.phones.ExportPhoneListPdf(s.as(marcoA), &commv1.ExportPhoneListPdfRequest{ListId: list.ListId})
+	s.want("the file of another level", err, codes.PermissionDenied, "list")
+	if n := get[int](s, `SELECT count(*)::int FROM admin_audit_log WHERE action = 'NUMBER_LIST_PRINTED'`); n != 0 {
+		t.Errorf("%d audit rows of a guardian", n)
+	}
+	file = pdf(lukas, &commv1.ExportPhoneListPdfRequest{SiteId: spielhausen})
+	if !strings.Contains(file, "Ben Aeschlimann") || !strings.Contains(file, level) || !strings.Contains(file, "3 Kinder") {
+		t.Error("the file of the site is not whole")
+	}
+	id := strings.Split(list.ListId, ".")
+	if file = pdf(lukas, &commv1.ExportPhoneListPdfRequest{SiteId: id[0], LevelId: id[1]}); strings.Contains(file, "Aeschlimann") {
+		t.Error("another level is in the file")
+	}
+	if got := get[string](s, `SELECT after_value FROM admin_audit_log WHERE action = 'NUMBER_LIST_PRINTED' ORDER BY entry_id LIMIT 1`); got != `{"site":"Spielhausen","children":3,"of":3}` {
+		t.Errorf("the trail: %s", got)
+	}
+	// The choice of the filter is kept like for every list.
+	if head, err := s.phones.GetSchoolPhoneList(s.as(lukas), &commv1.GetSchoolPhoneListRequest{}); err != nil || len(head.Head.Sites) != 2 || head.CanEnter || head.Per != byLevel {
+		t.Errorf("the filter: %v %v", head, err)
+	}
+}
+
+// What the notices of an entry say: whose child, never the label or the number.
+func TestPhoneNumbers_notices(t *testing.T) {
+	s := newSite(t)
+	leo := s.student("Leo", "Keller")
+	s.mustEnter(andrea, leo, "Mami", mirjamCell)
+	e := s.entry(leo, "Mami")
+	if _, err := s.phones.SavePhoneEntry(s.as(andrea), &commv1.SavePhoneEntryRequest{IdempotencyKey: key(), StudentId: leo, EntryId: e.Id, Version: e.Version, Label: "Mama", Number: mirjamCell, TextVersion: 2, Per: byLevel}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.phones.RemovePhoneEntry(s.as(andrea), &commv1.RemovePhoneEntryRequest{IdempotencyKey: key(), EntryId: e.Id}); err != nil {
+		t.Fatal(err)
+	}
 	s.run()
-	s.eq("in the summer", read(father, next), "Marco Aeschlimann (Ben Aeschlimann) +41790003355*")
-}
-
-// She agrees to the number she saw: when the office stored another one meanwhile, neither is shared, and her open page reads the new one.
-func TestPhoneList_theNumberSheSaw(t *testing.T) {
-	s := newSite(t)
-	leo := s.student("Leo", "Keller")
-	s.office(mirjam, &corev1.Phone{Kind: mobile, Number: mirjamCell})
-	before := s.listEvents()
-	s.office(mirjam, &corev1.Phone{Kind: mobile, Number: "+41790009999"})
-	if s.listEvents() != before+1 || !s.toldLast(mirjam) || s.toldLast(sandra) {
-		t.Error("her page does not follow a number she does not share, or somebody else is told")
-	}
-	s.want("the number of before", s.shareSeen(mirjam, leo, mobile, mirjamCell), codes.Aborted, "stale")
-	s.want("no number", s.shareSeen(mirjam, leo, mobile, ""), codes.Aborted, "stale")
-	s.eq("nothing is shared", s.sharing(mirjam), "Leo -, Norah -")
-	if err := s.shareSeen(mirjam, leo, mobile, "+41790009999"); err != nil {
-		t.Fatal(err)
-	}
-	s.eq("the one she saw", s.sharing(mirjam), "Leo +41790009999, Norah -")
-}
-
-// The open lists of the others lose a row at once when its owner's rights, link or account or her child's place in the class change, and a
-// link that ends or becomes information-only ends the consent for good.
-func TestPhoneList_live(t *testing.T) {
-	s := newSite(t)
-	mael, leo := s.student("Mael", "Wyss"), s.student("Leo", "Keller")
-	class := s.class("3./4. Klasse")
-	s.phone(sandra, "MOBILE", "+41790002211")
-	admin := s.as(karin)
-	flags := func(f *corev1.GuardianFlags) {
-		t.Helper()
-		if _, err := s.people.SetGuardianFlags(admin, &corev1.SetGuardianFlagsRequest{IdempotencyKey: key(), StudentId: mael, GuardianId: s.guardian(sandra), Flags: f}); err != nil {
-			t.Fatal(err)
-		}
-	}
-	full := &corev1.GuardianFlags{Custody: true, AcademicView: true, Pickup: true}
-	open := func() int { return get[int](s, `SELECT count(*)::int FROM phone_list_consents WHERE ended_on IS NULL`) }
-	share := func() {
-		t.Helper()
-		if _, err := s.sharePhone(sandra, mael, mobile); err != nil {
-			t.Fatal(err)
-		}
-	}
-	// step runs a change and reads what the others see.
-	step := func(what string, do func(), list string, consents int) {
-		t.Helper()
-		before := s.listEvents()
-		do()
-		if s.listEvents() != before+1 || !s.toldLast(mirjam) {
-			t.Errorf("%s: the open lists are not told", what)
-		}
-		got, err := s.phoneList(mirjam, class)
-		if err != nil || got != list || open() != consents {
-			t.Errorf("%s: %q, %d consents, %v", what, got, open(), err)
-		}
-	}
-	row := "Sandra Wyss (Mael Wyss) +41790002211"
-	flags(full)
-	step("she shares", share, row, 1)
-	step("another right", func() { flags(&corev1.GuardianFlags{Custody: true}) }, row, 1)
-	step("the account is locked", func() {
-		if _, err := s.people.LockAccount(admin, &corev1.LockAccountRequest{IdempotencyKey: key(), Id: s.guardian(sandra)}); err != nil {
-			t.Fatal(err)
-		}
-	}, "", 1)
-	step("and unlocked", func() {
-		if _, err := s.people.UnlockAccount(admin, &corev1.UnlockAccountRequest{IdempotencyKey: key(), Id: s.guardian(sandra)}); err != nil {
-			t.Fatal(err)
-		}
-	}, row, 1)
-	step("the information alone", func() { flags(&corev1.GuardianFlags{InfoOnly: true}) }, "", 0)
-	before := s.listEvents()
-	flags(full)
-	if got, _ := s.phoneList(mirjam, class); got != "" || s.listEvents() != before {
-		t.Errorf("her right comes back, the consent does not: %q", got)
-	}
-	step("she agrees again", share, row, 1)
-	step("the link ends", func() {
-		if _, err := s.people.UnlinkGuardian(admin, &corev1.UnlinkGuardianRequest{IdempotencyKey: key(), StudentId: mael, GuardianId: s.guardian(sandra)}); err != nil {
-			t.Fatal(err)
-		}
-	}, "", 0)
-
-	// Leo moves to another class (as the roster sync writes it): the class he left is told too.
-	s.phone(mirjam, "MOBILE", mirjamCell)
-	if _, err := s.sharePhone(mirjam, leo, mobile); err != nil {
-		t.Fatal(err)
-	}
-	s.exec(`UPDATE student_enrollments SET active_period = daterange(lower(active_period), '2026-09-21') WHERE student_id = $1::uuid`, leo)
-	s.exec(`INSERT INTO student_enrollments (student_id, active_period, grade, class_id) VALUES ($1::uuid, '[2026-09-21,2027-07-03)', 3, $2::uuid)`, leo, s.class("Basisstufe"))
-	if err := pgx.BeginFunc(context.Background(), s.pool, func(tx pgx.Tx) error { return s.hooks.PeopleChanged(context.Background(), tx, s.clock.Now(), leo) }); err != nil {
-		t.Fatal(err)
-	}
-	if !s.toldLast(reto) || !s.toldLast("marco.aeschlimann@example.ch") {
-		t.Error("the old and the new class are not both told")
-	}
-}
-
-// She saw a number that is gone since, or stands as another kind now: nothing is shared without a word.
-func TestPhoneList_theNumberIsGone(t *testing.T) {
-	s := newSite(t)
-	leo := s.student("Leo", "Keller")
-	s.office(mirjam, &corev1.Phone{Kind: mobile, Number: mirjamCell})
-	s.office(mirjam, &corev1.Phone{Kind: landline, Number: mirjamCell})
-	s.want("another kind", s.shareSeen(mirjam, leo, mobile, mirjamCell), codes.Aborted, "stale")
-	s.office(mirjam)
-	s.want("removed", s.shareSeen(mirjam, leo, landline, mirjamCell), codes.Aborted, "stale")
-	s.eq("nothing is shared", s.sharing(mirjam), "Leo -, Norah -")
-}
-
-// July: the office has entered the coming school year with the newcomers alone. Nobody has left: every consent stays and can be withdrawn,
-// and the list of the others comes with their classes.
-func TestPhoneList_holidays(t *testing.T) {
-	s := newSite(t)
-	leo, norah, mael := s.student("Leo", "Keller"), s.norah(), s.student("Mael", "Wyss")
-	s.phone(mirjam, "MOBILE", mirjamCell)
-	s.phone(sandra, "MOBILE", "+41790002211")
-	for _, x := range [][2]string{{mirjam, leo}, {mirjam, norah}, {sandra, mael}} {
-		if _, err := s.sharePhone(x[0], x[1], mobile); err != nil {
-			t.Fatal(err)
-		}
-	}
-	open := func() int { return get[int](s, `SELECT count(*)::int FROM phone_list_consents WHERE ended_on IS NULL`) }
-	s.exec(`INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-07-08)')`)
-	next := get[string](s, `INSERT INTO classes (academic_year_id, name) SELECT academic_year_id, 'Mittelstufe' FROM academic_years WHERE name = '2027/28' RETURNING class_id::text`)
-	enrol := func(student string) {
-		s.exec(`INSERT INTO student_enrollments (student_id, active_period, grade, class_id) VALUES ($1::uuid, '[2027-08-16,2028-07-08)', 6, $2::uuid)`, student, next)
-	}
-	enrol(mael)
-	at := func(month time.Month, day int) {
-		s.clock.Set(time.Date(2027, month, day, 6, 0, 0, 0, clock.Zurich))
-		s.run()
-	}
-	at(7, 20)
-	if open() != 3 {
-		t.Fatalf("%d consents in the holidays", open())
-	}
-	if list, err := s.phoneList(sandra, ""); err != nil || list != "Sandra Wyss (Mael Wyss) +41790002211*" {
-		t.Errorf("the list of the newcomers: %q %v", list, err)
-	}
-	if got, err := s.phones.GetPhoneList(s.as(mirjam), &commv1.GetPhoneListRequest{}); err != nil || !got.Offered || !got.Waiting || len(got.Entries)+len(got.Classes) != 0 {
-		t.Errorf("hers comes with the classes: %v %v", got, err)
-	}
-	_, err := s.phoneList(mirjam, next)
-	s.want("the class of somebody else", err, codes.PermissionDenied, "class")
-	s.eq("her card stays", s.sharing(mirjam), "Leo "+mirjamCell+", Norah "+mirjamCell)
-	if _, err := s.sharePhone(mirjam, leo, noNumber); err != nil {
-		t.Fatal(err)
-	}
-	s.eq("she withdraws it for Leo", s.sharing(mirjam), "Leo -, Norah "+mirjamCell)
-	s.want("without a class nothing is shared", s.shareSeen(mirjam, leo, mobile, mirjamCell), codes.PermissionDenied, "phone_list")
-	enrol(norah)
-	at(8, 1)
-	if list, err := s.phoneList(mirjam, ""); err != nil || list != "Mirjam Keller (Norah Keller) "+mirjamCell+"* | Sandra Wyss (Mael Wyss) +41790002211" {
-		t.Errorf("with Norah's class: %q %v", list, err)
-	}
-	s.eq("Leo still waits", s.sharing(mirjam), "Leo -, Norah "+mirjamCell)
-	at(8, 17)
-	if open() != 2 {
-		t.Errorf("%d consents in the new year", open())
-	}
-	s.exec(`UPDATE student_enrollments SET active_period = daterange(lower(active_period), '2027-08-18') WHERE student_id = $1::uuid AND class_id = $2::uuid`, norah, next)
-	at(8, 18)
-	if open() != 1 {
-		t.Errorf("%d consents after the office ended Norah's enrolment", open())
-	}
+	s.wantTold(mirjam, "Für Leo steht eine neue Telefonnummer auf der Liste zum Abmachen. Du kannst sie jederzeit zurückziehen.", "Eine Telefonnummer von Leo auf der Liste zum Abmachen wurde geändert.",
+		"Eine Telefonnummer von Leo steht nicht mehr auf der Liste zum Abmachen.")
 }

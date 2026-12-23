@@ -29,13 +29,19 @@ const (
 	NoticePhotoYes           Key = "notice.consent.photo.yes"
 	NoticePhotoNo            Key = "notice.consent.photo.no"
 	NoticePhotoAsk           Key = "notice.consent.photo.ask"
-	NoticeFormYes            Key = "notice.consent.form.yes"
-	NoticeFormNo             Key = "notice.consent.form.no"
-	NoticeFormAgain          Key = "notice.consent.form.again"
-	NoticeFormLate           Key = "notice.consent.form.late"
-	NoticeFormWithdrawn      Key = "notice.consent.form.withdrawn"
-	NoticeFormReminder       Key = "notice.consent.form.reminder"
-	NoticeTakedown           Key = "notice.consent.takedown"
+	// NoticePhoneEntry*: an entry of the phone list of the parents, for a child ({student}).
+	NoticeTopicPhones       Key = "notice.topic.phones"
+	NoticePhoneEntryNew     Key = "notice.phone_entry.new"
+	NoticePhoneEntryChanged Key = "notice.phone_entry.changed"
+	NoticePhoneEntryGone    Key = "notice.phone_entry.gone"
+	NoticePhoneEntryStopped Key = "notice.phone_entry.stopped"
+	NoticeFormYes           Key = "notice.consent.form.yes"
+	NoticeFormNo            Key = "notice.consent.form.no"
+	NoticeFormAgain         Key = "notice.consent.form.again"
+	NoticeFormLate          Key = "notice.consent.form.late"
+	NoticeFormWithdrawn     Key = "notice.consent.form.withdrawn"
+	NoticeFormReminder      Key = "notice.consent.form.reminder"
+	NoticeTakedown          Key = "notice.consent.takedown"
 	// NoticeConsentNew takes {title} and {until}.
 	NoticeConsentNew Key = "notice.consent.new"
 	// NoticeTopicConference is the topic of the conferences with parents; their notices take {student}, {when} and {teacher}.
@@ -99,6 +105,11 @@ var commCatalogs = map[Locale]map[Key]string{
 		NoticePhotoYes:             "{name} hat für {student} in Fotos eingewilligt («{audience}»).",
 		NoticePhotoNo:              "{name} hat für {student} nicht in Fotos eingewilligt («{audience}»). Das gilt, bis {name} es ändert.",
 		NoticePhotoAsk:             "Die Schule hat geändert, wofür die Foto-Einwilligung gilt. Bitte entscheide für {student} neu.",
+		NoticeTopicPhones:          "Telefonnummern zum Abmachen",
+		NoticePhoneEntryNew:        "Für {student} steht eine neue Telefonnummer auf der Liste zum Abmachen. Du kannst sie jederzeit zurückziehen.",
+		NoticePhoneEntryChanged:    "Eine Telefonnummer von {student} auf der Liste zum Abmachen wurde geändert.",
+		NoticePhoneEntryGone:       "Eine Telefonnummer von {student} steht nicht mehr auf der Liste zum Abmachen.",
+		NoticePhoneEntryStopped:    "Die Schule hat die Liste zum Abmachen geändert. Die Nummern von {student} stehen nicht mehr darauf. Gibt es die Liste noch, kannst du sie neu freigeben.",
 		NoticeFormYes:              "{name} hat für {student} eingewilligt: «{title}».",
 		NoticeFormNo:               "{name} hat für {student} nicht eingewilligt: «{title}». Das gilt, bis {name} es ändert.",
 		NoticeFormAgain:            "«{title}» wurde geändert. Bitte antworte nochmals bis {until}: Die bisherige Antwort galt für die alte Fassung.",
@@ -148,6 +159,11 @@ var commCatalogs = map[Locale]map[Key]string{
 		NoticePhotoYes:             "{name} a consenti aux photos pour {student} (« {audience} »).",
 		NoticePhotoNo:              "{name} n'a pas consenti aux photos pour {student} (« {audience} »). Cela vaut jusqu'à ce que {name} le modifie.",
 		NoticePhotoAsk:             "L'école a modifié ce que couvre le consentement photo. Décide à nouveau pour {student}.",
+		NoticeTopicPhones:          "Numéros pour se donner rendez-vous",
+		NoticePhoneEntryNew:        "Un nouveau numéro de téléphone figure sur la liste pour {student}. Tu peux le retirer en tout temps.",
+		NoticePhoneEntryChanged:    "Un numéro de téléphone de {student} sur la liste a été modifié.",
+		NoticePhoneEntryGone:       "Un numéro de téléphone de {student} ne figure plus sur la liste.",
+		NoticePhoneEntryStopped:    "L'école a changé la liste des numéros. Ceux de {student} n'y figurent plus. Si la liste existe encore, tu peux les autoriser à nouveau.",
 		NoticeFormYes:              "{name} a consenti pour {student} : « {title} ».",
 		NoticeFormNo:               "{name} n'a pas consenti pour {student} : « {title} ». Cela vaut jusqu'à ce que {name} le modifie.",
 		NoticeFormAgain:            "« {title} » a été modifié. Réponds encore une fois jusqu'au {until} : la réponse donnée valait pour l'ancienne version.",
@@ -197,6 +213,11 @@ var commCatalogs = map[Locale]map[Key]string{
 		NoticePhotoYes:             "{name} ha acconsentito alle foto per {student} («{audience}»).",
 		NoticePhotoNo:              "{name} non ha acconsentito alle foto per {student} («{audience}»). Vale finché {name} non lo cambia.",
 		NoticePhotoAsk:             "La scuola ha cambiato ciò per cui vale il consenso foto. Decidi di nuovo per {student}.",
+		NoticeTopicPhones:          "Numeri per mettersi d'accordo",
+		NoticePhoneEntryNew:        "Un nuovo numero di telefono figura sull'elenco per {student}. Puoi ritirarlo in ogni momento.",
+		NoticePhoneEntryChanged:    "Un numero di telefono di {student} sull'elenco è stato modificato.",
+		NoticePhoneEntryGone:       "Un numero di telefono di {student} non figura più sull'elenco.",
+		NoticePhoneEntryStopped:    "La scuola ha cambiato l'elenco dei numeri. Quelli di {student} non vi figurano più. Se l'elenco esiste ancora, puoi autorizzarli di nuovo.",
 		NoticeFormYes:              "{name} ha acconsentito per {student}: «{title}».",
 		NoticeFormNo:               "{name} non ha acconsentito per {student}: «{title}». Vale finché {name} non lo cambia.",
 		NoticeFormAgain:            "«{title}» è stato modificato. Rispondi di nuovo entro il {until}: la risposta data valeva per la vecchia versione.",
@@ -246,6 +267,11 @@ var commCatalogs = map[Locale]map[Key]string{
 		NoticePhotoYes:             "{name} agreed to photos of {student} (“{audience}”).",
 		NoticePhotoNo:              "{name} did not agree to photos of {student} (“{audience}”). This holds until {name} changes it.",
 		NoticePhotoAsk:             "The school changed what the photo consent is for. Please decide for {student} again.",
+		NoticeTopicPhones:          "Phone numbers to arrange to meet",
+		NoticePhoneEntryNew:        "A new phone number is on the list for {student}. You can withdraw it at any time.",
+		NoticePhoneEntryChanged:    "A phone number of {student} on the list was changed.",
+		NoticePhoneEntryGone:       "A phone number of {student} is no longer on the list.",
+		NoticePhoneEntryStopped:    "The school changed the list of phone numbers. Those of {student} are no longer on it. If there still is a list, you can release them again.",
 		NoticeFormYes:              "{name} agreed for {student}: “{title}”.",
 		NoticeFormNo:               "{name} did not agree for {student}: “{title}”. This holds until {name} changes it.",
 		NoticeFormAgain:            "“{title}” was changed. Please answer again by {until}: the answer so far was for the old version.",

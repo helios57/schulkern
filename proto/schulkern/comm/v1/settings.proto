@@ -6,6 +6,7 @@ package schulkern.comm.v1;
 
 import "schulkern/comm/v1/consents.proto";
 import "schulkern/comm/v1/messages.proto";
+import "schulkern/comm/v1/phone_list.proto";
 
 option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/comm/v1;commv1";
 
@@ -30,7 +31,7 @@ message CommSettings {
   int32 attachment_max_mb = 3;
   // *Getrennte Termine für getrennte Eltern*: the default for new conference slots.
   bool separate_conferences = 4;
-  // *Telefonliste anbieten*: guardians may share a number with the classes of their children.
+  // *Telefonnummern zum Abmachen* are offered. Switching it off ends every entry, and the parents are told.
   bool phone_list = 5;
   // The audiences of the photo consent, one for each reach.
   repeated PhotoAudience photo_audiences = 6;
@@ -38,6 +39,11 @@ message CommSettings {
   QuietHours quiet_hours = 7;
   // The automatic answer of a teacher who is away, one for each language.
   repeated AutoReply auto_replies = 8;
+  // Whom a list of the numbers is for; unspecified leaves it and phone_list_entries as they are. Another value ends every entry, because other
+  // people would read it, and the parents are told.
+  PhoneListPer phone_list_per = 9;
+  // How many entries a child can have, 1 to 5; a child with more keeps them.
+  int32 phone_list_entries = 10;
 }
 
 // The text a family reads at once when the teacher is away.

@@ -39,7 +39,7 @@ func TestReset_theCommunicationOfAVisitorGoes(t *testing.T) {
 			SELECT announcement_id, 'a.pdf', 'application/pdf', 22, '` + key + `', author_user_id, now() FROM announcements`,
 		`INSERT INTO comm_sendings (kind, related_id, params, created_at) SELECT 'comm.published', announcement_id, '', now() FROM announcements`,
 		`INSERT INTO conference_series (teacher_user_id, audience_kind, day, minutes, separate_parents, created_at) SELECT user_id, 'COACHEES', '2026-10-07', 30, true, now() FROM demo_personas LIMIT 1`,
-		`UPDATE comm_settings SET attachment_types = '{image/png}', attachment_max_mb = 1, separate_conferences = false, phone_list = false`,
+		`UPDATE comm_settings SET attachment_types = '{image/png}', attachment_max_mb = 1, separate_conferences = false, phone_list = false, phone_list_per = 'CLASS', phone_list_entries = 5`,
 		`UPDATE photo_audiences SET name = 'x ' || reach, description = '', offered = false`,
 		`INSERT INTO photo_tags (attachment_id, student_id) SELECT attachment_id, (SELECT student_id FROM students LIMIT 1) FROM announcement_attachments`,
 		`INSERT INTO phone_list_consents (guardian_id, student_id, kind, number, text_version, granted_on) SELECT guardian_id, student_id, 'MOBILE', '+41790001122', 1, '2026-10-05' FROM student_guardians LIMIT 1`,

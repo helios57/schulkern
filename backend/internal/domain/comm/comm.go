@@ -33,7 +33,7 @@ func Feature() feature.Feature {
 			r.Service(&commv1.ChildCalendarService_ServiceDesc, ChildCalendarService{Service: s})
 			r.Job(JobDeliver, s.deliverJob)
 			r.Job(JobAbsence, s.absenceJob)
-			// The phone list of a class (slice 8A.10).
+			// The phone list of the parents (slices 8A.10 and 9B.8).
 			r.Service(&commv1.PhoneListService_ServiceDesc, PhoneListService{Service: s})
 			r.Service(&commv1.CommSettingsService_ServiceDesc, SettingsService{Service: s})
 			// One notice to many people (slice 8A.1): in the background, in steps that survive a restart.

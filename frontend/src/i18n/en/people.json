@@ -919,6 +919,8 @@
   "audit.coaches.role": "Only people with the role Coach can be a coach",
   "audit.coaches.teachers": "Every teacher can be a coach",
   "audit.list.coaches": "Coach list as PDF: {what}",
+  "trail.action.NUMBER_LIST_PRINTED": "Phone numbers to arrange to meet as PDF",
+  "audit.list.numbers": "Phone numbers to arrange to meet as PDF: {what}",
   "audit.enrolmentsExported": "Enrolments of epoch {epoch} exported: {rows} rows, {missing} people without an external ID",
   "import.field.guardian1Contact": "Guardian 1 contact",
   "import.field.guardian2Contact": "Guardian 2 contact",

@@ -109,7 +109,7 @@ describe('messages', () => {
           useValue: { view, me: signal({ userId: 'u', today }), features: signal(['comm']) },
         },
         { provide: Files, useValue: { upload } },
-        { provide: PhoneApi, useValue: { changes: signal(0), share: () => Promise.resolve({ offered: false }) } },
+        { provide: PhoneApi, useValue: { changes: signal(0), list: () => Promise.resolve({ offered: false }) } },
       ],
     });
     await TestBed.inject(I18n).register('comm', commDictionary);

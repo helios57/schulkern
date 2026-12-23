@@ -130,6 +130,9 @@ const (
 	// CoachListPrinted: the coach list as a PDF (subject the school, field "coach_list_pdf", after the site, the level, the school year and the number of
 	// children as JSON).
 	CoachListPrinted Action = "COACH_LIST_PRINTED"
+	// NumberListPrinted: the phone list of the parents as a PDF for the staff (feature comm; subject the school, field "number_list_pdf", after the site, the
+	// level and the number of children as JSON).
+	NumberListPrinted Action = "NUMBER_LIST_PRINTED"
 	// ContactRoleSet: what a guardian is to a student (related_id), field "contact_role", before and after the names of the roles.
 	ContactRoleSet Action = "CONTACT_ROLE_SET"
 

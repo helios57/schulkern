@@ -122,12 +122,31 @@ func (s *site) every(ctx context.Context, id string) map[string]func() error {
 			return err
 		},
 		"GetPhoneList": func() error {
-			_, err := s.phones.GetPhoneList(ctx, &commv1.GetPhoneListRequest{ClassId: id})
+			_, err := s.phones.GetPhoneList(ctx, &commv1.GetPhoneListRequest{ListId: id})
 			return err
 		},
-		"GetPhoneShare": func() error { _, err := s.phones.GetPhoneShare(ctx, &commv1.GetPhoneShareRequest{}); return err },
-		"SetPhoneShare": func() error {
-			_, err := s.phones.SetPhoneShare(ctx, &commv1.SetPhoneShareRequest{IdempotencyKey: key(), StudentId: id, Kind: mobile})
+		"GetSchoolPhoneList": func() error {
+			_, err := s.phones.GetSchoolPhoneList(ctx, &commv1.GetSchoolPhoneListRequest{})
+			return err
+		},
+		"ExportPhoneListPdf": func() error {
+			_, err := s.phones.ExportPhoneListPdf(ctx, &commv1.ExportPhoneListPdfRequest{})
+			return err
+		},
+		"GetPhoneEntries": func() error {
+			_, err := s.phones.GetPhoneEntries(ctx, &commv1.GetPhoneEntriesRequest{StudentId: id})
+			return err
+		},
+		"SavePhoneEntry": func() error {
+			_, err := s.phones.SavePhoneEntry(ctx, &commv1.SavePhoneEntryRequest{IdempotencyKey: key(), StudentId: id, Label: "x", Number: mirjamCell})
+			return err
+		},
+		"RemovePhoneEntry": func() error {
+			_, err := s.phones.RemovePhoneEntry(ctx, &commv1.RemovePhoneEntryRequest{IdempotencyKey: key(), EntryId: id})
+			return err
+		},
+		"ConfirmPhoneEntries": func() error {
+			_, err := s.phones.ConfirmPhoneEntries(ctx, &commv1.ConfirmPhoneEntriesRequest{IdempotencyKey: key()})
 			return err
 		},
 		"ListThreads": func() error { _, err := s.messages.ListThreads(ctx, &commv1.ListThreadsRequest{}); return err },
@@ -223,7 +242,7 @@ const state = `SELECT concat_ws('|', (SELECT count(*) FROM announcements), (SELE
 	(SELECT count(*) FROM announcement_responses), (SELECT count(*) FROM announcement_changes), (SELECT count(*) FROM comm_sendings), (SELECT count(*) FROM read_receipts), (SELECT count(*) FROM override_requests WHERE status = 'PENDING'),
 	(SELECT count(*) FROM processed_commands), (SELECT count(*) FROM domain_events), (SELECT count(*) FROM notifications), (SELECT count(*) FROM admin_audit_log), (SELECT row_version FROM comm_settings),
 	(SELECT count(*) FROM comm_sending_recipients WHERE sent_at IS NOT NULL), (SELECT count(*) FROM conference_series), (SELECT count(*) FROM conference_slots WHERE NOT removed),
-	(SELECT count(*) FROM conference_bookings WHERE status = 'CONFIRMED'), (SELECT count(*) FROM conference_booking_attendees), (SELECT count(*) FROM phone_list_consents WHERE ended_on IS NULL), (SELECT count(*) FROM photo_consents WHERE granted), (SELECT count(*) FROM photo_tags),
+	(SELECT count(*) FROM conference_bookings WHERE status = 'CONFIRMED'), (SELECT count(*) FROM conference_booking_attendees), (SELECT count(*) FROM phone_entries), (SELECT count(*) FROM phone_entry_log), (SELECT count(*) FROM phone_entry_seen), (SELECT count(*) FROM photo_consents WHERE granted), (SELECT count(*) FROM photo_tags),
 	(SELECT count(*) FROM threads), (SELECT count(*) FROM messages), (SELECT count(*) FROM message_deliveries WHERE told_at IS NOT NULL), (SELECT count(*) FROM thread_reads), (SELECT count(*) FROM quiet_hours), (SELECT count(*) FROM out_of_office), (SELECT coalesce(max(row_version), 0) FROM out_of_office),
 	(SELECT count(*) FROM out_of_office WHERE ended_told_at IS NOT NULL),
 	(SELECT count(*) FROM background_jobs))`
@@ -465,29 +484,46 @@ func TestCommands_areWholeOrNothing(t *testing.T) {
 		_, err := x.conferences.CancelConferenceDay(admin, &commv1.CancelConferenceDayRequest{IdempotencyKey: key(), TeacherId: s.user(lukas), Day: day(2026, 10, 7)})
 		return err
 	})
-	s.phone(sandra, "MOBILE", "+41790002211")
-	try("sharing a number", func() error {
-		_, err := x.phones.SetPhoneShare(guardian, &commv1.SetPhoneShareRequest{IdempotencyKey: key(), StudentId: mael, Kind: mobile, TextVersion: 1, Number: "+41790002211"})
+	s.phone(sandra, "MOBILE", sandraCell)
+	entry := &commv1.SavePhoneEntryRequest{StudentId: mael, Label: "Mami", Number: sandraCell, TextVersion: 2, Per: byLevel}
+	try("releasing a number", func() error {
+		entry.IdempotencyKey = key()
+		_, err := x.phones.SavePhoneEntry(guardian, entry)
 		return err
 	})
+	held2 := s.entry(mael, "Mami")
+	try("changing it", func() error {
+		_, err := x.phones.SavePhoneEntry(guardian, &commv1.SavePhoneEntryRequest{IdempotencyKey: key(), StudentId: mael, EntryId: held2.Id, Version: held2.Version, Label: "Sandra", Number: sandraCell, TextVersion: 2, Per: byLevel})
+		return err
+	})
+	s.ban(mael, "", "Karl Hug")
 	try("the phone list", func() error { _, err := x.phones.GetPhoneList(guardian, &commv1.GetPhoneListRequest{}); return err })
-	try("the shared number", func() error { _, err := x.phones.GetPhoneShare(guardian, &commv1.GetPhoneShareRequest{}); return err })
+	try("every list", func() error {
+		_, err := x.phones.GetSchoolPhoneList(teacher, &commv1.GetSchoolPhoneListRequest{})
+		return err
+	})
+	try("the entries", func() error {
+		_, err := x.phones.GetPhoneEntries(guardian, &commv1.GetPhoneEntriesRequest{})
+		return err
+	})
+	try("the file", func() error {
+		_, err := x.phones.ExportPhoneListPdf(teacher, &commv1.ExportPhoneListPdfRequest{})
+		return err
+	})
+	try("confirming", func() error {
+		_, err := x.phones.ConfirmPhoneEntries(guardian, &commv1.ConfirmPhoneEntriesRequest{IdempotencyKey: key()})
+		return err
+	})
 	try("withdrawing it", func() error {
-		_, err := x.phones.SetPhoneShare(guardian, &commv1.SetPhoneShareRequest{IdempotencyKey: key(), StudentId: mael})
+		_, err := x.phones.RemovePhoneEntry(guardian, &commv1.RemovePhoneEntryRequest{IdempotencyKey: key(), EntryId: held2.Id})
 		return err
 	})
-	if _, err := s.sharePhone(sandra, mael, mobile); err != nil {
-		t.Fatal(err)
-	}
-	try("another number", func() error {
-		_, err := x.people.UpdateGuardianContact(admin, &corev1.UpdateGuardianContactRequest{IdempotencyKey: key(), Id: s.guardian(sandra), Phones: []*corev1.Phone{{Kind: mobile, Number: "+41790002212"}}})
-		return err
-	})
+	s.mustEnter(sandra, mael, "Mami", sandraCell)
 	try("the end of a link", func() error {
 		_, err := x.people.UnlinkGuardian(admin, &corev1.UnlinkGuardianRequest{IdempotencyKey: key(), StudentId: mael, GuardianId: s.guardian(sandra)})
 		return err
 	})
-	try("the look at the consents", func() error { return comm.PhonesJob(pool, s.clock) })
+	try("the look at the entries", func() error { return comm.PhonesJob(pool, s.clock) })
 	s.exec(`UPDATE student_guardians SET valid_period = daterange(lower(valid_period), NULL) WHERE guardian_id = $1::uuid`, s.guardian(sandra)) // her link again
 	s.authority()
 	agree := func(granted bool) func() error {

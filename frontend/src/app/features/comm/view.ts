@@ -29,11 +29,12 @@ export function tabsOf(role: Role): PostTab[] {
   const conferences: PostTab = { path: 'conferences', key: 'comm.conferences.short' };
   const calendar: PostTab = { path: 'calendar', key: 'comm.cal.title' };
   const messages: PostTab = { path: 'messages', key: 'comm.msg.title' };
-  if (role === Role.ROLE_GUARDIAN)
-    return [announcements, calendar, messages, conferences, { path: 'phones', key: 'comm.phones' }];
+  const phones: PostTab = { path: 'phones', key: 'comm.phones' };
+  if (role === Role.ROLE_GUARDIAN) return [announcements, calendar, messages, conferences, phones];
   // Papers and photos outside Schulkern (UJ-04.S55); a guardian reaches her consents from the account.
-  if (officeView(role)) return [announcements, messages, conferences, { path: 'consents', key: 'comm.consents' }];
-  if (staffView(role)) return [announcements, messages, conferences];
+  if (officeView(role))
+    return [announcements, messages, conferences, { path: 'consents', key: 'comm.consents' }, phones];
+  if (staffView(role)) return [announcements, messages, conferences, phones];
   if (role === Role.ROLE_STUDENT_OS) return [announcements, calendar, messages];
   return WRITERS.includes(role) ? [messages] : [];
 }

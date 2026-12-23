@@ -1,282 +1,287 @@
 package comm
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"slices"
-	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/audit"
+	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
+	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	commv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/comm/v1"
-	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 )
 
-// PhoneListService implements the service of the same name (slice 8A.10). A list holds only numbers whose owners agreed; it is read by
-// the guardians of a child in the class who may also come to a conference about it (may_confer: never an information-only one), and by
-// nobody else.
-type PhoneListService struct {
-	commv1.UnimplementedPhoneListServiceServer
-	*Service
-}
+// phoneText is the version of the text a guardian agrees to (comm.phones.agree in the dictionaries): what the list shows, who reads it and that she can
+// withdraw. When the text comes to mean something else it goes up, and everybody is asked again.
+const phoneText = 2
 
-// phoneText is the version of the text a guardian agrees to (comm.phones.agree in the dictionaries): what the list shows and who reads it.
-// When the text comes to mean something else it goes up, and everybody is asked again.
-const phoneText = 1
+// MaxPhoneLabel is the longest label, in characters.
+const MaxPhoneLabel = 30
 
-// openPhone joins the link sg of a guardian with the number she agreed to share for that child, while it is hers.
-const openPhone = ` JOIN phone_list_consents pc ON pc.guardian_id = sg.guardian_id AND pc.student_id = sg.student_id AND pc.ended_on IS NULL
-	JOIN guardian_phones ph ON ph.guardian_id = pc.guardian_id AND ph.kind = pc.kind AND ph.number = pc.number`
-
-// listedChild is a child of the caller with its class, and the number the caller shares with it. The class is empty in the holidays, while the
-// office has not entered where the child goes in the coming school year.
-type listedChild struct{ student, first, full, class, name, shares string }
-
-// ownClasses are the children the caller is on a list for, with their classes on the school day; in the holidays also those who were at school
-// to the end of the last year and have no class in the coming one yet.
-func ownClasses(ctx context.Context, tx pgx.Tx, now time.Time, userID string) ([]listedChild, error) {
-	day, err := schoolDay(ctx, tx, dayOf(now))
+// keepsNumbers tells for which of the children the person may enter and withdraw numbers, and whether she does it as the office: a guardian with custody and
+// not for information only; the office for every child but those it reads about only as a guardian. Nobody for a child a pickup restriction keeps from her.
+func keepsNumbers(ctx context.Context, db querier, p session.Principal, today time.Time, students []string) (may, asOffice map[string]bool, err error) {
+	may, asOffice = map[string]bool{}, map[string]bool{}
+	banned, err := people.RestrictedFor(ctx, db, people.On(today), p.UserID)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	free, err := holidays(ctx, tx, dayOf(now))
+	rows, err := db.Query(ctx, `
+		SELECT sg.student_id::text, sg.custody AND NOT sg.info_only FROM student_guardians sg JOIN guardians g USING (guardian_id)
+		WHERE g.user_id = $1::uuid AND sg.valid_period @> $2::date AND sg.student_id = ANY($3::uuid[])`, p.UserID, iso(today), students)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	rows, err := tx.Query(ctx, `
-		SELECT s.student_id::text, s.first_name, s.first_name || ' ' || s.last_name, coalesce(c.class_id::text, ''), coalesce(c.name, ''), coalesce(ph.number, '')
-		FROM student_guardians sg JOIN guardians g USING (guardian_id) JOIN students s ON s.student_id = sg.student_id
-		LEFT JOIN student_enrollments e ON e.student_id = sg.student_id AND e.active_period @> $2::date LEFT JOIN classes c ON c.class_id = e.class_id`+
-		strings.ReplaceAll(openPhone, "JOIN ", "LEFT JOIN ")+`
-		WHERE g.user_id = $1::uuid AND sg.valid_period @> $3::date AND may_confer($1::uuid, sg.student_id, $3::date)
-		  AND (e.student_id IS NOT NULL OR ($4 AND EXISTS (SELECT 1 FROM student_enrollments o WHERE o.student_id = s.student_id
-			AND upper(o.active_period) >= (SELECT max(upper(period)) FROM academic_years WHERE upper(period) <= $3::date))))
-		ORDER BY s.birth_date DESC NULLS LAST, s.first_name, s.student_id`, userID, iso(day), iso(dayOf(now)), free)
-	if err != nil {
-		return nil, err
-	}
-	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (x listedChild, err error) {
-		err = r.Scan(&x.student, &x.first, &x.full, &x.class, &x.name, &x.shares)
-		return x, err
-	})
-}
-
-// GetPhoneList lists the numbers shared with a class.
-func (s PhoneListService) GetPhoneList(ctx context.Context, req *commv1.GetPhoneListRequest) (*commv1.GetPhoneListResponse, error) {
-	out := &commv1.GetPhoneListResponse{}
-	return out, s.read(ctx, "reading the phone list", func(tx pgx.Tx, p session.Principal, now time.Time) error {
-		class := req.GetClassId()
-		if class != "" && !isUUID(class) {
-			return invalid("class_id")
-		}
-		mine, err := ownClasses(ctx, tx, now, p.UserID)
-		if err != nil {
-			return err
-		}
-		// In the holidays a child may have no class yet.
-		listed := slices.DeleteFunc(slices.Clone(mine), func(x listedChild) bool { return x.class == "" })
-		if class == "" && len(listed) > 0 {
-			class = listed[0].class
-		}
-		if class == "" && len(mine) > 0 {
-			r, err := readRules(ctx, tx, "")
-			out.Offered, out.Waiting = r.phoneList, r.phoneList
-			return err
-		}
-		mine = listed
-		if !slices.ContainsFunc(mine, func(x listedChild) bool { return x.class == class }) {
-			return denied("class")
-		}
-		r, err := readRules(ctx, tx, "")
-		if err != nil || !r.phoneList {
-			return err
-		}
-		out.Offered, out.ClassId = true, class
-		for _, x := range mine {
-			i := slices.IndexFunc(out.Classes, func(c *commv1.PhoneListClass) bool { return c.Class.Id == x.class })
-			if i < 0 {
-				i = len(out.Classes)
-				out.Classes = append(out.Classes, &commv1.PhoneListClass{Class: &commv1.AudienceOption{Id: x.class, Name: x.name}})
-			}
-			out.Classes[i].Children = append(out.Classes[i].Children, x.first)
-		}
-		day, err := schoolDay(ctx, tx, dayOf(now))
-		if err != nil {
-			return err
-		}
-		rows, err := tx.Query(ctx, `
-			SELECT u.first_name || ' ' || u.last_name, array_agg(s.first_name || ' ' || s.last_name ORDER BY s.last_name, s.first_name), ph.number, g.user_id = $4::uuid
-			FROM student_enrollments e JOIN students s USING (student_id) JOIN student_guardians sg USING (student_id) JOIN guardians g USING (guardian_id)`+openPhone+`
-			JOIN users u ON u.user_id = g.user_id
-			WHERE e.class_id = $1::uuid AND e.active_period @> $2::date AND sg.valid_period @> $3::date AND may_confer(g.user_id, s.student_id, $3::date) AND u.status <> 'LOCKED'
-			GROUP BY g.guardian_id, u.first_name, u.last_name, ph.number, g.user_id ORDER BY g.user_id = $4::uuid DESC, min(s.last_name || ' ' || s.first_name), u.last_name, u.first_name`,
-			class, iso(day), iso(dayOf(now)), p.UserID)
-		if err != nil {
-			return err
-		}
-		if out.Entries, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (*commv1.PhoneListEntry, error) {
-			x := &commv1.PhoneListEntry{}
-			return x, r.Scan(&x.Name, &x.Children, &x.Number, &x.Own)
-		}); err != nil {
-			return err
-		}
-		if len(out.Entries) > 0 && out.Entries[0].Own {
-			out.OwnNumber = out.Entries[0].Number
-		}
+	linked := map[string]bool{}
+	var id string
+	var custody bool
+	if _, err := pgx.ForEachRow(rows, []any{&id, &custody}, func() error {
+		linked[id] = true
+		may[id] = custody && !banned[id] && p.Roles.Has(authz.RoleGuardian)
 		return nil
-	})
+	}); err != nil {
+		return nil, nil, err
+	}
+	for _, id := range students {
+		if isOffice(p) && !linked[id] && !banned[id] {
+			may[id], asOffice[id] = true, true
+		}
+	}
+	return may, asOffice, nil
 }
 
-var phoneKinds = map[string]corev1.PhoneKind{
-	"MOBILE": corev1.PhoneKind_PHONE_KIND_MOBILE, "PRIVATE": corev1.PhoneKind_PHONE_KIND_PRIVATE, "WORK": corev1.PhoneKind_PHONE_KIND_WORK,
-}
-
-// GetPhoneShare reads what the caller shares.
-func (s PhoneListService) GetPhoneShare(ctx context.Context, _ *commv1.GetPhoneShareRequest) (*commv1.GetPhoneShareResponse, error) {
-	out := &commv1.GetPhoneShareResponse{TextVersion: phoneText}
-	return out, s.read(ctx, "reading the shared number", func(tx pgx.Tx, p session.Principal, now time.Time) error {
-		r, err := readRules(ctx, tx, "")
-		if err != nil {
-			return err
-		}
-		mine, err := ownClasses(ctx, tx, now, p.UserID)
-		if err != nil {
-			return err
-		}
-		if out.Offered = r.phoneList && len(mine) > 0; !out.Offered {
-			return nil
-		}
-		for _, x := range mine {
-			out.Children = append(out.Children, &commv1.PhoneShareChild{StudentId: x.student, FirstName: x.first, Name: x.full, ClassName: x.name, Number: x.shares})
-		}
-		rows, err := tx.Query(ctx, `
-			SELECT ph.kind, ph.number FROM guardians g JOIN guardian_phones ph USING (guardian_id) WHERE g.user_id = $1::uuid
-			ORDER BY array_position(ARRAY['MOBILE', 'PRIVATE', 'WORK'], ph.kind)`, p.UserID)
-		if err != nil {
-			return err
-		}
-		out.Phones, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (*corev1.Phone, error) {
-			var kind string
-			x := &corev1.Phone{}
-			err := r.Scan(&kind, &x.Number)
-			x.Kind = phoneKinds[kind]
-			return x, err
-		})
-		return err
-	})
-}
-
-// SetPhoneShare shares a number with the class of a child, or withdraws it. The answer is empty: an answer is kept for a retry
-// (processed_commands), and a number is not.
-func (s PhoneListService) SetPhoneShare(ctx context.Context, req *commv1.SetPhoneShareRequest) (*commv1.SetPhoneShareResponse, error) {
-	out := &commv1.SetPhoneShareResponse{}
-	return out, s.command(ctx, req.GetIdempotencyKey(), "SetPhoneShare", out, func(tx pgx.Tx, p session.Principal, now time.Time) error {
-		// Her own row, which a change of her numbers holds too, so that two tabs and the office follow each other.
-		var guardian string
-		err := tx.QueryRow(ctx, `SELECT guardian_id::text FROM guardians WHERE user_id = $1::uuid FOR UPDATE`, p.UserID).Scan(&guardian)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return denied("phone_list")
-		}
-		if err != nil {
-			return err
-		}
-		if !isUUID(req.GetStudentId()) {
+// SavePhoneEntry releases a number or changes an entry. The answer is empty: an answer is kept for a retry (processed_commands), and a number is not.
+func (s PhoneListService) SavePhoneEntry(ctx context.Context, req *commv1.SavePhoneEntryRequest) (*commv1.SavePhoneEntryResponse, error) {
+	out := &commv1.SavePhoneEntryResponse{}
+	return out, s.command(ctx, req.GetIdempotencyKey(), "SavePhoneEntry", out, func(tx pgx.Tx, p session.Principal, now time.Time) error {
+		student := req.GetStudentId()
+		switch {
+		case !isUUID(student):
 			return invalid("student_id")
+		case req.GetEntryId() != "" && !isUUID(req.GetEntryId()):
+			return invalid("entry_id")
 		}
-		if req.GetKind() == corev1.PhoneKind_PHONE_KIND_UNSPECIFIED {
-			_, err = endPhones(ctx, tx, now, `guardian_id = $2::uuid AND student_id = $3::uuid`, guardian, req.GetStudentId())
+		office, err := s.holdPupil(ctx, tx, p, now, student)
+		if err != nil {
+			return err
+		}
+		e := phoneEntry{student: student, label: line(req.GetLabel()), userID: p.UserID, byOffice: office}
+		if e.label == "" || tooLong(e.label, MaxPhoneLabel) {
+			return invalid("label")
+		}
+		var ok bool
+		if e.number, ok = people.NormalizePhone(req.GetNumber()); !ok {
+			return invalid("number")
+		}
+		// The school that changes its lists at this moment ends this entry too, or she is refused.
+		r, err := readRules(ctx, tx, " FOR SHARE")
+		if err != nil {
+			return err
+		}
+		switch {
+		case !r.phoneList:
+			return refused("not_offered")
+		case req.GetTextVersion() != phoneText || req.GetPer() != phonePers[r.phonePer]:
+			return errStale() // she read another text than the one that holds now
+		}
+		if err := tx.QueryRow(ctx, `
+			SELECT coalesce((SELECT ph.guardian_id::text FROM guardian_phones ph JOIN student_guardians sg USING (guardian_id)
+			WHERE ph.number = $1 AND sg.student_id = $2::uuid AND sg.valid_period @> $3::date ORDER BY ph.guardian_id LIMIT 1), '')`,
+			e.number, student, iso(dayOf(now))).Scan(&e.owner); err != nil {
+			return err
+		}
+		hides, err := phoneBans(ctx, tx, dayOf(now), []string{student})
+		if err != nil {
+			return err
+		}
+		if hides(e) {
+			return refused("restricted")
+		}
+		all, err := phoneEntries(ctx, tx, dayOf(now), []string{student})
+		if err != nil {
+			return err
+		}
+		there := all[student]
+		if slices.ContainsFunc(there, func(x phoneEntry) bool { return x.number == e.number && x.id != req.GetEntryId() }) {
+			return status.Error(codes.AlreadyExists, "number")
+		}
+		action, what := "RELEASED", entryNew
+		if req.GetEntryId() == "" {
+			if len(there) >= r.phoneMost {
+				return refused("full")
+			}
+			err = tx.QueryRow(ctx, `
+				INSERT INTO phone_entries (student_id, label, number, owner_id, text_version, by_office, released_by, released_at)
+				VALUES ($1::uuid, $2, $3, NULLIF($4, '')::uuid, $5, $6, $7::uuid, $8) RETURNING entry_id::text`,
+				student, e.label, e.number, e.owner, phoneText, office, p.UserID, now).Scan(&e.id)
 		} else {
-			err = shareNumber(ctx, tx, p, now, guardian, req)
+			action, what, e.id = "CHANGED", entryChanged, req.GetEntryId()
+			at := slices.IndexFunc(there, func(x phoneEntry) bool { return x.id == e.id })
+			switch {
+			case at < 0:
+				return missing("entry")
+			case there[at].version != req.GetVersion():
+				return errStale()
+			case there[at].label == e.label && there[at].number == e.number:
+				return nil
+			}
+			_, err = tx.Exec(ctx, `
+				WITH unread AS (DELETE FROM phone_entry_seen WHERE entry_id = $1::uuid)
+				UPDATE phone_entries SET label = $2, number = $3, owner_id = NULLIF($4, '')::uuid, text_version = $5, by_office = $6, released_by = $7::uuid,
+				       released_at = $8, row_version = row_version + 1 WHERE entry_id = $1::uuid`, e.id, e.label, e.number, e.owner, phoneText, office, p.UserID, now)
 		}
 		if err != nil {
 			return err
 		}
-		return phoneListLive(ctx, tx, now, guardian)
+		if _, err := tx.Exec(ctx, `INSERT INTO phone_entry_log (entry_id, student_id, action, done_at, done_by) VALUES ($1::uuid, $2::uuid, $3, $4, $5::uuid)`,
+			e.id, student, action, now, p.UserID); err != nil {
+			return err
+		}
+		if err := tellPhones(ctx, tx, now, p.UserID, what, []string{student}); err != nil {
+			return err
+		}
+		return phonesLater(ctx, tx, now)
 	})
 }
 
-func shareNumber(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, guardian string, req *commv1.SetPhoneShareRequest) error {
-	mine, err := ownClasses(ctx, tx, now, p.UserID)
+// holdPupil holds the child, so two people who enter a number at once follow each other, and returns whether the caller decides as the office;
+// PERMISSION_DENIED for a child she does not decide for or who is not at the school.
+func (s PhoneListService) holdPupil(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, student string) (office bool, err error) {
+	if err := people.LockStudents(ctx, tx, []string{student}); err != nil {
+		return false, err
+	}
+	may, asOffice, err := keepsNumbers(ctx, tx, p, dayOf(now), []string{student})
 	if err != nil {
-		return err
+		return false, err
 	}
-	if !slices.ContainsFunc(mine, func(x listedChild) bool { return x.student == req.GetStudentId() && x.class != "" }) {
-		return denied("phone_list")
-	}
-	// The school that ends its lists at this moment ends this consent too.
-	r, err := readRules(ctx, tx, " FOR SHARE")
+	day, err := notify.EnrolledDay(ctx, tx, dayOf(now))
 	if err != nil {
-		return err
+		return false, err
 	}
-	switch {
-	case !r.phoneList:
-		return refused("not_offered")
-	case req.GetTextVersion() != phoneText:
-		// She read another text than the one that holds now.
-		return errStale()
+	var here bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM student_enrollments WHERE student_id = $1::uuid AND active_period @> $2::date)`, student, iso(day)).Scan(&here); err != nil {
+		return false, err
 	}
-	name := ""
-	for k, v := range phoneKinds {
-		if v == req.GetKind() {
-			name = k
-		}
+	if !may[student] || !here {
+		return false, denied("student")
 	}
-	if _, err := endPhones(ctx, tx, now, `guardian_id = $2::uuid AND student_id = $3::uuid`, guardian, req.GetStudentId()); err != nil {
-		return err
-	}
-	var number string
-	err = tx.QueryRow(ctx, `SELECT number FROM guardian_phones WHERE guardian_id = $1::uuid AND kind = $2`, guardian, name).Scan(&number)
-	switch {
-	case errors.Is(err, pgx.ErrNoRows) && req.GetNumber() == "":
-		return invalid("kind")
-	case err != nil && !errors.Is(err, pgx.ErrNoRows):
-		return err
-	case number != req.GetNumber():
-		// The office stored another one since, or removed it: she agrees to the number she saw, and to no other.
-		return errStale()
-	}
-	if _, err := tx.Exec(ctx, `
-		INSERT INTO phone_list_consents (guardian_id, student_id, kind, number, text_version, granted_on) VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6::date)`,
-		guardian, req.GetStudentId(), name, number, phoneText, iso(dayOf(now))); err != nil {
-		return err
-	}
-	return phonesLater(ctx, tx, now)
+	return asOffice[student], nil
 }
 
-// endPhones ends the open consents for which the condition holds (its arguments begin with $2) and forgets their numbers.
-func endPhones(ctx context.Context, tx pgx.Tx, now time.Time, where string, args ...any) (int64, error) {
-	tag, err := tx.Exec(ctx, `UPDATE phone_list_consents SET ended_on = $1::date, number = NULL WHERE ended_on IS NULL AND `+where, append([]any{iso(dayOf(now))}, args...)...)
+// RemovePhoneEntry withdraws an entry.
+func (s PhoneListService) RemovePhoneEntry(ctx context.Context, req *commv1.RemovePhoneEntryRequest) (*commv1.RemovePhoneEntryResponse, error) {
+	out := &commv1.RemovePhoneEntryResponse{}
+	return out, s.command(ctx, req.GetIdempotencyKey(), "RemovePhoneEntry", out, func(tx pgx.Tx, p session.Principal, now time.Time) error {
+		if !isUUID(req.GetEntryId()) {
+			return invalid("entry_id")
+		}
+		var student string
+		err := tx.QueryRow(ctx, `SELECT student_id::text FROM phone_entries WHERE entry_id = $1::uuid`, req.GetEntryId()).Scan(&student)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return missing("entry")
+		}
+		if err != nil {
+			return err
+		}
+		if _, err := s.holdPupil(ctx, tx, p, now, student); err != nil {
+			return err
+		}
+		n, err := endEntries(ctx, tx, now, "WITHDRAWN", p.UserID, `entry_id = $4::uuid`, req.GetEntryId())
+		if err != nil || n == 0 {
+			return cmp.Or(err, missing("entry")) // somebody else withdrew it meanwhile
+		}
+		return tellPhones(ctx, tx, now, p.UserID, entryGone, []string{student})
+	})
+}
+
+// ConfirmPhoneEntries keeps that the caller has read what the office entered for her children.
+func (s PhoneListService) ConfirmPhoneEntries(ctx context.Context, req *commv1.ConfirmPhoneEntriesRequest) (*commv1.ConfirmPhoneEntriesResponse, error) {
+	out := &commv1.ConfirmPhoneEntriesResponse{}
+	return out, s.command(ctx, req.GetIdempotencyKey(), "ConfirmPhoneEntries", out, func(tx pgx.Tx, p session.Principal, now time.Time) error {
+		if _, err := tx.Exec(ctx, `
+			INSERT INTO phone_entry_seen (entry_id, user_id)
+			SELECT e.entry_id, $1::uuid FROM phone_entries e JOIN student_guardians sg USING (student_id) JOIN guardians g USING (guardian_id)
+			WHERE g.user_id = $1::uuid AND sg.valid_period @> $2::date AND e.by_office ON CONFLICT DO NOTHING`, p.UserID, iso(dayOf(now))); err != nil {
+			return err
+		}
+		return announce(ctx, tx, now, audit.SchoolID, &commv1.PhoneListChanged{}, []string{p.UserID})
+	})
+}
+
+// endEntries deletes the entries for which the condition holds (its arguments begin with $4) and keeps that they ended, without a label and a number.
+func endEntries(ctx context.Context, tx pgx.Tx, now time.Time, action, by, where string, args ...any) (int64, error) {
+	tag, err := tx.Exec(ctx, `WITH gone AS (DELETE FROM phone_entries WHERE `+where+` RETURNING entry_id, student_id)
+		INSERT INTO phone_entry_log (entry_id, student_id, action, done_at, done_by)
+		SELECT entry_id, student_id, $1::text, $2::timestamptz, NULLIF($3::text, '')::uuid FROM gone`, append([]any{action, now, by}, args...)...)
 	return tag.RowsAffected(), err
 }
 
-// PhonesChanged ends the consents for a number that a guardian does not have any more (people.ContactObserver): she agreed to that one, and
-// is asked again for another, also when the old one comes back. Her own open pages show the numbers she has, whatever she shares.
-func (s *Service) PhonesChanged(ctx context.Context, tx pgx.Tx, now time.Time, guardian string) error {
-	n, err := endPhones(ctx, tx, now, `guardian_id = $2::uuid AND NOT EXISTS (SELECT 1 FROM guardian_phones ph
-		WHERE ph.guardian_id = phone_list_consents.guardian_id AND ph.kind = phone_list_consents.kind AND ph.number = phone_list_consents.number)`, guardian)
+// The notice of an entry says what happened to it (Params.Before). It names the child and never the label or the number.
+const (
+	KindPhoneEntry = "comm.phone_entry"
+	entryNew       = "new"
+	entryChanged   = "changed"
+	entryGone      = "gone"
+	entryStopped   = "stopped" // the school changed whom its lists are for, or stopped them
+)
+
+// tellPhones tells the guardians who decide for the children, but whoever did it, and lets the open lists follow.
+func tellPhones(ctx context.Context, tx pgx.Tx, now time.Time, actor, what string, students []string) error {
+	rows, err := tx.Query(ctx, `
+		SELECT DISTINCT g.user_id::text, sg.student_id::text FROM student_guardians sg JOIN guardians g USING (guardian_id)
+		WHERE sg.student_id = ANY($1::uuid[]) AND sg.valid_period @> $2::date AND sg.custody AND NOT sg.info_only AND g.user_id::text <> $3
+		  AND NOT pickup_restricted(sg.student_id, g.user_id, daterange($2::date, $2::date, '[]')) ORDER BY 2, 1`, students, iso(dayOf(now)), actor)
 	if err != nil {
 		return err
 	}
-	if n > 0 {
-		return phoneListLive(ctx, tx, now, guardian)
-	}
-	own, err := column(ctx, tx, `SELECT user_id::text FROM guardians WHERE guardian_id = $1::uuid`, guardian)
+	to, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (x recipient, err error) { return x, r.Scan(&x.user, &x.student) })
 	if err != nil {
 		return err
 	}
-	return announce(ctx, tx, now, audit.SchoolID, &commv1.PhoneListChanged{}, own)
+	if err := send(ctx, tx, now, actor, KindPhoneEntry, audit.SchoolID, notify.Params{Before: what}, to); err != nil {
+		return err
+	}
+	return phoneListLive(ctx, tx, now)
 }
 
-// PeopleChanged ends the consents of a guardian whose link to the child ended or became information-only, and lets the open lists follow her,
-// her account and her child (people.ContactObserver). The consents of comm follow her rights and the class too.
+// stopPhones ends every entry, because the school offers no list any more or one for other readers: whoever agreed is asked again.
+func stopPhones(ctx context.Context, tx pgx.Tx, now time.Time, by string) error {
+	students, err := column(ctx, tx, `SELECT DISTINCT student_id::text FROM phone_entries ORDER BY 1`)
+	if err != nil {
+		return err
+	}
+	if _, err := endEntries(ctx, tx, now, "ENDED", by, `true`); err != nil {
+		return err
+	}
+	return tellPhones(ctx, tx, now, by, entryStopped, students)
+}
+
+// Conditions on phone_entries with the day $4: leftSchool is a child who is not at the school on that day nor comes later; noCustody an entry of a
+// guardian who does not decide for the child any more.
+const (
+	leftSchool = `NOT EXISTS (SELECT 1 FROM student_enrollments x WHERE x.student_id = phone_entries.student_id AND upper(x.active_period) > $4::date)`
+	noCustody  = `NOT by_office AND released_by IS NOT NULL AND NOT EXISTS (SELECT 1 FROM student_guardians sg JOIN guardians g USING (guardian_id)
+		WHERE g.user_id = phone_entries.released_by AND sg.student_id = phone_entries.student_id AND sg.valid_period @> $4::date AND sg.custody AND NOT sg.info_only)`
+)
+
+// PhonesChanged does nothing: the numbers of the list are kept apart from the contact data (people.ContactObserver).
+func (s *Service) PhonesChanged(context.Context, pgx.Tx, time.Time, string) error { return nil }
+
+// PeopleChanged deletes the entries of a child who left and those a guardian released who does not decide for the child any more, and lets the open
+// lists follow the class, the level and the rights (people.ContactObserver). The consents of comm follow them too.
 func (s *Service) PeopleChanged(ctx context.Context, tx pgx.Tx, now time.Time, ids ...string) error {
-	// The rows of the guardians concerned, as SetPhoneShare and every decision about a consent hold them: what one does at this moment is seen
-	// here, or she is refused.
+	// The rows of the guardians concerned, as every decision about a consent holds them: what one does at this moment is seen here, or she is refused.
 	if _, err := tx.Exec(ctx, `
 		SELECT 1 FROM guardians WHERE guardian_id = ANY($1::uuid[]) OR user_id = ANY($1::uuid[]) OR guardian_id IN (SELECT guardian_id FROM student_guardians WHERE student_id = ANY($1::uuid[]))
 		ORDER BY guardian_id FOR NO KEY UPDATE`, ids); err != nil {
@@ -288,24 +293,26 @@ func (s *Service) PeopleChanged(ctx context.Context, tx pgx.Tx, now time.Time, i
 	if err := s.readersFollow(ctx, tx, now, ids); err != nil {
 		return err
 	}
-	var listed bool
-	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM phone_list_consents WHERE ended_on IS NULL AND `+ofPeople+`)`, ids).Scan(&listed); err != nil || !listed {
+	if err := endPhonesOfNobody(ctx, tx, now); err != nil {
 		return err
 	}
-	if _, err := endPhones(ctx, tx, now, strings.ReplaceAll(ofPeople, "$1", "$2")+` AND `+noLink, ids); err != nil {
-		return err
-	}
-	return phoneListLive(ctx, tx, now, ids...)
+	return phoneListLive(ctx, tx, now)
 }
 
-// Conditions on phone_list_consents: ofPeople are those of the students, guardians or accounts in $1; noLink those of a guardian who does not
-// look after the child any more on the day $1 (may_confer).
-const (
-	ofPeople = `(student_id = ANY($1::uuid[]) OR guardian_id = ANY($1::uuid[]) OR guardian_id IN (SELECT guardian_id FROM guardians WHERE user_id = ANY($1::uuid[])))`
-	noLink   = `NOT EXISTS (SELECT 1 FROM guardians g WHERE g.guardian_id = phone_list_consents.guardian_id AND may_confer(g.user_id, phone_list_consents.student_id, $1::date))`
-)
+// endPhonesOfNobody deletes the entries of the children who left and of the guardians who do not decide any more. In the holidays nobody has left.
+func endPhonesOfNobody(ctx context.Context, tx pgx.Tx, now time.Time) error {
+	day, err := notify.EnrolledDay(ctx, tx, dayOf(now))
+	if err != nil {
+		return err
+	}
+	if _, err := endEntries(ctx, tx, now, "ENDED", "", leftSchool, iso(day)); err != nil {
+		return err
+	}
+	_, err = endEntries(ctx, tx, now, "ENDED", "", noCustody, iso(dayOf(now)))
+	return err
+}
 
-// JobPhones looks at the consents every morning while there are any.
+// JobPhones looks at the entries every morning while there are any.
 const JobPhones = "comm.phones"
 
 func phonesLater(ctx context.Context, tx pgx.Tx, now time.Time) error {
@@ -314,24 +321,28 @@ func phonesLater(ctx context.Context, tx pgx.Tx, now time.Time) error {
 	return jobs.Enqueue(ctx, tx, now, jobs.New{Feature: Name, Kind: JobPhones, RunAt: next, IdempotencyKey: JobPhones + ":" + iso(dayOf(next))})
 }
 
-// phonesJob ends the consents of a guardian who no longer looks after the child and of a child who left the school, and forgets a consent a
-// year after its end. In the holidays nobody has left.
+// phonesJob deletes the entries of the children whose last day has passed and of the guardians whose right has ended, and forgets who released what a
+// year after the entry has gone. What is left of the list of a class (0233) ends: the readers of this list are others, so nobody agreed to it.
 func (s *Service) phonesJob(ctx context.Context, _ jobs.Job) error {
 	err := pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) error {
 		now := s.Clock.Now()
-		free, err := holidays(ctx, tx, dayOf(now))
-		if err != nil {
+		if err := endPhonesOfNobody(ctx, tx, now); err != nil {
 			return err
 		}
-		if _, err := endPhones(ctx, tx, now, `(`+noLink+` OR NOT $2 AND NOT EXISTS (
-			SELECT 1 FROM student_enrollments e WHERE e.student_id = phone_list_consents.student_id AND e.active_period @> $1::date))`, free); err != nil {
+		today := dayOf(now)
+		if _, err := tx.Exec(ctx, `DELETE FROM phone_entry_log l WHERE NOT EXISTS (SELECT 1 FROM phone_entries e WHERE e.entry_id = l.entry_id)
+			AND NOT EXISTS (SELECT 1 FROM phone_entry_log x WHERE x.entry_id = l.entry_id AND x.done_at >= $1)`, now.AddDate(-1, 0, 0)); err != nil {
 			return err
 		}
-		if _, err := tx.Exec(ctx, `DELETE FROM phone_list_consents WHERE ended_on < ($1::date - interval '1 year')::date`, iso(dayOf(now))); err != nil {
-			return err
+		for _, sql := range []string{`UPDATE phone_list_consents SET ended_on = greatest(granted_on, $1::date), number = NULL WHERE ended_on IS NULL`,
+			`DELETE FROM phone_list_consents WHERE ended_on < ($1::date - interval '1 year')::date`} {
+			if _, err := tx.Exec(ctx, sql, iso(today)); err != nil {
+				return err
+			}
 		}
 		var left bool
-		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM phone_list_consents)`).Scan(&left); err != nil || !left {
+		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM phone_entries) OR EXISTS (SELECT 1 FROM phone_entry_log) OR EXISTS (SELECT 1 FROM phone_list_consents)`).
+			Scan(&left); err != nil || !left {
 			return err
 		}
 		return phonesLater(ctx, tx, now)
@@ -342,23 +353,8 @@ func (s *Service) phonesJob(ctx context.Context, _ jobs.Job) error {
 	return nil
 }
 
-// phoneListLive tells the people (students, guardians or accounts) themselves and the open lists of every class their children are in or left
-// that a row changed. The event says nothing: whoever has a list open reads it again.
-func phoneListLive(ctx context.Context, tx pgx.Tx, now time.Time, ids ...string) error {
-	day, err := schoolDay(ctx, tx, dayOf(now))
-	if err != nil {
-		return err
-	}
-	accounts, err := column(ctx, tx, `
-		WITH own AS (SELECT guardian_id, user_id FROM guardians WHERE guardian_id = ANY($1::uuid[]) OR user_id = ANY($1::uuid[])),
-		     kids AS (SELECT unnest($1::uuid[]) AS student_id UNION SELECT student_id FROM student_guardians JOIN own USING (guardian_id))
-		SELECT user_id::text FROM own UNION
-		SELECT g.user_id::text FROM kids JOIN student_enrollments me ON me.student_id = kids.student_id
-		JOIN student_enrollments e ON e.class_id = me.class_id AND e.active_period @> $2::date JOIN student_guardians sg ON sg.student_id = e.student_id
-		JOIN guardians g ON g.guardian_id = sg.guardian_id
-		WHERE may_confer(g.user_id, e.student_id, $3::date) ORDER BY 1`, ids, iso(day), iso(dayOf(now)))
-	if err != nil {
-		return err
-	}
-	return announce(ctx, tx, now, audit.SchoolID, &commv1.PhoneListChanged{}, accounts)
+// phoneListLive tells the open lists of the families, the teachers and the office that something changed. The event says nothing: whoever has a list
+// open reads it again.
+func phoneListLive(ctx context.Context, tx pgx.Tx, now time.Time) error {
+	return announce(ctx, tx, now, audit.SchoolID, &commv1.PhoneListChanged{}, nil, events.ScopeSchool)
 }

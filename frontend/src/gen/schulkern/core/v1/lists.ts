@@ -28,6 +28,8 @@ export enum ListKind {
   LIST_KIND_CLASSES = 2,
   /** LIST_KIND_COACHES - The coach list. */
   LIST_KIND_COACHES = 3,
+  /** LIST_KIND_NUMBERS - The phone list of the parents (feature comm). */
+  LIST_KIND_NUMBERS = 4,
   UNRECOGNIZED = -1,
 }
 
@@ -45,6 +47,9 @@ export function listKindFromJSON(object: any): ListKind {
     case 3:
     case "LIST_KIND_COACHES":
       return ListKind.LIST_KIND_COACHES;
+    case 4:
+    case "LIST_KIND_NUMBERS":
+      return ListKind.LIST_KIND_NUMBERS;
     case -1:
     case "UNRECOGNIZED":
     default:
@@ -62,6 +67,8 @@ export function listKindToJSON(object: ListKind): string {
       return "LIST_KIND_CLASSES";
     case ListKind.LIST_KIND_COACHES:
       return "LIST_KIND_COACHES";
+    case ListKind.LIST_KIND_NUMBERS:
+      return "LIST_KIND_NUMBERS";
     case ListKind.UNRECOGNIZED:
     default:
       return "UNRECOGNIZED";

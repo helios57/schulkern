@@ -1,0 +1,123 @@
+<section class="sk-card sk-vstack" [attr.aria-label]="child().name" data-e2e="phones.child">
+  <h3 class="sk-h3 sk-m0" data-e2e="phones.child.name">{{ child().name }}</h3>
+  @if (child().entries.length === 0) {
+    <p class="sk-sm sk-muted sk-m0" data-e2e="phones.child.none">
+      {{ i18n.t('comm.phones.child.none', { name: child().firstName }) }}
+    </p>
+  }
+  <ul class="sk-cm-homes">
+    @for (e of child().entries; track e.id) {
+      <li class="sk-cluster sk-cm-slotrow sk-cm-callrow" data-e2e="phones.own">
+        <span class="sk-grow sk-cm-lines"
+          ><span
+            ><span class="sk-strong" data-e2e="phones.own.label">{{ e.label }}</span
+            >&ngsp; <span class="sk-num" data-e2e="phones.own.number">{{ format(e.number) }}</span></span
+          ><span class="sk-xs sk-muted" data-e2e="phones.own.by">{{ by(e) }}</span>
+          @if (e.hidden) {
+            <span data-e2e="phones.own.hidden"
+              ><span skChip tone="warn"
+                ><sk-icon name="alert" />{{
+                  i18n.t(office() ? 'comm.phones.hiddenOffice' : 'comm.phones.hidden')
+                }}</span
+              ></span
+            >
+          }
+        </span>
+        <button
+          skButton
+          variant="ghost"
+          [disabled]="busy()"
+          [attr.aria-label]="i18n.t('comm.phones.change.of', { label: e.label })"
+          (click)="open(e)"
+          data-e2e="phones.own.change"
+        >
+          {{ i18n.t('comm.phones.change') }}
+        </button>
+        <button
+          skButton
+          [disabled]="busy()"
+          [attr.aria-label]="i18n.t('comm.phones.withdraw.of', { label: e.label })"
+          (click)="remove(e)"
+          data-e2e="phones.own.withdraw"
+        >
+          {{ i18n.t('comm.phones.withdraw') }}
+        </button>
+      </li>
+    }
+  </ul>
+  @if (draft(); as d) {
+    <form
+      class="sk-vstack"
+      novalidate
+      [attr.aria-label]="i18n.t(d.entry ? 'comm.phones.change' : 'comm.phones.add')"
+      (submit)="$event.preventDefault(); save()"
+      data-e2e="phones.form"
+    >
+      <sk-field
+        [label]="i18n.t('comm.phones.label')"
+        [help]="i18n.t('comm.phones.label.help')"
+        [error]="badLabel() ? i18n.t('comm.phones.error.label') : ''"
+      >
+        <input
+          skInput
+          autocomplete="off"
+          maxlength="30"
+          [value]="d.label"
+          (input)="set({ label: value($event) })"
+          data-e2e="phones.form.label"
+        />
+      </sk-field>
+      <sk-field [label]="i18n.t('comm.phones.number')" [error]="badNumber() ? i18n.t('comm.phones.error.number') : ''">
+        <input
+          skInput
+          type="tel"
+          autocomplete="off"
+          [value]="d.number"
+          (input)="set({ number: value($event) })"
+          data-e2e="phones.form.number"
+        />
+      </sk-field>
+      <div class="sk-note" data-e2e="phones.form.text">
+        <p class="sk-strong sk-m0">{{ i18n.t('comm.phones.agree') }}</p>
+        <ul>
+          <li>{{ i18n.t('comm.phones.agree.shows') }}</li>
+          <li>{{ i18n.t('comm.phones.agree.readers', { readers: readers() }) }}</li>
+          <li>{{ i18n.t('comm.phones.agree.withdraw') }}</li>
+        </ul>
+      </div>
+      @if (office()) {
+        <label class="sk-check"
+          ><input
+            type="checkbox"
+            [checked]="d.agreed"
+            (change)="set({ agreed: checked($event) })"
+            data-e2e="phones.form.agreed"
+          />{{ i18n.t('comm.phones.agreed') }}</label
+        >
+        @if (notAgreed()) {
+          <p class="sk-error sk-m0" role="alert" data-e2e="phones.form.notAgreed">
+            {{ i18n.t('comm.phones.error.agreed') }}
+          </p>
+        }
+      }
+      <div class="sk-actions">
+        <button skButton (click)="draft.set(null)" data-e2e="phones.form.cancel">{{ i18n.t('comm.cancel') }}</button>
+        <button skButton variant="primary" type="submit" [disabled]="busy()" data-e2e="phones.form.save">
+          {{ i18n.t(office() ? 'comm.phones.enter' : 'comm.phones.release') }}
+        </button>
+      </div>
+    </form>
+  } @else if (!full()) {
+    <div>
+      <button skButton (click)="open()" data-e2e="phones.add">
+        <sk-icon name="plus" />{{ i18n.t('comm.phones.add') }}
+      </button>
+    </div>
+  } @else {
+    <p class="sk-xs sk-muted sk-m0" data-e2e="phones.full">{{ i18n.t('comm.phones.most', { most: rules().most }) }}</p>
+  }
+  @if (problem(); as text) {
+    <p class="sk-error sk-m0" role="alert" data-e2e="phones.problem"><sk-icon name="alert" />{{ text }}</p>
+  }
+  <div class="sk-xs sk-muted" role="status" data-e2e="phones.said">{{ said() }}</div>
+</section>

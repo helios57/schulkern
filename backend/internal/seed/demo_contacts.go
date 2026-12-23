@@ -77,6 +77,15 @@ func writeContacts(ctx context.Context, tx pgx.Tx, now time.Time) error {
 	if err != nil {
 		return err
 	}
+	// Some parents have released a number, so the children can arrange to meet (slice 9B.8).
+	if _, err := tx.Exec(ctx, `INSERT INTO phone_entries (student_id, label, number, owner_id, text_version, by_office, released_by, released_at)
+		SELECT DISTINCT ON (x.student_id) x.student_id, CASE WHEN x.father THEN 'Papi' ELSE 'Mami' END, x.number, x.guardian_id, 2, false, x.user_id, $1::timestamptz
+		FROM (SELECT sg.student_id, g.guardian_id, g.user_id, ph.number, u.first_name = ANY ($2::text[]) AS father, dense_rank() OVER (ORDER BY sg.student_id) AS n
+		      FROM student_guardians sg JOIN guardians g USING (guardian_id) JOIN users u ON u.user_id = g.user_id
+		      JOIN guardian_phones ph ON ph.guardian_id = g.guardian_id AND ph.kind = 'MOBILE' WHERE sg.custody AND NOT sg.info_only) x
+		WHERE x.n % 3 <> 0 ORDER BY x.student_id, x.father`, now, fathers); err != nil {
+		return err
+	}
 	// The parents have written these lists.
 	_, err = tx.Exec(ctx, `INSERT INTO emergency_contact_lists (student_id, row_version) SELECT DISTINCT student_id, 1 FROM emergency_contacts ON CONFLICT DO NOTHING`)
 	return err

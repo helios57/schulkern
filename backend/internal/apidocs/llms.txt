@@ -131,9 +131,13 @@
 
 ### PhoneListService
 
-- /api/v1/schulkern.comm.v1.PhoneListService/GetPhoneList  [read only; roles GUARDIAN]: The numbers shared with a class of the caller's children.
-- /api/v1/schulkern.comm.v1.PhoneListService/GetPhoneShare  [read only; roles GUARDIAN]: What the caller shares, and the numbers she could share.
-- /api/v1/schulkern.comm.v1.PhoneListService/SetPhoneShare  [roles GUARDIAN]: Shares one of the caller's numbers with the class of a child, or withdraws it: her row disappears from every open list at once.
+- /api/v1/schulkern.comm.v1.PhoneListService/ConfirmPhoneEntries  [roles GUARDIAN]: The caller has read what the office entered for her children.
+- /api/v1/schulkern.comm.v1.PhoneListService/ExportPhoneListPdf  [browser only]: A list as a PDF (A4 portrait) with the day: for a guardian the one with the ID, for teachers and the office those of a site and a level.
+- /api/v1/schulkern.comm.v1.PhoneListService/GetPhoneEntries  [read only; roles GUARDIAN,SECRETARY,SCHOOL_ADMIN]: The entries of the caller's own children, or for the office those of the student.
+- /api/v1/schulkern.comm.v1.PhoneListService/GetPhoneList  [read only; roles GUARDIAN]: A list for a guardian: the one with the ID, without an ID the first of her children.
+- /api/v1/schulkern.comm.v1.PhoneListService/GetSchoolPhoneList  [browser only]: Every list, for teachers and the office.
+- /api/v1/schulkern.comm.v1.PhoneListService/RemovePhoneEntry  [roles GUARDIAN,SECRETARY,SCHOOL_ADMIN]: Withdraws an entry: it leaves every open list at once.
+- /api/v1/schulkern.comm.v1.PhoneListService/SavePhoneEntry  [roles GUARDIAN,SECRETARY,SCHOOL_ADMIN]: Releases a number for the list, or changes an entry.
 
 ### AdapterService
 

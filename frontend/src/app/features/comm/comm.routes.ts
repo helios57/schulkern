@@ -1,9 +1,12 @@
 import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
 import commCss from '../../../styles/comm.css' with { loader: 'file' };
+import listsCss from '../../../styles/lists.css' with { loader: 'file' };
 import personCalendarsCss from '../../../styles/person-calendars.css' with { loader: 'file' };
 import { I18n } from '../../core/i18n/i18n';
 import { asGuardian, guardianOnly, officeOnly, officeOrTeacher, officeView, viewIs } from '../../core/people/office';
+import { ListsApi } from '../../core/lists/lists.api';
+import { listsDictionary } from '../../core/lists/lists.i18n';
 import { SessionStore } from '../../core/rpc/session.store';
 import { loadStyles } from '../../core/styles';
 import { CommApi } from './comm.api';
@@ -24,13 +27,18 @@ const conferences = viewIs((role) => tabsOf(role).some((t) => t.path === 'confer
 /** The announcements: the families, teachers and the office. */
 const announcements = viewIs((role) => tabsOf(role).some((t) => t.path === 'announcements'));
 
-/** *Post* under /post (feature comm; boards Announcements, AnnouncementEdit, AnnouncementDetail, Messages, Conferences, PhoneList, Consents). */
+/** *Post* under /post (feature comm; boards Announcements, AnnouncementEdit, AnnouncementDetail, Messages, Conferences, PhoneList, SchoolPhoneList, Consents). */
 export const commRoutes: Routes = [
   // Where a notice about one's own child leads, also from a view that has no *Post*.
   {
     path: 'conferences/children',
     canActivate: [asGuardian('/post/conferences')],
     loadComponent: () => import('./family-conferences.page').then((m) => m.FamilyConferencesPage),
+  },
+  {
+    path: 'phones/children',
+    canActivate: [asGuardian('/post/phones')],
+    loadComponent: () => import('./phone-list.page').then((m) => m.PhoneListPage),
   },
   {
     path: '',
@@ -107,6 +115,17 @@ export const commRoutes: Routes = [
         canMatch: [viewIs((role) => tabsOf(role).some((t) => t.path === 'calendar'))],
         resolve: { styles: () => loadStyles(personCalendarsCss) },
         loadComponent: () => import('./child-calendar.page').then((m) => m.ChildCalendarPage),
+      },
+      // The phone numbers of the parents are two pages: every list for the staff, those of her children for a guardian.
+      {
+        path: 'phones',
+        canMatch: [viewIs(staffView)],
+        providers: [ListsApi],
+        resolve: {
+          lists: () => inject(I18n).register('lists', listsDictionary),
+          styles: () => loadStyles(listsCss),
+        },
+        loadComponent: () => import('./school-phone-list.page').then((m) => m.SchoolPhoneListPage),
       },
       {
         path: 'phones',

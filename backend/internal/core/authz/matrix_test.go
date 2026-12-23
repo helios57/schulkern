@@ -530,9 +530,13 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.comm.v1.MessageService/SetOutOfOffice":         teachersOnly,
 	"/schulkern.comm.v1.MessageService/GetQuietHours":          teachersOnly,
 	"/schulkern.comm.v1.MessageService/SetQuietHours":          teachersOnly,
-	"/schulkern.comm.v1.PhoneListService/GetPhoneList":         guardians,
-	"/schulkern.comm.v1.PhoneListService/GetPhoneShare":        guardians,
-	"/schulkern.comm.v1.PhoneListService/SetPhoneShare":        guardians,
+	"/schulkern.comm.v1.PhoneListService/GetPhoneList":         guardians, // UJ-04.E11, E61
+	"/schulkern.comm.v1.PhoneListService/GetSchoolPhoneList":   personReaders,
+	"/schulkern.comm.v1.PhoneListService/ExportPhoneListPdf":   phoneReaders,
+	"/schulkern.comm.v1.PhoneListService/GetPhoneEntries":      phoneWriters,
+	"/schulkern.comm.v1.PhoneListService/SavePhoneEntry":       phoneWriters,
+	"/schulkern.comm.v1.PhoneListService/RemovePhoneEntry":     phoneWriters,
+	"/schulkern.comm.v1.PhoneListService/ConfirmPhoneEntries":  guardians,
 	"/schulkern.comm.v1.CommSettingsService/GetCommSettings":   schoolAdmin,
 	"/schulkern.comm.v1.CommSettingsService/SaveCommSettings":  schoolAdmin,
 	// The lunch (slice 3A.1): "Meal / bus / care bookings" ◐ guardian (the service checks the child), ✓ finance, secretary, school admin;
@@ -735,6 +739,17 @@ var moduleWriters = map[string]bool{
 var gridUnlockers = map[string]bool{
 	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": true, "UP-05": false, "UP-06": false,
 	"UP-07": false, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": true,
+}
+
+// phoneReaders have the phone list of the parents as a file, phoneWriters enter numbers: UJ-04.S12, S64, E61.
+var phoneReaders, phoneWriters = either(guardians, personReaders), either(guardians, office)
+
+func either(a, b map[string]bool) map[string]bool {
+	out := map[string]bool{}
+	for who := range a {
+		out[who] = a[who] || b[who]
+	}
+	return out
 }
 
 // personReaders is who reads a student's person page (slice 2D.16): every teacher and the office; the service answers a

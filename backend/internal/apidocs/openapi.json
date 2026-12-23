@@ -1882,8 +1882,22 @@
             "type": "array"
           },
           "phoneList": {
-            "description": "*Telefonliste anbieten*: guardians may share a number with the classes of their children.",
+            "description": "*Telefonnummern zum Abmachen* are offered. Switching it off ends every entry, and the parents are told.",
             "type": "boolean"
+          },
+          "phoneListEntries": {
+            "description": "How many entries a child can have, 1 to 5; a child with more keeps them.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "phoneListPer": {
+            "description": "Whom a list of the numbers is for; unspecified leaves it and phone_list_entries as they are. Another value ends every entry, because other people would read it, and the parents are told.",
+            "enum": [
+              "PHONE_LIST_PER_UNSPECIFIED",
+              "PHONE_LIST_PER_LEVEL",
+              "PHONE_LIST_PER_CLASS"
+            ],
+            "type": "string"
           },
           "photoAudiences": {
             "description": "The audiences of the photo consent, one for each reach.",
@@ -1948,6 +1962,38 @@
             "type": "boolean"
           }
         },
+        "type": "object"
+      },
+      "schulkern.comm.v1.ConfirmPhoneEntriesRequest": {
+        "description": "Confirms what the office entered.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "A UUID made by the client: the same key runs the command once.",
+            "type": "string"
+          },
+          "view": {
+            "description": "The view she calls in, when she has several.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.ConfirmPhoneEntriesResponse": {
+        "description": "Done.",
+        "properties": {},
         "type": "object"
       },
       "schulkern.comm.v1.ConsentDecision": {
@@ -2218,6 +2264,56 @@
           },
           "startsAt": {
             "description": "Its beginning, \"08:30\".",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.ExportPhoneListPdfRequest": {
+        "description": "Asks for a PDF.",
+        "properties": {
+          "levelId": {
+            "description": "Staff: the level, empty for all.",
+            "type": "string"
+          },
+          "listId": {
+            "description": "A guardian: the list.",
+            "type": "string"
+          },
+          "siteId": {
+            "description": "Staff: the site, empty for all.",
+            "type": "string"
+          },
+          "view": {
+            "description": "The view she calls in, when she has several.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.ExportPhoneListPdfResponse": {
+        "description": "The PDF.",
+        "properties": {
+          "data": {
+            "contentEncoding": "base64",
+            "description": "The file.",
+            "type": "string"
+          },
+          "fileName": {
+            "description": "The file name.",
             "type": "string"
           }
         },
@@ -2737,82 +2833,124 @@
         },
         "type": "object"
       },
-      "schulkern.comm.v1.GetPhoneListRequest": {
-        "description": "Asks for the list of a class.",
+      "schulkern.comm.v1.GetPhoneEntriesRequest": {
+        "description": "Asks for entries.",
         "properties": {
-          "classId": {
-            "description": "The class; empty for the first one of the caller's children.",
+          "studentId": {
+            "description": "The office: the student. Empty for the caller's own children.",
+            "type": "string"
+          },
+          "view": {
+            "description": "The view she calls in, when she has several.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.GetPhoneEntriesResponse": {
+        "description": "The entries.",
+        "properties": {
+          "children": {
+            "description": "The children.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.PhoneEntryChild"
+            },
+            "type": "array"
+          },
+          "most": {
+            "description": "How many entries a child can have.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "offered": {
+            "description": "The school offers the list, and the caller decides for at least one child; otherwise nothing else is set.",
+            "type": "boolean"
+          },
+          "per": {
+            "description": "Whom a list is for: it stands in the text.",
+            "enum": [
+              "PHONE_LIST_PER_UNSPECIFIED",
+              "PHONE_LIST_PER_LEVEL",
+              "PHONE_LIST_PER_CLASS"
+            ],
+            "type": "string"
+          },
+          "textVersion": {
+            "description": "The version of the text she agrees to, to send with an entry.",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.GetPhoneListRequest": {
+        "description": "Asks for a list.",
+        "properties": {
+          "listId": {
+            "description": "The list, empty for the first one.",
+            "type": "string"
+          },
+          "view": {
+            "description": "The view she calls in, when she has several.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
             "type": "string"
           }
         },
         "type": "object"
       },
       "schulkern.comm.v1.GetPhoneListResponse": {
-        "description": "The list of a class.",
+        "description": "A list.",
         "properties": {
-          "classId": {
-            "description": "The class the entries are of.",
+          "byPhone": {
+            "description": "For at least one child the school answers by phone alone, and there is no list with that child. It does not say why.",
+            "type": "boolean"
+          },
+          "groups": {
+            "description": "The lists of the caller's children.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.PhoneListGroup"
+            },
+            "type": "array"
+          },
+          "listId": {
+            "description": "The list the pupils are of; empty when there is none for her.",
             "type": "string"
           },
-          "classes": {
-            "description": "The classes of the caller's children, each with their first names.",
-            "items": {
-              "$ref": "#/components/schemas/schulkern.comm.v1.PhoneListClass"
-            },
-            "type": "array"
-          },
-          "entries": {
-            "description": "The guardians who share a number, by child.",
-            "items": {
-              "$ref": "#/components/schemas/schulkern.comm.v1.PhoneListEntry"
-            },
-            "type": "array"
-          },
           "offered": {
-            "description": "The school offers phone lists.",
+            "description": "The school offers the list; otherwise nothing else is set.",
             "type": "boolean"
           },
-          "ownNumber": {
-            "description": "The number the caller shares; empty for none.",
-            "type": "string"
-          },
-          "waiting": {
-            "description": "It is the holidays, and none of her children has a class in the coming school year yet: the list comes with the classes. Then only offered is set beside it.",
-            "type": "boolean"
-          }
-        },
-        "type": "object"
-      },
-      "schulkern.comm.v1.GetPhoneShareRequest": {
-        "description": "Asks what the caller shares.",
-        "properties": {},
-        "type": "object"
-      },
-      "schulkern.comm.v1.GetPhoneShareResponse": {
-        "description": "What the caller shares.",
-        "properties": {
-          "children": {
-            "description": "Her children, each with the number she shares with its class.",
+          "pupils": {
+            "description": "The children with at least one number, by first name.",
             "items": {
-              "$ref": "#/components/schemas/schulkern.comm.v1.PhoneShareChild"
+              "$ref": "#/components/schemas/schulkern.comm.v1.PhoneListPupil"
             },
             "type": "array"
-          },
-          "offered": {
-            "description": "The school offers phone lists, and the caller is a guardian who may be on one; otherwise nothing else is set.",
-            "type": "boolean"
-          },
-          "phones": {
-            "description": "Her numbers.",
-            "items": {
-              "$ref": "#/components/schemas/schulkern.core.v1.Phone"
-            },
-            "type": "array"
-          },
-          "textVersion": {
-            "description": "The version of the text she agrees to, to send with a consent.",
-            "format": "int32",
-            "type": "integer"
           }
         },
         "type": "object"
@@ -2860,6 +2998,63 @@
           "receipts": {
             "$ref": "#/components/schemas/schulkern.comm.v1.ReadReceipts",
             "description": "The receipts."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.GetSchoolPhoneListRequest": {
+        "description": "Asks for every list.",
+        "properties": {
+          "view": {
+            "description": "The view she calls in, when she has several.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.GetSchoolPhoneListResponse": {
+        "description": "Every list the caller may read.",
+        "properties": {
+          "canEnter": {
+            "description": "The caller enters numbers (the office).",
+            "type": "boolean"
+          },
+          "head": {
+            "$ref": "#/components/schemas/schulkern.core.v1.ListHead",
+            "description": "The sites, the levels and what the caller chose last."
+          },
+          "offered": {
+            "description": "The school offers the list; otherwise nothing else is set.",
+            "type": "boolean"
+          },
+          "per": {
+            "description": "Whom a list is for.",
+            "enum": [
+              "PHONE_LIST_PER_UNSPECIFIED",
+              "PHONE_LIST_PER_LEVEL",
+              "PHONE_LIST_PER_CLASS"
+            ],
+            "type": "string"
+          },
+          "pupils": {
+            "description": "The children by first name; for a teacher only those with a number.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.PhoneListPupil"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -3597,8 +3792,87 @@
         },
         "type": "object"
       },
-      "schulkern.comm.v1.PhoneListClass": {
-        "description": "A class of the caller's children.",
+      "schulkern.comm.v1.PhoneEntry": {
+        "description": "An entry.",
+        "properties": {
+          "at": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When."
+          },
+          "by": {
+            "description": "Who released it last; empty when the account has gone.",
+            "type": "string"
+          },
+          "byOffice": {
+            "description": "The office entered it.",
+            "type": "boolean"
+          },
+          "hidden": {
+            "description": "It is on no list. It does not say why.",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "The ID.",
+            "type": "string"
+          },
+          "label": {
+            "description": "The label.",
+            "type": "string"
+          },
+          "new": {
+            "description": "The office entered or changed it, and the caller has not confirmed it yet.",
+            "type": "boolean"
+          },
+          "number": {
+            "description": "The number, E.164.",
+            "type": "string"
+          },
+          "version": {
+            "description": "The version, to send with a change.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.PhoneEntryChild": {
+        "description": "A child with her entries.",
+        "properties": {
+          "entries": {
+            "description": "The entries in the order they were released.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.PhoneEntry"
+            },
+            "type": "array"
+          },
+          "firstName": {
+            "description": "The first name.",
+            "type": "string"
+          },
+          "group": {
+            "description": "The level or the class of the list.",
+            "type": "string"
+          },
+          "name": {
+            "description": "First and last name, as the list shows them.",
+            "type": "string"
+          },
+          "site": {
+            "description": "The site of the list, empty when the school has only one.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The student.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.PhoneListGroup": {
+        "description": "A list the caller's children belong to.",
         "properties": {
           "children": {
             "description": "The first names of her children in it.",
@@ -3607,59 +3881,67 @@
             },
             "type": "array"
           },
-          "class": {
-            "$ref": "#/components/schemas/schulkern.comm.v1.AudienceOption",
-            "description": "The class with its name."
-          }
-        },
-        "type": "object"
-      },
-      "schulkern.comm.v1.PhoneListEntry": {
-        "description": "A guardian on the list.",
-        "properties": {
-          "children": {
-            "description": "The names of her children in the class.",
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
+          "id": {
+            "description": "Its ID, to ask for it.",
+            "type": "string"
           },
           "name": {
-            "description": "First and last name.",
+            "description": "The level or the class, empty for the children of no level.",
             "type": "string"
           },
-          "number": {
-            "description": "The number she shares, E.164.",
+          "site": {
+            "description": "The site, empty when the school has only one.",
             "type": "string"
-          },
-          "own": {
-            "description": "It is the caller herself.",
-            "type": "boolean"
           }
         },
         "type": "object"
       },
-      "schulkern.comm.v1.PhoneShareChild": {
-        "description": "A child of the caller, whose class has a list.",
+      "schulkern.comm.v1.PhoneListPupil": {
+        "description": "A child on a list with her numbers.",
         "properties": {
           "className": {
-            "description": "The class; empty in the holidays while she has none in the coming school year yet: a number can only be withdrawn then.",
+            "description": "For the staff: the class.",
             "type": "string"
           },
           "firstName": {
             "description": "The first name.",
             "type": "string"
           },
-          "name": {
-            "description": "First and last name, as the list shows them.",
+          "lastName": {
+            "description": "The last name.",
             "type": "string"
           },
-          "number": {
-            "description": "The number the caller shares with the class, E.164; empty for none.",
+          "levelId": {
+            "description": "For the staff: her level, empty when none holds her grade.",
+            "type": "string"
+          },
+          "numbers": {
+            "description": "The numbers in the order they were released; none only for the office, which enters them.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.PhoneNumber"
+            },
+            "type": "array"
+          },
+          "siteId": {
+            "description": "For the staff: the site of her class, empty while the school has none.",
             "type": "string"
           },
           "studentId": {
             "description": "The student.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.PhoneNumber": {
+        "description": "A number on a list.",
+        "properties": {
+          "label": {
+            "description": "What the parents call it, for example a first name.",
+            "type": "string"
+          },
+          "number": {
+            "description": "The number, E.164.",
             "type": "string"
           }
         },
@@ -4152,6 +4434,42 @@
         "properties": {},
         "type": "object"
       },
+      "schulkern.comm.v1.RemovePhoneEntryRequest": {
+        "description": "Withdraws an entry.",
+        "properties": {
+          "entryId": {
+            "description": "The entry.",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "A UUID made by the client: the same key runs the command once.",
+            "type": "string"
+          },
+          "view": {
+            "description": "The view she calls in, when she has several.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.RemovePhoneEntryResponse": {
+        "description": "Done.",
+        "properties": {},
+        "type": "object"
+      },
       "schulkern.comm.v1.SaveAnnouncementRequest": {
         "description": "Saves an announcement.",
         "properties": {
@@ -4245,6 +4563,76 @@
         },
         "type": "object"
       },
+      "schulkern.comm.v1.SavePhoneEntryRequest": {
+        "description": "Releases a number or changes an entry.",
+        "properties": {
+          "entryId": {
+            "description": "The entry to change, empty for a new one.",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "A UUID made by the client: the same key runs the command once.",
+            "type": "string"
+          },
+          "label": {
+            "description": "The label.",
+            "type": "string"
+          },
+          "number": {
+            "description": "The number as it is written.",
+            "type": "string"
+          },
+          "per": {
+            "description": "Whom the list was for in the text she read.",
+            "enum": [
+              "PHONE_LIST_PER_UNSPECIFIED",
+              "PHONE_LIST_PER_LEVEL",
+              "PHONE_LIST_PER_CLASS"
+            ],
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The child.",
+            "type": "string"
+          },
+          "textVersion": {
+            "description": "The version of the text the guardian agreed to; the office sends it for the consent it was given.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "version": {
+            "description": "Its version (PhoneEntry); not needed for a new one.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "view": {
+            "description": "The view she calls in, when she has several.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.SavePhoneEntryResponse": {
+        "description": "Done. A number is never part of the answer, which is kept for a retry.",
+        "properties": {},
+        "type": "object"
+      },
       "schulkern.comm.v1.SendMessageRequest": {
         "description": "Writes in a conversation.",
         "properties": {
@@ -4331,44 +4719,6 @@
             "description": "As GetOutOfOffice answers."
           }
         },
-        "type": "object"
-      },
-      "schulkern.comm.v1.SetPhoneShareRequest": {
-        "description": "Shares or withdraws a number for one child.",
-        "properties": {
-          "idempotencyKey": {
-            "description": "A UUID made by the client: the same key runs the command once.",
-            "type": "string"
-          },
-          "kind": {
-            "description": "The kind of the number; unspecified withdraws.",
-            "enum": [
-              "PHONE_KIND_UNSPECIFIED",
-              "PHONE_KIND_MOBILE",
-              "PHONE_KIND_PRIVATE",
-              "PHONE_KIND_WORK"
-            ],
-            "type": "string"
-          },
-          "number": {
-            "description": "The number she saw when she agreed, E.164: another one stored since is not shared; not needed to withdraw.",
-            "type": "string"
-          },
-          "studentId": {
-            "description": "The child.",
-            "type": "string"
-          },
-          "textVersion": {
-            "description": "The version of the text she read (GetPhoneShareResponse); not needed to withdraw.",
-            "format": "int32",
-            "type": "integer"
-          }
-        },
-        "type": "object"
-      },
-      "schulkern.comm.v1.SetPhoneShareResponse": {
-        "description": "Done. A number is never part of the answer, which is kept for a retry.",
-        "properties": {},
         "type": "object"
       },
       "schulkern.comm.v1.SetPhotoConsentRequest": {
@@ -7633,6 +7983,47 @@
         },
         "type": "object"
       },
+      "schulkern.core.v1.ListHead": {
+        "description": "What a list says about itself.",
+        "properties": {
+          "children": {
+            "description": "How many children the whole list has.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "levels": {
+            "description": "The levels that have children on the list, youngest first.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.ListPlace"
+            },
+            "type": "array"
+          },
+          "noOwnSite": {
+            "description": "She has no class, no coachees and stands in for nobody, so she finds nobody.",
+            "type": "boolean"
+          },
+          "othersOnly": {
+            "description": "The list is empty for her, but there are children at other sites.",
+            "type": "boolean"
+          },
+          "ownSiteOnly": {
+            "description": "The school shows teachers only the children of their own sites, and the caller is one.",
+            "type": "boolean"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/schulkern.core.v1.ListScope",
+            "description": "What the caller narrows the list to."
+          },
+          "sites": {
+            "description": "The sites that have children on the list, by name; none while the school has no site.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.ListPlace"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.core.v1.ListMyChildrenRequest": {
         "description": "Asks for the caller's own children; carries no fields.",
         "properties": {},
@@ -7790,6 +8181,20 @@
               "$ref": "#/components/schemas/schulkern.core.v1.PersonCalendar"
             },
             "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.ListPlace": {
+        "description": "A site or a level by its name.",
+        "properties": {
+          "id": {
+            "description": "The ID (UUID).",
+            "type": "string"
+          },
+          "name": {
+            "description": "The name as the school writes it.",
+            "type": "string"
           }
         },
         "type": "object"
@@ -9955,7 +10360,8 @@
               "LIST_KIND_UNSPECIFIED",
               "LIST_KIND_PHONES",
               "LIST_KIND_CLASSES",
-              "LIST_KIND_COACHES"
+              "LIST_KIND_COACHES",
+              "LIST_KIND_NUMBERS"
             ],
             "type": "string"
           },
@@ -32775,7 +33181,9 @@
                       "locale": "\u003clanguage: de-CH, fr-CH, it-CH or en\u003e",
                       "text": "\u003ctext\u003e"
                     }
-                  ]
+                  ],
+                  "phoneListPer": "\u003cone of: PHONE_LIST_PER_LEVEL, PHONE_LIST_PER_CLASS\u003e",
+                  "phoneListEntries": "\u003cnumber\u003e"
                 },
                 "endConsents": "\u003ctrue or false: ask the person\u003e"
               },
@@ -35056,15 +35464,246 @@
         "x-schulkern-warnings": []
       }
     },
+    "/api/v1/schulkern.comm.v1.PhoneListService/ConfirmPhoneEntries": {
+      "post": {
+        "description": "The caller has read what the office entered for her children. INVALID_ARGUMENT \"idempotency_key\".\n\nRights: roles GUARDIAN (row \"Phone numbers of the parents: read\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "PhoneListService_ConfirmPhoneEntries",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.ConfirmPhoneEntriesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.ConfirmPhoneEntriesResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The caller has read what the office entered for her children.",
+        "tags": [
+          "PhoneListService"
+        ],
+        "x-schulkern-action": "comm.phones",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Phone numbers of the parents: read",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "idempotency_key"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.PhoneListService/ExportPhoneListPdf": {
+      "post": {
+        "description": "A list as a PDF (A4 portrait) with the day: for a guardian the one with the ID, for teachers and the office those of a site and a level. A download by the staff is one audit row without a name. PERMISSION_DENIED \"list\"; FAILED_PRECONDITION \"not_offered\", \"empty\" while nobody is on it.\n\nRights: roles GUARDIAN, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Phone numbers of the parents: read\" of PROFILES §3); browser only: a key never calls it. Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "PhoneListService_ExportPhoneListPdf",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "listId": "\u003cid from a List... answer\u003e",
+                "siteId": "\u003cid from a List... answer\u003e",
+                "levelId": "\u003cid from a List... answer\u003e",
+                "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.ExportPhoneListPdfRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.ExportPhoneListPdfResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "A list as a PDF (A4 portrait) with the day: for a guardian the one with the ID, for teachers and the office those of a site and a level.",
+        "tags": [
+          "PhoneListService"
+        ],
+        "x-schulkern-action": "comm.phones.read",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Phone numbers of the parents: read",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "list",
+          "not_offered",
+          "empty"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.PhoneListService/GetPhoneEntries": {
+      "post": {
+        "description": "The entries of the caller's own children, or for the office those of the student. PERMISSION_DENIED \"student\" for a child she may not decide for; INVALID_ARGUMENT \"student_id\".\n\nRights: roles GUARDIAN, SECRETARY, SCHOOL_ADMIN (row \"Phone numbers of the parents: enter and withdraw\" of PROFILES §3); a read-only key may call it. Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "PhoneListService_GetPhoneEntries",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "view": "ROLE_GUARDIAN"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.GetPhoneEntriesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.GetPhoneEntriesResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The entries of the caller's own children, or for the office those of the student.",
+        "tags": [
+          "PhoneListService"
+        ],
+        "x-schulkern-action": "comm.phones.entries",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED",
+          "INVALID_ARGUMENT"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Phone numbers of the parents: enter and withdraw",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "student",
+          "student_id"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
     "/api/v1/schulkern.comm.v1.PhoneListService/GetPhoneList": {
       "post": {
-        "description": "The numbers shared with a class of the caller's children. Without a class the first one. PERMISSION_DENIED \"class\" for a class none of her children is in; INVALID_ARGUMENT \"class_id\". While the school offers no list, offered is false and nothing else is set.\n\nRights: roles GUARDIAN (row \"Class phone list\" of PROFILES §3); a read-only key may call it. Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "description": "A list for a guardian: the one with the ID, without an ID the first of her children. PERMISSION_DENIED \"list\" for a list none of her children belongs to, and without a child.\n\nRights: roles GUARDIAN (row \"Phone numbers of the parents: read\" of PROFILES §3); a read-only key may call it. Only while the feature comm is on; otherwise UNIMPLEMENTED.",
         "operationId": "PhoneListService_GetPhoneList",
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "classId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+                "listId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "view": "ROLE_GUARDIAN"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.comm.v1.GetPhoneListRequest"
@@ -35100,23 +35739,21 @@
             "bearerKey": []
           }
         ],
-        "summary": "The numbers shared with a class of the caller's children.",
+        "summary": "A list for a guardian: the one with the ID, without an ID the first of her children.",
         "tags": [
           "PhoneListService"
         ],
         "x-schulkern-action": "comm.phones",
         "x-schulkern-browser-only": false,
         "x-schulkern-codes": [
-          "PERMISSION_DENIED",
-          "INVALID_ARGUMENT"
+          "PERMISSION_DENIED"
         ],
         "x-schulkern-command": false,
         "x-schulkern-feature": "comm",
-        "x-schulkern-profiles-row": "Class phone list",
+        "x-schulkern-profiles-row": "Phone numbers of the parents: read",
         "x-schulkern-read-only": true,
         "x-schulkern-reasons": [
-          "class",
-          "class_id"
+          "list"
         ],
         "x-schulkern-roles": [
           "GUARDIAN"
@@ -35126,16 +35763,18 @@
         "x-schulkern-warnings": []
       }
     },
-    "/api/v1/schulkern.comm.v1.PhoneListService/GetPhoneShare": {
+    "/api/v1/schulkern.comm.v1.PhoneListService/GetSchoolPhoneList": {
       "post": {
-        "description": "What the caller shares, and the numbers she could share. PERMISSION_DENIED for everyone but guardians.\n\nRights: roles GUARDIAN (row \"Class phone list\" of PROFILES §3); a read-only key may call it. Only while the feature comm is on; otherwise UNIMPLEMENTED.",
-        "operationId": "PhoneListService_GetPhoneShare",
+        "description": "Every list, for teachers and the office. The office gets every child, to enter numbers for her. PERMISSION_DENIED for everyone else.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Phone numbers of the parents: read\" of PROFILES §3); browser only: a key never calls it. Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "PhoneListService_GetSchoolPhoneList",
         "requestBody": {
           "content": {
             "application/json": {
-              "example": {},
+              "example": {
+                "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
+              },
               "schema": {
-                "$ref": "#/components/schemas/schulkern.comm.v1.GetPhoneShareRequest"
+                "$ref": "#/components/schemas/schulkern.comm.v1.GetSchoolPhoneListRequest"
               }
             }
           },
@@ -35146,7 +35785,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/schulkern.comm.v1.GetPhoneShareResponse"
+                  "$ref": "#/components/schemas/schulkern.comm.v1.GetSchoolPhoneListResponse"
                 }
               }
             },
@@ -35168,32 +35807,34 @@
             "bearerKey": []
           }
         ],
-        "summary": "What the caller shares, and the numbers she could share.",
+        "summary": "Every list, for teachers and the office.",
         "tags": [
           "PhoneListService"
         ],
-        "x-schulkern-action": "comm.phones",
-        "x-schulkern-browser-only": false,
+        "x-schulkern-action": "comm.phones.school",
+        "x-schulkern-browser-only": true,
         "x-schulkern-codes": [
           "PERMISSION_DENIED"
         ],
         "x-schulkern-command": false,
         "x-schulkern-feature": "comm",
-        "x-schulkern-profiles-row": "Class phone list",
-        "x-schulkern-read-only": true,
+        "x-schulkern-profiles-row": "Phone numbers of the parents: read",
+        "x-schulkern-read-only": false,
         "x-schulkern-reasons": [],
         "x-schulkern-roles": [
-          "GUARDIAN"
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
         "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
-    "/api/v1/schulkern.comm.v1.PhoneListService/SetPhoneShare": {
+    "/api/v1/schulkern.comm.v1.PhoneListService/RemovePhoneEntry": {
       "post": {
-        "description": "Shares one of the caller's numbers with the class of a child, or withdraws it: her row disappears from every open list at once. A consent is for this child and this number. INVALID_ARGUMENT \"kind\" without a number, \"student_id\"; PERMISSION_DENIED \"phone_list\" for a child she may not agree for; FAILED_PRECONDITION \"not_offered\" while the school offers no list; ABORTED \"stale\" when the text or the number changed since she read it. Withdrawing always works.\n\nRights: roles GUARDIAN (row \"Class phone list\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
-        "operationId": "PhoneListService_SetPhoneShare",
+        "description": "Withdraws an entry: it leaves every open list at once. NOT_FOUND \"entry\"; PERMISSION_DENIED \"student\".\n\nRights: roles GUARDIAN, SECRETARY, SCHOOL_ADMIN (row \"Phone numbers of the parents: enter and withdraw\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "PhoneListService_RemovePhoneEntry",
         "parameters": [
           {
             "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
@@ -35210,13 +35851,11 @@
           "content": {
             "application/json": {
               "example": {
-                "kind": "\u003cone of: PHONE_KIND_MOBILE, PHONE_KIND_PRIVATE, PHONE_KIND_WORK\u003e",
-                "studentId": "\u003cid from a List... answer\u003e",
-                "textVersion": "\u003cnumber\u003e",
-                "number": "\u003cnumber\u003e"
+                "entryId": "\u003cid from a List... answer\u003e",
+                "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
               },
               "schema": {
-                "$ref": "#/components/schemas/schulkern.comm.v1.SetPhoneShareRequest"
+                "$ref": "#/components/schemas/schulkern.comm.v1.RemovePhoneEntryRequest"
               }
             }
           },
@@ -35227,7 +35866,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/schulkern.comm.v1.SetPhoneShareResponse"
+                  "$ref": "#/components/schemas/schulkern.comm.v1.RemovePhoneEntryResponse"
                 }
               }
             },
@@ -35249,31 +35888,131 @@
             "bearerKey": []
           }
         ],
-        "summary": "Shares one of the caller's numbers with the class of a child, or withdraws it: her row disappears from every open list at once.",
+        "summary": "Withdraws an entry: it leaves every open list at once.",
         "tags": [
           "PhoneListService"
         ],
-        "x-schulkern-action": "comm.phones",
+        "x-schulkern-action": "comm.phones.entries",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "NOT_FOUND",
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Phone numbers of the parents: enter and withdraw",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "entry",
+          "student"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.PhoneListService/SavePhoneEntry": {
+      "post": {
+        "description": "Releases a number for the list, or changes an entry. The guardians with custody are told, but whoever did it. INVALID_ARGUMENT \"student_id\", \"entry_id\", \"label\" (1 to 30 characters) or \"number\"; PERMISSION_DENIED \"student\"; NOT_FOUND \"entry\"; ALREADY_EXISTS \"number\" for one the child has already; FAILED_PRECONDITION \"not_offered\", \"full\" when the child has as many entries as the school allows, \"restricted\" for the number of a person a pickup restriction names; ABORTED \"stale\" when the entry or the text she agrees to changed since she read it.\n\nRights: roles GUARDIAN, SECRETARY, SCHOOL_ADMIN (row \"Phone numbers of the parents: enter and withdraw\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "PhoneListService_SavePhoneEntry",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "\u003cid from a List... answer\u003e",
+                "entryId": "\u003cid from a List... answer\u003e",
+                "version": "\u003cnumber\u003e",
+                "label": "\u003clabel\u003e",
+                "number": "\u003cnumber\u003e",
+                "textVersion": "\u003cnumber\u003e",
+                "per": "\u003cone of: PHONE_LIST_PER_LEVEL, PHONE_LIST_PER_CLASS\u003e",
+                "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.SavePhoneEntryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.SavePhoneEntryResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Releases a number for the list, or changes an entry.",
+        "tags": [
+          "PhoneListService"
+        ],
+        "x-schulkern-action": "comm.phones.entries",
         "x-schulkern-browser-only": false,
         "x-schulkern-codes": [
           "INVALID_ARGUMENT",
           "PERMISSION_DENIED",
+          "NOT_FOUND",
+          "ALREADY_EXISTS",
           "FAILED_PRECONDITION",
           "ABORTED"
         ],
         "x-schulkern-command": true,
         "x-schulkern-feature": "comm",
-        "x-schulkern-profiles-row": "Class phone list",
+        "x-schulkern-profiles-row": "Phone numbers of the parents: enter and withdraw",
         "x-schulkern-read-only": false,
         "x-schulkern-reasons": [
-          "kind",
           "student_id",
-          "phone_list",
+          "entry_id",
+          "label",
+          "number",
+          "student",
+          "entry",
           "not_offered",
+          "full",
+          "restricted",
           "stale"
         ],
         "x-schulkern-roles": [
-          "GUARDIAN"
+          "GUARDIAN",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
         "x-schulkern-step-up-when": "",
@@ -36714,7 +37453,7 @@
               "example": {
                 "siteId": "\u003cid from a List... answer\u003e",
                 "levelId": "\u003cid from a List... answer\u003e",
-                "list": "\u003cone of: LIST_KIND_PHONES, LIST_KIND_CLASSES, LIST_KIND_COACHES\u003e"
+                "list": "\u003cone of: LIST_KIND_PHONES, LIST_KIND_CLASSES, LIST_KIND_COACHES, LIST_KIND_NUMBERS\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.SetListScopeRequest"

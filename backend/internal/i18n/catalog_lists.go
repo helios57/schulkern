@@ -27,6 +27,10 @@ const (
 	ListClassesFile  Key = "lists.classes.file"
 	ListCoachesTitle Key = "lists.coaches.title"
 	ListCoachesFile  Key = "lists.coaches.file"
+	// ListNumbers* are the phone list of the parents; ListNumbersSite takes {site}.
+	ListNumbersTitle Key = "lists.numbers.title"
+	ListNumbersFile  Key = "lists.numbers.file"
+	ListNumbersSite  Key = "lists.numbers.site"
 	// ListAsOf takes {date}.
 	ListAsOf         Key = "lists.as_of"
 	ListColLastName  Key = "lists.col.last_name"
@@ -51,6 +55,7 @@ func init() {
 var listCatalogs = map[Locale]map[Key]string{
 	DeCH: {
 		ListCoachesTitle: "Mein Coach ist:", ListCoachesFile: "mein-coach-ist",
+		ListNumbersTitle: "Telefonnummern zum Abmachen", ListNumbersFile: "telefonnummern-zum-abmachen", ListNumbersSite: "Standort {site}",
 		ListAsOf:               "Stand: {date}",
 		NoticeTopicContactRole: "Notfallkontakte", NoticeContactRole: "Bei einem Notfallkontakt von {student} steht keine Rolle mehr: Das Schulbüro hat «{role}» entfernt. Bitte wähle eine andere.",
 		ListClassesTitle: "{school} – Klassenliste {year}", ListClassesFile: "klassenliste", ListColLastName: "Name", ListColFirstName: "Vorname", ListColCoach: "Coach", ListNoLevel: "ohne Stufe", ListTotal: "Total: {n}",
@@ -62,6 +67,7 @@ var listCatalogs = map[Locale]map[Key]string{
 	},
 	FrCH: {
 		ListCoachesTitle: "Mon coach est :", ListCoachesFile: "mon-coach-est",
+		ListNumbersTitle: "Numéros pour se donner rendez-vous", ListNumbersFile: "numeros-rendez-vous", ListNumbersSite: "site {site}",
 		ListAsOf:               "État au {date}",
 		NoticeTopicContactRole: "Contacts d'urgence", NoticeContactRole: "Un contact d'urgence de {student} n'a plus de rôle : le secrétariat a retiré « {role} ». Choisis-en un autre.",
 		ListClassesTitle: "{school} – Liste des classes {year}", ListClassesFile: "liste-des-classes", ListColLastName: "Nom", ListColFirstName: "Prénom", ListColCoach: "Coach", ListNoLevel: "sans niveau", ListTotal: "Total : {n}",
@@ -73,6 +79,7 @@ var listCatalogs = map[Locale]map[Key]string{
 	},
 	ItCH: {
 		ListCoachesTitle: "Il mio coach è:", ListCoachesFile: "il-mio-coach-e",
+		ListNumbersTitle: "Numeri per mettersi d'accordo", ListNumbersFile: "numeri-per-accordarsi", ListNumbersSite: "sede {site}",
 		ListAsOf:               "Stato al {date}",
 		NoticeTopicContactRole: "Contatti di emergenza", NoticeContactRole: "Un contatto di emergenza di {student} non ha più un ruolo: la segreteria ha tolto «{role}». Scegline un altro.",
 		ListClassesTitle: "{school} – Elenco delle classi {year}", ListClassesFile: "elenco-delle-classi", ListColLastName: "Cognome", ListColFirstName: "Nome", ListColCoach: "Coach", ListNoLevel: "senza livello", ListTotal: "Totale: {n}",
@@ -84,6 +91,7 @@ var listCatalogs = map[Locale]map[Key]string{
 	},
 	En: {
 		ListCoachesTitle: "My coach is:", ListCoachesFile: "my-coach-is",
+		ListNumbersTitle: "Phone numbers to arrange to meet", ListNumbersFile: "phone-numbers-to-meet", ListNumbersSite: "site {site}",
 		ListAsOf:               "As of {date}",
 		NoticeTopicContactRole: "Emergency contacts", NoticeContactRole: "An emergency contact of {student} has no role any more: the school office removed “{role}”. Please choose another one.",
 		ListClassesTitle: "{school} – Class list {year}", ListClassesFile: "class-list", ListColLastName: "Last name", ListColFirstName: "First name", ListColCoach: "Coach", ListNoLevel: "no level", ListTotal: "Total: {n}",

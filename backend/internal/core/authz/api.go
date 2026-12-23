@@ -40,13 +40,15 @@ var browserOnly = map[string]bool{
 	"/schulkern.core.v1.OfficeCalendarService/CreatePersonCalendarFeed": true,
 	"/schulkern.core.v1.OfficeCalendarService/RenewPersonCalendarFeed":  true,
 
-	// Every child of the school in one answer never leaves it through a key (REQ-CUST-GOV-049, -052, -065); all of them are streams.
+	// Every child of the school in one answer never leaves it through a key (REQ-CUST-GOV-049, -052, -065, REQ-CUST-COMM-019); those of core are streams.
 	"/schulkern.core.v1.ContactListService/GetClassList":       true,
 	"/schulkern.core.v1.ContactListService/ExportClassListPdf": true,
 	"/schulkern.core.v1.ContactListService/GetCoachList":       true,
 	"/schulkern.core.v1.ContactListService/ExportCoachListPdf": true,
 	"/schulkern.core.v1.ContactListService/GetPhoneList":       true,
 	"/schulkern.core.v1.ContactListService/ExportPhoneList":    true,
+	"/schulkern.comm.v1.PhoneListService/GetSchoolPhoneList":   true,
+	"/schulkern.comm.v1.PhoneListService/ExportPhoneListPdf":   true,
 	// An answer to an anonymous survey: a command with a key writes an audit row with the person and the time (audit.APICall).
 	"/schulkern.epochs.v1.SurveyService/AnswerSurvey": true,
 	// A stream.
@@ -217,7 +219,7 @@ var reads = map[string]bool{
 	"/schulkern.comm.v1.MessageService/GetOutOfOffice":                          true,
 	"/schulkern.comm.v1.MessageService/GetQuietHours":                           true,
 	"/schulkern.comm.v1.PhoneListService/GetPhoneList":                          true,
-	"/schulkern.comm.v1.PhoneListService/GetPhoneShare":                         true,
+	"/schulkern.comm.v1.PhoneListService/GetPhoneEntries":                       true,
 	"/schulkern.comm.v1.CommSettingsService/GetCommSettings":                    true,
 	"/schulkern.learning.v1.YearReportTemplateService/ListYearReportTemplates":  true,
 	"/schulkern.learning.v1.YearReportTemplateService/GetYearReportTemplate":    true,

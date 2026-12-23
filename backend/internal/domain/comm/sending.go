@@ -152,6 +152,9 @@ func stillTold(ctx context.Context, tx pgx.Tx, now time.Time, kind, related stri
 		may, err := consenting(ctx, tx, now, students)
 		return slices.DeleteFunc(list, func(r recipient) bool { return !slices.Contains(may, r) }), err
 	}
+	if kind == KindPhoneEntry {
+		return slices.DeleteFunc(list, func(r recipient) bool { return !slices.Contains(family, r) }), nil
+	}
 	var off, form bool
 	if err := tx.QueryRow(ctx, `SELECT state = 'CANCELLED', kind = 'CONSENT' FROM announcements WHERE announcement_id = $1::uuid`, related).Scan(&off, &form); err != nil {
 		return nil, err

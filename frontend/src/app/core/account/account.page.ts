@@ -44,7 +44,7 @@ const GUARDIAN_OR_STUDENT = [Role.ROLE_GUARDIAN, Role.ROLE_STUDENT_OS];
 /** The card of the feature comm for a view, with its stylesheet. */
 const COMM_PANELS: Partial<Record<Role, () => Promise<Type<unknown>>>> = {
   [Role.ROLE_GUARDIAN]: () =>
-    Promise.all([import('../../features/comm/phone-share-card'), loadStyles(commCss)]).then(([m]) => m.PhoneShareCard),
+    Promise.all([import('../../features/comm/guardian-card'), loadStyles(commCss)]).then(([m]) => m.CommGuardianCard),
   [Role.ROLE_TEACHER]: () =>
     Promise.all([import('../../features/comm/teacher-cards'), loadStyles(commCss)]).then(([m]) => m.TeacherCards),
 };

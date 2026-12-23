@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Telefonnummern zum Abmachen (PDF, A4)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk" data-scheme="light" style="--sk-h: {{hue}}; width: 794px; height: 1123px; overflow: hidden; display: flex; flex-direction: column; padding: 48px 52px 40px; background: #fff; color: #000; font-family: Helvetica, Arial, sans-serif; font-size: 10pt; line-height: 1.3">
+  <header style="display: flex; align-items: center; gap: 10px; padding-bottom: 10px; border-bottom: 2px solid var(--sk-primary)">
+    <div class="sk-logo" role="img" aria-label="Logo der Spiel-Schule" style="width: 30px; height: 30px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <div style="flex: 1; font-size: 12pt; font-weight: 700">Spiel-Schule</div>
+  </header>
+<h1 style="margin: 24px 0 0; font-size: 17pt; font-weight: 700; line-height: 1.15">Telefonnummern zum Abmachen – Standort Spielhausen, Mittelstufe</h1><p style="margin: 6px 0 14px">Spiel-Schule · Stand: 21.09.2026 · 2 Kinder</p>
+<table style="width: 100%; border-collapse: collapse; table-layout: fixed"><tbody><tr><td style="padding: 4px 6px; border-bottom: 1px solid #bbb; vertical-align: top"><strong>Leo Keller</strong></td><td style="padding: 4px 6px; border-bottom: 1px solid #bbb">Mami</td><td style="padding: 4px 6px; border-bottom: 1px solid #bbb"><strong>+41 79 000 11 22</strong></td></tr><tr><td style="padding: 4px 6px; border-bottom: 1px solid #bbb; vertical-align: top"><strong>Mael Wyss</strong></td><td style="padding: 4px 6px; border-bottom: 1px solid #bbb">Sandra<br>Reto</td><td style="padding: 4px 6px; border-bottom: 1px solid #bbb"><strong>+41 79 000 22 11<br>+41 79 000 43 41</strong></td></tr></tbody></table>
+  <footer style="margin-top: auto; display: flex; justify-content: space-between; gap: 16px; padding-top: 6px; border-top: 1px solid #000; font-size: 9pt"><span>Gedruckt am 11.01.2027 um 08:00</span><span style="white-space: nowrap">Seite 1 von 1</span></footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"$preview":{"width":794,"height":1123}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { hue: this.props.hue ?? 220 };
+  }
+}
+</script>
+</body>
+</html>

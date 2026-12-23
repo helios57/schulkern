@@ -167,6 +167,11 @@ func Renderers() map[string]notify.Renderer {
 				What: i18n.T(l, key, map[string]string{"decider": v.Params.Message, "student": first(v), "title": v.Params.After, "reason": v.Params.Subject})}
 		}},
 	}
+	out[KindPhoneEntry] = notify.Renderer{AboutStudent: true, View: authz.RoleGuardian, Render: func(l i18n.Locale, v notify.View) notify.Text {
+		key := map[string]i18n.Key{entryNew: i18n.NoticePhoneEntryNew, entryChanged: i18n.NoticePhoneEntryChanged, entryGone: i18n.NoticePhoneEntryGone,
+			entryStopped: i18n.NoticePhoneEntryStopped}[v.Params.Before]
+		return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicPhones, nil), Link: "/post/phones/children", What: i18n.T(l, key, map[string]string{"student": first(v)})}
+	}}
 	maps.Copy(out, messageRenderers())
 	maps.Copy(out, absenceRenderers())
 	return out
@@ -204,6 +209,7 @@ func RegisterTopics() {
 	for _, kind := range []string{KindConferencesOpen, KindConferenceBooked, KindConferenceJoined, KindConferenceLeft, KindConferenceMoved, KindConferenceOff, KindConferenceDayOff, KindConferenceEntered} {
 		notify.RegisterTopic(kind, i18n.NoticeTopicConference)
 	}
+	notify.RegisterTopic(KindPhoneEntry, i18n.NoticeTopicPhones)
 	registerMessageTopics()
 }
 

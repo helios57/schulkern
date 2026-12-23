@@ -148,6 +148,12 @@ export class Shell {
   private readonly address = signal('');
 
   constructor() {
+    effect(() => {
+      const host = this.hintHost();
+      const wanted = () => this.session.view() === Role.ROLE_GUARDIAN && this.session.features().includes('comm');
+      wanted();
+      if (host) untracked(() => void this.showHint(host, wanted));
+    });
     const injector = inject(Injector);
     this.pushed.begin();
     inject(DestroyRef).onDestroy(() => this.pushed.end());
@@ -413,6 +419,19 @@ export class Shell {
   private readonly feedbackRoute = inject(FeedbackRoute);
   private readonly sheetHost = viewChild('sheetHost', { read: ViewContainerRef });
   private sheetRef: ComponentRef<unknown> | null = null;
+
+  private readonly hintHost = viewChild('hintHost', { read: ViewContainerRef });
+
+  /**
+   * What the office entered for the children of a guardian stands above her page until she confirms it (slice 9B.8): a part of the feature comm,
+   * loaded for her view while it is on.
+   */
+  private async showHint(host: ViewContainerRef, wanted: () => boolean): Promise<void> {
+    host.clear();
+    if (!wanted()) return;
+    const { PhoneHint } = await import('../../features/comm/phone-hint');
+    if (wanted() && host.length === 0) host.createComponent(PhoneHint);
+  }
 
   /** Opens the sheet: its code, store and texts load only now (a lazy chunk). */
   protected async openFeedback(): Promise<void> {

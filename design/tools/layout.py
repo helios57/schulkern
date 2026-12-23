@@ -23,7 +23,7 @@ SECTIONS = [
         ('WeekPlanPdf', 'PDF: week plan (A4)'), ('CataloguePdf', 'PDF: module catalogue (A4)'), ('TimetablePdf', 'PDF: timetable of all offerings (A4)')]),
     ('Communication', [
         ('Announcements', 'Announcements'), ('AnnouncementEdit', 'Write an announcement'), ('AnnouncementDetail', 'Announcement: read, register, receipts'), ('Messages', 'Messages'),
-        ('Conferences', 'Conferences'), ('ChildCalendar', 'Child calendar'), ('Consents', 'Consents'), ('Volunteers', 'Volunteer shifts'), ('PhoneList', 'Class phone list')]),
+        ('Conferences', 'Conferences'), ('ChildCalendar', 'Child calendar'), ('Consents', 'Consents'), ('Volunteers', 'Volunteer shifts'), ('PhoneList', 'Phone numbers of the parents'), ('SchoolPhoneList', 'Phone numbers of the parents (team)'), ('PhoneListPdf', 'PDF: phone numbers of the parents (A4)')]),
     ('Admission', [
         ('Inquiry', 'Public inquiry'), ('Applicant', 'Applicant page'), ('Admissions', 'Admissions'), ('TrialFeedback', 'Trial days and feedback'), ('ContractPdf', 'PDF: school contract (A4)')]),
     ('Teachers and coaches: create, release, decide', [

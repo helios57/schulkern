@@ -466,9 +466,16 @@ const (
 // timetable of a child, not this page.
 const ActionChildCalendar Action = "comm.calendar"
 
-// ActionPhoneList is reading the phone list of a class and sharing the own number (feature comm, PhoneListService, slice 8A.10): the
-// PROFILES §3 row "Class phone list", ◐ guardians for the classes of their own children (the service keeps out an information-only one).
-const ActionPhoneList Action = "comm.phones"
+// The phone list of the parents, *Telefonnummern zum Abmachen* (feature comm, PhoneListService, slices 8A.10 and 9B.8), the PROFILES §3 rows "Phone
+// numbers of the parents": ActionPhoneList is reading the lists of one's own children, ◐ guardians, also with the information alone; ActionPhoneSchool
+// reading every list, R teachers and the office; ActionPhoneRead the file of either; ActionPhoneEntries entering and withdrawing numbers, ◐ guardians
+// with custody and ✓ the office. The service leaves out whomever a pickup restriction keeps from a child, whatever she is at the school.
+const (
+	ActionPhoneList    Action = "comm.phones"
+	ActionPhoneSchool  Action = "comm.phones.school"
+	ActionPhoneRead    Action = "comm.phones.read"
+	ActionPhoneEntries Action = "comm.phones.entries"
+)
 
 // ActionMealsBook is keeping the lunch of the pupils (feature meals, MealService, slice 3A.1): the PROFILES §3 row "Meal / bus / care
 // bookings", ◐ own children for a guardian (the service checks the child), ✓ finance, secretary and school admin. Students, teachers and
@@ -690,6 +697,12 @@ func Allow(s Subject, action Action) bool {
 		return s.Roles&Office != 0
 	case ActionEventRegister, ActionConferenceBook, ActionPhoneList, ActionScheduleRequest:
 		return s.Roles.Has(RoleGuardian)
+	case ActionPhoneSchool:
+		return s.Roles&(RoleTeacher|Office) != 0
+	case ActionPhoneRead:
+		return s.Roles&(RoleGuardian|RoleTeacher|Office) != 0
+	case ActionPhoneEntries:
+		return s.Roles&(RoleGuardian|Office) != 0
 	case ActionMealsBook:
 		return s.Roles&(RoleGuardian|RoleFinanceAdmin|Office) != 0
 	case ActionStaffMeals:

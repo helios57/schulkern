@@ -919,6 +919,8 @@
   "audit.coaches.role": "Seules les personnes avec le rôle Coach peuvent être coach",
   "audit.coaches.teachers": "Chaque enseignant·e peut être coach",
   "audit.list.coaches": "Liste des coachs en PDF : {what}",
+  "trail.action.NUMBER_LIST_PRINTED": "Numéros pour se donner rendez-vous en PDF",
+  "audit.list.numbers": "Numéros pour se donner rendez-vous en PDF : {what}",
   "audit.enrolmentsExported": "Inscriptions de l’époque {epoch} exportées : {rows} lignes, {missing} personnes sans ID externe",
   "import.field.guardian1Contact": "Contact parent 1",
   "import.field.guardian2Contact": "Contact parent 2",

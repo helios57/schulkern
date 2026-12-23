@@ -1,0 +1,87 @@
+<header class="sk-pagehead">
+  <div>
+    <h1 class="sk-h1" data-e2e="phones.title">{{ i18n.t('comm.phones.title') }}</h1>
+    <sk-post-tabs />
+  </div>
+  <div class="sk-actions">
+    <button skButton [disabled]="printing() || !any()" (click)="pdf()" data-e2e="phones.pdf">
+      <sk-icon name="download" />{{ i18n.t('comm.phones.pdf') }}
+    </button>
+  </div>
+</header>
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="phones.failed">
+    <sk-icon name="alert" />{{ i18n.t('comm.phones.error.load') }}
+  </p>
+}
+@if (notPrinted()) {
+  <p class="sk-error" role="alert" data-e2e="phones.notPrinted">
+    <sk-icon name="alert" />{{ i18n.t('comm.phones.error.pdf') }}
+  </p>
+}
+@if (data(); as d) {
+  @if (!d.offered) {
+    <div class="sk-card sk-empty sk-cm-wide" data-e2e="phones.off">
+      <div class="sk-strong">{{ i18n.t('comm.phones.off') }}</div>
+    </div>
+  } @else {
+    <div class="sk-lp-tools" role="search" [attr.aria-label]="i18n.t('lists.search.label')">
+      <sk-place-filter
+        class="sk-lp-places"
+        [sites]="d.head?.sites ?? []"
+        [levels]="d.head?.levels ?? []"
+        [pairs]="d.pupils"
+        [choice]="choice()"
+        [attr.data-kept]="kept.saved()"
+        (picked)="kept.pick($event)"
+      />
+      <sk-field class="sk-lp-search" [label]="i18n.t('comm.phones.search')">
+        <input
+          skInput
+          type="search"
+          autocomplete="off"
+          [value]="text()"
+          (input)="text.set(value($event))"
+          data-e2e="phones.search"
+        />
+      </sk-field>
+    </div>
+    @if (kept.failed()) {
+      <p class="sk-error" role="alert" data-e2e="phones.notKept">{{ i18n.t('lists.notKept') }}</p>
+    }
+    <p class="sk-sm sk-muted sk-num sk-m0" role="status" data-e2e="phones.count">
+      {{ summary() }}
+    </p>
+    @for (g of groups(); track g.id) {
+      <section class="sk-card sk-vstack" data-e2e="phones.section">
+        <h2 class="sk-h3 sk-m0" data-e2e="phones.section.name">{{ g.name }}</h2>
+        <sk-phone-rows [pupils]="g.pupils" />
+      </section>
+    } @empty {
+      <div class="sk-card sk-empty" data-e2e="phones.empty">
+        <div class="sk-strong">{{ i18n.t(any() ? 'lists.notFound' : 'comm.phones.none') }}</div>
+      </div>
+    }
+    @if (d.canEnter) {
+      <section class="sk-vstack sk-cm-wide" aria-labelledby="ph-enter" data-e2e="phones.office">
+        <h2 class="sk-h2 sk-m0" id="ph-enter">{{ i18n.t('comm.phones.office') }}</h2>
+        <p class="sk-sm sk-muted sk-m0">{{ i18n.t('comm.phones.office.help') }}</p>
+        <sk-field [label]="i18n.t('comm.phones.office.child')">
+          <select skInput (change)="pupilId.set(value($event))" data-e2e="phones.office.child">
+            <option value="" [selected]="pupilId() === ''">{{ i18n.t('comm.phones.office.choose') }}</option>
+            @for (p of there(); track p.studentId) {
+              <option [value]="p.studentId" [selected]="p.studentId === pupilId()">
+                {{ p.firstName }} {{ p.lastName }} · {{ p.className }}
+              </option>
+            }
+          </select>
+        </sk-field>
+        @if (entries(); as e) {
+          @for (c of e.children; track c.studentId) {
+            <sk-phone-entries [child]="c" [rules]="e" [office]="true" />
+          }
+        }
+      </section>
+    }
+  }
+}

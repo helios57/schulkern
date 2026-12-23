@@ -146,6 +146,31 @@
             ><span class="sk-xs sk-muted">{{ i18n.t('comm.phones.offer.help') }}</span></span
           >
         </label>
+        @if (d.phoneList) {
+          <sk-field [label]="i18n.t('comm.phones.per')">
+            <select skInput (change)="set({ phoneListPer: +value($event) })" data-e2e="settings.comm.phones.per">
+              @for (p of pers; track p.per) {
+                <option [value]="p.per" [selected]="p.per === d.phoneListPer">{{ i18n.t(p.key) }}</option>
+              }
+            </select>
+          </sk-field>
+          <sk-field [label]="i18n.t('comm.phones.entries')">
+            <select
+              skInput
+              (change)="set({ phoneListEntries: +value($event) })"
+              data-e2e="settings.comm.phones.entries"
+            >
+              @for (n of counts; track n) {
+                <option [value]="n" [selected]="n === d.phoneListEntries">{{ n }}</option>
+              }
+            </select>
+          </sk-field>
+        }
+        @if (endsPhones()) {
+          <p class="sk-note sk-m0" role="status" data-e2e="settings.comm.phones.ends">
+            {{ i18n.t('comm.phones.ends') }}
+          </p>
+        }
         <fieldset class="sk-cm-set" data-e2e="settings.comm.audiences">
           <legend class="sk-label">{{ i18n.t('comm.set.audiences') }}</legend>
           <p class="sk-help sk-m0">{{ i18n.t('comm.set.audiences.help') }}</p>
@@ -231,7 +256,7 @@
         <dt>{{ i18n.t('comm.conferences.separate') }}</dt>
         <dd data-e2e="settings.comm.separate.value">{{ i18n.t(s.separateConferences ? 'comm.yes' : 'comm.no') }}</dd>
         <dt>{{ i18n.t('comm.phones.offer') }}</dt>
-        <dd data-e2e="settings.comm.phones.value">{{ i18n.t(s.phoneList ? 'comm.yes' : 'comm.no') }}</dd>
+        <dd data-e2e="settings.comm.phones.value">{{ phoneRules() }}</dd>
         <dt>{{ i18n.t('comm.set.audiences') }}</dt>
         <dd data-e2e="settings.comm.audiences.value">{{ offered() || i18n.t('comm.set.audiences.none') }}</dd>
       </dl>

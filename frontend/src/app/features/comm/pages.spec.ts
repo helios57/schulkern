@@ -74,7 +74,7 @@ async function setUp(
       { provide: SessionStore, useValue: { view, me: signal({}) } },
       { provide: CommApi, useValue: { changes: signal(0), ...api } },
       { provide: Files, useValue: { blob: () => Promise.resolve(new Blob(['x'])) } },
-      { provide: PhoneApi, useValue: { changes: signal(0), share: () => Promise.resolve({ offered: true }) } },
+      { provide: PhoneApi, useValue: { changes: signal(0), list: () => Promise.resolve({ offered: true }) } },
       { provide: ConferencesApi, useValue: conferences },
     ],
   });

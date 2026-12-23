@@ -8,6 +8,7 @@
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { PhotoReach, photoReachFromJSON, photoReachToJSON } from "./consents";
 import { QuietHours } from "./messages";
+import { PhoneListPer, phoneListPerFromJSON, phoneListPerToJSON } from "./phone_list";
 
 export const protobufPackage = "schulkern.comm.v1";
 
@@ -28,7 +29,7 @@ export interface CommSettings {
   attachmentMaxMb: number;
   /** Getrennte Termine für getrennte Eltern*: the default for new conference slots. */
   separateConferences: boolean;
-  /** Telefonliste anbieten*: guardians may share a number with the classes of their children. */
+  /** Telefonnummern zum Abmachen* are offered. Switching it off ends every entry, and the parents are told. */
   phoneList: boolean;
   /** The audiences of the photo consent, one for each reach. */
   photoAudiences: PhotoAudience[];
@@ -38,6 +39,13 @@ export interface CommSettings {
     | undefined;
   /** The automatic answer of a teacher who is away, one for each language. */
   autoReplies: AutoReply[];
+  /**
+   * Whom a list of the numbers is for; unspecified leaves it and phone_list_entries as they are. Another value ends every entry, because other
+   * people would read it, and the parents are told.
+   */
+  phoneListPer: PhoneListPer;
+  /** How many entries a child can have, 1 to 5; a child with more keeps them. */
+  phoneListEntries: number;
 }
 
 /** The text a family reads at once when the teacher is away. */
@@ -108,6 +116,8 @@ function createBaseCommSettings(): CommSettings {
     photoAudiences: [],
     quietHours: undefined,
     autoReplies: [],
+    phoneListPer: 0,
+    phoneListEntries: 0,
   };
 }
 
@@ -139,6 +149,12 @@ export const CommSettings: MessageFns<CommSettings> = {
     }
     for (const v of message.autoReplies) {
       AutoReply.encode(v!, writer.uint32(66).fork()).join();
+    }
+    if (message.phoneListPer !== 0) {
+      writer.uint32(72).int32(message.phoneListPer);
+    }
+    if (message.phoneListEntries !== 0) {
+      writer.uint32(80).int32(message.phoneListEntries);
     }
     return writer;
   },
@@ -220,6 +236,22 @@ export const CommSettings: MessageFns<CommSettings> = {
             message.autoReplies.push(AutoReply.decode(reader, reader.uint32()));
             continue;
           }
+          case 9: {
+            if (tag !== 72) {
+              break;
+            }
+
+            message.phoneListPer = reader.int32() as any;
+            continue;
+          }
+          case 10: {
+            if (tag !== 80) {
+              break;
+            }
+
+            message.phoneListEntries = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -270,6 +302,16 @@ export const CommSettings: MessageFns<CommSettings> = {
         : globalThis.Array.isArray(object?.auto_replies)
         ? object.auto_replies.map((e: any) => AutoReply.fromJSON(e))
         : [],
+      phoneListPer: isSet(object.phoneListPer)
+        ? phoneListPerFromJSON(object.phoneListPer)
+        : isSet(object.phone_list_per)
+        ? phoneListPerFromJSON(object.phone_list_per)
+        : 0,
+      phoneListEntries: isSet(object.phoneListEntries)
+        ? globalThis.Number(object.phoneListEntries)
+        : isSet(object.phone_list_entries)
+        ? globalThis.Number(object.phone_list_entries)
+        : 0,
     };
   },
 
@@ -299,6 +341,12 @@ export const CommSettings: MessageFns<CommSettings> = {
     if (message.autoReplies?.length) {
       obj.autoReplies = message.autoReplies.map((e) => AutoReply.toJSON(e));
     }
+    if (message.phoneListPer !== 0) {
+      obj.phoneListPer = phoneListPerToJSON(message.phoneListPer);
+    }
+    if (message.phoneListEntries !== 0) {
+      obj.phoneListEntries = Math.round(message.phoneListEntries);
+    }
     return obj;
   },
 
@@ -317,6 +365,8 @@ export const CommSettings: MessageFns<CommSettings> = {
       ? QuietHours.fromPartial(object.quietHours)
       : undefined;
     message.autoReplies = object.autoReplies?.map((e) => AutoReply.fromPartial(e)) || [];
+    message.phoneListPer = object.phoneListPer ?? 0;
+    message.phoneListEntries = object.phoneListEntries ?? 0;
     return message;
   },
 };

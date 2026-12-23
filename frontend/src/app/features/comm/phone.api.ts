@@ -2,24 +2,39 @@ import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { NG_GO_RPC_CLIENT } from 'nggorpc';
 import { firstValueFrom } from 'rxjs';
 import {
+  ExportPhoneListPdfResponse,
+  GetPhoneEntriesResponse,
   GetPhoneListResponse,
-  GetPhoneShareResponse,
-  PhoneShareChild,
+  GetSchoolPhoneListResponse,
+  PhoneEntry,
+  PhoneListPer,
   PhoneListServiceDefinition,
 } from '../../../gen/schulkern/comm/v1/phone_list';
-import { Phone, PhoneKind } from '../../../gen/schulkern/core/v1/people';
 import { Commands } from '../../core/rpc/attempt';
 import { EventStream } from '../../core/rpc/events';
 import { CHILDREN_EVENT } from '../../core/shell/my-children';
 
-/** The live events that change a list: a number shared or withdrawn, the school's switch, and the children and rights of the guardian. */
+/** The live events that change a list: a number released or withdrawn, the settings of the school, and the children and rights of the guardian. */
 const EVENTS = ['schulkern.comm.v1.PhoneListChanged', 'schulkern.comm.v1.CommSettingsChanged', CHILDREN_EVENT];
 
-/** The phone lists of the classes (PhoneListService, slice 8A.10); `changes` moves with every live change. */
+/** What a number is released for. */
+export interface Release {
+  readonly studentId: string;
+  /** The entry to change; undefined for a new one. */
+  readonly entry?: PhoneEntry;
+  readonly label: string;
+  readonly number: string;
+  /** The text she read: its version, and whom the list was for in it. */
+  readonly textVersion: number;
+  readonly per: PhoneListPer;
+}
+
+/** *Telefonnummern zum Abmachen* (PhoneListService, slice 9B.8); `changes` moves with every live change. */
 @Injectable()
 export class PhoneApi {
   private readonly transport = inject(NG_GO_RPC_CLIENT).createTransport();
   private readonly service = PhoneListServiceDefinition;
+  private readonly methods = PhoneListServiceDefinition.methods;
   private readonly commands = new Commands();
   readonly changes = signal(0);
 
@@ -30,29 +45,44 @@ export class PhoneApi {
     inject(DestroyRef).onDestroy(() => subs.forEach((s) => s?.unsubscribe()));
   }
 
-  list(classId: string): Promise<GetPhoneListResponse> {
-    return firstValueFrom(this.transport.request(this.service, this.service.methods.getPhoneList, { classId }));
+  /** A list for a guardian, '' for the first one of her children. */
+  list(listId: string): Promise<GetPhoneListResponse> {
+    return firstValueFrom(this.transport.request(this.service, this.methods.getPhoneList, { listId }));
   }
 
-  share(): Promise<GetPhoneShareResponse> {
-    return firstValueFrom(this.transport.request(this.service, this.service.methods.getPhoneShare, {}));
+  /** Every list, for the staff. */
+  school(): Promise<GetSchoolPhoneListResponse> {
+    return firstValueFrom(this.transport.request(this.service, this.methods.getSchoolPhoneList, {}));
   }
 
-  /**
-   * Shares a number with the class of a child: the one she saw, with the version of the text she read; without a number it withdraws. The
-   * answer says nothing: what holds is read again.
-   */
-  async set(child: PhoneShareChild, phone: Phone | undefined, textVersion: number): Promise<void> {
+  /** The entries of her own children ('' as a guardian) or of one child (the office). */
+  entries(studentId: string): Promise<GetPhoneEntriesResponse> {
+    return firstValueFrom(this.transport.request(this.service, this.methods.getPhoneEntries, { studentId }));
+  }
+
+  pdf(request: { listId: string; siteId: string; levelId: string }): Promise<ExportPhoneListPdfResponse> {
+    return firstValueFrom(this.transport.request(this.service, this.methods.exportPhoneListPdf, request));
+  }
+
+  async save(r: Release): Promise<void> {
+    const { entry, ...rest } = r;
     await this.commands.send(
-      'setPhoneShare',
-      {
-        studentId: child.studentId,
-        kind: phone?.kind ?? PhoneKind.PHONE_KIND_UNSPECIFIED,
-        number: phone?.number ?? '',
-        textVersion,
-      },
-      (r) => this.transport.request(this.service, this.service.methods.setPhoneShare, r),
-      child.number,
+      'savePhoneEntry',
+      { ...rest, entryId: entry?.id ?? '', version: entry?.version ?? 0n },
+      (request) => this.transport.request(this.service, this.methods.savePhoneEntry, request),
+    );
+  }
+
+  async remove(entryId: string): Promise<void> {
+    await this.commands.send('removePhoneEntry', { entryId }, (request) =>
+      this.transport.request(this.service, this.methods.removePhoneEntry, request),
+    );
+  }
+
+  /** She has read what the office entered. */
+  async confirm(): Promise<void> {
+    await this.commands.send('confirmPhoneEntries', {}, (request) =>
+      this.transport.request(this.service, this.methods.confirmPhoneEntries, request),
     );
   }
 }

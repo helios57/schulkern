@@ -366,3 +366,14 @@
 .sk-cm-many {
   color: var(--sk-muted);
 }
+
+/* The numbers of a child on the phone list: beside her name on a desk, below it on a phone. */
+.sk-cm-calls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sk-cm-callrow > :first-child {
+  flex: 1 1 200px;
+}

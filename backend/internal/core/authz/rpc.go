@@ -461,9 +461,13 @@ var rpcRules = map[string]Action{
 	"/schulkern.comm.v1.MessageService/SetOutOfOffice":         ActionQuietHours,
 	"/schulkern.comm.v1.MessageService/SetQuietHours":          ActionQuietHours,
 	// The phone list of a class (slice 8A.10): the guardians of its children.
-	"/schulkern.comm.v1.PhoneListService/GetPhoneList":  ActionPhoneList,
-	"/schulkern.comm.v1.PhoneListService/GetPhoneShare": ActionPhoneList,
-	"/schulkern.comm.v1.PhoneListService/SetPhoneShare": ActionPhoneList,
+	"/schulkern.comm.v1.PhoneListService/GetPhoneList":        ActionPhoneList,
+	"/schulkern.comm.v1.PhoneListService/GetSchoolPhoneList":  ActionPhoneSchool,
+	"/schulkern.comm.v1.PhoneListService/ExportPhoneListPdf":  ActionPhoneRead,
+	"/schulkern.comm.v1.PhoneListService/GetPhoneEntries":     ActionPhoneEntries,
+	"/schulkern.comm.v1.PhoneListService/SavePhoneEntry":      ActionPhoneEntries,
+	"/schulkern.comm.v1.PhoneListService/RemovePhoneEntry":    ActionPhoneEntries,
+	"/schulkern.comm.v1.PhoneListService/ConfirmPhoneEntries": ActionPhoneList,
 	// The settings of the communication: the school admin.
 	"/schulkern.comm.v1.CommSettingsService/GetCommSettings":  ActionSettings,
 	"/schulkern.comm.v1.CommSettingsService/SaveCommSettings": ActionSettings,

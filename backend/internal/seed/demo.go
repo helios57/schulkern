@@ -182,7 +182,7 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 			}
 		}
 		if _, err := tx.Exec(ctx, `
-			UPDATE comm_settings SET attachment_types = DEFAULT, attachment_max_mb = DEFAULT, separate_conferences = DEFAULT, phone_list = DEFAULT, row_version = row_version + 1`); err != nil {
+			UPDATE comm_settings SET attachment_types = DEFAULT, attachment_max_mb = DEFAULT, separate_conferences = DEFAULT, phone_list = DEFAULT, phone_list_per = DEFAULT, phone_list_entries = DEFAULT, row_version = row_version + 1`); err != nil {
 			return err
 		}
 		for _, sql := range []string{`DELETE FROM quiet_hours WHERE user_id IS NOT NULL`, defaultReplies, `UPDATE quiet_hours SET starts_at = '17:30', ends_at = '07:30', weekend = true`} {

@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, u
 import { AutoReply, CommSettings, PhotoAudience } from '../../../gen/schulkern/comm/v1/settings';
 import { I18n, I18nKey } from '../../core/i18n/i18n';
 import { checked, value } from '../../core/people/labels';
+import { PhoneListPer } from '../../../gen/schulkern/comm/v1/phone_list';
 import { Button } from '../../ui/button';
 import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
@@ -28,6 +29,8 @@ interface Draft {
   megabytes: string;
   separate: boolean;
   phoneList: boolean;
+  phoneListPer: PhoneListPer;
+  phoneListEntries: number;
   quietFrom: string;
   quietUntil: string;
   quietWeekend: boolean;
@@ -100,6 +103,23 @@ export class CommSettingsCard {
     const q = this.settings()?.quietHours;
     return q ? quietText(this.i18n, q) : '';
   });
+  protected readonly pers = [
+    { per: PhoneListPer.PHONE_LIST_PER_LEVEL, key: 'comm.phones.per.level' },
+    { per: PhoneListPer.PHONE_LIST_PER_CLASS, key: 'comm.phones.per.class' },
+  ] as const;
+  protected readonly counts = [1, 2, 3, 4, 5];
+  /** The change ends every number that is released: other people would read it, or nobody. */
+  protected readonly endsPhones = computed(() => {
+    const [d, s] = [this.draft(), this.settings()];
+    return !!d && !!s?.phoneList && (!d.phoneList || d.phoneListPer !== s.phoneListPer);
+  });
+  protected readonly phoneRules = computed(() => {
+    const s = this.settings();
+    const per = this.pers.find((p) => p.per === s?.phoneListPer);
+    return s?.phoneList && per
+      ? this.i18n.t('comm.phones.rules', { per: this.i18n.t(per.key), n: s.phoneListEntries })
+      : this.i18n.t('comm.no');
+  });
   protected readonly badSize = computed(() => this.tried() && this.megabytes() === undefined);
 
   constructor() {
@@ -133,6 +153,8 @@ export class CommSettingsCard {
       megabytes: String(s.attachmentMaxMb),
       separate: s.separateConferences,
       phoneList: s.phoneList,
+      phoneListPer: s.phoneListPer,
+      phoneListEntries: s.phoneListEntries,
       quietFrom: s.quietHours!.from,
       quietUntil: s.quietHours!.until,
       quietWeekend: s.quietHours!.weekend,
@@ -192,6 +214,8 @@ export class CommSettingsCard {
         attachmentMaxMb,
         separateConferences,
         phoneList: d.phoneList,
+        phoneListPer: d.phoneListPer,
+        phoneListEntries: d.phoneListEntries,
         photoAudiences: [...d.audiences],
         quietHours,
         autoReplies: [...d.replies],

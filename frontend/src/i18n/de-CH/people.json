@@ -919,6 +919,8 @@
   "audit.coaches.role": "Coach kann nur sein, wer die Rolle Coach hat",
   "audit.coaches.teachers": "Coach kann jede Lehrperson sein",
   "audit.list.coaches": "Coach-Liste als PDF: {what}",
+  "trail.action.NUMBER_LIST_PRINTED": "Telefonnummern zum Abmachen als PDF",
+  "audit.list.numbers": "Telefonnummern zum Abmachen als PDF: {what}",
   "audit.enrolmentsExported": "Einschreibungen Epoche {epoch} exportiert: {rows} Zeilen, {missing} Personen ohne externe ID",
   "import.field.guardian1Contact": "Kontakt Elternteil 1",
   "import.field.guardian2Contact": "Kontakt Elternteil 2",

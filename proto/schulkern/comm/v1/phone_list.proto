@@ -1,118 +1,262 @@
-// PhoneListService: the phone list of a class, opt-in per guardian (feature comm, slice 8A.10; REQ-CUST-COMM-017; UJ-04.S12, E11; boards
-// PhoneList and Account).
+// PhoneListService: the parents' own phone list, *Telefonnummern zum Abmachen* (feature comm, slices 8A.10 and 9B.8; REQ-CUST-COMM-017, -019;
+// UJ-04.S12, S64, E11, E53, E61; boards PhoneList, SchoolPhoneList and PhoneListPdf).
 syntax = "proto3";
 
 package schulkern.comm.v1;
 
-import "schulkern/comm/v1/announcements.proto";
-import "schulkern/core/v1/people.proto";
+import "google/protobuf/timestamp.proto";
+import "schulkern/core/v1/lists.proto";
+import "schulkern/core/v1/session.proto";
 
 option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/comm/v1;commv1";
 
-// Authorization (PROFILES §3, row "Class phone list"): a guardian reads the list of the classes of her own children and decides about her
-// own number, never an information-only one; everybody else, teachers and the office included, is denied. No address and no email is ever
-// part of an answer.
+// Authorization (PROFILES §3, rows "Phone numbers of the parents"): a guardian reads the lists of her own children, also with the information alone;
+// teachers and the office read every list; entries are made and withdrawn by the guardians with custody and the office. Whoever a pickup restriction
+// keeps from a child reads no list that child belongs to and makes no entry for her, whatever she is at the school, and her number is on none.
+// Students, the kitchen, the bus, the care, finance and the DPO are denied.
 service PhoneListService {
-  // The numbers shared with a class of the caller's children. Without a class the first one. PERMISSION_DENIED "class" for a class none
-  // of her children is in; INVALID_ARGUMENT "class_id". While the school offers no list, offered is false and nothing else is set.
+  // A list for a guardian: the one with the ID, without an ID the first of her children. PERMISSION_DENIED "list" for a list none of her children
+  // belongs to, and without a child.
   rpc GetPhoneList(GetPhoneListRequest) returns (GetPhoneListResponse);
-  // What the caller shares, and the numbers she could share. PERMISSION_DENIED for everyone but guardians.
-  rpc GetPhoneShare(GetPhoneShareRequest) returns (GetPhoneShareResponse);
-  // Shares one of the caller's numbers with the class of a child, or withdraws it: her row disappears from every open list at once. A
-  // consent is for this child and this number. INVALID_ARGUMENT "kind" without a number, "student_id"; PERMISSION_DENIED
-  // "phone_list" for a child she may not agree for; FAILED_PRECONDITION "not_offered" while the school offers no list; ABORTED "stale" when
-  // the text or the number changed since she read it. Withdrawing always works.
-  rpc SetPhoneShare(SetPhoneShareRequest) returns (SetPhoneShareResponse);
+  // Every list, for teachers and the office. The office gets every child, to enter numbers for her. PERMISSION_DENIED
+  // for everyone else.
+  rpc GetSchoolPhoneList(GetSchoolPhoneListRequest) returns (GetSchoolPhoneListResponse);
+  // A list as a PDF (A4 portrait) with the day: for a guardian the one with the ID, for teachers and the office those of a site and a level. A
+  // download by the staff is one audit row without a name. PERMISSION_DENIED "list"; FAILED_PRECONDITION "not_offered", "empty" while nobody is
+  // on it.
+  rpc ExportPhoneListPdf(ExportPhoneListPdfRequest) returns (ExportPhoneListPdfResponse);
+  // The entries of the caller's own children, or for the office those of the student. PERMISSION_DENIED "student" for a child she may not decide for;
+  // INVALID_ARGUMENT "student_id".
+  rpc GetPhoneEntries(GetPhoneEntriesRequest) returns (GetPhoneEntriesResponse);
+  // Releases a number for the list, or changes an entry. The guardians with custody are told, but whoever did it. INVALID_ARGUMENT "student_id",
+  // "entry_id", "label" (1 to 30 characters) or "number"; PERMISSION_DENIED "student"; NOT_FOUND "entry"; ALREADY_EXISTS "number" for one the
+  // child has already; FAILED_PRECONDITION "not_offered", "full" when the child has as many entries as the school allows, "restricted" for the
+  // number of a person a pickup restriction names; ABORTED "stale" when the entry or the text she agrees to changed since she read it.
+  rpc SavePhoneEntry(SavePhoneEntryRequest) returns (SavePhoneEntryResponse);
+  // Withdraws an entry: it leaves every open list at once. NOT_FOUND "entry"; PERMISSION_DENIED "student".
+  rpc RemovePhoneEntry(RemovePhoneEntryRequest) returns (RemovePhoneEntryResponse);
+  // The caller has read what the office entered for her children. INVALID_ARGUMENT "idempotency_key".
+  rpc ConfirmPhoneEntries(ConfirmPhoneEntriesRequest) returns (ConfirmPhoneEntriesResponse);
 }
 
-// A guardian on the list.
-message PhoneListEntry {
-  // First and last name.
-  string name = 1;
-  // The names of her children in the class.
-  repeated string children = 2;
-  // The number she shares, E.164.
-  string number = 3;
-  // It is the caller herself.
-  bool own = 4;
+// Whom a list is for.
+enum PhoneListPer {
+  // Not set.
+  PHONE_LIST_PER_UNSPECIFIED = 0;
+  // The children of a level at a site.
+  PHONE_LIST_PER_LEVEL = 1;
+  // The children of a class.
+  PHONE_LIST_PER_CLASS = 2;
 }
 
-// Asks for the list of a class.
-message GetPhoneListRequest {
-  // The class; empty for the first one of the caller's children.
-  string class_id = 1;
+// A number on a list.
+message PhoneNumber {
+  // What the parents call it, for example a first name.
+  string label = 1;
+  // The number, E.164.
+  string number = 2;
 }
 
-// The list of a class.
-message GetPhoneListResponse {
-  // The school offers phone lists.
-  bool offered = 1;
-  // The classes of the caller's children, each with their first names.
-  repeated PhoneListClass classes = 2;
-  // The class the entries are of.
-  string class_id = 3;
-  // The guardians who share a number, by child.
-  repeated PhoneListEntry entries = 4;
-  // The number the caller shares; empty for none.
-  string own_number = 5;
-  // It is the holidays, and none of her children has a class in the coming school year yet: the list comes with the classes. Then only offered
-  // is set beside it.
-  bool waiting = 6;
+// A child on a list with her numbers.
+message PhoneListPupil {
+  // The student.
+  string student_id = 1;
+  // The first name.
+  string first_name = 2;
+  // The last name.
+  string last_name = 3;
+  // The numbers in the order they were released; none only for the office, which enters them.
+  repeated PhoneNumber numbers = 4;
+  // For the staff: the site of her class, empty while the school has none.
+  string site_id = 5;
+  // For the staff: her level, empty when none holds her grade.
+  string level_id = 6;
+  // For the staff: the class.
+  string class_name = 7;
 }
 
-// A class of the caller's children.
-message PhoneListClass {
-  // The class with its name.
-  AudienceOption class = 1;
+// A list the caller's children belong to.
+message PhoneListGroup {
+  // Its ID, to ask for it.
+  string id = 1;
+  // The site, empty when the school has only one.
+  string site = 2;
+  // The level or the class, empty for the children of no level.
+  string name = 3;
   // The first names of her children in it.
-  repeated string children = 2;
+  repeated string children = 4;
 }
 
-// Asks what the caller shares.
-message GetPhoneShareRequest {}
+// Asks for a list.
+message GetPhoneListRequest {
+  // The list, empty for the first one.
+  string list_id = 1;
+  // The view she calls in, when she has several.
+  optional schulkern.core.v1.Role view = 2;
+}
 
-// What the caller shares.
-message GetPhoneShareResponse {
-  // The school offers phone lists, and the caller is a guardian who may be on one; otherwise nothing else is set.
+// A list.
+message GetPhoneListResponse {
+  // The school offers the list; otherwise nothing else is set.
   bool offered = 1;
-  // Her numbers.
-  repeated schulkern.core.v1.Phone phones = 2;
-  // Her children, each with the number she shares with its class.
-  repeated PhoneShareChild children = 3;
-  // The version of the text she agrees to, to send with a consent.
-  int32 text_version = 4;
+  // The lists of the caller's children.
+  repeated PhoneListGroup groups = 2;
+  // The list the pupils are of; empty when there is none for her.
+  string list_id = 3;
+  // The children with at least one number, by first name.
+  repeated PhoneListPupil pupils = 4;
+  // For at least one child the school answers by phone alone, and there is no list with that child. It does not say why.
+  bool by_phone = 5;
 }
 
-// A child of the caller, whose class has a list.
-message PhoneShareChild {
+// Asks for every list.
+message GetSchoolPhoneListRequest {
+  // The view she calls in, when she has several.
+  optional schulkern.core.v1.Role view = 1;
+}
+
+// Every list the caller may read.
+message GetSchoolPhoneListResponse {
+  // The school offers the list; otherwise nothing else is set.
+  bool offered = 1;
+  // The sites, the levels and what the caller chose last.
+  schulkern.core.v1.ListHead head = 2;
+  // The children by first name; for a teacher only those with a number.
+  repeated PhoneListPupil pupils = 3;
+  // The caller enters numbers (the office).
+  bool can_enter = 4;
+  // Whom a list is for.
+  PhoneListPer per = 5;
+}
+
+// Asks for a PDF.
+message ExportPhoneListPdfRequest {
+  // A guardian: the list.
+  string list_id = 1;
+  // Staff: the site, empty for all.
+  string site_id = 2;
+  // Staff: the level, empty for all.
+  string level_id = 3;
+  // The view she calls in, when she has several.
+  optional schulkern.core.v1.Role view = 4;
+}
+
+// The PDF.
+message ExportPhoneListPdfResponse {
+  // The file name.
+  string file_name = 1;
+  // The file.
+  bytes data = 2;
+}
+
+// Asks for entries.
+message GetPhoneEntriesRequest {
+  // The office: the student. Empty for the caller's own children.
+  string student_id = 1;
+  // The view she calls in, when she has several.
+  optional schulkern.core.v1.Role view = 2;
+}
+
+// The entries.
+message GetPhoneEntriesResponse {
+  // The school offers the list, and the caller decides for at least one child; otherwise nothing else is set.
+  bool offered = 1;
+  // The version of the text she agrees to, to send with an entry.
+  int32 text_version = 2;
+  // How many entries a child can have.
+  int32 most = 3;
+  // Whom a list is for: it stands in the text.
+  PhoneListPer per = 4;
+  // The children.
+  repeated PhoneEntryChild children = 5;
+}
+
+// A child with her entries.
+message PhoneEntryChild {
   // The student.
   string student_id = 1;
   // The first name.
   string first_name = 2;
   // First and last name, as the list shows them.
   string name = 3;
-  // The class; empty in the holidays while she has none in the coming school year yet: a number can only be withdrawn then.
-  string class_name = 4;
-  // The number the caller shares with the class, E.164; empty for none.
-  string number = 5;
+  // The site of the list, empty when the school has only one.
+  string site = 4;
+  // The level or the class of the list.
+  string group = 5;
+  // The entries in the order they were released.
+  repeated PhoneEntry entries = 6;
 }
 
-// Shares or withdraws a number for one child.
-message SetPhoneShareRequest {
+// An entry.
+message PhoneEntry {
+  // The ID.
+  string id = 1;
+  // The label.
+  string label = 2;
+  // The number, E.164.
+  string number = 3;
+  // The version, to send with a change.
+  int64 version = 4;
+  // Who released it last; empty when the account has gone.
+  string by = 5;
+  // When.
+  google.protobuf.Timestamp at = 6;
+  // The office entered it.
+  bool by_office = 7;
+  // The office entered or changed it, and the caller has not confirmed it yet.
+  bool new = 8;
+  // It is on no list. It does not say why.
+  bool hidden = 9;
+}
+
+// Releases a number or changes an entry.
+message SavePhoneEntryRequest {
   // A UUID made by the client: the same key runs the command once.
   string idempotency_key = 1;
-  // The kind of the number; unspecified withdraws.
-  schulkern.core.v1.PhoneKind kind = 2;
   // The child.
-  string student_id = 3;
-  // The version of the text she read (GetPhoneShareResponse); not needed to withdraw.
-  int32 text_version = 4;
-  // The number she saw when she agreed, E.164: another one stored since is not shared; not needed to withdraw.
-  string number = 5;
+  string student_id = 2;
+  // The entry to change, empty for a new one.
+  string entry_id = 3;
+  // Its version (PhoneEntry); not needed for a new one.
+  int64 version = 4;
+  // The label.
+  string label = 5;
+  // The number as it is written.
+  string number = 6;
+  // The version of the text the guardian agreed to; the office sends it for the consent it was given.
+  int32 text_version = 7;
+  // Whom the list was for in the text she read.
+  PhoneListPer per = 8;
+  // The view she calls in, when she has several.
+  optional schulkern.core.v1.Role view = 9;
 }
 
 // Done. A number is never part of the answer, which is kept for a retry.
-message SetPhoneShareResponse {}
+message SavePhoneEntryResponse {}
 
-// Live event: a list or the caller's own numbers changed. Neither the payload nor the ID of the event names anybody.
+// Withdraws an entry.
+message RemovePhoneEntryRequest {
+  // A UUID made by the client: the same key runs the command once.
+  string idempotency_key = 1;
+  // The entry.
+  string entry_id = 2;
+  // The view she calls in, when she has several.
+  optional schulkern.core.v1.Role view = 3;
+}
+
+// Done.
+message RemovePhoneEntryResponse {}
+
+// Confirms what the office entered.
+message ConfirmPhoneEntriesRequest {
+  // A UUID made by the client: the same key runs the command once.
+  string idempotency_key = 1;
+  // The view she calls in, when she has several.
+  optional schulkern.core.v1.Role view = 2;
+}
+
+// Done.
+message ConfirmPhoneEntriesResponse {}
+
+// Live event: a list or an entry changed. Neither the payload nor the ID of the event names anybody.
 message PhoneListChanged {}

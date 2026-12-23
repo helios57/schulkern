@@ -6,139 +6,298 @@
 
 /* eslint-disable */
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
-import { Phone, PhoneKind, phoneKindFromJSON, phoneKindToJSON } from "../../core/v1/people";
-import { AudienceOption } from "./announcements";
+import { Timestamp } from "../../../google/protobuf/timestamp";
+import { ListHead } from "../../core/v1/lists";
+import { Role, roleFromJSON, roleToJSON } from "../../core/v1/session";
 
 export const protobufPackage = "schulkern.comm.v1";
 
 export const protobufFileName = "schulkern/comm/v1/phone_list.proto";
 
 /**
- * PhoneListService: the phone list of a class, opt-in per guardian (feature comm, slice 8A.10; REQ-CUST-COMM-017; UJ-04.S12, E11; boards
- * PhoneList and Account).
+ * PhoneListService: the parents' own phone list, *Telefonnummern zum Abmachen* (feature comm, slices 8A.10 and 9B.8; REQ-CUST-COMM-017, -019;
+ * UJ-04.S12, S64, E11, E53, E61; boards PhoneList, SchoolPhoneList and PhoneListPdf).
  */
 
-/** A guardian on the list. */
-export interface PhoneListEntry {
-  /** First and last name. */
-  name: string;
-  /** The names of her children in the class. */
-  children: string[];
-  /** The number she shares, E.164. */
+/** Whom a list is for. */
+export enum PhoneListPer {
+  /** PHONE_LIST_PER_UNSPECIFIED - Not set. */
+  PHONE_LIST_PER_UNSPECIFIED = 0,
+  /** PHONE_LIST_PER_LEVEL - The children of a level at a site. */
+  PHONE_LIST_PER_LEVEL = 1,
+  /** PHONE_LIST_PER_CLASS - The children of a class. */
+  PHONE_LIST_PER_CLASS = 2,
+  UNRECOGNIZED = -1,
+}
+
+export function phoneListPerFromJSON(object: any): PhoneListPer {
+  switch (object) {
+    case 0:
+    case "PHONE_LIST_PER_UNSPECIFIED":
+      return PhoneListPer.PHONE_LIST_PER_UNSPECIFIED;
+    case 1:
+    case "PHONE_LIST_PER_LEVEL":
+      return PhoneListPer.PHONE_LIST_PER_LEVEL;
+    case 2:
+    case "PHONE_LIST_PER_CLASS":
+      return PhoneListPer.PHONE_LIST_PER_CLASS;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return PhoneListPer.UNRECOGNIZED;
+  }
+}
+
+export function phoneListPerToJSON(object: PhoneListPer): string {
+  switch (object) {
+    case PhoneListPer.PHONE_LIST_PER_UNSPECIFIED:
+      return "PHONE_LIST_PER_UNSPECIFIED";
+    case PhoneListPer.PHONE_LIST_PER_LEVEL:
+      return "PHONE_LIST_PER_LEVEL";
+    case PhoneListPer.PHONE_LIST_PER_CLASS:
+      return "PHONE_LIST_PER_CLASS";
+    case PhoneListPer.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
+/** A number on a list. */
+export interface PhoneNumber {
+  /** What the parents call it, for example a first name. */
+  label: string;
+  /** The number, E.164. */
   number: string;
-  /** It is the caller herself. */
-  own: boolean;
 }
 
-/** Asks for the list of a class. */
-export interface GetPhoneListRequest {
-  /** The class; empty for the first one of the caller's children. */
-  classId: string;
+/** A child on a list with her numbers. */
+export interface PhoneListPupil {
+  /** The student. */
+  studentId: string;
+  /** The first name. */
+  firstName: string;
+  /** The last name. */
+  lastName: string;
+  /** The numbers in the order they were released; none only for the office, which enters them. */
+  numbers: PhoneNumber[];
+  /** For the staff: the site of her class, empty while the school has none. */
+  siteId: string;
+  /** For the staff: her level, empty when none holds her grade. */
+  levelId: string;
+  /** For the staff: the class. */
+  className: string;
 }
 
-/** The list of a class. */
-export interface GetPhoneListResponse {
-  /** The school offers phone lists. */
-  offered: boolean;
-  /** The classes of the caller's children, each with their first names. */
-  classes: PhoneListClass[];
-  /** The class the entries are of. */
-  classId: string;
-  /** The guardians who share a number, by child. */
-  entries: PhoneListEntry[];
-  /** The number the caller shares; empty for none. */
-  ownNumber: string;
-  /**
-   * It is the holidays, and none of her children has a class in the coming school year yet: the list comes with the classes. Then only offered
-   * is set beside it.
-   */
-  waiting: boolean;
-}
-
-/** A class of the caller's children. */
-export interface PhoneListClass {
-  /** The class with its name. */
-  class:
-    | AudienceOption
-    | undefined;
+/** A list the caller's children belong to. */
+export interface PhoneListGroup {
+  /** Its ID, to ask for it. */
+  id: string;
+  /** The site, empty when the school has only one. */
+  site: string;
+  /** The level or the class, empty for the children of no level. */
+  name: string;
   /** The first names of her children in it. */
   children: string[];
 }
 
-/** Asks what the caller shares. */
-export interface GetPhoneShareRequest {
+/** Asks for a list. */
+export interface GetPhoneListRequest {
+  /** The list, empty for the first one. */
+  listId: string;
+  /** The view she calls in, when she has several. */
+  view?: Role | undefined;
 }
 
-/** What the caller shares. */
-export interface GetPhoneShareResponse {
-  /** The school offers phone lists, and the caller is a guardian who may be on one; otherwise nothing else is set. */
+/** A list. */
+export interface GetPhoneListResponse {
+  /** The school offers the list; otherwise nothing else is set. */
   offered: boolean;
-  /** Her numbers. */
-  phones: Phone[];
-  /** Her children, each with the number she shares with its class. */
-  children: PhoneShareChild[];
-  /** The version of the text she agrees to, to send with a consent. */
-  textVersion: number;
+  /** The lists of the caller's children. */
+  groups: PhoneListGroup[];
+  /** The list the pupils are of; empty when there is none for her. */
+  listId: string;
+  /** The children with at least one number, by first name. */
+  pupils: PhoneListPupil[];
+  /** For at least one child the school answers by phone alone, and there is no list with that child. It does not say why. */
+  byPhone: boolean;
 }
 
-/** A child of the caller, whose class has a list. */
-export interface PhoneShareChild {
+/** Asks for every list. */
+export interface GetSchoolPhoneListRequest {
+  /** The view she calls in, when she has several. */
+  view?: Role | undefined;
+}
+
+/** Every list the caller may read. */
+export interface GetSchoolPhoneListResponse {
+  /** The school offers the list; otherwise nothing else is set. */
+  offered: boolean;
+  /** The sites, the levels and what the caller chose last. */
+  head:
+    | ListHead
+    | undefined;
+  /** The children by first name; for a teacher only those with a number. */
+  pupils: PhoneListPupil[];
+  /** The caller enters numbers (the office). */
+  canEnter: boolean;
+  /** Whom a list is for. */
+  per: PhoneListPer;
+}
+
+/** Asks for a PDF. */
+export interface ExportPhoneListPdfRequest {
+  /** A guardian: the list. */
+  listId: string;
+  /** Staff: the site, empty for all. */
+  siteId: string;
+  /** Staff: the level, empty for all. */
+  levelId: string;
+  /** The view she calls in, when she has several. */
+  view?: Role | undefined;
+}
+
+/** The PDF. */
+export interface ExportPhoneListPdfResponse {
+  /** The file name. */
+  fileName: string;
+  /** The file. */
+  data: Uint8Array;
+}
+
+/** Asks for entries. */
+export interface GetPhoneEntriesRequest {
+  /** The office: the student. Empty for the caller's own children. */
+  studentId: string;
+  /** The view she calls in, when she has several. */
+  view?: Role | undefined;
+}
+
+/** The entries. */
+export interface GetPhoneEntriesResponse {
+  /** The school offers the list, and the caller decides for at least one child; otherwise nothing else is set. */
+  offered: boolean;
+  /** The version of the text she agrees to, to send with an entry. */
+  textVersion: number;
+  /** How many entries a child can have. */
+  most: number;
+  /** Whom a list is for: it stands in the text. */
+  per: PhoneListPer;
+  /** The children. */
+  children: PhoneEntryChild[];
+}
+
+/** A child with her entries. */
+export interface PhoneEntryChild {
   /** The student. */
   studentId: string;
   /** The first name. */
   firstName: string;
   /** First and last name, as the list shows them. */
   name: string;
-  /** The class; empty in the holidays while she has none in the coming school year yet: a number can only be withdrawn then. */
-  className: string;
-  /** The number the caller shares with the class, E.164; empty for none. */
-  number: string;
+  /** The site of the list, empty when the school has only one. */
+  site: string;
+  /** The level or the class of the list. */
+  group: string;
+  /** The entries in the order they were released. */
+  entries: PhoneEntry[];
 }
 
-/** Shares or withdraws a number for one child. */
-export interface SetPhoneShareRequest {
+/** An entry. */
+export interface PhoneEntry {
+  /** The ID. */
+  id: string;
+  /** The label. */
+  label: string;
+  /** The number, E.164. */
+  number: string;
+  /** The version, to send with a change. */
+  version: bigint;
+  /** Who released it last; empty when the account has gone. */
+  by: string;
+  /** When. */
+  at:
+    | Date
+    | undefined;
+  /** The office entered it. */
+  byOffice: boolean;
+  /** The office entered or changed it, and the caller has not confirmed it yet. */
+  new: boolean;
+  /** It is on no list. It does not say why. */
+  hidden: boolean;
+}
+
+/** Releases a number or changes an entry. */
+export interface SavePhoneEntryRequest {
   /** A UUID made by the client: the same key runs the command once. */
   idempotencyKey: string;
-  /** The kind of the number; unspecified withdraws. */
-  kind: PhoneKind;
   /** The child. */
   studentId: string;
-  /** The version of the text she read (GetPhoneShareResponse); not needed to withdraw. */
-  textVersion: number;
-  /** The number she saw when she agreed, E.164: another one stored since is not shared; not needed to withdraw. */
+  /** The entry to change, empty for a new one. */
+  entryId: string;
+  /** Its version (PhoneEntry); not needed for a new one. */
+  version: bigint;
+  /** The label. */
+  label: string;
+  /** The number as it is written. */
   number: string;
+  /** The version of the text the guardian agreed to; the office sends it for the consent it was given. */
+  textVersion: number;
+  /** Whom the list was for in the text she read. */
+  per: PhoneListPer;
+  /** The view she calls in, when she has several. */
+  view?: Role | undefined;
 }
 
 /** Done. A number is never part of the answer, which is kept for a retry. */
-export interface SetPhoneShareResponse {
+export interface SavePhoneEntryResponse {
 }
 
-/** Live event: a list or the caller's own numbers changed. Neither the payload nor the ID of the event names anybody. */
+/** Withdraws an entry. */
+export interface RemovePhoneEntryRequest {
+  /** A UUID made by the client: the same key runs the command once. */
+  idempotencyKey: string;
+  /** The entry. */
+  entryId: string;
+  /** The view she calls in, when she has several. */
+  view?: Role | undefined;
+}
+
+/** Done. */
+export interface RemovePhoneEntryResponse {
+}
+
+/** Confirms what the office entered. */
+export interface ConfirmPhoneEntriesRequest {
+  /** A UUID made by the client: the same key runs the command once. */
+  idempotencyKey: string;
+  /** The view she calls in, when she has several. */
+  view?: Role | undefined;
+}
+
+/** Done. */
+export interface ConfirmPhoneEntriesResponse {
+}
+
+/** Live event: a list or an entry changed. Neither the payload nor the ID of the event names anybody. */
 export interface PhoneListChanged {
 }
 
-function createBasePhoneListEntry(): PhoneListEntry {
-  return { name: "", children: [], number: "", own: false };
+function createBasePhoneNumber(): PhoneNumber {
+  return { label: "", number: "" };
 }
 
-export const PhoneListEntry: MessageFns<PhoneListEntry> = {
-  encode(message: PhoneListEntry, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.name !== "") {
-      writer.uint32(10).string(message.name);
-    }
-    for (const v of message.children) {
-      writer.uint32(18).string(v!);
+export const PhoneNumber: MessageFns<PhoneNumber> = {
+  encode(message: PhoneNumber, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.label !== "") {
+      writer.uint32(10).string(message.label);
     }
     if (message.number !== "") {
-      writer.uint32(26).string(message.number);
-    }
-    if (message.own !== false) {
-      writer.uint32(32).bool(message.own);
+      writer.uint32(18).string(message.number);
     }
     return writer;
   },
 
-  decode(input: BinaryReader | Uint8Array, length?: number): PhoneListEntry {
+  decode(input: BinaryReader | Uint8Array, length?: number): PhoneNumber {
     const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
     const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
     if (previousRecursionDepth >= 100) {
@@ -147,7 +306,7 @@ export const PhoneListEntry: MessageFns<PhoneListEntry> = {
     (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
     try {
       const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBasePhoneListEntry();
+      const message = createBasePhoneNumber();
       while (reader.pos < end) {
         const tag = reader.uint32();
         switch (tag >>> 3) {
@@ -156,7 +315,7 @@ export const PhoneListEntry: MessageFns<PhoneListEntry> = {
               break;
             }
 
-            message.name = reader.string();
+            message.label = reader.string();
             continue;
           }
           case 2: {
@@ -164,23 +323,7 @@ export const PhoneListEntry: MessageFns<PhoneListEntry> = {
               break;
             }
 
-            message.children.push(reader.string());
-            continue;
-          }
-          case 3: {
-            if (tag !== 26) {
-              break;
-            }
-
             message.number = reader.string();
-            continue;
-          }
-          case 4: {
-            if (tag !== 32) {
-              break;
-            }
-
-            message.own = reader.bool();
             continue;
           }
         }
@@ -195,53 +338,352 @@ export const PhoneListEntry: MessageFns<PhoneListEntry> = {
     }
   },
 
-  fromJSON(object: any): PhoneListEntry {
+  fromJSON(object: any): PhoneNumber {
     return {
-      name: isSet(object.name) ? globalThis.String(object.name) : "",
-      children: globalThis.Array.isArray(object?.children) ? object.children.map((e: any) => globalThis.String(e)) : [],
+      label: isSet(object.label) ? globalThis.String(object.label) : "",
       number: isSet(object.number) ? globalThis.String(object.number) : "",
-      own: isSet(object.own) ? globalThis.Boolean(object.own) : false,
     };
   },
 
-  toJSON(message: PhoneListEntry): unknown {
+  toJSON(message: PhoneNumber): unknown {
     const obj: any = {};
+    if (message.label !== "") {
+      obj.label = message.label;
+    }
+    if (message.number !== "") {
+      obj.number = message.number;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<PhoneNumber>): PhoneNumber {
+    return PhoneNumber.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<PhoneNumber>): PhoneNumber {
+    const message = createBasePhoneNumber();
+    message.label = object.label ?? "";
+    message.number = object.number ?? "";
+    return message;
+  },
+};
+
+function createBasePhoneListPupil(): PhoneListPupil {
+  return { studentId: "", firstName: "", lastName: "", numbers: [], siteId: "", levelId: "", className: "" };
+}
+
+export const PhoneListPupil: MessageFns<PhoneListPupil> = {
+  encode(message: PhoneListPupil, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.studentId !== "") {
+      writer.uint32(10).string(message.studentId);
+    }
+    if (message.firstName !== "") {
+      writer.uint32(18).string(message.firstName);
+    }
+    if (message.lastName !== "") {
+      writer.uint32(26).string(message.lastName);
+    }
+    for (const v of message.numbers) {
+      PhoneNumber.encode(v!, writer.uint32(34).fork()).join();
+    }
+    if (message.siteId !== "") {
+      writer.uint32(42).string(message.siteId);
+    }
+    if (message.levelId !== "") {
+      writer.uint32(50).string(message.levelId);
+    }
+    if (message.className !== "") {
+      writer.uint32(58).string(message.className);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): PhoneListPupil {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBasePhoneListPupil();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.firstName = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.lastName = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.numbers.push(PhoneNumber.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.siteId = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.levelId = reader.string();
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.className = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): PhoneListPupil {
+    return {
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+      firstName: isSet(object.firstName)
+        ? globalThis.String(object.firstName)
+        : isSet(object.first_name)
+        ? globalThis.String(object.first_name)
+        : "",
+      lastName: isSet(object.lastName)
+        ? globalThis.String(object.lastName)
+        : isSet(object.last_name)
+        ? globalThis.String(object.last_name)
+        : "",
+      numbers: globalThis.Array.isArray(object?.numbers) ? object.numbers.map((e: any) => PhoneNumber.fromJSON(e)) : [],
+      siteId: isSet(object.siteId)
+        ? globalThis.String(object.siteId)
+        : isSet(object.site_id)
+        ? globalThis.String(object.site_id)
+        : "",
+      levelId: isSet(object.levelId)
+        ? globalThis.String(object.levelId)
+        : isSet(object.level_id)
+        ? globalThis.String(object.level_id)
+        : "",
+      className: isSet(object.className)
+        ? globalThis.String(object.className)
+        : isSet(object.class_name)
+        ? globalThis.String(object.class_name)
+        : "",
+    };
+  },
+
+  toJSON(message: PhoneListPupil): unknown {
+    const obj: any = {};
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    if (message.firstName !== "") {
+      obj.firstName = message.firstName;
+    }
+    if (message.lastName !== "") {
+      obj.lastName = message.lastName;
+    }
+    if (message.numbers?.length) {
+      obj.numbers = message.numbers.map((e) => PhoneNumber.toJSON(e));
+    }
+    if (message.siteId !== "") {
+      obj.siteId = message.siteId;
+    }
+    if (message.levelId !== "") {
+      obj.levelId = message.levelId;
+    }
+    if (message.className !== "") {
+      obj.className = message.className;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<PhoneListPupil>): PhoneListPupil {
+    return PhoneListPupil.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<PhoneListPupil>): PhoneListPupil {
+    const message = createBasePhoneListPupil();
+    message.studentId = object.studentId ?? "";
+    message.firstName = object.firstName ?? "";
+    message.lastName = object.lastName ?? "";
+    message.numbers = object.numbers?.map((e) => PhoneNumber.fromPartial(e)) || [];
+    message.siteId = object.siteId ?? "";
+    message.levelId = object.levelId ?? "";
+    message.className = object.className ?? "";
+    return message;
+  },
+};
+
+function createBasePhoneListGroup(): PhoneListGroup {
+  return { id: "", site: "", name: "", children: [] };
+}
+
+export const PhoneListGroup: MessageFns<PhoneListGroup> = {
+  encode(message: PhoneListGroup, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.id !== "") {
+      writer.uint32(10).string(message.id);
+    }
+    if (message.site !== "") {
+      writer.uint32(18).string(message.site);
+    }
+    if (message.name !== "") {
+      writer.uint32(26).string(message.name);
+    }
+    for (const v of message.children) {
+      writer.uint32(34).string(v!);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): PhoneListGroup {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBasePhoneListGroup();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.id = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.site = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.children.push(reader.string());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): PhoneListGroup {
+    return {
+      id: isSet(object.id) ? globalThis.String(object.id) : "",
+      site: isSet(object.site) ? globalThis.String(object.site) : "",
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+      children: globalThis.Array.isArray(object?.children) ? object.children.map((e: any) => globalThis.String(e)) : [],
+    };
+  },
+
+  toJSON(message: PhoneListGroup): unknown {
+    const obj: any = {};
+    if (message.id !== "") {
+      obj.id = message.id;
+    }
+    if (message.site !== "") {
+      obj.site = message.site;
+    }
     if (message.name !== "") {
       obj.name = message.name;
     }
     if (message.children?.length) {
       obj.children = message.children;
     }
-    if (message.number !== "") {
-      obj.number = message.number;
-    }
-    if (message.own !== false) {
-      obj.own = message.own;
-    }
     return obj;
   },
 
-  create(base?: DeepPartial<PhoneListEntry>): PhoneListEntry {
-    return PhoneListEntry.fromPartial(base ?? {});
+  create(base?: DeepPartial<PhoneListGroup>): PhoneListGroup {
+    return PhoneListGroup.fromPartial(base ?? {});
   },
-  fromPartial(object: DeepPartial<PhoneListEntry>): PhoneListEntry {
-    const message = createBasePhoneListEntry();
+  fromPartial(object: DeepPartial<PhoneListGroup>): PhoneListGroup {
+    const message = createBasePhoneListGroup();
+    message.id = object.id ?? "";
+    message.site = object.site ?? "";
     message.name = object.name ?? "";
     message.children = object.children?.map((e) => e) || [];
-    message.number = object.number ?? "";
-    message.own = object.own ?? false;
     return message;
   },
 };
 
 function createBaseGetPhoneListRequest(): GetPhoneListRequest {
-  return { classId: "" };
+  return { listId: "", view: undefined };
 }
 
 export const GetPhoneListRequest: MessageFns<GetPhoneListRequest> = {
   encode(message: GetPhoneListRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.classId !== "") {
-      writer.uint32(10).string(message.classId);
+    if (message.listId !== "") {
+      writer.uint32(10).string(message.listId);
+    }
+    if (message.view !== undefined) {
+      writer.uint32(16).int32(message.view);
     }
     return writer;
   },
@@ -264,7 +706,15 @@ export const GetPhoneListRequest: MessageFns<GetPhoneListRequest> = {
               break;
             }
 
-            message.classId = reader.string();
+            message.listId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.view = reader.int32() as any;
             continue;
           }
         }
@@ -281,18 +731,22 @@ export const GetPhoneListRequest: MessageFns<GetPhoneListRequest> = {
 
   fromJSON(object: any): GetPhoneListRequest {
     return {
-      classId: isSet(object.classId)
-        ? globalThis.String(object.classId)
-        : isSet(object.class_id)
-        ? globalThis.String(object.class_id)
+      listId: isSet(object.listId)
+        ? globalThis.String(object.listId)
+        : isSet(object.list_id)
+        ? globalThis.String(object.list_id)
         : "",
+      view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
     };
   },
 
   toJSON(message: GetPhoneListRequest): unknown {
     const obj: any = {};
-    if (message.classId !== "") {
-      obj.classId = message.classId;
+    if (message.listId !== "") {
+      obj.listId = message.listId;
+    }
+    if (message.view !== undefined) {
+      obj.view = roleToJSON(message.view);
     }
     return obj;
   },
@@ -302,13 +756,14 @@ export const GetPhoneListRequest: MessageFns<GetPhoneListRequest> = {
   },
   fromPartial(object: DeepPartial<GetPhoneListRequest>): GetPhoneListRequest {
     const message = createBaseGetPhoneListRequest();
-    message.classId = object.classId ?? "";
+    message.listId = object.listId ?? "";
+    message.view = object.view ?? undefined;
     return message;
   },
 };
 
 function createBaseGetPhoneListResponse(): GetPhoneListResponse {
-  return { offered: false, classes: [], classId: "", entries: [], ownNumber: "", waiting: false };
+  return { offered: false, groups: [], listId: "", pupils: [], byPhone: false };
 }
 
 export const GetPhoneListResponse: MessageFns<GetPhoneListResponse> = {
@@ -316,20 +771,17 @@ export const GetPhoneListResponse: MessageFns<GetPhoneListResponse> = {
     if (message.offered !== false) {
       writer.uint32(8).bool(message.offered);
     }
-    for (const v of message.classes) {
-      PhoneListClass.encode(v!, writer.uint32(18).fork()).join();
+    for (const v of message.groups) {
+      PhoneListGroup.encode(v!, writer.uint32(18).fork()).join();
     }
-    if (message.classId !== "") {
-      writer.uint32(26).string(message.classId);
+    if (message.listId !== "") {
+      writer.uint32(26).string(message.listId);
     }
-    for (const v of message.entries) {
-      PhoneListEntry.encode(v!, writer.uint32(34).fork()).join();
+    for (const v of message.pupils) {
+      PhoneListPupil.encode(v!, writer.uint32(34).fork()).join();
     }
-    if (message.ownNumber !== "") {
-      writer.uint32(42).string(message.ownNumber);
-    }
-    if (message.waiting !== false) {
-      writer.uint32(48).bool(message.waiting);
+    if (message.byPhone !== false) {
+      writer.uint32(40).bool(message.byPhone);
     }
     return writer;
   },
@@ -360,7 +812,7 @@ export const GetPhoneListResponse: MessageFns<GetPhoneListResponse> = {
               break;
             }
 
-            message.classes.push(PhoneListClass.decode(reader, reader.uint32()));
+            message.groups.push(PhoneListGroup.decode(reader, reader.uint32()));
             continue;
           }
           case 3: {
@@ -368,7 +820,7 @@ export const GetPhoneListResponse: MessageFns<GetPhoneListResponse> = {
               break;
             }
 
-            message.classId = reader.string();
+            message.listId = reader.string();
             continue;
           }
           case 4: {
@@ -376,23 +828,15 @@ export const GetPhoneListResponse: MessageFns<GetPhoneListResponse> = {
               break;
             }
 
-            message.entries.push(PhoneListEntry.decode(reader, reader.uint32()));
+            message.pupils.push(PhoneListPupil.decode(reader, reader.uint32()));
             continue;
           }
           case 5: {
-            if (tag !== 42) {
+            if (tag !== 40) {
               break;
             }
 
-            message.ownNumber = reader.string();
-            continue;
-          }
-          case 6: {
-            if (tag !== 48) {
-              break;
-            }
-
-            message.waiting = reader.bool();
+            message.byPhone = reader.bool();
             continue;
           }
         }
@@ -410,23 +854,18 @@ export const GetPhoneListResponse: MessageFns<GetPhoneListResponse> = {
   fromJSON(object: any): GetPhoneListResponse {
     return {
       offered: isSet(object.offered) ? globalThis.Boolean(object.offered) : false,
-      classes: globalThis.Array.isArray(object?.classes)
-        ? object.classes.map((e: any) => PhoneListClass.fromJSON(e))
-        : [],
-      classId: isSet(object.classId)
-        ? globalThis.String(object.classId)
-        : isSet(object.class_id)
-        ? globalThis.String(object.class_id)
+      groups: globalThis.Array.isArray(object?.groups) ? object.groups.map((e: any) => PhoneListGroup.fromJSON(e)) : [],
+      listId: isSet(object.listId)
+        ? globalThis.String(object.listId)
+        : isSet(object.list_id)
+        ? globalThis.String(object.list_id)
         : "",
-      entries: globalThis.Array.isArray(object?.entries)
-        ? object.entries.map((e: any) => PhoneListEntry.fromJSON(e))
-        : [],
-      ownNumber: isSet(object.ownNumber)
-        ? globalThis.String(object.ownNumber)
-        : isSet(object.own_number)
-        ? globalThis.String(object.own_number)
-        : "",
-      waiting: isSet(object.waiting) ? globalThis.Boolean(object.waiting) : false,
+      pupils: globalThis.Array.isArray(object?.pupils) ? object.pupils.map((e: any) => PhoneListPupil.fromJSON(e)) : [],
+      byPhone: isSet(object.byPhone)
+        ? globalThis.Boolean(object.byPhone)
+        : isSet(object.by_phone)
+        ? globalThis.Boolean(object.by_phone)
+        : false,
     };
   },
 
@@ -435,20 +874,17 @@ export const GetPhoneListResponse: MessageFns<GetPhoneListResponse> = {
     if (message.offered !== false) {
       obj.offered = message.offered;
     }
-    if (message.classes?.length) {
-      obj.classes = message.classes.map((e) => PhoneListClass.toJSON(e));
+    if (message.groups?.length) {
+      obj.groups = message.groups.map((e) => PhoneListGroup.toJSON(e));
     }
-    if (message.classId !== "") {
-      obj.classId = message.classId;
+    if (message.listId !== "") {
+      obj.listId = message.listId;
     }
-    if (message.entries?.length) {
-      obj.entries = message.entries.map((e) => PhoneListEntry.toJSON(e));
+    if (message.pupils?.length) {
+      obj.pupils = message.pupils.map((e) => PhoneListPupil.toJSON(e));
     }
-    if (message.ownNumber !== "") {
-      obj.ownNumber = message.ownNumber;
-    }
-    if (message.waiting !== false) {
-      obj.waiting = message.waiting;
+    if (message.byPhone !== false) {
+      obj.byPhone = message.byPhone;
     }
     return obj;
   },
@@ -459,31 +895,27 @@ export const GetPhoneListResponse: MessageFns<GetPhoneListResponse> = {
   fromPartial(object: DeepPartial<GetPhoneListResponse>): GetPhoneListResponse {
     const message = createBaseGetPhoneListResponse();
     message.offered = object.offered ?? false;
-    message.classes = object.classes?.map((e) => PhoneListClass.fromPartial(e)) || [];
-    message.classId = object.classId ?? "";
-    message.entries = object.entries?.map((e) => PhoneListEntry.fromPartial(e)) || [];
-    message.ownNumber = object.ownNumber ?? "";
-    message.waiting = object.waiting ?? false;
+    message.groups = object.groups?.map((e) => PhoneListGroup.fromPartial(e)) || [];
+    message.listId = object.listId ?? "";
+    message.pupils = object.pupils?.map((e) => PhoneListPupil.fromPartial(e)) || [];
+    message.byPhone = object.byPhone ?? false;
     return message;
   },
 };
 
-function createBasePhoneListClass(): PhoneListClass {
-  return { class: undefined, children: [] };
+function createBaseGetSchoolPhoneListRequest(): GetSchoolPhoneListRequest {
+  return { view: undefined };
 }
 
-export const PhoneListClass: MessageFns<PhoneListClass> = {
-  encode(message: PhoneListClass, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.class !== undefined) {
-      AudienceOption.encode(message.class, writer.uint32(10).fork()).join();
-    }
-    for (const v of message.children) {
-      writer.uint32(18).string(v!);
+export const GetSchoolPhoneListRequest: MessageFns<GetSchoolPhoneListRequest> = {
+  encode(message: GetSchoolPhoneListRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.view !== undefined) {
+      writer.uint32(8).int32(message.view);
     }
     return writer;
   },
 
-  decode(input: BinaryReader | Uint8Array, length?: number): PhoneListClass {
+  decode(input: BinaryReader | Uint8Array, length?: number): GetSchoolPhoneListRequest {
     const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
     const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
     if (previousRecursionDepth >= 100) {
@@ -492,24 +924,16 @@ export const PhoneListClass: MessageFns<PhoneListClass> = {
     (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
     try {
       const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBasePhoneListClass();
+      const message = createBaseGetSchoolPhoneListRequest();
       while (reader.pos < end) {
         const tag = reader.uint32();
         switch (tag >>> 3) {
           case 1: {
-            if (tag !== 10) {
+            if (tag !== 8) {
               break;
             }
 
-            message.class = AudienceOption.decode(reader, reader.uint32());
-            continue;
-          }
-          case 2: {
-            if (tag !== 18) {
-              break;
-            }
-
-            message.children.push(reader.string());
+            message.view = reader.int32() as any;
             continue;
           }
         }
@@ -524,111 +948,53 @@ export const PhoneListClass: MessageFns<PhoneListClass> = {
     }
   },
 
-  fromJSON(object: any): PhoneListClass {
-    return {
-      class: isSet(object.class) ? AudienceOption.fromJSON(object.class) : undefined,
-      children: globalThis.Array.isArray(object?.children) ? object.children.map((e: any) => globalThis.String(e)) : [],
-    };
+  fromJSON(object: any): GetSchoolPhoneListRequest {
+    return { view: isSet(object.view) ? roleFromJSON(object.view) : undefined };
   },
 
-  toJSON(message: PhoneListClass): unknown {
+  toJSON(message: GetSchoolPhoneListRequest): unknown {
     const obj: any = {};
-    if (message.class !== undefined) {
-      obj.class = AudienceOption.toJSON(message.class);
-    }
-    if (message.children?.length) {
-      obj.children = message.children;
+    if (message.view !== undefined) {
+      obj.view = roleToJSON(message.view);
     }
     return obj;
   },
 
-  create(base?: DeepPartial<PhoneListClass>): PhoneListClass {
-    return PhoneListClass.fromPartial(base ?? {});
+  create(base?: DeepPartial<GetSchoolPhoneListRequest>): GetSchoolPhoneListRequest {
+    return GetSchoolPhoneListRequest.fromPartial(base ?? {});
   },
-  fromPartial(object: DeepPartial<PhoneListClass>): PhoneListClass {
-    const message = createBasePhoneListClass();
-    message.class = (object.class !== undefined && object.class !== null)
-      ? AudienceOption.fromPartial(object.class)
-      : undefined;
-    message.children = object.children?.map((e) => e) || [];
+  fromPartial(object: DeepPartial<GetSchoolPhoneListRequest>): GetSchoolPhoneListRequest {
+    const message = createBaseGetSchoolPhoneListRequest();
+    message.view = object.view ?? undefined;
     return message;
   },
 };
 
-function createBaseGetPhoneShareRequest(): GetPhoneShareRequest {
-  return {};
+function createBaseGetSchoolPhoneListResponse(): GetSchoolPhoneListResponse {
+  return { offered: false, head: undefined, pupils: [], canEnter: false, per: 0 };
 }
 
-export const GetPhoneShareRequest: MessageFns<GetPhoneShareRequest> = {
-  encode(_: GetPhoneShareRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): GetPhoneShareRequest {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseGetPhoneShareRequest();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(_: any): GetPhoneShareRequest {
-    return {};
-  },
-
-  toJSON(_: GetPhoneShareRequest): unknown {
-    const obj: any = {};
-    return obj;
-  },
-
-  create(base?: DeepPartial<GetPhoneShareRequest>): GetPhoneShareRequest {
-    return GetPhoneShareRequest.fromPartial(base ?? {});
-  },
-  fromPartial(_: DeepPartial<GetPhoneShareRequest>): GetPhoneShareRequest {
-    const message = createBaseGetPhoneShareRequest();
-    return message;
-  },
-};
-
-function createBaseGetPhoneShareResponse(): GetPhoneShareResponse {
-  return { offered: false, phones: [], children: [], textVersion: 0 };
-}
-
-export const GetPhoneShareResponse: MessageFns<GetPhoneShareResponse> = {
-  encode(message: GetPhoneShareResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+export const GetSchoolPhoneListResponse: MessageFns<GetSchoolPhoneListResponse> = {
+  encode(message: GetSchoolPhoneListResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.offered !== false) {
       writer.uint32(8).bool(message.offered);
     }
-    for (const v of message.phones) {
-      Phone.encode(v!, writer.uint32(18).fork()).join();
+    if (message.head !== undefined) {
+      ListHead.encode(message.head, writer.uint32(18).fork()).join();
     }
-    for (const v of message.children) {
-      PhoneShareChild.encode(v!, writer.uint32(26).fork()).join();
+    for (const v of message.pupils) {
+      PhoneListPupil.encode(v!, writer.uint32(26).fork()).join();
     }
-    if (message.textVersion !== 0) {
-      writer.uint32(32).int32(message.textVersion);
+    if (message.canEnter !== false) {
+      writer.uint32(32).bool(message.canEnter);
+    }
+    if (message.per !== 0) {
+      writer.uint32(40).int32(message.per);
     }
     return writer;
   },
 
-  decode(input: BinaryReader | Uint8Array, length?: number): GetPhoneShareResponse {
+  decode(input: BinaryReader | Uint8Array, length?: number): GetSchoolPhoneListResponse {
     const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
     const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
     if (previousRecursionDepth >= 100) {
@@ -637,7 +1003,7 @@ export const GetPhoneShareResponse: MessageFns<GetPhoneShareResponse> = {
     (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
     try {
       const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseGetPhoneShareResponse();
+      const message = createBaseGetSchoolPhoneListResponse();
       while (reader.pos < end) {
         const tag = reader.uint32();
         switch (tag >>> 3) {
@@ -654,7 +1020,7 @@ export const GetPhoneShareResponse: MessageFns<GetPhoneShareResponse> = {
               break;
             }
 
-            message.phones.push(Phone.decode(reader, reader.uint32()));
+            message.head = ListHead.decode(reader, reader.uint32());
             continue;
           }
           case 3: {
@@ -662,7 +1028,7 @@ export const GetPhoneShareResponse: MessageFns<GetPhoneShareResponse> = {
               break;
             }
 
-            message.children.push(PhoneShareChild.decode(reader, reader.uint32()));
+            message.pupils.push(PhoneListPupil.decode(reader, reader.uint32()));
             continue;
           }
           case 4: {
@@ -670,7 +1036,15 @@ export const GetPhoneShareResponse: MessageFns<GetPhoneShareResponse> = {
               break;
             }
 
-            message.textVersion = reader.int32();
+            message.canEnter = reader.bool();
+            continue;
+          }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.per = reader.int32() as any;
             continue;
           }
         }
@@ -685,57 +1059,506 @@ export const GetPhoneShareResponse: MessageFns<GetPhoneShareResponse> = {
     }
   },
 
-  fromJSON(object: any): GetPhoneShareResponse {
+  fromJSON(object: any): GetSchoolPhoneListResponse {
     return {
       offered: isSet(object.offered) ? globalThis.Boolean(object.offered) : false,
-      phones: globalThis.Array.isArray(object?.phones) ? object.phones.map((e: any) => Phone.fromJSON(e)) : [],
-      children: globalThis.Array.isArray(object?.children)
-        ? object.children.map((e: any) => PhoneShareChild.fromJSON(e))
-        : [],
+      head: isSet(object.head) ? ListHead.fromJSON(object.head) : undefined,
+      pupils: globalThis.Array.isArray(object?.pupils) ? object.pupils.map((e: any) => PhoneListPupil.fromJSON(e)) : [],
+      canEnter: isSet(object.canEnter)
+        ? globalThis.Boolean(object.canEnter)
+        : isSet(object.can_enter)
+        ? globalThis.Boolean(object.can_enter)
+        : false,
+      per: isSet(object.per) ? phoneListPerFromJSON(object.per) : 0,
+    };
+  },
+
+  toJSON(message: GetSchoolPhoneListResponse): unknown {
+    const obj: any = {};
+    if (message.offered !== false) {
+      obj.offered = message.offered;
+    }
+    if (message.head !== undefined) {
+      obj.head = ListHead.toJSON(message.head);
+    }
+    if (message.pupils?.length) {
+      obj.pupils = message.pupils.map((e) => PhoneListPupil.toJSON(e));
+    }
+    if (message.canEnter !== false) {
+      obj.canEnter = message.canEnter;
+    }
+    if (message.per !== 0) {
+      obj.per = phoneListPerToJSON(message.per);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<GetSchoolPhoneListResponse>): GetSchoolPhoneListResponse {
+    return GetSchoolPhoneListResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<GetSchoolPhoneListResponse>): GetSchoolPhoneListResponse {
+    const message = createBaseGetSchoolPhoneListResponse();
+    message.offered = object.offered ?? false;
+    message.head = (object.head !== undefined && object.head !== null) ? ListHead.fromPartial(object.head) : undefined;
+    message.pupils = object.pupils?.map((e) => PhoneListPupil.fromPartial(e)) || [];
+    message.canEnter = object.canEnter ?? false;
+    message.per = object.per ?? 0;
+    return message;
+  },
+};
+
+function createBaseExportPhoneListPdfRequest(): ExportPhoneListPdfRequest {
+  return { listId: "", siteId: "", levelId: "", view: undefined };
+}
+
+export const ExportPhoneListPdfRequest: MessageFns<ExportPhoneListPdfRequest> = {
+  encode(message: ExportPhoneListPdfRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.listId !== "") {
+      writer.uint32(10).string(message.listId);
+    }
+    if (message.siteId !== "") {
+      writer.uint32(18).string(message.siteId);
+    }
+    if (message.levelId !== "") {
+      writer.uint32(26).string(message.levelId);
+    }
+    if (message.view !== undefined) {
+      writer.uint32(32).int32(message.view);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ExportPhoneListPdfRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseExportPhoneListPdfRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.listId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.siteId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.levelId = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.view = reader.int32() as any;
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ExportPhoneListPdfRequest {
+    return {
+      listId: isSet(object.listId)
+        ? globalThis.String(object.listId)
+        : isSet(object.list_id)
+        ? globalThis.String(object.list_id)
+        : "",
+      siteId: isSet(object.siteId)
+        ? globalThis.String(object.siteId)
+        : isSet(object.site_id)
+        ? globalThis.String(object.site_id)
+        : "",
+      levelId: isSet(object.levelId)
+        ? globalThis.String(object.levelId)
+        : isSet(object.level_id)
+        ? globalThis.String(object.level_id)
+        : "",
+      view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
+    };
+  },
+
+  toJSON(message: ExportPhoneListPdfRequest): unknown {
+    const obj: any = {};
+    if (message.listId !== "") {
+      obj.listId = message.listId;
+    }
+    if (message.siteId !== "") {
+      obj.siteId = message.siteId;
+    }
+    if (message.levelId !== "") {
+      obj.levelId = message.levelId;
+    }
+    if (message.view !== undefined) {
+      obj.view = roleToJSON(message.view);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ExportPhoneListPdfRequest>): ExportPhoneListPdfRequest {
+    return ExportPhoneListPdfRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ExportPhoneListPdfRequest>): ExportPhoneListPdfRequest {
+    const message = createBaseExportPhoneListPdfRequest();
+    message.listId = object.listId ?? "";
+    message.siteId = object.siteId ?? "";
+    message.levelId = object.levelId ?? "";
+    message.view = object.view ?? undefined;
+    return message;
+  },
+};
+
+function createBaseExportPhoneListPdfResponse(): ExportPhoneListPdfResponse {
+  return { fileName: "", data: new Uint8Array(0) };
+}
+
+export const ExportPhoneListPdfResponse: MessageFns<ExportPhoneListPdfResponse> = {
+  encode(message: ExportPhoneListPdfResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.fileName !== "") {
+      writer.uint32(10).string(message.fileName);
+    }
+    if (message.data.length !== 0) {
+      writer.uint32(18).bytes(message.data);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ExportPhoneListPdfResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseExportPhoneListPdfResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.fileName = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.data = reader.bytes();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ExportPhoneListPdfResponse {
+    return {
+      fileName: isSet(object.fileName)
+        ? globalThis.String(object.fileName)
+        : isSet(object.file_name)
+        ? globalThis.String(object.file_name)
+        : "",
+      data: isSet(object.data) ? bytesFromBase64(object.data) : new Uint8Array(0),
+    };
+  },
+
+  toJSON(message: ExportPhoneListPdfResponse): unknown {
+    const obj: any = {};
+    if (message.fileName !== "") {
+      obj.fileName = message.fileName;
+    }
+    if (message.data.length !== 0) {
+      obj.data = base64FromBytes(message.data);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ExportPhoneListPdfResponse>): ExportPhoneListPdfResponse {
+    return ExportPhoneListPdfResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ExportPhoneListPdfResponse>): ExportPhoneListPdfResponse {
+    const message = createBaseExportPhoneListPdfResponse();
+    message.fileName = object.fileName ?? "";
+    message.data = object.data ?? new Uint8Array(0);
+    return message;
+  },
+};
+
+function createBaseGetPhoneEntriesRequest(): GetPhoneEntriesRequest {
+  return { studentId: "", view: undefined };
+}
+
+export const GetPhoneEntriesRequest: MessageFns<GetPhoneEntriesRequest> = {
+  encode(message: GetPhoneEntriesRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.studentId !== "") {
+      writer.uint32(10).string(message.studentId);
+    }
+    if (message.view !== undefined) {
+      writer.uint32(16).int32(message.view);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetPhoneEntriesRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetPhoneEntriesRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.view = reader.int32() as any;
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetPhoneEntriesRequest {
+    return {
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+      view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
+    };
+  },
+
+  toJSON(message: GetPhoneEntriesRequest): unknown {
+    const obj: any = {};
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    if (message.view !== undefined) {
+      obj.view = roleToJSON(message.view);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<GetPhoneEntriesRequest>): GetPhoneEntriesRequest {
+    return GetPhoneEntriesRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<GetPhoneEntriesRequest>): GetPhoneEntriesRequest {
+    const message = createBaseGetPhoneEntriesRequest();
+    message.studentId = object.studentId ?? "";
+    message.view = object.view ?? undefined;
+    return message;
+  },
+};
+
+function createBaseGetPhoneEntriesResponse(): GetPhoneEntriesResponse {
+  return { offered: false, textVersion: 0, most: 0, per: 0, children: [] };
+}
+
+export const GetPhoneEntriesResponse: MessageFns<GetPhoneEntriesResponse> = {
+  encode(message: GetPhoneEntriesResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.offered !== false) {
+      writer.uint32(8).bool(message.offered);
+    }
+    if (message.textVersion !== 0) {
+      writer.uint32(16).int32(message.textVersion);
+    }
+    if (message.most !== 0) {
+      writer.uint32(24).int32(message.most);
+    }
+    if (message.per !== 0) {
+      writer.uint32(32).int32(message.per);
+    }
+    for (const v of message.children) {
+      PhoneEntryChild.encode(v!, writer.uint32(42).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetPhoneEntriesResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetPhoneEntriesResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.offered = reader.bool();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.textVersion = reader.int32();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.most = reader.int32();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.per = reader.int32() as any;
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.children.push(PhoneEntryChild.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetPhoneEntriesResponse {
+    return {
+      offered: isSet(object.offered) ? globalThis.Boolean(object.offered) : false,
       textVersion: isSet(object.textVersion)
         ? globalThis.Number(object.textVersion)
         : isSet(object.text_version)
         ? globalThis.Number(object.text_version)
         : 0,
+      most: isSet(object.most) ? globalThis.Number(object.most) : 0,
+      per: isSet(object.per) ? phoneListPerFromJSON(object.per) : 0,
+      children: globalThis.Array.isArray(object?.children)
+        ? object.children.map((e: any) => PhoneEntryChild.fromJSON(e))
+        : [],
     };
   },
 
-  toJSON(message: GetPhoneShareResponse): unknown {
+  toJSON(message: GetPhoneEntriesResponse): unknown {
     const obj: any = {};
     if (message.offered !== false) {
       obj.offered = message.offered;
     }
-    if (message.phones?.length) {
-      obj.phones = message.phones.map((e) => Phone.toJSON(e));
-    }
-    if (message.children?.length) {
-      obj.children = message.children.map((e) => PhoneShareChild.toJSON(e));
-    }
     if (message.textVersion !== 0) {
       obj.textVersion = Math.round(message.textVersion);
+    }
+    if (message.most !== 0) {
+      obj.most = Math.round(message.most);
+    }
+    if (message.per !== 0) {
+      obj.per = phoneListPerToJSON(message.per);
+    }
+    if (message.children?.length) {
+      obj.children = message.children.map((e) => PhoneEntryChild.toJSON(e));
     }
     return obj;
   },
 
-  create(base?: DeepPartial<GetPhoneShareResponse>): GetPhoneShareResponse {
-    return GetPhoneShareResponse.fromPartial(base ?? {});
+  create(base?: DeepPartial<GetPhoneEntriesResponse>): GetPhoneEntriesResponse {
+    return GetPhoneEntriesResponse.fromPartial(base ?? {});
   },
-  fromPartial(object: DeepPartial<GetPhoneShareResponse>): GetPhoneShareResponse {
-    const message = createBaseGetPhoneShareResponse();
+  fromPartial(object: DeepPartial<GetPhoneEntriesResponse>): GetPhoneEntriesResponse {
+    const message = createBaseGetPhoneEntriesResponse();
     message.offered = object.offered ?? false;
-    message.phones = object.phones?.map((e) => Phone.fromPartial(e)) || [];
-    message.children = object.children?.map((e) => PhoneShareChild.fromPartial(e)) || [];
     message.textVersion = object.textVersion ?? 0;
+    message.most = object.most ?? 0;
+    message.per = object.per ?? 0;
+    message.children = object.children?.map((e) => PhoneEntryChild.fromPartial(e)) || [];
     return message;
   },
 };
 
-function createBasePhoneShareChild(): PhoneShareChild {
-  return { studentId: "", firstName: "", name: "", className: "", number: "" };
+function createBasePhoneEntryChild(): PhoneEntryChild {
+  return { studentId: "", firstName: "", name: "", site: "", group: "", entries: [] };
 }
 
-export const PhoneShareChild: MessageFns<PhoneShareChild> = {
-  encode(message: PhoneShareChild, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+export const PhoneEntryChild: MessageFns<PhoneEntryChild> = {
+  encode(message: PhoneEntryChild, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.studentId !== "") {
       writer.uint32(10).string(message.studentId);
     }
@@ -745,16 +1568,19 @@ export const PhoneShareChild: MessageFns<PhoneShareChild> = {
     if (message.name !== "") {
       writer.uint32(26).string(message.name);
     }
-    if (message.className !== "") {
-      writer.uint32(34).string(message.className);
+    if (message.site !== "") {
+      writer.uint32(34).string(message.site);
     }
-    if (message.number !== "") {
-      writer.uint32(42).string(message.number);
+    if (message.group !== "") {
+      writer.uint32(42).string(message.group);
+    }
+    for (const v of message.entries) {
+      PhoneEntry.encode(v!, writer.uint32(50).fork()).join();
     }
     return writer;
   },
 
-  decode(input: BinaryReader | Uint8Array, length?: number): PhoneShareChild {
+  decode(input: BinaryReader | Uint8Array, length?: number): PhoneEntryChild {
     const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
     const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
     if (previousRecursionDepth >= 100) {
@@ -763,7 +1589,7 @@ export const PhoneShareChild: MessageFns<PhoneShareChild> = {
     (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
     try {
       const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBasePhoneShareChild();
+      const message = createBasePhoneEntryChild();
       while (reader.pos < end) {
         const tag = reader.uint32();
         switch (tag >>> 3) {
@@ -796,7 +1622,7 @@ export const PhoneShareChild: MessageFns<PhoneShareChild> = {
               break;
             }
 
-            message.className = reader.string();
+            message.site = reader.string();
             continue;
           }
           case 5: {
@@ -804,7 +1630,15 @@ export const PhoneShareChild: MessageFns<PhoneShareChild> = {
               break;
             }
 
-            message.number = reader.string();
+            message.group = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.entries.push(PhoneEntry.decode(reader, reader.uint32()));
             continue;
           }
         }
@@ -819,7 +1653,7 @@ export const PhoneShareChild: MessageFns<PhoneShareChild> = {
     }
   },
 
-  fromJSON(object: any): PhoneShareChild {
+  fromJSON(object: any): PhoneEntryChild {
     return {
       studentId: isSet(object.studentId)
         ? globalThis.String(object.studentId)
@@ -832,16 +1666,13 @@ export const PhoneShareChild: MessageFns<PhoneShareChild> = {
         ? globalThis.String(object.first_name)
         : "",
       name: isSet(object.name) ? globalThis.String(object.name) : "",
-      className: isSet(object.className)
-        ? globalThis.String(object.className)
-        : isSet(object.class_name)
-        ? globalThis.String(object.class_name)
-        : "",
-      number: isSet(object.number) ? globalThis.String(object.number) : "",
+      site: isSet(object.site) ? globalThis.String(object.site) : "",
+      group: isSet(object.group) ? globalThis.String(object.group) : "",
+      entries: globalThis.Array.isArray(object?.entries) ? object.entries.map((e: any) => PhoneEntry.fromJSON(e)) : [],
     };
   },
 
-  toJSON(message: PhoneShareChild): unknown {
+  toJSON(message: PhoneEntryChild): unknown {
     const obj: any = {};
     if (message.studentId !== "") {
       obj.studentId = message.studentId;
@@ -852,54 +1683,83 @@ export const PhoneShareChild: MessageFns<PhoneShareChild> = {
     if (message.name !== "") {
       obj.name = message.name;
     }
-    if (message.className !== "") {
-      obj.className = message.className;
+    if (message.site !== "") {
+      obj.site = message.site;
     }
-    if (message.number !== "") {
-      obj.number = message.number;
+    if (message.group !== "") {
+      obj.group = message.group;
+    }
+    if (message.entries?.length) {
+      obj.entries = message.entries.map((e) => PhoneEntry.toJSON(e));
     }
     return obj;
   },
 
-  create(base?: DeepPartial<PhoneShareChild>): PhoneShareChild {
-    return PhoneShareChild.fromPartial(base ?? {});
+  create(base?: DeepPartial<PhoneEntryChild>): PhoneEntryChild {
+    return PhoneEntryChild.fromPartial(base ?? {});
   },
-  fromPartial(object: DeepPartial<PhoneShareChild>): PhoneShareChild {
-    const message = createBasePhoneShareChild();
+  fromPartial(object: DeepPartial<PhoneEntryChild>): PhoneEntryChild {
+    const message = createBasePhoneEntryChild();
     message.studentId = object.studentId ?? "";
     message.firstName = object.firstName ?? "";
     message.name = object.name ?? "";
-    message.className = object.className ?? "";
-    message.number = object.number ?? "";
+    message.site = object.site ?? "";
+    message.group = object.group ?? "";
+    message.entries = object.entries?.map((e) => PhoneEntry.fromPartial(e)) || [];
     return message;
   },
 };
 
-function createBaseSetPhoneShareRequest(): SetPhoneShareRequest {
-  return { idempotencyKey: "", kind: 0, studentId: "", textVersion: 0, number: "" };
+function createBasePhoneEntry(): PhoneEntry {
+  return {
+    id: "",
+    label: "",
+    number: "",
+    version: 0n,
+    by: "",
+    at: undefined,
+    byOffice: false,
+    new: false,
+    hidden: false,
+  };
 }
 
-export const SetPhoneShareRequest: MessageFns<SetPhoneShareRequest> = {
-  encode(message: SetPhoneShareRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.idempotencyKey !== "") {
-      writer.uint32(10).string(message.idempotencyKey);
+export const PhoneEntry: MessageFns<PhoneEntry> = {
+  encode(message: PhoneEntry, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.id !== "") {
+      writer.uint32(10).string(message.id);
     }
-    if (message.kind !== 0) {
-      writer.uint32(16).int32(message.kind);
-    }
-    if (message.studentId !== "") {
-      writer.uint32(26).string(message.studentId);
-    }
-    if (message.textVersion !== 0) {
-      writer.uint32(32).int32(message.textVersion);
+    if (message.label !== "") {
+      writer.uint32(18).string(message.label);
     }
     if (message.number !== "") {
-      writer.uint32(42).string(message.number);
+      writer.uint32(26).string(message.number);
+    }
+    if (message.version !== 0n) {
+      if (BigInt.asIntN(64, message.version) !== message.version) {
+        throw new globalThis.Error("value provided for field message.version of type int64 too large");
+      }
+      writer.uint32(32).int64(message.version);
+    }
+    if (message.by !== "") {
+      writer.uint32(42).string(message.by);
+    }
+    if (message.at !== undefined) {
+      Timestamp.encode(toTimestamp(message.at), writer.uint32(50).fork()).join();
+    }
+    if (message.byOffice !== false) {
+      writer.uint32(56).bool(message.byOffice);
+    }
+    if (message.new !== false) {
+      writer.uint32(64).bool(message.new);
+    }
+    if (message.hidden !== false) {
+      writer.uint32(72).bool(message.hidden);
     }
     return writer;
   },
 
-  decode(input: BinaryReader | Uint8Array, length?: number): SetPhoneShareRequest {
+  decode(input: BinaryReader | Uint8Array, length?: number): PhoneEntry {
     const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
     const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
     if (previousRecursionDepth >= 100) {
@@ -908,7 +1768,626 @@ export const SetPhoneShareRequest: MessageFns<SetPhoneShareRequest> = {
     (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
     try {
       const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseSetPhoneShareRequest();
+      const message = createBasePhoneEntry();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.id = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.label = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.number = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.version = reader.int64() as bigint;
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.by = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.at = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.byOffice = reader.bool();
+            continue;
+          }
+          case 8: {
+            if (tag !== 64) {
+              break;
+            }
+
+            message.new = reader.bool();
+            continue;
+          }
+          case 9: {
+            if (tag !== 72) {
+              break;
+            }
+
+            message.hidden = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): PhoneEntry {
+    return {
+      id: isSet(object.id) ? globalThis.String(object.id) : "",
+      label: isSet(object.label) ? globalThis.String(object.label) : "",
+      number: isSet(object.number) ? globalThis.String(object.number) : "",
+      version: isSet(object.version) ? BigInt(object.version) : 0n,
+      by: isSet(object.by) ? globalThis.String(object.by) : "",
+      at: isSet(object.at) ? fromJsonTimestamp(object.at) : undefined,
+      byOffice: isSet(object.byOffice)
+        ? globalThis.Boolean(object.byOffice)
+        : isSet(object.by_office)
+        ? globalThis.Boolean(object.by_office)
+        : false,
+      new: isSet(object.new) ? globalThis.Boolean(object.new) : false,
+      hidden: isSet(object.hidden) ? globalThis.Boolean(object.hidden) : false,
+    };
+  },
+
+  toJSON(message: PhoneEntry): unknown {
+    const obj: any = {};
+    if (message.id !== "") {
+      obj.id = message.id;
+    }
+    if (message.label !== "") {
+      obj.label = message.label;
+    }
+    if (message.number !== "") {
+      obj.number = message.number;
+    }
+    if (message.version !== 0n) {
+      obj.version = message.version.toString();
+    }
+    if (message.by !== "") {
+      obj.by = message.by;
+    }
+    if (message.at !== undefined) {
+      obj.at = message.at.toISOString();
+    }
+    if (message.byOffice !== false) {
+      obj.byOffice = message.byOffice;
+    }
+    if (message.new !== false) {
+      obj.new = message.new;
+    }
+    if (message.hidden !== false) {
+      obj.hidden = message.hidden;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<PhoneEntry>): PhoneEntry {
+    return PhoneEntry.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<PhoneEntry>): PhoneEntry {
+    const message = createBasePhoneEntry();
+    message.id = object.id ?? "";
+    message.label = object.label ?? "";
+    message.number = object.number ?? "";
+    message.version = (object.version !== undefined && object.version !== null) ? BigInt(object.version) : 0n;
+    message.by = object.by ?? "";
+    message.at = object.at ?? undefined;
+    message.byOffice = object.byOffice ?? false;
+    message.new = object.new ?? false;
+    message.hidden = object.hidden ?? false;
+    return message;
+  },
+};
+
+function createBaseSavePhoneEntryRequest(): SavePhoneEntryRequest {
+  return {
+    idempotencyKey: "",
+    studentId: "",
+    entryId: "",
+    version: 0n,
+    label: "",
+    number: "",
+    textVersion: 0,
+    per: 0,
+    view: undefined,
+  };
+}
+
+export const SavePhoneEntryRequest: MessageFns<SavePhoneEntryRequest> = {
+  encode(message: SavePhoneEntryRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.studentId !== "") {
+      writer.uint32(18).string(message.studentId);
+    }
+    if (message.entryId !== "") {
+      writer.uint32(26).string(message.entryId);
+    }
+    if (message.version !== 0n) {
+      if (BigInt.asIntN(64, message.version) !== message.version) {
+        throw new globalThis.Error("value provided for field message.version of type int64 too large");
+      }
+      writer.uint32(32).int64(message.version);
+    }
+    if (message.label !== "") {
+      writer.uint32(42).string(message.label);
+    }
+    if (message.number !== "") {
+      writer.uint32(50).string(message.number);
+    }
+    if (message.textVersion !== 0) {
+      writer.uint32(56).int32(message.textVersion);
+    }
+    if (message.per !== 0) {
+      writer.uint32(64).int32(message.per);
+    }
+    if (message.view !== undefined) {
+      writer.uint32(72).int32(message.view);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SavePhoneEntryRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSavePhoneEntryRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.entryId = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.version = reader.int64() as bigint;
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.label = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.number = reader.string();
+            continue;
+          }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.textVersion = reader.int32();
+            continue;
+          }
+          case 8: {
+            if (tag !== 64) {
+              break;
+            }
+
+            message.per = reader.int32() as any;
+            continue;
+          }
+          case 9: {
+            if (tag !== 72) {
+              break;
+            }
+
+            message.view = reader.int32() as any;
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SavePhoneEntryRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+      entryId: isSet(object.entryId)
+        ? globalThis.String(object.entryId)
+        : isSet(object.entry_id)
+        ? globalThis.String(object.entry_id)
+        : "",
+      version: isSet(object.version) ? BigInt(object.version) : 0n,
+      label: isSet(object.label) ? globalThis.String(object.label) : "",
+      number: isSet(object.number) ? globalThis.String(object.number) : "",
+      textVersion: isSet(object.textVersion)
+        ? globalThis.Number(object.textVersion)
+        : isSet(object.text_version)
+        ? globalThis.Number(object.text_version)
+        : 0,
+      per: isSet(object.per) ? phoneListPerFromJSON(object.per) : 0,
+      view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
+    };
+  },
+
+  toJSON(message: SavePhoneEntryRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    if (message.entryId !== "") {
+      obj.entryId = message.entryId;
+    }
+    if (message.version !== 0n) {
+      obj.version = message.version.toString();
+    }
+    if (message.label !== "") {
+      obj.label = message.label;
+    }
+    if (message.number !== "") {
+      obj.number = message.number;
+    }
+    if (message.textVersion !== 0) {
+      obj.textVersion = Math.round(message.textVersion);
+    }
+    if (message.per !== 0) {
+      obj.per = phoneListPerToJSON(message.per);
+    }
+    if (message.view !== undefined) {
+      obj.view = roleToJSON(message.view);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SavePhoneEntryRequest>): SavePhoneEntryRequest {
+    return SavePhoneEntryRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SavePhoneEntryRequest>): SavePhoneEntryRequest {
+    const message = createBaseSavePhoneEntryRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.studentId = object.studentId ?? "";
+    message.entryId = object.entryId ?? "";
+    message.version = (object.version !== undefined && object.version !== null) ? BigInt(object.version) : 0n;
+    message.label = object.label ?? "";
+    message.number = object.number ?? "";
+    message.textVersion = object.textVersion ?? 0;
+    message.per = object.per ?? 0;
+    message.view = object.view ?? undefined;
+    return message;
+  },
+};
+
+function createBaseSavePhoneEntryResponse(): SavePhoneEntryResponse {
+  return {};
+}
+
+export const SavePhoneEntryResponse: MessageFns<SavePhoneEntryResponse> = {
+  encode(_: SavePhoneEntryResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SavePhoneEntryResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSavePhoneEntryResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): SavePhoneEntryResponse {
+    return {};
+  },
+
+  toJSON(_: SavePhoneEntryResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create(base?: DeepPartial<SavePhoneEntryResponse>): SavePhoneEntryResponse {
+    return SavePhoneEntryResponse.fromPartial(base ?? {});
+  },
+  fromPartial(_: DeepPartial<SavePhoneEntryResponse>): SavePhoneEntryResponse {
+    const message = createBaseSavePhoneEntryResponse();
+    return message;
+  },
+};
+
+function createBaseRemovePhoneEntryRequest(): RemovePhoneEntryRequest {
+  return { idempotencyKey: "", entryId: "", view: undefined };
+}
+
+export const RemovePhoneEntryRequest: MessageFns<RemovePhoneEntryRequest> = {
+  encode(message: RemovePhoneEntryRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.entryId !== "") {
+      writer.uint32(18).string(message.entryId);
+    }
+    if (message.view !== undefined) {
+      writer.uint32(24).int32(message.view);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): RemovePhoneEntryRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseRemovePhoneEntryRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.entryId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.view = reader.int32() as any;
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): RemovePhoneEntryRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      entryId: isSet(object.entryId)
+        ? globalThis.String(object.entryId)
+        : isSet(object.entry_id)
+        ? globalThis.String(object.entry_id)
+        : "",
+      view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
+    };
+  },
+
+  toJSON(message: RemovePhoneEntryRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.entryId !== "") {
+      obj.entryId = message.entryId;
+    }
+    if (message.view !== undefined) {
+      obj.view = roleToJSON(message.view);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<RemovePhoneEntryRequest>): RemovePhoneEntryRequest {
+    return RemovePhoneEntryRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<RemovePhoneEntryRequest>): RemovePhoneEntryRequest {
+    const message = createBaseRemovePhoneEntryRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.entryId = object.entryId ?? "";
+    message.view = object.view ?? undefined;
+    return message;
+  },
+};
+
+function createBaseRemovePhoneEntryResponse(): RemovePhoneEntryResponse {
+  return {};
+}
+
+export const RemovePhoneEntryResponse: MessageFns<RemovePhoneEntryResponse> = {
+  encode(_: RemovePhoneEntryResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): RemovePhoneEntryResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseRemovePhoneEntryResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): RemovePhoneEntryResponse {
+    return {};
+  },
+
+  toJSON(_: RemovePhoneEntryResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create(base?: DeepPartial<RemovePhoneEntryResponse>): RemovePhoneEntryResponse {
+    return RemovePhoneEntryResponse.fromPartial(base ?? {});
+  },
+  fromPartial(_: DeepPartial<RemovePhoneEntryResponse>): RemovePhoneEntryResponse {
+    const message = createBaseRemovePhoneEntryResponse();
+    return message;
+  },
+};
+
+function createBaseConfirmPhoneEntriesRequest(): ConfirmPhoneEntriesRequest {
+  return { idempotencyKey: "", view: undefined };
+}
+
+export const ConfirmPhoneEntriesRequest: MessageFns<ConfirmPhoneEntriesRequest> = {
+  encode(message: ConfirmPhoneEntriesRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.view !== undefined) {
+      writer.uint32(16).int32(message.view);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ConfirmPhoneEntriesRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseConfirmPhoneEntriesRequest();
       while (reader.pos < end) {
         const tag = reader.uint32();
         switch (tag >>> 3) {
@@ -925,31 +2404,7 @@ export const SetPhoneShareRequest: MessageFns<SetPhoneShareRequest> = {
               break;
             }
 
-            message.kind = reader.int32() as any;
-            continue;
-          }
-          case 3: {
-            if (tag !== 26) {
-              break;
-            }
-
-            message.studentId = reader.string();
-            continue;
-          }
-          case 4: {
-            if (tag !== 32) {
-              break;
-            }
-
-            message.textVersion = reader.int32();
-            continue;
-          }
-          case 5: {
-            if (tag !== 42) {
-              break;
-            }
-
-            message.number = reader.string();
+            message.view = reader.int32() as any;
             continue;
           }
         }
@@ -964,72 +2419,49 @@ export const SetPhoneShareRequest: MessageFns<SetPhoneShareRequest> = {
     }
   },
 
-  fromJSON(object: any): SetPhoneShareRequest {
+  fromJSON(object: any): ConfirmPhoneEntriesRequest {
     return {
       idempotencyKey: isSet(object.idempotencyKey)
         ? globalThis.String(object.idempotencyKey)
         : isSet(object.idempotency_key)
         ? globalThis.String(object.idempotency_key)
         : "",
-      kind: isSet(object.kind) ? phoneKindFromJSON(object.kind) : 0,
-      studentId: isSet(object.studentId)
-        ? globalThis.String(object.studentId)
-        : isSet(object.student_id)
-        ? globalThis.String(object.student_id)
-        : "",
-      textVersion: isSet(object.textVersion)
-        ? globalThis.Number(object.textVersion)
-        : isSet(object.text_version)
-        ? globalThis.Number(object.text_version)
-        : 0,
-      number: isSet(object.number) ? globalThis.String(object.number) : "",
+      view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
     };
   },
 
-  toJSON(message: SetPhoneShareRequest): unknown {
+  toJSON(message: ConfirmPhoneEntriesRequest): unknown {
     const obj: any = {};
     if (message.idempotencyKey !== "") {
       obj.idempotencyKey = message.idempotencyKey;
     }
-    if (message.kind !== 0) {
-      obj.kind = phoneKindToJSON(message.kind);
-    }
-    if (message.studentId !== "") {
-      obj.studentId = message.studentId;
-    }
-    if (message.textVersion !== 0) {
-      obj.textVersion = Math.round(message.textVersion);
-    }
-    if (message.number !== "") {
-      obj.number = message.number;
+    if (message.view !== undefined) {
+      obj.view = roleToJSON(message.view);
     }
     return obj;
   },
 
-  create(base?: DeepPartial<SetPhoneShareRequest>): SetPhoneShareRequest {
-    return SetPhoneShareRequest.fromPartial(base ?? {});
+  create(base?: DeepPartial<ConfirmPhoneEntriesRequest>): ConfirmPhoneEntriesRequest {
+    return ConfirmPhoneEntriesRequest.fromPartial(base ?? {});
   },
-  fromPartial(object: DeepPartial<SetPhoneShareRequest>): SetPhoneShareRequest {
-    const message = createBaseSetPhoneShareRequest();
+  fromPartial(object: DeepPartial<ConfirmPhoneEntriesRequest>): ConfirmPhoneEntriesRequest {
+    const message = createBaseConfirmPhoneEntriesRequest();
     message.idempotencyKey = object.idempotencyKey ?? "";
-    message.kind = object.kind ?? 0;
-    message.studentId = object.studentId ?? "";
-    message.textVersion = object.textVersion ?? 0;
-    message.number = object.number ?? "";
+    message.view = object.view ?? undefined;
     return message;
   },
 };
 
-function createBaseSetPhoneShareResponse(): SetPhoneShareResponse {
+function createBaseConfirmPhoneEntriesResponse(): ConfirmPhoneEntriesResponse {
   return {};
 }
 
-export const SetPhoneShareResponse: MessageFns<SetPhoneShareResponse> = {
-  encode(_: SetPhoneShareResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+export const ConfirmPhoneEntriesResponse: MessageFns<ConfirmPhoneEntriesResponse> = {
+  encode(_: ConfirmPhoneEntriesResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     return writer;
   },
 
-  decode(input: BinaryReader | Uint8Array, length?: number): SetPhoneShareResponse {
+  decode(input: BinaryReader | Uint8Array, length?: number): ConfirmPhoneEntriesResponse {
     const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
     const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
     if (previousRecursionDepth >= 100) {
@@ -1038,7 +2470,7 @@ export const SetPhoneShareResponse: MessageFns<SetPhoneShareResponse> = {
     (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
     try {
       const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseSetPhoneShareResponse();
+      const message = createBaseConfirmPhoneEntriesResponse();
       while (reader.pos < end) {
         const tag = reader.uint32();
         switch (tag >>> 3) {
@@ -1054,20 +2486,20 @@ export const SetPhoneShareResponse: MessageFns<SetPhoneShareResponse> = {
     }
   },
 
-  fromJSON(_: any): SetPhoneShareResponse {
+  fromJSON(_: any): ConfirmPhoneEntriesResponse {
     return {};
   },
 
-  toJSON(_: SetPhoneShareResponse): unknown {
+  toJSON(_: ConfirmPhoneEntriesResponse): unknown {
     const obj: any = {};
     return obj;
   },
 
-  create(base?: DeepPartial<SetPhoneShareResponse>): SetPhoneShareResponse {
-    return SetPhoneShareResponse.fromPartial(base ?? {});
+  create(base?: DeepPartial<ConfirmPhoneEntriesResponse>): ConfirmPhoneEntriesResponse {
+    return ConfirmPhoneEntriesResponse.fromPartial(base ?? {});
   },
-  fromPartial(_: DeepPartial<SetPhoneShareResponse>): SetPhoneShareResponse {
-    const message = createBaseSetPhoneShareResponse();
+  fromPartial(_: DeepPartial<ConfirmPhoneEntriesResponse>): ConfirmPhoneEntriesResponse {
+    const message = createBaseConfirmPhoneEntriesResponse();
     return message;
   },
 };
@@ -1125,9 +2557,10 @@ export const PhoneListChanged: MessageFns<PhoneListChanged> = {
 };
 
 /**
- * Authorization (PROFILES §3, row "Class phone list"): a guardian reads the list of the classes of her own children and decides about her
- * own number, never an information-only one; everybody else, teachers and the office included, is denied. No address and no email is ever
- * part of an answer.
+ * Authorization (PROFILES §3, rows "Phone numbers of the parents"): a guardian reads the lists of her own children, also with the information alone;
+ * teachers and the office read every list; entries are made and withdrawn by the guardians with custody and the office. Whoever a pickup restriction
+ * keeps from a child reads no list that child belongs to and makes no entry for her, whatever she is at the school, and her number is on none.
+ * Students, the kitchen, the bus, the care, finance and the DPO are denied.
  */
 export type PhoneListServiceDefinition = typeof PhoneListServiceDefinition;
 export const PhoneListServiceDefinition = {
@@ -1135,8 +2568,8 @@ export const PhoneListServiceDefinition = {
   fullName: "schulkern.comm.v1.PhoneListService",
   methods: {
     /**
-     * The numbers shared with a class of the caller's children. Without a class the first one. PERMISSION_DENIED "class" for a class none
-     * of her children is in; INVALID_ARGUMENT "class_id". While the school offers no list, offered is false and nothing else is set.
+     * A list for a guardian: the one with the ID, without an ID the first of her children. PERMISSION_DENIED "list" for a list none of her children
+     * belongs to, and without a child.
      */
     getPhoneList: {
       name: "GetPhoneList",
@@ -1146,31 +2579,94 @@ export const PhoneListServiceDefinition = {
       responseStream: false,
       options: {},
     },
-    /** What the caller shares, and the numbers she could share. PERMISSION_DENIED for everyone but guardians. */
-    getPhoneShare: {
-      name: "GetPhoneShare",
-      requestType: GetPhoneShareRequest as typeof GetPhoneShareRequest,
+    /**
+     * Every list, for teachers and the office. The office gets every child, to enter numbers for her. PERMISSION_DENIED
+     * for everyone else.
+     */
+    getSchoolPhoneList: {
+      name: "GetSchoolPhoneList",
+      requestType: GetSchoolPhoneListRequest as typeof GetSchoolPhoneListRequest,
       requestStream: false,
-      responseType: GetPhoneShareResponse as typeof GetPhoneShareResponse,
+      responseType: GetSchoolPhoneListResponse as typeof GetSchoolPhoneListResponse,
       responseStream: false,
       options: {},
     },
     /**
-     * Shares one of the caller's numbers with the class of a child, or withdraws it: her row disappears from every open list at once. A
-     * consent is for this child and this number. INVALID_ARGUMENT "kind" without a number, "student_id"; PERMISSION_DENIED
-     * "phone_list" for a child she may not agree for; FAILED_PRECONDITION "not_offered" while the school offers no list; ABORTED "stale" when
-     * the text or the number changed since she read it. Withdrawing always works.
+     * A list as a PDF (A4 portrait) with the day: for a guardian the one with the ID, for teachers and the office those of a site and a level. A
+     * download by the staff is one audit row without a name. PERMISSION_DENIED "list"; FAILED_PRECONDITION "not_offered", "empty" while nobody is
+     * on it.
      */
-    setPhoneShare: {
-      name: "SetPhoneShare",
-      requestType: SetPhoneShareRequest as typeof SetPhoneShareRequest,
+    exportPhoneListPdf: {
+      name: "ExportPhoneListPdf",
+      requestType: ExportPhoneListPdfRequest as typeof ExportPhoneListPdfRequest,
       requestStream: false,
-      responseType: SetPhoneShareResponse as typeof SetPhoneShareResponse,
+      responseType: ExportPhoneListPdfResponse as typeof ExportPhoneListPdfResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * The entries of the caller's own children, or for the office those of the student. PERMISSION_DENIED "student" for a child she may not decide for;
+     * INVALID_ARGUMENT "student_id".
+     */
+    getPhoneEntries: {
+      name: "GetPhoneEntries",
+      requestType: GetPhoneEntriesRequest as typeof GetPhoneEntriesRequest,
+      requestStream: false,
+      responseType: GetPhoneEntriesResponse as typeof GetPhoneEntriesResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Releases a number for the list, or changes an entry. The guardians with custody are told, but whoever did it. INVALID_ARGUMENT "student_id",
+     * "entry_id", "label" (1 to 30 characters) or "number"; PERMISSION_DENIED "student"; NOT_FOUND "entry"; ALREADY_EXISTS "number" for one the
+     * child has already; FAILED_PRECONDITION "not_offered", "full" when the child has as many entries as the school allows, "restricted" for the
+     * number of a person a pickup restriction names; ABORTED "stale" when the entry or the text she agrees to changed since she read it.
+     */
+    savePhoneEntry: {
+      name: "SavePhoneEntry",
+      requestType: SavePhoneEntryRequest as typeof SavePhoneEntryRequest,
+      requestStream: false,
+      responseType: SavePhoneEntryResponse as typeof SavePhoneEntryResponse,
+      responseStream: false,
+      options: {},
+    },
+    /** Withdraws an entry: it leaves every open list at once. NOT_FOUND "entry"; PERMISSION_DENIED "student". */
+    removePhoneEntry: {
+      name: "RemovePhoneEntry",
+      requestType: RemovePhoneEntryRequest as typeof RemovePhoneEntryRequest,
+      requestStream: false,
+      responseType: RemovePhoneEntryResponse as typeof RemovePhoneEntryResponse,
+      responseStream: false,
+      options: {},
+    },
+    /** The caller has read what the office entered for her children. INVALID_ARGUMENT "idempotency_key". */
+    confirmPhoneEntries: {
+      name: "ConfirmPhoneEntries",
+      requestType: ConfirmPhoneEntriesRequest as typeof ConfirmPhoneEntriesRequest,
+      requestStream: false,
+      responseType: ConfirmPhoneEntriesResponse as typeof ConfirmPhoneEntriesResponse,
       responseStream: false,
       options: {},
     },
   },
 } as const;
+
+function bytesFromBase64(b64: string): Uint8Array {
+  const bin = globalThis.atob(b64);
+  const arr = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; ++i) {
+    arr[i] = bin.charCodeAt(i);
+  }
+  return arr;
+}
+
+function base64FromBytes(arr: Uint8Array): string {
+  const bin: string[] = [];
+  arr.forEach((byte) => {
+    bin.push(globalThis.String.fromCharCode(byte));
+  });
+  return globalThis.btoa(bin.join(""));
+}
 
 type Builtin = Date | Function | Uint8Array | string | number | boolean | bigint | undefined;
 
@@ -1180,6 +2676,28 @@ export type DeepPartial<T> = T extends bigint ? string | number | bigint
   : T extends { $case: string } ? { [K in keyof Omit<T, "$case">]?: DeepPartial<T[K]> } & { $case: T["$case"] }
   : T extends {} ? { [K in keyof T]?: DeepPartial<T[K]> }
   : Partial<T>;
+
+function toTimestamp(date: Date): Timestamp {
+  const seconds = BigInt(Math.floor(date.getTime() / 1_000));
+  const nanos = (((date.getTime() % 1_000) + 1_000) % 1_000) * 1_000_000;
+  return { seconds, nanos };
+}
+
+function fromTimestamp(t: Timestamp): Date {
+  let millis = (globalThis.Number(t.seconds.toString()) || 0) * 1_000;
+  millis += (t.nanos || 0) / 1_000_000;
+  return new globalThis.Date(millis);
+}
+
+function fromJsonTimestamp(o: any): Date {
+  if (o instanceof globalThis.Date) {
+    return o;
+  } else if (typeof o === "string") {
+    return new globalThis.Date(o);
+  } else {
+    return fromTimestamp(Timestamp.fromJSON(o));
+  }
+}
 
 function isSet(value: any): boolean {
   return value !== null && value !== undefined;

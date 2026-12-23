@@ -137,6 +137,7 @@ const ACTIONS: Readonly<Record<string, I18nKey>> = {
   CLASS_LIST_PRINTED: 'people.trail.action.CLASS_LIST_PRINTED',
   // Slice 9B.7: the coach list and the role coach.
   COACH_LIST_PRINTED: 'people.trail.action.COACH_LIST_PRINTED',
+  NUMBER_LIST_PRINTED: 'people.trail.action.NUMBER_LIST_PRINTED',
   COACH_ROLE_SET: 'people.trail.action.COACH_ROLE_SET',
   CONTACT_ROLE_SET: 'people.trail.action.CONTACT_ROLE_SET',
   ENROLMENTS_EXPORTED: 'people.trail.action.ENROLMENTS_EXPORTED',
@@ -262,6 +263,7 @@ export const ACTION_GROUPS: readonly ActionGroup[] = [
       'PHONE_LIST_EXPORTED',
       'CLASS_LIST_PRINTED',
       'COACH_LIST_PRINTED',
+      'NUMBER_LIST_PRINTED',
       'ENROLMENTS_EXPORTED',
       'CALENDAR_EXPORTED',
       'CALENDAR_LINK_CREATED',
@@ -565,7 +567,7 @@ export class AuditText {
 
   /** The report a school admin downloaded, stored as "epoch=2" or "year=2026-27", or of a coach's group as "group-epoch=2" (slices 2G.2, 2G.4). */
   /** A download of a list of the children (slice 9B.5): "Spielhausen · Mittelstufe · 1 von 9 Kindern". */
-  listExport(value: string, coaches = false): string {
+  listExport(value: string, title?: I18nKey): string {
     let f: { site?: string; level?: string; year?: string; children?: number; of?: number; coach?: boolean } = {};
     try {
       f = JSON.parse(value) as typeof f;
@@ -589,7 +591,7 @@ export class AuditText {
       f.coach ? this.i18n.t('people.audit.list.coach') : '',
     ];
     const what = parts.filter(Boolean).join(' · ');
-    if (coaches) return this.i18n.t('people.audit.list.coaches', { what });
+    if (title) return this.i18n.t(title, { what });
     return this.i18n.t(f.year === undefined ? 'people.audit.list.phones' : 'people.audit.list.classes', { what });
   }
 
@@ -1082,7 +1084,9 @@ export class AuditText {
       case 'CLASS_LIST_PRINTED':
         return this.listExport(entry.after);
       case 'COACH_LIST_PRINTED':
-        return this.listExport(entry.after, true);
+        return this.listExport(entry.after, 'people.audit.list.coaches');
+      case 'NUMBER_LIST_PRINTED':
+        return this.listExport(entry.after, 'people.audit.list.numbers');
       case 'CONTACT_ROLE_SET':
         return this.contactRole(entry);
       case 'CALENDAR_EXPORTED':

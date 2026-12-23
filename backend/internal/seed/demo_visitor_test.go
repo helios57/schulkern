@@ -65,7 +65,7 @@ var visitorSettings = [][2]string{
 	{"quiet_hours", `UPDATE quiet_hours SET starts_at = '20:00', weekend = false`},
 	{"auto_replies", `UPDATE auto_replies SET body = body || ' x'`},
 	{"photo_audiences", `UPDATE photo_audiences SET name = name || ' neu', offered = false`},
-	{"comm_settings", `UPDATE comm_settings SET attachment_types = '{image/png}', attachment_max_mb = 1, separate_conferences = false, phone_list = false, row_version = row_version + 1`},
+	{"comm_settings", `UPDATE comm_settings SET attachment_types = '{image/png}', attachment_max_mb = 1, separate_conferences = false, phone_list = false, phone_list_per = 'CLASS', phone_list_entries = 5, row_version = row_version + 1`},
 }
 
 // keptSettings are what the reset leaves as it is, with the reason: what sets each one, and the count that is 1 while it is there.

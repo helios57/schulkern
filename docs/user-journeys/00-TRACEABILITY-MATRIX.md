@@ -141,8 +141,9 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-COMM-014` | SHOULD | Attachments & out-of-office | `UP-04`, `UP-01` | `UJ-04.S8`, `UJ-04.E4`, `UJ-04.S40` |
 | `REQ-CUST-COMM-015` | SHOULD | Volunteer shifts (*Elternmitarbeit*) | `UP-09`, `UP-01`, `UP-08` | `UJ-04.S6`, `UJ-04.E40` |
 | `REQ-CUST-COMM-016` | COULD | Parent council channel | `UP-01`, `UP-09` | `UJ-04.E7` |
-| `REQ-CUST-COMM-017` | MUST | Class phone list (opt-in) | `UP-01`, `UP-02` | `UJ-04.S12`, `UJ-04.E11`, `UJ-04.E53` |
+| `REQ-CUST-COMM-017` | MUST | Phone numbers of the parents, so the children can arrange to meet | `UP-01`, `UP-02` | `UJ-04.S12`, `UJ-04.S64`, `UJ-04.E11`, `UJ-04.E53`, `UJ-04.E61` |
 | `REQ-CUST-COMM-018` | MUST | Serial letters (*Serienbriefe*) | `UP-12`, `UP-09`, `UP-01`, `UP-14` | `UJ-19.S10`, `UJ-19.S11`, `UJ-19.S12`, `UJ-19.S13`, `UJ-19.E8`, `UJ-19.E9`, `UJ-19.E10`, `UJ-19.E11`, `UJ-19.E12`, `UJ-19.E19`, `UJ-19.E21`, `UJ-19.E24`, `UJ-19.S19`, `UJ-19.E26`, `UJ-19.E27` |
+| `REQ-CUST-COMM-019` | MUST | The phone numbers of the parents for the team | `UP-04`, `UP-09`, `UP-12` | `UJ-04.S64`, `UJ-04.E11` |
 | `REQ-CUST-FIN-001` | MUST | Family finance view | `UP-01`, `UP-02` | `UJ-05.S1`, `UJ-05.S2`, `UJ-05.S14`, `UJ-05.E4`, `UJ-05.S8`, `UJ-05.S9`, `UJ-05.S11`, `UJ-05.S17`, `UJ-05.S19`, `UJ-05.E11`, `UJ-05.E12`, `UJ-05.E6` |
 | `REQ-CUST-FIN-002` | MUST | Tariffs & split debtors | `UP-08`, `UP-02` | `UJ-05.S1`, `UJ-05.S15`, `UJ-03.S13`, `UJ-05.E6`, `UJ-05.E12`, `UJ-05.E19`, `UJ-05.S4`, `UJ-08.S5` |
 | `REQ-CUST-FIN-003` | MUST | Variable charges | `UP-08` | `UJ-05.S1`, `UJ-05.E8`, `UJ-05.S19`, `UJ-05.E20` |
@@ -198,7 +199,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-GOV-040` | MUST | Rules for half-days | `UP-09`, `UP-01` | `UJ-02.S36`, `UJ-02.S37`, `UJ-02.S38`, `UJ-02.E36` |
 | `REQ-CUST-GOV-046` | MUST | What a text about a child needs from her master data | `UP-12`, `UP-04` | `UJ-02.S83`, `UJ-02.E93`, `UJ-02.E95` |
 | `REQ-CUST-GOV-049` | MUST | Telephone list of the children and their contact persons | `UP-04`, `UP-09`, `UP-12` | `UJ-17.S120`, `UJ-17.S121`, `UJ-17.S122`, `UJ-17.S123`, `UJ-17.E120`, `UJ-17.E121`, `UJ-17.E122`, `UJ-17.E126` |
-| `REQ-CUST-GOV-050` | MUST | One filter for the school's lists: site, then level | `UP-04`, `UP-09` | `UJ-17.S120`, `UJ-17.E123`, `UJ-17.E126`, `UJ-17.S125` |
+| `REQ-CUST-GOV-050` | MUST | One filter for the school's lists: site, then level | `UP-04`, `UP-09` | `UJ-17.S120`, `UJ-17.E123`, `UJ-17.E126`, `UJ-17.S125`, `UJ-17.S128`, `UJ-04.S64` |
 | `REQ-CUST-GOV-051` | MUST | Contact persons and their roles | `UP-12`, `UP-02` | `UJ-17.S122`, `UJ-17.S124`, `UJ-17.E120`, `UJ-17.E124`, `UJ-17.E125` |
 | `REQ-CUST-GOV-052` | MUST | Class list with the coaches, by site, level and school year | `UP-04`, `UP-09`, `UP-12` | `UJ-17.S125`, `UJ-17.S126`, `UJ-17.S127`, `UJ-17.E127` |
 | `REQ-CUST-GOV-065` | MUST | Coach list with the change in the row and a printout for the wall | `UP-04`, `UP-07`, `UP-09`, `UP-12` | `UJ-17.S128`, `UJ-17.S129`, `UJ-17.E128`, `UJ-17.E129` |
@@ -224,7 +225,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-SAFE-009` | SHOULD | Incident reports (*Unfallmeldung*) | `UP-04`, `UP-01` | `UJ-09.S7`, `UJ-09.E6` |
 | `REQ-CUST-SAFE-010` | SHOULD | Medication | `UP-07`, `UP-01` | `UJ-09.S12`, `UJ-09.S33`, `UJ-09.S43`, `UJ-09.S44`, `UJ-09.E44`, `UJ-09.S48`, `UJ-09.S53`, `UJ-09.E50` |
 | `REQ-CUST-SAFE-011` | SHOULD | Excursion mode | `UP-04` | `UJ-09.S9`, `UJ-09.E46`, `UJ-09.S55` |
-| `REQ-CUST-SAFE-012` | MUST | Pickup restrictions | `UP-07`, `UP-14`, `UP-09` | `UJ-09.S8`, `UJ-10.S3`, `UJ-03.E3`, `UJ-19.E21`, `UJ-09.S32`, `UJ-09.E9`, `UJ-09.E42`, `UJ-06.E27`, `UJ-03.E45`, `UJ-03.E46`, `UJ-09.E47`, `UJ-09.E51`, `UJ-09.S46`, `UJ-09.S45`, `UJ-09.E56`, `UJ-06.E32`, `UJ-09.S55`, `UJ-02.E88`, `UJ-17.E120`, `UJ-17.E121` |
+| `REQ-CUST-SAFE-012` | MUST | Pickup restrictions | `UP-07`, `UP-14`, `UP-09` | `UJ-09.S8`, `UJ-10.S3`, `UJ-03.E3`, `UJ-19.E21`, `UJ-09.S32`, `UJ-09.E9`, `UJ-09.E42`, `UJ-06.E27`, `UJ-03.E45`, `UJ-03.E46`, `UJ-09.E47`, `UJ-09.E51`, `UJ-09.S46`, `UJ-09.S45`, `UJ-09.E56`, `UJ-06.E32`, `UJ-09.S55`, `UJ-02.E88`, `UJ-17.E120`, `UJ-17.E121`, `UJ-04.E61` |
 | `REQ-CUST-PAY-001` | MUST | Pay profile per staff member | `UP-08`, `UP-04`, `UP-11` | `UJ-18.S2`, `UJ-18.S3`, `UJ-18.S8`, `UJ-18.S17`, `UJ-18.S22`, `UJ-18.E7`, `UJ-18.E11`, `UJ-18.E15`, `UJ-18.E19`, `UJ-18.E21`, `UJ-18.S23`, `UJ-18.S12`, `UJ-18.S16`, `UJ-18.S21` |
 | `REQ-CUST-PAY-002` | MUST | Rates as settings, per calendar year | `UP-08` | `UJ-18.S1`, `UJ-18.S7`, `UJ-18.S17`, `UJ-18.S21`, `UJ-18.E6`, `UJ-18.S40`, `UJ-18.E40` |
 | `REQ-CUST-PAY-003` | MUST | Monthly payroll run | `UP-08` | `UJ-18.S4`, `UJ-18.S9`, `UJ-18.S10`, `UJ-18.S12`, `UJ-18.S23`, `UJ-18.S18`, `UJ-18.S21`, `UJ-18.S22`, `UJ-18.E3`, `UJ-18.E8`, `UJ-18.E18`, `UJ-18.E19`, `UJ-18.E17`, `UJ-18.E21` |

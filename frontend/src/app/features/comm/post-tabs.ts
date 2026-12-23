@@ -34,10 +34,12 @@ import { tabsOf } from './view';
 export class PostTabs {
   protected readonly i18n = inject(I18n);
   private readonly session = inject(SessionStore);
-  /** The school may offer no phone list, and an information-only guardian is on none: then there is no tab for it. */
+  /** The school may offer no phone list, and none of her children may be at the school: then a guardian has no tab for it. */
   private readonly phones = signal(false);
   protected readonly tabs = computed(() =>
-    tabsOf(this.session.view()).filter((t) => t.path !== 'phones' || this.phones()),
+    tabsOf(this.session.view()).filter(
+      (t) => t.path !== 'phones' || this.phones() || this.session.view() !== Role.ROLE_GUARDIAN,
+    ),
   );
 
   constructor() {
@@ -46,9 +48,9 @@ export class PostTabs {
       api.changes();
       if (this.session.view() !== Role.ROLE_GUARDIAN) return;
       untracked(() =>
-        api.share().then(
+        api.list('').then(
           (s) => this.phones.set(s.offered),
-          () => undefined,
+          () => this.phones.set(false),
         ),
       );
     });

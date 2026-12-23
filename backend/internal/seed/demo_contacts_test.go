@@ -17,6 +17,8 @@ func checkContacts(t *testing.T, pool *pgxpool.Pool) {
 		"two families in one household":      `SELECT count(*) FROM (SELECT 1 FROM guardians g JOIN users u USING (user_id) GROUP BY g.household_id HAVING count(DISTINCT u.last_name) > 1) x`,
 		"a town without a further contact": `SELECT count(*) FROM sites s WHERE NOT EXISTS (SELECT 1 FROM emergency_contacts c JOIN student_enrollments e USING (student_id) JOIN classes k USING (class_id)
 			WHERE coalesce(k.site_id, (SELECT site_id FROM sites ORDER BY site_id LIMIT 1)) = s.site_id)`,
+		"a phone list without a number": `SELECT count(*) FROM (SELECT 1 FROM student_enrollments e JOIN classes c USING (class_id) LEFT JOIN phone_entries p USING (student_id)
+			GROUP BY c.site_id HAVING count(p.entry_id) = 0) x`,
 		"a list without its version":  `SELECT count(*) FROM emergency_contacts c WHERE NOT EXISTS (SELECT 1 FROM emergency_contact_lists l WHERE l.student_id = c.student_id)`,
 		"parents of Mael in one home": `SELECT 2 - count(DISTINCT g.household_id) FROM guardians g JOIN users u USING (user_id) WHERE u.last_name = 'Wyss'`,
 	} {

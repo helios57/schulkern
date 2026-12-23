@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<title>Telefonliste der Klasse</title>
+<title>Telefonnummern zum Abmachen</title>
 <script src="./support.js"></script>
 <link rel="stylesheet" href="./sk.css">
 </head>
@@ -36,77 +36,69 @@ a{color:inherit}
   <main class="sk-main">
     <header class="sk-pagehead">
       <div>
-        <h1 class="sk-h1">Telefonliste</h1>
-        <nav class="sk-tabs" aria-label="Post"><a class="sk-btn sk-btn--ghost" style="padding: 0 6px" href="Announcements.dc.html">Mitteilungen</a><a class="sk-btn sk-btn--ghost" style="padding: 0 6px" href="Messages.dc.html">Nachrichten</a><a class="sk-btn sk-btn--ghost" style="padding: 0 6px" href="Conferences.dc.html">Gespräche</a><a class="sk-btn sk-btn--ghost" style="padding: 0 6px" href="Volunteers.dc.html">Mithelfen</a><a class="sk-btn sk-btn--ghost" style="padding: 0 6px" href="#phonelist" aria-current="page">Telefonliste</a></nav>
+        <h1 class="sk-h1">Telefonnummern zum Abmachen – Standort Spielhausen, Mittelstufe</h1>
+        <nav class="sk-tabs" aria-label="Post"><a class="sk-btn sk-btn--ghost" style="padding: 0 6px" href="Announcements.dc.html">Mitteilungen</a><a class="sk-btn sk-btn--ghost" style="padding: 0 6px" href="Messages.dc.html">Nachrichten</a><a class="sk-btn sk-btn--ghost" style="padding: 0 6px" href="Conferences.dc.html">Gespräche</a><a class="sk-btn sk-btn--ghost" style="padding: 0 6px" href="Volunteers.dc.html">Mithelfen</a><a class="sk-btn sk-btn--ghost" style="padding: 0 6px" href="#phonelist" aria-current="page">Telefonnummern</a></nav>
       </div>
+      <div class="sk-actions"><button type="button" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>PDF</button></div>
     </header>
-    <div class="sk-seg" role="group" aria-label="Klasse" style="display: flex; max-width: 460px"><button type="button" aria-pressed="true">3./4. Klasse (Leo)</button><button type="button" aria-pressed="false">OS 8/9 (Nora)</button></div>
-    <p class="sk-sm sk-muted" style="margin: 0; max-width: 680px">Hier stehen nur Eltern, die ihre Nummer mit der Klasse teilen. Nutze die Nummern bitte nur für Abmachungen unter Eltern.</p>
-
-    <sc-if value="{{on_list}}" hint-placeholder-val="{{ true }}">
-      <div class="sk-row" style="max-width: 680px; padding: 8px 12px; flex-wrap: wrap"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Du bist auf der Liste</span><span class="sk-sm sk-num" style="flex: 1 1 160px">Handy 079 000 11 22</span><a href="Account.dc.html" class="sk-btn">Im Konto ändern</a></div>
+    <sc-if value="{{offered}}" hint-placeholder-val="{{ true }}">
+      <div class="sk-seg" role="group" aria-label="Liste wählen" style="display: flex; max-width: 460px"><button type="button" aria-pressed="true">Mittelstufe (Leo)</button><button type="button" aria-pressed="false">Oberstufe (Nora)</button></div>
+      <p class="sk-m0" style="max-width: 860px">Hier stehen nur Kinder, deren Eltern eine Nummer freigegeben haben. Nutze die Nummern bitte nur zum Abmachen.</p>
+      <sc-if value="{{some}}" hint-placeholder-val="{{ true }}">
+        <div class="sk-cluster" style="max-width: 860px"><h2 class="sk-h3 sk-grow">{{count}}</h2><span class="sk-xs sk-muted sk-cluster" style="gap: 6px"><span class="sk-live" aria-hidden="true"></span>Live</span></div>
+        <div class="sk-field" style="max-width: 460px"><label class="sk-label" for="pl-q">Suchen nach Vorname oder Name</label><input class="sk-input" id="pl-q" type="search" autocomplete="off"></div>
+        <ul class="sk-list" style="max-width: 860px">
+          <sc-for list="{{pupils}}" as="p" hint-placeholder-count="3"><li style="flex-wrap: wrap"><span class="sk-list-main" style="flex-basis: 200px"><span class="sk-list-title">{{p.name}}</span></span><span style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{p.numbers}}" as="n" hint-placeholder-count="1"><a class="sk-btn" href="{{n.tel}}" aria-label="{{n.call}}"><span>{{n.label}}</span> <span class="sk-num">{{n.nr}}</span></a></sc-for></span></li></sc-for>
+        </ul>
+      </sc-if>
+      <sc-if value="{{none}}" hint-placeholder-val="{{ false }}">
+        <div class="sk-card sk-empty" style="max-width: 860px"><div class="sk-strong">Noch niemand hat eine Nummer freigegeben.</div><div>Du kannst den Anfang machen: Gib unten eine Nummer für dein Kind frei.</div></div>
+      </sc-if>
+      <section style="display: flex; flex-direction: column; gap: 12px; max-width: 860px" aria-labelledby="pl-own">
+        <h2 class="sk-h2" id="pl-own">Nummern für meine Kinder</h2>
+        <p class="sk-sm sk-muted" style="margin: 0">Freigeben ist freiwillig. Pro Kind sind bis zu 3 Nummern möglich. Sie haben nichts mit den Nummern zu tun, die die Schule für Notfälle hat.</p>
+        <section class="sk-card" style="display: flex; flex-direction: column; gap: 12px" aria-label="Leo Keller">
+          <h3 class="sk-h3">Leo Keller</h3>
+          <sc-if value="{{released}}" hint-placeholder-val="{{ true }}"><div class="sk-row" style="flex-wrap: wrap; padding: 8px 12px"><span style="flex: 1 1 200px"><strong>Mami</strong> <span class="sk-num">+41 79 000 11 22</span><span class="sk-xs sk-muted" style="display: block">freigegeben von Mirjam Keller, 21.09.2026</span></span><button type="button" class="sk-btn sk-btn--ghost">Ändern</button><button type="button" class="sk-btn" onClick="{{withdraw}}">Zurückziehen</button></div></sc-if>
+          <sc-if value="{{open}}" hint-placeholder-val="{{ false }}"><form style="display: flex; flex-direction: column; gap: 12px">
+          <div class="sk-field"><label class="sk-label" for="pl-label">Bezeichnung</label><input class="sk-input" id="pl-label" type="text" autocomplete="off" value="Mami"><div class="sk-help">Zum Beispiel «Mami», «Papi» oder ein Vorname</div></div>
+          <div class="sk-field"><label class="sk-label" for="pl-nr">Telefonnummer</label><input class="sk-input" id="pl-nr" type="tel" autocomplete="off" value="079 000 11 22"></div>
+          <div class="sk-note"><p class="sk-strong" style="margin: 0">Vor dem Freigeben</p><ul style="margin: 0"><li>Auf der Liste stehen Vorname und Name des Kindes, die Bezeichnung und die Nummer. Sonst nichts.</li><li>Die Liste sehen die Eltern der Stufe Mittelstufe am Standort Spielhausen, die Lehrpersonen, die Schulleitung und das Sekretariat.</li><li>Die Freigabe lässt sich jederzeit zurückziehen. Die Nummer verschwindet dann sofort.</li></ul></div>
+          <div class="sk-actions"><button type="button" class="sk-btn" onClick="{{close}}">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{release}}">Einverstanden und freigeben</button></div></form></sc-if>
+          <sc-if value="{{closed}}" hint-placeholder-val="{{ true }}"><div><button type="button" class="sk-btn" onClick="{{add}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Nummer hinzufügen</button></div></sc-if>
+        </section>
+      </section>
     </sc-if>
-    <sc-if value="{{on_off_none}}" hint-placeholder-val="{{ false }}">
-      <div class="sk-row" style="max-width: 680px; padding: 8px 12px; flex-wrap: wrap"><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg>Du bist nicht auf der Liste</span><span class="sk-sm" style="flex: 1 1 160px">Andere Eltern sehen deine Nummer nicht.</span><a href="Account.dc.html" class="sk-btn">Nummer teilen</a></div>
+    <sc-if value="{{stop}}" hint-placeholder-val="{{ false }}">
+      <div class="sk-card sk-empty" style="max-width: 860px"><div class="sk-strong">Die Schule bietet diese Liste nicht an.</div></div>
     </sc-if>
-
-    <sc-if value="{{on_list_off}}" hint-placeholder-val="{{ true }}">
-      <div class="sk-cluster" style="max-width: 680px"><span class="sk-sm sk-muted sk-grow">{{count}}</span><span class="sk-xs sk-muted sk-cluster" style="gap: 6px"><span class="sk-live" aria-hidden="true"></span>Live</span></div>
-      <ul class="sk-list" aria-label="Eltern der 3./4. Klasse" style="max-width: 680px">
-        <sc-for list="{{people}}" as="g" hint-placeholder-count="3"><li style="flex-wrap: wrap"><span class="sk-list-main" style="flex-basis: 110px"><span class="sk-list-title">{{g.name}}</span><span class="sk-list-meta">{{g.kid}}</span></span><a href="{{g.tel}}" class="sk-btn sk-num" aria-label="{{g.call}}" style="white-space: nowrap; padding: 0 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h4l2 5-3 2a12 12 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 4 5a2 2 0 0 1 2-2z"/></svg>{{g.nr}}</a></li></sc-for>
-      </ul>
-    </sc-if>
-    <sc-if value="{{on_none}}" hint-placeholder-val="{{ false }}">
-      <div class="sk-card sk-empty" style="max-width: 680px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h4l2 5-3 2a12 12 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 4 5a2 2 0 0 1 2-2z"/></svg><div class="sk-strong">Noch niemand teilt eine Nummer.</div><div>Du kannst den Anfang machen: Im Konto entscheidest du, ob deine Nummer hier steht.</div></div>
-    </sc-if>
-    <sc-if value="{{on_stop}}" hint-placeholder-val="{{ false }}">
-      <div class="sk-card sk-empty" style="max-width: 760px"><div class="sk-strong">Die Schule bietet keine Telefonliste an.</div></div>
+    <sc-if value="{{byPhone}}" hint-placeholder-val="{{ false }}">
+      <div class="sk-note" role="note" style="max-width: 860px">Zu dieser Liste gibt dir die Schule telefonisch Auskunft.</div>
     </sc-if>
   </main>
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Liste, eigene Nummer geteilt","options":["Liste, eigene Nummer geteilt","Liste ohne eigene Nummer","Noch keine Nummern","Die Schule bietet keine an"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"zustand":{"editor":"enum","default":"Liste","options":["Liste","Noch keine Nummern","Die Schule bietet keine an","Auskunft nur telefonisch"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1200}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { view: '' };
+    this.state = { released: true, open: false };
   }
   renderVals() {
     const mode = this.props.scheme ?? 'light';
-    const phone = this.props.frame === 'phone';
-    // the board states; buttons move between them with go()
-    const VIEWS = {
-      'Liste, eigene Nummer geteilt': ['list', 'mirjam'],
-      'Liste ohne eigene Nummer': ['off', 'mirjam'],
-      'Noch keine Nummern': ['none', 'mirjam'],
-      'Die Schule bietet keine an': ['stop', 'mirjam']
-    };
-    const [want] = VIEWS[this.props.ansicht ?? 'Liste, eigene Nummer geteilt'];
-    if (this._want !== want) { this._want = want; this.state.view = want; }
-    const view = this.state.view;
-    const on = (...keys) => keys.includes(view);
-    const PEOPLE = {
-      mirjam: ['guardian', 'Mirjam Keller', 'MK', 'Mutter von Nora und Leo']
-    };
-    const person = Object.values(VIEWS).find((v) => v[0] === view)[1];
-    const [part, who, initials, role] = PEOPLE[person] || ['', '', '', ''];
-    const entry = (name, kidName, nr) => ({ name: name, kid: kidName, nr: nr, tel: 'tel:' + nr.replace(/ /g, ''), call: name + ' anrufen, ' + nr });
-    const others = [entry('Esther Nussbaum', 'Anna Nussbaum', '079 000 21 01'), entry('Heidi Oberli', 'Rafael Oberli', '044 000 21 02'), entry('Michael Pfister', 'Lea Pfister', '079 000 21 03'), entry('Anita Suter', 'Tobias Suter', '079 000 21 04')];
-    const people = view === 'list' ? [entry('Mirjam Keller (du)', 'Leo Keller', '079 000 11 22')].concat(others) : others;
-    const count = people.length + ' Eltern teilen ihre Nummer';
+    const z = this.props.zustand ?? 'Liste';
+    const n = (label, nr, name) => ({ label: label, nr: nr, tel: 'tel:' + nr.replace(/ /g, ''), call: label + ' ' + nr + ' von ' + name + ' anrufen' });
+    const pupils = [{ name: 'Anna Nussbaum', numbers: [n('Esther', '+41 79 000 21 01', 'Anna')] }, { name: 'Mael Wyss', numbers: [n('Sandra', '+41 79 000 22 11', 'Mael'), n('Reto', '+41 79 000 43 41', 'Mael')] }];
+    const own = z === 'Liste' && this.state.released;
+    if (own) pupils.splice(1, 0, { name: 'Leo Keller', numbers: [n('Mami', '+41 79 000 11 22', 'Leo')] });
     return {
-      hue: this.props.hue ?? 220,
-      scheme: mode === 'dark' ? 'dark' : 'light',
-      contrast: mode === 'high contrast' ? 'high' : 'normal',
-      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 900px',
-      who: who, initials: initials, role: role,
-      on_list: on('list'),
-      on_off_none: on('off', 'none'),
-      on_list_off: on('list', 'off'),
-      on_none: on('none'),
-      on_stop: on('stop'),
-      people: people, count: count
+      hue: this.props.hue ?? 220, scheme: mode === 'dark' ? 'dark' : 'light', contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: this.props.frame === 'phone' ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1200px',
+      who: 'Mirjam Keller', initials: 'MK', role: 'Mutter von Nora und Leo',
+      offered: z === 'Liste' || z === 'Noch keine Nummern', some: z === 'Liste', none: z === 'Noch keine Nummern', stop: z === 'Die Schule bietet keine an', byPhone: z === 'Auskunft nur telefonisch',
+      pupils: pupils, count: pupils.length + ' Kinder', released: own, open: this.state.open, closed: !this.state.open,
+      add: () => this.setState({ open: true }), close: () => this.setState({ open: false }), release: () => this.setState({ open: false, released: true }), withdraw: () => this.setState({ released: false })
     };
   }
 }

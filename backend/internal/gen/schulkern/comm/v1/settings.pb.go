@@ -35,16 +35,21 @@ type CommSettings struct {
 	AttachmentMaxMb int32 `protobuf:"varint,3,opt,name=attachment_max_mb,json=attachmentMaxMb,proto3" json:"attachment_max_mb,omitempty"`
 	// *Getrennte Termine für getrennte Eltern*: the default for new conference slots.
 	SeparateConferences bool `protobuf:"varint,4,opt,name=separate_conferences,json=separateConferences,proto3" json:"separate_conferences,omitempty"`
-	// *Telefonliste anbieten*: guardians may share a number with the classes of their children.
+	// *Telefonnummern zum Abmachen* are offered. Switching it off ends every entry, and the parents are told.
 	PhoneList bool `protobuf:"varint,5,opt,name=phone_list,json=phoneList,proto3" json:"phone_list,omitempty"`
 	// The audiences of the photo consent, one for each reach.
 	PhotoAudiences []*PhotoAudience `protobuf:"bytes,6,rep,name=photo_audiences,json=photoAudiences,proto3" json:"photo_audiences,omitempty"`
 	// When messages to a teacher wait who chose no quiet hours of her own.
 	QuietHours *QuietHours `protobuf:"bytes,7,opt,name=quiet_hours,json=quietHours,proto3" json:"quiet_hours,omitempty"`
 	// The automatic answer of a teacher who is away, one for each language.
-	AutoReplies   []*AutoReply `protobuf:"bytes,8,rep,name=auto_replies,json=autoReplies,proto3" json:"auto_replies,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	AutoReplies []*AutoReply `protobuf:"bytes,8,rep,name=auto_replies,json=autoReplies,proto3" json:"auto_replies,omitempty"`
+	// Whom a list of the numbers is for; unspecified leaves it and phone_list_entries as they are. Another value ends every entry, because other
+	// people would read it, and the parents are told.
+	PhoneListPer PhoneListPer `protobuf:"varint,9,opt,name=phone_list_per,json=phoneListPer,proto3,enum=schulkern.comm.v1.PhoneListPer" json:"phone_list_per,omitempty"`
+	// How many entries a child can have, 1 to 5; a child with more keeps them.
+	PhoneListEntries int32 `protobuf:"varint,10,opt,name=phone_list_entries,json=phoneListEntries,proto3" json:"phone_list_entries,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *CommSettings) Reset() {
@@ -131,6 +136,20 @@ func (x *CommSettings) GetAutoReplies() []*AutoReply {
 		return x.AutoReplies
 	}
 	return nil
+}
+
+func (x *CommSettings) GetPhoneListPer() PhoneListPer {
+	if x != nil {
+		return x.PhoneListPer
+	}
+	return PhoneListPer_PHONE_LIST_PER_UNSPECIFIED
+}
+
+func (x *CommSettings) GetPhoneListEntries() int32 {
+	if x != nil {
+		return x.PhoneListEntries
+	}
+	return 0
 }
 
 // The text a family reads at once when the teacher is away.
@@ -513,7 +532,7 @@ var File_schulkern_comm_v1_settings_proto protoreflect.FileDescriptor
 
 const file_schulkern_comm_v1_settings_proto_rawDesc = "" +
 	"\n" +
-	" schulkern/comm/v1/settings.proto\x12\x11schulkern.comm.v1\x1a schulkern/comm/v1/consents.proto\x1a schulkern/comm/v1/messages.proto\"\x9d\x03\n" +
+	" schulkern/comm/v1/settings.proto\x12\x11schulkern.comm.v1\x1a schulkern/comm/v1/consents.proto\x1a schulkern/comm/v1/messages.proto\x1a\"schulkern/comm/v1/phone_list.proto\"\x92\x04\n" +
 	"\fCommSettings\x12\x18\n" +
 	"\aversion\x18\x01 \x01(\x03R\aversion\x12)\n" +
 	"\x10attachment_types\x18\x02 \x03(\tR\x0fattachmentTypes\x12*\n" +
@@ -524,7 +543,10 @@ const file_schulkern_comm_v1_settings_proto_rawDesc = "" +
 	"\x0fphoto_audiences\x18\x06 \x03(\v2 .schulkern.comm.v1.PhotoAudienceR\x0ephotoAudiences\x12>\n" +
 	"\vquiet_hours\x18\a \x01(\v2\x1d.schulkern.comm.v1.QuietHoursR\n" +
 	"quietHours\x12?\n" +
-	"\fauto_replies\x18\b \x03(\v2\x1c.schulkern.comm.v1.AutoReplyR\vautoReplies\"7\n" +
+	"\fauto_replies\x18\b \x03(\v2\x1c.schulkern.comm.v1.AutoReplyR\vautoReplies\x12E\n" +
+	"\x0ephone_list_per\x18\t \x01(\x0e2\x1f.schulkern.comm.v1.PhoneListPerR\fphoneListPer\x12,\n" +
+	"\x12phone_list_entries\x18\n" +
+	" \x01(\x05R\x10phoneListEntries\"7\n" +
 	"\tAutoReply\x12\x16\n" +
 	"\x06locale\x18\x01 \x01(\tR\x06locale\x12\x12\n" +
 	"\x04text\x18\x02 \x01(\tR\x04text\"\xb7\x01\n" +
@@ -572,25 +594,27 @@ var file_schulkern_comm_v1_settings_proto_goTypes = []any{
 	(*SaveCommSettingsResponse)(nil), // 6: schulkern.comm.v1.SaveCommSettingsResponse
 	(*CommSettingsChanged)(nil),      // 7: schulkern.comm.v1.CommSettingsChanged
 	(*QuietHours)(nil),               // 8: schulkern.comm.v1.QuietHours
-	(PhotoReach)(0),                  // 9: schulkern.comm.v1.PhotoReach
+	(PhoneListPer)(0),                // 9: schulkern.comm.v1.PhoneListPer
+	(PhotoReach)(0),                  // 10: schulkern.comm.v1.PhotoReach
 }
 var file_schulkern_comm_v1_settings_proto_depIdxs = []int32{
-	2, // 0: schulkern.comm.v1.CommSettings.photo_audiences:type_name -> schulkern.comm.v1.PhotoAudience
-	8, // 1: schulkern.comm.v1.CommSettings.quiet_hours:type_name -> schulkern.comm.v1.QuietHours
-	1, // 2: schulkern.comm.v1.CommSettings.auto_replies:type_name -> schulkern.comm.v1.AutoReply
-	9, // 3: schulkern.comm.v1.PhotoAudience.reach:type_name -> schulkern.comm.v1.PhotoReach
-	0, // 4: schulkern.comm.v1.GetCommSettingsResponse.settings:type_name -> schulkern.comm.v1.CommSettings
-	0, // 5: schulkern.comm.v1.SaveCommSettingsRequest.settings:type_name -> schulkern.comm.v1.CommSettings
-	0, // 6: schulkern.comm.v1.SaveCommSettingsResponse.settings:type_name -> schulkern.comm.v1.CommSettings
-	3, // 7: schulkern.comm.v1.CommSettingsService.GetCommSettings:input_type -> schulkern.comm.v1.GetCommSettingsRequest
-	5, // 8: schulkern.comm.v1.CommSettingsService.SaveCommSettings:input_type -> schulkern.comm.v1.SaveCommSettingsRequest
-	4, // 9: schulkern.comm.v1.CommSettingsService.GetCommSettings:output_type -> schulkern.comm.v1.GetCommSettingsResponse
-	6, // 10: schulkern.comm.v1.CommSettingsService.SaveCommSettings:output_type -> schulkern.comm.v1.SaveCommSettingsResponse
-	9, // [9:11] is the sub-list for method output_type
-	7, // [7:9] is the sub-list for method input_type
-	7, // [7:7] is the sub-list for extension type_name
-	7, // [7:7] is the sub-list for extension extendee
-	0, // [0:7] is the sub-list for field type_name
+	2,  // 0: schulkern.comm.v1.CommSettings.photo_audiences:type_name -> schulkern.comm.v1.PhotoAudience
+	8,  // 1: schulkern.comm.v1.CommSettings.quiet_hours:type_name -> schulkern.comm.v1.QuietHours
+	1,  // 2: schulkern.comm.v1.CommSettings.auto_replies:type_name -> schulkern.comm.v1.AutoReply
+	9,  // 3: schulkern.comm.v1.CommSettings.phone_list_per:type_name -> schulkern.comm.v1.PhoneListPer
+	10, // 4: schulkern.comm.v1.PhotoAudience.reach:type_name -> schulkern.comm.v1.PhotoReach
+	0,  // 5: schulkern.comm.v1.GetCommSettingsResponse.settings:type_name -> schulkern.comm.v1.CommSettings
+	0,  // 6: schulkern.comm.v1.SaveCommSettingsRequest.settings:type_name -> schulkern.comm.v1.CommSettings
+	0,  // 7: schulkern.comm.v1.SaveCommSettingsResponse.settings:type_name -> schulkern.comm.v1.CommSettings
+	3,  // 8: schulkern.comm.v1.CommSettingsService.GetCommSettings:input_type -> schulkern.comm.v1.GetCommSettingsRequest
+	5,  // 9: schulkern.comm.v1.CommSettingsService.SaveCommSettings:input_type -> schulkern.comm.v1.SaveCommSettingsRequest
+	4,  // 10: schulkern.comm.v1.CommSettingsService.GetCommSettings:output_type -> schulkern.comm.v1.GetCommSettingsResponse
+	6,  // 11: schulkern.comm.v1.CommSettingsService.SaveCommSettings:output_type -> schulkern.comm.v1.SaveCommSettingsResponse
+	10, // [10:12] is the sub-list for method output_type
+	8,  // [8:10] is the sub-list for method input_type
+	8,  // [8:8] is the sub-list for extension type_name
+	8,  // [8:8] is the sub-list for extension extendee
+	0,  // [0:8] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_comm_v1_settings_proto_init() }
@@ -600,6 +624,7 @@ func file_schulkern_comm_v1_settings_proto_init() {
 	}
 	file_schulkern_comm_v1_consents_proto_init()
 	file_schulkern_comm_v1_messages_proto_init()
+	file_schulkern_comm_v1_phone_list_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
