@@ -50,7 +50,8 @@ test('a school whose classes all have a grid of their site: Lukas starts on his 
   await grid.selectOption({ label: `Raster ${lernwil}` });
   await expect(page.getByText(UNUSED)).toHaveCount(0);
   await page.getByTestId('offeringEdit.saveDraft').click();
-  await expect(page.getByTestId('offeringEdit.status')).toBeVisible();
+  // The line has a hint before the save too: only its text says that the draft is stored, so the next page finds it.
+  await expect(page.getByTestId('offeringEdit.status')).toContainText('Als Entwurf gespeichert.');
 
   // The next offering of the module starts with the grid he used last.
   await page.goto(`/modules/${moduleId}/offer`);
