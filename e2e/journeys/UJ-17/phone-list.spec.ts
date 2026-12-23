@@ -366,7 +366,8 @@ test.describe('UJ-17 the telephone list', () => {
       await who.goto('/lists/phones');
       await expect(who, person.name).toHaveURL('/');
       await expect(who.getByTestId('shell.nav.start')).toBeAttached();
-      await expect(who.getByTestId('shell.nav.lists')).toHaveCount(0);
+      // The care staff have the menu entry for the coach list only (UJ-17.E129).
+      await expect(who.getByTestId('shell.nav.lists')).toHaveCount(person === claudia ? 1 : 0);
       const codes = await withRpc(who, server, (rpc) => tryLists(rpc, mael));
       expect(codes, person.name).toEqual([1, 2, 3].map(() => GrpcStatus.PERMISSION_DENIED));
     }

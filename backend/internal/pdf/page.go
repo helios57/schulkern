@@ -40,6 +40,13 @@ func (p *Page) TextIn(bold bool, size, x, y, width float64, s string) {
 	text(p.b, font(bold), size, x, y, Cut(s, width, size, bold))
 }
 
+// TextColoured is TextIn in a colour; what follows is black again.
+func (p *Page) TextColoured(c RGB, bold bool, size, x, y, width float64, s string) {
+	fmt.Fprintf(p.b, "%s %s %s rg\n", num3(c.R), num3(c.G), num3(c.B))
+	p.TextIn(bold, size, x, y, width, s)
+	fmt.Fprint(p.b, "0 g\n")
+}
+
 // TextRight sets one line that ends at x, cut to the width.
 func (p *Page) TextRight(bold bool, size, x, y, width float64, s string) {
 	s = Cut(s, width, size, bold)

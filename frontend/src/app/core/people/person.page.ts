@@ -49,6 +49,7 @@ import { StepUpCancelled } from '../auth/step-up';
 import { HealthSlot } from './health-slot';
 import { PeopleApi } from './people.api';
 import { CURRICULA, SEXES, addressLine, countryName, formatPhone, languageName, phoneKey } from './contact';
+import { CoachRole } from './coach-role';
 import { ContactPersons } from './contact-persons';
 import { StaffApi } from './staff.api';
 import { StaffExitPanel } from './staff-exit';
@@ -77,6 +78,7 @@ const ROLE_HINTS: Partial<Record<Role, I18nKey>> = {
     Chip,
     Icon,
     EffectLine,
+    CoachRole,
     ContactPersons,
     HealthSlot,
     StaffExitPanel,

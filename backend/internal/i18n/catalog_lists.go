@@ -25,6 +25,8 @@ const (
 	// ListClassesTitle takes {school} and {year}; ListTotal {n}, the number of children in words.
 	ListClassesTitle Key = "lists.classes.title"
 	ListClassesFile  Key = "lists.classes.file"
+	ListCoachesTitle Key = "lists.coaches.title"
+	ListCoachesFile  Key = "lists.coaches.file"
 	// ListAsOf takes {date}.
 	ListAsOf         Key = "lists.as_of"
 	ListColLastName  Key = "lists.col.last_name"
@@ -48,6 +50,7 @@ func init() {
 // Swiss German writes ss, never the sharp s (AGENTS.md §5).
 var listCatalogs = map[Locale]map[Key]string{
 	DeCH: {
+		ListCoachesTitle: "Mein Coach ist:", ListCoachesFile: "mein-coach-ist",
 		ListAsOf:               "Stand: {date}",
 		NoticeTopicContactRole: "Notfallkontakte", NoticeContactRole: "Bei einem Notfallkontakt von {student} steht keine Rolle mehr: Das Schulbüro hat «{role}» entfernt. Bitte wähle eine andere.",
 		ListClassesTitle: "{school} – Klassenliste {year}", ListClassesFile: "klassenliste", ListColLastName: "Name", ListColFirstName: "Vorname", ListColCoach: "Coach", ListNoLevel: "ohne Stufe", ListTotal: "Total: {n}",
@@ -58,6 +61,7 @@ var listCatalogs = map[Locale]map[Key]string{
 		ListOwnChild: "Dein Kind: Hier steht, was du auch als Elternteil siehst.",
 	},
 	FrCH: {
+		ListCoachesTitle: "Mon coach est :", ListCoachesFile: "mon-coach-est",
 		ListAsOf:               "État au {date}",
 		NoticeTopicContactRole: "Contacts d'urgence", NoticeContactRole: "Un contact d'urgence de {student} n'a plus de rôle : le secrétariat a retiré « {role} ». Choisis-en un autre.",
 		ListClassesTitle: "{school} – Liste des classes {year}", ListClassesFile: "liste-des-classes", ListColLastName: "Nom", ListColFirstName: "Prénom", ListColCoach: "Coach", ListNoLevel: "sans niveau", ListTotal: "Total : {n}",
@@ -68,6 +72,7 @@ var listCatalogs = map[Locale]map[Key]string{
 		ListOwnChild: "Ton enfant : tu vois ici ce que tu vois aussi comme parent.",
 	},
 	ItCH: {
+		ListCoachesTitle: "Il mio coach è:", ListCoachesFile: "il-mio-coach-e",
 		ListAsOf:               "Stato al {date}",
 		NoticeTopicContactRole: "Contatti di emergenza", NoticeContactRole: "Un contatto di emergenza di {student} non ha più un ruolo: la segreteria ha tolto «{role}». Scegline un altro.",
 		ListClassesTitle: "{school} – Elenco delle classi {year}", ListClassesFile: "elenco-delle-classi", ListColLastName: "Cognome", ListColFirstName: "Nome", ListColCoach: "Coach", ListNoLevel: "senza livello", ListTotal: "Totale: {n}",
@@ -78,6 +83,7 @@ var listCatalogs = map[Locale]map[Key]string{
 		ListOwnChild: "Tuo figlio o tua figlia: qui vedi ciò che vedi anche come genitore.",
 	},
 	En: {
+		ListCoachesTitle: "My coach is:", ListCoachesFile: "my-coach-is",
 		ListAsOf:               "As of {date}",
 		NoticeTopicContactRole: "Emergency contacts", NoticeContactRole: "An emergency contact of {student} has no role any more: the school office removed “{role}”. Please choose another one.",
 		ListClassesTitle: "{school} – Class list {year}", ListClassesFile: "class-list", ListColLastName: "Last name", ListColFirstName: "First name", ListColCoach: "Coach", ListNoLevel: "no level", ListTotal: "Total: {n}",

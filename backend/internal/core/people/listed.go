@@ -85,18 +85,18 @@ type ListedStudent struct {
 	Mobile          string
 	// Email is the address the office keeps, AccountEmail the one of her own account.
 	Email, AccountEmail string
-	CoachName           string
+	CoachID, CoachName  string
 }
 
 // EnrolledStudents returns the children enrolled on the day, by last name.
 func EnrolledStudents(ctx context.Context, db Querier, day time.Time) ([]ListedStudent, error) {
 	rows, err := db.Query(ctx, `
-		SELECT id, first_name, last_name, birth_date, class_id, class_name, site_id, level_id, mobile, email, account_email, coach_name
+		SELECT id, first_name, last_name, birth_date, class_id, class_name, site_id, level_id, mobile, email, account_email, coach_id, coach_name
 		FROM (SELECT s.student_id::text AS id, s.first_name, s.last_name, s.birth_date, c.class_id::text AS class_id, c.name AS class_name,
 		             coalesce(coalesce(c.site_id, `+firstSite+`)::text, '') AS site_id,
 		             coalesce(student_level_id(s.student_id, $1::date, $1::date)::text, '') AS level_id,
 		             coalesce(s.mobile, '') AS mobile, coalesce(s.email::text, '') AS email, coalesce(u.email::text, '') AS account_email,
-		             coalesce(co.first_name || ' ' || co.last_name, '') AS coach_name
+		             coalesce(co.user_id::text, '') AS coach_id, coalesce(co.first_name || ' ' || co.last_name, '') AS coach_name
 		      FROM students s
 		      JOIN student_enrollments e ON `+enrolledToday+`
 		      JOIN classes c ON c.class_id = e.class_id
@@ -108,7 +108,7 @@ func EnrolledStudents(ctx context.Context, db Querier, day time.Time) ([]ListedS
 	}
 	out, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (s ListedStudent, err error) {
 		err = r.Scan(&s.ID, &s.FirstName, &s.LastName, &s.BirthDate, &s.ClassID, &s.ClassName, &s.SiteID, &s.LevelID, &s.Mobile, &s.Email,
-			&s.AccountEmail, &s.CoachName)
+			&s.AccountEmail, &s.CoachID, &s.CoachName)
 		return s, err
 	})
 	if err != nil {

@@ -110,6 +110,9 @@
         {{ i18n.t(hasClassTeacher() ? 'people.classes.assignLead' : 'people.classes.assignLeadCoach') }}
       </p>
     </div>
+    @if (admin()) {
+      <sk-coach-setting [required]="d.coachRoleRequired" [version]="d.coachSettingsVersion" />
+    }
 
     <div class="sk-cols">
       <div class="sk-cl-coaches" role="group" [attr.aria-label]="i18n.t('people.classes.pickCoach')">
@@ -345,7 +348,7 @@
                 data-e2e="people.classes.target"
               >
                 <option value="" [selected]="target() === ''">{{ i18n.t('people.classes.chooseCoach') }}</option>
-                @for (c of d.coaches; track c.userId) {
+                @for (c of targets(); track c.userId) {
                   <option [value]="c.userId" [selected]="target() === c.userId">{{ c.name }}</option>
                 }
               </select>

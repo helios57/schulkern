@@ -73,6 +73,7 @@ async function moveCoach(rpc: RawRpc, studentIds: string[], coachName: string, m
       studentIds,
       coachUserId: coach.userId,
       message,
+      undoable: false,
     }),
   );
 }

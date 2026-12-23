@@ -78,7 +78,7 @@ func NewService(pool *pgxpool.Pool, hub *Hub) *Service {
 // data, its session's own data, what goes to the whole school, and for the office (secretary and
 // school admin) the changes to the people of the school (slice 1A.1), and for a teacher the plans of
 // every student (scope teachers, slice 2D.9: every teacher and the school admin read them, ADR-27), for the kitchen and
-// the school admin the meal count, for finance what it keeps (slice 3A.1). Relationship scopes arrive
+// the school admin the meal count, for the care staff the lists of the children (slice 9B.7), for finance what it keeps (slice 3A.1). Relationship scopes arrive
 // with their slices.
 func Scopes(p session.Principal) []string {
 	if p.Device != "" {
@@ -98,6 +98,9 @@ func Scopes(p session.Principal) []string {
 	}
 	if p.Roles.Has(authz.RoleKitchenStaff) || p.Roles.Has(authz.RoleSchoolAdmin) {
 		scopes = append(scopes, ScopeKitchen)
+	}
+	if p.Roles.Has(authz.RoleCareStaff) {
+		scopes = append(scopes, ScopeCare)
 	}
 	if p.Roles.Has(authz.RoleFinanceAdmin) {
 		scopes = append(scopes, ScopeFinance)

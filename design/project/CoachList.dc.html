@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Coach-Liste</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von Petra Lang"><span class="sk-avatar" aria-hidden="true">PL</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Petra Lang</strong><span class="sk-xs sk-muted">Lehrperson</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="TeacherWeek.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
+    <a href="Modules.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <a href="CoachPlans.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5 6.5-5s5.5 1.5 6.5 5M16 5a3.5 3.5 0 0 1 0 6.5M18 15c2 .6 3.2 2.3 3.8 5"/></svg>Coachees</a>
+    <a href="#personen" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5 6.5-5s5.5 1.5 6.5 5M16 5a3.5 3.5 0 0 1 0 6.5M18 15c2 .6 3.2 2.3 3.8 5"/></svg>Personen</a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">PL</span><span><strong>Petra Lang</strong><span class="sk-xs sk-muted">Lehrperson</span></span></div>
+
+  <main class="sk-main">
+    <header class="sk-pagehead">
+      <h1 class="sk-h1">Mein Coach ist:</h1>
+      <div class="sk-actions">
+        <label class="sk-check"><input type="checkbox">Jeder Coach auf einer neuen Seite</label>
+        <button type="button" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>PDF</button>
+      </div>
+    </header>
+
+    <nav class="sk-tabs" aria-label="Bereich Personen">
+      <a class="sk-btn sk-btn--ghost" href="ContactList.dc.html">Telefonliste</a>
+      <a class="sk-btn sk-btn--ghost" href="ClassList.dc.html">Klassenliste</a>
+      <a class="sk-btn sk-btn--ghost" href="#coaches" aria-current="page">Coaches</a>
+    </nav>
+
+    <div role="search" aria-label="Liste filtern" class="sk-cols" style="align-items: flex-end">
+      <div class="sk-field" style="flex: 1 1 140px; min-width: 0"><label class="sk-label" for="co-site">Standort</label><select class="sk-input" id="co-site"><option>Alle Standorte</option><option>Lernwil</option><option>Spielhausen</option></select></div>
+      <div class="sk-field" style="flex: 1 1 140px; min-width: 0"><label class="sk-label" for="co-level">Stufe</label><select class="sk-input" id="co-level"><option>Alle Stufen</option><option>Mittelstufe</option><option>Oberstufe</option></select></div>
+      <div class="sk-field" style="flex: 1 1 140px; min-width: 0"><label class="sk-label" for="co-year">Schuljahr</label><select class="sk-input" id="co-year"><option>2026/27</option></select></div>
+      <div class="sk-field" style="flex: 1 1 140px; min-width: 0"><label class="sk-label" for="co-coach">Coach</label><select class="sk-input" id="co-coach"><option>Alle Coaches</option><option>Lukas Meier</option><option>Miriam Hofer</option></select></div>
+    </div>
+
+    <!-- The office alone has the message, the choice in the rows and the way back. -->
+    <sc-if value="{{office}}" hint-placeholder-val="{{ true }}">
+      <div class="sk-field" style="max-width: 640px"><label class="sk-label" for="co-msg">Nachricht zum nächsten Wechsel (freiwillig)</label><input class="sk-input" id="co-msg" type="text" autocomplete="off"><span class="sk-help">Die Eltern, das Kind mit eigenem Konto und beide Coaches lesen sie.</span></div>
+      <sc-if value="{{changed}}" hint-placeholder-val="{{ false }}">
+        <div class="sk-cluster" style="padding: 10px 12px; border: 1px solid var(--sk-border); border-radius: var(--sk-r); background: var(--sk-surface)"><span role="status">{{changed}}</span><button type="button" class="sk-btn" onClick="{{undo}}">Rückgängig</button><span class="sk-xs sk-muted">Eine Minute lang. Erst danach werden alle informiert.</span></div>
+      </sc-if>
+    </sc-if>
+
+    <sc-for list="{{groups}}" as="g" hint-placeholder-count="3">
+      <section>
+        <sc-if value="{{g.some}}" hint-placeholder-val="{{ true }}"><h2 class="sk-m0" style="display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: var(--sk-r); background: var(--sk-primary); color: var(--sk-on-primary); font-size: var(--sk-fs-lg)">{{g.name}}<span class="sk-num" style="margin-left: auto; font-size: var(--sk-fs-sm); font-weight: 400">{{g.count}}</span></h2></sc-if>
+        <sc-if value="{{g.none}}" hint-placeholder-val="{{ false }}"><h2 class="sk-m0" style="display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: var(--sk-r); background: var(--sk-danger-soft); color: var(--sk-danger-text); font-size: var(--sk-fs-lg)"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Noch ohne Coach<span class="sk-num" style="margin-left: auto; font-size: var(--sk-fs-sm); font-weight: 400">{{g.count}}</span></h2></sc-if>
+        <ul style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 0 20px; margin: 0; padding: 0 12px; list-style: none">
+          <sc-for list="{{g.children}}" as="x" hint-placeholder-count="2">
+            <li style="display: flex; align-items: center; gap: 10px; min-height: 52px; border-bottom: 1px solid var(--sk-border)">
+              <span style="flex: 1 1 0; min-width: 0"><strong>{{x.name}}</strong> <span class="sk-sm sk-muted">{{x.class}}</span></span>
+              <sc-if value="{{office}}" hint-placeholder-val="{{ true }}"><select class="sk-input" style="flex: 0 1 150px; min-width: 0" aria-label="{{x.label}}" value="{{x.coach}}" onChange="{{x.pick}}"><option value="">Coach wählen</option><option value="Lukas Meier">Lukas Meier</option><option value="Miriam Hofer">Miriam Hofer</option><option value="Ruth Ammann">Ruth Ammann</option></select></sc-if>
+            </li>
+          </sc-for>
+        </ul>
+      </section>
+    </sc-for>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"wer":{"editor":"enum","default":"Büro","options":["Büro","Lehrperson oder Betreuung"],"section":"Reader"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1500}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { of: {}, last: null }; }
+  renderVals() {
+    const all = [['Leo K.', '3./4. Klasse', 'Lukas Meier'], ['Mael W.', '3./4. Klasse', 'Lukas Meier'], ['Ben A.', 'Basisstufe', 'Miriam Hofer'], ['Mia F.', 'Basisstufe', 'Miriam Hofer'],
+      ['Anna N.', '3./4. Klasse', 'Ruth Ammann'], ['Lea P.', '3./4. Klasse', 'Ruth Ammann'], ['Ben K.', '5./6. Klasse', '']];
+    const coach = (x) => this.state.of[x[0]] ?? x[2];
+    const kids = (n) => n + (n === 1 ? ' Kind' : ' Kinder');
+    const groups = ['Lukas Meier', 'Miriam Hofer', 'Ruth Ammann', ''].map((c) => {
+      const of = all.filter((x) => coach(x) === c);
+      return { name: c.split(' ')[0], some: c !== '', none: c === '', n: of.length, count: kids(of.length), children: of.map((x) => ({ name: x[0], class: x[1], coach: c, label: 'Coach von ' + x[0],
+        pick: (e) => this.setState({ of: Object.assign({}, this.state.of, { [x[0]]: e.target.value }), last: { who: x[0], from: c, to: e.target.value } }) })) };
+    }).filter((g) => g.n > 0);
+    const last = this.state.last;
+    return Object.assign(this.look(), { office: (this.props.wer ?? 'Büro') === 'Büro', groups: groups,
+      changed: last ? last.who + ': ' + (last.from || 'Noch ohne Coach') + ' → ' + last.to : '',
+      undo: () => this.setState({ of: Object.assign({}, this.state.of, { [last.who]: last.from }), last: null }) });
+  }
+
+  look() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    return { hue: this.props.hue ?? 220, scheme: mode === 'dark' ? 'dark' : 'light', contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1500px' };
+  }
+}
+</script>
+</body>
+</html>

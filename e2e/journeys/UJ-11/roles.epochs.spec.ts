@@ -46,6 +46,7 @@ test.describe('UJ-11 a link and the view it belongs to', () => {
           ],
           coachUserId: coaching.coaches.find((c) => c.name === PETRA.name)!.userId,
           message: '',
+          undoable: false,
         }),
       );
     } finally {

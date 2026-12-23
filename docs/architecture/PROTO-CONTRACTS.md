@@ -89,6 +89,9 @@ Every RPC belongs to one row of [PROFILES §3](../user-profiles/PROFILES.md). Th
 | `MasterDataService` (people list, person, manual entry, corrections, coach assignment) | People list, manual entry, local corrections, coach assignment, invitation waves |
 | `MasterDataService.GetPerson` for a student, read-only (the teacher's response without the AHV number, the external ID, the list of local corrections (the fields carry the corrected values), the account and the guardian rights; slice 2D.16) | A student's person page, read-only |
 | `ContactListService.GetPhoneList`, `ExportPhoneList`, `GetClassList` and `ExportClassListPdf` (streams in pieces, for the browser only: no API key), `SetListScope` (the caller's own view of one list, `ListKind`; whoever may read that list; no audit row) | Telephone list and class list of the children |
+| `ContactListService.GetCoachList`, `ExportCoachListPdf` (streams in pieces, for the browser only: no API key) | Coach list |
+| `MasterDataService.MoveCoachees` with `undoable` (one student: the change can be undone for a minute, the notices leave after it) and `UndoCoachMove` (`FAILED_PRECONDITION` `moved_again`, `undo_over`) | People list, manual entry, local corrections, coach assignment, invitation waves |
+| `MasterDataService.SaveCoachSettings` (school admin only, step-up), `SetCoachRole` (school admin only; `INVALID_ARGUMENT` `roles` for somebody who is no teacher) | Who can be a coach |
 | `ContactListService.GetContactRoles`, `SaveContactRoles`, `GetRoleHolders`, `GetContactPersons`, `SetGuardianRole`, `ClearContactRole` | Roles of the contact persons |
 | `ContactListService.SaveContactListSettings` (school admin only) | Who sees which children on the telephone list and the class list |
 | `MasterDataService.SaveClass`, `ArchiveClass`, `RestoreClass` (school admin only) | Classes in the settings; Klassen und Coaches |

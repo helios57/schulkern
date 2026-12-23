@@ -2,13 +2,14 @@ import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
 import listsCss from '../../../styles/lists.css' with { loader: 'file' };
 import { I18n } from '../i18n/i18n';
-import { officeOnly } from '../people/office';
+import { officeOnly, officeOrTeacher } from '../people/office';
 import { settingsDictionary } from '../settings/settings.i18n';
 import { loadStyles } from '../styles';
 import { ListsApi } from './lists.api';
 import { listsDictionary } from './lists.i18n';
 
-/** The lists of the children (REQ-CUST-GOV-049 to -051; boards ContactList and ContactRoles): every teacher's and the office's; the roles: the office's. */
+/** The lists of the children (REQ-CUST-GOV-049 to -051, -065; boards ContactList, ClassList, CoachList and
+ * ContactRoles): every teacher's and the office's, the coach list also the care staff's; the roles: the office's. */
 export const listsRoutes: Routes = [
   {
     path: '',
@@ -18,8 +19,17 @@ export const listsRoutes: Routes = [
       styles: () => loadStyles(listsCss),
     },
     children: [
-      { path: 'phones', loadComponent: () => import('./phones.page').then((m) => m.PhonesPage) },
-      { path: 'classes', loadComponent: () => import('./class-list.page').then((m) => m.ClassListPage) },
+      {
+        path: 'phones',
+        canMatch: [officeOrTeacher],
+        loadComponent: () => import('./phones.page').then((m) => m.PhonesPage),
+      },
+      {
+        path: 'classes',
+        canMatch: [officeOrTeacher],
+        loadComponent: () => import('./class-list.page').then((m) => m.ClassListPage),
+      },
+      { path: 'coaches', loadComponent: () => import('./coach-list.page').then((m) => m.CoachListPage) },
       {
         path: 'roles',
         canMatch: [officeOnly],

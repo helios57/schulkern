@@ -47,6 +47,7 @@ async function moveLeo(rpc: RawRpc): Promise<void> {
       studentIds: [await childId(rpc, LEO)],
       coachUserId: coaches.find((c) => c.name === PETRA.name)!.userId,
       message: '',
+      undoable: false,
     }),
   );
 }

@@ -191,6 +191,9 @@
                 </li>
               }
             </ul>
+            @if (teacher()) {
+              <sk-coach-role [person]="p" [admin]="admin()" data-e2e="people.person.coachRole" />
+            }
             @if (admin() && !own()) {
               <p class="sk-help sk-m0">{{ i18n.t('people.roles.help') }}</p>
               <div>
@@ -245,14 +248,39 @@
               }}
             </dd>
             <dt>{{ i18n.t('people.field.coach') }}</dt>
-            <dd data-e2e="people.person.coach">
-              {{
+            <dd>
+              <span data-e2e="people.person.coach">{{
                 p.coachName === ''
                   ? i18n.t('people.person.noCoach')
                   : p.coachIsClassTeacher
                     ? i18n.t('people.person.coachIsClassTeacher', { name: p.coachName })
                     : p.coachName
-              }}
+              }}</span>
+              @if (p.coachHistory.length > 0) {
+                <details class="sk-sm" data-e2e="people.person.coachHistory">
+                  <summary>{{ i18n.t('people.coachHistory.title') }}</summary>
+                  <ul class="sk-pd-list">
+                    @for (c of p.coachHistory; track $index) {
+                      <li data-e2e="people.person.coachHistory.row">
+                        {{
+                          i18n.t(
+                            !c.from
+                              ? 'people.coachHistory.first'
+                              : c.actorName
+                                ? 'people.coachHistory.row'
+                                : 'people.coachHistory.rowImport',
+                            {
+                              name: c.name || i18n.t('people.person.noCoach'),
+                              date: numericDate(c.from),
+                              actor: c.actorName,
+                            }
+                          )
+                        }}
+                      </li>
+                    }
+                  </ul>
+                </details>
+              }
             </dd>
             @if (plan(); as plan) {
               <dt>{{ i18n.t('people.person.plan.target') }}</dt>

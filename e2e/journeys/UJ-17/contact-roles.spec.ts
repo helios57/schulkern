@@ -131,6 +131,7 @@ test.describe('UJ-17 the roles of the contact persons', () => {
           studentIds: students,
           coachUserId: coaching.coaches.find((c) => c.name === 'Simon Hunziker')!.userId,
           message: '',
+          undoable: false,
         }),
       );
     });

@@ -98,6 +98,9 @@ export const kitchenOnly = viewFor(kitchenView);
  */
 export const officeOrTeacher = viewFor((role) => officeView(role) || teacherView(role));
 
+/** The lists of the children (/lists): every teacher's and the office's, the coach list also the care staff's (slice 9B.7). */
+export const listReaders = viewFor((role) => officeView(role) || teacherView(role) || role === Role.ROLE_CARE_STAFF);
+
 /** What a teacher and the school admin use, the secretary not (slice 2F.5: the sheet of an offering). */
 export const teacherOrAdmin = viewFor((role) => role === Role.ROLE_SCHOOL_ADMIN || teacherView(role));
 

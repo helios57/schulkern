@@ -194,7 +194,7 @@ a{color:inherit}
               <dt>Klasse</dt>
               <dd>OS 7/8 · Klassenlehrperson Petra Lang</dd>
               <dt>Coach</dt>
-              <dd>Lukas Meier</dd>
+              <dd>Lukas Meier<details class="sk-sm"><summary>Frühere Coaches</summary><ul style="margin: 0; padding: 0; list-style: none"><li>ab 11.01.2027: Lukas Meier, geändert von Andrea Brunner</li><li>zuerst Petra Lang</li></ul></details></dd>
               <dt>Schulstufe</dt>
               <dd>Mittelstufe · von Hand ab 08.12.2026<br>Ab 01.03.2027: Oberstufe (von Hand)</dd>
               <sc-if value="{{ withEpochs }}" hint-placeholder-val="{{ true }}">
@@ -512,7 +512,8 @@ class Component extends DCLogic {
         roles: [
           role('Lehrperson', 'Coach von 10 · Klassenlehrperson 3./4. Klasse', true),
           role('Sekretariat', 'Stammdaten, Import, Einschreiben in Vertretung', false),
-          role('Schuladministration', 'Alle Einstellungen, Rollen und Protokoll', false)
+          role('Schuladministration', 'Alle Einstellungen, Rollen und Protokoll', false),
+          role('Coach', 'Kann als Coach gewählt werden, solange die Rolle zugewiesen ist', true)
         ],
         staffKv: [
           kv('E-Mail', 'lukas.meier@example.ch'), kv('Sprache', 'Deutsch'), kv('Externe ID', 'P-104'),

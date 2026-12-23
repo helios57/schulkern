@@ -37,6 +37,10 @@ func TestScopes_officeOnlyForTheOffice(t *testing.T) {
 		if c.persona.Persona == seed.Elena.Persona || c.persona.Persona == seed.Karin.Persona {
 			want = append(want, events.ScopeKitchen)
 		}
+		// That a list of the children changed reaches the care staff too (slice 9B.7).
+		if c.persona.Persona == seed.Claudia.Persona {
+			want = append(want, events.ScopeCare)
+		}
 		if c.persona.Persona == seed.Thomas.Persona {
 			want = append(want, events.ScopeFinance)
 		}

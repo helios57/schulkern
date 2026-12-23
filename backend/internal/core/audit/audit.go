@@ -80,6 +80,8 @@ const (
 
 	// The actions of slice 1A.8.
 
+	// CoachRoleSet: the role coach given to a teacher or taken away (field "coach_role", "coach" before or after).
+	CoachRoleSet Action = "COACH_ROLE_SET"
 	// CoachChanged: a student's coach (field "coach", before and after the coaches' names as they
 	// were then).
 	CoachChanged Action = "COACH_CHANGED"
@@ -125,6 +127,9 @@ const (
 	// ClassListPrinted: the class list as a PDF (subject the school, field "class_list_pdf", after the site, the level, the school year, the number
 	// of children and whether the coach is on it as JSON).
 	ClassListPrinted Action = "CLASS_LIST_PRINTED"
+	// CoachListPrinted: the coach list as a PDF (subject the school, field "coach_list_pdf", after the site, the level, the school year and the number of
+	// children as JSON).
+	CoachListPrinted Action = "COACH_LIST_PRINTED"
 	// ContactRoleSet: what a guardian is to a student (related_id), field "contact_role", before and after the names of the roles.
 	ContactRoleSet Action = "CONTACT_ROLE_SET"
 

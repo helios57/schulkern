@@ -119,6 +119,7 @@ func (s *Service) Attach(mailer notify.Mailer, runner *jobs.Runner, endSessions 
 	}
 	runner.Register(JobAccountNotice, s.sendNotice)
 	runner.Register(JobRolesNotice, s.sendRolesNotice)
+	runner.Register(JobCoachNotices, s.sendCoachNotices)
 	runner.Register(JobRecoveryNotice, s.sendRecoveryNotice)
 	return s
 }
@@ -330,6 +331,29 @@ func (s *Service) GetPerson(ctx context.Context, req *corev1.GetPersonRequest) (
 			})
 		}
 	}
+	switch p.Kind {
+	case KindStudent:
+		spans, err := CoachHistory(ctx, s.pool, p.ID)
+		if err != nil {
+			return nil, s.internal("the coaches")
+		}
+		for _, c := range spans {
+			span := &corev1.CoachSpan{Name: c.Name, ActorName: c.Actor}
+			if !c.From.IsZero() {
+				span.From = dateProto(&c.From)
+			}
+			out.CoachHistory = append(out.CoachHistory, span)
+		}
+	case KindStaff:
+		rule, err := ReadCoachSettings(ctx, s.pool, false)
+		if err != nil {
+			return nil, s.internal("who can be a coach")
+		}
+		out.CoachRoleRequired = rule.RoleRequired
+		if err := s.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM coach_roles WHERE user_id = $1::uuid)`, p.ID).Scan(&out.CoachRole); err != nil {
+			return nil, s.internal("the role coach")
+		}
+	}
 	resp := &corev1.GetPersonResponse{Person: out}
 	if p.Kind == KindStudent {
 		if resp.Plan, err = s.hooks.plan(ctx, s.pool, s.clock.Now(), p.ID); err != nil {
@@ -426,7 +450,7 @@ func (s *Service) CreateStudent(ctx context.Context, req *corev1.CreateStudentRe
 			return err
 		}
 		if coach := req.GetCoachUserId(); coach != "" {
-			if _, err := heldTeacher(ctx, tx, coach, "coach_user_id"); err != nil {
+			if _, err := heldCoach(ctx, tx, coach, "coach_user_id"); err != nil {
 				return err
 			}
 		}
@@ -560,7 +584,7 @@ func changed(ctx context.Context, tx TxDB, now time.Time, id string) error {
 	}); err != nil {
 		return err
 	}
-	return listsChanged(ctx, tx, now, events.ScopeTeachers)
+	return listsChanged(ctx, tx, now, events.ScopeTeachers, events.ScopeCare)
 }
 
 // listsType is the live event of the lists of the children (REQ-CUST-GOV-049, -052).
@@ -569,7 +593,7 @@ var listsType = string((&corev1.ContactListsChanged{}).ProtoReflect().Descriptor
 // AnnounceLists tells the open lists of the children in tx that a contact person or a child changed. It names nobody: a teacher must not learn
 // from it that something about her own child was recorded.
 func AnnounceLists(ctx context.Context, tx TxDB, now time.Time) error {
-	return listsChanged(ctx, tx, now, events.ScopeOffice, events.ScopeTeachers)
+	return listsChanged(ctx, tx, now, events.ScopeOffice, events.ScopeTeachers, events.ScopeCare)
 }
 
 func listsChanged(ctx context.Context, tx TxDB, now time.Time, scopes ...string) error {
@@ -676,6 +700,10 @@ func (s *Service) commandError(err error, what string) error {
 		return status.Error(codes.AlreadyExists, "email_left:"+left.UserID)
 	case errors.Is(err, ErrEmailTaken):
 		return status.Error(codes.AlreadyExists, "email")
+	case errors.Is(err, ErrUndoOver):
+		return status.Error(codes.FailedPrecondition, "undo_over")
+	case errors.Is(err, ErrMovedAgain):
+		return status.Error(codes.FailedPrecondition, "moved_again")
 	case errors.Is(err, settings.ErrStale):
 		return status.Error(codes.Aborted, "stale")
 	case errors.Is(err, ErrConflict):

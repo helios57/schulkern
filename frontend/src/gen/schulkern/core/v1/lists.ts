@@ -26,6 +26,8 @@ export enum ListKind {
   LIST_KIND_PHONES = 1,
   /** LIST_KIND_CLASSES - The class list. */
   LIST_KIND_CLASSES = 2,
+  /** LIST_KIND_COACHES - The coach list. */
+  LIST_KIND_COACHES = 3,
   UNRECOGNIZED = -1,
 }
 
@@ -40,6 +42,9 @@ export function listKindFromJSON(object: any): ListKind {
     case 2:
     case "LIST_KIND_CLASSES":
       return ListKind.LIST_KIND_CLASSES;
+    case 3:
+    case "LIST_KIND_COACHES":
+      return ListKind.LIST_KIND_COACHES;
     case -1:
     case "UNRECOGNIZED":
     default:
@@ -55,6 +60,8 @@ export function listKindToJSON(object: ListKind): string {
       return "LIST_KIND_PHONES";
     case ListKind.LIST_KIND_CLASSES:
       return "LIST_KIND_CLASSES";
+    case ListKind.LIST_KIND_COACHES:
+      return "LIST_KIND_COACHES";
     case ListKind.UNRECOGNIZED:
     default:
       return "UNRECOGNIZED";
@@ -415,6 +422,80 @@ export interface ClearContactRoleRequest {
 
 /** The role is taken away. */
 export interface ClearContactRoleResponse {
+}
+
+/** Asks for the coach list. */
+export interface GetCoachListRequest {
+  /** The school year, empty for the running one (in the summer the one that ended last). */
+  yearId: string;
+}
+
+/** A piece of the coach list. */
+export interface GetCoachListResponse {
+  /** Only in the first piece: what the list is and whom it shows. */
+  head:
+    | ListHead
+    | undefined;
+  /** Only in the first piece: the school years, the newest first. */
+  years: ListPlace[];
+  /** Only in the first piece: the year of the list, empty while the school has none. */
+  yearId: string;
+  /** Only in the first piece: the caller may change a coach here (the office, in the running year). */
+  canChange: boolean;
+  /** Only in the first piece: the coaches by first name; for whoever may change one also those without children here. */
+  coaches: ListCoach[];
+  /** The children of the piece. */
+  children: CoachListChild[];
+}
+
+/** A coach of the coach list. */
+export interface ListCoach {
+  /** The user ID. */
+  userId: string;
+  /** The heading: the first name, with the initial of the last name when two coaches share it. */
+  heading: string;
+  /** The whole name. */
+  name: string;
+  /** The sites of her class and her coachees today; none when nothing is known. */
+  siteIds: string[];
+  /** She can be chosen as a coach. */
+  mayCoach: boolean;
+}
+
+/** A child of the coach list, as she is on the day of the list. */
+export interface CoachListChild {
+  /** The ID of the student (UUID). */
+  studentId: string;
+  /** The first name with the initial of the last name; the whole last name where two children of a class would read the same. */
+  name: string;
+  /** The name of her class. */
+  className: string;
+  /** The site of the class, empty while the school has none. */
+  siteId: string;
+  /** Her level, empty when none holds her grade. */
+  levelId: string;
+  /** The user ID of her coach, empty for none. */
+  coachUserId: string;
+}
+
+/** Asks for the PDF of the coach list. */
+export interface ExportCoachListPdfRequest {
+  /** The school year on the page, empty for the running one. */
+  yearId: string;
+  /** The site the page is narrowed to, empty for all. */
+  siteId: string;
+  /** The level the page is narrowed to, empty for all. */
+  levelId: string;
+  /** One coach alone, empty for all. */
+  coachUserId: string;
+  /** Each coach begins on a page of her own. */
+  pagePerCoach: boolean;
+}
+
+/** A piece of the PDF. */
+export interface ExportCoachListPdfResponse {
+  /** The piece. */
+  file: ListFile | undefined;
 }
 
 function createBaseListPlace(): ListPlace {
@@ -4165,6 +4246,772 @@ export const ClearContactRoleResponse: MessageFns<ClearContactRoleResponse> = {
   },
 };
 
+function createBaseGetCoachListRequest(): GetCoachListRequest {
+  return { yearId: "" };
+}
+
+export const GetCoachListRequest: MessageFns<GetCoachListRequest> = {
+  encode(message: GetCoachListRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.yearId !== "") {
+      writer.uint32(10).string(message.yearId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetCoachListRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetCoachListRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.yearId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetCoachListRequest {
+    return {
+      yearId: isSet(object.yearId)
+        ? globalThis.String(object.yearId)
+        : isSet(object.year_id)
+        ? globalThis.String(object.year_id)
+        : "",
+    };
+  },
+
+  toJSON(message: GetCoachListRequest): unknown {
+    const obj: any = {};
+    if (message.yearId !== "") {
+      obj.yearId = message.yearId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<GetCoachListRequest>): GetCoachListRequest {
+    return GetCoachListRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<GetCoachListRequest>): GetCoachListRequest {
+    const message = createBaseGetCoachListRequest();
+    message.yearId = object.yearId ?? "";
+    return message;
+  },
+};
+
+function createBaseGetCoachListResponse(): GetCoachListResponse {
+  return { head: undefined, years: [], yearId: "", canChange: false, coaches: [], children: [] };
+}
+
+export const GetCoachListResponse: MessageFns<GetCoachListResponse> = {
+  encode(message: GetCoachListResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.head !== undefined) {
+      ListHead.encode(message.head, writer.uint32(10).fork()).join();
+    }
+    for (const v of message.years) {
+      ListPlace.encode(v!, writer.uint32(18).fork()).join();
+    }
+    if (message.yearId !== "") {
+      writer.uint32(26).string(message.yearId);
+    }
+    if (message.canChange !== false) {
+      writer.uint32(32).bool(message.canChange);
+    }
+    for (const v of message.coaches) {
+      ListCoach.encode(v!, writer.uint32(42).fork()).join();
+    }
+    for (const v of message.children) {
+      CoachListChild.encode(v!, writer.uint32(50).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetCoachListResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetCoachListResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.head = ListHead.decode(reader, reader.uint32());
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.years.push(ListPlace.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.yearId = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.canChange = reader.bool();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.coaches.push(ListCoach.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.children.push(CoachListChild.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetCoachListResponse {
+    return {
+      head: isSet(object.head) ? ListHead.fromJSON(object.head) : undefined,
+      years: globalThis.Array.isArray(object?.years) ? object.years.map((e: any) => ListPlace.fromJSON(e)) : [],
+      yearId: isSet(object.yearId)
+        ? globalThis.String(object.yearId)
+        : isSet(object.year_id)
+        ? globalThis.String(object.year_id)
+        : "",
+      canChange: isSet(object.canChange)
+        ? globalThis.Boolean(object.canChange)
+        : isSet(object.can_change)
+        ? globalThis.Boolean(object.can_change)
+        : false,
+      coaches: globalThis.Array.isArray(object?.coaches) ? object.coaches.map((e: any) => ListCoach.fromJSON(e)) : [],
+      children: globalThis.Array.isArray(object?.children)
+        ? object.children.map((e: any) => CoachListChild.fromJSON(e))
+        : [],
+    };
+  },
+
+  toJSON(message: GetCoachListResponse): unknown {
+    const obj: any = {};
+    if (message.head !== undefined) {
+      obj.head = ListHead.toJSON(message.head);
+    }
+    if (message.years?.length) {
+      obj.years = message.years.map((e) => ListPlace.toJSON(e));
+    }
+    if (message.yearId !== "") {
+      obj.yearId = message.yearId;
+    }
+    if (message.canChange !== false) {
+      obj.canChange = message.canChange;
+    }
+    if (message.coaches?.length) {
+      obj.coaches = message.coaches.map((e) => ListCoach.toJSON(e));
+    }
+    if (message.children?.length) {
+      obj.children = message.children.map((e) => CoachListChild.toJSON(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<GetCoachListResponse>): GetCoachListResponse {
+    return GetCoachListResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<GetCoachListResponse>): GetCoachListResponse {
+    const message = createBaseGetCoachListResponse();
+    message.head = (object.head !== undefined && object.head !== null) ? ListHead.fromPartial(object.head) : undefined;
+    message.years = object.years?.map((e) => ListPlace.fromPartial(e)) || [];
+    message.yearId = object.yearId ?? "";
+    message.canChange = object.canChange ?? false;
+    message.coaches = object.coaches?.map((e) => ListCoach.fromPartial(e)) || [];
+    message.children = object.children?.map((e) => CoachListChild.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseListCoach(): ListCoach {
+  return { userId: "", heading: "", name: "", siteIds: [], mayCoach: false };
+}
+
+export const ListCoach: MessageFns<ListCoach> = {
+  encode(message: ListCoach, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.userId !== "") {
+      writer.uint32(10).string(message.userId);
+    }
+    if (message.heading !== "") {
+      writer.uint32(18).string(message.heading);
+    }
+    if (message.name !== "") {
+      writer.uint32(26).string(message.name);
+    }
+    for (const v of message.siteIds) {
+      writer.uint32(34).string(v!);
+    }
+    if (message.mayCoach !== false) {
+      writer.uint32(40).bool(message.mayCoach);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListCoach {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListCoach();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.userId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.heading = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.siteIds.push(reader.string());
+            continue;
+          }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.mayCoach = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListCoach {
+    return {
+      userId: isSet(object.userId)
+        ? globalThis.String(object.userId)
+        : isSet(object.user_id)
+        ? globalThis.String(object.user_id)
+        : "",
+      heading: isSet(object.heading) ? globalThis.String(object.heading) : "",
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+      siteIds: globalThis.Array.isArray(object?.siteIds)
+        ? object.siteIds.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.site_ids)
+        ? object.site_ids.map((e: any) => globalThis.String(e))
+        : [],
+      mayCoach: isSet(object.mayCoach)
+        ? globalThis.Boolean(object.mayCoach)
+        : isSet(object.may_coach)
+        ? globalThis.Boolean(object.may_coach)
+        : false,
+    };
+  },
+
+  toJSON(message: ListCoach): unknown {
+    const obj: any = {};
+    if (message.userId !== "") {
+      obj.userId = message.userId;
+    }
+    if (message.heading !== "") {
+      obj.heading = message.heading;
+    }
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    if (message.siteIds?.length) {
+      obj.siteIds = message.siteIds;
+    }
+    if (message.mayCoach !== false) {
+      obj.mayCoach = message.mayCoach;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ListCoach>): ListCoach {
+    return ListCoach.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ListCoach>): ListCoach {
+    const message = createBaseListCoach();
+    message.userId = object.userId ?? "";
+    message.heading = object.heading ?? "";
+    message.name = object.name ?? "";
+    message.siteIds = object.siteIds?.map((e) => e) || [];
+    message.mayCoach = object.mayCoach ?? false;
+    return message;
+  },
+};
+
+function createBaseCoachListChild(): CoachListChild {
+  return { studentId: "", name: "", className: "", siteId: "", levelId: "", coachUserId: "" };
+}
+
+export const CoachListChild: MessageFns<CoachListChild> = {
+  encode(message: CoachListChild, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.studentId !== "") {
+      writer.uint32(10).string(message.studentId);
+    }
+    if (message.name !== "") {
+      writer.uint32(18).string(message.name);
+    }
+    if (message.className !== "") {
+      writer.uint32(26).string(message.className);
+    }
+    if (message.siteId !== "") {
+      writer.uint32(34).string(message.siteId);
+    }
+    if (message.levelId !== "") {
+      writer.uint32(42).string(message.levelId);
+    }
+    if (message.coachUserId !== "") {
+      writer.uint32(50).string(message.coachUserId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CoachListChild {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseCoachListChild();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.className = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.siteId = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.levelId = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.coachUserId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): CoachListChild {
+    return {
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+      className: isSet(object.className)
+        ? globalThis.String(object.className)
+        : isSet(object.class_name)
+        ? globalThis.String(object.class_name)
+        : "",
+      siteId: isSet(object.siteId)
+        ? globalThis.String(object.siteId)
+        : isSet(object.site_id)
+        ? globalThis.String(object.site_id)
+        : "",
+      levelId: isSet(object.levelId)
+        ? globalThis.String(object.levelId)
+        : isSet(object.level_id)
+        ? globalThis.String(object.level_id)
+        : "",
+      coachUserId: isSet(object.coachUserId)
+        ? globalThis.String(object.coachUserId)
+        : isSet(object.coach_user_id)
+        ? globalThis.String(object.coach_user_id)
+        : "",
+    };
+  },
+
+  toJSON(message: CoachListChild): unknown {
+    const obj: any = {};
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    if (message.className !== "") {
+      obj.className = message.className;
+    }
+    if (message.siteId !== "") {
+      obj.siteId = message.siteId;
+    }
+    if (message.levelId !== "") {
+      obj.levelId = message.levelId;
+    }
+    if (message.coachUserId !== "") {
+      obj.coachUserId = message.coachUserId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<CoachListChild>): CoachListChild {
+    return CoachListChild.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<CoachListChild>): CoachListChild {
+    const message = createBaseCoachListChild();
+    message.studentId = object.studentId ?? "";
+    message.name = object.name ?? "";
+    message.className = object.className ?? "";
+    message.siteId = object.siteId ?? "";
+    message.levelId = object.levelId ?? "";
+    message.coachUserId = object.coachUserId ?? "";
+    return message;
+  },
+};
+
+function createBaseExportCoachListPdfRequest(): ExportCoachListPdfRequest {
+  return { yearId: "", siteId: "", levelId: "", coachUserId: "", pagePerCoach: false };
+}
+
+export const ExportCoachListPdfRequest: MessageFns<ExportCoachListPdfRequest> = {
+  encode(message: ExportCoachListPdfRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.yearId !== "") {
+      writer.uint32(10).string(message.yearId);
+    }
+    if (message.siteId !== "") {
+      writer.uint32(18).string(message.siteId);
+    }
+    if (message.levelId !== "") {
+      writer.uint32(26).string(message.levelId);
+    }
+    if (message.coachUserId !== "") {
+      writer.uint32(34).string(message.coachUserId);
+    }
+    if (message.pagePerCoach !== false) {
+      writer.uint32(40).bool(message.pagePerCoach);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ExportCoachListPdfRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseExportCoachListPdfRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.yearId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.siteId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.levelId = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.coachUserId = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.pagePerCoach = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ExportCoachListPdfRequest {
+    return {
+      yearId: isSet(object.yearId)
+        ? globalThis.String(object.yearId)
+        : isSet(object.year_id)
+        ? globalThis.String(object.year_id)
+        : "",
+      siteId: isSet(object.siteId)
+        ? globalThis.String(object.siteId)
+        : isSet(object.site_id)
+        ? globalThis.String(object.site_id)
+        : "",
+      levelId: isSet(object.levelId)
+        ? globalThis.String(object.levelId)
+        : isSet(object.level_id)
+        ? globalThis.String(object.level_id)
+        : "",
+      coachUserId: isSet(object.coachUserId)
+        ? globalThis.String(object.coachUserId)
+        : isSet(object.coach_user_id)
+        ? globalThis.String(object.coach_user_id)
+        : "",
+      pagePerCoach: isSet(object.pagePerCoach)
+        ? globalThis.Boolean(object.pagePerCoach)
+        : isSet(object.page_per_coach)
+        ? globalThis.Boolean(object.page_per_coach)
+        : false,
+    };
+  },
+
+  toJSON(message: ExportCoachListPdfRequest): unknown {
+    const obj: any = {};
+    if (message.yearId !== "") {
+      obj.yearId = message.yearId;
+    }
+    if (message.siteId !== "") {
+      obj.siteId = message.siteId;
+    }
+    if (message.levelId !== "") {
+      obj.levelId = message.levelId;
+    }
+    if (message.coachUserId !== "") {
+      obj.coachUserId = message.coachUserId;
+    }
+    if (message.pagePerCoach !== false) {
+      obj.pagePerCoach = message.pagePerCoach;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ExportCoachListPdfRequest>): ExportCoachListPdfRequest {
+    return ExportCoachListPdfRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ExportCoachListPdfRequest>): ExportCoachListPdfRequest {
+    const message = createBaseExportCoachListPdfRequest();
+    message.yearId = object.yearId ?? "";
+    message.siteId = object.siteId ?? "";
+    message.levelId = object.levelId ?? "";
+    message.coachUserId = object.coachUserId ?? "";
+    message.pagePerCoach = object.pagePerCoach ?? false;
+    return message;
+  },
+};
+
+function createBaseExportCoachListPdfResponse(): ExportCoachListPdfResponse {
+  return { file: undefined };
+}
+
+export const ExportCoachListPdfResponse: MessageFns<ExportCoachListPdfResponse> = {
+  encode(message: ExportCoachListPdfResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.file !== undefined) {
+      ListFile.encode(message.file, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ExportCoachListPdfResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseExportCoachListPdfResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.file = ListFile.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ExportCoachListPdfResponse {
+    return { file: isSet(object.file) ? ListFile.fromJSON(object.file) : undefined };
+  },
+
+  toJSON(message: ExportCoachListPdfResponse): unknown {
+    const obj: any = {};
+    if (message.file !== undefined) {
+      obj.file = ListFile.toJSON(message.file);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ExportCoachListPdfResponse>): ExportCoachListPdfResponse {
+    return ExportCoachListPdfResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ExportCoachListPdfResponse>): ExportCoachListPdfResponse {
+    const message = createBaseExportCoachListPdfResponse();
+    message.file = (object.file !== undefined && object.file !== null) ? ListFile.fromPartial(object.file) : undefined;
+    return message;
+  },
+};
+
 /**
  * Authorization (PROFILES §3, "Telephone list and class list" and "Roles of the contact persons"): the lists for every teacher and the
  * office; the roles for the office; who sees which children for the school admin. Whom a person of the staff reads as a guardian elsewhere,
@@ -4239,6 +5086,31 @@ export const ContactListServiceDefinition = {
       requestType: ExportClassListPdfRequest as typeof ExportClassListPdfRequest,
       requestStream: false,
       responseType: ExportClassListPdfResponse as typeof ExportClassListPdfResponse,
+      responseStream: true,
+      options: {},
+    },
+    /**
+     * Reads the coach list of a school year in pieces (REQ-CUST-GOV-065): the children by class and first name, each with first name, initial, class and her
+     * coach, and the coaches in the order of the list. Teachers, care staff and the office. INVALID_ARGUMENT "year_id"; NOT_FOUND "year".
+     */
+    getCoachList: {
+      name: "GetCoachList",
+      requestType: GetCoachListRequest as typeof GetCoachListRequest,
+      requestStream: false,
+      responseType: GetCoachListResponse as typeof GetCoachListResponse,
+      responseStream: true,
+      options: {},
+    },
+    /**
+     * The coach list as a PDF for the wall (A4 portrait), in pieces: the coaches with first name, initial and class of their children, nothing else; children
+     * without a coach are left out. One audit row with site, level, year and number of children. INVALID_ARGUMENT "year_id", "site_id", "level_id" or
+     * "coach_user_id" (also when nobody is left to print); NOT_FOUND "year", "site" or "level".
+     */
+    exportCoachListPdf: {
+      name: "ExportCoachListPdf",
+      requestType: ExportCoachListPdfRequest as typeof ExportCoachListPdfRequest,
+      requestStream: false,
+      responseType: ExportCoachListPdfResponse as typeof ExportCoachListPdfResponse,
       responseStream: true,
       options: {},
     },

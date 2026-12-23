@@ -16,8 +16,11 @@ var rpcRules = map[string]Action{
 	"/schulkern.core.v1.MasterDataService/GetPerson":    ActionPersonRead,
 	"/schulkern.core.v1.MasterDataService/ListClasses":  ActionPeople,
 	// Klassen und Coaches (slice 1A.8): "coach assignment" belongs to the office.
-	"/schulkern.core.v1.MasterDataService/GetCoaching":  ActionPeople,
-	"/schulkern.core.v1.MasterDataService/MoveCoachees": ActionPeople,
+	"/schulkern.core.v1.MasterDataService/GetCoaching":       ActionPeople,
+	"/schulkern.core.v1.MasterDataService/MoveCoachees":      ActionPeople,
+	"/schulkern.core.v1.MasterDataService/UndoCoachMove":     ActionPeople,
+	"/schulkern.core.v1.MasterDataService/SaveCoachSettings": ActionStaffAndLinks,
+	"/schulkern.core.v1.MasterDataService/SetCoachRole":      ActionStaffAndLinks,
 	// A coach's deputy (slice 2D.19): ✓ secretary and school admin.
 	"/schulkern.core.v1.MasterDataService/SetCoachDeputy":    ActionPeople,
 	"/schulkern.core.v1.MasterDataService/RemoveCoachDeputy": ActionPeople,
@@ -499,6 +502,8 @@ var rpcRules = map[string]Action{
 	"/schulkern.core.v1.ContactListService/ExportPhoneList":             ActionContactLists,
 	"/schulkern.core.v1.ContactListService/GetClassList":                ActionContactLists,
 	"/schulkern.core.v1.ContactListService/ExportClassListPdf":          ActionContactLists,
+	"/schulkern.core.v1.ContactListService/GetCoachList":                ActionCoachList,
+	"/schulkern.core.v1.ContactListService/ExportCoachListPdf":          ActionCoachList,
 	"/schulkern.core.v1.ContactListService/GetContactPersons":           ActionContactRoles,
 	"/schulkern.core.v1.ContactListService/SetGuardianRole":             ActionContactRoles,
 	"/schulkern.core.v1.ContactListService/GetRoleHolders":              ActionContactRoles,

@@ -51,6 +51,10 @@ func TestStepUp_everyMarkedRPCRefuses(t *testing.T) {
 			_, err := w.people.SetRoles(ctx, &corev1.SetRolesRequest{IdempotencyKey: newKey(), Id: w.user(ruth), Roles: []corev1.Role{corev1.Role_ROLE_SECRETARY}})
 			return err
 		},
+		"/schulkern.core.v1.MasterDataService/SaveCoachSettings": func(ctx context.Context, w *stepUpWorld) error {
+			_, err := w.people.SaveCoachSettings(ctx, &corev1.SaveCoachSettingsRequest{IdempotencyKey: newKey(), ExpectedVersion: 1, RoleRequired: true})
+			return err
+		},
 		"/schulkern.core.v1.StaffService/OpenStaffRecovery": func(ctx context.Context, w *stepUpWorld) error {
 			_, err := w.staff.OpenStaffRecovery(ctx, &corev1.OpenStaffRecoveryRequest{IdempotencyKey: newKey(), UserId: w.user(ruth), CheckedInPerson: true, Reason: "geprüft"})
 			return err

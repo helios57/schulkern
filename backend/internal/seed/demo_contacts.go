@@ -19,7 +19,8 @@ var fathers = []string{"Marco", "Urs", "Roman", "Patrick", "Matthias", "Adrian",
 
 // resetContactLists takes back what a visitor made of the lists. The children and guardians are gone by then, and with them every use of a role.
 func resetContactLists(ctx context.Context, tx pgx.Tx) error {
-	for _, sql := range []string{`DELETE FROM contact_list_scopes`, `DELETE FROM contact_roles`, `UPDATE contact_list_settings SET teachers_own_site = DEFAULT, row_version = row_version + 1`} {
+	for _, sql := range []string{`DELETE FROM contact_list_scopes`, `DELETE FROM contact_roles`, `UPDATE contact_list_settings SET teachers_own_site = DEFAULT, row_version = row_version + 1`,
+		`DELETE FROM coach_roles`, `UPDATE coach_settings SET role_required = DEFAULT, row_version = row_version + 1`} {
 		if _, err := tx.Exec(ctx, sql); err != nil {
 			return err
 		}

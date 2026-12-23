@@ -35,6 +35,13 @@ service ContactListService {
   // year, number of children and whether the coach is on it. INVALID_ARGUMENT "year_id", "site_id", "level_id" or "student_ids"; NOT_FOUND
   // "year", "site" or "level".
   rpc ExportClassListPdf(ExportClassListPdfRequest) returns (stream ExportClassListPdfResponse);
+  // Reads the coach list of a school year in pieces (REQ-CUST-GOV-065): the children by class and first name, each with first name, initial, class and her
+  // coach, and the coaches in the order of the list. Teachers, care staff and the office. INVALID_ARGUMENT "year_id"; NOT_FOUND "year".
+  rpc GetCoachList(GetCoachListRequest) returns (stream GetCoachListResponse);
+  // The coach list as a PDF for the wall (A4 portrait), in pieces: the coaches with first name, initial and class of their children, nothing else; children
+  // without a coach are left out. One audit row with site, level, year and number of children. INVALID_ARGUMENT "year_id", "site_id", "level_id" or
+  // "coach_user_id" (also when nobody is left to print); NOT_FOUND "year", "site" or "level".
+  rpc ExportCoachListPdf(ExportCoachListPdfRequest) returns (stream ExportCoachListPdfResponse);
   // The contact persons of one child as the telephone list has them, with the roles to choose from, for her page in the office.
   // INVALID_ARGUMENT "student_id"; NOT_FOUND "student".
   rpc GetContactPersons(GetContactPersonsRequest) returns (GetContactPersonsResponse);
@@ -75,6 +82,8 @@ enum ListKind {
   LIST_KIND_PHONES = 1;
   // The class list.
   LIST_KIND_CLASSES = 2;
+  // The coach list.
+  LIST_KIND_COACHES = 3;
 }
 
 // The live event of the lists (scopes: the teachers and the office): a child or a contact person changed. It names nobody; the open lists load
@@ -403,3 +412,75 @@ message ClearContactRoleRequest {
 
 // The role is taken away.
 message ClearContactRoleResponse {}
+
+// Asks for the coach list.
+message GetCoachListRequest {
+  // The school year, empty for the running one (in the summer the one that ended last).
+  string year_id = 1;
+}
+
+// A piece of the coach list.
+message GetCoachListResponse {
+  // Only in the first piece: what the list is and whom it shows.
+  ListHead head = 1;
+  // Only in the first piece: the school years, the newest first.
+  repeated ListPlace years = 2;
+  // Only in the first piece: the year of the list, empty while the school has none.
+  string year_id = 3;
+  // Only in the first piece: the caller may change a coach here (the office, in the running year).
+  bool can_change = 4;
+  // Only in the first piece: the coaches by first name; for whoever may change one also those without children here.
+  repeated ListCoach coaches = 5;
+  // The children of the piece.
+  repeated CoachListChild children = 6;
+}
+
+// A coach of the coach list.
+message ListCoach {
+  // The user ID.
+  string user_id = 1;
+  // The heading: the first name, with the initial of the last name when two coaches share it.
+  string heading = 2;
+  // The whole name.
+  string name = 3;
+  // The sites of her class and her coachees today; none when nothing is known.
+  repeated string site_ids = 4;
+  // She can be chosen as a coach.
+  bool may_coach = 5;
+}
+
+// A child of the coach list, as she is on the day of the list.
+message CoachListChild {
+  // The ID of the student (UUID).
+  string student_id = 1;
+  // The first name with the initial of the last name; the whole last name where two children of a class would read the same.
+  string name = 2;
+  // The name of her class.
+  string class_name = 3;
+  // The site of the class, empty while the school has none.
+  string site_id = 4;
+  // Her level, empty when none holds her grade.
+  string level_id = 5;
+  // The user ID of her coach, empty for none.
+  string coach_user_id = 6;
+}
+
+// Asks for the PDF of the coach list.
+message ExportCoachListPdfRequest {
+  // The school year on the page, empty for the running one.
+  string year_id = 1;
+  // The site the page is narrowed to, empty for all.
+  string site_id = 2;
+  // The level the page is narrowed to, empty for all.
+  string level_id = 3;
+  // One coach alone, empty for all.
+  string coach_user_id = 4;
+  // Each coach begins on a page of her own.
+  bool page_per_coach = 5;
+}
+
+// A piece of the PDF.
+message ExportCoachListPdfResponse {
+  // The piece.
+  ListFile file = 1;
+}

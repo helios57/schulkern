@@ -201,6 +201,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-GOV-050` | MUST | One filter for the school's lists: site, then level | `UP-04`, `UP-09` | `UJ-17.S120`, `UJ-17.E123`, `UJ-17.E126`, `UJ-17.S125` |
 | `REQ-CUST-GOV-051` | MUST | Contact persons and their roles | `UP-12`, `UP-02` | `UJ-17.S122`, `UJ-17.S124`, `UJ-17.E120`, `UJ-17.E124`, `UJ-17.E125` |
 | `REQ-CUST-GOV-052` | MUST | Class list with the coaches, by site, level and school year | `UP-04`, `UP-09`, `UP-12` | `UJ-17.S125`, `UJ-17.S126`, `UJ-17.S127`, `UJ-17.E127` |
+| `REQ-CUST-GOV-065` | MUST | Coach list with the change in the row and a printout for the wall | `UP-04`, `UP-07`, `UP-09`, `UP-12` | `UJ-17.S128`, `UJ-17.S129`, `UJ-17.E128`, `UJ-17.E129` |
 | `REQ-CUST-ADM-001` | MUST | Public inquiry form | `UP-13`, `UP-12` | `UJ-08.S1`, `UJ-08.E1` |
 | `REQ-CUST-ADM-002` | MUST | Pipeline & waitlist | `UP-12`, `UP-09` | `UJ-08.S2`, `UJ-08.S3`, `UJ-08.E3`, `UJ-08.S1`, `UJ-08.S7`, `UJ-08.S31`, `UJ-08.S32` |
 | `REQ-CUST-ADM-003` | MUST | Info events & trial days | `UP-13`, `UP-04`, `UP-12` | `UJ-08.S2`, `UJ-08.S6`, `UJ-08.E6`, `UJ-08.S30`, `UJ-08.E30`, `UJ-08.E31`, `UJ-08.S32` |

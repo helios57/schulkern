@@ -50,7 +50,21 @@ service MasterDataService {
   // "coach" without a teacher who is not locked, "message" over 200 characters or with a line break;
   // NOT_FOUND "not found" for a student not enrolled today; FAILED_PRECONDITION "same_coach" when every student
   // has that coach already (nothing changes; a student who has her already is left out of a larger move).
+  // With undoable, for one student alone (else INVALID_ARGUMENT "students"), the change can be undone for a minute, and the notices leave after it
+  // (slice 9B.7, UJ-17.S128): one notice for all changes of the minute, from the first coach to the last.
   rpc MoveCoachees(MoveCoacheesRequest) returns (MoveCoacheesResponse);
+  // Restores the coach a student had before an undoable move: one audit row, and nobody is told of either. INVALID_ARGUMENT "move_id" for an ID that is
+  // no UUID; NOT_FOUND "not found" for a student not enrolled today; FAILED_PRECONDITION "moved_again" when she has got another coach since,
+  // "undo_over" when the minute is over.
+  rpc UndoCoachMove(UndoCoachMoveRequest) returns (UndoCoachMoveResponse);
+  // Sets who can be a coach (REQ-CUST-GOV-065): every teacher, or only a person with the role coach. Switching the role on gives it to everybody who
+  // has coachees. One audit row, and one for each person who gets the role; nobody is told, because the role grants nothing. ABORTED "stale" for
+  // another version than GetCoaching gave; FAILED_PRECONDITION "STEP_UP_REQUIRED" without a second factor not older than 10 minutes. Only the
+  // school admin.
+  rpc SaveCoachSettings(SaveCoachSettingsRequest) returns (SaveCoachSettingsResponse);
+  // Gives a teacher the role coach or takes it away; whoever has coachees keeps them. One audit row; nobody is told. INVALID_ARGUMENT "roles" for
+  // somebody who is no teacher; NOT_FOUND "not found" for anyone but a staff member. Only the school admin.
+  rpc SetCoachRole(SetCoachRoleRequest) returns (SetCoachRoleResponse);
   // Appoints a deputy for a coach for a first and a last day, or changes the one named by deputy_id (slice 2D.19,
   // UJ-17.S81, E59, E60; REQ-CUST-GOV-030): from the first day to the end of the last day the deputy acts as the coach on
   // the coach's coachees of that day. One audit row; the deputy (the old and the new one when it changes), the coach and
@@ -710,6 +724,12 @@ message Person {
   string mobile = 40;
   // Whom the school does not hand the student over to today (REQ-CUST-SAFE-012), by name; empty for a reader whose own child she is.
   repeated string not_to = 41;
+  // A staff member: she has the role coach.
+  bool coach_role = 42;
+  // A staff member: only a person with the role coach can be chosen as one.
+  bool coach_role_required = 43;
+  // A student, for the office: her coaches, the newest first; none when she never had another one.
+  repeated CoachSpan coach_history = 44;
 }
 
 // A local correction of an imported field: the value here, the source's value and why.
@@ -846,6 +866,10 @@ message GetCoachingResponse {
   repeated SiteRef sites = 5;
   // How many students (of the site) are enrolled today.
   int32 students = 6;
+  // Only a person with the role coach can be chosen as one.
+  bool coach_role_required = 7;
+  // The version of that setting.
+  int64 coach_settings_version = 8;
 }
 
 // A class with its grades, size and levels.
@@ -881,6 +905,8 @@ message CoachSummary {
   repeated CoachDeputy deputies = 5;
   // She can be appointed a deputy: a teacher whose account is not locked.
   bool can_deputize = 6;
+  // She can be chosen as a coach.
+  bool may_coach = 7;
 }
 
 // A coach's deputy for a first and a last day (slice 2D.19).
@@ -927,6 +953,16 @@ message CoachChange {
   string actor_name = 5;
 }
 
+// A coach of a student.
+message CoachSpan {
+  // The first day; unset for the first coach the trail knows of.
+  schulkern.common.v1.LocalDate from = 1;
+  // Her name; empty for a time without a coach.
+  string name = 2;
+  // Who made the change, empty for an import.
+  string actor_name = 3;
+}
+
 // Asks to move students to another coach.
 message MoveCoacheesRequest {
   // A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
@@ -937,13 +973,60 @@ message MoveCoacheesRequest {
   string coach_user_id = 3;
   // Optional, at most 200 characters: it goes with the notices.
   string message = 4;
+  // The change can be undone for a minute, and the notices wait for it; for one student alone.
+  bool undoable = 5;
 }
 
 // The result of the move.
 message MoveCoacheesResponse {
   // How many students got the new coach (one that had her already is left as it is).
   int32 moved = 1;
+  // An undoable move: the ID to undo it with.
+  string move_id = 2;
+  // An undoable move: until when it can be undone.
+  google.protobuf.Timestamp undo_until = 3;
 }
+
+// Asks to undo a move.
+message UndoCoachMoveRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
+  string idempotency_key = 1;
+  // The ID of the student.
+  string student_id = 2;
+  // The ID of the move (MoveCoacheesResponse).
+  string move_id = 3;
+  // The coach the move gave her.
+  string coach_user_id = 4;
+}
+
+// The move is undone.
+message UndoCoachMoveResponse {}
+
+// Asks to set who can be a coach.
+message SaveCoachSettingsRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
+  string idempotency_key = 1;
+  // The version the page was opened with (GetCoachingResponse.coach_settings_version).
+  int64 expected_version = 2;
+  // Only a person with the role coach can be one; false: every teacher.
+  bool role_required = 3;
+}
+
+// The setting is saved.
+message SaveCoachSettingsResponse {}
+
+// Asks to give the role coach or to take it away.
+message SetCoachRoleRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
+  string idempotency_key = 1;
+  // The ID of the staff member.
+  string id = 2;
+  // She has the role.
+  bool coach = 3;
+}
+
+// The role is changed.
+message SetCoachRoleResponse {}
 
 // Asks to appoint a coach's deputy or to change one.
 message SetCoachDeputyRequest {

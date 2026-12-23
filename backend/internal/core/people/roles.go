@@ -166,6 +166,10 @@ func SetRoles(ctx context.Context, db TxDB, now time.Time, actor Actor, id strin
 		if coaches, err = endDeputies(ctx, db, now, today, actor, userID); err != nil {
 			return nil, err
 		}
+		// The role coach stands beside the role as a teacher, never alone.
+		if err := setCoachRole(ctx, db, now, actor, userID, false); err != nil {
+			return nil, err
+		}
 	}
 	// Every session ends; its WebSocket tickets are deleted with it (ON DELETE CASCADE).
 	rows, err := db.Query(ctx, `DELETE FROM auth_sessions WHERE user_id = $1::uuid RETURNING session_id::text`, userID)

@@ -53,6 +53,8 @@ type CoachSummary struct {
 	Coachees       int
 	// CanDeputize: a teacher whose account is not locked, who can be appointed a deputy (slice 2D.19).
 	CanDeputize bool
+	// MayCoach: she can be chosen as a coach (may_coach).
+	MayCoach bool
 }
 
 // Coachee is a student with the coach in effect.
@@ -125,7 +127,7 @@ func ReadCoaching(ctx context.Context, db Querier, today time.Time, siteID strin
 		       coalesce((SELECT array_agg(c.name ORDER BY c.name COLLATE "und-x-icu")
 		                 FROM classes c JOIN academic_years y USING (academic_year_id)
 		                 WHERE c.class_teacher_user_id = u.user_id AND c.archived_at IS NULL AND y.period @> $1::date), '{}'),
-		       (SELECT count(*) FROM coached WHERE coach = u.user_id)::int, u.roles & $3 <> 0 AND u.status <> 'LOCKED'
+		       (SELECT count(*) FROM coached WHERE coach = u.user_id)::int, u.roles & $3 <> 0 AND u.status <> 'LOCKED', may_coach(u.user_id)
 		FROM users u
 		WHERE (u.roles & $3 <> 0 AND u.status <> 'LOCKED') OR u.user_id IN (SELECT coach FROM coached)
 		ORDER BY u.last_name COLLATE "und-x-icu", u.first_name COLLATE "und-x-icu", u.user_id`, day, siteID, int32(authz.RoleTeacher))
@@ -195,6 +197,21 @@ type moving struct {
 // ErrNotFound for a student not enrolled today, ErrSameCoach when nothing would change.
 func MoveCoachees(ctx context.Context, db TxDB, now, today time.Time, actor Actor, studentIDs []string, target, message string,
 	batch *notify.Batch) (Move, error) {
+	return moveCoachees(ctx, db, now, today, actor, studentIDs, target, message, func(m moving, name, text string) error {
+		// Whoever was not told yet of a change a moment ago (MoveCoach) hears of both as one.
+		before := coachRef{m.coachID, m.coachName}
+		if open, err := takeMove(ctx, db, m.studentID); err != nil {
+			return err
+		} else if open != nil {
+			before = open.before
+		}
+		return tellCoach(ctx, db, today, batch, m.studentID, m.userID, before, coachRef{target, name}, text)
+	})
+}
+
+// moveCoachees gives the students the coach; tell is called for each of them after the change.
+func moveCoachees(ctx context.Context, db TxDB, now, today time.Time, actor Actor, studentIDs []string, target, message string,
+	tell func(m moving, targetName, message string) error) (Move, error) {
 	ids := slices.Clone(studentIDs)
 	slices.Sort(ids)
 	ids = slices.Compact(ids)
@@ -225,7 +242,7 @@ func MoveCoachees(ctx context.Context, db TxDB, now, today time.Time, actor Acto
 		return Move{}, fmt.Errorf("people: locking the coachees: %w", err)
 	}
 	// The target's account after the students (the lock order).
-	targetName, err := heldTeacher(ctx, db, target, "coach")
+	targetName, err := heldCoach(ctx, db, target, "coach")
 	if err != nil {
 		return Move{}, err
 	}
@@ -275,18 +292,11 @@ func MoveCoachees(ctx context.Context, db TxDB, now, today time.Time, actor Acto
 			SubjectKind: audit.KindStudent, SubjectID: m.studentID, Field: "coach", Before: m.coachName, After: targetName}); err != nil {
 			return Move{}, err
 		}
-		family, guardians, err := familyOf(ctx, db, today, m.studentID)
+		_, guardians, err := familyOf(ctx, db, today, m.studentID)
 		if err != nil {
 			return Move{}, err
 		}
-		// The deputy of the coach before loses the student today, so she is told too (owner, 2026-12-18; PROFILES §3).
-		deputy, err := deputyToday(ctx, db, today, m.coachID)
-		if err != nil {
-			return Move{}, err
-		}
-		recipients := append([]string{m.userID, m.coachID, deputy, target}, family...)
-		if _, err := batch.Add(ctx, db, notify.Notice{Kind: notify.KindCoachChanged, SubjectKind: notify.SubjectStudent, SubjectID: m.studentID,
-			Params: notify.Params{Before: m.coachName, After: targetName, Message: message}}, recipients...); err != nil {
+		if err := tell(m, targetName, message); err != nil {
 			return Move{}, err
 		}
 		out.Moved = append(out.Moved, m.studentID)

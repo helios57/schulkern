@@ -39,14 +39,18 @@ func (s *Service) GetCoaching(ctx context.Context, req *corev1.GetCoachingReques
 	if err != nil {
 		return nil, s.internal("the deputies")
 	}
-	out := &corev1.GetCoachingResponse{Students: int32(len(c.Coachees))}
+	rule, err := ReadCoachSettings(ctx, s.pool, false)
+	if err != nil {
+		return nil, s.internal("who can be a coach")
+	}
+	out := &corev1.GetCoachingResponse{Students: int32(len(c.Coachees)), CoachRoleRequired: rule.RoleRequired, CoachSettingsVersion: rule.Version}
 	for _, x := range c.Classes {
 		out.Classes = append(out.Classes, &corev1.ClassSummary{Id: x.ID, Name: x.Name, ClassTeacherName: x.ClassTeacherName,
 			Grades: x.Grades, Students: int32(x.Students), SiteId: x.SiteID, Levels: x.Levels})
 	}
 	for _, x := range c.Coaches {
 		summary := &corev1.CoachSummary{UserId: x.UserID, Name: x.Name, ClassTeacherOf: x.ClassTeacherOf,
-			Coachees: int32(x.Coachees), CanDeputize: x.CanDeputize}
+			Coachees: int32(x.Coachees), CanDeputize: x.CanDeputize, MayCoach: x.MayCoach}
 		for _, d := range deputies {
 			if d.CoachUserID == x.UserID {
 				summary.Deputies = append(summary.Deputies, deputyProto(d))
@@ -79,21 +83,28 @@ func (s *Service) MoveCoachees(ctx context.Context, req *corev1.MoveCoacheesRequ
 	var move Move
 	out := &corev1.MoveCoacheesResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "MoveCoachees", out, func(tx pgx.Tx, now time.Time) error {
-		batch := notify.NewBatch(p.UserID, now)
-		m, err := MoveCoachees(ctx, tx, now, s.today(), actorOf(p), req.GetStudentIds(), req.GetCoachUserId(), req.GetMessage(), batch)
-		if err != nil {
-			return err
-		}
-		if err := batch.Close(ctx, tx); err != nil {
-			return err
-		}
-		for _, id := range m.Moved {
-			if err := s.studentChanged(ctx, tx, now, id); err != nil {
+		var m Move
+		if req.GetUndoable() {
+			if len(req.GetStudentIds()) != 1 {
+				return invalid("students")
+			}
+			var undo Undoable
+			var err error
+			if m, undo, err = MoveCoach(ctx, tx, now, s.today(), actorOf(p), req.GetStudentIds()[0], req.GetCoachUserId(), req.GetMessage()); err != nil {
+				return err
+			}
+			out.MoveId, out.UndoUntil = undo.ID, timestamppb.New(undo.Until)
+		} else {
+			batch := notify.NewBatch(p.UserID, now)
+			var err error
+			if m, err = MoveCoachees(ctx, tx, now, s.today(), actorOf(p), req.GetStudentIds(), req.GetCoachUserId(), req.GetMessage(), batch); err != nil {
+				return err
+			}
+			if err := batch.Close(ctx, tx); err != nil {
 				return err
 			}
 		}
-		// The plans of the moved students follow their new coach (a feature that keeps them).
-		if err := s.hooks.coachesMoved(ctx, tx, now, actorOf(p), m.From, m.To); err != nil {
+		if err := s.coachesFollow(ctx, tx, now, actorOf(p), m); err != nil {
 			return err
 		}
 		if err := s.hooks.PeopleChanged(ctx, tx, now, m.Moved...); err != nil {
@@ -109,6 +120,88 @@ func (s *Service) MoveCoachees(ctx context.Context, req *corev1.MoveCoacheesRequ
 	if len(move.Moved) > 0 {
 		s.facts(s.withDeputies(ctx, move.Coaches)...)
 		s.wake()
+	}
+	return out, nil
+}
+
+// coachesFollow lets the open pages and the plans of the moved students follow their new coach (a feature that keeps them).
+func (s *Service) coachesFollow(ctx context.Context, tx pgx.Tx, now time.Time, actor Actor, m Move) error {
+	for _, id := range m.Moved {
+		if err := s.studentChanged(ctx, tx, now, id); err != nil {
+			return err
+		}
+	}
+	return s.hooks.coachesMoved(ctx, tx, now, actor, m.From, m.To)
+}
+
+// UndoCoachMove restores the coach a student had before a change of the last minute. See the contract in people.proto.
+func (s *Service) UndoCoachMove(ctx context.Context, req *corev1.UndoCoachMoveRequest) (*corev1.UndoCoachMoveResponse, error) {
+	p, err := principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var move Move
+	out := &corev1.UndoCoachMoveResponse{}
+	err = s.command(ctx, p, req.GetIdempotencyKey(), "UndoCoachMove", out, func(tx pgx.Tx, now time.Time) error {
+		m, err := UndoMoveCoach(ctx, tx, now, s.today(), actorOf(p), req.GetStudentId(), req.GetMoveId(), req.GetCoachUserId())
+		if err != nil {
+			return err
+		}
+		move = m
+		return s.coachesFollow(ctx, tx, now, actorOf(p), m)
+	})
+	if err != nil {
+		return nil, s.commandError(err, "undoing a change of a coach")
+	}
+	if len(move.Moved) > 0 {
+		s.facts(s.withDeputies(ctx, move.Coaches)...)
+	}
+	return out, nil
+}
+
+// SaveCoachSettings sets who can be a coach. See the contract in people.proto.
+func (s *Service) SaveCoachSettings(ctx context.Context, req *corev1.SaveCoachSettingsRequest) (*corev1.SaveCoachSettingsResponse, error) {
+	p, err := principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := requireAdmin(p); err != nil {
+		return nil, err
+	}
+	if err := s.stepUp(ctx, p); err != nil {
+		return nil, err
+	}
+	out := &corev1.SaveCoachSettingsResponse{}
+	err = s.command(ctx, p, req.GetIdempotencyKey(), "SaveCoachSettings", out, func(tx pgx.Tx, now time.Time) error {
+		if err := SaveCoachSettings(ctx, tx, now, s.today(), actorOf(p), req.GetRoleRequired(), req.GetExpectedVersion()); err != nil {
+			return err
+		}
+		return changed(ctx, tx, now, p.UserID)
+	})
+	if err != nil {
+		return nil, s.commandError(err, "saving who can be a coach")
+	}
+	return out, nil
+}
+
+// SetCoachRole gives a teacher the role coach or takes it away. See the contract in people.proto.
+func (s *Service) SetCoachRole(ctx context.Context, req *corev1.SetCoachRoleRequest) (*corev1.SetCoachRoleResponse, error) {
+	p, err := principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := requireAdmin(p); err != nil {
+		return nil, err
+	}
+	out := &corev1.SetCoachRoleResponse{}
+	err = s.command(ctx, p, req.GetIdempotencyKey(), "SetCoachRole", out, func(tx pgx.Tx, now time.Time) error {
+		if err := SetCoachRole(ctx, tx, now, actorOf(p), req.GetId(), req.GetCoach()); err != nil {
+			return err
+		}
+		return changed(ctx, tx, now, req.GetId())
+	})
+	if err != nil {
+		return nil, s.commandError(err, "changing the role coach")
 	}
 	return out, nil
 }

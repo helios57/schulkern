@@ -164,6 +164,7 @@ export async function yaraWorld(server: Server, mail: Mail, newPage: () => Promi
         studentIds: [yaraId],
         coachUserId: coaching.coaches.find((c) => c.name === 'Lukas Meier')!.userId,
         message: '',
+        undoable: false,
       }),
     );
   } finally {

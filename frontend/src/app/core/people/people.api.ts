@@ -103,6 +103,7 @@ export class PeopleApi {
         studentIds: [...studentIds],
         coachUserId,
         message,
+        undoable: false,
       }),
     );
     return answer.moved;
@@ -236,6 +237,21 @@ export class PeopleApi {
       () => firstValueFrom(this.transport.request(this.service, this.service.methods.setRoles, request)),
       'shell.stepUp.action.roles',
     );
+  }
+
+  /** *Wer kann Coach sein* (UJ-17.E128); it gives the role to everybody with coachees, so it asks for the second factor. */
+  async saveCoachSettings(roleRequired: boolean, expectedVersion: bigint): Promise<void> {
+    const request = { idempotencyKey: crypto.randomUUID(), roleRequired, expectedVersion };
+    await this.stepUp.run(
+      () => firstValueFrom(this.transport.request(this.service, this.service.methods.saveCoachSettings, request)),
+      'shell.stepUp.action.roles',
+    );
+  }
+
+  /** The role *Coach* beside the other roles of a teacher. */
+  async setCoachRole(id: string, coach: boolean): Promise<void> {
+    const request = { idempotencyKey: crypto.randomUUID(), id, coach };
+    await firstValueFrom(this.transport.request(this.service, this.service.methods.setCoachRole, request));
   }
 
   /** Adresse und Telefon of a guardian (UJ-17.S59): her household's address and her numbers. */

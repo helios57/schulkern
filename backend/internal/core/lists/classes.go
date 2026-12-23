@@ -36,9 +36,9 @@ type Year struct {
 }
 
 // Years returns the school years the viewer may see, the newest first: the one answer for every list with a choice of the year. Every year the
-// school has entered counts, for whoever may read the lists at all.
+// school has entered counts, for whoever may read one of the lists at all (the coach list is open to all of them).
 func (r Reader) Years(ctx context.Context, db people.Querier, v Viewer) ([]Year, error) {
-	if !authz.Allow(authz.Subject{UserID: v.UserID, Roles: v.Roles}, authz.ActionContactLists) {
+	if !authz.Allow(authz.Subject{UserID: v.UserID, Roles: v.Roles}, authz.ActionCoachList) {
 		return nil, nil
 	}
 	now, err := notify.EnrolledDay(ctx, db, r.today())
@@ -86,7 +86,7 @@ func (r Reader) Classes(ctx context.Context, db people.Querier, v Viewer, y Year
 	if y.ID == "" {
 		return Seen{}, nil
 	}
-	seen, err := r.students(ctx, db, y.Day, v)
+	seen, err := r.students(ctx, db, y.Day, v, authz.ActionContactLists)
 	if err != nil {
 		return Seen{}, err
 	}
@@ -272,13 +272,17 @@ func grouped(all, page []people.ListedStudent) []group {
 }
 
 func (l Look) classesName(y Year) string {
-	year := strings.Map(func(r rune) rune {
+	return l.t(i18n.ListClassesFile, nil) + "-" + inFile(y.Name) + ".pdf"
+}
+
+// inFile is the name of a school year as a file name has it: "2026-27".
+func inFile(year string) string {
+	return strings.Map(func(r rune) rune {
 		if r == '/' || r == '\\' || r == ' ' {
 			return '-'
 		}
 		return r
-	}, y.Name)
-	return l.t(i18n.ListClassesFile, nil) + "-" + year + ".pdf"
+	}, year)
 }
 
 func (l Look) children(n int) string { return l.count(Export{Children: n, Of: n}) }

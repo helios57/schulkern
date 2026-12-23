@@ -72,6 +72,7 @@ test.describe('UJ-17 a coach change and the plans', () => {
           studentIds: [ids.get(lara.name)!, ids.get(TIM.name)!],
           coachUserId: coaching.coaches.find((c) => c.name === petra.name)!.userId,
           message: '',
+          undoable: false,
         }),
       );
     } finally {

@@ -853,6 +853,12 @@ export interface Person {
   mobile: string;
   /** Whom the school does not hand the student over to today (REQ-CUST-SAFE-012), by name; empty for a reader whose own child she is. */
   notTo: string[];
+  /** A staff member: she has the role coach. */
+  coachRole: boolean;
+  /** A staff member: only a person with the role coach can be chosen as one. */
+  coachRoleRequired: boolean;
+  /** A student, for the office: her coaches, the newest first; none when she never had another one. */
+  coachHistory: CoachSpan[];
 }
 
 /** A local correction of an imported field: the value here, the source's value and why. */
@@ -1006,6 +1012,10 @@ export interface GetCoachingResponse {
   sites: SiteRef[];
   /** How many students (of the site) are enrolled today. */
   students: number;
+  /** Only a person with the role coach can be chosen as one. */
+  coachRoleRequired: boolean;
+  /** The version of that setting. */
+  coachSettingsVersion: bigint;
 }
 
 /** A class with its grades, size and levels. */
@@ -1043,6 +1053,8 @@ export interface CoachSummary {
   deputies: CoachDeputy[];
   /** She can be appointed a deputy: a teacher whose account is not locked. */
   canDeputize: boolean;
+  /** She can be chosen as a coach. */
+  mayCoach: boolean;
 }
 
 /** A coach's deputy for a first and a last day (slice 2D.19). */
@@ -1093,6 +1105,18 @@ export interface CoachChange {
   actorName: string;
 }
 
+/** A coach of a student. */
+export interface CoachSpan {
+  /** The first day; unset for the first coach the trail knows of. */
+  from:
+    | LocalDate
+    | undefined;
+  /** Her name; empty for a time without a coach. */
+  name: string;
+  /** Who made the change, empty for an import. */
+  actorName: string;
+}
+
 /** Asks to move students to another coach. */
 export interface MoveCoacheesRequest {
   /** A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice. */
@@ -1103,12 +1127,62 @@ export interface MoveCoacheesRequest {
   coachUserId: string;
   /** Optional, at most 200 characters: it goes with the notices. */
   message: string;
+  /** The change can be undone for a minute, and the notices wait for it; for one student alone. */
+  undoable: boolean;
 }
 
 /** The result of the move. */
 export interface MoveCoacheesResponse {
   /** How many students got the new coach (one that had her already is left as it is). */
   moved: number;
+  /** An undoable move: the ID to undo it with. */
+  moveId: string;
+  /** An undoable move: until when it can be undone. */
+  undoUntil: Date | undefined;
+}
+
+/** Asks to undo a move. */
+export interface UndoCoachMoveRequest {
+  /** A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice. */
+  idempotencyKey: string;
+  /** The ID of the student. */
+  studentId: string;
+  /** The ID of the move (MoveCoacheesResponse). */
+  moveId: string;
+  /** The coach the move gave her. */
+  coachUserId: string;
+}
+
+/** The move is undone. */
+export interface UndoCoachMoveResponse {
+}
+
+/** Asks to set who can be a coach. */
+export interface SaveCoachSettingsRequest {
+  /** A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice. */
+  idempotencyKey: string;
+  /** The version the page was opened with (GetCoachingResponse.coach_settings_version). */
+  expectedVersion: bigint;
+  /** Only a person with the role coach can be one; false: every teacher. */
+  roleRequired: boolean;
+}
+
+/** The setting is saved. */
+export interface SaveCoachSettingsResponse {
+}
+
+/** Asks to give the role coach or to take it away. */
+export interface SetCoachRoleRequest {
+  /** A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice. */
+  idempotencyKey: string;
+  /** The ID of the staff member. */
+  id: string;
+  /** She has the role. */
+  coach: boolean;
+}
+
+/** The role is changed. */
+export interface SetCoachRoleResponse {
 }
 
 /** Asks to appoint a coach's deputy or to change one. */
@@ -5397,6 +5471,9 @@ function createBasePerson(): Person {
     reportFirstName: false,
     mobile: "",
     notTo: [],
+    coachRole: false,
+    coachRoleRequired: false,
+    coachHistory: [],
   };
 }
 
@@ -5510,6 +5587,15 @@ export const Person: MessageFns<Person> = {
     }
     for (const v of message.notTo) {
       writer.uint32(330).string(v!);
+    }
+    if (message.coachRole !== false) {
+      writer.uint32(336).bool(message.coachRole);
+    }
+    if (message.coachRoleRequired !== false) {
+      writer.uint32(344).bool(message.coachRoleRequired);
+    }
+    for (const v of message.coachHistory) {
+      CoachSpan.encode(v!, writer.uint32(354).fork()).join();
     }
     return writer;
   },
@@ -5817,6 +5903,30 @@ export const Person: MessageFns<Person> = {
             message.notTo.push(reader.string());
             continue;
           }
+          case 42: {
+            if (tag !== 336) {
+              break;
+            }
+
+            message.coachRole = reader.bool();
+            continue;
+          }
+          case 43: {
+            if (tag !== 344) {
+              break;
+            }
+
+            message.coachRoleRequired = reader.bool();
+            continue;
+          }
+          case 44: {
+            if (tag !== 354) {
+              break;
+            }
+
+            message.coachHistory.push(CoachSpan.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -5948,6 +6058,21 @@ export const Person: MessageFns<Person> = {
         : globalThis.Array.isArray(object?.not_to)
         ? object.not_to.map((e: any) => globalThis.String(e))
         : [],
+      coachRole: isSet(object.coachRole)
+        ? globalThis.Boolean(object.coachRole)
+        : isSet(object.coach_role)
+        ? globalThis.Boolean(object.coach_role)
+        : false,
+      coachRoleRequired: isSet(object.coachRoleRequired)
+        ? globalThis.Boolean(object.coachRoleRequired)
+        : isSet(object.coach_role_required)
+        ? globalThis.Boolean(object.coach_role_required)
+        : false,
+      coachHistory: globalThis.Array.isArray(object?.coachHistory)
+        ? object.coachHistory.map((e: any) => CoachSpan.fromJSON(e))
+        : globalThis.Array.isArray(object?.coach_history)
+        ? object.coach_history.map((e: any) => CoachSpan.fromJSON(e))
+        : [],
     };
   },
 
@@ -6058,6 +6183,15 @@ export const Person: MessageFns<Person> = {
     if (message.notTo?.length) {
       obj.notTo = message.notTo;
     }
+    if (message.coachRole !== false) {
+      obj.coachRole = message.coachRole;
+    }
+    if (message.coachRoleRequired !== false) {
+      obj.coachRoleRequired = message.coachRoleRequired;
+    }
+    if (message.coachHistory?.length) {
+      obj.coachHistory = message.coachHistory.map((e) => CoachSpan.toJSON(e));
+    }
     return obj;
   },
 
@@ -6113,6 +6247,9 @@ export const Person: MessageFns<Person> = {
     message.reportFirstName = object.reportFirstName ?? false;
     message.mobile = object.mobile ?? "";
     message.notTo = object.notTo?.map((e) => e) || [];
+    message.coachRole = object.coachRole ?? false;
+    message.coachRoleRequired = object.coachRoleRequired ?? false;
+    message.coachHistory = object.coachHistory?.map((e) => CoachSpan.fromPartial(e)) || [];
     return message;
   },
 };
@@ -7339,7 +7476,16 @@ export const GetCoachingRequest: MessageFns<GetCoachingRequest> = {
 };
 
 function createBaseGetCoachingResponse(): GetCoachingResponse {
-  return { classes: [], coaches: [], coachees: [], recent: [], sites: [], students: 0 };
+  return {
+    classes: [],
+    coaches: [],
+    coachees: [],
+    recent: [],
+    sites: [],
+    students: 0,
+    coachRoleRequired: false,
+    coachSettingsVersion: 0n,
+  };
 }
 
 export const GetCoachingResponse: MessageFns<GetCoachingResponse> = {
@@ -7361,6 +7507,15 @@ export const GetCoachingResponse: MessageFns<GetCoachingResponse> = {
     }
     if (message.students !== 0) {
       writer.uint32(48).int32(message.students);
+    }
+    if (message.coachRoleRequired !== false) {
+      writer.uint32(56).bool(message.coachRoleRequired);
+    }
+    if (message.coachSettingsVersion !== 0n) {
+      if (BigInt.asIntN(64, message.coachSettingsVersion) !== message.coachSettingsVersion) {
+        throw new globalThis.Error("value provided for field message.coachSettingsVersion of type int64 too large");
+      }
+      writer.uint32(64).int64(message.coachSettingsVersion);
     }
     return writer;
   },
@@ -7426,6 +7581,22 @@ export const GetCoachingResponse: MessageFns<GetCoachingResponse> = {
             message.students = reader.int32();
             continue;
           }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.coachRoleRequired = reader.bool();
+            continue;
+          }
+          case 8: {
+            if (tag !== 64) {
+              break;
+            }
+
+            message.coachSettingsVersion = reader.int64() as bigint;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -7450,6 +7621,16 @@ export const GetCoachingResponse: MessageFns<GetCoachingResponse> = {
       recent: globalThis.Array.isArray(object?.recent) ? object.recent.map((e: any) => CoachChange.fromJSON(e)) : [],
       sites: globalThis.Array.isArray(object?.sites) ? object.sites.map((e: any) => SiteRef.fromJSON(e)) : [],
       students: isSet(object.students) ? globalThis.Number(object.students) : 0,
+      coachRoleRequired: isSet(object.coachRoleRequired)
+        ? globalThis.Boolean(object.coachRoleRequired)
+        : isSet(object.coach_role_required)
+        ? globalThis.Boolean(object.coach_role_required)
+        : false,
+      coachSettingsVersion: isSet(object.coachSettingsVersion)
+        ? BigInt(object.coachSettingsVersion)
+        : isSet(object.coach_settings_version)
+        ? BigInt(object.coach_settings_version)
+        : 0n,
     };
   },
 
@@ -7473,6 +7654,12 @@ export const GetCoachingResponse: MessageFns<GetCoachingResponse> = {
     if (message.students !== 0) {
       obj.students = Math.round(message.students);
     }
+    if (message.coachRoleRequired !== false) {
+      obj.coachRoleRequired = message.coachRoleRequired;
+    }
+    if (message.coachSettingsVersion !== 0n) {
+      obj.coachSettingsVersion = message.coachSettingsVersion.toString();
+    }
     return obj;
   },
 
@@ -7487,6 +7674,10 @@ export const GetCoachingResponse: MessageFns<GetCoachingResponse> = {
     message.recent = object.recent?.map((e) => CoachChange.fromPartial(e)) || [];
     message.sites = object.sites?.map((e) => SiteRef.fromPartial(e)) || [];
     message.students = object.students ?? 0;
+    message.coachRoleRequired = object.coachRoleRequired ?? false;
+    message.coachSettingsVersion = (object.coachSettingsVersion !== undefined && object.coachSettingsVersion !== null)
+      ? BigInt(object.coachSettingsVersion)
+      : 0n;
     return message;
   },
 };
@@ -7679,7 +7870,7 @@ export const ClassSummary: MessageFns<ClassSummary> = {
 };
 
 function createBaseCoachSummary(): CoachSummary {
-  return { userId: "", name: "", classTeacherOf: [], coachees: 0, deputies: [], canDeputize: false };
+  return { userId: "", name: "", classTeacherOf: [], coachees: 0, deputies: [], canDeputize: false, mayCoach: false };
 }
 
 export const CoachSummary: MessageFns<CoachSummary> = {
@@ -7701,6 +7892,9 @@ export const CoachSummary: MessageFns<CoachSummary> = {
     }
     if (message.canDeputize !== false) {
       writer.uint32(48).bool(message.canDeputize);
+    }
+    if (message.mayCoach !== false) {
+      writer.uint32(56).bool(message.mayCoach);
     }
     return writer;
   },
@@ -7766,6 +7960,14 @@ export const CoachSummary: MessageFns<CoachSummary> = {
             message.canDeputize = reader.bool();
             continue;
           }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.mayCoach = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -7800,6 +8002,11 @@ export const CoachSummary: MessageFns<CoachSummary> = {
         : isSet(object.can_deputize)
         ? globalThis.Boolean(object.can_deputize)
         : false,
+      mayCoach: isSet(object.mayCoach)
+        ? globalThis.Boolean(object.mayCoach)
+        : isSet(object.may_coach)
+        ? globalThis.Boolean(object.may_coach)
+        : false,
     };
   },
 
@@ -7823,6 +8030,9 @@ export const CoachSummary: MessageFns<CoachSummary> = {
     if (message.canDeputize !== false) {
       obj.canDeputize = message.canDeputize;
     }
+    if (message.mayCoach !== false) {
+      obj.mayCoach = message.mayCoach;
+    }
     return obj;
   },
 
@@ -7837,6 +8047,7 @@ export const CoachSummary: MessageFns<CoachSummary> = {
     message.coachees = object.coachees ?? 0;
     message.deputies = object.deputies?.map((e) => CoachDeputy.fromPartial(e)) || [];
     message.canDeputize = object.canDeputize ?? false;
+    message.mayCoach = object.mayCoach ?? false;
     return message;
   },
 };
@@ -8300,8 +8511,113 @@ export const CoachChange: MessageFns<CoachChange> = {
   },
 };
 
+function createBaseCoachSpan(): CoachSpan {
+  return { from: undefined, name: "", actorName: "" };
+}
+
+export const CoachSpan: MessageFns<CoachSpan> = {
+  encode(message: CoachSpan, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.from !== undefined) {
+      LocalDate.encode(message.from, writer.uint32(10).fork()).join();
+    }
+    if (message.name !== "") {
+      writer.uint32(18).string(message.name);
+    }
+    if (message.actorName !== "") {
+      writer.uint32(26).string(message.actorName);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CoachSpan {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseCoachSpan();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.from = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.actorName = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): CoachSpan {
+    return {
+      from: isSet(object.from) ? LocalDate.fromJSON(object.from) : undefined,
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+      actorName: isSet(object.actorName)
+        ? globalThis.String(object.actorName)
+        : isSet(object.actor_name)
+        ? globalThis.String(object.actor_name)
+        : "",
+    };
+  },
+
+  toJSON(message: CoachSpan): unknown {
+    const obj: any = {};
+    if (message.from !== undefined) {
+      obj.from = LocalDate.toJSON(message.from);
+    }
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    if (message.actorName !== "") {
+      obj.actorName = message.actorName;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<CoachSpan>): CoachSpan {
+    return CoachSpan.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<CoachSpan>): CoachSpan {
+    const message = createBaseCoachSpan();
+    message.from = (object.from !== undefined && object.from !== null) ? LocalDate.fromPartial(object.from) : undefined;
+    message.name = object.name ?? "";
+    message.actorName = object.actorName ?? "";
+    return message;
+  },
+};
+
 function createBaseMoveCoacheesRequest(): MoveCoacheesRequest {
-  return { idempotencyKey: "", studentIds: [], coachUserId: "", message: "" };
+  return { idempotencyKey: "", studentIds: [], coachUserId: "", message: "", undoable: false };
 }
 
 export const MoveCoacheesRequest: MessageFns<MoveCoacheesRequest> = {
@@ -8317,6 +8633,9 @@ export const MoveCoacheesRequest: MessageFns<MoveCoacheesRequest> = {
     }
     if (message.message !== "") {
       writer.uint32(34).string(message.message);
+    }
+    if (message.undoable !== false) {
+      writer.uint32(40).bool(message.undoable);
     }
     return writer;
   },
@@ -8366,6 +8685,14 @@ export const MoveCoacheesRequest: MessageFns<MoveCoacheesRequest> = {
             message.message = reader.string();
             continue;
           }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.undoable = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -8396,6 +8723,7 @@ export const MoveCoacheesRequest: MessageFns<MoveCoacheesRequest> = {
         ? globalThis.String(object.coach_user_id)
         : "",
       message: isSet(object.message) ? globalThis.String(object.message) : "",
+      undoable: isSet(object.undoable) ? globalThis.Boolean(object.undoable) : false,
     };
   },
 
@@ -8413,6 +8741,9 @@ export const MoveCoacheesRequest: MessageFns<MoveCoacheesRequest> = {
     if (message.message !== "") {
       obj.message = message.message;
     }
+    if (message.undoable !== false) {
+      obj.undoable = message.undoable;
+    }
     return obj;
   },
 
@@ -8425,18 +8756,25 @@ export const MoveCoacheesRequest: MessageFns<MoveCoacheesRequest> = {
     message.studentIds = object.studentIds?.map((e) => e) || [];
     message.coachUserId = object.coachUserId ?? "";
     message.message = object.message ?? "";
+    message.undoable = object.undoable ?? false;
     return message;
   },
 };
 
 function createBaseMoveCoacheesResponse(): MoveCoacheesResponse {
-  return { moved: 0 };
+  return { moved: 0, moveId: "", undoUntil: undefined };
 }
 
 export const MoveCoacheesResponse: MessageFns<MoveCoacheesResponse> = {
   encode(message: MoveCoacheesResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.moved !== 0) {
       writer.uint32(8).int32(message.moved);
+    }
+    if (message.moveId !== "") {
+      writer.uint32(18).string(message.moveId);
+    }
+    if (message.undoUntil !== undefined) {
+      Timestamp.encode(toTimestamp(message.undoUntil), writer.uint32(26).fork()).join();
     }
     return writer;
   },
@@ -8462,6 +8800,22 @@ export const MoveCoacheesResponse: MessageFns<MoveCoacheesResponse> = {
             message.moved = reader.int32();
             continue;
           }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.moveId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.undoUntil = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -8475,13 +8829,31 @@ export const MoveCoacheesResponse: MessageFns<MoveCoacheesResponse> = {
   },
 
   fromJSON(object: any): MoveCoacheesResponse {
-    return { moved: isSet(object.moved) ? globalThis.Number(object.moved) : 0 };
+    return {
+      moved: isSet(object.moved) ? globalThis.Number(object.moved) : 0,
+      moveId: isSet(object.moveId)
+        ? globalThis.String(object.moveId)
+        : isSet(object.move_id)
+        ? globalThis.String(object.move_id)
+        : "",
+      undoUntil: isSet(object.undoUntil)
+        ? fromJsonTimestamp(object.undoUntil)
+        : isSet(object.undo_until)
+        ? fromJsonTimestamp(object.undo_until)
+        : undefined,
+    };
   },
 
   toJSON(message: MoveCoacheesResponse): unknown {
     const obj: any = {};
     if (message.moved !== 0) {
       obj.moved = Math.round(message.moved);
+    }
+    if (message.moveId !== "") {
+      obj.moveId = message.moveId;
+    }
+    if (message.undoUntil !== undefined) {
+      obj.undoUntil = message.undoUntil.toISOString();
     }
     return obj;
   },
@@ -8492,6 +8864,520 @@ export const MoveCoacheesResponse: MessageFns<MoveCoacheesResponse> = {
   fromPartial(object: DeepPartial<MoveCoacheesResponse>): MoveCoacheesResponse {
     const message = createBaseMoveCoacheesResponse();
     message.moved = object.moved ?? 0;
+    message.moveId = object.moveId ?? "";
+    message.undoUntil = object.undoUntil ?? undefined;
+    return message;
+  },
+};
+
+function createBaseUndoCoachMoveRequest(): UndoCoachMoveRequest {
+  return { idempotencyKey: "", studentId: "", moveId: "", coachUserId: "" };
+}
+
+export const UndoCoachMoveRequest: MessageFns<UndoCoachMoveRequest> = {
+  encode(message: UndoCoachMoveRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.studentId !== "") {
+      writer.uint32(18).string(message.studentId);
+    }
+    if (message.moveId !== "") {
+      writer.uint32(26).string(message.moveId);
+    }
+    if (message.coachUserId !== "") {
+      writer.uint32(34).string(message.coachUserId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): UndoCoachMoveRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseUndoCoachMoveRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.moveId = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.coachUserId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): UndoCoachMoveRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+      moveId: isSet(object.moveId)
+        ? globalThis.String(object.moveId)
+        : isSet(object.move_id)
+        ? globalThis.String(object.move_id)
+        : "",
+      coachUserId: isSet(object.coachUserId)
+        ? globalThis.String(object.coachUserId)
+        : isSet(object.coach_user_id)
+        ? globalThis.String(object.coach_user_id)
+        : "",
+    };
+  },
+
+  toJSON(message: UndoCoachMoveRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    if (message.moveId !== "") {
+      obj.moveId = message.moveId;
+    }
+    if (message.coachUserId !== "") {
+      obj.coachUserId = message.coachUserId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<UndoCoachMoveRequest>): UndoCoachMoveRequest {
+    return UndoCoachMoveRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<UndoCoachMoveRequest>): UndoCoachMoveRequest {
+    const message = createBaseUndoCoachMoveRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.studentId = object.studentId ?? "";
+    message.moveId = object.moveId ?? "";
+    message.coachUserId = object.coachUserId ?? "";
+    return message;
+  },
+};
+
+function createBaseUndoCoachMoveResponse(): UndoCoachMoveResponse {
+  return {};
+}
+
+export const UndoCoachMoveResponse: MessageFns<UndoCoachMoveResponse> = {
+  encode(_: UndoCoachMoveResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): UndoCoachMoveResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseUndoCoachMoveResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): UndoCoachMoveResponse {
+    return {};
+  },
+
+  toJSON(_: UndoCoachMoveResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create(base?: DeepPartial<UndoCoachMoveResponse>): UndoCoachMoveResponse {
+    return UndoCoachMoveResponse.fromPartial(base ?? {});
+  },
+  fromPartial(_: DeepPartial<UndoCoachMoveResponse>): UndoCoachMoveResponse {
+    const message = createBaseUndoCoachMoveResponse();
+    return message;
+  },
+};
+
+function createBaseSaveCoachSettingsRequest(): SaveCoachSettingsRequest {
+  return { idempotencyKey: "", expectedVersion: 0n, roleRequired: false };
+}
+
+export const SaveCoachSettingsRequest: MessageFns<SaveCoachSettingsRequest> = {
+  encode(message: SaveCoachSettingsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.expectedVersion !== 0n) {
+      if (BigInt.asIntN(64, message.expectedVersion) !== message.expectedVersion) {
+        throw new globalThis.Error("value provided for field message.expectedVersion of type int64 too large");
+      }
+      writer.uint32(16).int64(message.expectedVersion);
+    }
+    if (message.roleRequired !== false) {
+      writer.uint32(24).bool(message.roleRequired);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SaveCoachSettingsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSaveCoachSettingsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.expectedVersion = reader.int64() as bigint;
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.roleRequired = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SaveCoachSettingsRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      expectedVersion: isSet(object.expectedVersion)
+        ? BigInt(object.expectedVersion)
+        : isSet(object.expected_version)
+        ? BigInt(object.expected_version)
+        : 0n,
+      roleRequired: isSet(object.roleRequired)
+        ? globalThis.Boolean(object.roleRequired)
+        : isSet(object.role_required)
+        ? globalThis.Boolean(object.role_required)
+        : false,
+    };
+  },
+
+  toJSON(message: SaveCoachSettingsRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.expectedVersion !== 0n) {
+      obj.expectedVersion = message.expectedVersion.toString();
+    }
+    if (message.roleRequired !== false) {
+      obj.roleRequired = message.roleRequired;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SaveCoachSettingsRequest>): SaveCoachSettingsRequest {
+    return SaveCoachSettingsRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SaveCoachSettingsRequest>): SaveCoachSettingsRequest {
+    const message = createBaseSaveCoachSettingsRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.expectedVersion = (object.expectedVersion !== undefined && object.expectedVersion !== null)
+      ? BigInt(object.expectedVersion)
+      : 0n;
+    message.roleRequired = object.roleRequired ?? false;
+    return message;
+  },
+};
+
+function createBaseSaveCoachSettingsResponse(): SaveCoachSettingsResponse {
+  return {};
+}
+
+export const SaveCoachSettingsResponse: MessageFns<SaveCoachSettingsResponse> = {
+  encode(_: SaveCoachSettingsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SaveCoachSettingsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSaveCoachSettingsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): SaveCoachSettingsResponse {
+    return {};
+  },
+
+  toJSON(_: SaveCoachSettingsResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create(base?: DeepPartial<SaveCoachSettingsResponse>): SaveCoachSettingsResponse {
+    return SaveCoachSettingsResponse.fromPartial(base ?? {});
+  },
+  fromPartial(_: DeepPartial<SaveCoachSettingsResponse>): SaveCoachSettingsResponse {
+    const message = createBaseSaveCoachSettingsResponse();
+    return message;
+  },
+};
+
+function createBaseSetCoachRoleRequest(): SetCoachRoleRequest {
+  return { idempotencyKey: "", id: "", coach: false };
+}
+
+export const SetCoachRoleRequest: MessageFns<SetCoachRoleRequest> = {
+  encode(message: SetCoachRoleRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.id !== "") {
+      writer.uint32(18).string(message.id);
+    }
+    if (message.coach !== false) {
+      writer.uint32(24).bool(message.coach);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SetCoachRoleRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSetCoachRoleRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.id = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.coach = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SetCoachRoleRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      id: isSet(object.id) ? globalThis.String(object.id) : "",
+      coach: isSet(object.coach) ? globalThis.Boolean(object.coach) : false,
+    };
+  },
+
+  toJSON(message: SetCoachRoleRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.id !== "") {
+      obj.id = message.id;
+    }
+    if (message.coach !== false) {
+      obj.coach = message.coach;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SetCoachRoleRequest>): SetCoachRoleRequest {
+    return SetCoachRoleRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SetCoachRoleRequest>): SetCoachRoleRequest {
+    const message = createBaseSetCoachRoleRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.id = object.id ?? "";
+    message.coach = object.coach ?? false;
+    return message;
+  },
+};
+
+function createBaseSetCoachRoleResponse(): SetCoachRoleResponse {
+  return {};
+}
+
+export const SetCoachRoleResponse: MessageFns<SetCoachRoleResponse> = {
+  encode(_: SetCoachRoleResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SetCoachRoleResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSetCoachRoleResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): SetCoachRoleResponse {
+    return {};
+  },
+
+  toJSON(_: SetCoachRoleResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create(base?: DeepPartial<SetCoachRoleResponse>): SetCoachRoleResponse {
+    return SetCoachRoleResponse.fromPartial(base ?? {});
+  },
+  fromPartial(_: DeepPartial<SetCoachRoleResponse>): SetCoachRoleResponse {
+    const message = createBaseSetCoachRoleResponse();
     return message;
   },
 };
@@ -13316,12 +14202,53 @@ export const MasterDataServiceDefinition = {
      * "coach" without a teacher who is not locked, "message" over 200 characters or with a line break;
      * NOT_FOUND "not found" for a student not enrolled today; FAILED_PRECONDITION "same_coach" when every student
      * has that coach already (nothing changes; a student who has her already is left out of a larger move).
+     * With undoable, for one student alone (else INVALID_ARGUMENT "students"), the change can be undone for a minute, and the notices leave after it
+     * (slice 9B.7, UJ-17.S128): one notice for all changes of the minute, from the first coach to the last.
      */
     moveCoachees: {
       name: "MoveCoachees",
       requestType: MoveCoacheesRequest as typeof MoveCoacheesRequest,
       requestStream: false,
       responseType: MoveCoacheesResponse as typeof MoveCoacheesResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Restores the coach a student had before an undoable move: one audit row, and nobody is told of either. INVALID_ARGUMENT "move_id" for an ID that is
+     * no UUID; NOT_FOUND "not found" for a student not enrolled today; FAILED_PRECONDITION "moved_again" when she has got another coach since,
+     * "undo_over" when the minute is over.
+     */
+    undoCoachMove: {
+      name: "UndoCoachMove",
+      requestType: UndoCoachMoveRequest as typeof UndoCoachMoveRequest,
+      requestStream: false,
+      responseType: UndoCoachMoveResponse as typeof UndoCoachMoveResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Sets who can be a coach (REQ-CUST-GOV-065): every teacher, or only a person with the role coach. Switching the role on gives it to everybody who
+     * has coachees. One audit row, and one for each person who gets the role; nobody is told, because the role grants nothing. ABORTED "stale" for
+     * another version than GetCoaching gave; FAILED_PRECONDITION "STEP_UP_REQUIRED" without a second factor not older than 10 minutes. Only the
+     * school admin.
+     */
+    saveCoachSettings: {
+      name: "SaveCoachSettings",
+      requestType: SaveCoachSettingsRequest as typeof SaveCoachSettingsRequest,
+      requestStream: false,
+      responseType: SaveCoachSettingsResponse as typeof SaveCoachSettingsResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Gives a teacher the role coach or takes it away; whoever has coachees keeps them. One audit row; nobody is told. INVALID_ARGUMENT "roles" for
+     * somebody who is no teacher; NOT_FOUND "not found" for anyone but a staff member. Only the school admin.
+     */
+    setCoachRole: {
+      name: "SetCoachRole",
+      requestType: SetCoachRoleRequest as typeof SetCoachRoleRequest,
+      requestStream: false,
+      responseType: SetCoachRoleResponse as typeof SetCoachRoleResponse,
       responseStream: false,
       options: {},
     },

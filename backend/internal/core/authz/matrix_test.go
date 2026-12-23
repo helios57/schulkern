@@ -69,12 +69,15 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.core.v1.FeedbackService/ListMine": everyone,
 	// People list, manual entry, local corrections, coach assignment, invitation waves: ✓ secretary
 	// and school admin, – everyone else.
-	"/schulkern.core.v1.MasterDataService/GetDashboard": office,
-	"/schulkern.core.v1.MasterDataService/ListPeople":   office,
-	"/schulkern.core.v1.MasterDataService/GetPerson":    personReaders, // a teacher reads a student only (slice 2D.16)
-	"/schulkern.core.v1.MasterDataService/ListClasses":  office,
-	"/schulkern.core.v1.MasterDataService/GetCoaching":  office,
-	"/schulkern.core.v1.MasterDataService/MoveCoachees": office,
+	"/schulkern.core.v1.MasterDataService/GetDashboard":      office,
+	"/schulkern.core.v1.MasterDataService/ListPeople":        office,
+	"/schulkern.core.v1.MasterDataService/GetPerson":         personReaders, // a teacher reads a student only (slice 2D.16)
+	"/schulkern.core.v1.MasterDataService/ListClasses":       office,
+	"/schulkern.core.v1.MasterDataService/GetCoaching":       office,
+	"/schulkern.core.v1.MasterDataService/MoveCoachees":      office,
+	"/schulkern.core.v1.MasterDataService/UndoCoachMove":     office,      // slice 9B.7, UJ-17.E129
+	"/schulkern.core.v1.MasterDataService/SaveCoachSettings": schoolAdmin, // UJ-17.E128
+	"/schulkern.core.v1.MasterDataService/SetCoachRole":      schoolAdmin,
 	// A coach's deputy (slice 2D.19): the secretary and the school admin; coach, teacher, student and guardian are refused.
 	"/schulkern.core.v1.MasterDataService/SetCoachDeputy":    office,
 	"/schulkern.core.v1.MasterDataService/RemoveCoachDeputy": office,
@@ -133,6 +136,8 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.core.v1.ContactListService/ExportPhoneList":         personReaders,
 	"/schulkern.core.v1.ContactListService/GetClassList":            personReaders, // slice 9B.6, UJ-17.E127
 	"/schulkern.core.v1.ContactListService/ExportClassListPdf":      personReaders,
+	"/schulkern.core.v1.ContactListService/GetCoachList":            yearReportListers, // teachers, care, office: slice 9B.7, UJ-17.E129
+	"/schulkern.core.v1.ContactListService/ExportCoachListPdf":      yearReportListers,
 	"/schulkern.core.v1.ContactListService/GetContactPersons":       office,
 	"/schulkern.core.v1.ContactListService/SetGuardianRole":         office,
 	"/schulkern.core.v1.ContactListService/GetRoleHolders":          office,

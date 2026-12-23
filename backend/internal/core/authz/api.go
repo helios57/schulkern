@@ -40,9 +40,11 @@ var browserOnly = map[string]bool{
 	"/schulkern.core.v1.OfficeCalendarService/CreatePersonCalendarFeed": true,
 	"/schulkern.core.v1.OfficeCalendarService/RenewPersonCalendarFeed":  true,
 
-	// Every child of the school in one answer never leaves it through a key (REQ-CUST-GOV-049, -052); all four are streams.
+	// Every child of the school in one answer never leaves it through a key (REQ-CUST-GOV-049, -052, -065); all of them are streams.
 	"/schulkern.core.v1.ContactListService/GetClassList":       true,
 	"/schulkern.core.v1.ContactListService/ExportClassListPdf": true,
+	"/schulkern.core.v1.ContactListService/GetCoachList":       true,
+	"/schulkern.core.v1.ContactListService/ExportCoachListPdf": true,
 	"/schulkern.core.v1.ContactListService/GetPhoneList":       true,
 	"/schulkern.core.v1.ContactListService/ExportPhoneList":    true,
 	// An answer to an anonymous survey: a command with a key writes an audit row with the person and the time (audit.APICall).

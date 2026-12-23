@@ -20,6 +20,7 @@ import { I18n, I18nKey } from '../i18n/i18n';
 import { gradeNames, gradeText, numericDate, parseDate, value, zurichDateTime } from './labels';
 import { Role } from '../../../gen/schulkern/core/v1/session';
 import { SessionStore } from '../rpc/session.store';
+import { CoachSetting } from './coach-setting';
 import { PeopleApi } from './people.api';
 import { deputyDays, deputyOn } from './deputy-days';
 
@@ -49,7 +50,7 @@ interface DeputyForm {
  */
 @Component({
   selector: 'sk-classes-page',
-  imports: [DateDots, NgComponentOutlet, RouterLink, Button, Card, Chip, EffectLine, Icon, PeopleTabs],
+  imports: [DateDots, NgComponentOutlet, RouterLink, Button, Card, Chip, CoachSetting, EffectLine, Icon, PeopleTabs],
   templateUrl: './classes.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -114,6 +115,9 @@ export class ClassesPage {
   protected readonly candidates = computed(() =>
     (this.data()?.coaches ?? []).filter((c) => c.canDeputize && c.userId !== this.coachId()),
   );
+
+  /** Who can get the coachees: whoever can be a coach by the setting of the school. */
+  protected readonly targets = computed(() => (this.data()?.coaches ?? []).filter((c) => c.mayCoach));
 
   protected readonly coach = computed(() => this.data()?.coaches.find((c) => c.userId === this.coachId()));
   protected readonly coachees = computed(() =>

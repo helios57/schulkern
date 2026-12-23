@@ -51,5 +51,8 @@ const ScopeTeachers = outbox.ScopeTeachers
 // ScopeKitchen reaches the kitchen staff and the school admin (slice 3A.1).
 const ScopeKitchen = outbox.ScopeKitchen
 
+// ScopeCare reaches the care staff (slice 9B.7).
+const ScopeCare = outbox.ScopeCare
+
 // ScopeFinance reaches the finance role (slice 3A.1).
 const ScopeFinance = outbox.ScopeFinance

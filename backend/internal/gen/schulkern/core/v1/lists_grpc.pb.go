@@ -27,6 +27,8 @@ const (
 	ContactListService_ExportPhoneList_FullMethodName         = "/schulkern.core.v1.ContactListService/ExportPhoneList"
 	ContactListService_GetClassList_FullMethodName            = "/schulkern.core.v1.ContactListService/GetClassList"
 	ContactListService_ExportClassListPdf_FullMethodName      = "/schulkern.core.v1.ContactListService/ExportClassListPdf"
+	ContactListService_GetCoachList_FullMethodName            = "/schulkern.core.v1.ContactListService/GetCoachList"
+	ContactListService_ExportCoachListPdf_FullMethodName      = "/schulkern.core.v1.ContactListService/ExportCoachListPdf"
 	ContactListService_GetContactPersons_FullMethodName       = "/schulkern.core.v1.ContactListService/GetContactPersons"
 	ContactListService_SetGuardianRole_FullMethodName         = "/schulkern.core.v1.ContactListService/SetGuardianRole"
 	ContactListService_GetRoleHolders_FullMethodName          = "/schulkern.core.v1.ContactListService/GetRoleHolders"
@@ -66,6 +68,13 @@ type ContactListServiceClient interface {
 	// year, number of children and whether the coach is on it. INVALID_ARGUMENT "year_id", "site_id", "level_id" or "student_ids"; NOT_FOUND
 	// "year", "site" or "level".
 	ExportClassListPdf(ctx context.Context, in *ExportClassListPdfRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[ExportClassListPdfResponse], error)
+	// Reads the coach list of a school year in pieces (REQ-CUST-GOV-065): the children by class and first name, each with first name, initial, class and her
+	// coach, and the coaches in the order of the list. Teachers, care staff and the office. INVALID_ARGUMENT "year_id"; NOT_FOUND "year".
+	GetCoachList(ctx context.Context, in *GetCoachListRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[GetCoachListResponse], error)
+	// The coach list as a PDF for the wall (A4 portrait), in pieces: the coaches with first name, initial and class of their children, nothing else; children
+	// without a coach are left out. One audit row with site, level, year and number of children. INVALID_ARGUMENT "year_id", "site_id", "level_id" or
+	// "coach_user_id" (also when nobody is left to print); NOT_FOUND "year", "site" or "level".
+	ExportCoachListPdf(ctx context.Context, in *ExportCoachListPdfRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[ExportCoachListPdfResponse], error)
 	// The contact persons of one child as the telephone list has them, with the roles to choose from, for her page in the office.
 	// INVALID_ARGUMENT "student_id"; NOT_FOUND "student".
 	GetContactPersons(ctx context.Context, in *GetContactPersonsRequest, opts ...grpc.CallOption) (*GetContactPersonsResponse, error)
@@ -184,6 +193,44 @@ func (c *contactListServiceClient) ExportClassListPdf(ctx context.Context, in *E
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type ContactListService_ExportClassListPdfClient = grpc.ServerStreamingClient[ExportClassListPdfResponse]
 
+func (c *contactListServiceClient) GetCoachList(ctx context.Context, in *GetCoachListRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[GetCoachListResponse], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &ContactListService_ServiceDesc.Streams[4], ContactListService_GetCoachList_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[GetCoachListRequest, GetCoachListResponse]{ClientStream: stream}
+	if err := x.ClientStream.SendMsg(in); err != nil {
+		return nil, err
+	}
+	if err := x.ClientStream.CloseSend(); err != nil {
+		return nil, err
+	}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type ContactListService_GetCoachListClient = grpc.ServerStreamingClient[GetCoachListResponse]
+
+func (c *contactListServiceClient) ExportCoachListPdf(ctx context.Context, in *ExportCoachListPdfRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[ExportCoachListPdfResponse], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &ContactListService_ServiceDesc.Streams[5], ContactListService_ExportCoachListPdf_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[ExportCoachListPdfRequest, ExportCoachListPdfResponse]{ClientStream: stream}
+	if err := x.ClientStream.SendMsg(in); err != nil {
+		return nil, err
+	}
+	if err := x.ClientStream.CloseSend(); err != nil {
+		return nil, err
+	}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type ContactListService_ExportCoachListPdfClient = grpc.ServerStreamingClient[ExportCoachListPdfResponse]
+
 func (c *contactListServiceClient) GetContactPersons(ctx context.Context, in *GetContactPersonsRequest, opts ...grpc.CallOption) (*GetContactPersonsResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(GetContactPersonsResponse)
@@ -284,6 +331,13 @@ type ContactListServiceServer interface {
 	// year, number of children and whether the coach is on it. INVALID_ARGUMENT "year_id", "site_id", "level_id" or "student_ids"; NOT_FOUND
 	// "year", "site" or "level".
 	ExportClassListPdf(*ExportClassListPdfRequest, grpc.ServerStreamingServer[ExportClassListPdfResponse]) error
+	// Reads the coach list of a school year in pieces (REQ-CUST-GOV-065): the children by class and first name, each with first name, initial, class and her
+	// coach, and the coaches in the order of the list. Teachers, care staff and the office. INVALID_ARGUMENT "year_id"; NOT_FOUND "year".
+	GetCoachList(*GetCoachListRequest, grpc.ServerStreamingServer[GetCoachListResponse]) error
+	// The coach list as a PDF for the wall (A4 portrait), in pieces: the coaches with first name, initial and class of their children, nothing else; children
+	// without a coach are left out. One audit row with site, level, year and number of children. INVALID_ARGUMENT "year_id", "site_id", "level_id" or
+	// "coach_user_id" (also when nobody is left to print); NOT_FOUND "year", "site" or "level".
+	ExportCoachListPdf(*ExportCoachListPdfRequest, grpc.ServerStreamingServer[ExportCoachListPdfResponse]) error
 	// The contact persons of one child as the telephone list has them, with the roles to choose from, for her page in the office.
 	// INVALID_ARGUMENT "student_id"; NOT_FOUND "student".
 	GetContactPersons(context.Context, *GetContactPersonsRequest) (*GetContactPersonsResponse, error)
@@ -330,6 +384,12 @@ func (UnimplementedContactListServiceServer) GetClassList(*GetClassListRequest, 
 }
 func (UnimplementedContactListServiceServer) ExportClassListPdf(*ExportClassListPdfRequest, grpc.ServerStreamingServer[ExportClassListPdfResponse]) error {
 	return status.Error(codes.Unimplemented, "method ExportClassListPdf not implemented")
+}
+func (UnimplementedContactListServiceServer) GetCoachList(*GetCoachListRequest, grpc.ServerStreamingServer[GetCoachListResponse]) error {
+	return status.Error(codes.Unimplemented, "method GetCoachList not implemented")
+}
+func (UnimplementedContactListServiceServer) ExportCoachListPdf(*ExportCoachListPdfRequest, grpc.ServerStreamingServer[ExportCoachListPdfResponse]) error {
+	return status.Error(codes.Unimplemented, "method ExportCoachListPdf not implemented")
 }
 func (UnimplementedContactListServiceServer) GetContactPersons(context.Context, *GetContactPersonsRequest) (*GetContactPersonsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetContactPersons not implemented")
@@ -434,6 +494,28 @@ func _ContactListService_ExportClassListPdf_Handler(srv interface{}, stream grpc
 
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type ContactListService_ExportClassListPdfServer = grpc.ServerStreamingServer[ExportClassListPdfResponse]
+
+func _ContactListService_GetCoachList_Handler(srv interface{}, stream grpc.ServerStream) error {
+	m := new(GetCoachListRequest)
+	if err := stream.RecvMsg(m); err != nil {
+		return err
+	}
+	return srv.(ContactListServiceServer).GetCoachList(m, &grpc.GenericServerStream[GetCoachListRequest, GetCoachListResponse]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type ContactListService_GetCoachListServer = grpc.ServerStreamingServer[GetCoachListResponse]
+
+func _ContactListService_ExportCoachListPdf_Handler(srv interface{}, stream grpc.ServerStream) error {
+	m := new(ExportCoachListPdfRequest)
+	if err := stream.RecvMsg(m); err != nil {
+		return err
+	}
+	return srv.(ContactListServiceServer).ExportCoachListPdf(m, &grpc.GenericServerStream[ExportCoachListPdfRequest, ExportCoachListPdfResponse]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type ContactListService_ExportCoachListPdfServer = grpc.ServerStreamingServer[ExportCoachListPdfResponse]
 
 func _ContactListService_GetContactPersons_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(GetContactPersonsRequest)
@@ -620,6 +702,16 @@ var ContactListService_ServiceDesc = grpc.ServiceDesc{
 		{
 			StreamName:    "ExportClassListPdf",
 			Handler:       _ContactListService_ExportClassListPdf_Handler,
+			ServerStreams: true,
+		},
+		{
+			StreamName:    "GetCoachList",
+			Handler:       _ContactListService_GetCoachList_Handler,
+			ServerStreams: true,
+		},
+		{
+			StreamName:    "ExportCoachListPdf",
+			Handler:       _ContactListService_ExportCoachListPdf_Handler,
 			ServerStreams: true,
 		},
 	},

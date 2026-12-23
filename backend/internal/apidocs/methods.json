@@ -7879,7 +7879,8 @@
       "values": [
        "LIST_KIND_UNSPECIFIED",
        "LIST_KIND_PHONES",
-       "LIST_KIND_CLASSES"
+       "LIST_KIND_CLASSES",
+       "LIST_KIND_COACHES"
       ]
      }
     ]
@@ -7901,9 +7902,9 @@
     "idempotencyKey": "\u003cnew UUID per change\u003e",
     "siteId": "\u003cid from a List... answer\u003e",
     "levelId": "\u003cid from a List... answer\u003e",
-    "list": "\u003cone of: LIST_KIND_PHONES, LIST_KIND_CLASSES\u003e"
+    "list": "\u003cone of: LIST_KIND_PHONES, LIST_KIND_CLASSES, LIST_KIND_COACHES\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"siteId\":\"\u003cid from a List... answer\u003e\",\"levelId\":\"\u003cid from a List... answer\u003e\",\"list\":\"\u003cone of: LIST_KIND_PHONES, LIST_KIND_CLASSES\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.ContactListService/SetListScope"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"siteId\":\"\u003cid from a List... answer\u003e\",\"levelId\":\"\u003cid from a List... answer\u003e\",\"list\":\"\u003cone of: LIST_KIND_PHONES, LIST_KIND_CLASSES, LIST_KIND_COACHES\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.ContactListService/SetListScope"
   },
   {
    "service": "EmergencyContactService",
@@ -9384,6 +9385,18 @@
       "json": "students",
       "type": "int32",
       "description": "How many students (of the site) are enrolled today."
+     },
+     {
+      "name": "coach_role_required",
+      "json": "coachRoleRequired",
+      "type": "bool",
+      "description": "Only a person with the role coach can be chosen as one."
+     },
+     {
+      "name": "coach_settings_version",
+      "json": "coachSettingsVersion",
+      "type": "int64 (as a string)",
+      "description": "The version of that setting."
      }
     ]
    },
@@ -10095,7 +10108,7 @@
    "name": "MoveCoachees",
    "path": "/api/v1/schulkern.core.v1.MasterDataService/MoveCoachees",
    "summary": "Moves students to another coach: one audit row per student, and a notice for each student with an own login, her guardians with custody or academic view (never an info-only one), the old and the new coach, with the optional message, in the same transaction (PROFILES §3).",
-   "description": "Moves students to another coach: one audit row per student, and a notice for each student with an own login, her guardians with custody or academic view (never an info-only one), the old and the new coach, with the optional message, in the same transaction (PROFILES §3). INVALID_ARGUMENT \"students\" without a student (or more than 100, or an ID that is no UUID), \"coach\" without a teacher who is not locked, \"message\" over 200 characters or with a line break; NOT_FOUND \"not found\" for a student not enrolled today; FAILED_PRECONDITION \"same_coach\" when every student has that coach already (nothing changes; a student who has her already is left out of a larger move).",
+   "description": "Moves students to another coach: one audit row per student, and a notice for each student with an own login, her guardians with custody or academic view (never an info-only one), the old and the new coach, with the optional message, in the same transaction (PROFILES §3). INVALID_ARGUMENT \"students\" without a student (or more than 100, or an ID that is no UUID), \"coach\" without a teacher who is not locked, \"message\" over 200 characters or with a line break; NOT_FOUND \"not found\" for a student not enrolled today; FAILED_PRECONDITION \"same_coach\" when every student has that coach already (nothing changes; a student who has her already is left out of a larger move). With undoable, for one student alone (else INVALID_ARGUMENT \"students\"), the change can be undone for a minute, and the notices leave after it: one notice for all changes of the minute, from the first coach to the last.",
    "command": true,
    "template": true,
    "notes": [],
@@ -10152,6 +10165,12 @@
       "json": "message",
       "type": "string",
       "description": "Optional, at most 200 characters: it goes with the notices."
+     },
+     {
+      "name": "undoable",
+      "json": "undoable",
+      "type": "bool",
+      "description": "The change can be undone for a minute, and the notices wait for it; for one student alone."
      }
     ]
    },
@@ -10165,6 +10184,18 @@
       "json": "moved",
       "type": "int32",
       "description": "How many students got the new coach (one that had her already is left as it is)."
+     },
+     {
+      "name": "move_id",
+      "json": "moveId",
+      "type": "string",
+      "description": "An undoable move: the ID to undo it with."
+     },
+     {
+      "name": "undo_until",
+      "json": "undoUntil",
+      "type": "timestamp",
+      "description": "An undoable move: until when it can be undone."
      }
     ]
    },
@@ -10174,9 +10205,10 @@
      "\u003cid from a List... answer\u003e"
     ],
     "coachUserId": "\u003cid from a List... answer\u003e",
-    "message": "\u003cfree text from the person\u003e"
+    "message": "\u003cfree text from the person\u003e",
+    "undoable": "\u003ctrue or false: ask the person\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentIds\":[\"\u003cid from a List... answer\u003e\"],\"coachUserId\":\"\u003cid from a List... answer\u003e\",\"message\":\"\u003cfree text from the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/MoveCoachees"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentIds\":[\"\u003cid from a List... answer\u003e\"],\"coachUserId\":\"\u003cid from a List... answer\u003e\",\"message\":\"\u003cfree text from the person\u003e\",\"undoable\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/MoveCoachees"
   },
   {
    "service": "MasterDataService",
@@ -10579,6 +10611,75 @@
   {
    "service": "MasterDataService",
    "package": "schulkern.core.v1",
+   "name": "SaveCoachSettings",
+   "path": "/api/v1/schulkern.core.v1.MasterDataService/SaveCoachSettings",
+   "summary": "Sets who can be a coach: every teacher, or only a person with the role coach.",
+   "description": "Sets who can be a coach: every teacher, or only a person with the role coach. Switching the role on gives it to everybody who has coachees. One audit row, and one for each person who gets the role; nobody is told, because the role grants nothing. ABORTED \"stale\" for another version than GetCoaching gave; FAILED_PRECONDITION \"STEP_UP_REQUIRED\" without a second factor not older than 10 minutes. Only the school admin.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "people.staff_and_links",
+    "row": "Roles, staff lifecycle, guardian links and flags, account locks",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": true
+   },
+   "codes": [
+    "ABORTED",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "stale",
+    "step_up_required"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SaveCoachSettingsRequest",
+    "fullName": "schulkern.core.v1.SaveCoachSettingsRequest",
+    "description": "Asks to set who can be a coach.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice."
+     },
+     {
+      "name": "expected_version",
+      "json": "expectedVersion",
+      "type": "int64 (as a string)",
+      "description": "The version the page was opened with (GetCoachingResponse.coach_settings_version)."
+     },
+     {
+      "name": "role_required",
+      "json": "roleRequired",
+      "type": "bool",
+      "description": "Only a person with the role coach can be one; false: every teacher."
+     }
+    ]
+   },
+   "response": {
+    "name": "SaveCoachSettingsResponse",
+    "fullName": "schulkern.core.v1.SaveCoachSettingsResponse",
+    "description": "The setting is saved.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "expectedVersion": "\u003cnumber\u003e",
+    "roleRequired": "\u003ctrue or false: ask the person\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"expectedVersion\":\"\u003cnumber\u003e\",\"roleRequired\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/SaveCoachSettings"
+  },
+  {
+   "service": "MasterDataService",
+   "package": "schulkern.core.v1",
    "name": "SetCoachDeputy",
    "path": "/api/v1/schulkern.core.v1.MasterDataService/SetCoachDeputy",
    "summary": "Appoints a deputy for a coach for a first and a last day, or changes the one named by deputy_id: from the first day to the end of the last day the deputy acts as the coach on the coach's coachees of that day.",
@@ -10684,6 +10785,74 @@
     }
    },
    "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"deputyId\":\"\u003cid from a List... answer\u003e\",\"coachUserId\":\"\u003cid from a List... answer\u003e\",\"deputyUserId\":\"\u003cid from a List... answer\u003e\",\"firstDay\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"lastDay\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/SetCoachDeputy"
+  },
+  {
+   "service": "MasterDataService",
+   "package": "schulkern.core.v1",
+   "name": "SetCoachRole",
+   "path": "/api/v1/schulkern.core.v1.MasterDataService/SetCoachRole",
+   "summary": "Gives a teacher the role coach or takes it away; whoever has coachees keeps them.",
+   "description": "Gives a teacher the role coach or takes it away; whoever has coachees keeps them. One audit row; nobody is told. INVALID_ARGUMENT \"roles\" for somebody who is no teacher; NOT_FOUND \"not found\" for anyone but a staff member. Only the school admin.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "people.staff_and_links",
+    "row": "Roles, staff lifecycle, guardian links and flags, account locks",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "NOT_FOUND"
+   ],
+   "reasons": [
+    "roles"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SetCoachRoleRequest",
+    "fullName": "schulkern.core.v1.SetCoachRoleRequest",
+    "description": "Asks to give the role coach or to take it away.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice."
+     },
+     {
+      "name": "id",
+      "json": "id",
+      "type": "string",
+      "description": "The ID of the staff member."
+     },
+     {
+      "name": "coach",
+      "json": "coach",
+      "type": "bool",
+      "description": "She has the role."
+     }
+    ]
+   },
+   "response": {
+    "name": "SetCoachRoleResponse",
+    "fullName": "schulkern.core.v1.SetCoachRoleResponse",
+    "description": "The role is changed.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "id": "\u003cid from a List... answer\u003e",
+    "coach": "\u003ctrue or false: ask the person\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"id\":\"\u003cid from a List... answer\u003e\",\"coach\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/SetCoachRole"
   },
   {
    "service": "MasterDataService",
@@ -10959,6 +11128,85 @@
     "preview": true
    },
    "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"levelId\":\"\u003cid from a List... answer\u003e\",\"fromDay\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"preview\":true}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/SetStudentLevel"
+  },
+  {
+   "service": "MasterDataService",
+   "package": "schulkern.core.v1",
+   "name": "UndoCoachMove",
+   "path": "/api/v1/schulkern.core.v1.MasterDataService/UndoCoachMove",
+   "summary": "Restores the coach a student had before an undoable move: one audit row, and nobody is told of either.",
+   "description": "Restores the coach a student had before an undoable move: one audit row, and nobody is told of either. INVALID_ARGUMENT \"move_id\" for an ID that is no UUID; NOT_FOUND \"not found\" for a student not enrolled today; FAILED_PRECONDITION \"moved_again\" when she has got another coach since, \"undo_over\" when the minute is over.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "people.office",
+    "row": "People list, manual entry, local corrections",
+    "roles": [
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "NOT_FOUND",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "move_id",
+    "moved_again",
+    "undo_over"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "UndoCoachMoveRequest",
+    "fullName": "schulkern.core.v1.UndoCoachMoveRequest",
+    "description": "Asks to undo a move.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice."
+     },
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "The ID of the student."
+     },
+     {
+      "name": "move_id",
+      "json": "moveId",
+      "type": "string",
+      "description": "The ID of the move (MoveCoacheesResponse)."
+     },
+     {
+      "name": "coach_user_id",
+      "json": "coachUserId",
+      "type": "string",
+      "description": "The coach the move gave her."
+     }
+    ]
+   },
+   "response": {
+    "name": "UndoCoachMoveResponse",
+    "fullName": "schulkern.core.v1.UndoCoachMoveResponse",
+    "description": "The move is undone.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "studentId": "\u003cid from a List... answer\u003e",
+    "moveId": "\u003cid from a List... answer\u003e",
+    "coachUserId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"moveId\":\"\u003cid from a List... answer\u003e\",\"coachUserId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/UndoCoachMove"
   },
   {
    "service": "MasterDataService",

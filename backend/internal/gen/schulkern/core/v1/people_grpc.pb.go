@@ -29,6 +29,9 @@ const (
 	MasterDataService_ListClasses_FullMethodName           = "/schulkern.core.v1.MasterDataService/ListClasses"
 	MasterDataService_GetCoaching_FullMethodName           = "/schulkern.core.v1.MasterDataService/GetCoaching"
 	MasterDataService_MoveCoachees_FullMethodName          = "/schulkern.core.v1.MasterDataService/MoveCoachees"
+	MasterDataService_UndoCoachMove_FullMethodName         = "/schulkern.core.v1.MasterDataService/UndoCoachMove"
+	MasterDataService_SaveCoachSettings_FullMethodName     = "/schulkern.core.v1.MasterDataService/SaveCoachSettings"
+	MasterDataService_SetCoachRole_FullMethodName          = "/schulkern.core.v1.MasterDataService/SetCoachRole"
 	MasterDataService_SetCoachDeputy_FullMethodName        = "/schulkern.core.v1.MasterDataService/SetCoachDeputy"
 	MasterDataService_RemoveCoachDeputy_FullMethodName     = "/schulkern.core.v1.MasterDataService/RemoveCoachDeputy"
 	MasterDataService_SaveClass_FullMethodName             = "/schulkern.core.v1.MasterDataService/SaveClass"
@@ -94,7 +97,21 @@ type MasterDataServiceClient interface {
 	// "coach" without a teacher who is not locked, "message" over 200 characters or with a line break;
 	// NOT_FOUND "not found" for a student not enrolled today; FAILED_PRECONDITION "same_coach" when every student
 	// has that coach already (nothing changes; a student who has her already is left out of a larger move).
+	// With undoable, for one student alone (else INVALID_ARGUMENT "students"), the change can be undone for a minute, and the notices leave after it
+	// (slice 9B.7, UJ-17.S128): one notice for all changes of the minute, from the first coach to the last.
 	MoveCoachees(ctx context.Context, in *MoveCoacheesRequest, opts ...grpc.CallOption) (*MoveCoacheesResponse, error)
+	// Restores the coach a student had before an undoable move: one audit row, and nobody is told of either. INVALID_ARGUMENT "move_id" for an ID that is
+	// no UUID; NOT_FOUND "not found" for a student not enrolled today; FAILED_PRECONDITION "moved_again" when she has got another coach since,
+	// "undo_over" when the minute is over.
+	UndoCoachMove(ctx context.Context, in *UndoCoachMoveRequest, opts ...grpc.CallOption) (*UndoCoachMoveResponse, error)
+	// Sets who can be a coach (REQ-CUST-GOV-065): every teacher, or only a person with the role coach. Switching the role on gives it to everybody who
+	// has coachees. One audit row, and one for each person who gets the role; nobody is told, because the role grants nothing. ABORTED "stale" for
+	// another version than GetCoaching gave; FAILED_PRECONDITION "STEP_UP_REQUIRED" without a second factor not older than 10 minutes. Only the
+	// school admin.
+	SaveCoachSettings(ctx context.Context, in *SaveCoachSettingsRequest, opts ...grpc.CallOption) (*SaveCoachSettingsResponse, error)
+	// Gives a teacher the role coach or takes it away; whoever has coachees keeps them. One audit row; nobody is told. INVALID_ARGUMENT "roles" for
+	// somebody who is no teacher; NOT_FOUND "not found" for anyone but a staff member. Only the school admin.
+	SetCoachRole(ctx context.Context, in *SetCoachRoleRequest, opts ...grpc.CallOption) (*SetCoachRoleResponse, error)
 	// Appoints a deputy for a coach for a first and a last day, or changes the one named by deputy_id (slice 2D.19,
 	// UJ-17.S81, E59, E60; REQ-CUST-GOV-030): from the first day to the end of the last day the deputy acts as the coach on
 	// the coach's coachees of that day. One audit row; the deputy (the old and the new one when it changes), the coach and
@@ -310,6 +327,36 @@ func (c *masterDataServiceClient) MoveCoachees(ctx context.Context, in *MoveCoac
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(MoveCoacheesResponse)
 	err := c.cc.Invoke(ctx, MasterDataService_MoveCoachees_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *masterDataServiceClient) UndoCoachMove(ctx context.Context, in *UndoCoachMoveRequest, opts ...grpc.CallOption) (*UndoCoachMoveResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UndoCoachMoveResponse)
+	err := c.cc.Invoke(ctx, MasterDataService_UndoCoachMove_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *masterDataServiceClient) SaveCoachSettings(ctx context.Context, in *SaveCoachSettingsRequest, opts ...grpc.CallOption) (*SaveCoachSettingsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SaveCoachSettingsResponse)
+	err := c.cc.Invoke(ctx, MasterDataService_SaveCoachSettings_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *masterDataServiceClient) SetCoachRole(ctx context.Context, in *SetCoachRoleRequest, opts ...grpc.CallOption) (*SetCoachRoleResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SetCoachRoleResponse)
+	err := c.cc.Invoke(ctx, MasterDataService_SetCoachRole_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -577,7 +624,21 @@ type MasterDataServiceServer interface {
 	// "coach" without a teacher who is not locked, "message" over 200 characters or with a line break;
 	// NOT_FOUND "not found" for a student not enrolled today; FAILED_PRECONDITION "same_coach" when every student
 	// has that coach already (nothing changes; a student who has her already is left out of a larger move).
+	// With undoable, for one student alone (else INVALID_ARGUMENT "students"), the change can be undone for a minute, and the notices leave after it
+	// (slice 9B.7, UJ-17.S128): one notice for all changes of the minute, from the first coach to the last.
 	MoveCoachees(context.Context, *MoveCoacheesRequest) (*MoveCoacheesResponse, error)
+	// Restores the coach a student had before an undoable move: one audit row, and nobody is told of either. INVALID_ARGUMENT "move_id" for an ID that is
+	// no UUID; NOT_FOUND "not found" for a student not enrolled today; FAILED_PRECONDITION "moved_again" when she has got another coach since,
+	// "undo_over" when the minute is over.
+	UndoCoachMove(context.Context, *UndoCoachMoveRequest) (*UndoCoachMoveResponse, error)
+	// Sets who can be a coach (REQ-CUST-GOV-065): every teacher, or only a person with the role coach. Switching the role on gives it to everybody who
+	// has coachees. One audit row, and one for each person who gets the role; nobody is told, because the role grants nothing. ABORTED "stale" for
+	// another version than GetCoaching gave; FAILED_PRECONDITION "STEP_UP_REQUIRED" without a second factor not older than 10 minutes. Only the
+	// school admin.
+	SaveCoachSettings(context.Context, *SaveCoachSettingsRequest) (*SaveCoachSettingsResponse, error)
+	// Gives a teacher the role coach or takes it away; whoever has coachees keeps them. One audit row; nobody is told. INVALID_ARGUMENT "roles" for
+	// somebody who is no teacher; NOT_FOUND "not found" for anyone but a staff member. Only the school admin.
+	SetCoachRole(context.Context, *SetCoachRoleRequest) (*SetCoachRoleResponse, error)
 	// Appoints a deputy for a coach for a first and a last day, or changes the one named by deputy_id (slice 2D.19,
 	// UJ-17.S81, E59, E60; REQ-CUST-GOV-030): from the first day to the end of the last day the deputy acts as the coach on
 	// the coach's coachees of that day. One audit row; the deputy (the old and the new one when it changes), the coach and
@@ -756,6 +817,15 @@ func (UnimplementedMasterDataServiceServer) GetCoaching(context.Context, *GetCoa
 }
 func (UnimplementedMasterDataServiceServer) MoveCoachees(context.Context, *MoveCoacheesRequest) (*MoveCoacheesResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method MoveCoachees not implemented")
+}
+func (UnimplementedMasterDataServiceServer) UndoCoachMove(context.Context, *UndoCoachMoveRequest) (*UndoCoachMoveResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method UndoCoachMove not implemented")
+}
+func (UnimplementedMasterDataServiceServer) SaveCoachSettings(context.Context, *SaveCoachSettingsRequest) (*SaveCoachSettingsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SaveCoachSettings not implemented")
+}
+func (UnimplementedMasterDataServiceServer) SetCoachRole(context.Context, *SetCoachRoleRequest) (*SetCoachRoleResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SetCoachRole not implemented")
 }
 func (UnimplementedMasterDataServiceServer) SetCoachDeputy(context.Context, *SetCoachDeputyRequest) (*SetCoachDeputyResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SetCoachDeputy not implemented")
@@ -948,6 +1018,60 @@ func _MasterDataService_MoveCoachees_Handler(srv interface{}, ctx context.Contex
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(MasterDataServiceServer).MoveCoachees(ctx, req.(*MoveCoacheesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _MasterDataService_UndoCoachMove_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UndoCoachMoveRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MasterDataServiceServer).UndoCoachMove(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MasterDataService_UndoCoachMove_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MasterDataServiceServer).UndoCoachMove(ctx, req.(*UndoCoachMoveRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _MasterDataService_SaveCoachSettings_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SaveCoachSettingsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MasterDataServiceServer).SaveCoachSettings(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MasterDataService_SaveCoachSettings_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MasterDataServiceServer).SaveCoachSettings(ctx, req.(*SaveCoachSettingsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _MasterDataService_SetCoachRole_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SetCoachRoleRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MasterDataServiceServer).SetCoachRole(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MasterDataService_SetCoachRole_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MasterDataServiceServer).SetCoachRole(ctx, req.(*SetCoachRoleRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -1378,6 +1502,18 @@ var MasterDataService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "MoveCoachees",
 			Handler:    _MasterDataService_MoveCoachees_Handler,
+		},
+		{
+			MethodName: "UndoCoachMove",
+			Handler:    _MasterDataService_UndoCoachMove_Handler,
+		},
+		{
+			MethodName: "SaveCoachSettings",
+			Handler:    _MasterDataService_SaveCoachSettings_Handler,
+		},
+		{
+			MethodName: "SetCoachRole",
+			Handler:    _MasterDataService_SetCoachRole_Handler,
 		},
 		{
 			MethodName: "SetCoachDeputy",

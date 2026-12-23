@@ -135,6 +135,9 @@ const ACTIONS: Readonly<Record<string, I18nKey>> = {
   // Slice 9B.5: the telephone list and what a guardian is to a child.
   PHONE_LIST_EXPORTED: 'people.trail.action.PHONE_LIST_EXPORTED',
   CLASS_LIST_PRINTED: 'people.trail.action.CLASS_LIST_PRINTED',
+  // Slice 9B.7: the coach list and the role coach.
+  COACH_LIST_PRINTED: 'people.trail.action.COACH_LIST_PRINTED',
+  COACH_ROLE_SET: 'people.trail.action.COACH_ROLE_SET',
   CONTACT_ROLE_SET: 'people.trail.action.CONTACT_ROLE_SET',
   ENROLMENTS_EXPORTED: 'people.trail.action.ENROLMENTS_EXPORTED',
   // Slice 5A.4: the calendar of another person.
@@ -231,6 +234,7 @@ export const ACTION_GROUPS: readonly ActionGroup[] = [
     key: 'people.trail.group.coaches',
     actions: [
       'COACH_CHANGED',
+      'COACH_ROLE_SET',
       'STUDENT_LEVEL_SET',
       'STUDENT_GRID_UNLOCKED',
       'STUDENT_GRID_UNLOCK_REMOVED',
@@ -257,6 +261,7 @@ export const ACTION_GROUPS: readonly ActionGroup[] = [
       'CLASS_LIST_EXPORTED',
       'PHONE_LIST_EXPORTED',
       'CLASS_LIST_PRINTED',
+      'COACH_LIST_PRINTED',
       'ENROLMENTS_EXPORTED',
       'CALENDAR_EXPORTED',
       'CALENDAR_LINK_CREATED',
@@ -560,7 +565,7 @@ export class AuditText {
 
   /** The report a school admin downloaded, stored as "epoch=2" or "year=2026-27", or of a coach's group as "group-epoch=2" (slices 2G.2, 2G.4). */
   /** A download of a list of the children (slice 9B.5): "Spielhausen · Mittelstufe · 1 von 9 Kindern". */
-  listExport(value: string): string {
+  listExport(value: string, coaches = false): string {
     let f: { site?: string; level?: string; year?: string; children?: number; of?: number; coach?: boolean } = {};
     try {
       f = JSON.parse(value) as typeof f;
@@ -584,6 +589,7 @@ export class AuditText {
       f.coach ? this.i18n.t('people.audit.list.coach') : '',
     ];
     const what = parts.filter(Boolean).join(' · ');
+    if (coaches) return this.i18n.t('people.audit.list.coaches', { what });
     return this.i18n.t(f.year === undefined ? 'people.audit.list.phones' : 'people.audit.list.classes', { what });
   }
 
@@ -729,6 +735,8 @@ export class AuditText {
       return this.i18n.t(list.renamed, { before: entry.before, after: entry.after });
     }
     if (entry.field === 'contact_role_order') return this.i18n.t('people.audit.role.order', { after: entry.after });
+    if (entry.field === 'coaches')
+      return this.i18n.t(entry.after === 'role' ? 'people.audit.coaches.role' : 'people.audit.coaches.teachers');
     if (entry.field === 'contact_list_children')
       return this.i18n.t(
         entry.after === 'own_site' ? 'people.audit.listChildren.own' : 'people.audit.listChildren.all',
@@ -1042,6 +1050,8 @@ export class AuditText {
         return this.i18n.t('people.trail.change.invited');
       case 'COACH_CHANGED':
         return this.i18n.t('people.trail.change.coach', { before: entry.before, after: entry.after });
+      case 'COACH_ROLE_SET':
+        return this.i18n.t(entry.after ? 'people.trail.change.coachRole' : 'people.trail.change.coachRoleGone');
       case 'STUDENT_LEVEL_SET':
         return this.i18n.t('people.trail.change.level', { before: entry.before, after: entry.after });
       case 'STUDENT_GRID_UNLOCKED':
@@ -1071,6 +1081,8 @@ export class AuditText {
       case 'PHONE_LIST_EXPORTED':
       case 'CLASS_LIST_PRINTED':
         return this.listExport(entry.after);
+      case 'COACH_LIST_PRINTED':
+        return this.listExport(entry.after, true);
       case 'CONTACT_ROLE_SET':
         return this.contactRole(entry);
       case 'CALENDAR_EXPORTED':

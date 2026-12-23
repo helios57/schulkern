@@ -436,6 +436,7 @@ func EndStaffAccess(ctx context.Context, tx pgx.Tx, now time.Time, actorUserID, 
 		`DELETE FROM invitations WHERE user_id = $1::uuid AND EXISTS (SELECT 1 FROM users u WHERE u.user_id = $1::uuid AND u.status = 'LOCKED')`,
 		`DELETE FROM ical_feeds WHERE user_id = $1::uuid AND kind = 'TEACHER'`,
 		`DELETE FROM auth_email_tokens WHERE user_id = $1::uuid`,
+		`DELETE FROM coach_roles WHERE user_id = $1::uuid`,
 	} {
 		if _, err := tx.Exec(ctx, sql, userID); err != nil {
 			return nil, fmt.Errorf("people: ending the staff access: %w", err)

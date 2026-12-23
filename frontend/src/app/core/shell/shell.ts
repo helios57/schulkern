@@ -319,6 +319,12 @@ export class Shell {
         icon: 'people',
         label: 'shell.nav.people',
       },
+      this.session.view() === Role.ROLE_CARE_STAFF && {
+        id: 'lists',
+        link: '/lists/coaches',
+        icon: 'people',
+        label: 'shell.nav.people',
+      },
       this.teacher() &&
         this.modules() && {
           id: 'enrolments',

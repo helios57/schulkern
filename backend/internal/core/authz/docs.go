@@ -83,6 +83,7 @@ var actionRows = map[Action]string{
 	ActionContactsRead:        "Emergency card: allergy tag, emergency hint",
 	ActionContactsWrite:       "Emergency card: allergy tag, emergency hint",
 	ActionContactLists:        "Telephone list and class list",
+	ActionCoachList:           "Coach list",
 	ActionContactRoles:        "Roles of the contact persons",
 	ActionHealthOwn:           "Full health profile (with the parents' note)",
 	ActionDietTags:            "Diet/allergen tags (minimised)",
@@ -112,6 +113,7 @@ var rowOf = map[string]string{
 var stepUp = map[string]bool{
 	"/schulkern.core.v1.MasterDataService/CreateStaff":             true,
 	"/schulkern.core.v1.MasterDataService/SetRoles":                true,
+	"/schulkern.core.v1.MasterDataService/SaveCoachSettings":       true,
 	"/schulkern.core.v1.StaffService/ApproveStaffRecovery":         true,
 	"/schulkern.core.v1.StaffService/OpenStaffRecovery":            true,
 	"/schulkern.core.v1.StaffService/PlanStaffExit":                true,

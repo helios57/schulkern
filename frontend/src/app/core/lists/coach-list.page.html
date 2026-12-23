@@ -1,0 +1,152 @@
+<header class="sk-pagehead">
+  <h1 class="sk-h1">{{ i18n.t('lists.coaches.title') }}</h1>
+  <div class="sk-actions">
+    <label class="sk-check"
+      ><input
+        type="checkbox"
+        [checked]="paged()"
+        (change)="paged.set(checked($event))"
+        data-e2e="lists.coaches.paged"
+      />{{ i18n.t('lists.coaches.paged') }}</label
+    >
+    <button
+      skButton
+      [disabled]="printing() || !printable()"
+      [attr.aria-busy]="printing() ? 'true' : null"
+      (click)="pdf()"
+      data-e2e="lists.coaches.pdf"
+    >
+      <sk-icon name="download" />{{ i18n.t('lists.pdf') }}
+    </button>
+  </div>
+</header>
+
+<sk-people-tabs />
+
+@if (list()) {
+  <p class="sk-lp-printed" data-e2e="lists.printed">{{ printed() }}</p>
+}
+
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="lists.coaches.notLoaded">{{ i18n.t('lists.failed') }}</p>
+}
+@if (notPrinted()) {
+  <p class="sk-error" role="alert" data-e2e="lists.coaches.notPrinted">{{ i18n.t('lists.notPrinted') }}</p>
+}
+
+@if (list(); as l) {
+  <div class="sk-lp-tools" role="search" [attr.aria-label]="i18n.t('lists.coaches.filter')">
+    <sk-place-filter
+      class="sk-cg-places"
+      [sites]="l.head.sites"
+      [levels]="l.head.levels"
+      [pairs]="l.children"
+      [choice]="choice()"
+      [attr.data-kept]="kept.saved()"
+      (picked)="kept.pick($event)"
+    >
+      <div class="sk-field sk-place-pick">
+        <label class="sk-label" for="co-year">{{ i18n.t('lists.classes.year') }}</label>
+        <select class="sk-input" id="co-year" (change)="chooseYear(value($event))" data-e2e="lists.coaches.year">
+          @for (y of l.years; track y.id) {
+            <option [value]="y.id" [selected]="y.id === l.yearId">{{ y.name }}</option>
+          }
+        </select>
+      </div>
+      <div class="sk-field sk-place-pick">
+        <label class="sk-label" for="co-coach">{{ i18n.t('lists.col.coach') }}</label>
+        <select class="sk-input" id="co-coach" (change)="coachId.set(value($event))" data-e2e="lists.coaches.coach">
+          <option value="" [selected]="coach() === ''">{{ i18n.t('lists.coaches.all') }}</option>
+          @for (c of coaches(); track c.id) {
+            <option [value]="c.id" [selected]="coach() === c.id">{{ c.name }}</option>
+          }
+        </select>
+      </div>
+    </sk-place-filter>
+    @if (l.canChange) {
+      <div class="sk-field sk-mc-message">
+        <label class="sk-label" for="co-message">{{ i18n.t('lists.coaches.message') }}</label>
+        <input
+          class="sk-input"
+          id="co-message"
+          type="text"
+          autocomplete="off"
+          maxlength="200"
+          [value]="message()"
+          (input)="message.set(value($event))"
+          data-e2e="lists.coaches.message"
+        />
+        <span class="sk-help">{{ i18n.t('lists.coaches.messageHelp') }}</span>
+      </div>
+    }
+  </div>
+  @if (kept.failed()) {
+    <p class="sk-error" role="alert" data-e2e="lists.coaches.notKept">{{ i18n.t('lists.notKept') }}</p>
+  }
+  @if (l.head.ownSiteOnly && l.children.length > 0) {
+    <p class="sk-sm sk-muted sk-m0" data-e2e="lists.coaches.ownSites">{{ i18n.t('lists.ownSites') }}</p>
+  }
+
+  <div class="sk-mc-note" [class.sk-mc-note--on]="note() || problem()">
+    <span role="status" data-e2e="lists.coaches.note">{{ note() }}</span>
+    @if (problem()) {
+      <span class="sk-error" role="alert" data-e2e="lists.coaches.failed">{{ problem() }}</span>
+    }
+    @if (changed()) {
+      <button skButton #undoButton [disabled]="busy()" (click)="undo()" data-e2e="lists.coaches.undo">
+        {{ i18n.t('lists.coaches.undo') }}
+      </button>
+      <span class="sk-xs sk-muted">{{ i18n.t('lists.coaches.undoHelp') }}</span>
+    }
+  </div>
+
+  @if (l.children.length === 0) {
+    <div class="sk-empty" data-e2e="lists.coaches.none">
+      <sk-icon name="people" />
+      <div>
+        {{
+          i18n.t(l.head.noOwnSite ? 'lists.noOwnSite' : l.head.othersOnly ? 'lists.othersOnly' : 'lists.classes.none', {
+            year: year(),
+          })
+        }}
+      </div>
+    </div>
+  }
+  @for (g of groups(); track g.id) {
+    <section class="sk-mc" [class.sk-mc--none]="!g.id" data-e2e="lists.coach">
+      <h2 class="sk-mc-head">
+        @if (!g.id) {
+          <sk-icon name="alert" />
+        }
+        <span data-e2e="lists.coach.name">{{ g.heading || i18n.t('lists.coaches.none') }}</span>
+        <span class="sk-mc-count sk-num" data-e2e="lists.coach.count">{{ children(g.children.length) }}</span>
+      </h2>
+      <ul class="sk-mc-list">
+        @for (c of g.children; track c.studentId) {
+          <li class="sk-mc-child" data-e2e="lists.coachee">
+            <span class="sk-mc-who"
+              ><strong data-e2e="lists.coachee.name">{{ c.name }}</strong>
+              <span class="sk-sm sk-muted" data-e2e="lists.coachee.class">{{ c.className }}</span></span
+            >
+            @if (l.canChange) {
+              <select
+                class="sk-input sk-mc-pick"
+                [attr.aria-label]="i18n.t('lists.coaches.of', { name: c.name })"
+                [disabled]="busy()"
+                (change)="change(c, $event)"
+                data-e2e="lists.coachee.coach"
+              >
+                @if (!c.coachUserId) {
+                  <option value="" selected>{{ i18n.t('lists.coaches.choose') }}</option>
+                }
+                @for (o of options(c); track o.userId) {
+                  <option [value]="o.userId" [selected]="o.userId === c.coachUserId">{{ o.name }}</option>
+                }
+              </select>
+            }
+          </li>
+        }
+      </ul>
+    </section>
+  }
+}

@@ -53,6 +53,7 @@ async function withoutClassTeachers(page: Page, server: Server): Promise<void> {
             studentIds: defaulted.map((s) => ids.get(s.name)!),
             coachUserId: teacher(c.classTeacherName),
             message: '',
+            undoable: false,
           }),
         );
       }

@@ -5653,6 +5653,24 @@
         },
         "type": "object"
       },
+      "schulkern.core.v1.CoachSpan": {
+        "description": "A coach of a student.",
+        "properties": {
+          "actorName": {
+            "description": "Who made the change, empty for an import.",
+            "type": "string"
+          },
+          "from": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The first day; unset for the first coach the trail knows of."
+          },
+          "name": {
+            "description": "Her name; empty for a time without a coach.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.core.v1.CoachSummary": {
         "description": "A teacher with the classes she teaches and the number of her coachees.",
         "properties": {
@@ -5678,6 +5696,10 @@
               "$ref": "#/components/schemas/schulkern.core.v1.CoachDeputy"
             },
             "type": "array"
+          },
+          "mayCoach": {
+            "description": "She can be chosen as a coach.",
+            "type": "boolean"
           },
           "name": {
             "description": "The name of the coach.",
@@ -6641,6 +6663,18 @@
               "$ref": "#/components/schemas/schulkern.core.v1.ClassSummary"
             },
             "type": "array"
+          },
+          "coachRoleRequired": {
+            "description": "Only a person with the role coach can be chosen as one.",
+            "type": "boolean"
+          },
+          "coachSettingsVersion": {
+            "description": "The version of that setting.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
           },
           "coachees": {
             "description": "The students enrolled today, by last name, with their coach.",
@@ -7836,6 +7870,10 @@
               "type": "string"
             },
             "type": "array"
+          },
+          "undoable": {
+            "description": "The change can be undone for a minute, and the notices wait for it; for one student alone.",
+            "type": "boolean"
           }
         },
         "type": "object"
@@ -7843,10 +7881,18 @@
       "schulkern.core.v1.MoveCoacheesResponse": {
         "description": "The result of the move.",
         "properties": {
+          "moveId": {
+            "description": "An undoable move: the ID to undo it with.",
+            "type": "string"
+          },
           "moved": {
             "description": "How many students got the new coach (one that had her already is left as it is).",
             "format": "int32",
             "type": "integer"
+          },
+          "undoUntil": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "An undoable move: until when it can be undone."
           }
         },
         "type": "object"
@@ -8174,6 +8220,13 @@
             },
             "type": "array"
           },
+          "coachHistory": {
+            "description": "A student, for the office: her coaches, the newest first; none when she never had another one.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.CoachSpan"
+            },
+            "type": "array"
+          },
           "coachIsClassTeacher": {
             "description": "The coach is the class teacher (no own assignment).",
             "type": "boolean"
@@ -8181,6 +8234,14 @@
           "coachName": {
             "description": "Students: the name of the coach in effect.",
             "type": "string"
+          },
+          "coachRole": {
+            "description": "A staff member: she has the role coach.",
+            "type": "boolean"
+          },
+          "coachRoleRequired": {
+            "description": "A staff member: only a person with the role coach can be chosen as one.",
+            "type": "boolean"
           },
           "coachUserId": {
             "description": "Students: the coach's account (Coach wechseln opens the class list on her).",
@@ -9093,6 +9154,33 @@
         },
         "type": "object"
       },
+      "schulkern.core.v1.SaveCoachSettingsRequest": {
+        "description": "Asks to set who can be a coach.",
+        "properties": {
+          "expectedVersion": {
+            "description": "The version the page was opened with (GetCoachingResponse.coach_settings_version).",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "idempotencyKey": {
+            "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.",
+            "type": "string"
+          },
+          "roleRequired": {
+            "description": "Only a person with the role coach can be one; false: every teacher.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.SaveCoachSettingsResponse": {
+        "description": "The setting is saved.",
+        "properties": {},
+        "type": "object"
+      },
       "schulkern.core.v1.SaveContactListSettingsRequest": {
         "description": "Asks to set who sees which children.",
         "properties": {
@@ -9773,6 +9861,29 @@
         },
         "type": "object"
       },
+      "schulkern.core.v1.SetCoachRoleRequest": {
+        "description": "Asks to give the role coach or to take it away.",
+        "properties": {
+          "coach": {
+            "description": "She has the role.",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "The ID of the staff member.",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.SetCoachRoleResponse": {
+        "description": "The role is changed.",
+        "properties": {},
+        "type": "object"
+      },
       "schulkern.core.v1.SetGuardianFlagsRequest": {
         "description": "Asks to set the six rights of a guardian for a student.",
         "properties": {
@@ -9843,7 +9954,8 @@
             "enum": [
               "LIST_KIND_UNSPECIFIED",
               "LIST_KIND_PHONES",
-              "LIST_KIND_CLASSES"
+              "LIST_KIND_CLASSES",
+              "LIST_KIND_COACHES"
             ],
             "type": "string"
           },
@@ -10724,6 +10836,33 @@
             "type": "integer"
           }
         },
+        "type": "object"
+      },
+      "schulkern.core.v1.UndoCoachMoveRequest": {
+        "description": "Asks to undo a move.",
+        "properties": {
+          "coachUserId": {
+            "description": "The coach the move gave her.",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.",
+            "type": "string"
+          },
+          "moveId": {
+            "description": "The ID of the move (MoveCoacheesResponse).",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The ID of the student.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.UndoCoachMoveResponse": {
+        "description": "The move is undone.",
+        "properties": {},
         "type": "object"
       },
       "schulkern.core.v1.UnlinkGuardianRequest": {
@@ -36575,7 +36714,7 @@
               "example": {
                 "siteId": "\u003cid from a List... answer\u003e",
                 "levelId": "\u003cid from a List... answer\u003e",
-                "list": "\u003cone of: LIST_KIND_PHONES, LIST_KIND_CLASSES\u003e"
+                "list": "\u003cone of: LIST_KIND_PHONES, LIST_KIND_CLASSES, LIST_KIND_COACHES\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.SetListScopeRequest"
@@ -38568,7 +38707,7 @@
     },
     "/api/v1/schulkern.core.v1.MasterDataService/MoveCoachees": {
       "post": {
-        "description": "Moves students to another coach: one audit row per student, and a notice for each student with an own login, her guardians with custody or academic view (never an info-only one), the old and the new coach, with the optional message, in the same transaction (PROFILES §3). INVALID_ARGUMENT \"students\" without a student (or more than 100, or an ID that is no UUID), \"coach\" without a teacher who is not locked, \"message\" over 200 characters or with a line break; NOT_FOUND \"not found\" for a student not enrolled today; FAILED_PRECONDITION \"same_coach\" when every student has that coach already (nothing changes; a student who has her already is left out of a larger move).\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"People list, manual entry, local corrections\" of PROFILES §3).",
+        "description": "Moves students to another coach: one audit row per student, and a notice for each student with an own login, her guardians with custody or academic view (never an info-only one), the old and the new coach, with the optional message, in the same transaction (PROFILES §3). INVALID_ARGUMENT \"students\" without a student (or more than 100, or an ID that is no UUID), \"coach\" without a teacher who is not locked, \"message\" over 200 characters or with a line break; NOT_FOUND \"not found\" for a student not enrolled today; FAILED_PRECONDITION \"same_coach\" when every student has that coach already (nothing changes; a student who has her already is left out of a larger move). With undoable, for one student alone (else INVALID_ARGUMENT \"students\"), the change can be undone for a minute, and the notices leave after it: one notice for all changes of the minute, from the first coach to the last.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"People list, manual entry, local corrections\" of PROFILES §3).",
         "operationId": "MasterDataService_MoveCoachees",
         "parameters": [
           {
@@ -38590,7 +38729,8 @@
                   "\u003cid from a List... answer\u003e"
                 ],
                 "coachUserId": "\u003cid from a List... answer\u003e",
-                "message": "\u003cfree text from the person\u003e"
+                "message": "\u003cfree text from the person\u003e",
+                "undoable": "\u003ctrue or false: ask the person\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.MoveCoacheesRequest"
@@ -39080,6 +39220,88 @@
         "x-schulkern-warnings": []
       }
     },
+    "/api/v1/schulkern.core.v1.MasterDataService/SaveCoachSettings": {
+      "post": {
+        "description": "Sets who can be a coach: every teacher, or only a person with the role coach. Switching the role on gives it to everybody who has coachees. One audit row, and one for each person who gets the role; nobody is told, because the role grants nothing. ABORTED \"stale\" for another version than GetCoaching gave; FAILED_PRECONDITION \"STEP_UP_REQUIRED\" without a second factor not older than 10 minutes. Only the school admin.\n\nRights: roles SCHOOL_ADMIN (row \"Roles, staff lifecycle, guardian links and flags, account locks\" of PROFILES §3); asks for a second factor: not through a key.",
+        "operationId": "MasterDataService_SaveCoachSettings",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "expectedVersion": "\u003cnumber\u003e",
+                "roleRequired": "\u003ctrue or false: ask the person\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.SaveCoachSettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.SaveCoachSettingsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Sets who can be a coach: every teacher, or only a person with the role coach.",
+        "tags": [
+          "MasterDataService"
+        ],
+        "x-schulkern-action": "people.staff_and_links",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "ABORTED",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "Roles, staff lifecycle, guardian links and flags, account locks",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "stale",
+          "step_up_required"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": true,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
     "/api/v1/schulkern.core.v1.MasterDataService/SetCoachDeputy": {
       "post": {
         "description": "Appoints a deputy for a coach for a first and a last day, or changes the one named by deputy_id: from the first day to the end of the last day the deputy acts as the coach on the coach's coachees of that day. One audit row; the deputy (the old and the new one when it changes), the coach and the family of each of the coach's coachees are told, one notice per child. INVALID_ARGUMENT \"coach\" for an unknown coach, \"deputy_invalid\" for the coach herself or someone without the teacher role, \"period\" for a last day before the first or before today, or a change that moves the first day into the past (a started period keeps its first day), \"deputy_overlap:\u003cdeputy_id\u003e|\u003cname\u003e|\u003cfirst day\u003e|\u003clast day\u003e\" when the coach has another deputy on one of the days (that one, the days as YYYY-MM-DD); FAILED_PRECONDITION \"teacher_locked\" for a locked deputy; NOT_FOUND for an unknown or ended deputy_id. Another deputy on a started period takes over on the first day entered, at the earliest today: the old deputy's period ends the day before, so the days until then stay hers.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Appoint a deputy for a coach for a date range\" of PROFILES §3).",
@@ -39170,6 +39392,87 @@
         ],
         "x-schulkern-roles": [
           "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.MasterDataService/SetCoachRole": {
+      "post": {
+        "description": "Gives a teacher the role coach or takes it away; whoever has coachees keeps them. One audit row; nobody is told. INVALID_ARGUMENT \"roles\" for somebody who is no teacher; NOT_FOUND \"not found\" for anyone but a staff member. Only the school admin.\n\nRights: roles SCHOOL_ADMIN (row \"Roles, staff lifecycle, guardian links and flags, account locks\" of PROFILES §3).",
+        "operationId": "MasterDataService_SetCoachRole",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "id": "\u003cid from a List... answer\u003e",
+                "coach": "\u003ctrue or false: ask the person\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.SetCoachRoleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.SetCoachRoleResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Gives a teacher the role coach or takes it away; whoever has coachees keeps them.",
+        "tags": [
+          "MasterDataService"
+        ],
+        "x-schulkern-action": "people.staff_and_links",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "Roles, staff lifecycle, guardian links and flags, account locks",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "roles"
+        ],
+        "x-schulkern-roles": [
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
@@ -39438,6 +39741,92 @@
         ],
         "x-schulkern-roles": [
           "TEACHER",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.MasterDataService/UndoCoachMove": {
+      "post": {
+        "description": "Restores the coach a student had before an undoable move: one audit row, and nobody is told of either. INVALID_ARGUMENT \"move_id\" for an ID that is no UUID; NOT_FOUND \"not found\" for a student not enrolled today; FAILED_PRECONDITION \"moved_again\" when she has got another coach since, \"undo_over\" when the minute is over.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"People list, manual entry, local corrections\" of PROFILES §3).",
+        "operationId": "MasterDataService_UndoCoachMove",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "\u003cid from a List... answer\u003e",
+                "moveId": "\u003cid from a List... answer\u003e",
+                "coachUserId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.UndoCoachMoveRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.UndoCoachMoveResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Restores the coach a student had before an undoable move: one audit row, and nobody is told of either.",
+        "tags": [
+          "MasterDataService"
+        ],
+        "x-schulkern-action": "people.office",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "People list, manual entry, local corrections",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "move_id",
+          "moved_again",
+          "undo_over"
+        ],
+        "x-schulkern-roles": [
+          "SECRETARY",
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,

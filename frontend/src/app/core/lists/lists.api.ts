@@ -3,10 +3,12 @@ import { NG_GO_RPC_CLIENT } from 'nggorpc';
 import { firstValueFrom, toArray } from 'rxjs';
 import {
   ClassListChild,
+  CoachListChild,
   ContactListServiceDefinition,
   ContactRole,
   GetContactPersonsResponse,
   GetContactRolesResponse,
+  ListCoach,
   ListFile,
   ListHead,
   ListKind,
@@ -14,6 +16,7 @@ import {
   PhoneListChild,
   RoleHolder,
 } from '../../../gen/schulkern/core/v1/lists';
+import { MasterDataServiceDefinition } from '../../../gen/schulkern/core/v1/people';
 import { PEOPLE_EVENT } from '../people/people.api';
 import { EventStream } from '../rpc/events';
 import type { PlaceChoice } from './place-filter';
@@ -30,6 +33,16 @@ export interface ClassList {
   readonly years: readonly ListPlace[];
   readonly yearId: string;
   readonly children: readonly ClassListChild[];
+}
+
+/** The coach list of a school year: the coaches in its order, every child the reader may see, and whether she may change a coach. */
+export interface CoachList {
+  readonly head: ListHead;
+  readonly years: readonly ListPlace[];
+  readonly yearId: string;
+  readonly canChange: boolean;
+  readonly coaches: readonly ListCoach[];
+  readonly children: readonly CoachListChild[];
 }
 
 /** The pieces of a file put together, ready for saveFile. */
@@ -102,6 +115,49 @@ export class ListsApi {
       this.transport.request(this.service, this.service.methods.exportClassListPdf, request).pipe(toArray()),
     );
     return pdfOf(pieces.map((p) => p.file!));
+  }
+
+  /** The coach list of a school year, '' for the running one. */
+  async coaches(yearId: string): Promise<CoachList> {
+    const pieces = await firstValueFrom(
+      this.transport.request(this.service, this.service.methods.getCoachList, { yearId }).pipe(toArray()),
+    );
+    const first = pieces[0];
+    return {
+      head: ListHead.fromPartial(first?.head ?? {}),
+      years: first?.years ?? [],
+      yearId: first?.yearId ?? '',
+      canChange: first?.canChange ?? false,
+      coaches: first?.coaches ?? [],
+      children: pieces.flatMap((p) => p.children),
+    };
+  }
+
+  async coachesPdf(yearId: string, choice: PlaceChoice, coachUserId: string, pagePerCoach: boolean) {
+    const request = { yearId, ...choice, coachUserId, pagePerCoach };
+    const pieces = await firstValueFrom(
+      this.transport.request(this.service, this.service.methods.exportCoachListPdf, request).pipe(toArray()),
+    );
+    return pdfOf(pieces.map((p) => p.file!));
+  }
+
+  /** Changes the coach of a child in her row; the answer names the change for the undo of the next minute. */
+  async moveCoach(studentId: string, coachUserId: string, message: string): Promise<string> {
+    const people = MasterDataServiceDefinition;
+    const request = {
+      idempotencyKey: crypto.randomUUID(),
+      studentIds: [studentId],
+      coachUserId,
+      message,
+      undoable: true,
+    };
+    return (await firstValueFrom(this.transport.request(people, people.methods.moveCoachees, request))).moveId;
+  }
+
+  async undoCoach(studentId: string, moveId: string, coachUserId: string): Promise<void> {
+    const people = MasterDataServiceDefinition;
+    const request = { idempotencyKey: crypto.randomUUID(), studentId, moveId, coachUserId };
+    await firstValueFrom(this.transport.request(people, people.methods.undoCoachMove, request));
   }
 
   /** Keeps the choice of the site and the level for this person and this list. */

@@ -1,5 +1,5 @@
-// Package lists is the telephone list of the children with their contact persons and the class list with the coaches (REQ-CUST-GOV-049 to
-// -052, slices 9B.5 and 9B.6; UJ-17.S120 to S127), and serves schulkern.core.v1.ContactListService. It keeps no contact data of its own: the
+// Package lists is the telephone list of the children with their contact persons, the class list with the coaches and the coach list (REQ-CUST-GOV-049 to
+// -052, -065, slices 9B.5 to 9B.7; UJ-17.S120 to S129), and serves schulkern.core.v1.ContactListService. It keeps no contact data of its own: the
 // guardians, their numbers and addresses are package people's, the emergency contacts package contacts'. Who sees which child, and what of her,
 // is decided in one place (Children), which the page, the PDF and a child's page in the office all ask.
 package lists
@@ -106,12 +106,13 @@ type Seen struct {
 // students returns the children enrolled on the day that the viewer may see. The office and,
 // as the school has it from the start, every teacher see every child (head of the partner school, 2026-12-22). With the setting a teacher sees the
 // children of the sites where she has a class or coachees or stands in for somebody; a teacher without any of them sees nobody.
-func (r Reader) students(ctx context.Context, db people.Querier, day time.Time, v Viewer) (Seen, error) {
-	if !authz.Allow(authz.Subject{UserID: v.UserID, Roles: v.Roles}, authz.ActionContactLists) {
+func (r Reader) students(ctx context.Context, db people.Querier, day time.Time, v Viewer, action authz.Action) (Seen, error) {
+	if !authz.Allow(authz.Subject{UserID: v.UserID, Roles: v.Roles}, action) {
 		return Seen{}, nil
 	}
 	list, err := people.EnrolledStudents(ctx, db, day)
-	if err != nil || v.Roles&authz.Office != 0 {
+	// The setting is about teachers: the office sees every child, and so do the care staff on the list they have.
+	if err != nil || v.Roles&authz.Office != 0 || v.Roles&authz.RoleTeacher == 0 {
 		return Seen{List: list}, err
 	}
 	s, err := ReadSettings(ctx, db, false)
@@ -158,7 +159,7 @@ func (r Reader) Phones(ctx context.Context, db people.Querier, v Viewer) ([]Chil
 	if err != nil {
 		return nil, Seen{}, err
 	}
-	seen, err := r.students(ctx, db, day, v)
+	seen, err := r.students(ctx, db, day, v, authz.ActionContactLists)
 	if err != nil {
 		return nil, seen, err
 	}
@@ -350,6 +351,7 @@ func ownChild(v Viewer, s people.ListedStudent, guardians []people.ListedGuardia
 const (
 	ListPhones  = "PHONES"
 	ListClasses = "CLASSES"
+	ListCoaches = "COACHES"
 )
 
 // ScopeLists says who may read each list and so keep a choice for it. A list that is new adds its line here and its value to ListKind
@@ -357,6 +359,7 @@ const (
 var ScopeLists = map[string]authz.Action{
 	ListPhones:  authz.ActionContactLists,
 	ListClasses: authz.ActionContactLists,
+	ListCoaches: authz.ActionCoachList,
 }
 
 // Scope is what somebody narrows a list to; "" is all.

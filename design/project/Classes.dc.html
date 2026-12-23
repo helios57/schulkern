@@ -105,6 +105,15 @@ a{color:inherit}
         <p class="sk-sm sk-muted" style="margin: 0">Jede Schülerin und jeder Schüler hat einen Coach (Lernbegleitung). Ohne eigene Zuweisung ist es die Klassenlehrperson. Der Coach begleitet und bestätigt den Epochenplan.</p>
       </div>
 
+      <!-- The school admin alone. Saving *Nur Personen mit der Rolle Coach* asks for the second factor. -->
+      <form class="sk-card" style="display: flex; flex-direction: column; gap: 10px">
+        <fieldset style="margin: 0; padding: 0; border: 0"><legend class="sk-h3">Wer kann Coach sein</legend>
+          <label class="sk-check"><input type="radio" name="cl-who" checked>Jede Lehrperson</label>
+          <label class="sk-check"><input type="radio" name="cl-who">Nur Personen mit der Rolle Coach</label>
+          <p class="sk-help" style="margin: 0">Beim Umstellen auf die Rolle erhält sie jede Person, die heute Coachees hat. Die Rolle selbst gibt kein Recht.</p></fieldset>
+        <div class="sk-actions"><button type="button" class="sk-btn">Speichern</button></div>
+      </form>
+
       <div class="sk-cols">
         <div role="group" aria-label="Coach wählen" style="flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 6px">
           <sc-for list="{{coaches}}" as="c" hint-placeholder-count="6">

@@ -2,7 +2,7 @@ import { inject } from '@angular/core';
 import { Router, Routes } from '@angular/router';
 import accountCss from '../../../styles/account.css' with { loader: 'file' };
 import { accountDictionary } from '../account/account.i18n';
-import { auditOnly, officeOnly, officeOrTeacher, officeStart, teacherOnly } from '../people/office';
+import { auditOnly, listReaders, officeOnly, officeOrTeacher, officeStart, teacherOnly } from '../people/office';
 import { adminOnly } from '../settings/admin';
 import { NotificationStore } from '../notifications/notifications.store';
 import { EventStream } from '../rpc/events';
@@ -62,10 +62,10 @@ export const shellRoutes: Routes = [
         canMatch: [officeOnly],
         loadChildren: () => import('../people/people.routes').then((m) => m.peopleRoutes),
       },
-      // The lists of the children (slices 9B.5, 9B.6): every teacher's and the office's.
+      // The lists of the children (slices 9B.5 to 9B.7): every teacher's and the office's; the coach list also the care staff's.
       {
         path: 'lists',
-        canMatch: [officeOrTeacher],
+        canMatch: [listReaders],
         loadChildren: () => import('../lists/lists.routes').then((m) => withEnd(m.listsRoutes)),
       },
       // A student's page for a teacher, read-only (slice 2D.16, board PersonDetail): only for the teacher's view.

@@ -556,6 +556,10 @@ const ActionContactsWrite Action = "contacts.write"
 // school wants it, and shows whoever is a guardian of a child only what a guardian reads about her.
 const ActionContactLists Action = "contacts.lists"
 
+// ActionCoachList is the coach list (slice 9B.7): the PROFILES §3 row "Coach list", R for teachers, care staff and the office. A coach is changed with
+// ActionPeople, the office's.
+const ActionCoachList Action = "coaches.list"
+
 // ActionContactRoles is keeping the roles of the contact persons and saying what a guardian is to a child: the row "Roles of the contact
 // persons", ✓ secretary and school admin.
 const ActionContactRoles Action = "contacts.roles"
@@ -652,6 +656,8 @@ func Allow(s Subject, action Action) bool {
 		return s.Roles.Has(RoleSchoolAdmin)
 	case ActionScheduleRead:
 		return s.Roles&(RoleGuardian|RoleStudentOS|RoleTeacher|Office) != 0
+	case ActionCoachList:
+		return s.Roles&(RoleTeacher|RoleCareStaff|Office) != 0
 	case ActionYearReportList:
 		return s.Roles&(RoleTeacher|RoleCareStaff|Office) != 0
 	case ActionYearReportFinish:

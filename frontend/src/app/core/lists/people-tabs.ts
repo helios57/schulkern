@@ -1,11 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
+import { Role } from '../../../gen/schulkern/core/v1/session';
 import { I18n } from '../i18n/i18n';
 import { officeView } from '../people/office';
 import { SessionStore } from '../rpc/session.store';
 import { Button } from '../../ui/button';
 
-/** The pages of *Personen* (design/AUTHORING §4): a teacher has the lists of the children, the office its own pages besides. */
+/** The pages of *Personen* (design/AUTHORING §4): a teacher has the lists of the children, the care staff the
+ * coach list, the office its own pages besides. */
 @Component({
   selector: 'sk-people-tabs',
   imports: [Button, RouterLink, RouterLinkActive],
@@ -35,9 +37,14 @@ export class PeopleTabs {
     { id: 'list', link: '/people', label: 'lists.tab.list', office: true },
     { id: 'phones', link: '/lists/phones', label: 'lists.tab.phones', office: false },
     { id: 'classList', link: '/lists/classes', label: 'lists.tab.classList', office: false },
+    { id: 'coaches', link: '/lists/coaches', label: 'lists.tab.coaches', office: false },
     { id: 'classes', link: '/people/classes', label: 'lists.tab.classes', office: true },
     { id: 'invitations', link: '/people/invitations', label: 'lists.tab.invitations', office: true },
     { id: 'import', link: '/people/import', label: 'lists.tab.import', office: true },
   ] as const;
-  protected readonly tabs = computed(() => this.all.filter((t) => !t.office || officeView(this.session.view())));
+  protected readonly tabs = computed(() => {
+    const view = this.session.view();
+    if (view === Role.ROLE_CARE_STAFF) return this.all.filter((t) => t.id === 'coaches');
+    return this.all.filter((t) => !t.office || officeView(view));
+  });
 }
