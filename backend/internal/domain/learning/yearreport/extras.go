@@ -28,12 +28,13 @@ type extra struct {
 	block       *block
 }
 
-func loadExtras(ctx context.Context, db Querier, reports []string) (map[string][]extra, error) {
+// loadExtras reads the fields of reports that stand only in them. Whoever is no active teacher on the day writes none any more.
+func loadExtras(ctx context.Context, db Querier, today time.Time, reports []string) (map[string][]extra, error) {
 	rows, err := db.Query(ctx, `
 		SELECT x.report_id::text, x.extra_id::text, x.section_id::text, x.title, coalesce(u.user_id::text, ''), coalesce(u.first_name || ' ' || u.last_name, ''),
-		       coalesce(u.status = 'ACTIVE' AND u.roles & $2 <> 0, false)
+		       coalesce(u.status = 'ACTIVE' AND roles_at(u.user_id, u.roles, $3::date::timestamp AT TIME ZONE 'Europe/Zurich') & $2 <> 0, false)
 		FROM year_report_extras x LEFT JOIN users u ON u.user_id = x.responsible_user_id WHERE x.report_id = ANY($1::uuid[]) ORDER BY x.position, x.extra_id`,
-		reports, int32(authz.RoleTeacher))
+		reports, int32(authz.RoleTeacher), iso(today))
 	if err != nil {
 		return nil, err
 	}
@@ -68,9 +69,9 @@ func (r *report) extrasOf(t *template, in string, last bool) []*block {
 }
 
 // loadTeachers are the active teachers by name: whom a field of one child can be given to.
-func loadTeachers(ctx context.Context, db Querier) ([]*learningv1.YearReportPerson, error) {
-	rows, err := db.Query(ctx, `SELECT `+personColumns+` FROM users u WHERE u.status = 'ACTIVE' AND u.roles & $1 <> 0
-		ORDER BY u.last_name COLLATE "und-x-icu", u.first_name COLLATE "und-x-icu", u.user_id`, int32(authz.RoleTeacher))
+func loadTeachers(ctx context.Context, db Querier, now time.Time) ([]*learningv1.YearReportPerson, error) {
+	rows, err := db.Query(ctx, `SELECT `+personColumns+` FROM users u WHERE u.status = 'ACTIVE' AND roles_at(u.user_id, u.roles, $2) & $1 <> 0
+		ORDER BY u.last_name COLLATE "und-x-icu", u.first_name COLLATE "und-x-icu", u.user_id`, int32(authz.RoleTeacher), now)
 	if err != nil {
 		return nil, err
 	}
@@ -137,7 +138,7 @@ func (s *Reports) SaveYearReportExtraField(ctx context.Context, req *learningv1.
 			return err
 		}
 		if id := req.GetResponsibleUserId(); id != "" {
-			all, err := loadTeachers(ctx, tx)
+			all, err := loadTeachers(ctx, tx, now)
 			if err != nil {
 				return err
 			}

@@ -153,7 +153,7 @@ func loadChildren(ctx context.Context, db Querier, today time.Time, y year, ids 
 	for id, m := range marks {
 		begun[id].marks = m
 	}
-	extras, err := loadExtras(ctx, db, reports)
+	extras, err := loadExtras(ctx, db, today, reports)
 	if err != nil {
 		return nil, err
 	}

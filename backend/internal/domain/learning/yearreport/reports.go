@@ -272,7 +272,7 @@ func (s *Reports) GetYearReport(ctx context.Context, req *learningv1.GetYearRepo
 			}
 			r.Overview = v.overview
 			if !v.final && !c.report.correcting() {
-				if r.Teachers, err = loadTeachers(ctx, tx); err != nil {
+				if r.Teachers, err = loadTeachers(ctx, tx, now); err != nil {
 					return err
 				}
 			}

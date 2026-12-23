@@ -7,6 +7,7 @@ import (
 
 	"google.golang.org/grpc/codes"
 
+	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	learningv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/learning/v1"
 )
@@ -204,6 +205,15 @@ func TestExtraFields(t *testing.T) {
 	equal(t, "Petra Lang reads", fieldNames(s.mustReport("Petra Lang", s.julia)), "Werkstatt Velo")
 	want(t, s.save("Petra Lang", s.julia, f, write("Julia flickte Schläuche.")), codes.OK, "")
 	want(t, remove("Petra Lang", bike, true), codes.PermissionDenied, "year_report")
+
+	// From the day after her role ended on she has no field any more; the coach writes it.
+	s.exec(`INSERT INTO role_terms (user_id, role, valid_until, given_at) VALUES ($1::uuid, $2, '2027-06-06', '2027-06-01')`, petra, int32(authz.RoleTeacher))
+	if f = find(t, s.mustReport(coach, s.julia), "Werkstatt Velo"); !slices.Equal(f.Responsible, []string{coach}) {
+		t.Errorf("responsible: %v", f.Responsible)
+	}
+	_, err = save(coach, &req{Title: "x", SectionId: section, ResponsibleUserId: petra})
+	want(t, err, codes.InvalidArgument, "responsible_user_id")
+	s.exec(`DELETE FROM role_terms`)
 
 	// Renamed and given back to the coach; removing asks because of the text.
 	_, err = save(coach, &req{ExtraId: bike, Title: "Velowerkstatt"})
