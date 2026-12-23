@@ -182,9 +182,16 @@ func (s *Service) RemoveCorrection(ctx context.Context, req *corev1.RemoveCorrec
 	var facts []string
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "RemoveCorrection", out, func(tx pgx.Tx, now time.Time) error {
 		if f := req.GetField(); f == FieldGrade || f == FieldClass {
-			c, err := uncorrected(ctx, tx, s.today(), req.GetId(), f)
+			c, same, err := uncorrected(ctx, tx, s.today(), req.GetId(), f)
 			if err != nil {
 				return err
+			}
+			if same {
+				// The source has caught up with the office: only the correction goes, her enrolment stays and nobody is told.
+				if err := dropCorrection(ctx, tx, now, actorOf(p), req.GetId(), f); err != nil {
+					return err
+				}
+				return s.studentChanged(ctx, tx, now, req.GetId())
 			}
 			facts, _, err = s.changeClass(ctx, tx, now, actorOf(p), req.GetId(), c)
 			return err

@@ -10,8 +10,6 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 
 	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/kitchen"
@@ -263,9 +261,6 @@ func (s *Service) SetStudentClass(ctx context.Context, req *corev1.SetStudentCla
 			ClassChange{Grade: int(req.GetGrade()), ClassID: req.GetClassId(), Reason: req.GetReason()})
 		return err
 	})
-	if errors.Is(err, ErrSameClass) {
-		return nil, status.Error(codes.FailedPrecondition, "same_class")
-	}
 	if err != nil {
 		return nil, s.commandError(err, "changing a student's class")
 	}
@@ -275,36 +270,57 @@ func (s *Service) SetStudentClass(ctx context.Context, req *corev1.SetStudentCla
 }
 
 // uncorrected is the enrolment a student has without the correction of the field: the source's grade with the class she is in, or the other way round.
-func uncorrected(ctx context.Context, db TxDB, today time.Time, studentID, field string) (ClassChange, error) {
+// same: it is the one she has.
+func uncorrected(ctx context.Context, db TxDB, today time.Time, studentID, field string) (c ClassChange, same bool, err error) {
 	if !isUUID(studentID) {
-		return ClassChange{}, ErrNotFound
+		return c, false, ErrNotFound
 	}
 	if err := LockStudents(ctx, db, []string{studentID}); err != nil {
-		return ClassChange{}, err
+		return c, false, err
 	}
 	var source string
-	err := db.QueryRow(ctx, `SELECT coalesce(o.source_value, '') FROM field_overrides o
+	err = db.QueryRow(ctx, `SELECT coalesce(o.source_value, '') FROM field_overrides o
 		WHERE o.entity = 'STUDENT' AND o.entity_id = $1::uuid AND o.field = $2 AND `+ClassCorrectionHolds("$3"), studentID, field, today.Format(time.DateOnly)).Scan(&source)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return ClassChange{}, ErrNotFound
+		return c, false, ErrNotFound
 	}
 	if err != nil {
-		return ClassChange{}, fmt.Errorf("people: reading a correction: %w", err)
+		return c, false, fmt.Errorf("people: reading a correction: %w", err)
 	}
 	e, err := readEnrolled(ctx, db, today, studentID)
 	if err != nil {
-		return ClassChange{}, err
+		return c, false, err
 	}
-	out := ClassChange{Grade: e.grade, ClassID: e.classID}
+	c = ClassChange{Grade: e.grade, ClassID: e.classID}
 	if field == FieldGrade {
-		out.Grade, err = strconv.Atoi(source)
-		return out, err
+		c.Grade, err = strconv.Atoi(source)
+		return c, c.Grade == e.grade, err
 	}
 	err = db.QueryRow(ctx, `
 		SELECT c.class_id::text FROM classes c LEFT JOIN field_overrides o ON o.entity = 'CLASS' AND o.entity_id = c.class_id AND o.field = 'name'
-		WHERE c.academic_year_id = $1::uuid AND coalesce(o.source_value, c.name) = $2`, e.yearID, source).Scan(&out.ClassID)
+		WHERE c.academic_year_id = $1::uuid AND coalesce(o.source_value, c.name) = $2`, e.yearID, source).Scan(&c.ClassID)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return out, invalid("class_id") // the source's class is gone
+		return c, false, invalid("class_id") // the source's class is gone
 	}
-	return out, err
+	return c, c.ClassID == e.classID, err
+}
+
+// dropCorrection removes the correction of a grade or class that says the same as the source; the trail has the value she keeps.
+func dropCorrection(ctx context.Context, db TxDB, now time.Time, actor Actor, studentID, field string) error {
+	if _, err := db.Exec(ctx, `DELETE FROM field_overrides WHERE entity = 'STUDENT' AND entity_id = $1::uuid AND field = $2`, studentID, field); err != nil {
+		return fmt.Errorf("people: removing a correction: %w", err)
+	}
+	e, err := readEnrolled(ctx, db, calendarDay(now), studentID)
+	if err != nil {
+		return err
+	}
+	value := e.className
+	if field == FieldGrade {
+		value = strconv.Itoa(e.grade)
+	}
+	if err := touchStudent(ctx, db, now, studentID); err != nil {
+		return err
+	}
+	return audit.Append(ctx, db, now, audit.Entry{ActorUserID: actor.UserID, ActorRoles: actor.Roles, Action: audit.CorrectionRemoved,
+		SubjectKind: audit.KindStudent, SubjectID: studentID, Field: field, Before: value, After: value})
 }

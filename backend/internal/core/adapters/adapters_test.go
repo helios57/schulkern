@@ -12,6 +12,7 @@ import (
 	"sync"
 	"testing"
 	"time"
+	"uuid"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -1412,5 +1413,50 @@ func TestRoster_keepsTheClassByHand(t *testing.T) {
 	s.apply(ctx, s.dryRun(ctx, students, staff).GetId())
 	if got := where(); !strings.HasPrefix(got, strconv.Itoa(grade)+" OS 8/9") {
 		t.Fatalf("in the next year: %s", got)
+	}
+}
+
+// The source catches up with what the office changed by hand, first with the grade, then with the class: each correction can be removed, whether the other
+// one has caught up or not. Where nothing differs any more only the correction goes: her enrolment stays and nobody is told.
+func TestRoster_removesACorrectionTheSourceCaughtUpWith(t *testing.T) {
+	for _, c := range []struct{ name, grade, class string }{{"both", "11", "5./6. Klasse"}, {"the grade alone", "11", "OS 8/9"}} {
+		t.Run(c.name, func(t *testing.T) {
+			s := newSite(t)
+			ctx := s.as("UP-09")
+			office := people.NewService(s.pool, s.clock, slog.New(slog.NewTextHandler(io.Discard, nil)), "")
+			nora, class := s.str(`SELECT student_id::text FROM students WHERE external_id = 'S-1042'`), s.str(`SELECT class_id::text FROM classes WHERE name = '5./6. Klasse'`)
+			if _, err := office.SetStudentClass(ctx, &corev1.SetStudentClassRequest{IdempotencyKey: uuid.NewV7().String(), StudentId: nora, Grade: 11, ClassId: class, Reason: "Probe"}); err != nil {
+				t.Fatal(err)
+			}
+			students, staff := seed.RosterFiles()
+			s.apply(ctx, s.dryRun(ctx, []byte(replaceField(replaceField(string(students), "S-1042", 4, c.grade), "S-1042", 5, c.class)), staff).GetId())
+			enrolment := func() string {
+				return s.str(`SELECT string_agg(grade || c.name || active_period::text, ',' ORDER BY active_period) FROM student_enrollments JOIN classes c USING (class_id) WHERE student_id = $1::uuid`, nora)
+			}
+			was, told := enrolment(), s.num(`SELECT count(*) FROM notifications`)
+			remove := func(field string) {
+				t.Helper()
+				if _, err := office.RemoveCorrection(ctx, &corev1.RemoveCorrectionRequest{IdempotencyKey: uuid.NewV7().String(), Id: nora, Field: field}); err != nil {
+					t.Fatal(field, err)
+				}
+				if n := s.num(`SELECT count(*) FROM field_overrides WHERE entity_id = $1::uuid AND field = $2`, nora, field); n != 0 {
+					t.Errorf("the correction of the %s stays", field)
+				}
+				if n := s.num(`SELECT count(*) FROM admin_audit_log WHERE action = 'CORRECTION_REMOVED' AND subject_id = $1::uuid AND field = $2`, nora, field); n != 1 {
+					t.Errorf("%d audit rows of the %s", n, field)
+				}
+			}
+			remove("grade")
+			if enrolment() != was || s.num(`SELECT count(*) FROM notifications`) != told {
+				t.Errorf("the grade was the same, and yet: %s, before %s", enrolment(), was)
+			}
+			remove("class")
+			if same := enrolment() == was && s.num(`SELECT count(*) FROM notifications`) == told; same != (c.class == "5./6. Klasse") {
+				t.Errorf("the class of the source is %s: %s, before %s", c.class, enrolment(), was)
+			}
+			if got := s.str(`SELECT e.grade || ' ' || c.name FROM student_enrollments e JOIN classes c USING (class_id) WHERE e.student_id = $1::uuid AND e.active_period @> $2::date`, nora, s.clock.Now().Format(time.DateOnly)); got != "11 "+c.class {
+				t.Errorf("she is in %s", got)
+			}
+		})
 	}
 }

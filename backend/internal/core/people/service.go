@@ -746,6 +746,8 @@ func (s *Service) commandError(err error, what string) error {
 		return status.Error(codes.FailedPrecondition, "class_archived")
 	case errors.Is(err, ErrSameCoach):
 		return status.Error(codes.FailedPrecondition, "same_coach")
+	case errors.Is(err, ErrSameClass):
+		return status.Error(codes.FailedPrecondition, "same_class")
 	case errors.Is(err, ErrSameLevel):
 		return status.Error(codes.FailedPrecondition, "same_level")
 	case errors.Is(err, ErrNoFieldKeys):
