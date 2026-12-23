@@ -165,7 +165,7 @@ flowchart LR
 | 📱 Smallest screen | **320 px**, 44 px tap targets, WCAG 2.2 AA | `axe-core` on every page |
 | 🧪 Tests | **≥ 90 %** coverage on core Go packages · every journey step has an E2E test | CI gate |
 | 🔁 Recovery | RPO ≤ 1 h · RTO < 30 min | Weekly automated restore test |
-| 🗂️ Specification | **285** requirements · **19** journeys · **1168** tested steps · **15** personas · **30** ADRs | Traceability matrix |
+| 🗂️ Specification | **288** requirements · **19** journeys · **1188** tested steps · **15** personas · **30** ADRs | Traceability matrix |
 
 ---
 
@@ -268,7 +268,7 @@ When it refuses, it changed nothing and says why ([OPERATIONS §5.5](docs/archit
 
 **7. Updates**
 
-Back up first, then put the new image reference into the env file and start again; bootstrap runs before the app, and the app migrates the database on start. Every migration stays compatible with the previous release, so a rollback is the previous image reference. An older image does not start with a feature it does not know: before going back, take the names it does not know (`learning`, `health`) out of `SCHULKERN_FEATURES`, and add a new name only together with the new image.
+Back up first, then put the new image reference into the env file and start again; bootstrap runs before the app, and the app migrates the database on start. Every migration stays compatible with the previous release, so a rollback is the previous image reference. An older image does not start with a feature it does not know: before going back, take the names it does not know (`learning`, `health`, `logins`) out of `SCHULKERN_FEATURES`, and add a new name only together with the new image.
 
 ```sh
 $compose exec backup /work/schulkern backup --tag pre-upgrade
@@ -298,8 +298,8 @@ Every GitHub release comes with how-to videos of the user journeys, recorded fro
 | ⚖️ [`docs/DECISIONS.md`](docs/DECISIONS.md) | 29 fact-based architecture decisions |
 | 🎨 [`design/`](design/README.md) | Design system: tokens, components, adjustable theme, all screens of the first version with the journey steps that test them |
 | 🏗️ [`docs/architecture/`](docs/architecture/OVERVIEW.md) | Overview, transport, auth, data model, contracts, frontend, operations |
-| 📋 [`docs/requirements/`](docs/requirements/README.md) | 285 requirements in 14 areas, conventions, definition of done, non-goals |
-| 🎬 [`docs/user-journeys/`](docs/user-journeys/00-TRACEABILITY-MATRIX.md) | 19 journeys with 1168 tested steps (every screen action, also at phone width), traceability matrix |
+| 📋 [`docs/requirements/`](docs/requirements/README.md) | 288 requirements in 14 areas, conventions, definition of done, non-goals |
+| 🎬 [`docs/user-journeys/`](docs/user-journeys/00-TRACEABILITY-MATRIX.md) | 19 journeys with 1188 tested steps (every screen action, also at phone width), traceability matrix |
 | 👥 [`docs/user-profiles/PROFILES.md`](docs/user-profiles/PROFILES.md) | 15 personas and the role × capability matrix |
 | 📖 [`docs/GLOSSARY.md`](docs/GLOSSARY.md) | Swiss school, finance, legal and technical terms |
 
@@ -314,7 +314,7 @@ schulkern/
 │   ├── cmd/schulkern/      entrypoint + operator CLI (init, backup, restore, demo-seed, feedback)
 │   └── internal/
 │       ├── core/           auth · authz · people · theme · notifications · outbox & jobs · audit · adapters
-│       ├── domain/         epochs · schedules · learning · health · absences · meals · bus · care ·
+│       ├── domain/         epochs · schedules · learning · health · logins · absences · meals · bus · care ·
 │       │                   safety · comm · finance · payroll · admissions · m365  (each switchable)
 │       └── httpapi/ clock/ crypto/ pdf/ qrbill/ iso20022/ testfx/   shared libraries
 ├── frontend/           Angular 22 Zoneless, pure Signals, PWA

@@ -49,6 +49,10 @@ func (a *away) StandsInFor(ctx context.Context, db duty.Querier, _ time.Time, us
 	return a.standsIn, nil
 }
 
+func (a *away) Taught(context.Context, duty.Querier, time.Time, string) (map[string]duty.Taught, error) {
+	return nil, nil
+}
+
 func (a *away) Teaches(_ context.Context, _ duty.Querier, _ time.Time, _, student string) (bool, error) {
 	for _, id := range a.teaches {
 		if id == student {

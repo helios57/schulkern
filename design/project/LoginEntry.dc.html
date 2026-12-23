@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Zugangsdaten eintragen</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" lang="de-CH" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 1 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">1</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von {{who}}"><span class="sk-avatar" aria-hidden="true">{{ini}}</span></summary><div class="sk-account"><div class="sk-account-head"><strong>{{who}}</strong><span class="sk-xs sk-muted">{{roleName}}</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <sc-for list="{{menu}}" as="x" hint-placeholder-count="4"><a href="{{x.href}}" aria-current="{{x.cur}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{x.icon}}"/></svg><span class="sk-only-desk">{{x.label}}</span><span class="sk-only-phone">{{x.short}}</span></a></sc-for>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">{{ini}}</span><span><strong>{{who}}</strong><span class="sk-xs sk-muted">{{roleName}}</span></span></div>
+
+  <main class="sk-main">
+    <header class="sk-pagehead"><div style="display: flex; flex-direction: column; gap: 10px"><a href="Logins.dc.html" class="sk-btn sk-btn--ghost sk-btn--flush" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Passwörter Übersicht</a><h1 class="sk-h1" style="margin: 0">Zugangsdaten eintragen</h1><p class="sk-sm sk-muted" style="margin: 0">Ein Dienst, alle Kinder einer Klasse: Speichern sichert alles auf einmal.</p></div></header>
+    <sc-if value="{{leaving}}" hint-placeholder-val="{{ false }}"><div class="sk-banner" role="alertdialog" aria-labelledby="le-t"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="display: flex; flex-direction: column; gap: 10px"><strong id="le-t">Deine Einträge sind noch nicht gespeichert.</strong><div class="sk-actions"><button type="button" class="sk-btn sk-btn--primary">Hier bleiben</button><button type="button" class="sk-btn sk-btn--danger">Ohne Speichern verlassen</button></div></div></div></sc-if>
+    <section class="sk-card" aria-label="Auswahl" style="display: flex; flex-direction: column; gap: 10px">
+      <div class="sk-field" style="max-width: 720px"><label class="sk-label" for="le-d">Dienst</label><select class="sk-input" id="le-d"><option>Lernplattform</option><option>Tipptrainer</option></select><div class="sk-help">Speichere oder verwirf zuerst, was du eingetragen hast.</div></div>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 10px 14px"><div class="sk-field"><label class="sk-label" for="le-s">Standort</label><select class="sk-input" id="le-s"><option>Alle Standorte</option></select></div><div class="sk-field"><label class="sk-label" for="le-l">Stufe</label><select class="sk-input" id="le-l"><option>Alle Stufen</option></select></div><div class="sk-field"><label class="sk-label" for="le-c">Klasse</label><select class="sk-input" id="le-c"><option>OS 8/9</option></select></div></div>
+    </section>
+    <p class="sk-sm" style="margin: 0; max-width: 720px">Du kannst eine ganze Spalte aus einer Tabelle kopieren und beim ersten Kind einfügen. Prüfe danach, ob die Reihenfolge stimmt. Ein leeres Feld ändert nichts. Löschen kannst du einen Eintrag beim Kind.</p>
+    <button type="button" class="sk-btn" style="align-self: flex-start" onClick="{{makeUp}}">Fehlende Passwörter erfinden ({{missing}})</button>
+    <p class="sk-sm" role="status" style="margin: 0">{{note}}</p>
+    <table class="sk-table sk-table--cards"><thead><tr><th scope="col">Name</th><th scope="col">Benutzername</th><th scope="col">Passwort</th></tr></thead><tbody>
+      <sc-for list="{{rows}}" as="r" hint-placeholder-count="3"><tr><td><span><strong>{{r.name}}</strong><br><span class="sk-xs sk-muted">OS 8/9</span><sc-if value="{{r.changed}}" hint-placeholder-val="{{ false }}"><br><span class="sk-chip sk-chip--warn">inzwischen geändert</span></sc-if></span></td>
+      <td data-label="Benutzername"><input class="sk-input" type="text" autocomplete="off" spellcheck="false" aria-label="Benutzername, {{r.name}}" value="{{r.user}}"></td><td data-label="Passwort"><input class="sk-input" type="text" autocomplete="off" spellcheck="false" aria-label="Passwort, {{r.name}}" value="{{r.word}}" placeholder="{{r.held}}"></td></tr></sc-for>
+    </tbody></table>
+    <p class="sk-sm" role="status" style="margin: 0">{{count}}</p>
+    <div class="sk-actions"><button type="button" class="sk-btn sk-btn--primary">Speichern</button><button type="button" class="sk-btn">Verwerfen</button></div>
+    <sc-if value="{{stale}}" hint-placeholder-val="{{ false }}"><div class="sk-save-note"><div class="sk-save-bad" role="alert"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><span>Nicht gespeichert: Inzwischen hat jemand anderes hier gespeichert.</span></div><button type="button" class="sk-btn">Neuen Stand laden</button></div></sc-if>
+    <sc-if value="{{done}}" hint-placeholder-val="{{ false }}"><div class="sk-save-note"><span class="sk-save-ok" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Bei einem Kind gespeichert</span></div></sc-if>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Eingefügt","options":["Eingefügt","Gespeichert","Jemand war schneller","Neuer Stand geladen","Ein Kind fehlt","Verlassen mit Einträgen"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {};
+  }
+  renderVals() {
+    const stand = this.props.stand ?? "Eingefügt";
+    // the board state is a tweak; the buttons of the board move on from it
+    if (this._p !== stand) { this._p = stand; for (const k of Object.keys(this.state)) delete this.state[k]; }
+    const st = this.state;
+    const is = (...a) => a.indexOf(stand) >= 0;
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const PEOPLE = {"lm": {"who": "Lukas Meier", "ini": "LM", "roleName": "Coach", "menu": [{"href": "Home.dc.html", "icon": "M4 11l8-7 8 7v9h-5v-6H9v6H4z", "label": "Start", "short": "Start"}, {"href": "Logins.dc.html", "icon": "M15 4a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM11.500 12.500L4 20v-3M7 17l2 2", "label": "Zugangsdaten", "short": "Zugänge"}, {"href": "Account.dc.html", "icon": "M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 20c1.500-4 4.500-6 8-6s6.500 2 8 6", "label": "Konto", "short": "Konto"}]}};
+    const me = PEOPLE[{"Eingefügt": "lm", "Gespeichert": "lm", "Jemand war schneller": "lm", "Neuer Stand geladen": "lm", "Ein Kind fehlt": "lm", "Verlassen mit Einträgen": "lm"}[stand]];
+    const base = {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1000px',
+      who: me.who, ini: me.ini, roleName: me.roleName,
+      menu: me.menu.map((x) => Object.assign({ cur: x.label === 'Zugangsdaten' ? 'page' : 'false' }, x))
+    };
+    return Object.assign(base, (() => {
+      const made = st.made || is('Gespeichert');
+      const rows = [{ name: 'Flury Jonas', user: 'jonas.flury', word: '', held: 'gespeichert', changed: false },
+        { name: 'Roth Mia', user: is('Neuer Stand geladen') ? 'm.roth' : 'mia.roth', word: made && !is('Gespeichert') ? 'Gosa-mibe-35' : '', held: is('Gespeichert', 'Neuer Stand geladen') ? 'gespeichert' : '', changed: is('Neuer Stand geladen') }];
+      return { rows: rows, missing: made || is('Neuer Stand geladen') ? 0 : 1, makeUp: () => this.setState({ made: true }), leaving: is('Verlassen mit Einträgen'), stale: is('Jemand war schneller'), done: is('Gespeichert'),
+        note: st.made ? 'Ein Passwort erfunden. Es gilt erst, wenn du es auch beim Dienst so einträgst.' : is('Eingefügt') ? '2 Zeilen eingefügt, ab Flury Jonas.' : is('Ein Kind fehlt') ? 'Nicht mehr in deiner Liste und nicht gespeichert: Tim Aebi.' : '',
+        count: is('Gespeichert', 'Neuer Stand geladen') ? 'Noch nichts Neues eingetragen.' : 'Neu: 2. Geändert: 0. Unverändert: 2.' };
+    })());
+  }
+}
+</script>
+</body>
+</html>

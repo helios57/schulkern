@@ -1,0 +1,150 @@
+<header class="sk-pagehead">
+  <div class="sk-vstack sk-vstack--tight">
+    <a skButton variant="ghost" class="sk-btn--flush sk-self-start" routerLink="/logins" data-e2e="entry.back"
+      ><sk-icon name="back" />{{ i18n.t('logins.title') }}</a
+    >
+    <h1 class="sk-h1 sk-m0">{{ i18n.t('logins.entry.title') }}</h1>
+    <p class="sk-sm sk-muted sk-m0 sk-lg-lead">{{ i18n.t('logins.entry.lead') }}</p>
+  </div>
+</header>
+<sk-logins-demo />
+<sk-logins-leave />
+<sk-logins-print-hint />
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="entry.failed">{{ i18n.t('logins.failed') }}</p>
+}
+@if (list(); as d) {
+  <section class="sk-card sk-vstack" [attr.aria-label]="i18n.t('logins.filter')">
+    <sk-field
+      class="sk-lg-narrow"
+      [label]="i18n.t('logins.entry.service')"
+      [help]="dirty().length > 0 ? i18n.t('logins.entry.service.held') : undefined"
+    >
+      <select skInput [disabled]="dirty().length > 0" (change)="pick(value($event))" data-e2e="entry.service">
+        <option value="" [selected]="service() === ''">{{ i18n.t('logins.entry.service.pick') }}</option>
+        @for (s of d.services; track s.id) {
+          <option [value]="s.id" [selected]="service() === s.id">{{ s.name }}</option>
+        }
+      </select>
+    </sk-field>
+    @if (service()) {
+      <sk-place-filter
+        [sites]="d.sites"
+        [levels]="d.levels"
+        [pairs]="writable()"
+        [choice]="narrowed()"
+        (picked)="place($event)"
+      >
+        <sk-field class="sk-place-pick" [label]="i18n.t('logins.class')">
+          <select skInput (change)="classId.set(value($event))" data-e2e="entry.class">
+            <option value="" [selected]="narrowed().classId === ''">{{ i18n.t('logins.class.all') }}</option>
+            @for (c of classes(); track c.id) {
+              <option [value]="c.id" [selected]="narrowed().classId === c.id">{{ c.name }}</option>
+            }
+          </select>
+        </sk-field>
+      </sk-place-filter>
+      @if (kept.failed()) {
+        <p class="sk-xs sk-m0" role="status" data-e2e="entry.scope.failed">{{ i18n.t('logins.scope.failed') }}</p>
+      }
+    }
+  </section>
+}
+@if (rows(); as children) {
+  @if (children.length === 0) {
+    <p class="sk-card sk-empty" role="status" data-e2e="entry.nobody">{{ i18n.t('logins.entry.nobody') }}</p>
+  } @else {
+    <p class="sk-sm sk-m0 sk-lg-lead">{{ i18n.t('logins.entry.paste') }} {{ i18n.t('logins.entry.empty') }}</p>
+    <button
+      skButton
+      class="sk-self-start sk-btn--wrap"
+      [disabled]="missing() === 0 || saving()"
+      (click)="makeUpAll()"
+      data-e2e="entry.makeUp"
+    >
+      {{ i18n.t('logins.entry.makeUp', { n: missing() }) }}
+    </button>
+  }
+  <div role="status">
+    @if (note()) {
+      <p class="sk-sm sk-m0" data-e2e="entry.note">{{ note() }}</p>
+    }
+  </div>
+  <form class="sk-vstack" novalidate (submit)="save($event)">
+    @if (children.length > 0) {
+      <table class="sk-table sk-table--cards" data-e2e="entry.table">
+        <thead>
+          <tr>
+            <th scope="col">{{ i18n.t('logins.entry.child') }}</th>
+            @for (f of children[0]!.values; track f.fieldId) {
+              <th scope="col">{{ f.name }}</th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of children; track r.id; let i = $index) {
+            <tr data-e2e="entry.row">
+              <td>
+                <span>
+                  <span class="sk-strong" data-e2e="entry.row.name">{{ r.name }}</span>
+                  <span class="sk-xs sk-muted sk-block">{{ r.className }}</span>
+                  @if (changed().has(r.id)) {
+                    <span skChip tone="warn" data-e2e="entry.row.changed">{{ i18n.t('logins.entry.changed') }}</span>
+                  }
+                </span>
+              </td>
+              @for (v of r.values; track v.fieldId; let j = $index) {
+                <td [attr.data-label]="v.name">
+                  <input
+                    class="sk-input"
+                    type="text"
+                    autocomplete="off"
+                    autocapitalize="off"
+                    spellcheck="false"
+                    [attr.aria-label]="i18n.t('logins.entry.input', { field: v.name, name: r.name })"
+                    [attr.aria-invalid]="wrong(textOf(r.id, v)) ? 'true' : null"
+                    [placeholder]="v.filled && v.secret ? i18n.t('logins.entry.stored') : ''"
+                    [value]="textOf(r.id, v)"
+                    [readonly]="saving()"
+                    (input)="type(r.id, v, value($event))"
+                    (change)="settle($event, r.id, v)"
+                    (paste)="paste($event, i, j)"
+                    data-e2e="entry.input"
+                  />
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+    <p class="sk-sm sk-m0" role="status" data-e2e="entry.count">{{ count() }}</p>
+    @if (invalid()) {
+      <p class="sk-error sk-m0" role="alert" data-e2e="entry.invalid">{{ i18n.t('logins.entry.invalid') }}</p>
+    }
+    <div class="sk-actions">
+      <button
+        skButton
+        variant="primary"
+        type="submit"
+        [disabled]="saving() || dirty().length === 0 || invalid()"
+        data-e2e="entry.save"
+      >
+        {{ i18n.t('logins.save') }}
+      </button>
+      @if (dirty().length > 0) {
+        <button skButton type="button" [disabled]="saving()" (click)="discard()" data-e2e="entry.discard">
+          {{ i18n.t('logins.entry.discard') }}
+        </button>
+      }
+    </div>
+    <sk-save-note
+      okId="entry.saved"
+      badId="entry.notSaved"
+      [saved]="saved()"
+      [failed]="notSaved()"
+      [stale]="stale.is() || denied()"
+      (reload)="reload()"
+    />
+  </form>
+}

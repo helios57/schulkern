@@ -96,6 +96,10 @@ var actionRows = map[Action]string{
 	ActionHealthSingleCase:    "Full health profile (with the parents' note)",
 	ActionSafetyFlags:         "Close the to-do after a revoked health consent",
 	ActionHealthLog:           "Health-data access log",
+	ActionLoginsRead:          "Logins of the children for external services",
+	ActionLoginsWrite:         "Logins of the children for external services",
+	ActionLoginServices:       "Logins: the services of the school",
+	ActionLoginLog:            "Logins: the log",
 }
 
 // rowOf are the RPCs whose row of PROFILES §3 is another than the one of their action.
@@ -133,6 +137,9 @@ var stepUp = map[string]bool{
 	"/schulkern.health.v1.HealthService/OpenEmergencyCard":         true,
 	"/schulkern.health.v1.HealthService/ReadParentsNote":           true,
 	"/schulkern.health.v1.HealthService/ReadHealthInSingleCase":    true,
+	"/schulkern.logins.v1.LoginsService/RevealLogin":               true,
+	"/schulkern.logins.v1.LoginsService/PrintLogins":               true,
+	"/schulkern.logins.v1.LoginsService/SaveLogins":                true,
 }
 
 // StepUpCondition says when a marked RPC asks for the second factor: "roles" for CreateStaff, which asks only when the

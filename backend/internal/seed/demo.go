@@ -197,6 +197,9 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 			UPDATE meal_settings SET cutoff = '08:00', periods = ARRAY['YEAR', 'UNTIL_CHRISTMAS', 'UNTIL_EASTER'], cost_centre = 'Verpflegung', row_version = row_version + 1`); err != nil {
 			return err
 		}
+		if err := clearLogins(ctx, tx); err != nil {
+			return err
+		}
 		// A tablet paired by a visitor is paired no more.
 		for _, sql := range []string{`DELETE FROM device_codes`, `DELETE FROM device_pairings`, `UPDATE school_settings SET device_days = 90, device_person_minutes = 15`} {
 			if _, err := tx.Exec(ctx, sql); err != nil {

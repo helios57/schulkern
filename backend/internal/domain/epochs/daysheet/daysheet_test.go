@@ -3,6 +3,7 @@ package daysheet_test
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"io"
 	"log/slog"
 	"regexp"
@@ -795,6 +796,31 @@ func TestTeaching(t *testing.T) {
 			t.Errorf("%s: %t", name, got)
 		}
 	}
+	// All of hers at once, with since when and who entered them: the first day of the epoch, else the day of the entry.
+	taught := func(day time.Time, user string) string {
+		t.Helper()
+		list, err := (daysheet.Teaching{}).Taught(context.Background(), s.pool, day, user)
+		if err != nil {
+			t.Fatal(err)
+		}
+		x, ok := list[noah]
+		if len(list) == 0 {
+			return "nobody"
+		}
+		return fmt.Sprintf("%d %t %s %t", len(list), ok, x.Since.Format(time.DateOnly), x.EnteredBy == owner)
+	}
+	first := s.id(`SELECT lower(active_period)::text FROM epochs WHERE active_period @> '2026-11-02'::date`)
+	s.exec(`UPDATE enrolments SET entered_by = NULL, created_at = '2026-10-06', updated_at = '2026-10-30 12:00+01' WHERE status = 'CONFIRMED'`)
+	if got := taught(in, owner); got != "1 true "+first+" false" {
+		t.Errorf("before the epoch, by her family: %s", got)
+	}
+	s.exec(`UPDATE enrolments SET entered_by = $1::uuid WHERE status = 'CONFIRMED'`, owner)
+	if got := taught(in, owner); got != "1 true 2026-10-30 true" {
+		t.Errorf("by the teacher herself, in the epoch: %s", got)
+	}
+	if got := taught(before, owner) + ", " + taught(in, petra); got != "nobody, nobody" {
+		t.Errorf("another epoch, another teacher: %s", got)
+	}
 	s.exec(`UPDATE enrolments SET trial = true WHERE status = 'CONFIRMED'`)
 	if !teaches(in, owner, noah) {
 		t.Error("a trial counts")
@@ -807,5 +833,8 @@ func TestTeaching(t *testing.T) {
 	cancel()
 	if _, err := (daysheet.Teaching{}).Teaches(gone, s.pool, in, owner, noah); err == nil {
 		t.Error("an answer without a database")
+	}
+	if _, err := (daysheet.Teaching{}).Taught(gone, s.pool, in, owner); err == nil {
+		t.Error("a list without a database")
 	}
 }

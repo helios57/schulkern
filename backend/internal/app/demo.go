@@ -11,6 +11,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/blob"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/crypto"
 	"github.com/helios57/schulkern/backend/internal/httpapi"
 	"github.com/helios57/schulkern/backend/internal/migrate"
 	"github.com/helios57/schulkern/backend/internal/seed"
@@ -96,6 +97,13 @@ func DemoResetCommand(ctx context.Context, getenv func(string) string, c clock.C
 		return errors.New("demo-reset: SCHULKERN_BLOB_DIR cannot be opened as the blob directory; nothing was changed")
 	}
 	defer blobs.Close()
+	// The invented logins of the children (feature logins) are sealed like real ones; without the keys the demo has the services alone.
+	var keys *crypto.Keys
+	if spec := getenv("SCHULKERN_FIELD_KEYS"); spec != "" {
+		if keys, err = crypto.ParseKeys(spec); err != nil {
+			return errors.New("demo-reset: SCHULKERN_FIELD_KEYS cannot be read; nothing was changed")
+		}
+	}
 	cfg, err := pgx.ParseConfig(getenv("SCHULKERN_DB_URL"))
 	if err != nil || getenv("SCHULKERN_DB_URL") == "" {
 		// pgx repeats the DSN in its error; it may hold a password.
@@ -124,6 +132,9 @@ func DemoResetCommand(ctx context.Context, getenv func(string) string, c clock.C
 	}
 	if err := seed.Reset(ctx, conn, blobs, now, testers, domain); err != nil {
 		return err
+	}
+	if err := seed.WriteDemoLogins(ctx, conn, keys, now); err != nil {
+		return fmt.Errorf("demo-reset: the logins: %w", err)
 	}
 	_, err = fmt.Fprintf(out, "schulkern demo-reset: the demo seed is restored (%d personas, %d bound to testers); feedback is kept.\n",
 		len(seed.People()), len(testers))

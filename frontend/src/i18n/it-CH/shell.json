@@ -117,6 +117,8 @@
   "nav.daysheet": "Blocchi",
   "nav.daysheet.short": "Blocchi",
   "nav.coachees": "Coachee",
+  "nav.logins": "Accessi",
+  "nav.logins.short": "Accessi",
   "stepUp.action.apiKey": "Creare una chiave API",
   "stepUp.action.passkeyAdd": "Aggiungere una passkey",
   "stepUp.action.passkeyRemove": "Rimuovere una passkey",

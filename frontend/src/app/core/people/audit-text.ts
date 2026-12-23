@@ -7,6 +7,7 @@ import { PALETTE_NAMES } from '../settings/palette';
 import { FIELD_KEYS, STATUS, flagKeys, gradeLabel, gradeNames, numericDate, zurichDateTime } from './labels';
 import { deputyDays } from './deputy-days';
 import { deviceChange } from './device-audit';
+import { loginServiceChange } from './login-audit';
 import { mealChange } from './meal-audit';
 
 /** The fields of a student's statistics as the audit row names them (slice 1A.10). */
@@ -173,6 +174,7 @@ const ACTIONS: Readonly<Record<string, I18nKey>> = {
   COACHING_CHANGED: 'people.trail.action.COACHING_CHANGED',
   SCHEDULE_CHANGED: 'people.trail.action.SCHEDULE_CHANGED',
   // The lunch (slice 3A.1).
+  LOGIN_SERVICE_CHANGED: 'people.trail.action.LOGIN_SERVICE_CHANGED',
   DEVICE_PAIRED: 'people.trail.action.DEVICE_PAIRED',
   DEVICE_REVOKED: 'people.trail.action.DEVICE_REVOKED',
   DEVICE_EXPIRED: 'people.trail.action.DEVICE_EXPIRED',
@@ -252,7 +254,14 @@ export const ACTION_GROUPS: readonly ActionGroup[] = [
   {
     id: 'settings',
     key: 'people.trail.group.settings',
-    actions: ['SETTINGS_CHANGED', 'DEVICE_PAIRED', 'DEVICE_REVOKED', 'DEVICE_EXPIRED', 'DEVICE_DAYS_CHANGED'],
+    actions: [
+      'SETTINGS_CHANGED',
+      'LOGIN_SERVICE_CHANGED',
+      'DEVICE_PAIRED',
+      'DEVICE_REVOKED',
+      'DEVICE_EXPIRED',
+      'DEVICE_DAYS_CHANGED',
+    ],
     overrides: false,
   },
   {
@@ -1210,7 +1219,12 @@ export class AuditText {
       case 'COMPLETION_RECORDED_LATE':
         return this.i18n.t('people.trail.change.completionLate', { offering: entry.after });
     }
-    return mealChange(this.i18n, entry) ?? deviceChange(this.i18n, entry) ?? entry.action;
+    return (
+      mealChange(this.i18n, entry) ??
+      deviceChange(this.i18n, entry) ??
+      loginServiceChange(this.i18n, entry) ??
+      entry.action
+    );
   }
 
   /** The reason, or "keine nötig" where none was required. */

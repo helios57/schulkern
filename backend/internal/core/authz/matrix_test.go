@@ -21,6 +21,7 @@ import (
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/events/v1"
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/health/v1"
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/learning/v1"
+	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/logins/v1"
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/meals/v1"
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/schedules/v1"
 	"github.com/helios57/schulkern/backend/internal/seed"
@@ -171,6 +172,20 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.health.v1.HealthService/CloseSafetyFlag":              schoolAdmin,
 	"/schulkern.health.v1.HealthAccessLogService/ListHealthAccess":    dpoOnly,
 	"/schulkern.health.v1.HealthAccessLogService/CheckAccessLog":      dpoOnly,
+	// The children's logins for external services (feature logins): ◐ UP-01 her children, ◐ UP-03 her own, ◐ UP-04 whom she teaches in the
+	// running epoch and her coachees, ✓ UP-09 and UP-12; UP-05 to UP-08 and UP-10 nothing. Changing them: ◐ UP-04 her coachees, ✓ UP-09 and
+	// UP-12. The services: UP-09 alone; the log: UP-09 and UP-10. Who may open whose: domain/logins.
+	"/schulkern.logins.v1.LoginsService/ListLogins":                offeringReaders,
+	"/schulkern.logins.v1.LoginsService/GetStudentLogins":          offeringReaders,
+	"/schulkern.logins.v1.LoginsService/RevealLogin":               offeringReaders,
+	"/schulkern.logins.v1.LoginsService/PrintLogins":               personReaders,
+	"/schulkern.logins.v1.LoginsService/GetLoginEntry":             personReaders,
+	"/schulkern.logins.v1.LoginsService/SaveLogins":                personReaders,
+	"/schulkern.logins.v1.LoginsService/SetLoginScope":             personReaders,
+	"/schulkern.logins.v1.LoginServicesService/ListLoginServices":  schoolAdmin,
+	"/schulkern.logins.v1.LoginServicesService/SaveLoginService":   schoolAdmin,
+	"/schulkern.logins.v1.LoginServicesService/DeleteLoginService": schoolAdmin,
+	"/schulkern.logins.v1.LoginServicesService/ListLoginLog":       auditReaders,
 	// Own account: the own appearance and language, for every signed-in person.
 	"/schulkern.account.v1.DeviceService/ListDevices":    deviceAdmins,
 	"/schulkern.account.v1.DeviceService/PairDevice":     deviceAdmins,

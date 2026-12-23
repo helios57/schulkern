@@ -1,0 +1,138 @@
+<header class="sk-pagehead">
+  <div>
+    <h1 class="sk-h1">{{ i18n.t('logins.title') }}</h1>
+    <p class="sk-sm sk-muted sk-m0 sk-lg-lead">{{ i18n.t('logins.lead') }}</p>
+  </div>
+  <div class="sk-actions">
+    @if (canEnter()) {
+      <a skButton routerLink="/logins/enter" data-e2e="logins.enter"
+        ><sk-icon name="edit" />{{ i18n.t('logins.enter') }}</a
+      >
+    }
+    @if (data()?.canEditServices) {
+      <a skButton routerLink="/logins/services" data-e2e="logins.services"
+        ><sk-icon name="settings" />{{ i18n.t('logins.services') }}</a
+      >
+      <a skButton routerLink="/logins/log" data-e2e="logins.log"><sk-icon name="file" />{{ i18n.t('logins.log') }}</a>
+    }
+  </div>
+</header>
+<sk-logins-demo />
+<sk-logins-leave />
+<sk-logins-print-hint />
+@if (lost()) {
+  <p class="sk-row sk-row--info sk-m0" role="alert" data-e2e="login.lost">{{ i18n.t('logins.lost') }}</p>
+}
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="logins.failed">{{ i18n.t('logins.failed') }}</p>
+}
+@if (data(); as d) {
+  @if (d.services.length === 0) {
+    <p class="sk-card sk-empty" data-e2e="logins.noServices">
+      {{ i18n.t(d.canEditServices ? 'logins.empty.admin' : 'logins.empty') }}
+    </p>
+  } @else {
+    <section class="sk-card" role="search" [attr.aria-label]="i18n.t('logins.filter')">
+      <sk-place-filter
+        [sites]="d.sites"
+        [levels]="d.levels"
+        [pairs]="readable()"
+        [choice]="narrowed()"
+        (picked)="place($event)"
+      >
+        <sk-field class="sk-place-pick" [label]="i18n.t('logins.class')">
+          <select skInput (change)="narrow({ classId: value($event) })" data-e2e="logins.filter.class">
+            <option value="" [selected]="narrowed().classId === ''">{{ i18n.t('logins.class.all') }}</option>
+            @for (c of classes(); track c.id) {
+              <option [value]="c.id" [selected]="narrowed().classId === c.id">{{ c.name }}</option>
+            }
+          </select>
+        </sk-field>
+        <sk-field class="sk-place-pick" [label]="i18n.t('logins.search')">
+          <input
+            skInput
+            type="search"
+            autocomplete="off"
+            [value]="narrowed().text"
+            (input)="narrow({ text: value($event) })"
+            data-e2e="logins.search"
+          />
+        </sk-field>
+      </sk-place-filter>
+      @if (kept.failed()) {
+        <p class="sk-xs sk-m0" role="status" data-e2e="logins.scope.failed">{{ i18n.t('logins.scope.failed') }}</p>
+      }
+    </section>
+    @if (printClass(); as c) {
+      <div class="sk-vstack sk-vstack--tight">
+        <button skButton class="sk-self-start" [disabled]="busy()" (click)="print(c.id)" data-e2e="logins.printClass">
+          <sk-icon name="download" />{{ i18n.t('logins.printClass', { class: c.name }) }}
+        </button>
+        <p class="sk-xs sk-muted sk-m0">{{ i18n.t('logins.printClass.help') }}</p>
+      </div>
+    }
+    <div role="status">
+      @if (printed(); as names) {
+        <div class="sk-row sk-row--info sk-lg-printed" data-e2e="logins.printed">
+          <span>{{ i18n.t('logins.printed') }}</span>
+          @if (names.length > 0) {
+            <span data-e2e="logins.without">{{ i18n.t('logins.without', { names: names.join(', ') }) }}</span>
+          }
+          @if (barred().length > 0) {
+            <span data-e2e="logins.barred">{{ i18n.t('logins.barred', { names: barred().join(', ') }) }}</span>
+          }
+        </div>
+      }
+      @if (nothing()) {
+        <p class="sk-sm sk-m0" data-e2e="logins.nothing">{{ i18n.t('logins.nothing') }}</p>
+      }
+      @if (rows().length === 0) {
+        <p class="sk-card sk-empty sk-m0" data-e2e="logins.noHit">
+          {{ i18n.t(readable().length === 0 ? 'logins.nobody' : 'logins.noHit') }}
+        </p>
+      }
+    </div>
+    @if (rows().length > 0) {
+      <ul class="sk-lg-list" data-e2e="logins.list">
+        @for (r of rows(); track r.id) {
+          <li class="sk-card sk-lg-item" data-e2e="logins.row">
+            @if (r.readable) {
+              <button
+                type="button"
+                class="sk-lg-open"
+                [attr.aria-expanded]="open() === r.id"
+                [attr.aria-controls]="`lg-d-${r.id}`"
+                (click)="toggle(r.id)"
+                data-e2e="logins.open"
+              >
+                <span class="sk-list-main">
+                  <span class="sk-list-title" data-e2e="logins.row.name">{{ r.name }}</span>
+                  <span class="sk-list-meta">{{ r.className }}</span>
+                </span>
+                @if (r.left) {
+                  <span skChip tone="warn" data-e2e="logins.row.left">{{ r.left }}</span>
+                }
+                <span class="sk-sm sk-muted sk-num" data-e2e="logins.row.state">{{ r.state }}</span>
+                <sk-icon [name]="open() === r.id ? 'up' : 'down'" />
+              </button>
+              <div [id]="`lg-d-${r.id}`">
+                @if (open() === r.id) {
+                  @if (r.deleted) {
+                    <p class="sk-sm sk-m0" data-e2e="logins.row.deleted">{{ r.deleted }}</p>
+                  }
+                  <sk-child-logins [studentId]="r.id" (gone)="end(); load()" />
+                }
+              </div>
+            } @else {
+              <span class="sk-list-main">
+                <span class="sk-list-title" data-e2e="logins.row.name">{{ r.name }}</span>
+                <span class="sk-list-meta">{{ r.className }}</span>
+              </span>
+              <p class="sk-sm sk-m0" data-e2e="logins.row.other">{{ i18n.t('logins.other') }}</p>
+            }
+          </li>
+        }
+      </ul>
+    }
+  }
+}

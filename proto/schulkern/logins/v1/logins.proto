@@ -1,0 +1,507 @@
+// LoginsService and LoginServicesService: the logins of the children for the external services a school gives out, its services, and the log
+// of who saw, changed or printed them (feature logins; REQ-CUST-GOV-059 to -061; UJ-17.S130 to S136, E130 to E137; ADR-07). Every value is
+// stored sealed. A secret one leaves the server only in the answers of RevealLogin and PrintLogins, each an entry of the log. No answer of a
+// command, event, notice, log line or error holds a value, and a personal API key never calls any of these RPCs (browser_only).
+syntax = "proto3";
+
+package schulkern.logins.v1;
+
+import "google/protobuf/timestamp.proto";
+import "schulkern/common/v1/types.proto";
+import "schulkern/core/v1/session.proto";
+
+option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/logins/v1;loginsv1";
+
+// Authorization (PROFILES §3, "Logins of the children for external services"): the office every child; a teacher the children she teaches in the running epoch and her
+// coachees; a student her own; a guardian with custody her children, never one a pickup restriction names. The server decides at every call.
+service LoginsService {
+  // Lists the children with the state of their logins, never a value. The office reads every child, also one who left in the last 30 days; a
+  // teacher reads the children she may open and the names of the others (readable false); a family its own. PERMISSION_DENIED for everyone else.
+  rpc ListLogins(ListLoginsRequest) returns (ListLoginsResponse);
+  // Reads one child: her services, the values that are not secret, and whether the secret ones are stored. INVALID_ARGUMENT "student_id";
+  // PERMISSION_DENIED "student" for a child the caller may not open, also for an unknown one.
+  rpc GetStudentLogins(GetStudentLoginsRequest) returns (GetStudentLoginsResponse);
+  // Uncovers the secret values of one service of one child: one call, one entry of the log, in the same transaction. INVALID_ARGUMENT
+  // "student_id" or "service_id"; PERMISSION_DENIED "student"; NOT_FOUND "login" when nothing secret is stored; FAILED_PRECONDITION
+  // "STEP_UP_REQUIRED" when the second factor is older than ten minutes, "SIGN_IN_AGAIN" for a person without one whose sign-in is.
+  rpc RevealLogin(RevealLoginRequest) returns (RevealLoginResponse);
+  // Reads the logins of one service for entering them child by child in a table: the children the caller may change, without a secret value.
+  // INVALID_ARGUMENT "service_id"; NOT_FOUND "service"; PERMISSION_DENIED for everyone but the office and teachers.
+  rpc GetLoginEntry(GetLoginEntryRequest) returns (GetLoginEntryResponse);
+  // Saves the logins of one service for one or several children, all of them or none. INVALID_ARGUMENT "idempotency_key", "service_id",
+  // "rows" (none, more than 300, or a child twice), "field_id" (no id, or one twice), "value" (more than 200 characters) or "characters" (one
+  // that a printed slip cannot show); PERMISSION_DENIED "student"; NOT_FOUND "service"; ABORTED "stale" when somebody else saved one of them
+  // or removed a field of the service meanwhile. A child whose login changed and her guardians with custody are told, without a value. FAILED_PRECONDITION
+  // "STEP_UP_REQUIRED" when a covered field is saved and the second factor is older than ten minutes. Every save of a covered field is a change
+  // with an entry of the log, also of a value that is stored already, so nobody learns from it whether she guessed a password.
+  rpc SaveLogins(SaveLoginsRequest) returns (SaveLoginsResponse);
+  // Keeps the site and the level the caller narrowed the list to, for the next time and every device. INVALID_ARGUMENT "idempotency_key",
+  // "site_id" or "level_id"; NOT_FOUND "site" or "level"; PERMISSION_DENIED for everyone but the office and teachers.
+  rpc SetLoginScope(SetLoginScopeRequest) returns (SetLoginScopeResponse);
+  // Makes the slips as a PDF: one child, or every child of a class with a page of her own. Nothing is stored; every child is an entry of the
+  // log. INVALID_ARGUMENT "student_id" or "class_id"; PERMISSION_DENIED "student" for a child the caller may not print, "class" for everyone
+  // but the office; NOT_FOUND "login" when no child has one; FAILED_PRECONDITION "STEP_UP_REQUIRED".
+  rpc PrintLogins(PrintLoginsRequest) returns (PrintLoginsResponse);
+}
+
+// Authorization (PROFILES §3, "Logins: services" and "Logins: log"): the services the school admin alone, the log the school admin and the DPO.
+service LoginServicesService {
+  // Lists the services with their fields, their levels and how many children have a login. PERMISSION_DENIED for everyone but a school admin.
+  rpc ListLoginServices(ListLoginServicesRequest) returns (ListLoginServicesResponse);
+  // Adds or changes a service. INVALID_ARGUMENT "idempotency_key", "name", "address" (no http or https address), "fields" (none, more than 6,
+  // or a name twice), "level_ids"; ALREADY_EXISTS "name"; NOT_FOUND "service"; FAILED_PRECONDITION "field_open" when a secret field with stored
+  // values would no longer be secret; ABORTED "stale" when somebody else saved meanwhile, or when a removed field has more or fewer stored
+  // values than the caller was asked about.
+  rpc SaveLoginService(SaveLoginServiceRequest) returns (SaveLoginServiceResponse);
+  // Removes a service and its logins for all children. INVALID_ARGUMENT "idempotency_key" or "service_id"; NOT_FOUND "service"; ABORTED "stale"
+  // when the number of children the caller was asked about is not the number of today.
+  rpc DeleteLoginService(DeleteLoginServiceRequest) returns (DeleteLoginServiceResponse);
+  // Lists who saw, changed, printed or deleted the logins, newest first, never a value. INVALID_ARGUMENT "student_id", "actor_user_id" or
+  // "after"; PERMISSION_DENIED for everyone but a school admin and the DPO.
+  rpc ListLoginLog(ListLoginLogRequest) returns (ListLoginLogResponse);
+}
+
+// How much of a login is stored.
+enum LoginState {
+  // Never sent.
+  LOGIN_STATE_UNSPECIFIED = 0;
+  // Nothing.
+  LOGIN_STATE_EMPTY = 1;
+  // Some of the fields.
+  LOGIN_STATE_PARTLY = 2;
+  // Every field.
+  LOGIN_STATE_FULL = 3;
+}
+
+// What happened to a login.
+enum LoginAction {
+  // Never sent.
+  LOGIN_ACTION_UNSPECIFIED = 0;
+  // Its secret values were uncovered.
+  LOGIN_ACTION_VIEWED = 1;
+  // Somebody tried to uncover them, and none of them opens.
+  LOGIN_ACTION_UNREADABLE = 2;
+  // It was entered or changed.
+  LOGIN_ACTION_CHANGED = 3;
+  // It was printed on a slip.
+  LOGIN_ACTION_PRINTED = 4;
+  // It was deleted, with its service or after the child left.
+  LOGIN_ACTION_DELETED = 5;
+}
+
+// What gave somebody the right to a child's logins.
+enum LoginReason {
+  // Never sent.
+  LOGIN_REASON_UNSPECIFIED = 0;
+  // She is of the office.
+  LOGIN_REASON_OFFICE = 1;
+  // She is the child's coach.
+  LOGIN_REASON_COACH = 2;
+  // She was the deputy of the coach that day.
+  LOGIN_REASON_DEPUTY = 3;
+  // She taught the child.
+  LOGIN_REASON_TEACHES = 4;
+  // She is the child.
+  LOGIN_REASON_OWN = 5;
+  // She is a guardian with custody.
+  LOGIN_REASON_CUSTODY = 6;
+  // The nightly deletion.
+  LOGIN_REASON_RETENTION = 7;
+}
+
+// A name with its ID: a site, a level or a person.
+message Named {
+  // The ID.
+  string id = 1;
+  // The name.
+  string name = 2;
+}
+
+// A service as the pages name it.
+message LoginService {
+  // The ID.
+  string id = 1;
+  // The name the school gave it.
+  string name = 2;
+  // Its address, "" for none.
+  string address = 3;
+}
+
+// The request of ListLogins.
+message ListLoginsRequest {
+  // The view of a person with several roles.
+  schulkern.core.v1.Role view = 1;
+}
+
+// The state of a child's login for one service.
+message LoginSummary {
+  // The service.
+  string service_id = 1;
+  // How much is stored.
+  LoginState state = 2;
+}
+
+// A child of the list.
+message LoginStudent {
+  // The ID.
+  string id = 1;
+  // First name.
+  string first_name = 2;
+  // Last name.
+  string last_name = 3;
+  // Her class: the one of today, else the next one, else the last one.
+  string class_id = 4;
+  // The name of the class.
+  string class_name = 5;
+  // The site of the class, "" for none.
+  string site_id = 6;
+  // Her level, "" for none.
+  string level_id = 7;
+  // The caller may open her logins. Of any other child only the name and the class are sent.
+  bool readable = 8;
+  // The caller may change them.
+  bool writable = 9;
+  // The last day of a child who left; unset for the others.
+  schulkern.common.v1.LocalDate left_on = 10;
+  // The day her logins are deleted, only with left_on.
+  schulkern.common.v1.LocalDate deleted_on = 11;
+  // Her services: those that hold for her level and those she has a login for.
+  repeated LoginSummary logins = 12;
+}
+
+// The answer of ListLogins.
+message ListLoginsResponse {
+  // The services, by name.
+  repeated LoginService services = 1;
+  // The children, by last name.
+  repeated LoginStudent students = 2;
+  // The sites of the classes, by name.
+  repeated Named sites = 3;
+  // The school's levels, in the order of their grades.
+  repeated Named levels = 4;
+  // The caller may print the slips of a class.
+  bool can_print_class = 5;
+  // The caller may change the services.
+  bool can_edit_services = 6;
+  // What she narrowed the list to last; unset until she chose, then every child stands there.
+  LoginScope scope = 7;
+}
+
+// A site and a level a list is narrowed to.
+message LoginScope {
+  // The site, "" for all.
+  string site_id = 1;
+  // The level, "" for all.
+  string level_id = 2;
+}
+
+// The request of SetLoginScope.
+message SetLoginScopeRequest {
+  // The key of the attempt.
+  string idempotency_key = 1;
+  // The choice.
+  LoginScope scope = 2;
+}
+
+// The answer of SetLoginScope.
+message SetLoginScopeResponse {}
+
+// The request of GetStudentLogins.
+message GetStudentLoginsRequest {
+  // The child.
+  string student_id = 1;
+  // The view of a person with several roles.
+  schulkern.core.v1.Role view = 2;
+}
+
+// A field of a login.
+message LoginValue {
+  // The field.
+  string field_id = 1;
+  // Its name.
+  string name = 2;
+  // It is shown only after RevealLogin.
+  bool secret = 3;
+  // A value is stored.
+  bool filled = 4;
+  // The value; "" for a secret one, except in the answer of RevealLogin.
+  string text = 5;
+  // The stored value does not open.
+  bool unreadable = 6;
+}
+
+// A child's login for one service.
+message Login {
+  // The service.
+  LoginService service = 1;
+  // The version to save over; 0 before the first save.
+  int64 row_version = 2;
+  // The fields in the order of the service.
+  repeated LoginValue values = 3;
+  // The service does not hold for the child's level (any more), but a login is stored.
+  bool outside_level = 4;
+}
+
+// The answer of GetStudentLogins.
+message GetStudentLoginsResponse {
+  // The child, as in the list.
+  LoginStudent student = 1;
+  // Her logins, by the name of the service.
+  repeated Login logins = 2;
+  // To check whom one is looking at, for the staff only: her birth date.
+  schulkern.common.v1.LocalDate birth_date = 3;
+  // Her mobile number, "" for none; for the staff only.
+  string mobile = 4;
+  // Her email address, "" for none; for the staff only.
+  string email = 5;
+  // The caller may print a slip.
+  bool can_print = 6;
+}
+
+// The request of RevealLogin.
+message RevealLoginRequest {
+  // The child.
+  string student_id = 1;
+  // The service.
+  string service_id = 2;
+  // The view of a person with several roles.
+  schulkern.core.v1.Role view = 3;
+}
+
+// The answer of RevealLogin.
+message RevealLoginResponse {
+  // The secret fields that are stored, with their values.
+  repeated LoginValue values = 1;
+}
+
+// The request of GetLoginEntry.
+message GetLoginEntryRequest {
+  // The service.
+  string service_id = 1;
+  // The view of a person with several roles.
+  schulkern.core.v1.Role view = 2;
+}
+
+// A child in the table.
+message LoginEntryRow {
+  // The child.
+  string student_id = 1;
+  // The version to save over; 0 before the first save.
+  int64 row_version = 2;
+  // The fields in the order of the service, a secret one without its value.
+  repeated LoginValue values = 3;
+}
+
+// The answer of GetLoginEntry.
+message GetLoginEntryResponse {
+  // The children the caller may change and the service holds for, or who have a login.
+  repeated LoginEntryRow rows = 1;
+}
+
+// A value to save.
+message NewLoginValue {
+  // The field.
+  string field_id = 1;
+  // The new value; spaces at both ends are left out.
+  string text = 2;
+  // Empties the field. A field without a text and without clear stays as it is.
+  bool clear = 3;
+}
+
+// The login of one child to save.
+message NewLogin {
+  // The child.
+  string student_id = 1;
+  // The version that was opened.
+  int64 row_version = 2;
+  // The values to change.
+  repeated NewLoginValue values = 3;
+}
+
+// The request of SaveLogins.
+message SaveLoginsRequest {
+  // The key of the attempt.
+  string idempotency_key = 1;
+  // The service.
+  string service_id = 2;
+  // The children.
+  repeated NewLogin rows = 3;
+  // The view of a person with several roles.
+  schulkern.core.v1.Role view = 4;
+}
+
+// A saved login.
+message SavedLogin {
+  // The child.
+  string student_id = 1;
+  // Its version now.
+  int64 row_version = 2;
+}
+
+// The answer of SaveLogins.
+message SaveLoginsResponse {
+  // The children whose login was saved.
+  repeated SavedLogin rows = 1;
+}
+
+// The request of PrintLogins: either one child or a class.
+message PrintLoginsRequest {
+  // The child.
+  string student_id = 1;
+  // The class.
+  string class_id = 2;
+  // The view of a person with several roles.
+  schulkern.core.v1.Role view = 3;
+}
+
+// The answer of PrintLogins.
+message PrintLoginsResponse {
+  // The PDF.
+  bytes data = 1;
+  // Its content type.
+  string content_type = 2;
+  // Its file name, which names nobody.
+  string file_name = 3;
+  // The children of the class without a login: they have no page.
+  repeated string without = 4;
+  // The children of the class whose logins the caller may not open: they have no page either.
+  repeated string barred = 5;
+}
+
+// A field of a service.
+message LoginField {
+  // The ID; "" for a new one.
+  string id = 1;
+  // The name.
+  string name = 2;
+  // It is covered on the screen.
+  bool secret = 3;
+  // How many children have a value in it; ignored in a request.
+  int32 filled = 4;
+}
+
+// A service as the school admin edits it.
+message LoginServiceSettings {
+  // The ID; "" for a new one.
+  string id = 1;
+  // The version that was opened; 0 for a new one.
+  int64 row_version = 2;
+  // The name.
+  string name = 3;
+  // The address, "" for none.
+  string address = 4;
+  // It holds for every level.
+  bool all_levels = 5;
+  // The levels it holds for while all_levels is false.
+  repeated string level_ids = 6;
+  // The fields in their order.
+  repeated LoginField fields = 7;
+  // How many children have a login; ignored in a request.
+  int32 children = 8;
+}
+
+// The request of ListLoginServices.
+message ListLoginServicesRequest {}
+
+// The answer of ListLoginServices.
+message ListLoginServicesResponse {
+  // The services, by name.
+  repeated LoginServiceSettings services = 1;
+  // The school's levels.
+  repeated Named levels = 2;
+}
+
+// The request of SaveLoginService.
+message SaveLoginServiceRequest {
+  // The key of the attempt.
+  string idempotency_key = 1;
+  // The service.
+  LoginServiceSettings service = 2;
+  // How many stored values the removed fields have, as the caller was asked; 0 when none is removed.
+  int32 removed_values = 3;
+}
+
+// The answer of SaveLoginService.
+message SaveLoginServiceResponse {
+  // The ID.
+  string service_id = 1;
+  // Its version now.
+  int64 row_version = 2;
+}
+
+// The request of DeleteLoginService.
+message DeleteLoginServiceRequest {
+  // The key of the attempt.
+  string idempotency_key = 1;
+  // The service.
+  string service_id = 2;
+  // The number of children the caller was asked about.
+  int32 children = 3;
+}
+
+// The answer of DeleteLoginService.
+message DeleteLoginServiceResponse {}
+
+// The request of ListLoginLog.
+message ListLoginLogRequest {
+  // Only this child; "" for all.
+  string student_id = 1;
+  // Only this person; "" for all.
+  string actor_user_id = 2;
+  // Continues after this entry; "" for the newest.
+  string after = 3;
+}
+
+// An entry of the log.
+message LoginLogEntry {
+  // The ID, for the next page.
+  string id = 1;
+  // When.
+  google.protobuf.Timestamp at = 2;
+  // Who; "" for the nightly deletion or an account that is gone.
+  string actor_name = 3;
+  // Her account; "" for the nightly deletion.
+  string actor_user_id = 4;
+  // Her roles then, by name (TEACHER), joined by "|"; SYSTEM for the nightly deletion.
+  string actor_role = 5;
+  // What.
+  LoginAction action = 6;
+  // The child; "" for one whose record is gone.
+  string student_name = 7;
+  // The child's ID.
+  string student_id = 8;
+  // The names of the services then.
+  repeated string services = 9;
+  // Of how many children this person uncovered or printed logins on this day.
+  int32 children_that_day = 10;
+  // What gave the person the right then.
+  LoginReason reason = 11;
+  // The first day she taught the child, only with LOGIN_REASON_TEACHES.
+  schulkern.common.v1.LocalDate since = 12;
+  // The member of the staff who entered the child into her lesson, only with LOGIN_REASON_TEACHES; "" when the child or her family did.
+  string entered_by_name = 13;
+  // She entered the child into her lesson herself.
+  bool entered_herself = 14;
+}
+
+// The answer of ListLoginLog.
+message ListLoginLogResponse {
+  // The entries, at most 50.
+  repeated LoginLogEntry entries = 1;
+  // There are more.
+  bool more = 2;
+  // The people with an entry, by name, for the filter.
+  repeated Named actors = 3;
+  // The children with an entry, by name, for the filter.
+  repeated Named students = 4;
+}
+
+// The live event: the login of a child, or a service, changed. It holds IDs only, never a value or who did it.
+message LoginsChanged {
+  // The child; "" when the service itself changed or was removed.
+  string student_id = 1;
+  // The service.
+  string service_id = 2;
+  // The fields of the child that were saved.
+  repeated string field_ids = 3;
+}

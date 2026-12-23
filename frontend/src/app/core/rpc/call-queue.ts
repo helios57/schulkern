@@ -15,7 +15,7 @@ const READS = /^(Get|List|Search|Find|Count|Export|DryRun|Quote|Preview|CheckYea
  * proto files.
  */
 const ONCE =
-  /^(ApplyCatalogImport|ApplyMealImport|ApplyRoster|CheckAccessLog|CreateCalendarFeed|CreatePersonCalendarFeed|MarkAnnouncementRead|MarkNotificationsRead|MarkThreadRead|OpenEmergencyCard|PairDevice|ReadHealthInSingleCase|ReadParentsNote|RenewCalendarFeed|RenewPersonCalendarFeed|RenewPush|RevokeDevice|Send|SetAppearance|SetDeviceDays|SetNotificationPreference|SetPush)$/;
+  /^(ApplyCatalogImport|ApplyMealImport|ApplyRoster|CheckAccessLog|CreateCalendarFeed|CreatePersonCalendarFeed|MarkAnnouncementRead|MarkNotificationsRead|MarkThreadRead|OpenEmergencyCard|PairDevice|PrintLogins|ReadHealthInSingleCase|ReadParentsNote|RenewCalendarFeed|RenewPersonCalendarFeed|RenewPush|RevealLogin|RevokeDevice|Send|SetAppearance|SetDeviceDays|SetNotificationPreference|SetPush)$/;
 
 /** The waits before a refused call is sent again: about four seconds in all, longer than any answer of a page takes. */
 const WAITS_MS = [100, 200, 400, 800, 1200, 1200];

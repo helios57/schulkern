@@ -171,19 +171,23 @@ describe('Shell', () => {
       );
     const features = [...new Set(Object.values(featureCatalog).map((entry) => entry.feature))];
     const views: [Role, string[], string[]][] = [
-      [Role.ROLE_GUARDIAN, ['start', 'meals', 'plan', 'documents', 'post'], []],
-      [Role.ROLE_STUDENT_OS, ['start', 'plan', 'documents', 'post'], []],
+      [Role.ROLE_GUARDIAN, ['start', 'meals', 'plan', 'documents'], ['post', 'logins']],
+      [Role.ROLE_STUDENT_OS, ['start', 'plan', 'documents', 'post', 'logins'], []],
       [
         Role.ROLE_TEACHER,
         ['start', 'emergency', 'modules', 'meals'],
-        ['daysheet', 'coachees', 'lists', 'enrolments', 'reports', 'post'],
+        ['daysheet', 'coachees', 'lists', 'enrolments', 'reports', 'post', 'logins'],
       ],
-      [Role.ROLE_SECRETARY, ['overview', 'people', 'modules', 'meals'], ['exports', 'daysheet', 'post']],
-      [Role.ROLE_SCHOOL_ADMIN, ['overview', 'people', 'modules', 'meals'], ['exports', 'daysheet', 'post', 'settings']],
+      [Role.ROLE_SECRETARY, ['overview', 'people', 'modules', 'meals'], ['exports', 'daysheet', 'post', 'logins']],
+      [
+        Role.ROLE_SCHOOL_ADMIN,
+        ['overview', 'people', 'modules', 'meals'],
+        ['exports', 'daysheet', 'post', 'logins', 'settings'],
+      ],
       [Role.ROLE_KITCHEN_STAFF, ['kitchen', 'menu'], []],
       [Role.ROLE_CARE_STAFF, ['start', 'lists', 'reports'], []],
       [Role.ROLE_FINANCE_ADMIN, ['start', 'meals', 'exports', 'post'], []],
-      [Role.ROLE_DPO_AUDITOR, ['start', 'access', 'audit'], []],
+      [Role.ROLE_DPO_AUDITOR, ['start', 'logins', 'access', 'audit'], []],
     ];
     for (const [role, bar, more] of views) {
       store.me.set({ ...mirjam, roles: [role], features });

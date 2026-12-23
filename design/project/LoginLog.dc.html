@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Protokoll der Zugangsdaten</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" lang="de-CH" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 1 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">1</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von {{who}}"><span class="sk-avatar" aria-hidden="true">{{ini}}</span></summary><div class="sk-account"><div class="sk-account-head"><strong>{{who}}</strong><span class="sk-xs sk-muted">{{roleName}}</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <sc-for list="{{menu}}" as="x" hint-placeholder-count="4"><a href="{{x.href}}" aria-current="{{x.cur}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{x.icon}}"/></svg><span class="sk-only-desk">{{x.label}}</span><span class="sk-only-phone">{{x.short}}</span></a></sc-for>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">{{ini}}</span><span><strong>{{who}}</strong><span class="sk-xs sk-muted">{{roleName}}</span></span></div>
+
+  <main class="sk-main">
+    <header class="sk-pagehead"><div style="display: flex; flex-direction: column; gap: 10px"><sc-if value="{{admin}}" hint-placeholder-val="{{ false }}"><a href="Logins.dc.html" class="sk-btn sk-btn--ghost sk-btn--flush" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Passwörter Übersicht</a></sc-if><h1 class="sk-h1" style="margin: 0">Protokoll der Zugangsdaten</h1><p class="sk-sm sk-muted" style="margin: 0; max-width: 720px">Wer wann welche Zugangsdaten angesehen, geändert, gedruckt oder gelöscht hat. Passwörter stehen hier nie.</p></div></header>
+    <section class="sk-card" role="search" aria-label="Auswahl"><div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 10px 14px"><div class="sk-field"><label class="sk-label" for="ll-p">Person</label><select class="sk-input" id="ll-p"><option>Alle Personen</option><option>Lukas Meier</option></select></div><div class="sk-field"><label class="sk-label" for="ll-k">Kind</label><select class="sk-input" id="ll-k" value="{{kid}}" onChange="{{setKid}}"><option value="">Alle Kinder</option><option value="Jonas Flury">Jonas Flury</option><option value="Nora Keller">Nora Keller</option></select></div></div></section>
+    <table class="sk-table sk-table--cards"><thead><tr><th scope="col">Kind</th><th scope="col">Was</th><th scope="col">Dienste</th><th scope="col">Person</th><th scope="col">Wann</th></tr></thead><tbody>
+      <sc-for list="{{rows}}" as="r" hint-placeholder-count="5"><tr><td>{{r.kid}}</td><td data-label="Was"><sc-if value="{{r.bad}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--danger">Nicht lesbar</span></sc-if><sc-if value="{{r.plain}}" hint-placeholder-val="{{ false }}"><span class="sk-chip">{{r.act}}</span></sc-if></td><td data-label="Dienste">{{r.what}}</td><td data-label="Person"><span>{{r.who}}<br><span class="sk-xs sk-muted">{{r.role}}</span><br><span class="sk-xs sk-muted">{{r.why}}</span><sc-if value="{{r.herself}}" hint-placeholder-val="{{ false }}"><br><span class="sk-chip sk-chip--warn">selbst eingeschrieben</span></sc-if><br><span class="sk-xs">{{r.day}}</span></span></td><td data-label="Wann" class="sk-num">{{r.at}}</td></tr></sc-for>
+    </tbody></table>
+    <sc-if value="{{empty}}" hint-placeholder-val="{{ false }}"><p class="sk-card sk-empty" role="status">Noch kein Eintrag.</p></sc-if>
+    <button type="button" class="sk-btn" style="align-self: flex-start">Ältere Einträge</button>
+    <p class="sk-xs sk-muted" style="margin: 0">Ein Eintrag bleibt ein Jahr.</p>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Schulleitung","options":["Schulleitung","Datenschutz","Noch leer"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1100}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {};
+  }
+  renderVals() {
+    const stand = this.props.stand ?? "Schulleitung";
+    // the board state is a tweak; the buttons of the board move on from it
+    if (this._p !== stand) { this._p = stand; for (const k of Object.keys(this.state)) delete this.state[k]; }
+    const st = this.state;
+    const is = (...a) => a.indexOf(stand) >= 0;
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const PEOPLE = {"kt": {"who": "Karin Tobler", "ini": "KT", "roleName": "Schulleitung", "menu": [{"href": "Dashboard.dc.html", "icon": "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z", "label": "Übersicht", "short": "Übersicht"}, {"href": "People.dc.html", "icon": "M9 5a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7zM2.500 20c.800-3.500 3.300-5 6.500-5s5.700 1.500 6.500 5M16 6a3 3 0 0 1 0 6M18 15c2 .600 3.300 2.200 3.800 5", "label": "Personen", "short": "Personen"}, {"href": "Logins.dc.html", "icon": "M15 4a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM11.500 12.500L4 20v-3M7 17l2 2", "label": "Zugangsdaten", "short": "Zugänge"}, {"href": "SettingsSchool.dc.html", "icon": "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600l1.500 1.500M16.900 16.900l1.500 1.500M18.400 5.600l-1.500 1.500M7.100 16.900l-1.500 1.500", "label": "Einstellungen", "short": "Schule"}]}, "mb": {"who": "Marc Bühler", "ini": "MB", "roleName": "Datenschutz", "menu": [{"href": "Home.dc.html", "icon": "M4 11l8-7 8 7v9h-5v-6H9v6H4z", "label": "Start", "short": "Start"}, {"href": "LoginLog.dc.html", "icon": "M15 4a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM11.500 12.500L4 20v-3M7 17l2 2", "label": "Zugangsdaten", "short": "Zugänge"}, {"href": "AuditTrail.dc.html", "icon": "M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7", "label": "Protokoll", "short": "Protokoll"}]}};
+    const me = PEOPLE[{"Schulleitung": "kt", "Datenschutz": "mb", "Noch leer": "kt"}[stand]];
+    const base = {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1100px',
+      who: me.who, ini: me.ini, roleName: me.roleName,
+      menu: me.menu.map((x) => Object.assign({ cur: x.label === 'Zugangsdaten' ? 'page' : 'false' }, x))
+    };
+    return Object.assign(base, (() => {
+      const r = (kid, act, what, who, day, at, role, why, herself) => ({ role: role || '', why: why || '', herself: !!herself, kid: kid, act: act, what: what, who: who, day: day, at: at, bad: act === 'Nicht lesbar', plain: act !== 'Nicht lesbar' });
+      const all = is('Noch leer') ? [] : [
+        r('Leo Keller', 'Angesehen', 'Lernplattform', 'Lukas Meier', 'an diesem Tag bei 3 Kindern', '11.01.2027, 08:06', 'Lehrperson', 'Coach'), r('Jonas Flury', 'Angesehen', 'Lernplattform', 'Lukas Meier', 'an diesem Tag bei 3 Kindern', '11.01.2027, 08:06', 'Lehrperson', 'Coach'),
+        r('Nora Keller', 'Nicht lesbar', 'Tipptrainer', 'Nora Keller', '', '10.01.2027, 18:20', 'Schülerin oder Schüler', 'eigene Zugangsdaten'), r('Mia Roth', 'Gedruckt', 'Lernplattform', 'Andrea Brunner', 'an diesem Tag bei 12 Kindern', '08.01.2027, 10:15', 'Sekretariat', 'Sekretariat oder Schulleitung'), r('Tim Aebi', 'Angesehen', 'Lernplattform', 'Petra Lang', 'an diesem Tag bei 1 Kind', '08.01.2027, 09:50', 'Lehrperson', 'unterrichtet seit 07.01.2027, eingeschrieben von Petra Lang', true),
+        r('Nora Keller', 'Geändert', 'Lernplattform', 'Lukas Meier', '', '08.01.2027, 09:30', 'Lehrperson', 'Coach'), r('Robin Portmann', 'Gelöscht', 'Lernplattform, Tipptrainer', 'automatisch', '', '07.01.2027, 03:00')];
+      const kid = st.kid ?? '';
+      const rows = all.filter((x) => !kid || x.kid === kid);
+      return { admin: !is('Datenschutz'), rows: rows, empty: rows.length === 0, kid: kid, setKid: (e) => this.setState({ kid: e.target.value }) };
+    })());
+  }
+}
+</script>
+</body>
+</html>

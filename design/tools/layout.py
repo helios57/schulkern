@@ -73,6 +73,9 @@ SECTIONS = [
     ('Office: settings and governance', [
         ('SettingsSchool', 'School settings'), ('TimeWindows', 'Time windows'), ('AuditTrail', 'Audit trail'),
         ('Requests', 'Requests'), ('Exports', 'Exports')]),
+    ('Logins for external services', [
+        ('Logins', 'Logins of the children'), ('LoginEntry', 'Logins: enter for a class'), ('LoginServices', 'Logins: the services of the school'), ('LoginLog', 'Logins: the log'),
+        ('LoginSlipPdf', 'PDF: slip of a child (A4)')]),
     ('Lunch: subscriptions, kitchen, shared devices', [
         ('MealSubscription', 'Lunch subscription'), ('Kitchen', 'Kitchen view (tablet)'), ('MenuPlan', 'Weekly menu'), ('StaffMeals', 'Staff and guest meals'),
         ('MealImport', 'Import of the subscriptions (CSV)'), ('Devices', 'Shared devices'), ('DevicePairing', 'Pairing screen on the device')]),

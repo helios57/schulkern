@@ -142,6 +142,15 @@ Auf der Demo ist dieser Teil eingeschaltet.
 - **Übersicht:** Die Schulleitung sieht, wie viele Berichte in welcher Etappe sind, was fehlt und welches Kind keinen Coach hat.
 - **Nächstes Schuljahr:** Die Vorlage lässt sich vom letzten Jahr übernehmen. Ihre Standardtexte stehen erst in den Berichten, wenn die Schulleitung sie geprüft hat.
 
+## Zugangsdaten der Kinder
+
+- **Passwörter Übersicht:** Unter *Zugangsdaten* stehen Benutzernamen und Passwörter der Kinder für die Dienste der Schule. Ein Passwort erscheint erst beim Aufdecken und ist nach einer Minute wieder verdeckt. Lehrpersonen sehen die Kinder, die sie in der laufenden Epoche unterrichten, und ihre Coachees.
+- **Eintragen und Zettel:** Coach und Sekretariat tragen eine ganze Klasse in einem Zug ein. Das Sekretariat druckt Zettel für ein Kind oder eine Klasse.
+- **Für Kinder und Eltern:** Das Kind und die Eltern mit Sorgerecht schauen die eigenen Zugangsdaten zuhause nach.
+- **Dienste und Protokoll:** Die Schulleitung führt die Liste der Dienste und sieht, wer wann welche Zugangsdaten angesehen hat.
+
+Bitte auf der Demo nur erfundene Passwörter eintragen, sie ist öffentlich.
+
 ## Was als Nächstes kommt
 
 Die erste Testversion mit den Epochen ist damit vollständig, und die Demo hat die Grösse einer echten Schule: Vergangene Epochen haben bestätigte Pläne, Abschlüsse und Rückmeldungen. Als Nächstes kommen die Lernberichte und Förderangaben, danach die Absenzen mit dem Bus, die Löhne und die Rechnungen.

@@ -53,8 +53,8 @@ func TestAPIMarks_readsAreReadsAndNameRealRPCs(t *testing.T) {
 			t.Errorf("%s streams but goes through a key", m)
 		}
 	}
-	if browserOnly != 64 {
-		t.Errorf("%d RPCs stay in the browser, want 64 (the keys, the stream, the own sign-in and passkeys, a recovery, the pushes to this device, sessions, appearance, feedback, the calendar links, those of other people, the catalog import, the answer to an anonymous survey and the file of its results, the lunch import, the shared tablets, the health data with its access log, the telephone list, the class list and the coach list with their files, the phone list of the parents for the staff and as a file)", browserOnly)
+	if browserOnly != 75 {
+		t.Errorf("%d RPCs stay in the browser, want 75 (the keys, the stream, the own sign-in and passkeys, a recovery, the pushes to this device, sessions, appearance, feedback, the calendar links, those of other people, the catalog import, the answer to an anonymous survey and the file of its results, the lunch import, the shared tablets, the health data with its access log, the telephone list, the class list and the coach list with their files, the phone list of the parents for the staff and as a file, the children's logins)", browserOnly)
 	}
 	for _, m := range []string{"/schulkern.health.v1.HealthService/GetHealthProfile", "/schulkern.payroll.v1.PayrollService/GetPayslip",
 		"/schulkern.account.v1.AccountService/CreateApiKey", "/schulkern.core.v1.GovernanceService/RevokeSchoolApiKey"} {
@@ -114,16 +114,17 @@ func TestDocs_stepUpMarks(t *testing.T) {
 	}
 }
 
-// The step-up marks of the documentation follow the code: a package that asks for a second factor (auth.StepUp or
-// auth.StepUpHeld, or inside core/auth the same without the qualifier) is one of those of the marked RPCs. A new caller in another package fails here until its RPC is
+// The step-up marks of the documentation follow the code: a package that asks for a second factor (auth.StepUp,
+// auth.StepUpHeld or auth.Confirmed, or inside core/auth the same without the qualifier) is one of those of the marked RPCs. A new caller in another package fails here until its RPC is
 // marked in docs.go.
-var stepUpCall = regexp.MustCompile(`(?m)^[^/\n]*[^A-Za-z.\n](auth\.)?StepUp(Held)?\(`)
+var stepUpCall = regexp.MustCompile(`(?m)^[^/\n]*[^A-Za-z.\n](auth\.)?(StepUp(Held)?|Confirmed)\(`)
 
 func TestDocs_stepUpMarksCoverTheCallers(t *testing.T) {
 	// The services of the marked RPCs and the packages that hold them.
 	byService := map[string]string{
 		"MasterDataService": "core/people", "AdapterService": "core/adapters", "AccountService": "core/auth",
 		"CatalogImportService": "domain/epochs/importer", "StaffService": "core/staff", "DeviceService": "core/account", "MealImportService": "domain/meals", "HealthService": "domain/health",
+		"LoginsService": "domain/logins",
 	}
 	want := map[string]bool{}
 	for _, m := range authz.StepUpRPCs() {

@@ -556,6 +556,19 @@ var rpcRules = map[string]Action{
 	"/schulkern.health.v1.HealthService/CloseSafetyFlag":              ActionSafetyFlags,
 	"/schulkern.health.v1.HealthAccessLogService/ListHealthAccess":    ActionHealthLog,
 	"/schulkern.health.v1.HealthAccessLogService/CheckAccessLog":      ActionHealthLog,
+	// The children's logins for external services (feature logins, issue #398): the service decides whose. A family looks at them, the school
+	// enters and prints them; the services are the school admin's, the log hers and the DPO's.
+	"/schulkern.logins.v1.LoginsService/ListLogins":                ActionLoginsRead,
+	"/schulkern.logins.v1.LoginsService/GetStudentLogins":          ActionLoginsRead,
+	"/schulkern.logins.v1.LoginsService/RevealLogin":               ActionLoginsRead,
+	"/schulkern.logins.v1.LoginsService/PrintLogins":               ActionLoginsWrite,
+	"/schulkern.logins.v1.LoginsService/GetLoginEntry":             ActionLoginsWrite,
+	"/schulkern.logins.v1.LoginsService/SaveLogins":                ActionLoginsWrite,
+	"/schulkern.logins.v1.LoginsService/SetLoginScope":             ActionLoginsWrite,
+	"/schulkern.logins.v1.LoginServicesService/ListLoginServices":  ActionLoginServices,
+	"/schulkern.logins.v1.LoginServicesService/SaveLoginService":   ActionLoginServices,
+	"/schulkern.logins.v1.LoginServicesService/DeleteLoginService": ActionLoginServices,
+	"/schulkern.logins.v1.LoginServicesService/ListLoginLog":       ActionLoginLog,
 }
 
 // RPCAction returns the action of an RPC; ok is false for an RPC without a rule.

@@ -29134,6 +29134,912 @@
         },
         "type": "object"
       },
+      "schulkern.logins.v1.DeleteLoginServiceRequest": {
+        "description": "The request of DeleteLoginService.",
+        "properties": {
+          "children": {
+            "description": "The number of children the caller was asked about.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "idempotencyKey": {
+            "description": "The key of the attempt.",
+            "type": "string"
+          },
+          "serviceId": {
+            "description": "The service.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.logins.v1.DeleteLoginServiceResponse": {
+        "description": "The answer of DeleteLoginService.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.logins.v1.GetLoginEntryRequest": {
+        "description": "The request of GetLoginEntry.",
+        "properties": {
+          "serviceId": {
+            "description": "The service.",
+            "type": "string"
+          },
+          "view": {
+            "description": "The view of a person with several roles.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.logins.v1.GetLoginEntryResponse": {
+        "description": "The answer of GetLoginEntry.",
+        "properties": {
+          "rows": {
+            "description": "The children the caller may change and the service holds for, or who have a login.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.logins.v1.LoginEntryRow"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.logins.v1.GetStudentLoginsRequest": {
+        "description": "The request of GetStudentLogins.",
+        "properties": {
+          "studentId": {
+            "description": "The child.",
+            "type": "string"
+          },
+          "view": {
+            "description": "The view of a person with several roles.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.logins.v1.GetStudentLoginsResponse": {
+        "description": "The answer of GetStudentLogins.",
+        "properties": {
+          "birthDate": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "To check whom one is looking at, for the staff only: her birth date."
+          },
+          "canPrint": {
+            "description": "The caller may print a slip.",
+            "type": "boolean"
+          },
+          "email": {
+            "description": "Her email address, \"\" for none; for the staff only.",
+            "type": "string"
+          },
+          "logins": {
+            "description": "Her logins, by the name of the service.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.logins.v1.Login"
+            },
+            "type": "array"
+          },
+          "mobile": {
+            "description": "Her mobile number, \"\" for none; for the staff only.",
+            "type": "string"
+          },
+          "student": {
+            "$ref": "#/components/schemas/schulkern.logins.v1.LoginStudent",
+            "description": "The child, as in the list."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.logins.v1.ListLoginLogRequest": {
+        "description": "The request of ListLoginLog.",
+        "properties": {
+          "actorUserId": {
+            "description": "Only this person; \"\" for all.",
+            "type": "string"
+          },
+          "after": {
+            "description": "Continues after this entry; \"\" for the newest.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "Only this child; \"\" for all.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.logins.v1.ListLoginLogResponse": {
+        "description": "The answer of ListLoginLog.",
+        "properties": {
+          "actors": {
+            "description": "The people with an entry, by name, for the filter.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.logins.v1.Named"
+            },
+            "type": "array"
+          },
+          "entries": {
+            "description": "The entries, at most 50.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.logins.v1.LoginLogEntry"
+            },
+            "type": "array"
+          },
+          "more": {
+            "description": "There are more.",
+            "type": "boolean"
+          },
+          "students": {
+            "description": "The children with an entry, by name, for the filter.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.logins.v1.Named"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.logins.v1.ListLoginServicesRequest": {
+        "description": "The request of ListLoginServices.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.logins.v1.ListLoginServicesResponse": {
+        "description": "The answer of ListLoginServices.",
+        "properties": {
+          "levels": {
+            "description": "The school's levels.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.logins.v1.Named"
+            },
+            "type": "array"
+          },
+          "services": {
+            "description": "The services, by name.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.logins.v1.LoginServiceSettings"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.logins.v1.ListLoginsRequest": {
+        "description": "The request of ListLogins.",
+        "properties": {
+          "view": {
+            "description": "The view of a person with several roles.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.logins.v1.ListLoginsResponse": {
+        "description": "The answer of ListLogins.",
+        "properties": {
+          "canEditServices": {
+            "description": "The caller may change the services.",
+            "type": "boolean"
+          },
+          "canPrintClass": {
+            "description": "The caller may print the slips of a class.",
+            "type": "boolean"
+          },
+          "levels": {
+            "description": "The school's levels, in the order of their grades.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.logins.v1.Named"
+            },
+            "type": "array"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/schulkern.logins.v1.LoginScope",
+            "description": "What she narrowed the list to last; unset until she chose, then every child stands there."
+          },
+          "services": {
+            "description": "The services, by name.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.logins.v1.LoginService"
+            },
+            "type": "array"
+          },
+          "sites": {
+            "description": "The sites of the classes, by name.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.logins.v1.Named"
+            },
+            "type": "array"
+          },
+          "students": {
+            "description": "The children, by last name.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.logins.v1.LoginStudent"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.logins.v1.Login": {
+        "description": "A child's login for one service.",
+        "properties": {
+          "outsideLevel": {
+            "description": "The service does not hold for the child's level (any more), but a login is stored.",
+            "type": "boolean"
+          },
+          "rowVersion": {
+            "description": "The version to save over; 0 before the first save.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "service": {
+            "$ref": "#/components/schemas/schulkern.logins.v1.LoginService",
+            "description": "The service."
+          },
+          "values": {
+            "description": "The fields in the order of the service.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.logins.v1.LoginValue"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.logins.v1.LoginEntryRow": {
+        "description": "A child in the table.",
+        "properties": {
+          "rowVersion": {
+            "description": "The version to save over; 0 before the first save.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "studentId": {
+            "description": "The child.",
+            "type": "string"
+          },
+          "values": {
+            "description": "The fields in the order of the service, a secret one without its value.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.logins.v1.LoginValue"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.logins.v1.LoginField": {
+        "description": "A field of a service.",
+        "properties": {
+          "filled": {
+            "description": "How many children have a value in it; ignored in a request.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "id": {
+            "description": "The ID; \"\" for a new one.",
+            "type": "string"
+          },
+          "name": {
+            "description": "The name.",
+            "type": "string"
+          },
+          "secret": {
+            "description": "It is covered on the screen.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.logins.v1.LoginLogEntry": {
+        "description": "An entry of the log.",
+        "properties": {
+          "action": {
+            "description": "What.",
+            "enum": [
+              "LOGIN_ACTION_UNSPECIFIED",
+              "LOGIN_ACTION_VIEWED",
+              "LOGIN_ACTION_UNREADABLE",
+              "LOGIN_ACTION_CHANGED",
+              "LOGIN_ACTION_PRINTED",
+              "LOGIN_ACTION_DELETED"
+            ],
+            "type": "string"
+          },
+          "actorName": {
+            "description": "Who; \"\" for the nightly deletion or an account that is gone.",
+            "type": "string"
+          },
+          "actorRole": {
+            "description": "Her roles then, by name (TEACHER), joined by \"|\"; SYSTEM for the nightly deletion.",
+            "type": "string"
+          },
+          "actorUserId": {
+            "description": "Her account; \"\" for the nightly deletion.",
+            "type": "string"
+          },
+          "at": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When."
+          },
+          "childrenThatDay": {
+            "description": "Of how many children this person uncovered or printed logins on this day.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "enteredByName": {
+            "description": "The member of the staff who entered the child into her lesson, only with LOGIN_REASON_TEACHES; \"\" when the child or her family did.",
+            "type": "string"
+          },
+          "enteredHerself": {
+            "description": "She entered the child into her lesson herself.",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "The ID, for the next page.",
+            "type": "string"
+          },
+          "reason": {
+            "description": "What gave the person the right then.",
+            "enum": [
+              "LOGIN_REASON_UNSPECIFIED",
+              "LOGIN_REASON_OFFICE",
+              "LOGIN_REASON_COACH",
+              "LOGIN_REASON_DEPUTY",
+              "LOGIN_REASON_TEACHES",
+              "LOGIN_REASON_OWN",
+              "LOGIN_REASON_CUSTODY",
+              "LOGIN_REASON_RETENTION"
+            ],
+            "type": "string"
+          },
+          "services": {
+            "description": "The names of the services then.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "since": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The first day she taught the child, only with LOGIN_REASON_TEACHES."
+          },
+          "studentId": {
+            "description": "The child's ID.",
+            "type": "string"
+          },
+          "studentName": {
+            "description": "The child; \"\" for one whose record is gone.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.logins.v1.LoginScope": {
+        "description": "A site and a level a list is narrowed to.",
+        "properties": {
+          "levelId": {
+            "description": "The level, \"\" for all.",
+            "type": "string"
+          },
+          "siteId": {
+            "description": "The site, \"\" for all.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.logins.v1.LoginService": {
+        "description": "A service as the pages name it.",
+        "properties": {
+          "address": {
+            "description": "Its address, \"\" for none.",
+            "type": "string"
+          },
+          "id": {
+            "description": "The ID.",
+            "type": "string"
+          },
+          "name": {
+            "description": "The name the school gave it.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.logins.v1.LoginServiceSettings": {
+        "description": "A service as the school admin edits it.",
+        "properties": {
+          "address": {
+            "description": "The address, \"\" for none.",
+            "type": "string"
+          },
+          "allLevels": {
+            "description": "It holds for every level.",
+            "type": "boolean"
+          },
+          "children": {
+            "description": "How many children have a login; ignored in a request.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "fields": {
+            "description": "The fields in their order.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.logins.v1.LoginField"
+            },
+            "type": "array"
+          },
+          "id": {
+            "description": "The ID; \"\" for a new one.",
+            "type": "string"
+          },
+          "levelIds": {
+            "description": "The levels it holds for while all_levels is false.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "name": {
+            "description": "The name.",
+            "type": "string"
+          },
+          "rowVersion": {
+            "description": "The version that was opened; 0 for a new one.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.logins.v1.LoginStudent": {
+        "description": "A child of the list.",
+        "properties": {
+          "classId": {
+            "description": "Her class: the one of today, else the next one, else the last one.",
+            "type": "string"
+          },
+          "className": {
+            "description": "The name of the class.",
+            "type": "string"
+          },
+          "deletedOn": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day her logins are deleted, only with left_on."
+          },
+          "firstName": {
+            "description": "First name.",
+            "type": "string"
+          },
+          "id": {
+            "description": "The ID.",
+            "type": "string"
+          },
+          "lastName": {
+            "description": "Last name.",
+            "type": "string"
+          },
+          "leftOn": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The last day of a child who left; unset for the others."
+          },
+          "levelId": {
+            "description": "Her level, \"\" for none.",
+            "type": "string"
+          },
+          "logins": {
+            "description": "Her services: those that hold for her level and those she has a login for.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.logins.v1.LoginSummary"
+            },
+            "type": "array"
+          },
+          "readable": {
+            "description": "The caller may open her logins. Of any other child only the name and the class are sent.",
+            "type": "boolean"
+          },
+          "siteId": {
+            "description": "The site of the class, \"\" for none.",
+            "type": "string"
+          },
+          "writable": {
+            "description": "The caller may change them.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.logins.v1.LoginSummary": {
+        "description": "The state of a child's login for one service.",
+        "properties": {
+          "serviceId": {
+            "description": "The service.",
+            "type": "string"
+          },
+          "state": {
+            "description": "How much is stored.",
+            "enum": [
+              "LOGIN_STATE_UNSPECIFIED",
+              "LOGIN_STATE_EMPTY",
+              "LOGIN_STATE_PARTLY",
+              "LOGIN_STATE_FULL"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.logins.v1.LoginValue": {
+        "description": "A field of a login.",
+        "properties": {
+          "fieldId": {
+            "description": "The field.",
+            "type": "string"
+          },
+          "filled": {
+            "description": "A value is stored.",
+            "type": "boolean"
+          },
+          "name": {
+            "description": "Its name.",
+            "type": "string"
+          },
+          "secret": {
+            "description": "It is shown only after RevealLogin.",
+            "type": "boolean"
+          },
+          "text": {
+            "description": "The value; \"\" for a secret one, except in the answer of RevealLogin.",
+            "type": "string"
+          },
+          "unreadable": {
+            "description": "The stored value does not open.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.logins.v1.Named": {
+        "description": "A name with its ID: a site, a level or a person.",
+        "properties": {
+          "id": {
+            "description": "The ID.",
+            "type": "string"
+          },
+          "name": {
+            "description": "The name.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.logins.v1.NewLogin": {
+        "description": "The login of one child to save.",
+        "properties": {
+          "rowVersion": {
+            "description": "The version that was opened.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "studentId": {
+            "description": "The child.",
+            "type": "string"
+          },
+          "values": {
+            "description": "The values to change.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.logins.v1.NewLoginValue"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.logins.v1.NewLoginValue": {
+        "description": "A value to save.",
+        "properties": {
+          "clear": {
+            "description": "Empties the field. A field without a text and without clear stays as it is.",
+            "type": "boolean"
+          },
+          "fieldId": {
+            "description": "The field.",
+            "type": "string"
+          },
+          "text": {
+            "description": "The new value; spaces at both ends are left out.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.logins.v1.PrintLoginsRequest": {
+        "description": "The request of PrintLogins: either one child or a class.",
+        "properties": {
+          "classId": {
+            "description": "The class.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The child.",
+            "type": "string"
+          },
+          "view": {
+            "description": "The view of a person with several roles.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.logins.v1.PrintLoginsResponse": {
+        "description": "The answer of PrintLogins.",
+        "properties": {
+          "barred": {
+            "description": "The children of the class whose logins the caller may not open: they have no page either.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "contentType": {
+            "description": "Its content type.",
+            "type": "string"
+          },
+          "data": {
+            "contentEncoding": "base64",
+            "description": "The PDF.",
+            "type": "string"
+          },
+          "fileName": {
+            "description": "Its file name, which names nobody.",
+            "type": "string"
+          },
+          "without": {
+            "description": "The children of the class without a login: they have no page.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.logins.v1.RevealLoginRequest": {
+        "description": "The request of RevealLogin.",
+        "properties": {
+          "serviceId": {
+            "description": "The service.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The child.",
+            "type": "string"
+          },
+          "view": {
+            "description": "The view of a person with several roles.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.logins.v1.RevealLoginResponse": {
+        "description": "The answer of RevealLogin.",
+        "properties": {
+          "values": {
+            "description": "The secret fields that are stored, with their values.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.logins.v1.LoginValue"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.logins.v1.SaveLoginServiceRequest": {
+        "description": "The request of SaveLoginService.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "The key of the attempt.",
+            "type": "string"
+          },
+          "removedValues": {
+            "description": "How many stored values the removed fields have, as the caller was asked; 0 when none is removed.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "service": {
+            "$ref": "#/components/schemas/schulkern.logins.v1.LoginServiceSettings",
+            "description": "The service."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.logins.v1.SaveLoginServiceResponse": {
+        "description": "The answer of SaveLoginService.",
+        "properties": {
+          "rowVersion": {
+            "description": "Its version now.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "serviceId": {
+            "description": "The ID.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.logins.v1.SaveLoginsRequest": {
+        "description": "The request of SaveLogins.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "The key of the attempt.",
+            "type": "string"
+          },
+          "rows": {
+            "description": "The children.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.logins.v1.NewLogin"
+            },
+            "type": "array"
+          },
+          "serviceId": {
+            "description": "The service.",
+            "type": "string"
+          },
+          "view": {
+            "description": "The view of a person with several roles.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.logins.v1.SaveLoginsResponse": {
+        "description": "The answer of SaveLogins.",
+        "properties": {
+          "rows": {
+            "description": "The children whose login was saved.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.logins.v1.SavedLogin"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.logins.v1.SavedLogin": {
+        "description": "A saved login.",
+        "properties": {
+          "rowVersion": {
+            "description": "Its version now.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "studentId": {
+            "description": "The child.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.logins.v1.SetLoginScopeRequest": {
+        "description": "The request of SetLoginScope.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "The key of the attempt.",
+            "type": "string"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/schulkern.logins.v1.LoginScope",
+            "description": "The choice."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.logins.v1.SetLoginScopeResponse": {
+        "description": "The answer of SetLoginScope.",
+        "properties": {},
+        "type": "object"
+      },
       "schulkern.meals.v1.AddMealRequest": {
         "description": "Adds a single meal or signs in again.",
         "properties": {
@@ -63267,6 +64173,922 @@
         "x-schulkern-warnings": []
       }
     },
+    "/api/v1/schulkern.logins.v1.LoginServicesService/DeleteLoginService": {
+      "post": {
+        "description": "Removes a service and its logins for all children. INVALID_ARGUMENT \"idempotency_key\" or \"service_id\"; NOT_FOUND \"service\"; ABORTED \"stale\" when the number of children the caller was asked about is not the number of today.\n\nRights: roles SCHOOL_ADMIN (row \"Logins: the services of the school\" of PROFILES §3); browser only: a key never calls it. Only while the feature logins is on; otherwise UNIMPLEMENTED.",
+        "operationId": "LoginServicesService_DeleteLoginService",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "serviceId": "\u003cid from a List... answer\u003e",
+                "children": "\u003cnumber\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.logins.v1.DeleteLoginServiceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.logins.v1.DeleteLoginServiceResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Removes a service and its logins for all children.",
+        "tags": [
+          "LoginServicesService"
+        ],
+        "x-schulkern-action": "logins.services",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND",
+          "ABORTED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "logins",
+        "x-schulkern-profiles-row": "Logins: the services of the school",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "idempotency_key",
+          "service_id",
+          "service",
+          "stale"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.logins.v1.LoginServicesService/ListLoginLog": {
+      "post": {
+        "description": "Lists who saw, changed, printed or deleted the logins, newest first, never a value. INVALID_ARGUMENT \"student_id\", \"actor_user_id\" or \"after\"; PERMISSION_DENIED for everyone but a school admin and the DPO.\n\nRights: roles SCHOOL_ADMIN, DPO_AUDITOR (row \"Logins: the log\" of PROFILES §3); browser only: a key never calls it. Only while the feature logins is on; otherwise UNIMPLEMENTED.",
+        "operationId": "LoginServicesService_ListLoginLog",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "\u003cid from a List... answer\u003e",
+                "actorUserId": "\u003cid from a List... answer\u003e",
+                "after": "\u003cafter\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.logins.v1.ListLoginLogRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.logins.v1.ListLoginLogResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Lists who saw, changed, printed or deleted the logins, newest first, never a value.",
+        "tags": [
+          "LoginServicesService"
+        ],
+        "x-schulkern-action": "logins.log",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "logins",
+        "x-schulkern-profiles-row": "Logins: the log",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "student_id",
+          "actor_user_id",
+          "after"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN",
+          "DPO_AUDITOR"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.logins.v1.LoginServicesService/ListLoginServices": {
+      "post": {
+        "description": "Lists the services with their fields, their levels and how many children have a login. PERMISSION_DENIED for everyone but a school admin.\n\nRights: roles SCHOOL_ADMIN (row \"Logins: the services of the school\" of PROFILES §3); browser only: a key never calls it. Only while the feature logins is on; otherwise UNIMPLEMENTED.",
+        "operationId": "LoginServicesService_ListLoginServices",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {},
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.logins.v1.ListLoginServicesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.logins.v1.ListLoginServicesResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Lists the services with their fields, their levels and how many children have a login.",
+        "tags": [
+          "LoginServicesService"
+        ],
+        "x-schulkern-action": "logins.services",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "logins",
+        "x-schulkern-profiles-row": "Logins: the services of the school",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.logins.v1.LoginServicesService/SaveLoginService": {
+      "post": {
+        "description": "Adds or changes a service. INVALID_ARGUMENT \"idempotency_key\", \"name\", \"address\" (no http or https address), \"fields\" (none, more than 6, or a name twice), \"level_ids\"; ALREADY_EXISTS \"name\"; NOT_FOUND \"service\"; FAILED_PRECONDITION \"field_open\" when a secret field with stored values would no longer be secret; ABORTED \"stale\" when somebody else saved meanwhile, or when a removed field has more or fewer stored values than the caller was asked about.\n\nRights: roles SCHOOL_ADMIN (row \"Logins: the services of the school\" of PROFILES §3); browser only: a key never calls it. Only while the feature logins is on; otherwise UNIMPLEMENTED.",
+        "operationId": "LoginServicesService_SaveLoginService",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "service": {
+                  "id": "\u003cid from a List... answer\u003e",
+                  "rowVersion": "\u003cnumber\u003e",
+                  "name": "\u003cname\u003e",
+                  "address": "\u003caddress\u003e",
+                  "allLevels": "\u003ctrue or false: ask the person\u003e",
+                  "levelIds": [
+                    "\u003cid from a List... answer\u003e"
+                  ],
+                  "fields": [
+                    {
+                      "id": "\u003cid from a List... answer\u003e",
+                      "name": "\u003cname\u003e",
+                      "secret": "\u003ctrue or false: ask the person\u003e",
+                      "filled": "\u003cnumber\u003e"
+                    }
+                  ],
+                  "children": "\u003cnumber\u003e"
+                },
+                "removedValues": "\u003cnumber\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.logins.v1.SaveLoginServiceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.logins.v1.SaveLoginServiceResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Adds or changes a service.",
+        "tags": [
+          "LoginServicesService"
+        ],
+        "x-schulkern-action": "logins.services",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "ALREADY_EXISTS",
+          "NOT_FOUND",
+          "FAILED_PRECONDITION",
+          "ABORTED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "logins",
+        "x-schulkern-profiles-row": "Logins: the services of the school",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "idempotency_key",
+          "name",
+          "address",
+          "fields",
+          "level_ids",
+          "service",
+          "field_open",
+          "stale"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.logins.v1.LoginsService/GetLoginEntry": {
+      "post": {
+        "description": "Reads the logins of one service for entering them child by child in a table: the children the caller may change, without a secret value. INVALID_ARGUMENT \"service_id\"; NOT_FOUND \"service\"; PERMISSION_DENIED for everyone but the office and teachers.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Logins of the children for external services\" of PROFILES §3); browser only: a key never calls it. Only while the feature logins is on; otherwise UNIMPLEMENTED.",
+        "operationId": "LoginsService_GetLoginEntry",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "serviceId": "\u003cid from a List... answer\u003e",
+                "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.logins.v1.GetLoginEntryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.logins.v1.GetLoginEntryResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Reads the logins of one service for entering them child by child in a table: the children the caller may change, without a secret value.",
+        "tags": [
+          "LoginsService"
+        ],
+        "x-schulkern-action": "logins.write",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND",
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "logins",
+        "x-schulkern-profiles-row": "Logins of the children for external services",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "service_id",
+          "service"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.logins.v1.LoginsService/GetStudentLogins": {
+      "post": {
+        "description": "Reads one child: her services, the values that are not secret, and whether the secret ones are stored. INVALID_ARGUMENT \"student_id\"; PERMISSION_DENIED \"student\" for a child the caller may not open, also for an unknown one.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Logins of the children for external services\" of PROFILES §3); browser only: a key never calls it. Only while the feature logins is on; otherwise UNIMPLEMENTED.",
+        "operationId": "LoginsService_GetStudentLogins",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "\u003cid from a List... answer\u003e",
+                "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.logins.v1.GetStudentLoginsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.logins.v1.GetStudentLoginsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Reads one child: her services, the values that are not secret, and whether the secret ones are stored.",
+        "tags": [
+          "LoginsService"
+        ],
+        "x-schulkern-action": "logins.read",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "logins",
+        "x-schulkern-profiles-row": "Logins of the children for external services",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "student_id",
+          "student"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "STUDENT_OS",
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.logins.v1.LoginsService/ListLogins": {
+      "post": {
+        "description": "Lists the children with the state of their logins, never a value. The office reads every child, also one who left in the last 30 days; a teacher reads the children she may open and the names of the others (readable false); a family its own. PERMISSION_DENIED for everyone else.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Logins of the children for external services\" of PROFILES §3); browser only: a key never calls it. Only while the feature logins is on; otherwise UNIMPLEMENTED.",
+        "operationId": "LoginsService_ListLogins",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.logins.v1.ListLoginsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.logins.v1.ListLoginsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Lists the children with the state of their logins, never a value.",
+        "tags": [
+          "LoginsService"
+        ],
+        "x-schulkern-action": "logins.read",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "logins",
+        "x-schulkern-profiles-row": "Logins of the children for external services",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "STUDENT_OS",
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.logins.v1.LoginsService/PrintLogins": {
+      "post": {
+        "description": "Makes the slips as a PDF: one child, or every child of a class with a page of her own. Nothing is stored; every child is an entry of the log. INVALID_ARGUMENT \"student_id\" or \"class_id\"; PERMISSION_DENIED \"student\" for a child the caller may not print, \"class\" for everyone but the office; NOT_FOUND \"login\" when no child has one; FAILED_PRECONDITION \"STEP_UP_REQUIRED\".\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Logins of the children for external services\" of PROFILES §3); browser only: a key never calls it; asks for a second factor: not through a key. Only while the feature logins is on; otherwise UNIMPLEMENTED.",
+        "operationId": "LoginsService_PrintLogins",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "\u003cid from a List... answer\u003e",
+                "classId": "\u003cid from a List... answer\u003e",
+                "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.logins.v1.PrintLoginsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.logins.v1.PrintLoginsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Makes the slips as a PDF: one child, or every child of a class with a page of her own.",
+        "tags": [
+          "LoginsService"
+        ],
+        "x-schulkern-action": "logins.write",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "PERMISSION_DENIED",
+          "NOT_FOUND",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "logins",
+        "x-schulkern-profiles-row": "Logins of the children for external services",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "student_id",
+          "class_id",
+          "student",
+          "class",
+          "login",
+          "step_up_required"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": true,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.logins.v1.LoginsService/RevealLogin": {
+      "post": {
+        "description": "Uncovers the secret values of one service of one child: one call, one entry of the log, in the same transaction. INVALID_ARGUMENT \"student_id\" or \"service_id\"; PERMISSION_DENIED \"student\"; NOT_FOUND \"login\" when nothing secret is stored; FAILED_PRECONDITION \"STEP_UP_REQUIRED\" when the second factor is older than ten minutes, \"SIGN_IN_AGAIN\" for a person without one whose sign-in is.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Logins of the children for external services\" of PROFILES §3); browser only: a key never calls it; asks for a second factor: not through a key. Only while the feature logins is on; otherwise UNIMPLEMENTED.",
+        "operationId": "LoginsService_RevealLogin",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "\u003cid from a List... answer\u003e",
+                "serviceId": "\u003cid from a List... answer\u003e",
+                "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.logins.v1.RevealLoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.logins.v1.RevealLoginResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Uncovers the secret values of one service of one child: one call, one entry of the log, in the same transaction.",
+        "tags": [
+          "LoginsService"
+        ],
+        "x-schulkern-action": "logins.read",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "PERMISSION_DENIED",
+          "NOT_FOUND",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "logins",
+        "x-schulkern-profiles-row": "Logins of the children for external services",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "student_id",
+          "service_id",
+          "student",
+          "login",
+          "step_up_required"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "STUDENT_OS",
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": true,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": [
+          "SIGN_IN_AGAIN"
+        ]
+      }
+    },
+    "/api/v1/schulkern.logins.v1.LoginsService/SaveLogins": {
+      "post": {
+        "description": "Saves the logins of one service for one or several children, all of them or none. INVALID_ARGUMENT \"idempotency_key\", \"service_id\", \"rows\" (none, more than 300, or a child twice), \"field_id\" (no id, or one twice), \"value\" (more than 200 characters) or \"characters\" (one that a printed slip cannot show); PERMISSION_DENIED \"student\"; NOT_FOUND \"service\"; ABORTED \"stale\" when somebody else saved one of them or removed a field of the service meanwhile. A child whose login changed and her guardians with custody are told, without a value. FAILED_PRECONDITION \"STEP_UP_REQUIRED\" when a covered field is saved and the second factor is older than ten minutes. Every save of a covered field is a change with an entry of the log, also of a value that is stored already, so nobody learns from it whether she guessed a password.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Logins of the children for external services\" of PROFILES §3); browser only: a key never calls it; asks for a second factor: not through a key. Only while the feature logins is on; otherwise UNIMPLEMENTED.",
+        "operationId": "LoginsService_SaveLogins",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "serviceId": "\u003cid from a List... answer\u003e",
+                "rows": [
+                  {
+                    "studentId": "\u003cid from a List... answer\u003e",
+                    "rowVersion": "\u003cnumber\u003e",
+                    "values": [
+                      {
+                        "fieldId": "\u003cid from a List... answer\u003e",
+                        "text": "\u003ctext\u003e",
+                        "clear": "\u003ctrue or false: ask the person\u003e"
+                      }
+                    ]
+                  }
+                ],
+                "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.logins.v1.SaveLoginsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.logins.v1.SaveLoginsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Saves the logins of one service for one or several children, all of them or none.",
+        "tags": [
+          "LoginsService"
+        ],
+        "x-schulkern-action": "logins.write",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "PERMISSION_DENIED",
+          "NOT_FOUND",
+          "ABORTED",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "logins",
+        "x-schulkern-profiles-row": "Logins of the children for external services",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "idempotency_key",
+          "service_id",
+          "rows",
+          "field_id",
+          "value",
+          "characters",
+          "student",
+          "service",
+          "stale",
+          "step_up_required"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": true,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.logins.v1.LoginsService/SetLoginScope": {
+      "post": {
+        "description": "Keeps the site and the level the caller narrowed the list to, for the next time and every device. INVALID_ARGUMENT \"idempotency_key\", \"site_id\" or \"level_id\"; NOT_FOUND \"site\" or \"level\"; PERMISSION_DENIED for everyone but the office and teachers.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Logins of the children for external services\" of PROFILES §3); browser only: a key never calls it. Only while the feature logins is on; otherwise UNIMPLEMENTED.",
+        "operationId": "LoginsService_SetLoginScope",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "scope": {
+                  "siteId": "\u003cid from a List... answer\u003e",
+                  "levelId": "\u003cid from a List... answer\u003e"
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.logins.v1.SetLoginScopeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.logins.v1.SetLoginScopeResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Keeps the site and the level the caller narrowed the list to, for the next time and every device.",
+        "tags": [
+          "LoginsService"
+        ],
+        "x-schulkern-action": "logins.write",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND",
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "logins",
+        "x-schulkern-profiles-row": "Logins of the children for external services",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "idempotency_key",
+          "site_id",
+          "level_id",
+          "site",
+          "level"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
     "/api/v1/schulkern.meals.v1.MealBillingService/ExportMealLines": {
       "post": {
         "description": "Takes the new lines of a month into one CSV and marks them exported: each line leaves exactly once. Without a new line the file holds only its header. INVALID_ARGUMENT: month, override_reason. FAILED_PRECONDITION: missing_external_id (new lines about people without an external ID and no reason), invoiced (finance turns the lines into invoices).\n\nRights: roles SECRETARY, FINANCE_ADMIN, SCHOOL_ADMIN (row \"Roster import/sync, exports, pupil lists\" of PROFILES §3). Only while the feature meals is on; otherwise UNIMPLEMENTED.",
@@ -66266,6 +68088,14 @@
     {
       "description": "The RPCs of schulkern.health.v1.HealthService.",
       "name": "HealthService"
+    },
+    {
+      "description": "The RPCs of schulkern.logins.v1.LoginServicesService.",
+      "name": "LoginServicesService"
+    },
+    {
+      "description": "The RPCs of schulkern.logins.v1.LoginsService.",
+      "name": "LoginsService"
     },
     {
       "description": "The RPCs of schulkern.core.v1.MasterDataService.",

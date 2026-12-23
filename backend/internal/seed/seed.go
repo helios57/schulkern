@@ -391,6 +391,26 @@ func Export() []byte {
 		RuthE164    string `json:"ruthE164"`
 		Operator    string `json:"operator"`
 	}
+	// The services and logins of UJ-17.S130 to S136 (feature logins).
+	type loginOf struct {
+		User    string `json:"user"`
+		Covered string `json:"covered"`
+		Plain   string `json:"plain,omitempty"`
+	}
+	type loginsData struct {
+		Account        string  `json:"account"`
+		AccountAddress string  `json:"accountAddress"`
+		Typing         string  `json:"typing"`
+		UpperLevel     string  `json:"upperLevel"`
+		UserField      string  `json:"userField"`
+		CoveredField   string  `json:"coveredField"`
+		PlainField     string  `json:"plainField"`
+		Nora           loginOf `json:"nora"`
+		Jonas          loginOf `json:"jonas"`
+		Leo            loginOf `json:"leo"`
+		NoraTyping     loginOf `json:"noraTyping"`
+	}
+	lg := Logins
 	out, err := json.MarshalIndent(struct {
 		School       school           `json:"school"`
 		Calendar     calendar         `json:"calendar"`
@@ -403,6 +423,7 @@ func Export() []byte {
 		Grids        gridsExport      `json:"grids"`
 		HalfDays     []halfDays       `json:"halfDays"`
 		Health       healthData       `json:"health"`
+		Logins       loginsData       `json:"logins"`
 	}{
 		Roster:   exportRoster(),
 		School:   school{Name: SchoolName, ShortName: SchoolShortName},
@@ -416,6 +437,8 @@ func Export() []byte {
 		Grids:        gx,
 		HalfDays:     hd,
 		Health:       healthData(Health),
+		Logins: loginsData{lg.Account, lg.AccountAddress, lg.Typing, lg.UpperLevel, lg.UserField, lg.CoveredField, lg.PlainField,
+			loginOf(lg.Nora), loginOf(lg.Jonas), loginOf(lg.Leo), loginOf(lg.NoraTyping)},
 	}, "", "  ")
 	if err != nil {
 		panic("seed: " + err.Error()) // plain structs of strings always marshal

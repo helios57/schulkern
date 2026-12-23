@@ -24,6 +24,7 @@ import (
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/events/v1"
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/health/v1"
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/learning/v1"
+	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/logins/v1"
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/meals/v1"
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/schedules/v1"
 )

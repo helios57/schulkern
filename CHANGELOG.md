@@ -2,6 +2,12 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-23: the logins of the children for external services (issue 453, wish 398)
+
+A new feature `logins`, which can be switched off. The school admin keeps the list of the services, with their fields and the levels they hold for. Coach and secretary enter user names and passwords for a whole class in one go, paste a copied column and let missing passwords be made up; slips are printed for a child or a class. A teacher looks up the children she teaches in the running epoch, students and guardians with custody look up their own.
+
+A password is stored sealed, appears only after *Aufdecken* and for one minute, with a second factor of the last ten minutes. A log says who looked at, changed or printed which login, for a year. The logins of a child are deleted 30 days after she left (migration 0396). The demo has made-up logins, which the nightly reset seals anew when its job has the field keys.
+
 ## 2026-12-23: what is still open, the second reading and the next school year (issues 380, 381 and 382, wishes 374, 375 and 376)
 
 *Noch offen* has everything a person writes in the reports, also for the care staff a template names, and a line on the start page of a teacher leads there. A coach sees for each child what is missing and from whom, and reminds once a day. The school sets the days of the four stages, may name them and switch two of them off; on the day the reports open and some days before a stage ends whoever still has something open gets one notice. When a child changes the level, her begun report keeps its template until the coach changes it, and no text is lost.

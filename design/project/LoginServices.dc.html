@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Dienste mit Zugangsdaten</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" lang="de-CH" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 1 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">1</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von {{who}}"><span class="sk-avatar" aria-hidden="true">{{ini}}</span></summary><div class="sk-account"><div class="sk-account-head"><strong>{{who}}</strong><span class="sk-xs sk-muted">{{roleName}}</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <sc-for list="{{menu}}" as="x" hint-placeholder-count="4"><a href="{{x.href}}" aria-current="{{x.cur}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{x.icon}}"/></svg><span class="sk-only-desk">{{x.label}}</span><span class="sk-only-phone">{{x.short}}</span></a></sc-for>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">{{ini}}</span><span><strong>{{who}}</strong><span class="sk-xs sk-muted">{{roleName}}</span></span></div>
+
+  <main class="sk-main">
+    <header class="sk-pagehead"><div style="display: flex; flex-direction: column; gap: 10px"><a href="Logins.dc.html" class="sk-btn sk-btn--ghost sk-btn--flush" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Passwörter Übersicht</a><h1 class="sk-h1" style="margin: 0">Dienste</h1><p class="sk-sm sk-muted" style="margin: 0; max-width: 720px">Die Dienste, für welche die Schule Benutzernamen und Passwörter vergibt: mit ihren Feldern und den Stufen, für die sie gelten.</p></div><sc-if value="{{list}}" hint-placeholder-val="{{ false }}"><button type="button" class="sk-btn sk-btn--primary" onClick="{{add}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Dienst hinzufügen</button></sc-if></header>
+    <sc-if value="{{saved}}" hint-placeholder-val="{{ false }}"><div class="sk-save-note"><span class="sk-save-ok" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Bibliothek gespeichert</span></div></sc-if>
+    <sc-if value="{{list}}" hint-placeholder-val="{{ false }}"><sc-for list="{{services}}" as="s" hint-placeholder-count="2"><section class="sk-card" aria-label="{{s.name}}" style="display: flex; flex-direction: column; gap: 10px; max-width: 720px"><div class="sk-cluster"><h2 class="sk-h2" style="margin: 0">{{s.name}}</h2><span class="sk-chip sk-num">{{s.kids}}</span></div><dl class="sk-kv" style="margin: 0"><dt>Internetadresse</dt><dd>{{s.address}}</dd><dt>Gilt für</dt><dd>{{s.levels}}</dd><dt>Felder</dt><dd>{{s.fields}}</dd></dl><sc-if value="{{s.ask}}" hint-placeholder-val="{{ false }}"><div class="sk-banner" role="alertdialog" aria-label="Dienst entfernen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="display: flex; flex-direction: column; gap: 10px"><p style="margin: 0">Lernplattform entfernen? Damit werden die Zugangsdaten von 3 Kindern für diesen Dienst gelöscht. Das lässt sich nicht rückgängig machen.</p><div class="sk-actions"><button type="button" class="sk-btn sk-btn--danger">Entfernen</button><button type="button" class="sk-btn" onClick="{{s.keep}}">Abbrechen</button></div></div></div></sc-if><sc-if value="{{s.plain}}" hint-placeholder-val="{{ false }}"><div class="sk-actions"><button type="button" class="sk-btn" onClick="{{edit}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/></svg>Ändern</button><button type="button" class="sk-btn sk-btn--ghost" onClick="{{s.remove}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/></svg>Entfernen</button></div></sc-if></section></sc-for></sc-if>
+    <sc-if value="{{form}}" hint-placeholder-val="{{ false }}"><form class="sk-card sk-form" style="max-width: 720px"><h2 class="sk-h2" style="margin: 0">{{formTitle}}</h2><div class="sk-field"><label class="sk-label" for="ls-n">Name</label><input class="sk-input" id="ls-n" type="text" autocomplete="off" value="{{name}}" aria-invalid="{{bad}}"><div class="sk-help">So heisst der Dienst auf den Seiten und auf den Zetteln.</div><sc-if value="{{bad}}" hint-placeholder-val="{{ false }}"><div class="sk-error">Gib dem Dienst einen Namen.</div></sc-if></div><div class="sk-field"><label class="sk-label" for="ls-a">Internetadresse</label><input class="sk-input" id="ls-a" type="text" inputmode="url" autocomplete="off" value="{{address}}"><div class="sk-help">Freiwillig, zum Beispiel https://lernen.example.ch</div></div><fieldset style="display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; border: 0"><legend class="sk-label">Gilt für</legend><label class="sk-check"><input type="checkbox">Alle Stufen</label><div style="display: flex; flex-wrap: wrap; gap: 4px 18px"><label class="sk-check"><input type="checkbox">Primarschule</label><label class="sk-check"><input type="checkbox" checked>Orientierungsschule</label></div></fieldset><p class="sk-help" style="margin: 0">Ob ein Kind diesen Dienst nutzen darf, zum Beispiel wegen des Alters oder der Einwilligung der Eltern, klärt die Schule selbst. Hier wird es nicht geprüft.</p><fieldset style="display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; border: 0"><legend class="sk-label">Felder</legend><p class="sk-help" style="margin: 0">Ein verdecktes Feld erscheint erst beim Aufdecken. Sobald darin etwas gespeichert ist, bleibt es verdeckt.</p><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px"><input class="sk-input" style="flex: 1 1 180px; min-width: 0" type="text" autocomplete="off" aria-label="Name von Feld 1" value="Benutzername"><label class="sk-check"><input type="checkbox">verdeckt</label><span><button type="button" class="sk-btn sk-btn--ghost sk-btn--icon" aria-label="Benutzername nach oben"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button><button type="button" class="sk-btn sk-btn--ghost sk-btn--icon" aria-label="Benutzername entfernen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/></svg></button></span></div><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px"><input class="sk-input" style="flex: 1 1 180px; min-width: 0" type="text" autocomplete="off" aria-label="Name von Feld 2" value="Passwort"><label class="sk-check"><input type="checkbox" checked disabled="{{lost}}">verdeckt</label><span><button type="button" class="sk-btn sk-btn--ghost sk-btn--icon" aria-label="Passwort nach oben"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button><button type="button" class="sk-btn sk-btn--ghost sk-btn--icon" aria-label="Passwort entfernen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/></svg></button></span></div><button type="button" class="sk-btn" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Feld hinzufügen</button></fieldset><sc-if value="{{lost}}" hint-placeholder-val="{{ false }}"><div class="sk-banner" role="alert"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><p style="margin: 0">Das Feld «Benutzername ohne Umlaute» ist bei 1 Kind ausgefüllt. Beim Speichern wird dieser Eintrag gelöscht.</p></div></sc-if><div class="sk-actions"><sc-if value="{{lost}}" hint-placeholder-val="{{ false }}"><button type="button" class="sk-btn sk-btn--danger">Speichern und löschen</button></sc-if><sc-if value="{{calm}}" hint-placeholder-val="{{ false }}"><button type="button" class="sk-btn sk-btn--primary">Speichern</button></sc-if><button type="button" class="sk-btn" onClick="{{close}}">Abbrechen</button></div></form></sc-if>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Liste","options":["Liste","Neuer Dienst","Gespeichert","Ein Feld mit Einträgen geht","Dienst entfernen"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1040}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {};
+  }
+  renderVals() {
+    const stand = this.props.stand ?? "Liste";
+    // the board state is a tweak; the buttons of the board move on from it
+    if (this._p !== stand) { this._p = stand; for (const k of Object.keys(this.state)) delete this.state[k]; }
+    const st = this.state;
+    const is = (...a) => a.indexOf(stand) >= 0;
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const PEOPLE = {"kt": {"who": "Karin Tobler", "ini": "KT", "roleName": "Schulleitung", "menu": [{"href": "Dashboard.dc.html", "icon": "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z", "label": "Übersicht", "short": "Übersicht"}, {"href": "People.dc.html", "icon": "M9 5a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7zM2.500 20c.800-3.500 3.300-5 6.500-5s5.700 1.500 6.500 5M16 6a3 3 0 0 1 0 6M18 15c2 .600 3.300 2.200 3.800 5", "label": "Personen", "short": "Personen"}, {"href": "Logins.dc.html", "icon": "M15 4a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM11.500 12.500L4 20v-3M7 17l2 2", "label": "Zugangsdaten", "short": "Zugänge"}, {"href": "SettingsSchool.dc.html", "icon": "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600l1.500 1.500M16.900 16.900l1.500 1.500M18.400 5.600l-1.500 1.500M7.100 16.900l-1.500 1.500", "label": "Einstellungen", "short": "Schule"}]}};
+    const me = PEOPLE[{"Liste": "kt", "Neuer Dienst": "kt", "Gespeichert": "kt", "Ein Feld mit Einträgen geht": "kt", "Dienst entfernen": "kt"}[stand]];
+    const base = {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1040px',
+      who: me.who, ini: me.ini, roleName: me.roleName,
+      menu: me.menu.map((x) => Object.assign({ cur: x.label === 'Zugangsdaten' ? 'page' : 'false' }, x))
+    };
+    return Object.assign(base, (() => {
+      const form = st.form ?? is('Neuer Dienst', 'Ein Feld mit Einträgen geht');
+      const fresh = st.fresh ?? is('Neuer Dienst');
+      const ask = st.ask ?? is('Dienst entfernen');
+      const S = (name, kids, address, levels, fields, first) => ({ name: name, kids: kids, address: address, levels: levels, fields: fields, ask: first && ask, plain: !(first && ask), remove: () => this.setState({ ask: first }), keep: () => this.setState({ ask: false }) });
+      const services = (is('Gespeichert') ? [S('Bibliothek', 'bei 0 Kindern eingetragen', 'https://bibliothek.example.ch', 'Orientierungsschule', 'Kartennummer, PIN (verdeckt)', false)] : []).concat([
+        S('Lernplattform', 'bei 3 Kindern eingetragen', 'https://lernen.example.ch', 'Alle Stufen', 'Benutzername, Passwort (verdeckt)', true),
+        S('Tipptrainer', 'bei 1 Kind eingetragen', 'keine', 'Orientierungsschule', 'Benutzername, Passwort (verdeckt), Benutzername ohne Umlaute', false)]);
+      return { list: !form, form: form, services: services, saved: is('Gespeichert') && !form, lost: is('Ein Feld mit Einträgen geht') && form, calm: !is('Ein Feld mit Einträgen geht'), bad: is('Neuer Dienst') && fresh,
+        formTitle: fresh ? 'Neuer Dienst' : 'Tipptrainer', name: fresh ? '' : 'Tipptrainer', address: '', add: () => this.setState({ form: true, fresh: true }), edit: () => this.setState({ form: true, fresh: false }), close: () => this.setState({ form: false }) };
+    })());
+  }
+}
+</script>
+</body>
+</html>

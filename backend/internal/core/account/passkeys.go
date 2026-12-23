@@ -13,7 +13,7 @@ import (
 )
 
 // SignInAgain is the message of the FAILED_PRECONDITION answer when only a new sign-in proves the person (RemovePasskey).
-const SignInAgain = "SIGN_IN_AGAIN"
+const SignInAgain = auth.SignInAgainRequired
 
 // RemovePasskey removes one of the caller's passkeys (slice 5C.1, UJ-11.S18).
 func (s *Service) RemovePasskey(ctx context.Context, req *accountv1.RemovePasskeyRequest) (*accountv1.RemovePasskeyResponse, error) {

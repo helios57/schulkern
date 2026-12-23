@@ -2,7 +2,7 @@
 
 Every requirement maps to at least one journey step, every step appears in at least one row, and every step becomes exactly one test tagged `@UJ-xx.Sy`: a Playwright test (`e2e/uj-xx-*.spec.ts`) when the step names a screen with `(screens: …)` or is one of the raw-RPC denials named here (`UJ-07.E2`, `E7`, `UJ-09.E2`, `E6`, `E10`, `UJ-10.E1`, `UJ-11.E17`, `UJ-17.E31`, `UJ-18.E1`, `UJ-19.E5`, `E9`, `E10` and `E21`), otherwise a Go integration test on the real binary or a CI check (UJ-12 except S6, S7 and E30, every other raw-RPC denial, forged headers, scripts; UJ-12 also runs in the automated release rehearsal). A clause marked *(Go)* inside a Playwright step is asserted by a Go test with the same tag. No step asserts timing. The boards of UJ-19 are still to be drawn; its steps get their `(screens: …)` before their milestone starts. Every customer `MUST` has at least one happy-path step and one edge or denial step. Each journey's "Features" line says which features a step needs, which defines the feature-alone runs; its "Phone" line names the steps that run a second time at 390 px. A step names its design boards as `(screens: …)`; the table board → steps is in [design/README §6](../../design/README.md). The consistency checks are in [AGENTS.md §8](../../AGENTS.md).
 
-**285 requirements (249 MUST · 31 SHOULD · 5 COULD) · 19 journeys · 1168 steps · 15 personas**
+**288 requirements (252 MUST · 31 SHOULD · 5 COULD) · 19 journeys · 1188 steps · 15 personas**
 
 ## Journeys
 
@@ -204,6 +204,9 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-GOV-050` | MUST | One filter for the school's lists: site, then level | `UP-04`, `UP-09` | `UJ-17.S120`, `UJ-17.E123`, `UJ-17.E126`, `UJ-17.S125`, `UJ-17.S128`, `UJ-04.S64` |
 | `REQ-CUST-GOV-051` | MUST | Contact persons and their roles | `UP-12`, `UP-02` | `UJ-17.S122`, `UJ-17.S124`, `UJ-17.E120`, `UJ-17.E124`, `UJ-17.E125` |
 | `REQ-CUST-GOV-052` | MUST | Class list with the coaches, by site, level and school year | `UP-04`, `UP-09`, `UP-12` | `UJ-17.S125`, `UJ-17.S126`, `UJ-17.S127`, `UJ-17.E127` |
+| `REQ-CUST-GOV-059` | MUST | The services of the school with logins for the children | `UP-09` | `UJ-17.S130`, `UJ-17.S136`, `UJ-17.S139` |
+| `REQ-CUST-GOV-060` | MUST | The logins of a child: who, covered, entering, slips | `UP-04`, `UP-12`, `UP-09`, `UP-03`, `UP-01`, `UP-02` | `UJ-17.S131`, `UJ-17.S132`, `UJ-17.S133`, `UJ-17.S134`, `UJ-17.S137`, `UJ-17.S138`, `UJ-17.E130`, `UJ-17.E131`, `UJ-17.E132`, `UJ-17.E133`, `UJ-17.E134`, `UJ-17.E136`, `UJ-17.E137`, `UJ-17.E139` |
+| `REQ-CUST-GOV-061` | MUST | The log and the end of the logins | `UP-09`, `UP-10` | `UJ-17.S135`, `UJ-17.S132`, `UJ-17.S137`, `UJ-17.E135`, `UJ-17.E138` |
 | `REQ-CUST-GOV-065` | MUST | Coach list with the change in the row and a printout for the wall | `UP-04`, `UP-07`, `UP-09`, `UP-12` | `UJ-17.S128`, `UJ-17.S129`, `UJ-17.E128`, `UJ-17.E129` |
 | `REQ-CUST-GOV-066` | MUST | The fixed roles: own names, several of them, from and until a day | `UP-09`, `UP-12`, `UP-04` | `UJ-01.S11`, `UJ-11.S60`, `UJ-11.S61`, `UJ-11.E60`, `UJ-11.E61`, `UJ-11.E62` |
 | `REQ-CUST-GOV-067` | MUST | Own roles of the school, narrowed area by area | `UP-09`, `UP-12`, `UP-07` | `UJ-11.S62`, `UJ-11.S63`, `UJ-11.S64`, `UJ-11.S65`, `UJ-11.E63`, `UJ-11.E64`, `UJ-11.E65` |

@@ -1,0 +1,170 @@
+@if (failed()) {
+  <p class="sk-error sk-m0" role="alert" data-e2e="login.failed">{{ i18n.t('logins.failed') }}</p>
+}
+@if (data(); as d) {
+  @if (control(); as facts) {
+    <dl class="sk-kv sk-lg-control" [attr.aria-label]="i18n.t('logins.control')" data-e2e="login.control">
+      @for (f of facts; track f.key) {
+        <dt>{{ f.key }}</dt>
+        <dd class="sk-num sk-wrap-anywhere">{{ f.value }}</dd>
+      }
+    </dl>
+  }
+  @for (l of d.logins; track l.service!.id) {
+    <section class="sk-lg-service" [attr.aria-labelledby]="heading(l)" [attr.data-e2e]="'login.service'">
+      <div class="sk-lg-head">
+        <div class="sk-min0">
+          <h3 class="sk-h3 sk-m0" [id]="heading(l)" data-e2e="login.name">{{ l.service!.name }}</h3>
+          @if (l.service!.address; as address) {
+            <a
+              class="sk-sm sk-wrap-anywhere sk-lg-address"
+              [href]="address"
+              target="_blank"
+              rel="noopener noreferrer"
+              data-e2e="login.address"
+              >{{ address }}</a
+            >
+          }
+        </div>
+        @if (l.outsideLevel) {
+          <span skChip data-e2e="login.outside">{{ i18n.t('logins.outside') }}</span>
+        }
+      </div>
+      @if (editing() !== l.service!.id) {
+        <dl class="sk-lg-values">
+          @for (v of valuesOf(l); track v.fieldId) {
+            <div class="sk-lg-value" data-e2e="login.value">
+              <dt class="sk-sm sk-muted">{{ v.name }}</dt>
+              <dd class="sk-lg-text" [class.sk-muted]="!v.filled || v.covered" data-e2e="login.text">
+                @if (!v.filled) {
+                  {{ i18n.t('logins.none') }}
+                } @else if (v.unreadable) {
+                  {{ i18n.t('logins.unreadable') }}
+                } @else if (v.covered) {
+                  <span aria-hidden="true">••••••••</span
+                  ><span class="sk-vh">{{ i18n.t('logins.covered', { field: v.name }) }}</span>
+                } @else {
+                  <span class="sk-lg-pre">{{ v.text }}</span>
+                }
+              </dd>
+            </div>
+          }
+        </dl>
+        <div class="sk-actions">
+          @if (hasSecret(l)) {
+            <!-- One button for both, so the focus stays where it is. -->
+            <button
+              skButton
+              [attr.aria-disabled]="busy() || null"
+              (click)="uncovered.of(l.service!.id) ? uncovered.cover(l.service!.id) : reveal(l.service!.id)"
+              [attr.data-e2e]="uncovered.of(l.service!.id) ? 'login.cover' : 'login.reveal'"
+            >
+              <sk-icon [name]="uncovered.of(l.service!.id) ? 'lock' : 'unlock'" />{{
+                i18n.t(uncovered.of(l.service!.id) ? 'logins.cover' : 'logins.reveal')
+              }}<span class="sk-vh">{{ i18n.t('logins.of', { service: l.service!.name }) }}</span>
+            </button>
+          }
+          @if (d.student?.writable) {
+            <button skButton variant="ghost" (click)="edit(l)" data-e2e="login.edit">
+              <sk-icon name="edit" />{{ i18n.t('logins.edit')
+              }}<span class="sk-vh">{{ i18n.t('logins.of', { service: l.service!.name }) }}</span>
+            </button>
+          }
+        </div>
+        @if (uncovered.of(l.service!.id)) {
+          <p class="sk-xs sk-muted sk-m0" role="status" data-e2e="login.minute">{{ i18n.t('logins.minute') }}</p>
+        }
+        @if (refused() === l.service!.id) {
+          <div class="sk-row sk-row--info sk-lg-again" role="alert" data-e2e="login.again">
+            <span class="sk-grow sk-min0">{{ i18n.t('logins.again') }}</span>
+            <button skButton (click)="signInAgain()" data-e2e="login.again.go">{{ i18n.t('logins.again.go') }}</button>
+          </div>
+        }
+      } @else {
+        <form class="sk-form" novalidate (submit)="save($event, l)" data-e2e="login.form">
+          @for (v of l.values; track v.fieldId) {
+            <div class="sk-lg-edit">
+              <sk-field
+                class="sk-grow"
+                [label]="v.name"
+                [help]="v.filled ? i18n.t('logins.keep') : undefined"
+                [error]="wrong(v.fieldId)"
+              >
+                <input
+                  skInput
+                  type="text"
+                  autocomplete="off"
+                  autocapitalize="off"
+                  spellcheck="false"
+                  [disabled]="cleared().has(v.fieldId)"
+                  [readonly]="saving()"
+                  [value]="typed().get(v.fieldId) ?? ''"
+                  (input)="type(v.fieldId, value($event))"
+                  data-e2e="login.input"
+                />
+              </sk-field>
+              @if (v.secret) {
+                <button
+                  skButton
+                  type="button"
+                  [disabled]="saving()"
+                  (click)="makeUp(v.fieldId)"
+                  data-e2e="login.makeUp"
+                >
+                  {{ i18n.t('logins.makeUp') }}
+                </button>
+              }
+              @if (v.filled) {
+                <label class="sk-check">
+                  <input
+                    type="checkbox"
+                    [checked]="cleared().has(v.fieldId)"
+                    [disabled]="saving()"
+                    (change)="toggleClear(v.fieldId)"
+                    data-e2e="login.clear"
+                  />
+                  {{ i18n.t('logins.clear') }}<span class="sk-vh">: {{ v.name }}</span>
+                </label>
+              }
+            </div>
+          }
+          <p class="sk-xs sk-muted sk-m0">{{ i18n.t('logins.told') }}</p>
+          <div class="sk-actions">
+            <button skButton variant="primary" type="submit" [disabled]="saving()" data-e2e="login.save">
+              {{ i18n.t('logins.save') }}
+            </button>
+            <button skButton type="button" [disabled]="saving()" (click)="close()" data-e2e="login.cancel">
+              {{ i18n.t('logins.cancel') }}
+            </button>
+          </div>
+          <sk-save-note
+            okId="login.saved.none"
+            badId="login.notSaved"
+            [failed]="notSaved()"
+            [stale]="stale.is()"
+            (reload)="reload(l.service!.id)"
+          />
+        </form>
+      }
+    </section>
+  } @empty {
+    <p class="sk-sm sk-muted sk-m0" data-e2e="login.noServices">{{ i18n.t('logins.noServices') }}</p>
+  }
+  <div role="status">
+    @if (saved()) {
+      <span class="sk-save-ok" data-e2e="login.saved"><sk-icon name="check" />{{ saved() }}</span>
+    }
+  </div>
+  @if (d.canPrint && printable()) {
+    <div class="sk-vstack sk-vstack--tight">
+      <button skButton class="sk-self-start" [disabled]="busy()" (click)="print()" data-e2e="login.print">
+        <sk-icon name="download" />{{ i18n.t('logins.print') }}
+      </button>
+      <div role="status">
+        @if (printed()) {
+          <p class="sk-xs sk-muted sk-m0" data-e2e="login.printed">{{ i18n.t('logins.printed') }}</p>
+        }
+      </div>
+    </div>
+  }
+}

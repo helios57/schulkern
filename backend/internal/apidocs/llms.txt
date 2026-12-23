@@ -550,6 +550,23 @@
 - /api/v1/schulkern.learning.v1.YearReportTemplateService/SaveYearReportTextSuggestion  [roles SCHOOL_ADMIN]: Adds or changes a text suggestion of the running text; saving one releases it to the coaches.
 - /api/v1/schulkern.learning.v1.YearReportTemplateService/SaveYearReportTimeline  [roles SCHOOL_ADMIN]: Saves the timeline as a whole.
 
+### LoginServicesService
+
+- /api/v1/schulkern.logins.v1.LoginServicesService/DeleteLoginService  [browser only]: Removes a service and its logins for all children.
+- /api/v1/schulkern.logins.v1.LoginServicesService/ListLoginLog  [browser only]: Lists who saw, changed, printed or deleted the logins, newest first, never a value.
+- /api/v1/schulkern.logins.v1.LoginServicesService/ListLoginServices  [browser only]: Lists the services with their fields, their levels and how many children have a login.
+- /api/v1/schulkern.logins.v1.LoginServicesService/SaveLoginService  [browser only]: Adds or changes a service.
+
+### LoginsService
+
+- /api/v1/schulkern.logins.v1.LoginsService/GetLoginEntry  [browser only]: Reads the logins of one service for entering them child by child in a table: the children the caller may change, without a secret value.
+- /api/v1/schulkern.logins.v1.LoginsService/GetStudentLogins  [browser only]: Reads one child: her services, the values that are not secret, and whether the secret ones are stored.
+- /api/v1/schulkern.logins.v1.LoginsService/ListLogins  [browser only]: Lists the children with the state of their logins, never a value.
+- /api/v1/schulkern.logins.v1.LoginsService/PrintLogins  [browser only]: Makes the slips as a PDF: one child, or every child of a class with a page of her own.
+- /api/v1/schulkern.logins.v1.LoginsService/RevealLogin  [browser only]: Uncovers the secret values of one service of one child: one call, one entry of the log, in the same transaction.
+- /api/v1/schulkern.logins.v1.LoginsService/SaveLogins  [browser only]: Saves the logins of one service for one or several children, all of them or none.
+- /api/v1/schulkern.logins.v1.LoginsService/SetLoginScope  [browser only]: Keeps the site and the level the caller narrowed the list to, for the next time and every device.
+
 ### MealBillingService
 
 - /api/v1/schulkern.meals.v1.MealBillingService/ExportMealLines  [roles SECRETARY,FINANCE_ADMIN,SCHOOL_ADMIN]: Takes the new lines of a month into one CSV and marks them exported: each line leaves exactly once.

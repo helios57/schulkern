@@ -615,6 +615,20 @@ func MarksNotThere(s Subject, f NotThereFacts) bool {
 	return s.Roles&Office != 0 || f.Teaches || f.Coaches
 }
 
+// ActionLoginsRead is reading, uncovering and printing the logins of the children for external services (feature logins, LoginsService): the PROFILES
+// §3 row "Logins of the children for external services", ◐ own children with custody for a guardian, ◐ own for a student, ◐ the children she teaches in the running
+// epoch and her coachees for a teacher, ✓ the office. The service decides which child.
+const ActionLoginsRead Action = "logins.read"
+
+// ActionLoginsWrite is entering and changing them: the same row, ◐ own coachees for a teacher (the service decides), ✓ the office.
+const ActionLoginsWrite Action = "logins.write"
+
+// ActionLoginServices is keeping the school's list of services: the row "Logins: the services of the school", the school admin alone.
+const ActionLoginServices Action = "logins.services"
+
+// ActionLoginLog is reading who saw, changed or printed which login: the row "Logins: the log", R the school admin and the DPO.
+const ActionLoginLog Action = "logins.log"
+
 // Office is the roles of the office: they work with the people of the school.
 const Office = RoleSecretary | RoleSchoolAdmin
 
@@ -629,7 +643,7 @@ func Allow(s Subject, action Action) bool {
 		return true // every signed-in person, whatever the role; the data is the caller's own
 	case ActionPeople, ActionContactRoles, ActionRosterSync, ActionOthersCalendars, ActionStaffRecovery, ActionStaffRoles:
 		return s.Roles&Office != 0
-	case ActionStaffAndLinks, ActionSettings, ActionCatalogImport, ActionSurveys, ActionMealsSettings, ActionDevices, ActionYearReportTemplates:
+	case ActionStaffAndLinks, ActionSettings, ActionCatalogImport, ActionSurveys, ActionMealsSettings, ActionDevices, ActionYearReportTemplates, ActionLoginServices:
 		return s.Roles.Has(RoleSchoolAdmin)
 	case ActionChoresRead:
 		return s.Roles&(RoleGuardian|RoleStudentOS|RoleTeacher|RoleCareStaff|Office) != 0
@@ -731,6 +745,12 @@ func Allow(s Subject, action Action) bool {
 		return s.Roles.Has(RoleSchoolAdmin)
 	case ActionHealthLog:
 		return s.Roles.Has(RoleDPOAuditor)
+	case ActionLoginsRead:
+		return s.Roles&(RoleGuardian|RoleStudentOS|RoleTeacher|Office) != 0
+	case ActionLoginsWrite:
+		return s.Roles&(RoleTeacher|Office) != 0
+	case ActionLoginLog:
+		return s.Roles&(RoleSchoolAdmin|RoleDPOAuditor) != 0
 	}
 	return false
 }

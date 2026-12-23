@@ -331,6 +331,11 @@ const (
 	YearReportFinished   Action = "YEAR_REPORT_FINISHED"
 	YearReportCorrection Action = "YEAR_REPORT_CORRECTION"
 
+	// LoginServiceChanged: the school admin added, changed or removed a service of the children's logins (feature logins, issue #398; subject the
+	// school, field "login_service", before and after "<name> · <address> · <fields, a secret one with *>", empty for none). Who saw or
+	// changed the login of a child stands in the feature's own log, never here.
+	LoginServiceChanged Action = "LOGIN_SERVICE_CHANGED"
+
 	// APICall: a command made with a personal API key whose service wrote no row of its own (slice 1D.20,
 	// REQ-TECH-SEC-014; subject the school, field the method, after the result code such as "OK" or
 	// "INVALID_ARGUMENT"; never a body, a name or a reason). The row's via_api_key names the key.

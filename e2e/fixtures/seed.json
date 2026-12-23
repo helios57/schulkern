@@ -2620,5 +2620,31 @@
     "ruthPhone": "044 000 33 44",
     "ruthE164": "+41440003344",
     "operator": "betrieb@demo.schulkern.test"
+  },
+  "logins": {
+    "account": "Lernplattform",
+    "accountAddress": "https://lernen.example.ch",
+    "typing": "Tipptrainer",
+    "upperLevel": "Orientierungsschule",
+    "userField": "Benutzername",
+    "coveredField": "Passwort",
+    "plainField": "Benutzername ohne Umlaute",
+    "nora": {
+      "user": "nora.keller",
+      "covered": "Bamo-tige-47"
+    },
+    "jonas": {
+      "user": "jonas.flury",
+      "covered": "Rodi-nema-82"
+    },
+    "leo": {
+      "user": "leo.keller",
+      "covered": "Gosa-mibe-35"
+    },
+    "noraTyping": {
+      "user": "Nörli08",
+      "covered": "Dena-robi-19",
+      "plain": "Noerli08"
+    }
   }
 }

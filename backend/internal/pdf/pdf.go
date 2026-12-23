@@ -306,6 +306,7 @@ func assemble(pages []*bytes.Buffer, logos []image.Image, about About) []byte {
 	if wide {
 		fonts = fmt.Sprintf(" /F3 %d 0 R /F4 %d 0 R", behind, behind+1)
 	}
+	fonts += monoResource(pages)
 	if about.Language != "" {
 		catalog = " /Lang (" + escape([]byte(about.Language)) + ") /ViewerPreferences << /DisplayDocTitle true >>"
 	}

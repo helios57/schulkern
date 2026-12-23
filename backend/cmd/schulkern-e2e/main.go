@@ -82,6 +82,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/crypto"
 	"github.com/helios57/schulkern/backend/internal/domain/health"
+	"github.com/helios57/schulkern/backend/internal/domain/logins"
 	"github.com/helios57/schulkern/backend/internal/domain/schedules"
 	"github.com/helios57/schulkern/backend/internal/seed"
 	"github.com/helios57/schulkern/backend/internal/testfx"
@@ -400,6 +401,13 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 	// The health data of UJ-06 exists where its feature is on (seed.WriteHealth); a demo and a fresh school have none.
 	if slices.Contains(cfg.Features, health.Name) && !cfg.Demo && getenv("SCHULKERN_E2E_FRESH") != "1" {
 		if err := healthData(ctx, db, cfg.FieldKeys, fake.Now(), getenv("SCHULKERN_E2E_LOST_FIELD_KEY")); err != nil {
+			listener.Close()
+			return err
+		}
+	}
+	// So do the logins of UJ-17.S130 to S139 (logins.WriteExample); a demo has those that its nightly reset writes (UJ-17.E139).
+	if slices.Contains(cfg.Features, logins.Name) && getenv("SCHULKERN_E2E_FRESH") != "1" {
+		if err := loginsData(ctx, db, cfg.FieldKeys, fake.Now(), cfg.Demo); err != nil {
 			listener.Close()
 			return err
 		}

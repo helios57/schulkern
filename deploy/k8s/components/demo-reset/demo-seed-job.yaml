@@ -69,6 +69,12 @@ spec:
                   name: schulkern
                   key: SCHULKERN_TESTERS
                   optional: true
+            - name: SCHULKERN_FIELD_KEYS
+              valueFrom:
+                secretKeyRef:
+                  name: schulkern
+                  key: SCHULKERN_FIELD_KEYS
+                  optional: true
           resources:
             requests:
               cpu: 50m

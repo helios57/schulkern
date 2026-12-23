@@ -1,0 +1,254 @@
+<header class="sk-pagehead">
+  <div class="sk-vstack sk-vstack--tight">
+    <a skButton variant="ghost" class="sk-btn--flush sk-self-start" routerLink="/logins" data-e2e="service.back"
+      ><sk-icon name="back" />{{ i18n.t('logins.title') }}</a
+    >
+    <h1 class="sk-h1 sk-m0">{{ i18n.t('logins.services') }}</h1>
+    <p class="sk-sm sk-muted sk-m0 sk-lg-lead">{{ i18n.t('logins.set.lead') }}</p>
+  </div>
+  @if (services() && !draft()) {
+    <button skButton variant="primary" (click)="add()" data-e2e="service.add">
+      <sk-icon name="plus" />{{ i18n.t('logins.set.add') }}
+    </button>
+  }
+</header>
+<sk-logins-demo />
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="service.failed">{{ i18n.t('logins.failed') }}</p>
+}
+<div class="sk-lg-narrow">
+  <sk-save-note
+    okId="service.saved"
+    badId="service.notSaved"
+    [saved]="saved()"
+    [failed]="draft() ? '' : notSaved()"
+    [stale]="stale.is()"
+    (reload)="reload()"
+  />
+</div>
+@if (draft(); as d) {
+  <form class="sk-card sk-form sk-lg-narrow" novalidate (submit)="save($event)" data-e2e="service.form">
+    <h2 class="sk-h2 sk-m0">{{ d.id ? d.name || i18n.t('logins.set.unnamed') : i18n.t('logins.set.new') }}</h2>
+    <sk-field
+      [label]="i18n.t('logins.set.name')"
+      [help]="i18n.t('logins.set.name.help')"
+      [error]="errors().name ? i18n.t(errors().name!) : undefined"
+    >
+      <input
+        skInput
+        type="text"
+        autocomplete="off"
+        maxlength="60"
+        [value]="d.name"
+        (input)="set({ name: value($event) })"
+        data-e2e="service.name"
+      />
+    </sk-field>
+    <sk-field
+      [label]="i18n.t('logins.set.address')"
+      [help]="i18n.t('logins.set.address.help')"
+      [error]="errors().address ? i18n.t(errors().address!) : undefined"
+    >
+      <input
+        skInput
+        type="text"
+        inputmode="url"
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+        maxlength="300"
+        [value]="d.address"
+        (input)="set({ address: value($event) })"
+        data-e2e="service.address"
+      />
+    </sk-field>
+    <fieldset class="sk-lg-set">
+      <legend class="sk-label">{{ i18n.t('logins.set.levels') }}</legend>
+      <label class="sk-check">
+        <input
+          type="checkbox"
+          [checked]="d.allLevels"
+          (change)="set({ allLevels: checked($event) })"
+          data-e2e="service.allLevels"
+        />
+        {{ i18n.t('logins.set.allLevels') }}
+      </label>
+      @if (!d.allLevels) {
+        <div class="sk-lg-levels">
+          @for (l of levels(); track l.id) {
+            <label class="sk-check">
+              <input
+                type="checkbox"
+                [checked]="d.levelIds.includes(l.id)"
+                (change)="toggleLevel(l.id)"
+                data-e2e="service.level"
+              />
+              {{ l.name }}
+            </label>
+          }
+        </div>
+      }
+      @if (errors().levels; as key) {
+        <p class="sk-error sk-m0" role="alert" data-e2e="service.levels.wrong">{{ i18n.t(key) }}</p>
+      }
+    </fieldset>
+    <p class="sk-help sk-m0" data-e2e="service.duty">{{ i18n.t('logins.set.duty') }}</p>
+    <fieldset class="sk-lg-set">
+      <legend class="sk-label">{{ i18n.t('logins.set.fields') }}</legend>
+      <p class="sk-help sk-m0">{{ i18n.t('logins.set.fields.help') }}</p>
+      @for (f of d.fields; track $index) {
+        <div class="sk-lg-field" data-e2e="service.field">
+          <input
+            class="sk-input"
+            type="text"
+            autocomplete="off"
+            maxlength="40"
+            [attr.aria-label]="i18n.t('logins.set.field.n', { n: $index + 1 })"
+            [value]="f.name"
+            (input)="setField($index, { name: value($event) })"
+            data-e2e="service.field.name"
+          />
+          <label class="sk-check">
+            <input
+              type="checkbox"
+              [checked]="f.secret"
+              [disabled]="held(f)"
+              (change)="setField($index, { secret: checked($event) })"
+              data-e2e="service.field.secret"
+            />
+            {{ i18n.t('logins.set.field.secret') }}<span class="sk-vh">: {{ f.name }}</span>
+          </label>
+          <span class="sk-hstack">
+            <button
+              skButton
+              type="button"
+              variant="ghost"
+              class="sk-btn--icon"
+              [disabled]="$first"
+              [attr.aria-label]="i18n.t('logins.set.field.up', { name: f.name })"
+              (click)="moveUp($index)"
+              data-e2e="service.field.up"
+            >
+              <sk-icon name="up" />
+            </button>
+            <button
+              skButton
+              type="button"
+              variant="ghost"
+              class="sk-btn--icon"
+              [disabled]="$count === 1"
+              [attr.aria-label]="i18n.t('logins.set.field.remove', { name: f.name })"
+              (click)="removeField($index)"
+              data-e2e="service.field.remove"
+            >
+              <sk-icon name="trash" />
+            </button>
+          </span>
+        </div>
+      }
+      @if (errors().fields; as key) {
+        <p class="sk-error sk-m0" role="alert" data-e2e="service.fields.wrong">{{ i18n.t(key) }}</p>
+      }
+      <button
+        skButton
+        type="button"
+        class="sk-self-start"
+        [disabled]="d.fields.length >= maxFields"
+        (click)="addField()"
+        data-e2e="service.field.add"
+      >
+        <sk-icon name="plus" />{{ i18n.t('logins.set.field.add') }}
+      </button>
+    </fieldset>
+    @if (asked()) {
+      <div class="sk-banner" role="alert" data-e2e="service.ask">
+        <sk-icon name="alert" />
+        <div>
+          @for (f of lost(); track f.id) {
+            <p class="sk-m0">
+              {{
+                i18n.t(f.filled === 1 ? 'logins.set.lost.one' : 'logins.set.lost.many', { n: f.filled, name: f.name })
+              }}
+            </p>
+          }
+        </div>
+      </div>
+    }
+    <div class="sk-actions">
+      <button
+        skButton
+        [variant]="asked() ? 'danger' : 'primary'"
+        type="submit"
+        [disabled]="saving()"
+        data-e2e="service.save"
+      >
+        {{ i18n.t(asked() ? 'logins.set.saveAnyway' : 'logins.save') }}
+      </button>
+      <button skButton type="button" (click)="close()" data-e2e="service.cancel">{{ i18n.t('logins.cancel') }}</button>
+    </div>
+    <sk-save-note
+      okId="service.none"
+      badId="service.refused"
+      [failed]="notSaved()"
+      [stale]="stale.is()"
+      (reload)="reload()"
+    />
+  </form>
+} @else if (services(); as list) {
+  @for (s of list; track s.id) {
+    <section class="sk-card sk-vstack sk-lg-narrow" [attr.aria-labelledby]="`lg-s-${s.id}`" data-e2e="service">
+      <div class="sk-lg-head">
+        <h2 class="sk-h2 sk-m0" [id]="`lg-s-${s.id}`" data-e2e="service.title">{{ s.name }}</h2>
+        <span skChip class="sk-num" data-e2e="service.children">{{ childrenOf(s) }}</span>
+      </div>
+      <dl class="sk-kv">
+        @if (s.address) {
+          <dt>{{ i18n.t('logins.set.address') }}</dt>
+          <dd class="sk-wrap-anywhere">{{ s.address }}</dd>
+        }
+        <dt>{{ i18n.t('logins.set.levels') }}</dt>
+        <dd data-e2e="service.levels">{{ levelsOf(s) }}</dd>
+        <dt>{{ i18n.t('logins.set.fields') }}</dt>
+        <dd data-e2e="service.fields">{{ fieldsOf(s) }}</dd>
+      </dl>
+      @if (removing()?.id === s.id) {
+        <div class="sk-banner" role="alertdialog" [attr.aria-labelledby]="`lg-r-${s.id}`" data-e2e="service.removing">
+          <sk-icon name="alert" />
+          <div class="sk-grow sk-min0 sk-vstack sk-vstack--tight">
+            <p class="sk-m0" [id]="`lg-r-${s.id}`">
+              {{
+                i18n.t(
+                  s.children === 0
+                    ? 'logins.set.remove.none'
+                    : s.children === 1
+                      ? 'logins.set.remove.one'
+                      : 'logins.set.remove.many',
+                  { name: s.name, n: s.children }
+                )
+              }}
+            </p>
+            <div class="sk-actions">
+              <button skButton variant="danger" [disabled]="saving()" (click)="remove(s)" data-e2e="service.remove.go">
+                {{ i18n.t('logins.set.remove') }}
+              </button>
+              <button skButton (click)="ask(undefined)" data-e2e="service.remove.cancel">
+                {{ i18n.t('logins.cancel') }}
+              </button>
+            </div>
+          </div>
+        </div>
+      } @else {
+        <div class="sk-actions">
+          <button skButton (click)="open(s)" data-e2e="service.edit">
+            <sk-icon name="edit" />{{ i18n.t('logins.edit') }}<span class="sk-vh">: {{ s.name }}</span>
+          </button>
+          <button skButton variant="ghost" (click)="ask(s)" data-e2e="service.remove">
+            <sk-icon name="trash" />{{ i18n.t('logins.set.remove') }}<span class="sk-vh">: {{ s.name }}</span>
+          </button>
+        </div>
+      }
+    </section>
+  } @empty {
+    <p class="sk-card sk-empty sk-lg-narrow" data-e2e="service.empty">{{ i18n.t('logins.set.empty') }}</p>
+  }
+}

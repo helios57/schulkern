@@ -36,6 +36,15 @@ type Substitutions interface {
 // Teaching knows whom somebody teaches on a day: the students of her lessons, whatever their class.
 type Teaching interface {
 	Teaches(ctx context.Context, db Querier, day time.Time, userID, studentID string) (bool, error)
+	// Taught are all of them at once, by ID, each with how she came to be taught.
+	Taught(ctx context.Context, db Querier, day time.Time, userID string) (map[string]Taught, error)
+}
+
+// Taught is how somebody came to teach a student: the first day of it, and the member of the staff who entered the student into the lesson, ""
+// when the student or her family did. Of several lessons it is one the teacher did not enter her into herself, if there is one.
+type Taught struct {
+	Since     time.Time
+	EnteredBy string
 }
 
 // Hooks are the sources of the enabled features, set once at start (feature.Registrar) and read-only afterwards. The zero value and nil know
@@ -93,6 +102,14 @@ func (h *Hooks) Teaches(ctx context.Context, db Querier, day time.Time, userID, 
 		return false, nil
 	}
 	return h.Teaching.Teaches(ctx, db, day, userID, studentID)
+}
+
+// Taught returns whom the person teaches on the day.
+func (h *Hooks) Taught(ctx context.Context, db Querier, day time.Time, userID string) (map[string]Taught, error) {
+	if h == nil || h.Teaching == nil {
+		return nil, nil
+	}
+	return h.Teaching.Taught(ctx, db, day, userID)
 }
 
 // OnDuty reports whether the person is on duty now: a teacher on a school day, or a substitute in her window.

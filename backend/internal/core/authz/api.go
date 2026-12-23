@@ -62,9 +62,9 @@ var browserOnly = map[string]bool{
 	"/schulkern.epochs.v1.CatalogImportService/GetCatalogImportRun": true,
 }
 
-// browserOnlyPackages are the proto packages whose every RPC stays in the browser: the health tier and payroll,
-// whose sealed fields never leave the school through a key (ADR-29), and the pairing of the shared devices.
-var browserOnlyPackages = []string{"/schulkern.health.", "/schulkern.payroll.", "/schulkern.account.v1.DeviceService/"}
+// browserOnlyPackages are the proto packages whose every RPC stays in the browser: the health tier, payroll and the children's logins for
+// external services, whose sealed fields never leave the school through a key (ADR-29), and the pairing of the shared devices.
+var browserOnlyPackages = []string{"/schulkern.health.", "/schulkern.payroll.", "/schulkern.logins.", "/schulkern.account.v1.DeviceService/"}
 
 // BrowserOnlyRPC reports whether a key may never call the RPC.
 func BrowserOnlyRPC(fullMethod string) bool {

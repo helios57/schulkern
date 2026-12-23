@@ -81,6 +81,31 @@ func stepUp(ctx context.Context, db Querier, sessionID string, now time.Time, lo
 	return nil
 }
 
+// SignInAgainRequired is the message of the FAILED_PRECONDITION answer of ErrSignInAgain.
+const SignInAgainRequired = "SIGN_IN_AGAIN"
+
+// Confirmed is StepUp for an action that a person without a second factor confirms too (uncovering the login of a child): a guardian or a student
+// needs a session opened, or confirmed with a passkey, within RecentSignIn; ErrSignInAgain otherwise. A demo session is never asked: every
+// visitor signs in as the same persona with one click, so a new sign-in would prove nothing.
+func Confirmed(ctx context.Context, db Querier, sessionID string, now time.Time) error {
+	if err := StepUp(ctx, db, sessionID, now); err != nil {
+		return err
+	}
+	// After a fresh second factor the session counts as recent, so only an account without one is asked for its sign-in.
+	recent, err := recentSession(ctx, db, sessionID, now)
+	if err != nil || recent {
+		return err
+	}
+	var demo bool
+	if err := db.QueryRow(ctx, `SELECT method = $2 FROM auth_sessions WHERE session_id = $1::uuid`, sessionID, MethodDemo).Scan(&demo); err != nil {
+		return fmt.Errorf("auth: reading the session: %w", err)
+	}
+	if demo {
+		return nil
+	}
+	return ErrSignInAgain
+}
+
 // sessionAlive is ErrNoSession unless the session exists, has not expired and belongs to an active
 // account: the caller of a command that acts for her own sessions (as StepUp checks it).
 func sessionAlive(ctx context.Context, db Querier, sessionID string, now time.Time) error {

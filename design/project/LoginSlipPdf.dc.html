@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Zettel mit Zugangsdaten (PDF, A4)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk" data-scheme="light" style="--sk-h: {{hue}}; width: 794px; height: 1123px; overflow: hidden; padding: 53px; background: #fff; color: #000; font-family: Helvetica, Arial, sans-serif; font-size: 10pt; line-height: 1.25; box-sizing: border-box">
+<h1 style="margin: 0; font-size: 20pt; font-weight: 700">Nora Keller</h1><p style="margin: 4px 0 0; font-size: 11pt">Zugangsdaten</p>
+<section style="margin-top: 20px; padding-top: 8px; border-top: 1px solid #000"><h2 style="margin: 0; font-size: 13pt; font-weight: 700">Lernplattform</h2><p style="margin: 2px 0 0; font-size: 9.5pt">https://lernen.example.ch</p><div style="margin-top: 10px"><p style="margin: 0 0 1px; font-size: 9.5pt">Benutzername</p><p style="margin: 0 0 9px; font-family: Courier, monospace; font-size: 13pt; font-weight: 700">nora.keller</p><p style="margin: 0 0 1px; font-size: 9.5pt">Passwort</p><p style="margin: 0 0 9px; font-family: Courier, monospace; font-size: 13pt; font-weight: 700">Bamo-tige-47</p></div></section>
+<section style="margin-top: 20px; padding-top: 8px; border-top: 1px solid #000"><h2 style="margin: 0; font-size: 13pt; font-weight: 700">Tipptrainer</h2><div style="margin-top: 10px"><p style="margin: 0 0 1px; font-size: 9.5pt">Benutzername</p><p style="margin: 0 0 9px; font-family: Courier, monospace; font-size: 13pt; font-weight: 700">Nörli08</p><p style="margin: 0 0 1px; font-size: 9.5pt">Passwort</p><p style="margin: 0 0 9px; font-family: Courier, monospace; font-size: 13pt; font-weight: 700">Dena-robi-19</p><p style="margin: 0 0 1px; font-size: 9.5pt">Benutzername ohne Umlaute</p><p style="margin: 0 0 9px; font-family: Courier, monospace; font-size: 13pt; font-weight: 700">Noerli08</p></div></section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"$preview":{"width":794,"height":1123}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { hue: this.props.hue ?? 220 };
+  }
+}
+</script>
+</body>
+</html>

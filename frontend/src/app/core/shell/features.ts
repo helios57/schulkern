@@ -69,6 +69,11 @@ export const featureCatalog: Readonly<Record<string, FeatureEntry>> = {
     offlineReady: true, // *Notfall*
     loadChildren: () => import('../../features/health/health.routes').then((m) => m.healthRoutes),
   },
+  // The children's logins for external services (issue 398): the school's overview, a family's own.
+  logins: {
+    feature: 'logins',
+    loadChildren: () => import('../../features/logins/logins.routes').then((m) => m.loginsRoutes),
+  },
   // The office's exports of the epochs feature (slice 2E.1): the enrolments CSV, the participant lists and the history.
   exports: {
     feature: 'epochs',

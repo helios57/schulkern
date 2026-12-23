@@ -281,6 +281,11 @@ export class Shell {
   );
   /** The DPO's view has the audit trail in its menu (slice 1B.3); the school admin's reaches it from the settings. */
   protected readonly dpo = computed(() => this.session.view() === Role.ROLE_DPO_AUDITOR);
+  /** *Zugangsdaten* while the logins feature is on (issue 398): the families, teachers and the office; the DPO reads the log. */
+  protected readonly logins = computed(
+    () =>
+      this.session.features().includes('logins') && (this.planner() || this.teacher() || this.office() || this.dpo()),
+  );
   /** What the view can open, in the order of the menu (design/AUTHORING §4); a feature adds its entry here. */
   private readonly menuEntries = computed<NavEntry[]>(() => {
     const all: (NavEntry | false)[] = [
@@ -345,6 +350,13 @@ export class Shell {
       this.planner() && this.modules() && { id: 'plan', link: '/plan', icon: 'calendar', label: 'shell.nav.modules' },
       this.documents() && { id: 'documents', link: '/documents', icon: 'file', label: 'shell.nav.documents' },
       this.post() && { id: 'post', link: '/post', icon: 'mail', label: 'shell.nav.post' },
+      this.logins() && {
+        id: 'logins',
+        link: this.dpo() ? '/logins/log' : '/logins',
+        icon: 'key',
+        label: 'shell.nav.logins',
+        short: 'shell.nav.logins.short',
+      },
       this.admin() && {
         id: 'settings',
         link: '/settings',

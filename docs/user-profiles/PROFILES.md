@@ -171,6 +171,9 @@ Source of the generated authorization test (`REQ-TECH-QA-008`). **✓** full · 
 | The school's names of the roles; own roles, area by area (`REQ-CUST-GOV-066`, `-067`); who has which role | – | – | – | – | – | R | – | – | – | – | ✓ | – | – | – |
 | Administrative audit trail | – | – | – | – | – | – | – | – | – | – | R | R | – | – |
 | Health-data access log (`audit` schema) | – | – | – | – | – | – | – | – | – | – | – | R + verify | – | – |
+| Logins of the children for external services (`REQ-CUST-GOV-060`): user names, passwords after uncovering, slips; every uncovering, change and slip logged; staff with step-up (uncovering, slips, saving a password), a person without a second factor signs in again; nobody whom a pickup restriction of the child names, in no role; the staff about an own child only what they read as its guardian | R own children (`custody`; never one whom a pickup restriction names) | – | R own | R whom she teaches in the running epoch; ✓ own coachees | – | ✓ | – | – | – | – | ✓ | – | – | – |
+| Logins: the services of the school (`REQ-CUST-GOV-059`) | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
+| Logins: the log (`REQ-CUST-GOV-061`) | – | – | – | – | – | – | – | – | – | – | R | R | – | – |
 | DSAR export (Art. 25/28 nDSG) | ◐ request own family | ◐ request own data | ◐ request own | – | – | – | – | – | – | – | ✓ request on behalf | ✓ release, tell a new date | – | – |
 | Correction or deletion of data (`REQ-CUST-GOV-014`): request / decide | ◐ request own family | ◐ request own data | ◐ request own | – | – | – | – | – | – | – | – | ✓ decide | – | – |
 | Retention periods (settings); retention report | – | – | – | – | – | – | – | – | – | – | ✓ set | R report | – | – |
@@ -308,6 +311,8 @@ Every change, decision, cancellation or override that affects other people write
 | Meal, bus or care booking changed by staff; waitlist promotion; overbooking; meal reduction; *Kulanz* | The guardians of that booking (the reduction and the waiver: guardians with `billing`; never the reason) |
 | A guardian's own meal subscription or single-day meal change; a staff or guest meal; the weekly menu published or changed; the lunch settings changed | Live only (the kitchen count and the other guardians' views follow) |
 | Shared device paired or revoked | Nobody (audit trail; the device shows it) |
+| A child's stored login for an external service changed or emptied (`REQ-CUST-GOV-060`) | The student (with an own login) and the guardians with `custody`, never one whom a pickup restriction names: that it changed and for which service, never a value |
+| A child's login entered for the first time; a service added, changed or removed with its logins (`REQ-CUST-GOV-059`) | Live only (the school hands out the slip; the account at the service itself does not change) |
 | A ride exception or an own care booking or cancellation by a guardian | Live only (manifest and care roster follow) |
 | A bus trip delayed or cancelled (`REQ-CUST-OPS-015`) | The guardians of today's riders of that trip, without a child's name (never one whom a pickup restriction names); a cancelled trip also the office; the notice ends with the trip |
 | A child's pickup list or *darf allein gehen* changed by a guardian | The other guardians with `custody`; care and teachers live |

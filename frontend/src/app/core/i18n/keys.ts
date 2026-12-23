@@ -9,6 +9,7 @@ import type epochs from '../../../i18n/de-CH/epochs.json';
 import type feedback from '../../../i18n/de-CH/feedback.json';
 import type health from '../../../i18n/de-CH/health.json';
 import type lists from '../../../i18n/de-CH/lists.json';
+import type logins from '../../../i18n/de-CH/logins.json';
 import type meals from '../../../i18n/de-CH/meals.json';
 import type learning from '../../../i18n/de-CH/learning.json';
 import type modules from '../../../i18n/de-CH/modules.json';
@@ -32,6 +33,7 @@ interface Dictionaries {
   feedback: typeof feedback;
   health: typeof health;
   lists: typeof lists;
+  logins: typeof logins;
   meals: typeof meals;
   learning: typeof learning;
   modules: typeof modules;

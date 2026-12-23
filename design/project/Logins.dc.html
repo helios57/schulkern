@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Passwörter Übersicht</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" lang="de-CH" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 1 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">1</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von {{who}}"><span class="sk-avatar" aria-hidden="true">{{ini}}</span></summary><div class="sk-account"><div class="sk-account-head"><strong>{{who}}</strong><span class="sk-xs sk-muted">{{roleName}}</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <sc-for list="{{menu}}" as="x" hint-placeholder-count="4"><a href="{{x.href}}" aria-current="{{x.cur}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{x.icon}}"/></svg><span class="sk-only-desk">{{x.label}}</span><span class="sk-only-phone">{{x.short}}</span></a></sc-for>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">{{ini}}</span><span><strong>{{who}}</strong><span class="sk-xs sk-muted">{{roleName}}</span></span></div>
+
+  <main class="sk-main">
+    <header class="sk-pagehead"><div><h1 class="sk-h1">{{title}}</h1><p class="sk-sm sk-muted" style="margin: 0; max-width: 720px">{{lead}}</p></div>
+      <sc-if value="{{staff}}" hint-placeholder-val="{{ false }}"><div class="sk-actions"><a href="LoginEntry.dc.html" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/></svg>Für eine Klasse eintragen</a><sc-if value="{{admin}}" hint-placeholder-val="{{ false }}"><a href="LoginServices.dc.html" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600l1.500 1.500M16.900 16.900l1.500 1.500M18.400 5.600l-1.500 1.500M7.100 16.900l-1.500 1.500"/></svg>Dienste</a><a href="LoginLog.dc.html" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7"/></svg>Protokoll</a></sc-if></div></sc-if>
+    </header>
+    <sc-if value="{{demo}}" hint-placeholder-val="{{ false }}"><div class="sk-banner" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><span>Diese Demo ist öffentlich. Trage hier keine echten Passwörter ein.</span></div></sc-if>
+    <sc-if value="{{lost}}" hint-placeholder-val="{{ false }}"><p class="sk-row sk-row--info" role="alert" style="margin: 0">Du kannst die Zugangsdaten dieses Kindes nicht mehr sehen. Das Sekretariat oder der Coach kann weiterhelfen.</p></sc-if>
+    <sc-if value="{{leaving}}" hint-placeholder-val="{{ false }}"><div class="sk-banner" role="alertdialog" aria-labelledby="lg-t"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="display: flex; flex-direction: column; gap: 10px"><strong id="lg-t">Deine Einträge sind noch nicht gespeichert.</strong><div class="sk-actions"><button type="button" class="sk-btn sk-btn--primary">Hier bleiben</button><button type="button" class="sk-btn sk-btn--danger">Ohne Speichern verlassen</button></div></div></div></sc-if>
+    <sc-if value="{{staff}}" hint-placeholder-val="{{ false }}"><section class="sk-card" role="search" aria-label="Auswahl"><div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 10px 14px"><div class="sk-field"><label class="sk-label" for="lg-s">Standort</label><select class="sk-input" id="lg-s"><option>Alle Standorte</option><option>Lernwil</option><option>Spielhausen</option></select></div><div class="sk-field"><label class="sk-label" for="lg-l">Stufe</label><select class="sk-input" id="lg-l"><option>Alle Stufen</option><option>Mittelstufe</option><option>Oberstufe</option></select></div><div class="sk-field"><label class="sk-label" for="lg-c">Klasse</label><select class="sk-input" id="lg-c" value="{{klass}}"><option value="">Alle Klassen</option><option value="1">OS 8/9</option></select></div><div class="sk-field"><label class="sk-label" for="lg-q">Vorname oder Name</label><input class="sk-input" id="lg-q" type="search" autocomplete="off" value="{{query}}"></div></div></section></sc-if>
+    <sc-if value="{{classSlips}}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 4px"><button type="button" class="sk-btn" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Zettel für OS 8/9 herunterladen</button><p class="sk-xs sk-muted" style="margin: 0">Eine Seite pro Kind, nur mit Name und Zugangsdaten.</p></div><div class="sk-row sk-row--info" role="status" style="flex-wrap: wrap"><span>Der Zettel liegt bei deinen Downloads. Drucke ihn aus, hole das Papier gleich ab und lösche die Datei danach.</span><span>Noch ohne Zugangsdaten, darum ohne Seite: Yara Sommer, Joel Stalder.</span><span>Ohne Seite, weil du diese Zugangsdaten nicht öffnen darfst: Tim Aebi. Jemand anderes im Sekretariat kann sie drucken.</span></div></sc-if>
+    <sc-for list="{{kids}}" as="k" hint-placeholder-count="4"><section class="sk-card" aria-label="{{k.name}}" style="display: flex; flex-direction: column; gap: 10px">
+      <button type="button" aria-expanded="{{k.open}}" style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; width: 100%; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left"><span class="sk-list-main"><span class="sk-list-title">{{k.name}}</span><span class="sk-list-meta">{{k.klass}}</span></span><sc-if value="{{k.left}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--warn">Ausgetreten am 08.01.2027</span></sc-if><span class="sk-sm sk-muted sk-num">{{k.state}}</span></button>
+      <sc-if value="{{k.other}}" hint-placeholder-val="{{ false }}"><p class="sk-sm" style="margin: 0">Das Sekretariat oder der Coach kann weiterhelfen.</p></sc-if>
+      <sc-if value="{{k.left}}" hint-placeholder-val="{{ false }}"><p class="sk-sm" style="margin: 0">Diese Zugangsdaten werden am 08.02.2027 gelöscht. Bis dahin kannst du die Konten bei den Diensten schliessen.</p></sc-if>
+      <sc-if value="{{k.open}}" hint-placeholder-val="{{ false }}"><sc-if value="{{staff}}" hint-placeholder-val="{{ false }}"><dl class="sk-kv" aria-label="Zur Kontrolle" style="margin: 0"><dt>Geburtsdatum</dt><dd class="sk-num">14.03.2012</dd><dt>Klasse</dt><dd>OS 7/8</dd><dt>Natel</dt><dd class="sk-num">+41 79 000 11 33</dd><dt>E-Mail</dt><dd>nora@example.ch</dd></dl></sc-if><sc-for list="{{logins}}" as="l" hint-placeholder-count="2"><section aria-label="{{l.name}}" style="display: flex; flex-direction: column; gap: 10px; padding-top: 14px; border-top: 1px solid var(--sk-border)">
+          <div><div class="sk-cluster"><h3 class="sk-h3" style="margin: 0">{{l.name}}</h3><sc-if value="{{l.outside}}" hint-placeholder-val="{{ false }}"><span class="sk-chip">gilt nicht für diese Stufe</span></sc-if></div><sc-if value="{{l.linked}}" hint-placeholder-val="{{ false }}"><a class="sk-sm" href="#adresse">{{l.address}}</a></sc-if></div>
+          <sc-if value="{{l.read}}" hint-placeholder-val="{{ false }}"><dl style="display: flex; flex-wrap: wrap; gap: 10px 24px; margin: 0"><sc-for list="{{l.values}}" as="v" hint-placeholder-count="2"><div style="flex: 1 1 200px; min-width: 0"><dt class="sk-sm sk-muted">{{v.name}}</dt><dd style="margin: 0; font-family: ui-monospace, monospace; font-size: 17px; overflow-wrap: anywhere">{{v.text}}</dd></div></sc-for></dl><div class="sk-actions"><sc-if value="{{l.covered}}" hint-placeholder-val="{{ false }}"><button type="button" class="sk-btn" onClick="{{l.reveal}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM8 11V8a4 4 0 0 1 7.500-2"/></svg>Aufdecken</button></sc-if><sc-if value="{{l.open}}" hint-placeholder-val="{{ false }}"><button type="button" class="sk-btn" onClick="{{l.cover}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3"/></svg>Verdecken</button></sc-if><sc-if value="{{l.canEdit}}" hint-placeholder-val="{{ false }}"><button type="button" class="sk-btn sk-btn--ghost" onClick="{{l.edit}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/></svg>Ändern</button></sc-if></div><sc-if value="{{l.open}}" hint-placeholder-val="{{ false }}"><p class="sk-xs sk-muted" role="status" style="margin: 0">Nach einer Minute wird es wieder verdeckt.</p></sc-if><sc-if value="{{l.again}}" hint-placeholder-val="{{ false }}"><div class="sk-row sk-row--info" role="alert" style="flex-wrap: wrap"><span class="sk-grow" style="min-width: 0">Zum Aufdecken bestätigst du deine Anmeldung: Melde dich neu an und öffne «Zugangsdaten» nochmals.</span><a href="Login.dc.html" class="sk-btn">Neu anmelden</a></div></sc-if></sc-if>
+          <sc-if value="{{l.editing}}" hint-placeholder-val="{{ false }}"><form class="sk-form"><div class="sk-field"><label class="sk-label" for="lg-u">Benutzername</label><input class="sk-input" id="lg-u" type="text" autocomplete="off" spellcheck="false" value="nora.keller"></div><div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 12px"><div class="sk-field" style="flex: 1 1 220px"><label class="sk-label" for="lg-p">Passwort</label><input class="sk-input" id="lg-p" type="text" autocomplete="off" spellcheck="false" value="{{l.typed}}" disabled="{{l.cleared}}"><div class="sk-help">Leer lassen: Das Gespeicherte bleibt. Löschen geht mit «Feld leeren».</div></div><button type="button" class="sk-btn" onClick="{{l.makeUp}}">Passwort erfinden</button><label class="sk-check"><input type="checkbox" checked="{{l.cleared}}" onChange="{{l.clear}}">Feld leeren</label></div><p class="sk-xs sk-muted" style="margin: 0">Wird ein gespeicherter Eintrag geändert, erhalten das Kind und die Eltern mit Sorgerecht eine Mitteilung ohne Passwort.</p><div class="sk-actions"><button type="button" class="sk-btn sk-btn--primary" onClick="{{l.close}}">Speichern</button><button type="button" class="sk-btn" onClick="{{l.close}}">Abbrechen</button></div><sc-if value="{{l.stale}}" hint-placeholder-val="{{ false }}"><div class="sk-save-note"><div class="sk-save-bad" role="alert"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><span>Nicht gespeichert: Inzwischen hat jemand anderes hier gespeichert.</span></div><button type="button" class="sk-btn">Neuen Stand laden</button></div></sc-if></form></sc-if>
+        </section></sc-for><sc-if value="{{staff}}" hint-placeholder-val="{{ false }}"><button type="button" class="sk-btn" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Zettel herunterladen</button></sc-if></sc-if>
+    </section></sc-for>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Verdeckt","options":["Verdeckt","Aufgedeckt","Jemand war schneller","Verlassen mit Einträgen","Das Recht ist vorbei","Petra: ein anderes Kind","Schulleitung: Zettel der Klasse","Nora: ihre eigenen","Mirjam: neu anmelden","Auf der Demo"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1500}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {};
+  }
+  renderVals() {
+    const stand = this.props.stand ?? "Verdeckt";
+    // the board state is a tweak; the buttons of the board move on from it
+    if (this._p !== stand) { this._p = stand; for (const k of Object.keys(this.state)) delete this.state[k]; }
+    const st = this.state;
+    const is = (...a) => a.indexOf(stand) >= 0;
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const PEOPLE = {"lm": {"who": "Lukas Meier", "ini": "LM", "roleName": "Coach", "menu": [{"href": "Home.dc.html", "icon": "M4 11l8-7 8 7v9h-5v-6H9v6H4z", "label": "Start", "short": "Start"}, {"href": "Logins.dc.html", "icon": "M15 4a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM11.500 12.500L4 20v-3M7 17l2 2", "label": "Zugangsdaten", "short": "Zugänge"}, {"href": "Account.dc.html", "icon": "M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 20c1.500-4 4.500-6 8-6s6.500 2 8 6", "label": "Konto", "short": "Konto"}]}, "pl": {"who": "Petra Lang", "ini": "PL", "roleName": "Lehrperson", "menu": [{"href": "Home.dc.html", "icon": "M4 11l8-7 8 7v9h-5v-6H9v6H4z", "label": "Start", "short": "Start"}, {"href": "Logins.dc.html", "icon": "M15 4a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM11.500 12.500L4 20v-3M7 17l2 2", "label": "Zugangsdaten", "short": "Zugänge"}, {"href": "Account.dc.html", "icon": "M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 20c1.500-4 4.500-6 8-6s6.500 2 8 6", "label": "Konto", "short": "Konto"}]}, "kt": {"who": "Karin Tobler", "ini": "KT", "roleName": "Schulleitung", "menu": [{"href": "Dashboard.dc.html", "icon": "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z", "label": "Übersicht", "short": "Übersicht"}, {"href": "People.dc.html", "icon": "M9 5a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7zM2.500 20c.800-3.500 3.300-5 6.500-5s5.700 1.500 6.500 5M16 6a3 3 0 0 1 0 6M18 15c2 .600 3.300 2.200 3.800 5", "label": "Personen", "short": "Personen"}, {"href": "Logins.dc.html", "icon": "M15 4a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM11.500 12.500L4 20v-3M7 17l2 2", "label": "Zugangsdaten", "short": "Zugänge"}, {"href": "SettingsSchool.dc.html", "icon": "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600l1.500 1.500M16.900 16.900l1.500 1.500M18.400 5.600l-1.500 1.500M7.100 16.900l-1.500 1.500", "label": "Einstellungen", "short": "Schule"}]}, "nk": {"who": "Nora Keller", "ini": "NK", "roleName": "Schülerin", "menu": [{"href": "Home.dc.html", "icon": "M4 11l8-7 8 7v9h-5v-6H9v6H4z", "label": "Start", "short": "Start"}, {"href": "Logins.dc.html", "icon": "M15 4a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM11.500 12.500L4 20v-3M7 17l2 2", "label": "Zugangsdaten", "short": "Zugänge"}, {"href": "Account.dc.html", "icon": "M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 20c1.500-4 4.500-6 8-6s6.500 2 8 6", "label": "Konto", "short": "Konto"}]}, "mk": {"who": "Mirjam Keller", "ini": "MK", "roleName": "Elternteil", "menu": [{"href": "Home.dc.html", "icon": "M4 11l8-7 8 7v9h-5v-6H9v6H4z", "label": "Start", "short": "Start"}, {"href": "Logins.dc.html", "icon": "M15 4a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM11.500 12.500L4 20v-3M7 17l2 2", "label": "Zugangsdaten", "short": "Zugänge"}, {"href": "Account.dc.html", "icon": "M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 20c1.500-4 4.500-6 8-6s6.500 2 8 6", "label": "Konto", "short": "Konto"}]}};
+    const me = PEOPLE[{"Verdeckt": "lm", "Aufgedeckt": "lm", "Jemand war schneller": "lm", "Verlassen mit Einträgen": "lm", "Das Recht ist vorbei": "pl", "Petra: ein anderes Kind": "pl", "Schulleitung: Zettel der Klasse": "kt", "Nora: ihre eigenen": "nk", "Mirjam: neu anmelden": "mk", "Auf der Demo": "lm"}[stand]];
+    const base = {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1500px',
+      who: me.who, ini: me.ini, roleName: me.roleName,
+      menu: me.menu.map((x) => Object.assign({ cur: x.label === 'Zugangsdaten' ? 'page' : 'false' }, x))
+    };
+    return Object.assign(base, (() => {
+      const family = is('Nora: ihre eigenen', 'Mirjam: neu anmelden');
+      const other = is('Petra: ein anderes Kind');
+      const admin = is('Schulleitung: Zettel der Klasse');
+      const C = '••••••••';
+      const mk = (id, name, address, values) => {
+        const secret = values.findIndex((v) => v[2]);
+        const shown = st['r' + id] ?? (is('Aufgedeckt') && id === 1);
+        const editing = st['e' + id] ?? (is('Jemand war schneller', 'Verlassen mit Einträgen') && id === 1);
+        return { name: name, address: address, linked: address !== '', read: !editing, editing: editing, stale: is('Jemand war schneller') && id === 1, outside: is('Aufgedeckt') && id === 2, cleared: !!st.gone, clear: () => this.setState({ gone: !st.gone, word: '' }), typed: st.word ?? (is('Jemand war schneller', 'Verlassen mit Einträgen') ? 'Neu-Lukas' : ''),
+          values: values.map((v) => ({ name: v[0], text: v[2] && !shown ? C : v[1] })), covered: secret >= 0 && !shown, open: !!shown, canEdit: !family, again: is('Mirjam: neu anmelden') && id === 1,
+          reveal: () => this.setState({ ['r' + id]: true }), cover: () => this.setState({ ['r' + id]: false }), edit: () => this.setState({ ['e' + id]: true }), close: () => this.setState({ ['e' + id]: false }), makeUp: () => this.setState({ word: 'Dena-robi-58', gone: false }) };
+      };
+      const logins = [mk(1, 'Lernplattform', 'https://lernen.example.ch', [['Benutzername', 'nora.keller', false], ['Passwort', 'Bamo-tige-47', true]]),
+        mk(2, 'Tipptrainer', '', [['Benutzername', 'Nörli08', false], ['Passwort', 'Dena-robi-19', true], ['Benutzername ohne Umlaute', 'Noerli08', false]])];
+      const kid = (name, klass, state, more) => Object.assign({ name: name, klass: klass, state: state, open: false, other: false, left: false }, more || {});
+      const kids = family ? (is('Mirjam: neu anmelden') ? [kid('Leo Keller', '3./4. Klasse', '', { open: true })] : [kid('Nora Keller', 'OS 7/8', '', { open: true })])
+        : other ? [kid('Keller Leo', '3./4. Klasse', '', { other: true }), kid('Keller Nora', 'OS 7/8', '', { other: true })]
+        : is('Das Recht ist vorbei') ? [kid('Stucki Noah', 'OS 7/8', '0 von 2 vollständig'), kid('Wyss Mael', '3./4. Klasse', 'kein Dienst')]
+        : admin ? [kid('Flury Jonas', 'OS 8/9', '1 von 2 vollständig'), kid('Portmann Robin', 'OS 8/9', '2 von 2 vollständig', { left: true }), kid('Roth Mia', 'OS 8/9', '1 von 2 vollständig')]
+        : [kid('Flury Jonas', 'OS 8/9', '1 von 2 vollständig'), kid('Keller Leo', '3./4. Klasse', '1 von 1 vollständig'), kid('Keller Nora', 'OS 7/8', '2 von 2 vollständig', { open: true }), kid('Roth Mia', 'OS 8/9', '0 von 2 vollständig')];
+      return { title: family ? 'Zugangsdaten' : 'Passwörter Übersicht',
+        lead: family ? 'Benutzernamen und Passwörter, welche die Schule für andere Dienste vergeben hat. Ändern kann sie nur die Schule.' : 'Zugangsdaten der Kinder für die Dienste der Schule. Ein Passwort erscheint erst, wenn du es aufdeckst, und jedes Aufdecken steht im Protokoll.',
+        staff: !family, admin: admin, demo: is('Auf der Demo'), lost: is('Das Recht ist vorbei'), leaving: is('Verlassen mit Einträgen'), classSlips: admin, klass: admin ? '1' : '', query: other ? 'kell' : '', kids: kids, logins: is('Mirjam: neu anmelden') ? [logins[0]] : logins };
+    })());
+  }
+}
+</script>
+</body>
+</html>

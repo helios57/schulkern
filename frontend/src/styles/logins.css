@@ -1,0 +1,163 @@
+/* The children's logins for external services (issue #398, feature logins): boards Logins, LoginEntry, LoginServices and LoginLog. Semantic tokens only, no
+   colour literals. Phone first: one column, targets of 44 px. */
+
+.sk-lg-lead {
+  max-width: 720px;
+}
+
+.sk-lg-narrow {
+  width: 100%;
+  max-width: 720px;
+}
+
+.sk-lg-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sk-lg-item {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sk-lg-open {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sk-lg-child {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sk-lg-control {
+  margin: 0;
+}
+
+.sk-lg-service {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--sk-border);
+}
+
+.sk-lg-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+
+.sk-lg-values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+  margin: 0;
+}
+
+.sk-lg-value {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+/* The web address of a service. */
+.sk-lg-address {
+  color: var(--sk-primary-text);
+}
+
+/* A value somebody types elsewhere: never cut, and in a fixed pitch, in which l, I and 1 differ. */
+.sk-lg-text {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.sk-lg-pre {
+  font-family: ui-monospace, monospace;
+  font-size: 1.0625rem;
+  white-space: pre-wrap;
+}
+
+.sk-lg-again,
+.sk-lg-printed {
+  flex-wrap: wrap;
+}
+
+.sk-lg-edit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 12px;
+}
+
+.sk-lg-edit > .sk-field {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.sk-lg-set {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.sk-lg-levels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+}
+
+.sk-lg-field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.sk-lg-field > .sk-input {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+
+.sk-lg-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px 14px;
+}
+
+/* On paper a page of the logins is one sentence (print-hint.ts): what stands on the screen has no entry in the log. */
+.sk-lg-paper {
+  display: none;
+}
+
+@media print {
+  .sk-lg-private > * {
+    display: none;
+  }
+
+  .sk-lg-private > .sk-lg-paper {
+    display: block;
+  }
+}

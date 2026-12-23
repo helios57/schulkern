@@ -201,6 +201,39 @@ func TestStepUp_expiresAfterTenMinutesAndTheCodeRenewsIt(t *testing.T) {
 	}
 }
 
+// Uncovering a child's login (Confirmed): staff confirm with the second factor, a guardian without one with a sign-in of the last ten minutes, and a demo
+// visitor, whose sign-in proves nothing, is not asked.
+func TestConfirmed_secondFactorOrARecentSignIn(t *testing.T) {
+	f := setup(t)
+	ctx := context.Background()
+	lukas := f.fullStaff(t, seed.Lukas)
+	mirjam, _ := f.identity(t, seed.Mirjam)
+	demo, _, err := f.demo().DemoSignIn(ctx, seed.Mirjam.Email)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ask := func(when string, want map[string]error) {
+		t.Helper()
+		for name, session := range map[string]string{"Lukas": lukas.id.SessionID, "Mirjam": mirjam.SessionID, "demo": demo.SessionID} {
+			if err := auth.Confirmed(ctx, f.pool, session, f.clock.Now()); !errors.Is(err, want[name]) {
+				t.Errorf("%s, %s: %v, want %v", name, when, err, want[name])
+			}
+		}
+	}
+	ask("at once", nil)
+	f.clock.Advance(auth.RecentSignIn)
+	ask("ten minutes later", nil)
+	f.clock.Advance(time.Second)
+	ask("a second later", map[string]error{"Lukas": auth.ErrStepUpRequired, "Mirjam": auth.ErrSignInAgain})
+	if err := f.svc.VerifyTOTP(ctx, lukas.id, f.code(t, lukas.secret)); err != nil {
+		t.Fatal(err)
+	}
+	ask("after his code", map[string]error{"Mirjam": auth.ErrSignInAgain})
+	if err := auth.Confirmed(ctx, f.pool, "", f.clock.Now()); !errors.Is(err, auth.ErrStepUpRequired) {
+		t.Errorf("without a session: %v", err)
+	}
+}
+
 // UJ-11.S9 and S12 (Go): signing out everywhere ends every session, the current one included; with
 // a second factor older than 10 minutes it is refused first and writes nothing, and the retry with
 // the same key after the code goes through.

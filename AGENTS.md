@@ -15,7 +15,7 @@ Single source of truth for every coding agent (Claude Code loads it via [`CLAUDE
 
 ## 1. Numbers (Keep Current)
 
-285 requirements (249 MUST · 31 SHOULD · 5 COULD) · 15 personas · 19 journeys with 1168 steps · 30 ADRs. MIT license; the repository is public since 2026-12-08 (the partner school approved open-sourcing).
+288 requirements (252 MUST · 31 SHOULD · 5 COULD) · 15 personas · 19 journeys with 1188 steps · 30 ADRs. MIT license; the repository is public since 2026-12-08 (the partner school approved open-sourcing).
 
 ## 2. What to Read
 
@@ -118,6 +118,7 @@ Drop multi-tenant parts while porting (ADR-02); keep parameters and tests. Port 
 - Staff read about their own child, and about a child a pickup restriction keeps from them, only what they read as a guardian (`people.OwnChildren`).
 - Diet/allergen tags are a consent-gated projection in core, not health tier.
 - `users.roles` holds the fixed roles of today; a first or last day stands in `role_terms`, and every read that decides who somebody is goes through `roles_at`. *Schulleitung*, *Finanzen* and *Datenschutz* are given by the school admin alone (`authz.AdminOnlyRoles`). An own role of the school narrows a fixed one inside `authz` and never sets its bit ([ADR-30](docs/DECISIONS.md)).
+- **Logins for external services** (`logins`, [ADR-07](docs/DECISIONS.md)): the school gives these passwords out and must be able to read them, so every value is sealed with `AAD = student_id ":" service_id "/" field_id` and never leaves in a list, event, email, notice, export, log line, stored answer or address; one RPC uncovers one service of one child and writes one entry of `login_log`, after `auth.Confirmed` (second factor ≤ 10 min, a person without one a sign-in ≤ 10 min). The rights are one function, asked at the moment of every call. An API key reaches none of them.
 - **Payroll** ([ADR-28](docs/DECISIONS.md)): IBAN and AHV number sealed like the health tier with `AAD = user_id ":" field_name` (no `audit` schema; changes and downloads go to the admin audit trail); rates are yearly settings, never code; runs `DRAFT → APPROVED` (school admin, step-up), approved runs, payslips and files are immutable and fixed only by a correction run; a staff member sees only her own payslips; no amount in email, push or logs.
 - Never log tokens, bodies, names or reasons. Never put health or absence details in email, push, iCal, kitchen or bus payloads. Push texts never name a child.
 - A push goes only to a known push service and carries the topic of the email and a link, because it can arrive where nobody is signed in.

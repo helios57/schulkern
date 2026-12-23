@@ -25,12 +25,14 @@ import (
 	"github.com/helios57/schulkern/backend/internal/crypto"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/importer"
 	"github.com/helios57/schulkern/backend/internal/domain/health"
+	"github.com/helios57/schulkern/backend/internal/domain/logins"
 	"github.com/helios57/schulkern/backend/internal/domain/meals"
 	accountv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/account/v1"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 	healthv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/health/v1"
+	loginsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/logins/v1"
 	mealsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/meals/v1"
 	"github.com/helios57/schulkern/backend/internal/seed"
 	"github.com/helios57/schulkern/backend/internal/testfx"
@@ -106,6 +108,22 @@ func TestStepUp_everyMarkedRPCRefuses(t *testing.T) {
 				SELECT user_id, sha256(gen_random_uuid()::text::bytea), '\x00', 0, false, false, 'Laptop', $1
 				FROM users WHERE email = 'karin.tobler@example.ch' RETURNING passkey_id::text`, w.clock.Now())
 			_, err := w.account.RemovePasskey(ctx, &accountv1.RemovePasskeyRequest{IdempotencyKey: newKey(), PasskeyId: id})
+			return err
+		},
+		"/schulkern.logins.v1.LoginsService/RevealLogin": func(ctx context.Context, w *stepUpWorld) error {
+			_, err := w.logins.RevealLogin(ctx, &loginsv1.RevealLoginRequest{StudentId: w.nora(), ServiceId: newKey()})
+			return err
+		},
+		"/schulkern.logins.v1.LoginsService/SaveLogins": func(ctx context.Context, w *stepUpWorld) error {
+			field := func(what string) string {
+				return w.text(`SELECT ` + what + `::text FROM login_fields WHERE secret AND service_id = (SELECT service_id FROM login_services WHERE all_levels)`)
+			}
+			_, err := w.logins.SaveLogins(ctx, &loginsv1.SaveLoginsRequest{IdempotencyKey: newKey(), ServiceId: field("service_id"), Rows: []*loginsv1.NewLogin{
+				{StudentId: w.nora(), RowVersion: 1, Values: []*loginsv1.NewLoginValue{{FieldId: field("field_id"), Text: "Neu-1"}}}}})
+			return err
+		},
+		"/schulkern.logins.v1.LoginsService/PrintLogins": func(ctx context.Context, w *stepUpWorld) error {
+			_, err := w.logins.PrintLogins(ctx, &loginsv1.PrintLoginsRequest{StudentId: w.nora()})
 			return err
 		},
 		"/schulkern.account.v1.AccountService/CreateApiKey": func(ctx context.Context, w *stepUpWorld) error {
@@ -191,6 +209,12 @@ type stepUpWorld struct {
 	devices  *account.DeviceService
 	meals    meals.MealImportService
 	health   *health.Service
+	logins   *logins.Service
+}
+
+// nora is a child whose logins the office opens.
+func (w *stepUpWorld) nora() string {
+	return w.text(`SELECT student_id::text FROM students WHERE first_name = 'Norah' AND last_name = 'Keller'`)
 }
 
 func newStepUpWorld(t *testing.T) *stepUpWorld {
@@ -211,6 +235,10 @@ func newStepUpWorld(t *testing.T) *stepUpWorld {
 	w.meals = meals.MealImportService{Service: meals.NewService(w.pool, w.clock, log)}
 	w.health = health.NewService(w.pool, w.clock, log, keys, nil)
 	if err := pgx.BeginFunc(context.Background(), w.pool, func(tx pgx.Tx) error { return seed.WriteHealth(context.Background(), tx, keys, keys, w.clock.Now()) }); err != nil {
+		t.Fatal(err)
+	}
+	w.logins = logins.NewService(w.pool, w.clock, log, keys, nil, nil)
+	if err := pgx.BeginFunc(context.Background(), w.pool, func(tx pgx.Tx) error { return logins.WriteExample(context.Background(), tx, keys, w.clock.Now()) }); err != nil {
 		t.Fatal(err)
 	}
 	// Another school admin, so nothing is refused for want of one.

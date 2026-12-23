@@ -238,6 +238,20 @@ export interface Seed {
     /** Where the operator's alarms go. */
     operator: string;
   };
+  /** The services and logins of UJ-17.S130 to S137 (feature logins): their names, the names of the fields, and what stands in them. */
+  logins: {
+    account: string;
+    accountAddress: string;
+    typing: string;
+    upperLevel: string;
+    userField: string;
+    coveredField: string;
+    plainField: string;
+    nora: { user: string; covered: string };
+    jonas: { user: string; covered: string };
+    leo: { user: string; covered: string };
+    noraTyping: { user: string; covered: string; plain: string };
+  };
 }
 
 export const seed = JSON.parse(

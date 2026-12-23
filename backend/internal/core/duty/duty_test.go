@@ -30,6 +30,10 @@ func (a answers) Teaches(context.Context, duty.Querier, time.Time, string, strin
 	return a.teaches, a.err
 }
 
+func (a answers) Taught(_ context.Context, _ duty.Querier, day time.Time, _ string) (map[string]duty.Taught, error) {
+	return map[string]duty.Taught{"leo": {Since: day}}, a.err
+}
+
 func at(y int, m time.Month, d, h int) time.Time { return time.Date(y, m, d, h, 0, 0, 0, clock.Zurich) }
 
 // On duty is every teacher and every substitute on a school day, at school every enrolled student who is not absent the whole day
@@ -90,6 +94,12 @@ func TestDuty(t *testing.T) {
 	}
 	if ok, err := full.Teaches(ctx, pool, duty.DayOf(monday), teacher.UserID, leo); err != nil || !ok {
 		t.Errorf("teaches: %v", err)
+	}
+	if list, err := full.Taught(ctx, pool, duty.DayOf(monday), teacher.UserID); err != nil || len(list) != 1 {
+		t.Errorf("whom she teaches: %v, %v", list, err)
+	}
+	if list, err := off.Taught(ctx, pool, duty.DayOf(monday), teacher.UserID); err != nil || len(list) != 0 {
+		t.Errorf("whom she teaches without hooks: %v, %v", list, err)
 	}
 	broken := answers{err: errors.New("off")}
 	if _, err := (&duty.Hooks{Absences: broken}).AtSchool(ctx, pool, duty.DayOf(monday)); err == nil {
