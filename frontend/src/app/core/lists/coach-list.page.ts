@@ -191,10 +191,9 @@ export class CoachListPage {
     if (!c || this.busy()) return;
     this.start();
     try {
-      await this.api.undoCoach(c.studentId, c.moveId, c.coachId);
-      this.note.set(
-        this.i18n.t(c.hadCoach ? 'lists.coaches.undone' : 'lists.coaches.undoneNone', { name: c.name, coach: c.from }),
-      );
+      const pending = await this.api.undoCoach(c.studentId, c.moveId, c.coachId);
+      const key = pending ? 'undonePending' : c.hadCoach ? 'undone' : 'undoneNone';
+      this.note.set(this.i18n.t(`lists.coaches.${key}`, { name: c.name, coach: c.from }));
     } catch (error) {
       console.warn('the change was not undone', error);
       const known =

@@ -89,6 +89,8 @@ type ClassSaved struct {
 	Moved     []string
 	Guardians []string
 	Coaches   []string
+	// Left are the coaches of an open change of a student (coach_moves) that this one closed.
+	Left map[string][]string
 }
 
 type classRow struct {
@@ -270,7 +272,7 @@ func SaveClass(ctx context.Context, db TxDB, now, today time.Time, actor Actor, 
 		}
 		out.Coaches = nonEmpty(was.TeacherID, in.TeacherID)
 		out.Facts = nonEmpty(append(out.Facts, out.Coaches...)...)
-		if err := tellCoachChange(ctx, db, now, today, actor, batch, orphans, was.TeacherID, was.teacherName, teacherName, &out); err != nil {
+		if err := tellCoachChange(ctx, db, now, today, actor, batch, orphans, coachRef{was.TeacherID, was.teacherName}, coachRef{in.TeacherID, teacherName}, &out); err != nil {
 			return ClassSaved{}, err
 		}
 	}
@@ -433,24 +435,27 @@ func tellClassTeacher(ctx context.Context, db TxDB, batch *notify.Batch, class, 
 // does: the student with a login, the family, the old and the new coach (none when the class has no class teacher any more)
 // and the old coach's deputy of today.
 func tellCoachChange(ctx context.Context, db TxDB, now, today time.Time, actor Actor, batch *notify.Batch, students []coachee,
-	oldID, oldName, newName string, out *ClassSaved) error {
-	deputy, err := deputyToday(ctx, db, today, oldID)
-	if err != nil {
-		return err
-	}
+	before, after coachRef, out *ClassSaved) error {
+	out.Left = map[string][]string{}
 	for _, s := range students {
 		if err := audit.Append(ctx, db, now, audit.Entry{ActorUserID: actor.UserID, ActorRoles: actor.Roles, Action: audit.CoachChanged,
-			SubjectKind: audit.KindStudent, SubjectID: s.id, Field: "coach", Before: oldName, After: newName}); err != nil {
+			SubjectKind: audit.KindStudent, SubjectID: s.id, Field: "coach", Before: before.name, After: after.name}); err != nil {
 			return err
 		}
-		family, guardians, err := familyOf(ctx, db, today, s.id)
+		_, guardians, err := familyOf(ctx, db, today, s.id)
 		if err != nil {
 			return err
 		}
-		recipients := append([]string{s.userID, deputy}, out.Coaches...)
-		recipients = append(recipients, family...)
-		if _, err := batch.Add(ctx, db, notify.Notice{Kind: notify.KindCoachChanged, SubjectKind: notify.SubjectStudent, SubjectID: s.id,
-			Params: notify.Params{Before: oldName, After: newName}}, recipients...); err != nil {
+		// Whoever was not told yet of a change a moment ago (MoveCoach) hears of both as one.
+		open, err := takeMove(ctx, db, s.id)
+		if err != nil {
+			return err
+		}
+		known, message := before, ""
+		if open != nil {
+			known, message, out.Left[s.id] = open.before, open.message, open.coaches
+		}
+		if err := tellCoach(ctx, db, today, batch, s.id, s.userID, known, after, message); err != nil {
 			return err
 		}
 		out.Moved = append(out.Moved, s.id)

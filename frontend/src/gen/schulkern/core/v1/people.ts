@@ -990,6 +990,8 @@ export interface StaffRef {
   id: string;
   /** The name of the staff member. */
   name: string;
+  /** She can be chosen as a coach (REQ-CUST-GOV-065). */
+  mayCoach: boolean;
 }
 
 /** Asks for the coaching overview of the current school year. */
@@ -1113,7 +1115,7 @@ export interface CoachSpan {
     | undefined;
   /** Her name; empty for a time without a coach. */
   name: string;
-  /** Who made the change, empty for an import. */
+  /** Who made the change; empty when a new school year brought the coach, or for an import nobody ran. */
   actorName: string;
 }
 
@@ -1155,6 +1157,8 @@ export interface UndoCoachMoveRequest {
 
 /** The move is undone. */
 export interface UndoCoachMoveResponse {
+  /** An earlier change of the same minute stands again: its notices leave a minute from now. False: nobody is told of anything. */
+  pending: boolean;
 }
 
 /** Asks to set who can be a coach. */
@@ -7318,7 +7322,7 @@ export const SiteRef: MessageFns<SiteRef> = {
 };
 
 function createBaseStaffRef(): StaffRef {
-  return { id: "", name: "" };
+  return { id: "", name: "", mayCoach: false };
 }
 
 export const StaffRef: MessageFns<StaffRef> = {
@@ -7328,6 +7332,9 @@ export const StaffRef: MessageFns<StaffRef> = {
     }
     if (message.name !== "") {
       writer.uint32(18).string(message.name);
+    }
+    if (message.mayCoach !== false) {
+      writer.uint32(24).bool(message.mayCoach);
     }
     return writer;
   },
@@ -7361,6 +7368,14 @@ export const StaffRef: MessageFns<StaffRef> = {
             message.name = reader.string();
             continue;
           }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.mayCoach = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -7377,6 +7392,11 @@ export const StaffRef: MessageFns<StaffRef> = {
     return {
       id: isSet(object.id) ? globalThis.String(object.id) : "",
       name: isSet(object.name) ? globalThis.String(object.name) : "",
+      mayCoach: isSet(object.mayCoach)
+        ? globalThis.Boolean(object.mayCoach)
+        : isSet(object.may_coach)
+        ? globalThis.Boolean(object.may_coach)
+        : false,
     };
   },
 
@@ -7388,6 +7408,9 @@ export const StaffRef: MessageFns<StaffRef> = {
     if (message.name !== "") {
       obj.name = message.name;
     }
+    if (message.mayCoach !== false) {
+      obj.mayCoach = message.mayCoach;
+    }
     return obj;
   },
 
@@ -7398,6 +7421,7 @@ export const StaffRef: MessageFns<StaffRef> = {
     const message = createBaseStaffRef();
     message.id = object.id ?? "";
     message.name = object.name ?? "";
+    message.mayCoach = object.mayCoach ?? false;
     return message;
   },
 };
@@ -9004,11 +9028,14 @@ export const UndoCoachMoveRequest: MessageFns<UndoCoachMoveRequest> = {
 };
 
 function createBaseUndoCoachMoveResponse(): UndoCoachMoveResponse {
-  return {};
+  return { pending: false };
 }
 
 export const UndoCoachMoveResponse: MessageFns<UndoCoachMoveResponse> = {
-  encode(_: UndoCoachMoveResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+  encode(message: UndoCoachMoveResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.pending !== false) {
+      writer.uint32(8).bool(message.pending);
+    }
     return writer;
   },
 
@@ -9025,6 +9052,14 @@ export const UndoCoachMoveResponse: MessageFns<UndoCoachMoveResponse> = {
       while (reader.pos < end) {
         const tag = reader.uint32();
         switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.pending = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -9037,20 +9072,24 @@ export const UndoCoachMoveResponse: MessageFns<UndoCoachMoveResponse> = {
     }
   },
 
-  fromJSON(_: any): UndoCoachMoveResponse {
-    return {};
+  fromJSON(object: any): UndoCoachMoveResponse {
+    return { pending: isSet(object.pending) ? globalThis.Boolean(object.pending) : false };
   },
 
-  toJSON(_: UndoCoachMoveResponse): unknown {
+  toJSON(message: UndoCoachMoveResponse): unknown {
     const obj: any = {};
+    if (message.pending !== false) {
+      obj.pending = message.pending;
+    }
     return obj;
   },
 
   create(base?: DeepPartial<UndoCoachMoveResponse>): UndoCoachMoveResponse {
     return UndoCoachMoveResponse.fromPartial(base ?? {});
   },
-  fromPartial(_: DeepPartial<UndoCoachMoveResponse>): UndoCoachMoveResponse {
+  fromPartial(object: DeepPartial<UndoCoachMoveResponse>): UndoCoachMoveResponse {
     const message = createBaseUndoCoachMoveResponse();
+    message.pending = object.pending ?? false;
     return message;
   },
 };
@@ -14214,7 +14253,8 @@ export const MasterDataServiceDefinition = {
       options: {},
     },
     /**
-     * Restores the coach a student had before an undoable move: one audit row, and nobody is told of either. INVALID_ARGUMENT "move_id" for an ID that is
+     * Restores the coach a student had before an undoable move: one audit row, and nobody is told of either;
+     * what an earlier change of the same minute left untold is told a minute from now. INVALID_ARGUMENT "move_id" for an ID that is
      * no UUID; NOT_FOUND "not found" for a student not enrolled today; FAILED_PRECONDITION "moved_again" when she has got another coach since,
      * "undo_over" when the minute is over.
      */

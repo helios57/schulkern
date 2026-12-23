@@ -1967,6 +1967,13 @@
       "schulkern.comm.v1.ConfirmPhoneEntriesRequest": {
         "description": "Confirms what the office entered.",
         "properties": {
+          "entries": {
+            "description": "What she has read.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.ReadPhoneEntry"
+            },
+            "type": "array"
+          },
           "idempotencyKey": {
             "description": "A UUID made by the client: the same key runs the command once.",
             "type": "string"
@@ -4178,6 +4185,24 @@
         },
         "type": "object"
       },
+      "schulkern.comm.v1.ReadPhoneEntry": {
+        "description": "An entry as the caller has read it (PhoneEntry).",
+        "properties": {
+          "id": {
+            "description": "The ID.",
+            "type": "string"
+          },
+          "version": {
+            "description": "The version.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "schulkern.comm.v1.ReadReceipts": {
         "description": "Which households have opened an announcement.",
         "properties": {
@@ -6007,7 +6032,7 @@
         "description": "A coach of a student.",
         "properties": {
           "actorName": {
-            "description": "Who made the change, empty for an import.",
+            "description": "Who made the change; empty when a new school year brought the coach, or for an import nobody ran.",
             "type": "string"
           },
           "from": {
@@ -10846,6 +10871,10 @@
             "description": "The user ID of the staff member.",
             "type": "string"
           },
+          "mayCoach": {
+            "description": "She can be chosen as a coach.",
+            "type": "boolean"
+          },
           "name": {
             "description": "The name of the staff member.",
             "type": "string"
@@ -11268,7 +11297,12 @@
       },
       "schulkern.core.v1.UndoCoachMoveResponse": {
         "description": "The move is undone.",
-        "properties": {},
+        "properties": {
+          "pending": {
+            "description": "An earlier change of the same minute stands again: its notices leave a minute from now. False: nobody is told of anything.",
+            "type": "boolean"
+          }
+        },
         "type": "object"
       },
       "schulkern.core.v1.UnlinkGuardianRequest": {
@@ -35466,7 +35500,7 @@
     },
     "/api/v1/schulkern.comm.v1.PhoneListService/ConfirmPhoneEntries": {
       "post": {
-        "description": "The caller has read what the office entered for her children. INVALID_ARGUMENT \"idempotency_key\".\n\nRights: roles GUARDIAN (row \"Phone numbers of the parents: read\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "description": "The caller has read these entries, which the office made for her children; one that changed since she read it stays new. INVALID_ARGUMENT \"idempotency_key\", \"entries\" (more than 100, or an ID that is no UUID).\n\nRights: roles GUARDIAN (row \"Phone numbers of the parents: read\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
         "operationId": "PhoneListService_ConfirmPhoneEntries",
         "parameters": [
           {
@@ -35484,7 +35518,13 @@
           "content": {
             "application/json": {
               "example": {
-                "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
+                "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e",
+                "entries": [
+                  {
+                    "id": "\u003cid from a List... answer\u003e",
+                    "version": "\u003cnumber\u003e"
+                  }
+                ]
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.comm.v1.ConfirmPhoneEntriesRequest"
@@ -35520,7 +35560,7 @@
             "bearerKey": []
           }
         ],
-        "summary": "The caller has read what the office entered for her children.",
+        "summary": "The caller has read these entries, which the office made for her children; one that changed since she read it stays new.",
         "tags": [
           "PhoneListService"
         ],
@@ -35534,7 +35574,8 @@
         "x-schulkern-profiles-row": "Phone numbers of the parents: read",
         "x-schulkern-read-only": false,
         "x-schulkern-reasons": [
-          "idempotency_key"
+          "idempotency_key",
+          "entries"
         ],
         "x-schulkern-roles": [
           "GUARDIAN"
@@ -35918,7 +35959,7 @@
     },
     "/api/v1/schulkern.comm.v1.PhoneListService/SavePhoneEntry": {
       "post": {
-        "description": "Releases a number for the list, or changes an entry. The guardians with custody are told, but whoever did it. INVALID_ARGUMENT \"student_id\", \"entry_id\", \"label\" (1 to 30 characters) or \"number\"; PERMISSION_DENIED \"student\"; NOT_FOUND \"entry\"; ALREADY_EXISTS \"number\" for one the child has already; FAILED_PRECONDITION \"not_offered\", \"full\" when the child has as many entries as the school allows, \"restricted\" for the number of a person a pickup restriction names; ABORTED \"stale\" when the entry or the text she agrees to changed since she read it.\n\nRights: roles GUARDIAN, SECRETARY, SCHOOL_ADMIN (row \"Phone numbers of the parents: enter and withdraw\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "description": "Releases a number for the list, or changes an entry. The guardians with custody are told, but whoever did it. INVALID_ARGUMENT \"student_id\", \"entry_id\", \"label\" (1 to 30 characters) or \"number\"; PERMISSION_DENIED \"student\"; NOT_FOUND \"entry\"; ALREADY_EXISTS \"number\" for one the child has already; FAILED_PRECONDITION \"not_offered\", \"full\" when the child has as many entries as the school allows, \"restricted\" for the number of a person a pickup restriction names, also when only the label of a hidden entry changes; ABORTED \"stale\" when the entry or the text she agrees to changed since she read it.\n\nRights: roles GUARDIAN, SECRETARY, SCHOOL_ADMIN (row \"Phone numbers of the parents: enter and withdraw\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
         "operationId": "PhoneListService_SavePhoneEntry",
         "parameters": [
           {
@@ -40489,7 +40530,7 @@
     },
     "/api/v1/schulkern.core.v1.MasterDataService/UndoCoachMove": {
       "post": {
-        "description": "Restores the coach a student had before an undoable move: one audit row, and nobody is told of either. INVALID_ARGUMENT \"move_id\" for an ID that is no UUID; NOT_FOUND \"not found\" for a student not enrolled today; FAILED_PRECONDITION \"moved_again\" when she has got another coach since, \"undo_over\" when the minute is over.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"People list, manual entry, local corrections\" of PROFILES §3).",
+        "description": "Restores the coach a student had before an undoable move: one audit row, and nobody is told of either; what an earlier change of the same minute left untold is told a minute from now. INVALID_ARGUMENT \"move_id\" for an ID that is no UUID; NOT_FOUND \"not found\" for a student not enrolled today; FAILED_PRECONDITION \"moved_again\" when she has got another coach since, \"undo_over\" when the minute is over.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"People list, manual entry, local corrections\" of PROFILES §3).",
         "operationId": "MasterDataService_UndoCoachMove",
         "parameters": [
           {
@@ -40545,7 +40586,7 @@
             "bearerKey": []
           }
         ],
-        "summary": "Restores the coach a student had before an undoable move: one audit row, and nobody is told of either.",
+        "summary": "Restores the coach a student had before an undoable move: one audit row, and nobody is told of either; what an earlier change of the same minute left untold is told a minute from now.",
         "tags": [
           "MasterDataService"
         ],

@@ -33,6 +33,7 @@ describe('the page of the coach list', () => {
     ];
     const calls: unknown[][] = [];
     let refuse: Error | null = null;
+    let pending = false;
     const done = <T>(value: T) => (refuse ? Promise.reject(refuse) : Promise.resolve(value));
     const answer = (): CoachList => ({
       head: ListHead.fromPartial({
@@ -73,7 +74,7 @@ describe('the page of the coach list', () => {
             undoCoach: (id: string, move: string, was: string) => {
               calls.push(['undo', id, move, was]);
               if (!refuse) children.find((c) => c.studentId === id)!.coachUserId = 'lukas';
-              return done(undefined);
+              return done(pending);
             },
             coachesPdf: (...args: unknown[]) => {
               calls.push(['pdf', ...args]);
@@ -104,7 +105,16 @@ describe('the page of the coach list', () => {
     };
     const groups = () => text('coach.name').map((name, i) => [name, text('coach.count')[i]]);
     const pick = (i: number) => all('coachee.coach')[i] as HTMLSelectElement;
-    return { all, text, act, calls, groups, pick, refuse: (e: Error | null) => (refuse = e) };
+    return {
+      all,
+      text,
+      act,
+      calls,
+      groups,
+      pick,
+      refuse: (e: Error | null) => (refuse = e),
+      pending: (is: boolean) => (pending = is),
+    };
   }
 
   it('has each child once under her coach, and whoever has none last', async () => {
@@ -140,6 +150,13 @@ describe('the page of the coach list', () => {
     expect(p.groups()[0]).toEqual(['Lukas', '2 Kinder']);
     expect(p.text('coaches.note')).toEqual(['Leo K. hat wieder den Coach Lukas Meier. Niemand wird informiert.']);
     expect(p.all('coaches.undo')).toHaveLength(0);
+    // An earlier change of the same minute stands again: that one is still told.
+    p.pending(true);
+    await p.act(p.pick(0), 'miriam');
+    await p.act(p.all('coaches.undo')[0]!);
+    expect(p.text('coaches.note')).toEqual([
+      'Leo K. hat wieder den Coach Lukas Meier. Der Wechsel zu diesem Coach gilt weiter, in einer Minute werden alle darüber informiert.',
+    ]);
   });
 
   it('says why a change or its undo did not happen', async () => {

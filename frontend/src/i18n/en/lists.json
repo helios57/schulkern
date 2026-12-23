@@ -97,6 +97,7 @@
   "coaches.moved": "{name}: {from} → {to}",
   "coaches.undone": "{name} has the coach {coach} again. Nobody is told.",
   "coaches.undoneNone": "{name} has no coach again. Nobody is told.",
+  "coaches.undonePending": "{name} has the coach {coach} again. The change to this coach stands, and everybody is told of it in a minute.",
   "coaches.movedAgain": "The coach has been changed once more meanwhile.",
   "coaches.undoOver": "The minute is over and everybody is told. Choose the former coach in the row.",
   "coaches.failed": "The coach was not changed. Please try again.",

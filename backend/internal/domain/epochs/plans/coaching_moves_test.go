@@ -123,6 +123,16 @@ func TestCoaching_rosterImportMovesTheCoach(t *testing.T) {
 	if left(noah) != 1 || left(ronja) != 1 || left(lena) != 0 {
 		t.Errorf("audit rows: Noah %d, Ronja %d, Lena %d", left(noah), left(ronja), left(lena))
 	}
+	// The trail has the changed coaches themselves too: the child's page reads them there (REQ-CUST-GOV-065).
+	for name, x := range map[string]struct {
+		id   string
+		want int
+	}{"Noah": {noah, 1}, "Ronja": {ronja, 1}, "Lena": {lena, 0}} {
+		if n := c.count(`SELECT count(*)::integer FROM admin_audit_log WHERE action = 'COACH_CHANGED' AND subject_id = $1 AND actor_user_id = $2::uuid
+			AND before_value = 'Petra Lang'`, x.id, admin); n != x.want {
+			t.Errorf("%s left Petra %d times in the trail, want %d", name, n, x.want)
+		}
+	}
 	// Nobody is told by an import.
 	if n := c.count(`SELECT count(*)::integer FROM notifications WHERE kind = $1`, plans.KindCoachingRemoved); n != 0 {
 		t.Errorf("%d notices", n)

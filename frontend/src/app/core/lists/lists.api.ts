@@ -154,10 +154,11 @@ export class ListsApi {
     return (await firstValueFrom(this.transport.request(people, people.methods.moveCoachees, request))).moveId;
   }
 
-  async undoCoach(studentId: string, moveId: string, coachUserId: string): Promise<void> {
+  /** Whether an earlier change of the same minute stands again and is still to be told. */
+  async undoCoach(studentId: string, moveId: string, coachUserId: string): Promise<boolean> {
     const people = MasterDataServiceDefinition;
     const request = { idempotencyKey: crypto.randomUUID(), studentId, moveId, coachUserId };
-    await firstValueFrom(this.transport.request(people, people.methods.undoCoachMove, request));
+    return (await firstValueFrom(this.transport.request(people, people.methods.undoCoachMove, request))).pending;
   }
 
   /** Keeps the choice of the site and the level for this person and this list. */

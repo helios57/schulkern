@@ -911,7 +911,7 @@
   "coachHistory.title": "Coachs précédents",
   "coachHistory.first": "d’abord {name}",
   "coachHistory.row": "dès le {date} : {name}, modifié par {actor}",
-  "coachHistory.rowImport": "dès le {date} : {name}, par l’import",
+  "coachHistory.rowPlain": "dès le {date} : {name}",
   "trail.action.COACH_LIST_PRINTED": "Liste des coachs en PDF",
   "trail.action.COACH_ROLE_SET": "Rôle Coach",
   "trail.change.coachRole": "Rôle Coach donné",

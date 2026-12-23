@@ -3429,7 +3429,9 @@ type StaffRef struct {
 	// The user ID of the staff member.
 	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	// The name of the staff member.
-	Name          string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	// She can be chosen as a coach (REQ-CUST-GOV-065).
+	MayCoach      bool `protobuf:"varint,3,opt,name=may_coach,json=mayCoach,proto3" json:"may_coach,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3476,6 +3478,13 @@ func (x *StaffRef) GetName() string {
 		return x.Name
 	}
 	return ""
+}
+
+func (x *StaffRef) GetMayCoach() bool {
+	if x != nil {
+		return x.MayCoach
+	}
+	return false
 }
 
 // Asks for the coaching overview of the current school year.
@@ -4096,7 +4105,7 @@ type CoachSpan struct {
 	From *v1.LocalDate `protobuf:"bytes,1,opt,name=from,proto3" json:"from,omitempty"`
 	// Her name; empty for a time without a coach.
 	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	// Who made the change, empty for an import.
+	// Who made the change; empty when a new school year brought the coach, or for an import nobody ran.
 	ActorName     string `protobuf:"bytes,3,opt,name=actor_name,json=actorName,proto3" json:"actor_name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -4374,7 +4383,9 @@ func (x *UndoCoachMoveRequest) GetCoachUserId() string {
 
 // The move is undone.
 type UndoCoachMoveResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// An earlier change of the same minute stands again: its notices leave a minute from now. False: nobody is told of anything.
+	Pending       bool `protobuf:"varint,1,opt,name=pending,proto3" json:"pending,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -4407,6 +4418,13 @@ func (x *UndoCoachMoveResponse) ProtoReflect() protoreflect.Message {
 // Deprecated: Use UndoCoachMoveResponse.ProtoReflect.Descriptor instead.
 func (*UndoCoachMoveResponse) Descriptor() ([]byte, []int) {
 	return file_schulkern_core_v1_people_proto_rawDescGZIP(), []int{45}
+}
+
+func (x *UndoCoachMoveResponse) GetPending() bool {
+	if x != nil {
+		return x.Pending
+	}
+	return false
 }
 
 // Asks to set who can be a coach.
@@ -7638,10 +7656,11 @@ const file_schulkern_core_v1_people_proto_rawDesc = "" +
 	"\x06levels\x18\b \x03(\tR\x06levels\"-\n" +
 	"\aSiteRef\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\".\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\"K\n" +
 	"\bStaffRef\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\"-\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1b\n" +
+	"\tmay_coach\x18\x03 \x01(\bR\bmayCoach\"-\n" +
 	"\x12GetCoachingRequest\x12\x17\n" +
 	"\asite_id\x18\x01 \x01(\tR\x06siteId\"\xaf\x03\n" +
 	"\x13GetCoachingResponse\x129\n" +
@@ -7714,8 +7733,9 @@ const file_schulkern_core_v1_people_proto_rawDesc = "" +
 	"\n" +
 	"student_id\x18\x02 \x01(\tR\tstudentId\x12\x17\n" +
 	"\amove_id\x18\x03 \x01(\tR\x06moveId\x12\"\n" +
-	"\rcoach_user_id\x18\x04 \x01(\tR\vcoachUserId\"\x17\n" +
-	"\x15UndoCoachMoveResponse\"\x93\x01\n" +
+	"\rcoach_user_id\x18\x04 \x01(\tR\vcoachUserId\"1\n" +
+	"\x15UndoCoachMoveResponse\x12\x18\n" +
+	"\apending\x18\x01 \x01(\bR\apending\"\x93\x01\n" +
 	"\x18SaveCoachSettingsRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12)\n" +
 	"\x10expected_version\x18\x02 \x01(\x03R\x0fexpectedVersion\x12#\n" +

@@ -249,6 +249,13 @@ test.describe('UJ-17 the coach list', () => {
     await role.getByTestId('people.coachRole.change').click();
     await expect(given).toHaveText('Zugewiesen');
     await expect(without).toContainText(DANIEL.name);
+    // The form for a new child offers the same people.
+    await page.goto('/people/new');
+    const coach = page.getByTestId('people.new.coach');
+    await expect(coach).toContainText(DANIEL.name);
+    await expect(coach).toContainText(PETRA.name);
+    await expect(coach).not.toContainText(LUKAS);
+    await shot('UJ-17.E128', 'PersonEdit');
   });
 
   test('who has no such list, who only reads it, and two changes of one child @UJ-17.E129', async ({
@@ -315,7 +322,16 @@ test.describe('UJ-17 the coach list', () => {
 
     await useSession(page, 'andrea');
     await openCoaches(page);
+    // The second of two changes is undone: the first one stands and is still to be told.
     await pick(page, 'Leo K.').selectOption({ label: MIRIAM.name });
+    await expect(at(page, 'coaches.note')).toHaveText(`Leo K.: ${LUKAS} → ${MIRIAM.name}`);
+    await pick(page, 'Leo K.').selectOption({ label: PETRA.name });
+    await expect(at(page, 'coaches.note')).toHaveText(`Leo K.: ${MIRIAM.name} → ${PETRA.name}`);
+    await at(page, 'coaches.undo').click();
+    await expect(at(page, 'coaches.note')).toHaveText(
+      `Leo K. hat wieder den Coach ${MIRIAM.name}. Der Wechsel zu diesem Coach gilt weiter, in einer Minute werden alle darüber informiert.`,
+    );
+    await pick(page, 'Leo K.').selectOption({ label: LUKAS });
     await expect(at(page, 'coaches.undo')).toBeVisible();
     await withRpc(admin, server, (rpc) => move(rpc, PETRA.name));
     await expect(group(page, 'Petra').getByTestId('lists.coachee.name').getByText('Leo K.')).toBeVisible();

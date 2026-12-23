@@ -66,7 +66,8 @@ export class PersonNewPage {
 
   protected readonly mode = signal<Mode>('student');
   protected readonly classes = signal<readonly SchoolClass[]>([]);
-  protected readonly teachers = signal<readonly StaffRef[]>([]);
+  /** Who can be a coach: a setting of the school (REQ-CUST-GOV-065). */
+  protected readonly coaches = signal<readonly StaffRef[]>([]);
 
   protected readonly firstName = signal('');
   protected readonly lastName = signal('');
@@ -139,7 +140,7 @@ export class PersonNewPage {
     void this.api.classes().then(
       (answer) => {
         this.classes.set(answer.classes);
-        this.teachers.set(answer.teachers);
+        this.coaches.set(answer.teachers.filter((t) => t.mayCoach));
       },
       (error: unknown) => console.warn('the classes did not load', error),
     );

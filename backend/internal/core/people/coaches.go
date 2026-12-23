@@ -183,8 +183,11 @@ type Move struct {
 	// show the coach), Coaches the old and the new coach.
 	Guardians []string
 	Coaches   []string
-	// From is the old coach of each moved student ("" for none), To the new one of each.
+	// From is the old coach of each moved student ("" for none), To the new one of each. Left are the coaches of an open change that this one closed.
 	From, To map[string]string
+	Left     map[string][]string
+	// Open: the change can still be undone, or an earlier one waits to be told; the students leave nobody for good yet.
+	Open bool
 }
 
 type moving struct {
@@ -197,16 +200,19 @@ type moving struct {
 // ErrNotFound for a student not enrolled today, ErrSameCoach when nothing would change.
 func MoveCoachees(ctx context.Context, db TxDB, now, today time.Time, actor Actor, studentIDs []string, target, message string,
 	batch *notify.Batch) (Move, error) {
-	return moveCoachees(ctx, db, now, today, actor, studentIDs, target, message, func(m moving, name, text string) error {
+	left := map[string][]string{}
+	move, err := moveCoachees(ctx, db, now, today, actor, studentIDs, target, message, func(m moving, name, text string) error {
 		// Whoever was not told yet of a change a moment ago (MoveCoach) hears of both as one.
 		before := coachRef{m.coachID, m.coachName}
 		if open, err := takeMove(ctx, db, m.studentID); err != nil {
 			return err
 		} else if open != nil {
-			before = open.before
+			before, left[m.studentID] = open.before, open.coaches
 		}
 		return tellCoach(ctx, db, today, batch, m.studentID, m.userID, before, coachRef{target, name}, text)
 	})
+	move.Left = left
+	return move, err
 }
 
 // moveCoachees gives the students the coach; tell is called for each of them after the change.

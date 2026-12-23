@@ -55,6 +55,10 @@ func (f *facts) LevelChanged(_ context.Context, _ people.Querier, _ time.Time, s
 	return f.err
 }
 
+func (f *facts) CoachShown(context.Context, people.Querier, time.Time, []string, []string) error {
+	return f.err
+}
+
 // OwnGridEnrolments: two enrolments, of which one lies in the grid of the level of her grade only.
 func (f *facts) OwnGridEnrolments(ctx context.Context, tx people.Querier, _ time.Time, student string) ([]string, error) {
 	var byHand bool

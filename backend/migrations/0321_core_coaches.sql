@@ -27,15 +27,18 @@ CREATE FUNCTION may_coach(p_user uuid) RETURNS boolean LANGUAGE sql STABLE AS $$
 $$;
 
 -- A change of a coach that can still be undone, and whose notices leave when it cannot any more (due_at): one row per student. before_* is the coach
--- the people concerned know of, own_id and was_id what the last change (move_id) found: her own assignment (NULL for the class teacher) and the
--- coach in effect, set_id the coach it set. The notices go from before_* to the coach of that moment, so several changes make one.
+-- the people concerned know of, own_id and was_message what the last change (move_id) found: her own assignment (NULL for the class teacher) and the
+-- message of the change before it, set_id the coach it set. coaches is everybody who was her coach since before_*: what a feature keeps of the
+-- student and a coach (coaching appointments) ends when the row goes, not before. The notices go from before_* to the coach of that moment, so
+-- several changes make one.
 CREATE TABLE coach_moves (
     student_id  uuid        PRIMARY KEY REFERENCES students (student_id) ON DELETE CASCADE,
     move_id     uuid        NOT NULL UNIQUE,
     before_id   uuid        REFERENCES users (user_id) ON DELETE SET NULL,
     before_name text        NOT NULL,
     own_id      uuid        REFERENCES users (user_id) ON DELETE SET NULL,
-    was_id      uuid        REFERENCES users (user_id) ON DELETE SET NULL,
+    was_message text        NOT NULL CHECK (char_length(was_message) <= 200),
+    coaches     uuid[]      NOT NULL,
     set_id      uuid        NOT NULL REFERENCES users (user_id) ON DELETE CASCADE,
     message     text        NOT NULL CHECK (char_length(message) <= 200),
     moved_by    uuid        REFERENCES users (user_id) ON DELETE CASCADE,

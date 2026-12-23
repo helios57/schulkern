@@ -365,7 +365,7 @@ func (s *Service) handStudents(ctx context.Context, tx pgx.Tx, now time.Time, h 
 		return nil, err
 	}
 	var facts []string
-	from, to := map[string]string{}, map[string]string{}
+	left := map[string][]string{}
 	for _, st := range running {
 		if err := audit.Append(ctx, tx, now, audit.Entry{ActorUserID: h.Actor.UserID, ActorRoles: h.Actor.Roles, Action: audit.CoachChanged,
 			SubjectKind: audit.KindStudent, SubjectID: st.id, Field: "coach", Before: h.FromName, After: h.To.Name}); err != nil {
@@ -375,13 +375,26 @@ func (s *Service) handStudents(ctx context.Context, tx pgx.Tx, now time.Time, h 
 		if err != nil {
 			return nil, err
 		}
-		if _, err := batch.Add(ctx, tx, notify.Notice{Kind: notify.KindCoachChanged, SubjectKind: notify.SubjectStudent, SubjectID: st.id,
-			Params: notify.Params{Before: h.FromName, After: h.To.Name, Subject: notify.CoachLeaves}},
-			without(append([]string{st.userID}, family...), h.From, h.To.ID)...); err != nil {
+		open, err := takeMove(ctx, tx, st.id)
+		if err != nil {
+			return nil, err
+		}
+		left[st.id] = []string{h.From, h.To.ID}
+		if open != nil {
+			left[st.id] = nonEmpty(append(left[st.id], open.coaches...)...)
+		}
+		if open != nil && open.before.id != h.From {
+			// Nobody was told yet that whoever leaves was the coach for a moment: they hear of the change from the one they know of.
+			err = tellCoach(ctx, tx, h.LastDay, batch, st.id, st.userID, open.before, coachRef{h.To.ID, h.To.Name}, open.message, h.From, h.To.ID)
+		} else {
+			_, err = batch.Add(ctx, tx, notify.Notice{Kind: notify.KindCoachChanged, SubjectKind: notify.SubjectStudent, SubjectID: st.id,
+				Params: notify.Params{Before: h.FromName, After: h.To.Name, Subject: notify.CoachLeaves}},
+				without(append([]string{st.userID}, family...), h.From, h.To.ID)...)
+		}
+		if err != nil {
 			return nil, err
 		}
 		facts = append(facts, guardians...)
-		from[st.id], to[st.id] = h.From, h.To.ID
 	}
 	for _, id := range u.Students {
 		if err := s.studentChanged(ctx, tx, now, id); err != nil {
@@ -391,7 +404,7 @@ func (s *Service) handStudents(ctx context.Context, tx pgx.Tx, now time.Time, h 
 	if s.hooks == nil {
 		return facts, nil
 	}
-	if err := s.hooks.coachesMoved(ctx, tx, now, h.Actor, from, to); err != nil {
+	if err := s.hooks.coachesLeft(ctx, tx, now, h.Actor, left); err != nil {
 		return nil, err
 	}
 	return facts, s.hooks.PeopleChanged(ctx, tx, now, u.Students...)

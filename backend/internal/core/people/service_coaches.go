@@ -2,6 +2,7 @@ package people
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -124,14 +125,22 @@ func (s *Service) MoveCoachees(ctx context.Context, req *corev1.MoveCoacheesRequ
 	return out, nil
 }
 
-// coachesFollow lets the open pages and the plans of the moved students follow their new coach (a feature that keeps them).
+// coachesFollow lets the open pages and the plans of the moved students follow their new coach (a feature that keeps them). While a change is open only
+// the pages follow, so its undo restores everything.
 func (s *Service) coachesFollow(ctx context.Context, tx pgx.Tx, now time.Time, actor Actor, m Move) error {
 	for _, id := range m.Moved {
 		if err := s.studentChanged(ctx, tx, now, id); err != nil {
 			return err
 		}
 	}
-	return s.hooks.coachesMoved(ctx, tx, now, actor, m.From, m.To)
+	left := map[string][]string{}
+	for _, id := range m.Moved {
+		left[id] = nonEmpty(append([]string{m.From[id], m.To[id]}, m.Left[id]...)...)
+	}
+	if m.Open {
+		return s.hooks.coachesShown(ctx, tx, now, left)
+	}
+	return s.hooks.coachesLeft(ctx, tx, now, actor, left)
 }
 
 // UndoCoachMove restores the coach a student had before a change of the last minute. See the contract in people.proto.
@@ -147,8 +156,11 @@ func (s *Service) UndoCoachMove(ctx context.Context, req *corev1.UndoCoachMoveRe
 		if err != nil {
 			return err
 		}
-		move = m
-		return s.coachesFollow(ctx, tx, now, actorOf(p), m)
+		move, out.Pending = m, m.Open
+		if err := s.coachesFollow(ctx, tx, now, actorOf(p), m); err != nil {
+			return err
+		}
+		return s.hooks.PeopleChanged(ctx, tx, now, m.Moved...)
 	})
 	if err != nil {
 		return nil, s.commandError(err, "undoing a change of a coach")
@@ -240,7 +252,11 @@ func (s *Service) SaveClass(ctx context.Context, req *corev1.SaveClassRequest) (
 				return err
 			}
 		}
-		if err := s.hooks.coachChanged(ctx, tx, now, actorOf(p), r.Moved, r.Coaches); err != nil {
+		left := map[string][]string{}
+		for _, id := range r.Moved {
+			left[id] = nonEmpty(append(slices.Clone(r.Coaches), r.Left[id]...)...)
+		}
+		if err := s.hooks.coachesLeft(ctx, tx, now, actorOf(p), left); err != nil {
 			return err
 		}
 		if err := s.hooks.PeopleChanged(ctx, tx, now, r.Moved...); err != nil {

@@ -131,7 +131,7 @@
 
 ### PhoneListService
 
-- /api/v1/schulkern.comm.v1.PhoneListService/ConfirmPhoneEntries  [roles GUARDIAN]: The caller has read what the office entered for her children.
+- /api/v1/schulkern.comm.v1.PhoneListService/ConfirmPhoneEntries  [roles GUARDIAN]: The caller has read these entries, which the office made for her children; one that changed since she read it stays new.
 - /api/v1/schulkern.comm.v1.PhoneListService/ExportPhoneListPdf  [browser only]: A list as a PDF (A4 portrait) with the day: for a guardian the one with the ID, for teachers and the office those of a site and a level.
 - /api/v1/schulkern.comm.v1.PhoneListService/GetPhoneEntries  [read only; roles GUARDIAN,SECRETARY,SCHOOL_ADMIN]: The entries of the caller's own children, or for the office those of the student.
 - /api/v1/schulkern.comm.v1.PhoneListService/GetPhoneList  [read only; roles GUARDIAN]: A list for a guardian: the one with the ID, without an ID the first of her children.
@@ -217,7 +217,7 @@
 - /api/v1/schulkern.core.v1.MasterDataService/SetGuardianFlags  [roles SCHOOL_ADMIN]: Sets the six rights of a guardian for a student.
 - /api/v1/schulkern.core.v1.MasterDataService/SetRoles  [step-up; roles SCHOOL_ADMIN]: Sets a staff member's roles among TEACHER, SECRETARY and SCHOOL_ADMIN; her other roles stay.
 - /api/v1/schulkern.core.v1.MasterDataService/SetStudentLevel  [roles TEACHER,SCHOOL_ADMIN]: Sets a student's level by hand from from_day on until the end of the current school year, or, with an empty level_id, resets it from that day on to the level of her grade (issue #361).
-- /api/v1/schulkern.core.v1.MasterDataService/UndoCoachMove  [roles SECRETARY,SCHOOL_ADMIN]: Restores the coach a student had before an undoable move: one audit row, and nobody is told of either.
+- /api/v1/schulkern.core.v1.MasterDataService/UndoCoachMove  [roles SECRETARY,SCHOOL_ADMIN]: Restores the coach a student had before an undoable move: one audit row, and nobody is told of either; what an earlier change of the same minute left untold is told a minute from now.
 - /api/v1/schulkern.core.v1.MasterDataService/UnlinkGuardian  [roles SCHOOL_ADMIN]: Ends a guardian's link to a student from today on; the history keeps it.
 - /api/v1/schulkern.core.v1.MasterDataService/UnlockAccount  [roles SCHOOL_ADMIN]: Unlocks it: the account gets back the state it had, and the person the neutral email "Konto entsperrt"; an account that is not locked stays as it is, with no email.
 - /api/v1/schulkern.core.v1.MasterDataService/UpdateGuardianContact  [roles SECRETARY,SCHOOL_ADMIN]: Sets a guardian's household address and phone numbers: the address of her household (when another guardian shares the household, she gets one of her own and the other keeps the old address), Type S (postal code, town ...

@@ -6217,8 +6217,8 @@
    "name": "ConfirmPhoneEntries",
    "path": "/api/v1/schulkern.comm.v1.PhoneListService/ConfirmPhoneEntries",
    "feature": "comm",
-   "summary": "The caller has read what the office entered for her children.",
-   "description": "The caller has read what the office entered for her children. INVALID_ARGUMENT \"idempotency_key\".",
+   "summary": "The caller has read these entries, which the office made for her children; one that changed since she read it stays new.",
+   "description": "The caller has read these entries, which the office made for her children; one that changed since she read it stays new. INVALID_ARGUMENT \"idempotency_key\", \"entries\" (more than 100, or an ID that is no UUID).",
    "command": true,
    "template": true,
    "notes": [],
@@ -6238,7 +6238,8 @@
     "INVALID_ARGUMENT"
    ],
    "reasons": [
-    "idempotency_key"
+    "idempotency_key",
+    "entries"
    ],
    "warningCodes": [],
    "request": {
@@ -6270,6 +6271,12 @@
        "ROLE_SCHOOL_ADMIN",
        "ROLE_DPO_AUDITOR"
       ]
+     },
+     {
+      "name": "entries",
+      "json": "entries",
+      "type": "ReadPhoneEntry[]",
+      "description": "What she has read."
      }
     ]
    },
@@ -6281,9 +6288,15 @@
    },
    "example": {
     "idempotencyKey": "\u003cnew UUID per change\u003e",
-    "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
+    "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e",
+    "entries": [
+     {
+      "id": "\u003cid from a List... answer\u003e",
+      "version": "\u003cnumber\u003e"
+     }
+    ]
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"view\":\"\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.PhoneListService/ConfirmPhoneEntries"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"view\":\"\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e\",\"entries\":[{\"id\":\"\u003cid from a List... answer\u003e\",\"version\":\"\u003cnumber\u003e\"}]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.PhoneListService/ConfirmPhoneEntries"
   },
   {
    "service": "PhoneListService",
@@ -6806,7 +6819,7 @@
    "path": "/api/v1/schulkern.comm.v1.PhoneListService/SavePhoneEntry",
    "feature": "comm",
    "summary": "Releases a number for the list, or changes an entry.",
-   "description": "Releases a number for the list, or changes an entry. The guardians with custody are told, but whoever did it. INVALID_ARGUMENT \"student_id\", \"entry_id\", \"label\" (1 to 30 characters) or \"number\"; PERMISSION_DENIED \"student\"; NOT_FOUND \"entry\"; ALREADY_EXISTS \"number\" for one the child has already; FAILED_PRECONDITION \"not_offered\", \"full\" when the child has as many entries as the school allows, \"restricted\" for the number of a person a pickup restriction names; ABORTED \"stale\" when the entry or the text she agrees to changed since she read it.",
+   "description": "Releases a number for the list, or changes an entry. The guardians with custody are told, but whoever did it. INVALID_ARGUMENT \"student_id\", \"entry_id\", \"label\" (1 to 30 characters) or \"number\"; PERMISSION_DENIED \"student\"; NOT_FOUND \"entry\"; ALREADY_EXISTS \"number\" for one the child has already; FAILED_PRECONDITION \"not_offered\", \"full\" when the child has as many entries as the school allows, \"restricted\" for the number of a person a pickup restriction names, also when only the label of a hidden entry changes; ABORTED \"stale\" when the entry or the text she agrees to changed since she read it.",
    "command": true,
    "template": true,
    "notes": [],
@@ -11613,8 +11626,8 @@
    "package": "schulkern.core.v1",
    "name": "UndoCoachMove",
    "path": "/api/v1/schulkern.core.v1.MasterDataService/UndoCoachMove",
-   "summary": "Restores the coach a student had before an undoable move: one audit row, and nobody is told of either.",
-   "description": "Restores the coach a student had before an undoable move: one audit row, and nobody is told of either. INVALID_ARGUMENT \"move_id\" for an ID that is no UUID; NOT_FOUND \"not found\" for a student not enrolled today; FAILED_PRECONDITION \"moved_again\" when she has got another coach since, \"undo_over\" when the minute is over.",
+   "summary": "Restores the coach a student had before an undoable move: one audit row, and nobody is told of either; what an earlier change of the same minute left untold is told a minute from now.",
+   "description": "Restores the coach a student had before an undoable move: one audit row, and nobody is told of either; what an earlier change of the same minute left untold is told a minute from now. INVALID_ARGUMENT \"move_id\" for an ID that is no UUID; NOT_FOUND \"not found\" for a student not enrolled today; FAILED_PRECONDITION \"moved_again\" when she has got another coach since, \"undo_over\" when the minute is over.",
    "command": true,
    "template": true,
    "notes": [],
@@ -11677,7 +11690,14 @@
     "name": "UndoCoachMoveResponse",
     "fullName": "schulkern.core.v1.UndoCoachMoveResponse",
     "description": "The move is undone.",
-    "fields": []
+    "fields": [
+     {
+      "name": "pending",
+      "json": "pending",
+      "type": "bool",
+      "description": "An earlier change of the same minute stands again: its notices leave a minute from now. False: nobody is told of anything."
+     }
+    ]
    },
    "example": {
     "idempotencyKey": "\u003cnew UUID per change\u003e",

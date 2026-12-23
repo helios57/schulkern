@@ -333,7 +333,7 @@ func (s *Service) GetPerson(ctx context.Context, req *corev1.GetPersonRequest) (
 	}
 	switch p.Kind {
 	case KindStudent:
-		spans, err := CoachHistory(ctx, s.pool, p.ID)
+		spans, err := CoachHistory(ctx, s.pool, s.today(), p.ID)
 		if err != nil {
 			return nil, s.internal("the coaches")
 		}
@@ -404,7 +404,7 @@ func (s *Service) ListClasses(ctx context.Context, _ *corev1.ListClassesRequest)
 		out.Sites = append(out.Sites, &corev1.SiteRef{Id: x.ID, Name: x.Name})
 	}
 	for _, t := range teachers {
-		out.Teachers = append(out.Teachers, &corev1.StaffRef{Id: t.ID, Name: t.Name})
+		out.Teachers = append(out.Teachers, &corev1.StaffRef{Id: t.ID, Name: t.Name, MayCoach: t.MayCoach})
 	}
 	return out, nil
 }

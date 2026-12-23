@@ -544,9 +544,15 @@ func Sites(ctx context.Context, db Querier) ([]Ref, error) {
 // Ref names a person.
 type Ref struct{ ID, Name string }
 
+// TeacherRef is a teacher in a choice; MayCoach is the answer of may_coach.
+type TeacherRef struct {
+	ID, Name string
+	MayCoach bool
+}
+
 // Classes returns the active classes of the school year of today, by name, then the archived ones, and the
-// teachers (the possible coaches), by last name.
-func Classes(ctx context.Context, db Querier, today time.Time) (active, archived []Class, teachers []Ref, err error) {
+// teachers, by last name.
+func Classes(ctx context.Context, db Querier, today time.Time) (active, archived []Class, teachers []TeacherRef, err error) {
 	rows, err := db.Query(ctx, `
 		SELECT c.class_id::text, c.name, coalesce(t.user_id::text, ''), coalesce(t.first_name || ' ' || t.last_name, ''),
 		       coalesce(coalesce(c.site_id, `+firstSite+`)::text, ''), coalesce(o.source_value, ''),
@@ -591,13 +597,13 @@ func Classes(ctx context.Context, db Querier, today time.Time) (active, archived
 		}
 	}
 	rows, err = db.Query(ctx, `
-		SELECT user_id::text, first_name || ' ' || last_name FROM users
+		SELECT user_id::text, first_name || ' ' || last_name, may_coach(user_id) FROM users
 		WHERE roles & $1 <> 0 AND status <> 'LOCKED'
 		ORDER BY last_name COLLATE "und-x-icu", first_name COLLATE "und-x-icu", user_id`, int32(authz.RoleTeacher))
 	if err != nil {
 		return nil, nil, nil, fmt.Errorf("people: listing teachers: %w", err)
 	}
-	teachers, err = pgx.CollectRows(rows, pgx.RowToStructByPos[Ref])
+	teachers, err = pgx.CollectRows(rows, pgx.RowToStructByPos[TeacherRef])
 	if err != nil {
 		return nil, nil, nil, fmt.Errorf("people: listing teachers: %w", err)
 	}

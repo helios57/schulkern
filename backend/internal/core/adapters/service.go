@@ -330,7 +330,10 @@ func applyRun(ctx context.Context, tx pgx.Tx, id string, actor Actor, domain not
 	if err := commitRun(ctx, tx, id, run.report, run.issues, actor.UserID, now); err != nil {
 		return nil, err
 	}
-	// A new class or class teacher may change a student's coach: the features follow, as after a move.
+	// A new class or class teacher may change a student's coach: the trail has it, and the features follow, as after a move.
+	if err := people.AuditCoaches(ctx, tx, now, today, people.Actor(actor), coaches); err != nil {
+		return nil, err
+	}
 	if err := hooks.CoachesChanged(ctx, tx, now, today, people.Actor(actor), coaches); err != nil {
 		return nil, err
 	}

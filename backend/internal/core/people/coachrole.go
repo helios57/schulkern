@@ -140,9 +140,14 @@ type CoachSpan struct {
 	Name, Actor string
 }
 
-// CoachHistory returns the coaches of a student as the audit trail knows them, the newest first: one per day on which her coach changed, so a change that
-// was undone the same day leaves no trace here (the trail has both).
-func CoachHistory(ctx context.Context, db Querier, studentID string) ([]CoachSpan, error) {
+// CoachHistory returns the coaches of a student, the newest first, from the audit trail, which has every change within a school year, and her enrolments up
+// to today, because a new school year brings another coach without anybody changing one (no actor then). One per day on which her coach changed, so a change
+// that was undone the same day leaves no trace here (the trail has both).
+func CoachHistory(ctx context.Context, db Querier, today time.Time, studentID string) ([]CoachSpan, error) {
+	type event struct {
+		day                  time.Time
+		before, after, actor string
+	}
 	rows, err := db.Query(ctx, `
 		SELECT a.at, coalesce(a.before_value, ''), coalesce(a.after_value, ''), coalesce(u.first_name || ' ' || u.last_name, '')
 		FROM admin_audit_log a LEFT JOIN users u ON u.user_id = a.actor_user_id
@@ -150,28 +155,56 @@ func CoachHistory(ctx context.Context, db Querier, studentID string) ([]CoachSpa
 	if err != nil {
 		return nil, fmt.Errorf("people: reading the coaches of a student: %w", err)
 	}
-	var out []CoachSpan
-	var at, last time.Time
-	var before, after, actor string
-	if _, err := pgx.ForEachRow(rows, []any{&at, &before, &after, &actor}, func() error {
-		day := at.In(clock.Zurich)
-		day = time.Date(day.Year(), day.Month(), day.Day(), 0, 0, 0, 0, time.UTC)
-		if len(out) == 0 {
-			out = append(out, CoachSpan{Name: before})
+	changes, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (e event, err error) {
+		var at time.Time
+		err = r.Scan(&at, &e.before, &e.after, &e.actor)
+		at = at.In(clock.Zurich)
+		e.day = time.Date(at.Year(), at.Month(), at.Day(), 0, 0, 0, 0, time.UTC)
+		return e, err
+	})
+	if err != nil {
+		return nil, fmt.Errorf("people: reading the coaches of a student: %w", err)
+	}
+	if rows, err = db.Query(ctx, `
+		SELECT lower(e.active_period), upper(e.active_period), coalesce(co.first_name || ' ' || co.last_name, '')
+		FROM student_enrollments e JOIN classes c USING (class_id) LEFT JOIN users co ON co.user_id = coalesce(e.coach_user_id, c.class_teacher_user_id)
+		WHERE e.student_id = $1::uuid AND lower(e.active_period) <= $2::date ORDER BY 1`, studentID, today.Format(time.DateOnly)); err != nil {
+		return nil, fmt.Errorf("people: reading the coaches of a student: %w", err)
+	}
+	var all []event
+	var from time.Time
+	var to *time.Time
+	var coach string
+	if _, err := pgx.ForEachRow(rows, []any{&from, &to, &coach}, func() error {
+		// The coach she began with is the one before the first change since, or, without a change, the one the enrolment has.
+		first := slices.IndexFunc(changes, func(x event) bool { return !x.day.Before(from) && (to == nil || x.day.Before(*to)) })
+		if first >= 0 {
+			coach = changes[first].before
 		}
-		// The last change of a day counts.
-		if n := len(out) - 1; day.Equal(last) && out[n].From.Equal(day) {
-			out = out[:n]
-		}
-		if out[len(out)-1].Name != after {
-			out = append(out, CoachSpan{From: day, Name: after, Actor: actor})
-		}
-		last = day
+		all = append(all, event{day: from, before: coach, after: coach})
 		return nil
 	}); err != nil {
 		return nil, fmt.Errorf("people: reading the coaches of a student: %w", err)
 	}
-	if len(out) == 1 {
+	// On one day the enrolment comes first.
+	all = append(all, changes...)
+	slices.SortStableFunc(all, func(a, b event) int { return a.day.Compare(b.day) })
+	var out []CoachSpan
+	var last time.Time
+	for _, x := range all {
+		if len(out) == 0 {
+			out = append(out, CoachSpan{Name: x.before})
+		}
+		// The last change of a day counts.
+		if n := len(out) - 1; n > 0 && x.day.Equal(last) && out[n].From.Equal(x.day) {
+			out = out[:n]
+		}
+		if out[len(out)-1].Name != x.after {
+			out = append(out, CoachSpan{From: x.day, Name: x.after, Actor: x.actor})
+		}
+		last = x.day
+	}
+	if len(out) <= 1 {
 		return nil, nil // nothing but changes that were undone
 	}
 	slices.Reverse(out)

@@ -295,7 +295,7 @@ func TestCoach_everyFailedStatementStopsIt(t *testing.T) {
 		return people.SetCoachRole(ctx, f, now, actor, s.petra, true)
 	})
 	everyContactStatementFails(t, "the reads", s.pool, func(f *contactFailing) error {
-		if _, err := people.CoachHistory(ctx, f, s.leo); err != nil {
+		if _, err := people.CoachHistory(ctx, f, today, s.leo); err != nil {
 			return err
 		}
 		if list, err := people.CoachesOn(ctx, f, today, today, true); err != nil || len(list) != 6 {

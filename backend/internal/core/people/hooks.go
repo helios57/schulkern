@@ -3,12 +3,15 @@ package people
 import (
 	"context"
 	"fmt"
+	"maps"
 	"slices"
+	"strings"
 	"time"
 	"uuid"
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/outbox"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 )
@@ -25,7 +28,11 @@ type PlanFacts interface {
 	// CoachChanged runs in the transaction of every change of a student's coach in effect (a move, another class teacher, the
 	// roster sync): the plans of the moved students follow their new coach, so the lists of the old and the new coach reload
 	// (cross-feature effect, AGENTS.md §5). actor made the change (what follows is audited as hers). The caller holds the students' rows (LockStudents) before their enrolments.
+	// What the feature keeps of a student and those of the coaches who are not hers any more ends.
 	CoachChanged(ctx context.Context, tx Querier, now time.Time, actor Actor, students, coaches []string) error
+	// CoachShown runs instead while the change can still be undone (REQ-CUST-GOV-065): the lists reload, and nothing ends. CoachChanged follows when it
+	// cannot be undone any more.
+	CoachShown(ctx context.Context, tx Querier, now time.Time, students, coaches []string) error
 	// LevelChanged runs in the transaction of a level set by hand or reset (slice 2D.15): the student's plan views, and
 	// those of her family (the accounts in circle), draw her new grid.
 	LevelChanged(ctx context.Context, tx Querier, now time.Time, studentID string, circle []string) error
@@ -291,6 +298,41 @@ func MovedSince(ctx context.Context, db Querier, day time.Time, before map[strin
 	return out, nil
 }
 
+// AuditCoaches writes the audit row of every student whose coach in effect an import changed (before: CoachesOf, read before its writes), as every other
+// change of a coach has one: her page shows who was her coach from when. Whoever joins the school today or left has no change.
+func AuditCoaches(ctx context.Context, db TxDB, now, today time.Time, actor Actor, before map[string]string) error {
+	moved, err := MovedSince(ctx, db, today, before)
+	if err != nil {
+		return err
+	}
+	old := make([]string, len(moved))
+	for i, id := range moved {
+		old[i] = before[id]
+	}
+	rows, err := db.Query(ctx, `
+		SELECT x.student::text, coalesce(o.first_name || ' ' || o.last_name, ''), coalesce(n.first_name || ' ' || n.last_name, '')
+		FROM unnest($1::uuid[], $2::text[]) AS x (student, old)
+		JOIN student_enrollments e ON e.student_id = x.student AND e.active_period @> $3::date JOIN classes c USING (class_id)
+		LEFT JOIN users o ON o.user_id = NULLIF(x.old, '')::uuid LEFT JOIN users n ON n.user_id = coalesce(e.coach_user_id, c.class_teacher_user_id)
+		WHERE x.old <> '' OR EXISTS (SELECT 1 FROM student_enrollments p WHERE p.student_id = x.student AND lower(p.active_period) < $3::date)
+		ORDER BY x.student`, moved, old, today.Format(time.DateOnly))
+	if err != nil {
+		return fmt.Errorf("people: reading the changed coaches: %w", err)
+	}
+	type change struct{ Student, Before, After string }
+	changes, err := pgx.CollectRows(rows, pgx.RowToStructByPos[change])
+	if err != nil {
+		return fmt.Errorf("people: reading the changed coaches: %w", err)
+	}
+	for _, x := range changes {
+		if err := audit.Append(ctx, db, now, audit.Entry{ActorUserID: actor.UserID, ActorRoles: actor.Roles, Action: audit.CoachChanged,
+			SubjectKind: audit.KindStudent, SubjectID: x.Student, Field: "coach", Before: x.Before, After: x.After}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // CoachesChanged lets every registered feature follow the students whose coach in effect is another one than before (CoachesOf, read
 // before the writes of the same transaction). Students that are new since then have no coach they leave.
 func (h *Hooks) CoachesChanged(ctx context.Context, tx Querier, now, today time.Time, actor Actor, before map[string]string) error {
@@ -304,24 +346,47 @@ func (h *Hooks) CoachesChanged(ctx context.Context, tx Querier, now, today time.
 	return h.coachesMoved(ctx, tx, now, actor, before, after)
 }
 
-// coachesMoved is coachChanged for students with different old or new coaches (by student; "" for none): one call per old and new
-// coach, in one order, so a student is never taken from a coach she did not leave.
+// coachesMoved is coachesLeft for students with different old or new coaches (by student; "" for none).
 func (h *Hooks) coachesMoved(ctx context.Context, tx Querier, now time.Time, actor Actor, before, after map[string]string) error {
-	moved := map[[2]string][]string{}
+	coaches := map[string][]string{}
 	for student, old := range before {
 		if coach := after[student]; coach != old {
-			pair := [2]string{old, coach}
-			moved[pair] = append(moved[pair], student)
+			coaches[student] = nonEmpty(old, coach)
 		}
 	}
-	pairs := make([][2]string, 0, len(moved))
-	for pair := range moved {
-		pairs = append(pairs, pair)
+	return h.coachesLeft(ctx, tx, now, actor, coaches)
+}
+
+// coachesLeft is coachChanged for each student with the coaches of her change, the one she has now among them.
+func (h *Hooks) coachesLeft(ctx context.Context, tx Querier, now time.Time, actor Actor, coaches map[string][]string) error {
+	return eachCoaches(coaches, func(students, coaches []string) error { return h.coachChanged(ctx, tx, now, actor, students, coaches) })
+}
+
+// coachesShown is coachesLeft while the change can still be undone.
+func (h *Hooks) coachesShown(ctx context.Context, tx Querier, now time.Time, coaches map[string][]string) error {
+	if h == nil {
+		return nil
 	}
-	slices.SortFunc(pairs, func(a, b [2]string) int { return slices.Compare(a[:], b[:]) })
-	for _, pair := range pairs {
-		slices.Sort(moved[pair])
-		if err := h.coachChanged(ctx, tx, now, actor, moved[pair], nonEmpty(pair[0], pair[1])); err != nil {
+	return eachCoaches(coaches, func(students, coaches []string) error {
+		for _, x := range h.plans {
+			if err := x.CoachShown(ctx, tx, now, students, coaches); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+// eachCoaches calls once for the students with the same coaches, in one order, so a student is never taken from a coach she did not leave.
+func eachCoaches(coaches map[string][]string, call func(students, coaches []string) error) error {
+	students := map[string][]string{}
+	for student, list := range coaches {
+		key := strings.Join(list, " ")
+		students[key] = append(students[key], student)
+	}
+	for _, key := range slices.Sorted(maps.Keys(students)) {
+		slices.Sort(students[key])
+		if err := call(students[key], strings.Fields(key)); err != nil {
 			return err
 		}
 	}

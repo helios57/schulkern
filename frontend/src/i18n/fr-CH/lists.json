@@ -97,6 +97,7 @@
   "coaches.moved": "{name} : {from} → {to}",
   "coaches.undone": "{name} a de nouveau le coach {coach}. Personne n’est informé.",
   "coaches.undoneNone": "{name} n’a de nouveau pas de coach. Personne n’est informé.",
+  "coaches.undonePending": "{name} a de nouveau le coach {coach}. Le passage à ce coach reste valable, tout le monde en est informé dans une minute.",
   "coaches.movedAgain": "Le coach a de nouveau été changé entre-temps.",
   "coaches.undoOver": "La minute est passée, tout le monde est informé. Choisis l’ancien coach dans la ligne.",
   "coaches.failed": "Le coach n’a pas été changé. Veuillez réessayer.",

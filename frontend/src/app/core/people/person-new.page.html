@@ -150,7 +150,7 @@
                       : i18n.t('people.new.coachNone')
                   }}
                 </option>
-                @for (t of teachers(); track t.id) {
+                @for (t of coaches(); track t.id) {
                   <option [value]="t.id" [selected]="coach() === t.id">{{ t.name }}</option>
                 }
               </select>

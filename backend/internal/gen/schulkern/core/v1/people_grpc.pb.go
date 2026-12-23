@@ -100,7 +100,8 @@ type MasterDataServiceClient interface {
 	// With undoable, for one student alone (else INVALID_ARGUMENT "students"), the change can be undone for a minute, and the notices leave after it
 	// (slice 9B.7, UJ-17.S128): one notice for all changes of the minute, from the first coach to the last.
 	MoveCoachees(ctx context.Context, in *MoveCoacheesRequest, opts ...grpc.CallOption) (*MoveCoacheesResponse, error)
-	// Restores the coach a student had before an undoable move: one audit row, and nobody is told of either. INVALID_ARGUMENT "move_id" for an ID that is
+	// Restores the coach a student had before an undoable move: one audit row, and nobody is told of either;
+	// what an earlier change of the same minute left untold is told a minute from now. INVALID_ARGUMENT "move_id" for an ID that is
 	// no UUID; NOT_FOUND "not found" for a student not enrolled today; FAILED_PRECONDITION "moved_again" when she has got another coach since,
 	// "undo_over" when the minute is over.
 	UndoCoachMove(ctx context.Context, in *UndoCoachMoveRequest, opts ...grpc.CallOption) (*UndoCoachMoveResponse, error)
@@ -627,7 +628,8 @@ type MasterDataServiceServer interface {
 	// With undoable, for one student alone (else INVALID_ARGUMENT "students"), the change can be undone for a minute, and the notices leave after it
 	// (slice 9B.7, UJ-17.S128): one notice for all changes of the minute, from the first coach to the last.
 	MoveCoachees(context.Context, *MoveCoacheesRequest) (*MoveCoacheesResponse, error)
-	// Restores the coach a student had before an undoable move: one audit row, and nobody is told of either. INVALID_ARGUMENT "move_id" for an ID that is
+	// Restores the coach a student had before an undoable move: one audit row, and nobody is told of either;
+	// what an earlier change of the same minute left untold is told a minute from now. INVALID_ARGUMENT "move_id" for an ID that is
 	// no UUID; NOT_FOUND "not found" for a student not enrolled today; FAILED_PRECONDITION "moved_again" when she has got another coach since,
 	// "undo_over" when the minute is over.
 	UndoCoachMove(context.Context, *UndoCoachMoveRequest) (*UndoCoachMoveResponse, error)
