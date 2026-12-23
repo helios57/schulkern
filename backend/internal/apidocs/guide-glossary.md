@@ -37,6 +37,8 @@ English is the working language; Swiss terms stay where a translation would lose
 | *Zählt nicht in der Auswertung* | `excluded_from_evaluation` | Mark of a module (e.g. *Klassenrat*): its offerings run as usual, but like *Lernzeit* it is left out of every sum of plans, reports and statistics, and the epoch and year reports do not list it unless the level's setting shows it (`REQ-CUST-ACAD-028`, `REQ-CUST-ACAD-051`). |
 | *Eigener Text* | `plan_texts` | What a student writes into her study time in the week plan, for every week of the epoch or for one (`REQ-CUST-ACAD-086`). |
 | *Wer schreibt ein* | `level_enrolment_rules` | Per level: whether the student enrols herself, and whether her parents may; the coach and the office always do (`REQ-CUST-ACAD-085`). |
+| *Frei* | `ListFreeStudents` | A student who holds nothing at the time of a window: no enrolment, trial, study time, self module or repeated coaching appointment (`REQ-CUST-ACAD-089`). |
+| *Vortritt für Klassenstufen* | `priority_grades` | The grades that get the places of a limited offering first, before the lot decides among the others (`REQ-CUST-ACAD-090`). |
 | *Zusätzliches Zeitfenster* | `extra_windows` | A window of one student's week with the real time of what overlaps no window of her time grid, or of the part that begins well before the first one it reaches; derived, never stored, no window of the grid (`REQ-CUST-ACAD-064`). |
 | *Förderplan* | `support_plan` | Individual special-needs support plan (sensitive data). |
 | *Halbtag* | half-day | The unit of the `schedules` feature: 10 per week (Mon–Fri, morning and afternoon); the minimum per student is a school setting (default 5), as are the mandatory half-days of a level (*Pflicht-Halbtage*). Modules use time windows instead. |

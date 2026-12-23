@@ -7,6 +7,7 @@ import (
 	"context"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -19,6 +20,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/offerings"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
 
@@ -237,6 +239,119 @@ func (r *EnrolmentRuleService) SaveEnrolmentRule(ctx context.Context, req *epoch
 		return nil, r.s.done("saving who enrols", err)
 	}
 	return out, nil
+}
+
+// PriorityAuditField is the field of the audit row of the school's default for the priority of grades (action SETTINGS_CHANGED, subject
+// the school): "NONE", "LAST_OF_LEVEL" or the grades, "10,11".
+const PriorityAuditField = "epoch_place_priority"
+
+var schoolRules = map[string]epochsv1.PriorityRule{
+	"NONE": epochsv1.PriorityRule_PRIORITY_RULE_NONE, "LAST_OF_LEVEL": epochsv1.PriorityRule_PRIORITY_RULE_LAST_OF_LEVEL,
+	"GRADES": epochsv1.PriorityRule_PRIORITY_RULE_GRADES,
+}
+
+// placePriority reads the school's default and what it gives in each time grid.
+func placePriority(ctx context.Context, db catalog.DB) (*epochsv1.PlacePriority, []*epochsv1.GridPriority, error) {
+	rows, err := db.Query(ctx, `SELECT coalesce(s.rule, 'NONE'), coalesce(s.grades, '{}'), g.time_grid_id::text, school_priority_grades(g.time_grid_id)
+		FROM time_grids g LEFT JOIN epoch_priority_settings s ON true ORDER BY g.time_grid_id`)
+	if err != nil {
+		return nil, nil, err
+	}
+	p := &epochsv1.PlacePriority{}
+	grids, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (*epochsv1.GridPriority, error) {
+		var g epochsv1.GridPriority
+		var rule string
+		err := r.Scan(&rule, &p.Grades, &g.GridId, &g.Grades)
+		p.Rule = schoolRules[rule]
+		return &g, err
+	})
+	return p, grids, err
+}
+
+// GetPlacePriority reads the school's default for the priority of grades. See the contract in enrolment_rules.proto.
+func (r *EnrolmentRuleService) GetPlacePriority(ctx context.Context, _ *epochsv1.GetPlacePriorityRequest) (*epochsv1.GetPlacePriorityResponse, error) {
+	if _, err := principal(ctx); err != nil {
+		return nil, err
+	}
+	p, grids, err := placePriority(ctx, r.s.pool)
+	if err != nil {
+		return nil, r.s.done("reading the priority", err)
+	}
+	return &epochsv1.GetPlacePriorityResponse{Priority: p, Grids: grids}, nil
+}
+
+// SavePlacePriority changes that default. See the contract in enrolment_rules.proto.
+func (r *EnrolmentRuleService) SavePlacePriority(ctx context.Context, req *epochsv1.SavePlacePriorityRequest) (*epochsv1.SavePlacePriorityResponse, error) {
+	p, err := principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := forAdmin(p); err != nil {
+		return nil, err
+	}
+	grades, err := offerings.PriorityGrades(req.GetPriority(), epochsv1.PriorityRule_PRIORITY_RULE_NONE, epochsv1.PriorityRule_PRIORITY_RULE_LAST_OF_LEVEL, epochsv1.PriorityRule_PRIORITY_RULE_GRADES)
+	if err != nil {
+		return nil, err
+	}
+	out := &epochsv1.SavePlacePriorityResponse{}
+	err = r.s.command(ctx, p, req.GetIdempotencyKey(), "SavePlacePriority", out, func(tx pgx.Tx, now time.Time) error {
+		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('epoch_priority_settings'))`); err != nil {
+			return err
+		}
+		was, _, err := placePriority(ctx, tx)
+		if err != nil {
+			return err
+		}
+		if err := SetPlacePriority(ctx, tx, req.GetPriority().GetRule(), grades); err != nil {
+			return err
+		}
+		if out.Priority, out.Grids, err = placePriority(ctx, tx); err != nil {
+			return err
+		}
+		before, after := priorityText(was), priorityText(out.Priority)
+		if before == after {
+			return nil
+		}
+		if err := audit.Append(ctx, tx, now, audit.Entry{ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.SettingsChanged,
+			SubjectKind: audit.KindSchool, SubjectID: audit.SchoolID, Field: PriorityAuditField, Before: before, After: after}); err != nil {
+			return err
+		}
+		// A message without fields always marshals.
+		payload, _ := proto.Marshal(&epochsv1.EnrolmentRulesChanged{})
+		return events.Append(ctx, tx, now, events.New{Scopes: []string{events.ScopeSchool}, Type: EnrolmentRulesEventType,
+			EntityID: audit.SchoolID, RowVersion: now.UnixMicro(), Payload: payload})
+	})
+	if err != nil {
+		return nil, r.s.done("saving the priority", err)
+	}
+	return out, nil
+}
+
+func priorityText(p *epochsv1.PlacePriority) string {
+	if p.GetRule() != epochsv1.PriorityRule_PRIORITY_RULE_GRADES {
+		return ruleName(p.GetRule())
+	}
+	grades := make([]string, len(p.GetGrades()))
+	for i, g := range p.GetGrades() {
+		grades[i] = strconv.Itoa(int(g))
+	}
+	return strings.Join(grades, ",")
+}
+
+func ruleName(rule epochsv1.PriorityRule) string {
+	for name, r := range schoolRules {
+		if r == rule {
+			return name
+		}
+	}
+	return ""
+}
+
+// SetPlacePriority writes the school's default.
+func SetPlacePriority(ctx context.Context, tx pgx.Tx, rule epochsv1.PriorityRule, grades []int32) error {
+	_, err := tx.Exec(ctx, `INSERT INTO epoch_priority_settings (rule, grades) VALUES ($1, coalesce($2::smallint[], '{}'))
+		ON CONFLICT (only_row) DO UPDATE SET rule = EXCLUDED.rule, grades = EXCLUDED.grades`, ruleName(rule), grades)
+	return err
 }
 
 // SetEnrolmentRule writes who enrols the students of a level, by a person or "" for the demo's seed.

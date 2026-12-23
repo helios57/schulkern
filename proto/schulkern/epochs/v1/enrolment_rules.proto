@@ -4,6 +4,8 @@ syntax = "proto3";
 
 package schulkern.epochs.v1;
 
+import "schulkern/epochs/v1/offerings.proto";
+
 option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1;epochsv1";
 
 // Who enrols the students of a level, as the school admin sets it. The student's coach (and her deputy), the secretary and the school
@@ -17,6 +19,49 @@ service EnrolmentRuleService {
   // what is enrolled, asked for or waits stays as it is. A change is one audit row and a live event; nobody is told. Errors:
   // INVALID_ARGUMENT "idempotency_key", "level_id" (malformed) or "rule" (neither field); NOT_FOUND "level".
   rpc SaveEnrolmentRule(SaveEnrolmentRuleRequest) returns (SaveEnrolmentRuleResponse);
+  // The school's default for the priority of grades at limited offerings (wish #441; REQ-CUST-ACAD-090; UJ-02.S117), with the grades it
+  // gives in each time grid: for the teachers, who read it in the form of an offering, the secretary and the school admin. Errors:
+  // PERMISSION_DENIED "permission denied".
+  rpc GetPlacePriority(GetPlacePriorityRequest) returns (GetPlacePriorityResponse);
+  // Changes that default (the school admin, once per idempotency key). It holds for every limited offering without a rule of its own
+  // whose draw has not run; a draw that ran and its waitlist stay. A change is one audit row and a live event; nobody is told. Errors:
+  // INVALID_ARGUMENT "idempotency_key" or "priority" (no rule, SCHOOL, GRADES without a grade, a grade outside 0–12, grades with another rule).
+  rpc SavePlacePriority(SavePlacePriorityRequest) returns (SavePlacePriorityResponse);
+}
+
+// The grades that the school's default gives priority to in the offerings of one time grid.
+message GridPriority {
+  // The time grid (UUID).
+  string grid_id = 1;
+  // The grades, ascending; empty for none.
+  repeated int32 grades = 2;
+}
+
+// Asks for the school's default.
+message GetPlacePriorityRequest {}
+
+// The school's default.
+message GetPlacePriorityResponse {
+  // NONE until the school admin sets another one.
+  PlacePriority priority = 1;
+  // What it gives in each time grid.
+  repeated GridPriority grids = 2;
+}
+
+// Changes the school's default.
+message SavePlacePriorityRequest {
+  // UUID that makes the command repeatable: a repeat with the same key returns the same result and changes nothing twice.
+  string idempotency_key = 1;
+  // NONE, LAST_OF_LEVEL or GRADES.
+  PlacePriority priority = 2;
+}
+
+// The default after the call.
+message SavePlacePriorityResponse {
+  // The rule as saved.
+  PlacePriority priority = 1;
+  // What it gives in each time grid.
+  repeated GridPriority grids = 2;
 }
 
 // Who enrols a student in her epoch plan, besides the staff who act for her.
@@ -70,5 +115,6 @@ message SaveEnrolmentRuleResponse {
   repeated EnrolmentRule rules = 1;
 }
 
-// The payload of the live event schulkern.epochs.v1.EnrolmentRulesChanged (scope school): the clients read again who enrols.
+// The payload of the live event schulkern.epochs.v1.EnrolmentRulesChanged (scope school): the clients read again who enrols and who has
+// priority.
 message EnrolmentRulesChanged {}

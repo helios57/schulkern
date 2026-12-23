@@ -41,6 +41,46 @@
         }
       </div>
     </div>
+    @if (free(); as f) {
+      <div class="sk-tt-head" role="group" [attr.aria-label]="i18n.t('plan.free.filter')" data-e2e="free.filter">
+        @if (f.sites.length > 1) {
+          <div class="sk-field sk-cat-select">
+            <label class="sk-label" for="tt-site">{{ i18n.t('plan.free.site') }}</label>
+            <select class="sk-input" id="tt-site" (change)="narrow({ site: value($event) })" data-e2e="free.site">
+              <option value="" [selected]="!shownFilter().site">{{ i18n.t('plan.free.allSites') }}</option>
+              @for (x of f.sites; track x.id) {
+                <option [value]="x.id" [selected]="x.id === shownFilter().site">{{ x.name }}</option>
+              }
+            </select>
+          </div>
+        }
+        @if (f.levels.length > 1) {
+          <div class="sk-field sk-cat-select">
+            <label class="sk-label" for="tt-level">{{ i18n.t('plan.free.level') }}</label>
+            <select class="sk-input" id="tt-level" (change)="narrow({ level: value($event) })" data-e2e="free.level">
+              <option value="" [selected]="!shownFilter().level">{{ i18n.t('plan.free.allLevels') }}</option>
+              @for (x of f.levels; track x.id) {
+                <option [value]="x.id" [selected]="x.id === shownFilter().level">{{ x.name }}</option>
+              }
+            </select>
+          </div>
+        }
+        <div class="sk-field sk-cat-select">
+          <label class="sk-label" for="tt-coach">{{ i18n.t('plan.free.coach') }}</label>
+          <select class="sk-input" id="tt-coach" (change)="narrow({ coach: value($event) })" data-e2e="free.coach">
+            <option value="" [selected]="!shownFilter().coach">{{ i18n.t('plan.free.allCoaches') }}</option>
+            @for (c of coaches(); track c.id) {
+              <option [value]="c.id" [selected]="c.id === shownFilter().coach">{{ c.name }}</option>
+            }
+          </select>
+        </div>
+      </div>
+    }
+    @if (freeFailed()) {
+      <p class="sk-error" role="alert" data-e2e="free.failed">
+        <sk-icon name="alert" />{{ i18n.t('plan.free.failed') }}
+      </p>
+    }
     <section class="sk-pl-grid" [attr.aria-label]="i18n.t('plan.timetable.title')" data-e2e="timetable.week">
       @for (d of weekdays; track d) {
         <h2 class="sk-only-wide sk-pl-cell sk-pl-head sk-m0" [style.--c]="d" [style.--r]="1">{{ dayName(d) }}</h2>
@@ -55,6 +95,35 @@
             [attr.data-window]="cell.slot.position || 'extra'"
           >
             <div class="sk-xs sk-muted sk-num sk-pl-time">{{ cell.slot.startsAt }}–{{ cell.slot.endsAt }}</div>
+            @if (freeIn(cell.slot); as people) {
+              @let row = `free.${d}.${cell.slot.row}`;
+              <button
+                type="button"
+                class="sk-tt-free sk-num"
+                [attr.aria-expanded]="open() === row"
+                (click)="toggle(row)"
+                data-e2e="free.row"
+              >
+                {{ i18n.t('plan.free.count', { n: people.length }) }}
+              </button>
+              @if (open() === row) {
+                <div class="sk-tt-detail" data-e2e="free.names">
+                  <ul class="sk-tt-names sk-sm">
+                    @for (p of people; track $index) {
+                      <li data-e2e="free.name">
+                        <span class="sk-strong">{{ p.student.name }}</span>
+                        <span class="sk-xs sk-muted sk-block">{{ whose(p) }}</span>
+                        @for (h of p.hints; track $index) {
+                          <span class="sk-xs sk-block" data-e2e="free.hint">{{ hint(h) }}</span>
+                        }
+                      </li>
+                    } @empty {
+                      <li class="sk-muted">{{ i18n.t('plan.free.nobody') }}</li>
+                    }
+                  </ul>
+                </div>
+              }
+            }
             @if (cell.slot.fixedLabel) {
               <div class="sk-slot sk-slot--study sk-pl-slot" data-e2e="timetable.fixed">{{ cell.slot.fixedLabel }}</div>
             }
@@ -97,6 +166,10 @@
                       <dd data-e2e="timetable.detail.teacher">{{ o.teacherNames.join(', ') || '–' }}</dd>
                       <dt>{{ i18n.t('plan.timetable.room') }}</dt>
                       <dd data-e2e="timetable.detail.room">{{ o.roomName || '–' }}</dd>
+                      @if (priority(o); as first) {
+                        <dt>{{ i18n.t('plan.priority.field') }}</dt>
+                        <dd data-e2e="timetable.detail.priority">{{ first }}</dd>
+                      }
                       @if (t.participants) {
                         <dt>{{ i18n.t('plan.timetable.participants') }}</dt>
                         <dd class="sk-num" data-e2e="timetable.detail.people">{{ people(o) }}</dd>

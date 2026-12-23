@@ -82,6 +82,10 @@
       <dd class="sk-num">{{ workloadText(o) }}</dd>
       <dt>{{ i18n.t('epochs.catalog.col.places') }}</dt>
       <dd class="sk-num" data-e2e="offeringDetail.places">{{ placesText(o) }}</dd>
+      @if (priority(o); as first) {
+        <dt>{{ i18n.t('plan.priority.field') }}</dt>
+        <dd data-e2e="offeringDetail.priority">{{ first }}</dd>
+      }
       <dt>{{ i18n.t('epochs.catalog.col.enrolled') }}</dt>
       <dd class="sk-num">{{ enrolledText(o) }}</dd>
       @if (drawnText()) {

@@ -14455,6 +14455,105 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.FreeEntry": {
+        "description": "A student who is free in a window.",
+        "properties": {
+          "hints": {
+            "description": "The offerings she waits for or was rejected in at that time.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.FreeHint"
+            },
+            "type": "array"
+          },
+          "student": {
+            "description": "Her place in ListFreeStudentsResponse.students, from 0.",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.FreeHint": {
+        "description": "Why a free student nearly was not: an offering of that window she waits for or was rejected in, never a personal one.",
+        "properties": {
+          "rejected": {
+            "description": "She was rejected; else she is on the waitlist.",
+            "type": "boolean"
+          },
+          "title": {
+            "description": "The title of the offering with its group.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.FreePlace": {
+        "description": "A site or a level that some of the students have.",
+        "properties": {
+          "id": {
+            "description": "Its ID (UUID).",
+            "type": "string"
+          },
+          "name": {
+            "description": "Its name.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.FreeStudent": {
+        "description": "A student of the grid.",
+        "properties": {
+          "className": {
+            "description": "The class.",
+            "type": "string"
+          },
+          "coachName": {
+            "description": "Her coach; empty for none.",
+            "type": "string"
+          },
+          "coachUserId": {
+            "description": "The account of her coach (UUID), to filter by; empty for none.",
+            "type": "string"
+          },
+          "levelId": {
+            "description": "Her level (UUID); empty for none.",
+            "type": "string"
+          },
+          "name": {
+            "description": "First and last name.",
+            "type": "string"
+          },
+          "siteId": {
+            "description": "The site of her class (UUID); empty while the school has none.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.FreeWindow": {
+        "description": "One window of the grid.",
+        "properties": {
+          "free": {
+            "description": "Who is free, in the order of the students.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.FreeEntry"
+            },
+            "type": "array"
+          },
+          "position": {
+            "description": "The position of the window on its day, from 1.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "weekday": {
+            "description": "1 Monday to 5 Friday.",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.GetCatalogImportRunRequest": {
         "description": "Asks for a stored run.",
         "properties": {
@@ -15580,6 +15679,28 @@
               "$ref": "#/components/schemas/schulkern.epochs.v1.SeriesChoice"
             },
             "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.GetPlacePriorityRequest": {
+        "description": "Asks for the school's default.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.epochs.v1.GetPlacePriorityResponse": {
+        "description": "The school's default.",
+        "properties": {
+          "grids": {
+            "description": "What it gives in each time grid.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.GridPriority"
+            },
+            "type": "array"
+          },
+          "priority": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.PlacePriority",
+            "description": "NONE until the school admin sets another one."
           }
         },
         "type": "object"
@@ -16914,6 +17035,24 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.GridPriority": {
+        "description": "The grades that the school's default gives priority to in the offerings of one time grid.",
+        "properties": {
+          "grades": {
+            "description": "The grades, ascending; empty for none.",
+            "items": {
+              "format": "int32",
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "gridId": {
+            "description": "The time grid (UUID).",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.GridUnlockResult": {
         "description": "What happened to one student of an unlock for several students.",
         "properties": {
@@ -17386,6 +17525,71 @@
             "description": "The years to choose from: the one that holds today and, once it exists, the next one. Empty without a year.",
             "items": {
               "$ref": "#/components/schemas/schulkern.epochs.v1.EpochYear"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.ListFreeStudentsRequest": {
+        "description": "Which epoch and grid.",
+        "properties": {
+          "epochId": {
+            "description": "The epoch (UUID); empty for the epoch being planned.",
+            "type": "string"
+          },
+          "gridId": {
+            "description": "The time grid (UUID).",
+            "type": "string"
+          },
+          "view": {
+            "description": "The view she calls in (a role she has), when she has several. Unset: all her roles.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.ListFreeStudentsResponse": {
+        "description": "Who is free.",
+        "properties": {
+          "levels": {
+            "description": "The levels of the students, in the order of their grades, to filter by.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.FreePlace"
+            },
+            "type": "array"
+          },
+          "sites": {
+            "description": "The sites of the students, to filter by.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.FreePlace"
+            },
+            "type": "array"
+          },
+          "students": {
+            "description": "The students of the grid in the epoch, by last name.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.FreeStudent"
+            },
+            "type": "array"
+          },
+          "windows": {
+            "description": "The windows of the grid that take offerings, by weekday and position; an extra window (position 0) is none of them.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.FreeWindow"
             },
             "type": "array"
           }
@@ -18560,6 +18764,18 @@
             "description": "The display name of the student of a personal offering; empty for an offering for everyone.",
             "type": "string"
           },
+          "priorityFixed": {
+            "description": "Its draw has run: the rule for the priority is fixed.",
+            "type": "boolean"
+          },
+          "priorityGrades": {
+            "description": "The grades that have priority for its places (*Vortritt: 11H*), ascending: those the draw ran with once it ran, else those of its rule. Empty without a maximum and when nobody has priority. Everyone who sees the offering reads it.",
+            "items": {
+              "format": "int32",
+              "type": "integer"
+            },
+            "type": "array"
+          },
           "requested": {
             "description": "The number of students whose enrolment is REQUESTED, waiting for the draw; filled where enrolled is, 0 elsewhere.",
             "format": "int32",
@@ -18835,6 +19051,10 @@
           "personalForStudentId": {
             "description": "A personal offering: the student it is for; empty for everyone. It exists only for her, her guardians and her coach, its teachers, the office and the school admin (NOT_FOUND for everyone else), and cannot change once released (FAILED_PRECONDITION \"personal_fixed\"). INVALID_ARGUMENT \"personal_for_student_id\" for a malformed or unknown student.",
             "type": "string"
+          },
+          "priority": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.PlacePriority",
+            "description": "*Vortritt für Klassenstufen*: who gets the places of a limited offering first. Always set on a read. Unset in a save leaves the rule the offering has (a new one has the school's default). LAST_OF_LEVEL is INVALID_ARGUMENT \"priority\" here, and so are GRADES without a grade, a grade outside 0–12 and grades with another rule. The offerings of a whole-year series share one rule: a save on one writes it on all. A change after the draw is FAILED_PRECONDITION \"drawn\"."
           },
           "roomId": {
             "description": "Empty for *Kein Raum*; a malformed or unknown room is INVALID_ARGUMENT \"room\".",
@@ -19376,6 +19596,31 @@
           },
           "studentName": {
             "description": "Full name of the student who proposed it.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.PlacePriority": {
+        "description": "Which grades get the places of a limited offering first.",
+        "properties": {
+          "grades": {
+            "description": "The chosen grades (HarmoS 0–12), ascending, only with GRADES.",
+            "items": {
+              "format": "int32",
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "rule": {
+            "description": "How the grades are chosen.",
+            "enum": [
+              "PRIORITY_RULE_UNSPECIFIED",
+              "PRIORITY_RULE_SCHOOL",
+              "PRIORITY_RULE_NONE",
+              "PRIORITY_RULE_LAST_OF_LEVEL",
+              "PRIORITY_RULE_GRADES"
+            ],
             "type": "string"
           }
         },
@@ -21170,6 +21415,37 @@
               "$ref": "#/components/schemas/schulkern.epochs.v1.OfferingType"
             },
             "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SavePlacePriorityRequest": {
+        "description": "Changes the school's default.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "UUID that makes the command repeatable: a repeat with the same key returns the same result and changes nothing twice.",
+            "type": "string"
+          },
+          "priority": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.PlacePriority",
+            "description": "NONE, LAST_OF_LEVEL or GRADES."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SavePlacePriorityResponse": {
+        "description": "The default after the call.",
+        "properties": {
+          "grids": {
+            "description": "What it gives in each time grid.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.GridPriority"
+            },
+            "type": "array"
+          },
+          "priority": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.PlacePriority",
+            "description": "The rule as saved."
           }
         },
         "type": "object"
@@ -43614,7 +43890,13 @@
                   "ownEnd": "\u003cown end\u003e",
                   "gridId": "\u003cid from a List... answer\u003e",
                   "typeId": "\u003cid from a List... answer\u003e",
-                  "kind": "\u003cone of: MODULE_KIND_GUIDED, MODULE_KIND_GUIDED_TASKS, MODULE_KIND_TASKS, MODULE_KIND_SELF, MODULE_KIND_STUDY_TIME, MODULE_KIND_OFFER\u003e"
+                  "kind": "\u003cone of: MODULE_KIND_GUIDED, MODULE_KIND_GUIDED_TASKS, MODULE_KIND_TASKS, MODULE_KIND_SELF, MODULE_KIND_STUDY_TIME, MODULE_KIND_OFFER\u003e",
+                  "priority": {
+                    "rule": "\u003cone of: PRIORITY_RULE_SCHOOL, PRIORITY_RULE_NONE, PRIORITY_RULE_LAST_OF_LEVEL, PRIORITY_RULE_GRADES\u003e",
+                    "grades": [
+                      "\u003cnumber\u003e"
+                    ]
+                  }
                 },
                 "teacherId": "\u003cid from a List... answer\u003e"
               },
@@ -45624,7 +45906,13 @@
                   "ownEnd": "\u003cown end\u003e",
                   "gridId": "\u003cid from a List... answer\u003e",
                   "typeId": "\u003cid from a List... answer\u003e",
-                  "kind": "\u003cone of: MODULE_KIND_GUIDED, MODULE_KIND_GUIDED_TASKS, MODULE_KIND_TASKS, MODULE_KIND_SELF, MODULE_KIND_STUDY_TIME, MODULE_KIND_OFFER\u003e"
+                  "kind": "\u003cone of: MODULE_KIND_GUIDED, MODULE_KIND_GUIDED_TASKS, MODULE_KIND_TASKS, MODULE_KIND_SELF, MODULE_KIND_STUDY_TIME, MODULE_KIND_OFFER\u003e",
+                  "priority": {
+                    "rule": "\u003cone of: PRIORITY_RULE_SCHOOL, PRIORITY_RULE_NONE, PRIORITY_RULE_LAST_OF_LEVEL, PRIORITY_RULE_GRADES\u003e",
+                    "grades": [
+                      "\u003cnumber\u003e"
+                    ]
+                  }
                 },
                 "message": "\u003cfree text from the person\u003e",
                 "preview": true,
@@ -49095,6 +49383,72 @@
         "x-schulkern-warnings": []
       }
     },
+    "/api/v1/schulkern.epochs.v1.EnrolmentRuleService/GetPlacePriority": {
+      "post": {
+        "description": "The school's default for the priority of grades at limited offerings (wish #441), with the grades it gives in each time grid: for the teachers, who read it in the form of an offering, the secretary and the school admin. Errors: PERMISSION_DENIED \"permission denied\".\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Participant lists\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "EnrolmentRuleService_GetPlacePriority",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {},
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.GetPlacePriorityRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.GetPlacePriorityResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The school's default for the priority of grades at limited offerings (wish #441), with the grades it gives in each time grid: for the teachers, who read it in the form of an offering, the secretary and the school admin.",
+        "tags": [
+          "EnrolmentRuleService"
+        ],
+        "x-schulkern-action": "epochs.exports.participants",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Participant lists",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
     "/api/v1/schulkern.epochs.v1.EnrolmentRuleService/ListEnrolmentRules": {
       "post": {
         "description": "Every level of the school in the order of its grades with who enrols its students. A level the school set nothing for has both. Errors: PERMISSION_DENIED \"permission denied\".\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
@@ -49236,6 +49590,92 @@
           "level_id",
           "rule",
           "level"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.EnrolmentRuleService/SavePlacePriority": {
+      "post": {
+        "description": "Changes that default (the school admin, once per idempotency key). It holds for every limited offering without a rule of its own whose draw has not run; a draw that ran and its waitlist stay. A change is one audit row and a live event; nobody is told. Errors: INVALID_ARGUMENT \"idempotency_key\" or \"priority\" (no rule, SCHOOL, GRADES without a grade, a grade outside 0–12, grades with another rule).\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "EnrolmentRuleService_SavePlacePriority",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "priority": {
+                  "rule": "\u003cone of: PRIORITY_RULE_SCHOOL, PRIORITY_RULE_NONE, PRIORITY_RULE_LAST_OF_LEVEL, PRIORITY_RULE_GRADES\u003e",
+                  "grades": [
+                    "\u003cnumber\u003e"
+                  ]
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.SavePlacePriorityRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.SavePlacePriorityResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Changes that default (the school admin, once per idempotency key).",
+        "tags": [
+          "EnrolmentRuleService"
+        ],
+        "x-schulkern-action": "settings.write",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "School settings, rooms, subjects",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "idempotency_key",
+          "priority"
         ],
         "x-schulkern-roles": [
           "SCHOOL_ADMIN"
@@ -56354,6 +56794,82 @@
         "x-schulkern-roles": [
           "GUARDIAN",
           "STUDENT_OS",
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.TimetableService/ListFreeStudents": {
+      "post": {
+        "description": "Who is free in each time window of a grid (*Frei*, wish #440), for teachers and the office only: the students of the grid, by last name, and for each window of the grid that takes offerings those who hold nothing at that time. Confirmed, waiting (PENDING, REQUESTED) and trial enrolments, study time, self modules and repeated coaching appointments hold it, compared by their real times; a place on the waitlist and a rejected enrolment do not and are named beside the student. A child whom a pickup restriction keeps from the caller, or whose plan she as a guardian does not read, is not in it. INVALID_ARGUMENT \"epoch_id\" or \"grid\" (not a UUID); NOT_FOUND \"epoch\" or \"grid\"; PERMISSION_DENIED for students and guardians, also in the view of a guardian who is staff.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Participant lists\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "TimetableService_ListFreeStudents",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "gridId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "view": "ROLE_GUARDIAN"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.ListFreeStudentsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.ListFreeStudentsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Who is free in each time window of a grid (*Frei*, wish #440), for teachers and the office only: the students of the grid, by last name, and for each window of the grid that takes offerings those who hold nothing at that time.",
+        "tags": [
+          "TimetableService"
+        ],
+        "x-schulkern-action": "epochs.exports.participants",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND",
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Participant lists",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "epoch_id",
+          "grid",
+          "epoch"
+        ],
+        "x-schulkern-roles": [
           "TEACHER",
           "SECRETARY",
           "SCHOOL_ADMIN"

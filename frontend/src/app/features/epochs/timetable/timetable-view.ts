@@ -12,7 +12,13 @@ import {
 import { RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
-import { GetTimetableResponse, TimetableParticipant } from '../../../../gen/schulkern/epochs/v1/timetable';
+import {
+  FreeHint,
+  GetTimetableResponse,
+  ListFreeStudentsResponse,
+  TimetableParticipant,
+  TimetableSlot,
+} from '../../../../gen/schulkern/epochs/v1/timetable';
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
 import { WayBack } from '../../../core/way-back';
 import { value } from '../../../core/people/labels';
@@ -20,8 +26,10 @@ import { SingleFlight } from '../../../core/rpc/single-flight';
 import { Button } from '../../../ui/button';
 import { Icon } from '../../../ui/icon';
 import { PrintButton } from '../exports/print-button';
+import { offeringPriority } from '../priority';
 import { hours, kindName, noHours } from '../teacher/labels';
 import { DAYS, colourOf, slotText } from '../teacher/offering-labels';
+import { ALL_FREE, FreeFilter, FreePerson, coachesOf, freeByWindow } from './free';
 import { TimetableApi } from './timetable.api';
 import { cellsOf, firstDay, Mark, marksOf, unplacedOf } from './timetable';
 
@@ -31,7 +39,8 @@ const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3',
  * *Stundenplan*, the second view of *Angebote der Epoche* and of *Module suchen* (wish 356; REQ-CUST-ACAD-059; UJ-16.S67,
  * UJ-15.S58; boards Catalog and Browse): every released offering of an epoch on one time grid by weekday and window, in the
  * colour of its *Art*. A click opens an offering in place: its teachers, room and, for staff, the number of participants and
- * with another click their names. From 900 px the weekdays stand side by side, below it one day shows at a time.
+ * with another click their names. For staff each window of the grid also says who is free then (*Frei: 3*, wish 440; REQ-CUST-ACAD-089;
+ * UJ-02.S114), narrowed by site, level and coach. From 900 px the weekdays stand side by side, below it one day shows at a time.
  */
 @Component({
   selector: 'sk-timetable',
@@ -87,6 +96,26 @@ export class TimetableView {
   protected readonly open = signal('');
   protected readonly names = signal<readonly TimetableParticipant[] | null>(null);
   protected readonly namesFailed = signal(false);
+  protected readonly priority = (o: Offering) => offeringPriority(this.i18n, o);
+
+  /** Who is free, for the staff view only: the server gives it to nobody else. */
+  protected readonly free = signal<ListFreeStudentsResponse | null>(null);
+  protected readonly freeFailed = signal(false);
+  private readonly freeFilter = signal<FreeFilter>(ALL_FREE);
+  protected readonly coaches = computed(() => (this.free() ? coachesOf(this.free()!) : []));
+  /** The filter without a choice that this grid does not have. */
+  protected readonly shownFilter = computed<FreeFilter>(() => {
+    const f = this.freeFilter();
+    const known = (id: string, list: readonly { id: string }[]) => (list.some((x) => x.id === id) ? id : '');
+    return {
+      site: known(f.site, this.free()?.sites ?? []),
+      level: known(f.level, this.free()?.levels ?? []),
+      coach: known(f.coach, this.coaches()),
+    };
+  });
+  private readonly freeWindows = computed(() =>
+    this.free() ? freeByWindow(this.free()!, this.shownFilter()) : new Map<string, readonly FreePerson[]>(),
+  );
   /** The offering whose names are shown or asked for, and the number of the question. */
   private named = '';
   private asked = 0;
@@ -103,6 +132,7 @@ export class TimetableView {
   constructor() {
     const wayBack = inject(WayBack);
     wayBack.keep('timetable.day', this.picked);
+    wayBack.keep('timetable.free', this.freeFilter);
     effect(() => {
       this.request();
       this.changes();
@@ -120,6 +150,7 @@ export class TimetableView {
       this.answer.set(answer);
       this.grids.set(answer.grids);
       this.failed.set(false);
+      if (answer.participants) await this.loadFree(request, answer);
       // The names somebody looks at follow the numbers beside them.
       const shown = answer.offerings.find((o) => o.id === this.named);
       if (shown) void this.showNames(shown);
@@ -134,6 +165,44 @@ export class TimetableView {
       this.answer.set(null);
       this.failed.set(true);
     }
+  }
+
+  private async loadFree(request: object, answer: GetTimetableResponse): Promise<void> {
+    try {
+      const free = await this.api.free(answer.epoch?.id ?? '', answer.gridId);
+      if (request !== this.request()) return;
+      this.free.set(free);
+      this.freeFailed.set(false);
+    } catch (error) {
+      if (request !== this.request()) return;
+      console.warn('who is free did not load', error);
+      this.free.set(null);
+      this.freeFailed.set(true);
+    }
+  }
+
+  /** Who is free in a window; undefined for a window without the line (a fixed block, an extra window, the view of a family). */
+  protected freeIn(slot: TimetableSlot): readonly FreePerson[] | undefined {
+    return slot.position > 0 && !slot.fixedLabel
+      ? this.freeWindows().get(`${slot.weekday}.${slot.position}`)
+      : undefined;
+  }
+
+  protected narrow(change: Partial<FreeFilter>): void {
+    this.freeFilter.set({ ...this.shownFilter(), ...change });
+  }
+
+  /** "OS 7/8 · Coach: Lukas Meier". */
+  protected whose(p: FreePerson): string {
+    const coach = p.student.coachName
+      ? this.i18n.t('plan.free.by', { name: p.student.coachName })
+      : this.i18n.t('plan.free.noCoach');
+    return [p.student.className, coach].filter((t) => t).join(' · ');
+  }
+
+  /** "Warteliste: Robotik". */
+  protected hint(h: FreeHint): string {
+    return this.i18n.t(h.rejected ? 'plan.free.rejected' : 'plan.free.waitlist', { title: h.title });
   }
 
   protected cells(weekday: number) {

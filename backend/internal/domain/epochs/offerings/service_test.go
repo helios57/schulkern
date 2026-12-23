@@ -441,6 +441,7 @@ func TestOfferings_detailsCopyCancel(t *testing.T) {
 	c := copied.Offering
 	want := proto.Clone(thursday).(*epochsv1.OfferingFields)
 	want.EpochId, want.GroupLabel, want.Topic, want.GridId = epoch2, "G1", "", c.Fields.GridId
+	want.Priority = &epochsv1.PlacePriority{Rule: epochsv1.PriorityRule_PRIORITY_RULE_SCHOOL}
 	if c.Status != epochsv1.OfferingStatus_OFFERING_STATUS_DRAFT || c.Id == o.Id || !proto.Equal(c.Fields, want) || c.EpochNumber != 2 {
 		t.Fatalf("the copy: %v", c)
 	}

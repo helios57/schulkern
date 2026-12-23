@@ -400,6 +400,23 @@
       @if (offering()?.series?.wholeYear) {
         <div class="sk-help" data-e2e="offeringEdit.max.series">{{ i18n.t('modules.series.maxHelp') }}</div>
       }
+      <label class="sk-label" for="oe-priority">
+        {{ i18n.t('plan.priority.field') }}
+        <span class="sk-muted">{{ i18n.t('modules.offer.places.optional') }}</span>
+      </label>
+      <sk-priority-choice
+        fieldId="oe-priority"
+        [priority]="priority()"
+        [rules]="priorityRules"
+        [school]="schoolPriority()"
+        [disabled]="priorityOff()"
+        (picked)="priority.set($event); status.set(null)"
+        data-e2e="offeringEdit.priority"
+      />
+      <div class="sk-help" data-e2e="offeringEdit.priority.help">{{ i18n.t(priorityHelp()) }}</div>
+      @if (offering()?.series?.wholeYear) {
+        <div class="sk-help">{{ i18n.t('plan.priority.series') }}</div>
+      }
     </fieldset>
 
     @if (released() && needsReason()) {

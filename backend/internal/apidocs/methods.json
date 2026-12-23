@@ -15021,11 +15021,17 @@
      "ownEnd": "\u003cown end\u003e",
      "gridId": "\u003cid from a List... answer\u003e",
      "typeId": "\u003cid from a List... answer\u003e",
-     "kind": "\u003cone of: MODULE_KIND_GUIDED, MODULE_KIND_GUIDED_TASKS, MODULE_KIND_TASKS, MODULE_KIND_SELF, MODULE_KIND_STUDY_TIME, MODULE_KIND_OFFER\u003e"
+     "kind": "\u003cone of: MODULE_KIND_GUIDED, MODULE_KIND_GUIDED_TASKS, MODULE_KIND_TASKS, MODULE_KIND_SELF, MODULE_KIND_STUDY_TIME, MODULE_KIND_OFFER\u003e",
+     "priority": {
+      "rule": "\u003cone of: PRIORITY_RULE_SCHOOL, PRIORITY_RULE_NONE, PRIORITY_RULE_LAST_OF_LEVEL, PRIORITY_RULE_GRADES\u003e",
+      "grades": [
+       "\u003cnumber\u003e"
+      ]
+     }
     },
     "teacherId": "\u003cid from a List... answer\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"moduleId\":\"\u003cid from a List... answer\u003e\",\"fields\":{\"epochId\":\"\u003cid from a List... answer\u003e\",\"noFixedTime\":\"\u003ctrue or false: ask the person\u003e\",\"weekday\":\"\u003cnumber\u003e\",\"firstWindow\":\"\u003cnumber\u003e\",\"lastWindow\":\"\u003cnumber\u003e\",\"roomId\":\"\u003cid from a List... answer\u003e\",\"maxParticipants\":\"\u003cnumber\u003e\",\"minParticipants\":\"\u003cnumber\u003e\",\"groupLabel\":\"\u003cgroup label\u003e\",\"topic\":\"\u003ctopic\u003e\",\"passPercent\":\"\u003cnumber\u003e\",\"workloadTenths\":\"\u003cnumber\u003e\",\"secondTeacherId\":\"\u003cid from a List... answer\u003e\",\"ownStart\":\"\u003cown start\u003e\",\"ownEnd\":\"\u003cown end\u003e\",\"gridId\":\"\u003cid from a List... answer\u003e\",\"typeId\":\"\u003cid from a List... answer\u003e\",\"kind\":\"\u003cone of: MODULE_KIND_GUIDED, MODULE_KIND_GUIDED_TASKS, MODULE_KIND_TASKS, MODULE_KIND_SELF, MODULE_KIND_STUDY_TIME, MODULE_KIND_OFFER\u003e\"},\"teacherId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CatalogService/CreateOffering"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"moduleId\":\"\u003cid from a List... answer\u003e\",\"fields\":{\"epochId\":\"\u003cid from a List... answer\u003e\",\"noFixedTime\":\"\u003ctrue or false: ask the person\u003e\",\"weekday\":\"\u003cnumber\u003e\",\"firstWindow\":\"\u003cnumber\u003e\",\"lastWindow\":\"\u003cnumber\u003e\",\"roomId\":\"\u003cid from a List... answer\u003e\",\"maxParticipants\":\"\u003cnumber\u003e\",\"minParticipants\":\"\u003cnumber\u003e\",\"groupLabel\":\"\u003cgroup label\u003e\",\"topic\":\"\u003ctopic\u003e\",\"passPercent\":\"\u003cnumber\u003e\",\"workloadTenths\":\"\u003cnumber\u003e\",\"secondTeacherId\":\"\u003cid from a List... answer\u003e\",\"ownStart\":\"\u003cown start\u003e\",\"ownEnd\":\"\u003cown end\u003e\",\"gridId\":\"\u003cid from a List... answer\u003e\",\"typeId\":\"\u003cid from a List... answer\u003e\",\"kind\":\"\u003cone of: MODULE_KIND_GUIDED, MODULE_KIND_GUIDED_TASKS, MODULE_KIND_TASKS, MODULE_KIND_SELF, MODULE_KIND_STUDY_TIME, MODULE_KIND_OFFER\u003e\",\"priority\":{\"rule\":\"\u003cone of: PRIORITY_RULE_SCHOOL, PRIORITY_RULE_NONE, PRIORITY_RULE_LAST_OF_LEVEL, PRIORITY_RULE_GRADES\u003e\",\"grades\":[\"\u003cnumber\u003e\"]}},\"teacherId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CatalogService/CreateOffering"
   },
   {
    "service": "CatalogService",
@@ -17086,13 +17092,19 @@
      "ownEnd": "\u003cown end\u003e",
      "gridId": "\u003cid from a List... answer\u003e",
      "typeId": "\u003cid from a List... answer\u003e",
-     "kind": "\u003cone of: MODULE_KIND_GUIDED, MODULE_KIND_GUIDED_TASKS, MODULE_KIND_TASKS, MODULE_KIND_SELF, MODULE_KIND_STUDY_TIME, MODULE_KIND_OFFER\u003e"
+     "kind": "\u003cone of: MODULE_KIND_GUIDED, MODULE_KIND_GUIDED_TASKS, MODULE_KIND_TASKS, MODULE_KIND_SELF, MODULE_KIND_STUDY_TIME, MODULE_KIND_OFFER\u003e",
+     "priority": {
+      "rule": "\u003cone of: PRIORITY_RULE_SCHOOL, PRIORITY_RULE_NONE, PRIORITY_RULE_LAST_OF_LEVEL, PRIORITY_RULE_GRADES\u003e",
+      "grades": [
+       "\u003cnumber\u003e"
+      ]
+     }
     },
     "message": "\u003cfree text from the person\u003e",
     "preview": true,
     "teacherId": "\u003cid from a List... answer\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"offeringId\":\"\u003cid from a List... answer\u003e\",\"fields\":{\"epochId\":\"\u003cid from a List... answer\u003e\",\"noFixedTime\":\"\u003ctrue or false: ask the person\u003e\",\"weekday\":\"\u003cnumber\u003e\",\"firstWindow\":\"\u003cnumber\u003e\",\"lastWindow\":\"\u003cnumber\u003e\",\"roomId\":\"\u003cid from a List... answer\u003e\",\"maxParticipants\":\"\u003cnumber\u003e\",\"minParticipants\":\"\u003cnumber\u003e\",\"groupLabel\":\"\u003cgroup label\u003e\",\"topic\":\"\u003ctopic\u003e\",\"passPercent\":\"\u003cnumber\u003e\",\"workloadTenths\":\"\u003cnumber\u003e\",\"secondTeacherId\":\"\u003cid from a List... answer\u003e\",\"ownStart\":\"\u003cown start\u003e\",\"ownEnd\":\"\u003cown end\u003e\",\"gridId\":\"\u003cid from a List... answer\u003e\",\"typeId\":\"\u003cid from a List... answer\u003e\",\"kind\":\"\u003cone of: MODULE_KIND_GUIDED, MODULE_KIND_GUIDED_TASKS, MODULE_KIND_TASKS, MODULE_KIND_SELF, MODULE_KIND_STUDY_TIME, MODULE_KIND_OFFER\u003e\"},\"message\":\"\u003cfree text from the person\u003e\",\"preview\":true,\"teacherId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CatalogService/UpdateOffering"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"offeringId\":\"\u003cid from a List... answer\u003e\",\"fields\":{\"epochId\":\"\u003cid from a List... answer\u003e\",\"noFixedTime\":\"\u003ctrue or false: ask the person\u003e\",\"weekday\":\"\u003cnumber\u003e\",\"firstWindow\":\"\u003cnumber\u003e\",\"lastWindow\":\"\u003cnumber\u003e\",\"roomId\":\"\u003cid from a List... answer\u003e\",\"maxParticipants\":\"\u003cnumber\u003e\",\"minParticipants\":\"\u003cnumber\u003e\",\"groupLabel\":\"\u003cgroup label\u003e\",\"topic\":\"\u003ctopic\u003e\",\"passPercent\":\"\u003cnumber\u003e\",\"workloadTenths\":\"\u003cnumber\u003e\",\"secondTeacherId\":\"\u003cid from a List... answer\u003e\",\"ownStart\":\"\u003cown start\u003e\",\"ownEnd\":\"\u003cown end\u003e\",\"gridId\":\"\u003cid from a List... answer\u003e\",\"typeId\":\"\u003cid from a List... answer\u003e\",\"kind\":\"\u003cone of: MODULE_KIND_GUIDED, MODULE_KIND_GUIDED_TASKS, MODULE_KIND_TASKS, MODULE_KIND_SELF, MODULE_KIND_STUDY_TIME, MODULE_KIND_OFFER\u003e\",\"priority\":{\"rule\":\"\u003cone of: PRIORITY_RULE_SCHOOL, PRIORITY_RULE_NONE, PRIORITY_RULE_LAST_OF_LEVEL, PRIORITY_RULE_GRADES\u003e\",\"grades\":[\"\u003cnumber\u003e\"]}},\"message\":\"\u003cfree text from the person\u003e\",\"preview\":true,\"teacherId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CatalogService/UpdateOffering"
   },
   {
    "service": "CoachService",
@@ -21163,6 +21175,64 @@
   {
    "service": "EnrolmentRuleService",
    "package": "schulkern.epochs.v1",
+   "name": "GetPlacePriority",
+   "path": "/api/v1/schulkern.epochs.v1.EnrolmentRuleService/GetPlacePriority",
+   "feature": "epochs",
+   "summary": "The school's default for the priority of grades at limited offerings (wish #441), with the grades it gives in each time grid: for the teachers, who read it in the form of an offering, the secretary and the school admin.",
+   "description": "The school's default for the priority of grades at limited offerings (wish #441), with the grades it gives in each time grid: for the teachers, who read it in the form of an offering, the secretary and the school admin. Errors: PERMISSION_DENIED \"permission denied\".",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "epochs.exports.participants",
+    "row": "Participant lists",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [],
+   "warningCodes": [],
+   "request": {
+    "name": "GetPlacePriorityRequest",
+    "fullName": "schulkern.epochs.v1.GetPlacePriorityRequest",
+    "description": "Asks for the school's default.",
+    "fields": []
+   },
+   "response": {
+    "name": "GetPlacePriorityResponse",
+    "fullName": "schulkern.epochs.v1.GetPlacePriorityResponse",
+    "description": "The school's default.",
+    "fields": [
+     {
+      "name": "priority",
+      "json": "priority",
+      "type": "PlacePriority",
+      "description": "NONE until the school admin sets another one."
+     },
+     {
+      "name": "grids",
+      "json": "grids",
+      "type": "GridPriority[]",
+      "description": "What it gives in each time grid."
+     }
+    ]
+   },
+   "example": {},
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.EnrolmentRuleService/GetPlacePriority"
+  },
+  {
+   "service": "EnrolmentRuleService",
+   "package": "schulkern.epochs.v1",
    "name": "ListEnrolmentRules",
    "path": "/api/v1/schulkern.epochs.v1.EnrolmentRuleService/ListEnrolmentRules",
    "feature": "epochs",
@@ -21295,6 +21365,86 @@
     "guardians": "\u003ctrue or false: ask the person\u003e"
    },
    "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"levelId\":\"\u003cid from a List... answer\u003e\",\"student\":\"\u003ctrue or false: ask the person\u003e\",\"guardians\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.EnrolmentRuleService/SaveEnrolmentRule"
+  },
+  {
+   "service": "EnrolmentRuleService",
+   "package": "schulkern.epochs.v1",
+   "name": "SavePlacePriority",
+   "path": "/api/v1/schulkern.epochs.v1.EnrolmentRuleService/SavePlacePriority",
+   "feature": "epochs",
+   "summary": "Changes that default (the school admin, once per idempotency key).",
+   "description": "Changes that default (the school admin, once per idempotency key). It holds for every limited offering without a rule of its own whose draw has not run; a draw that ran and its waitlist stay. A change is one audit row and a live event; nobody is told. Errors: INVALID_ARGUMENT \"idempotency_key\" or \"priority\" (no rule, SCHOOL, GRADES without a grade, a grade outside 0–12, grades with another rule).",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "settings.write",
+    "row": "School settings, rooms, subjects",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT"
+   ],
+   "reasons": [
+    "idempotency_key",
+    "priority"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SavePlacePriorityRequest",
+    "fullName": "schulkern.epochs.v1.SavePlacePriorityRequest",
+    "description": "Changes the school's default.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "UUID that makes the command repeatable: a repeat with the same key returns the same result and changes nothing twice."
+     },
+     {
+      "name": "priority",
+      "json": "priority",
+      "type": "PlacePriority",
+      "description": "NONE, LAST_OF_LEVEL or GRADES."
+     }
+    ]
+   },
+   "response": {
+    "name": "SavePlacePriorityResponse",
+    "fullName": "schulkern.epochs.v1.SavePlacePriorityResponse",
+    "description": "The default after the call.",
+    "fields": [
+     {
+      "name": "priority",
+      "json": "priority",
+      "type": "PlacePriority",
+      "description": "The rule as saved."
+     },
+     {
+      "name": "grids",
+      "json": "grids",
+      "type": "GridPriority[]",
+      "description": "What it gives in each time grid."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "priority": {
+     "rule": "\u003cone of: PRIORITY_RULE_SCHOOL, PRIORITY_RULE_NONE, PRIORITY_RULE_LAST_OF_LEVEL, PRIORITY_RULE_GRADES\u003e",
+     "grades": [
+      "\u003cnumber\u003e"
+     ]
+    }
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"priority\":{\"rule\":\"\u003cone of: PRIORITY_RULE_SCHOOL, PRIORITY_RULE_NONE, PRIORITY_RULE_LAST_OF_LEVEL, PRIORITY_RULE_GRADES\u003e\",\"grades\":[\"\u003cnumber\u003e\"]}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.EnrolmentRuleService/SavePlacePriority"
   },
   {
    "service": "EvaluationService",
@@ -29780,6 +29930,118 @@
    },
    "example": {},
    "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.TimetableService/GetTimetableSettings"
+  },
+  {
+   "service": "TimetableService",
+   "package": "schulkern.epochs.v1",
+   "name": "ListFreeStudents",
+   "path": "/api/v1/schulkern.epochs.v1.TimetableService/ListFreeStudents",
+   "feature": "epochs",
+   "summary": "Who is free in each time window of a grid (*Frei*, wish #440), for teachers and the office only: the students of the grid, by last name, and for each window of the grid that takes offerings those who hold nothing at that time.",
+   "description": "Who is free in each time window of a grid (*Frei*, wish #440), for teachers and the office only: the students of the grid, by last name, and for each window of the grid that takes offerings those who hold nothing at that time. Confirmed, waiting (PENDING, REQUESTED) and trial enrolments, study time, self modules and repeated coaching appointments hold it, compared by their real times; a place on the waitlist and a rejected enrolment do not and are named beside the student. A child whom a pickup restriction keeps from the caller, or whose plan she as a guardian does not read, is not in it. INVALID_ARGUMENT \"epoch_id\" or \"grid\" (not a UUID); NOT_FOUND \"epoch\" or \"grid\"; PERMISSION_DENIED for students and guardians, also in the view of a guardian who is staff.",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "epochs.exports.participants",
+    "row": "Participant lists",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "NOT_FOUND",
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [
+    "epoch_id",
+    "grid",
+    "epoch"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "ListFreeStudentsRequest",
+    "fullName": "schulkern.epochs.v1.ListFreeStudentsRequest",
+    "description": "Which epoch and grid.",
+    "fields": [
+     {
+      "name": "epoch_id",
+      "json": "epochId",
+      "type": "string",
+      "description": "The epoch (UUID); empty for the epoch being planned."
+     },
+     {
+      "name": "grid_id",
+      "json": "gridId",
+      "type": "string",
+      "description": "The time grid (UUID)."
+     },
+     {
+      "name": "view",
+      "json": "view",
+      "type": "Role",
+      "description": "The view she calls in (a role she has), when she has several. Unset: all her roles.",
+      "values": [
+       "ROLE_UNSPECIFIED",
+       "ROLE_GUARDIAN",
+       "ROLE_STUDENT_OS",
+       "ROLE_TEACHER",
+       "ROLE_SECRETARY",
+       "ROLE_KITCHEN_STAFF",
+       "ROLE_CARE_STAFF",
+       "ROLE_BUS_DRIVER",
+       "ROLE_FINANCE_ADMIN",
+       "ROLE_SCHOOL_ADMIN",
+       "ROLE_DPO_AUDITOR"
+      ]
+     }
+    ]
+   },
+   "response": {
+    "name": "ListFreeStudentsResponse",
+    "fullName": "schulkern.epochs.v1.ListFreeStudentsResponse",
+    "description": "Who is free.",
+    "fields": [
+     {
+      "name": "students",
+      "json": "students",
+      "type": "FreeStudent[]",
+      "description": "The students of the grid in the epoch, by last name."
+     },
+     {
+      "name": "windows",
+      "json": "windows",
+      "type": "FreeWindow[]",
+      "description": "The windows of the grid that take offerings, by weekday and position; an extra window (position 0) is none of them."
+     },
+     {
+      "name": "sites",
+      "json": "sites",
+      "type": "FreePlace[]",
+      "description": "The sites of the students, to filter by."
+     },
+     {
+      "name": "levels",
+      "json": "levels",
+      "type": "FreePlace[]",
+      "description": "The levels of the students, in the order of their grades, to filter by."
+     }
+    ]
+   },
+   "example": {
+    "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+    "gridId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+    "view": "ROLE_GUARDIAN"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"epochId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"gridId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"view\":\"ROLE_GUARDIAN\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.TimetableService/ListFreeStudents"
   },
   {
    "service": "TimetableService",

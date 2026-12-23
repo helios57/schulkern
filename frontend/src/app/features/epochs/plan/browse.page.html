@@ -212,6 +212,9 @@
                   <span data-e2e="browse.card.teacher">{{ c.teacher }}</span></span
                 >
                 <span class="sk-sm sk-muted sk-num" data-e2e="browse.card.places">{{ c.places }}</span>
+                @if (c.priority) {
+                  <span class="sk-sm" data-e2e="browse.card.priority">{{ c.priority }}</span>
+                }
                 @if (c.hit.offering!.series; as series) {
                   <span class="sk-sm sk-muted sk-num" data-e2e="browse.card.series">{{
                     i18n.t(series.wholeYear ? 'plan.series.lineWhole' : 'plan.series.line', {

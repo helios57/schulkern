@@ -81,6 +81,263 @@ func (EnrolledBy) EnumDescriptor() ([]byte, []int) {
 	return file_schulkern_epochs_v1_enrolment_rules_proto_rawDescGZIP(), []int{0}
 }
 
+// The grades that the school's default gives priority to in the offerings of one time grid.
+type GridPriority struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The time grid (UUID).
+	GridId string `protobuf:"bytes,1,opt,name=grid_id,json=gridId,proto3" json:"grid_id,omitempty"`
+	// The grades, ascending; empty for none.
+	Grades        []int32 `protobuf:"varint,2,rep,packed,name=grades,proto3" json:"grades,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GridPriority) Reset() {
+	*x = GridPriority{}
+	mi := &file_schulkern_epochs_v1_enrolment_rules_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GridPriority) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GridPriority) ProtoMessage() {}
+
+func (x *GridPriority) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_enrolment_rules_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GridPriority.ProtoReflect.Descriptor instead.
+func (*GridPriority) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_enrolment_rules_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *GridPriority) GetGridId() string {
+	if x != nil {
+		return x.GridId
+	}
+	return ""
+}
+
+func (x *GridPriority) GetGrades() []int32 {
+	if x != nil {
+		return x.Grades
+	}
+	return nil
+}
+
+// Asks for the school's default.
+type GetPlacePriorityRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetPlacePriorityRequest) Reset() {
+	*x = GetPlacePriorityRequest{}
+	mi := &file_schulkern_epochs_v1_enrolment_rules_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetPlacePriorityRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetPlacePriorityRequest) ProtoMessage() {}
+
+func (x *GetPlacePriorityRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_enrolment_rules_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetPlacePriorityRequest.ProtoReflect.Descriptor instead.
+func (*GetPlacePriorityRequest) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_enrolment_rules_proto_rawDescGZIP(), []int{1}
+}
+
+// The school's default.
+type GetPlacePriorityResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// NONE until the school admin sets another one.
+	Priority *PlacePriority `protobuf:"bytes,1,opt,name=priority,proto3" json:"priority,omitempty"`
+	// What it gives in each time grid.
+	Grids         []*GridPriority `protobuf:"bytes,2,rep,name=grids,proto3" json:"grids,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetPlacePriorityResponse) Reset() {
+	*x = GetPlacePriorityResponse{}
+	mi := &file_schulkern_epochs_v1_enrolment_rules_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetPlacePriorityResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetPlacePriorityResponse) ProtoMessage() {}
+
+func (x *GetPlacePriorityResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_enrolment_rules_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetPlacePriorityResponse.ProtoReflect.Descriptor instead.
+func (*GetPlacePriorityResponse) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_enrolment_rules_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *GetPlacePriorityResponse) GetPriority() *PlacePriority {
+	if x != nil {
+		return x.Priority
+	}
+	return nil
+}
+
+func (x *GetPlacePriorityResponse) GetGrids() []*GridPriority {
+	if x != nil {
+		return x.Grids
+	}
+	return nil
+}
+
+// Changes the school's default.
+type SavePlacePriorityRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// UUID that makes the command repeatable: a repeat with the same key returns the same result and changes nothing twice.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// NONE, LAST_OF_LEVEL or GRADES.
+	Priority      *PlacePriority `protobuf:"bytes,2,opt,name=priority,proto3" json:"priority,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SavePlacePriorityRequest) Reset() {
+	*x = SavePlacePriorityRequest{}
+	mi := &file_schulkern_epochs_v1_enrolment_rules_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SavePlacePriorityRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SavePlacePriorityRequest) ProtoMessage() {}
+
+func (x *SavePlacePriorityRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_enrolment_rules_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SavePlacePriorityRequest.ProtoReflect.Descriptor instead.
+func (*SavePlacePriorityRequest) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_enrolment_rules_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *SavePlacePriorityRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
+func (x *SavePlacePriorityRequest) GetPriority() *PlacePriority {
+	if x != nil {
+		return x.Priority
+	}
+	return nil
+}
+
+// The default after the call.
+type SavePlacePriorityResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The rule as saved.
+	Priority *PlacePriority `protobuf:"bytes,1,opt,name=priority,proto3" json:"priority,omitempty"`
+	// What it gives in each time grid.
+	Grids         []*GridPriority `protobuf:"bytes,2,rep,name=grids,proto3" json:"grids,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SavePlacePriorityResponse) Reset() {
+	*x = SavePlacePriorityResponse{}
+	mi := &file_schulkern_epochs_v1_enrolment_rules_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SavePlacePriorityResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SavePlacePriorityResponse) ProtoMessage() {}
+
+func (x *SavePlacePriorityResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_enrolment_rules_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SavePlacePriorityResponse.ProtoReflect.Descriptor instead.
+func (*SavePlacePriorityResponse) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_enrolment_rules_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *SavePlacePriorityResponse) GetPriority() *PlacePriority {
+	if x != nil {
+		return x.Priority
+	}
+	return nil
+}
+
+func (x *SavePlacePriorityResponse) GetGrids() []*GridPriority {
+	if x != nil {
+		return x.Grids
+	}
+	return nil
+}
+
 // Who enrols the students of one level.
 type EnrolmentRule struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -98,7 +355,7 @@ type EnrolmentRule struct {
 
 func (x *EnrolmentRule) Reset() {
 	*x = EnrolmentRule{}
-	mi := &file_schulkern_epochs_v1_enrolment_rules_proto_msgTypes[0]
+	mi := &file_schulkern_epochs_v1_enrolment_rules_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -110,7 +367,7 @@ func (x *EnrolmentRule) String() string {
 func (*EnrolmentRule) ProtoMessage() {}
 
 func (x *EnrolmentRule) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_enrolment_rules_proto_msgTypes[0]
+	mi := &file_schulkern_epochs_v1_enrolment_rules_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -123,7 +380,7 @@ func (x *EnrolmentRule) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EnrolmentRule.ProtoReflect.Descriptor instead.
 func (*EnrolmentRule) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_enrolment_rules_proto_rawDescGZIP(), []int{0}
+	return file_schulkern_epochs_v1_enrolment_rules_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *EnrolmentRule) GetLevelId() string {
@@ -163,7 +420,7 @@ type ListEnrolmentRulesRequest struct {
 
 func (x *ListEnrolmentRulesRequest) Reset() {
 	*x = ListEnrolmentRulesRequest{}
-	mi := &file_schulkern_epochs_v1_enrolment_rules_proto_msgTypes[1]
+	mi := &file_schulkern_epochs_v1_enrolment_rules_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -175,7 +432,7 @@ func (x *ListEnrolmentRulesRequest) String() string {
 func (*ListEnrolmentRulesRequest) ProtoMessage() {}
 
 func (x *ListEnrolmentRulesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_enrolment_rules_proto_msgTypes[1]
+	mi := &file_schulkern_epochs_v1_enrolment_rules_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -188,7 +445,7 @@ func (x *ListEnrolmentRulesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListEnrolmentRulesRequest.ProtoReflect.Descriptor instead.
 func (*ListEnrolmentRulesRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_enrolment_rules_proto_rawDescGZIP(), []int{1}
+	return file_schulkern_epochs_v1_enrolment_rules_proto_rawDescGZIP(), []int{6}
 }
 
 // The rules of every level.
@@ -202,7 +459,7 @@ type ListEnrolmentRulesResponse struct {
 
 func (x *ListEnrolmentRulesResponse) Reset() {
 	*x = ListEnrolmentRulesResponse{}
-	mi := &file_schulkern_epochs_v1_enrolment_rules_proto_msgTypes[2]
+	mi := &file_schulkern_epochs_v1_enrolment_rules_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -214,7 +471,7 @@ func (x *ListEnrolmentRulesResponse) String() string {
 func (*ListEnrolmentRulesResponse) ProtoMessage() {}
 
 func (x *ListEnrolmentRulesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_enrolment_rules_proto_msgTypes[2]
+	mi := &file_schulkern_epochs_v1_enrolment_rules_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -227,7 +484,7 @@ func (x *ListEnrolmentRulesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListEnrolmentRulesResponse.ProtoReflect.Descriptor instead.
 func (*ListEnrolmentRulesResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_enrolment_rules_proto_rawDescGZIP(), []int{2}
+	return file_schulkern_epochs_v1_enrolment_rules_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *ListEnrolmentRulesResponse) GetRules() []*EnrolmentRule {
@@ -254,7 +511,7 @@ type SaveEnrolmentRuleRequest struct {
 
 func (x *SaveEnrolmentRuleRequest) Reset() {
 	*x = SaveEnrolmentRuleRequest{}
-	mi := &file_schulkern_epochs_v1_enrolment_rules_proto_msgTypes[3]
+	mi := &file_schulkern_epochs_v1_enrolment_rules_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -266,7 +523,7 @@ func (x *SaveEnrolmentRuleRequest) String() string {
 func (*SaveEnrolmentRuleRequest) ProtoMessage() {}
 
 func (x *SaveEnrolmentRuleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_enrolment_rules_proto_msgTypes[3]
+	mi := &file_schulkern_epochs_v1_enrolment_rules_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -279,7 +536,7 @@ func (x *SaveEnrolmentRuleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveEnrolmentRuleRequest.ProtoReflect.Descriptor instead.
 func (*SaveEnrolmentRuleRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_enrolment_rules_proto_rawDescGZIP(), []int{3}
+	return file_schulkern_epochs_v1_enrolment_rules_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *SaveEnrolmentRuleRequest) GetIdempotencyKey() string {
@@ -321,7 +578,7 @@ type SaveEnrolmentRuleResponse struct {
 
 func (x *SaveEnrolmentRuleResponse) Reset() {
 	*x = SaveEnrolmentRuleResponse{}
-	mi := &file_schulkern_epochs_v1_enrolment_rules_proto_msgTypes[4]
+	mi := &file_schulkern_epochs_v1_enrolment_rules_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -333,7 +590,7 @@ func (x *SaveEnrolmentRuleResponse) String() string {
 func (*SaveEnrolmentRuleResponse) ProtoMessage() {}
 
 func (x *SaveEnrolmentRuleResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_enrolment_rules_proto_msgTypes[4]
+	mi := &file_schulkern_epochs_v1_enrolment_rules_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -346,7 +603,7 @@ func (x *SaveEnrolmentRuleResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveEnrolmentRuleResponse.ProtoReflect.Descriptor instead.
 func (*SaveEnrolmentRuleResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_enrolment_rules_proto_rawDescGZIP(), []int{4}
+	return file_schulkern_epochs_v1_enrolment_rules_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *SaveEnrolmentRuleResponse) GetRules() []*EnrolmentRule {
@@ -356,7 +613,8 @@ func (x *SaveEnrolmentRuleResponse) GetRules() []*EnrolmentRule {
 	return nil
 }
 
-// The payload of the live event schulkern.epochs.v1.EnrolmentRulesChanged (scope school): the clients read again who enrols.
+// The payload of the live event schulkern.epochs.v1.EnrolmentRulesChanged (scope school): the clients read again who enrols and who has
+// priority.
 type EnrolmentRulesChanged struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -365,7 +623,7 @@ type EnrolmentRulesChanged struct {
 
 func (x *EnrolmentRulesChanged) Reset() {
 	*x = EnrolmentRulesChanged{}
-	mi := &file_schulkern_epochs_v1_enrolment_rules_proto_msgTypes[5]
+	mi := &file_schulkern_epochs_v1_enrolment_rules_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -377,7 +635,7 @@ func (x *EnrolmentRulesChanged) String() string {
 func (*EnrolmentRulesChanged) ProtoMessage() {}
 
 func (x *EnrolmentRulesChanged) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_enrolment_rules_proto_msgTypes[5]
+	mi := &file_schulkern_epochs_v1_enrolment_rules_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -390,14 +648,27 @@ func (x *EnrolmentRulesChanged) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EnrolmentRulesChanged.ProtoReflect.Descriptor instead.
 func (*EnrolmentRulesChanged) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_enrolment_rules_proto_rawDescGZIP(), []int{5}
+	return file_schulkern_epochs_v1_enrolment_rules_proto_rawDescGZIP(), []int{10}
 }
 
 var File_schulkern_epochs_v1_enrolment_rules_proto protoreflect.FileDescriptor
 
 const file_schulkern_epochs_v1_enrolment_rules_proto_rawDesc = "" +
 	"\n" +
-	")schulkern/epochs/v1/enrolment_rules.proto\x12\x13schulkern.epochs.v1\"v\n" +
+	")schulkern/epochs/v1/enrolment_rules.proto\x12\x13schulkern.epochs.v1\x1a#schulkern/epochs/v1/offerings.proto\"?\n" +
+	"\fGridPriority\x12\x17\n" +
+	"\agrid_id\x18\x01 \x01(\tR\x06gridId\x12\x16\n" +
+	"\x06grades\x18\x02 \x03(\x05R\x06grades\"\x19\n" +
+	"\x17GetPlacePriorityRequest\"\x93\x01\n" +
+	"\x18GetPlacePriorityResponse\x12>\n" +
+	"\bpriority\x18\x01 \x01(\v2\".schulkern.epochs.v1.PlacePriorityR\bpriority\x127\n" +
+	"\x05grids\x18\x02 \x03(\v2!.schulkern.epochs.v1.GridPriorityR\x05grids\"\x83\x01\n" +
+	"\x18SavePlacePriorityRequest\x12'\n" +
+	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12>\n" +
+	"\bpriority\x18\x02 \x01(\v2\".schulkern.epochs.v1.PlacePriorityR\bpriority\"\x94\x01\n" +
+	"\x19SavePlacePriorityResponse\x12>\n" +
+	"\bpriority\x18\x01 \x01(\v2\".schulkern.epochs.v1.PlacePriorityR\bpriority\x127\n" +
+	"\x05grids\x18\x02 \x03(\v2!.schulkern.epochs.v1.GridPriorityR\x05grids\"v\n" +
 	"\rEnrolmentRule\x12\x19\n" +
 	"\blevel_id\x18\x01 \x01(\tR\alevelId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x18\n" +
@@ -423,10 +694,12 @@ const file_schulkern_epochs_v1_enrolment_rules_proto_rawDesc = "" +
 	"\x17ENROLLED_BY_UNSPECIFIED\x10\x00\x12\x17\n" +
 	"\x13ENROLLED_BY_STUDENT\x10\x01\x12\x18\n" +
 	"\x14ENROLLED_BY_GUARDIAN\x10\x02\x12\x15\n" +
-	"\x11ENROLLED_BY_COACH\x10\x032\x81\x02\n" +
+	"\x11ENROLLED_BY_COACH\x10\x032\xe6\x03\n" +
 	"\x14EnrolmentRuleService\x12u\n" +
 	"\x12ListEnrolmentRules\x12..schulkern.epochs.v1.ListEnrolmentRulesRequest\x1a/.schulkern.epochs.v1.ListEnrolmentRulesResponse\x12r\n" +
-	"\x11SaveEnrolmentRule\x12-.schulkern.epochs.v1.SaveEnrolmentRuleRequest\x1a..schulkern.epochs.v1.SaveEnrolmentRuleResponseBQZOgithub.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1;epochsv1b\x06proto3"
+	"\x11SaveEnrolmentRule\x12-.schulkern.epochs.v1.SaveEnrolmentRuleRequest\x1a..schulkern.epochs.v1.SaveEnrolmentRuleResponse\x12o\n" +
+	"\x10GetPlacePriority\x12,.schulkern.epochs.v1.GetPlacePriorityRequest\x1a-.schulkern.epochs.v1.GetPlacePriorityResponse\x12r\n" +
+	"\x11SavePlacePriority\x12-.schulkern.epochs.v1.SavePlacePriorityRequest\x1a..schulkern.epochs.v1.SavePlacePriorityResponseBQZOgithub.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1;epochsv1b\x06proto3"
 
 var (
 	file_schulkern_epochs_v1_enrolment_rules_proto_rawDescOnce sync.Once
@@ -441,28 +714,43 @@ func file_schulkern_epochs_v1_enrolment_rules_proto_rawDescGZIP() []byte {
 }
 
 var file_schulkern_epochs_v1_enrolment_rules_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_schulkern_epochs_v1_enrolment_rules_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
+var file_schulkern_epochs_v1_enrolment_rules_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
 var file_schulkern_epochs_v1_enrolment_rules_proto_goTypes = []any{
 	(EnrolledBy)(0),                    // 0: schulkern.epochs.v1.EnrolledBy
-	(*EnrolmentRule)(nil),              // 1: schulkern.epochs.v1.EnrolmentRule
-	(*ListEnrolmentRulesRequest)(nil),  // 2: schulkern.epochs.v1.ListEnrolmentRulesRequest
-	(*ListEnrolmentRulesResponse)(nil), // 3: schulkern.epochs.v1.ListEnrolmentRulesResponse
-	(*SaveEnrolmentRuleRequest)(nil),   // 4: schulkern.epochs.v1.SaveEnrolmentRuleRequest
-	(*SaveEnrolmentRuleResponse)(nil),  // 5: schulkern.epochs.v1.SaveEnrolmentRuleResponse
-	(*EnrolmentRulesChanged)(nil),      // 6: schulkern.epochs.v1.EnrolmentRulesChanged
+	(*GridPriority)(nil),               // 1: schulkern.epochs.v1.GridPriority
+	(*GetPlacePriorityRequest)(nil),    // 2: schulkern.epochs.v1.GetPlacePriorityRequest
+	(*GetPlacePriorityResponse)(nil),   // 3: schulkern.epochs.v1.GetPlacePriorityResponse
+	(*SavePlacePriorityRequest)(nil),   // 4: schulkern.epochs.v1.SavePlacePriorityRequest
+	(*SavePlacePriorityResponse)(nil),  // 5: schulkern.epochs.v1.SavePlacePriorityResponse
+	(*EnrolmentRule)(nil),              // 6: schulkern.epochs.v1.EnrolmentRule
+	(*ListEnrolmentRulesRequest)(nil),  // 7: schulkern.epochs.v1.ListEnrolmentRulesRequest
+	(*ListEnrolmentRulesResponse)(nil), // 8: schulkern.epochs.v1.ListEnrolmentRulesResponse
+	(*SaveEnrolmentRuleRequest)(nil),   // 9: schulkern.epochs.v1.SaveEnrolmentRuleRequest
+	(*SaveEnrolmentRuleResponse)(nil),  // 10: schulkern.epochs.v1.SaveEnrolmentRuleResponse
+	(*EnrolmentRulesChanged)(nil),      // 11: schulkern.epochs.v1.EnrolmentRulesChanged
+	(*PlacePriority)(nil),              // 12: schulkern.epochs.v1.PlacePriority
 }
 var file_schulkern_epochs_v1_enrolment_rules_proto_depIdxs = []int32{
-	1, // 0: schulkern.epochs.v1.ListEnrolmentRulesResponse.rules:type_name -> schulkern.epochs.v1.EnrolmentRule
-	1, // 1: schulkern.epochs.v1.SaveEnrolmentRuleResponse.rules:type_name -> schulkern.epochs.v1.EnrolmentRule
-	2, // 2: schulkern.epochs.v1.EnrolmentRuleService.ListEnrolmentRules:input_type -> schulkern.epochs.v1.ListEnrolmentRulesRequest
-	4, // 3: schulkern.epochs.v1.EnrolmentRuleService.SaveEnrolmentRule:input_type -> schulkern.epochs.v1.SaveEnrolmentRuleRequest
-	3, // 4: schulkern.epochs.v1.EnrolmentRuleService.ListEnrolmentRules:output_type -> schulkern.epochs.v1.ListEnrolmentRulesResponse
-	5, // 5: schulkern.epochs.v1.EnrolmentRuleService.SaveEnrolmentRule:output_type -> schulkern.epochs.v1.SaveEnrolmentRuleResponse
-	4, // [4:6] is the sub-list for method output_type
-	2, // [2:4] is the sub-list for method input_type
-	2, // [2:2] is the sub-list for extension type_name
-	2, // [2:2] is the sub-list for extension extendee
-	0, // [0:2] is the sub-list for field type_name
+	12, // 0: schulkern.epochs.v1.GetPlacePriorityResponse.priority:type_name -> schulkern.epochs.v1.PlacePriority
+	1,  // 1: schulkern.epochs.v1.GetPlacePriorityResponse.grids:type_name -> schulkern.epochs.v1.GridPriority
+	12, // 2: schulkern.epochs.v1.SavePlacePriorityRequest.priority:type_name -> schulkern.epochs.v1.PlacePriority
+	12, // 3: schulkern.epochs.v1.SavePlacePriorityResponse.priority:type_name -> schulkern.epochs.v1.PlacePriority
+	1,  // 4: schulkern.epochs.v1.SavePlacePriorityResponse.grids:type_name -> schulkern.epochs.v1.GridPriority
+	6,  // 5: schulkern.epochs.v1.ListEnrolmentRulesResponse.rules:type_name -> schulkern.epochs.v1.EnrolmentRule
+	6,  // 6: schulkern.epochs.v1.SaveEnrolmentRuleResponse.rules:type_name -> schulkern.epochs.v1.EnrolmentRule
+	7,  // 7: schulkern.epochs.v1.EnrolmentRuleService.ListEnrolmentRules:input_type -> schulkern.epochs.v1.ListEnrolmentRulesRequest
+	9,  // 8: schulkern.epochs.v1.EnrolmentRuleService.SaveEnrolmentRule:input_type -> schulkern.epochs.v1.SaveEnrolmentRuleRequest
+	2,  // 9: schulkern.epochs.v1.EnrolmentRuleService.GetPlacePriority:input_type -> schulkern.epochs.v1.GetPlacePriorityRequest
+	4,  // 10: schulkern.epochs.v1.EnrolmentRuleService.SavePlacePriority:input_type -> schulkern.epochs.v1.SavePlacePriorityRequest
+	8,  // 11: schulkern.epochs.v1.EnrolmentRuleService.ListEnrolmentRules:output_type -> schulkern.epochs.v1.ListEnrolmentRulesResponse
+	10, // 12: schulkern.epochs.v1.EnrolmentRuleService.SaveEnrolmentRule:output_type -> schulkern.epochs.v1.SaveEnrolmentRuleResponse
+	3,  // 13: schulkern.epochs.v1.EnrolmentRuleService.GetPlacePriority:output_type -> schulkern.epochs.v1.GetPlacePriorityResponse
+	5,  // 14: schulkern.epochs.v1.EnrolmentRuleService.SavePlacePriority:output_type -> schulkern.epochs.v1.SavePlacePriorityResponse
+	11, // [11:15] is the sub-list for method output_type
+	7,  // [7:11] is the sub-list for method input_type
+	7,  // [7:7] is the sub-list for extension type_name
+	7,  // [7:7] is the sub-list for extension extendee
+	0,  // [0:7] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_epochs_v1_enrolment_rules_proto_init() }
@@ -470,14 +758,15 @@ func file_schulkern_epochs_v1_enrolment_rules_proto_init() {
 	if File_schulkern_epochs_v1_enrolment_rules_proto != nil {
 		return
 	}
-	file_schulkern_epochs_v1_enrolment_rules_proto_msgTypes[3].OneofWrappers = []any{}
+	file_schulkern_epochs_v1_offerings_proto_init()
+	file_schulkern_epochs_v1_enrolment_rules_proto_msgTypes[8].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_schulkern_epochs_v1_enrolment_rules_proto_rawDesc), len(file_schulkern_epochs_v1_enrolment_rules_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   6,
+			NumMessages:   11,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

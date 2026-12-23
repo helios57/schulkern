@@ -11,6 +11,9 @@
       <div class="sk-cluster">
         <span skChip class="sk-num" data-e2e="tm.code">{{ o.moduleCode }}</span>
         <span skChip tone="primary" class="sk-num" data-e2e="tm.places">{{ places() }}</span>
+        @if (priority(o); as first) {
+          <span skChip data-e2e="tm.priority">{{ first }}</span>
+        }
         @if (minReached()) {
           <span skChip tone="ok" data-e2e="tm.minimum"
             ><sk-icon name="check" />{{ i18n.t('epochs.tm.minReached') }}</span

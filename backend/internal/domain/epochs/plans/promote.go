@@ -16,7 +16,8 @@ func (s *Service) Promote(ctx context.Context, tx pgx.Tx, now time.Time, actor, 
 	return s.promoteBy(ctx, tx, now, actor, offeringID)
 }
 
-// promoteBy gives the places a drawn offering has free to the first waitlisted students in lottery order
+// promoteBy gives the places a drawn offering has free to the first waitlisted students in lottery order, those of the grades with
+// priority before the others
 // (slice 2B.6; DATA-MODEL §4, "Places"): CONFIRMED in the transaction that freed the place. A student the
 // draw had enrolled in the alternative she named leaves it (cancel_reason PROMOTED), which frees a place
 // there in turn. The family, the coach and the teachers of both offerings are told, never actor, whose change freed the
@@ -67,7 +68,7 @@ func (s *Service) promoteBy(ctx context.Context, tx pgx.Tx, now time.Time, actor
 			SELECT en.enrolment_id::text, pl.plan_id::text, pl.student_id::text, coalesce(en.alternative_offering_id::text, '')
 			FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
 			WHERE en.offering_id = $1::uuid AND en.status = 'WAITLISTED'
-			ORDER BY coalesce(en.draw_position, 2147483647), en.enrolment_id LIMIT 1 FOR UPDATE OF en`, offeringID).Scan(&enrolment, &plan, &student, &alternative)
+			ORDER BY stands_behind(en.offering_id, en.plan_id), coalesce(en.draw_position, 2147483647), en.enrolment_id LIMIT 1 FOR UPDATE OF en`, offeringID).Scan(&enrolment, &plan, &student, &alternative)
 		if err == pgx.ErrNoRows {
 			break
 		}

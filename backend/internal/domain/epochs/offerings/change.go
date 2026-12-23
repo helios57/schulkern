@@ -30,7 +30,8 @@ import (
 
 // KindOfferingChanged is the notice of such a change: subject the reader's own account, related the offering,
 // Params.Before the module's title, Params.After the changes as lines "key<US>old<US>new" joined by "\n" (key
-// time, room, teachers, kind or hours; a time is "weekday start end", empty without a fixed time, hours are tenths), Params.Message the
+// time, room, teachers, kind, hours or priority; a time is "weekday start end", empty without a fixed time, hours are tenths, the grades
+// with priority as GradeSubjects writes them), Params.Message the
 // optional message of the person who made it.
 const KindOfferingChanged = "epochs.offering_changed"
 
@@ -69,6 +70,7 @@ func values(o *epochsv1.Offering) map[string]string {
 	return map[string]string{
 		"time": when, "room": o.RoomName, "teachers": strings.Join(o.TeacherNames, ", "),
 		"max": maxText(o.Fields.MaxParticipants), "kind": modules.Kinds[o.ModuleKind], "hours": fmt.Sprint(o.WorkloadTenths),
+		"priority": gradesText(o.PriorityGrades),
 	}
 }
 
@@ -94,7 +96,15 @@ func diff(before, after *epochsv1.Offering, keys ...string) []delta {
 // told lists the changes the families, coaches and teachers are told of: the time, the room, the teachers and the Modulform, with it the
 // weekly hours it changes. Other hours of the same form are no news of their own, as before.
 func told(before, after *epochsv1.Offering) []delta {
-	return append(diff(before, after, "time", "room", "teachers"), formOf(before, after)...)
+	return slices.Concat(diff(before, after, "time", "room", "teachers"), formOf(before, after), priorityOf(before, after))
+}
+
+// priorityOf is another priority of grades for the places; one that comes or goes with the maximum is no news of its own.
+func priorityOf(before, after *epochsv1.Offering) []delta {
+	if before.Fields.MaxParticipants == 0 || after.Fields.MaxParticipants == 0 {
+		return nil
+	}
+	return diff(before, after, "priority")
 }
 
 func formOf(before, after *epochsv1.Offering) []delta {
@@ -197,6 +207,15 @@ func tellChanged(ctx context.Context, tx pgx.Tx, b *notify.Batch, now time.Time,
 	}
 	var lines []string
 	for _, c := range changes {
+		if c.key == "priority" {
+			var err error
+			if c.old, err = GradeSubjects(ctx, tx, before.PriorityGrades); err != nil {
+				return err
+			}
+			if c.new, err = GradeSubjects(ctx, tx, after.PriorityGrades); err != nil {
+				return err
+			}
+		}
 		lines = append(lines, strings.Join([]string{c.key, c.old, c.new}, unit))
 	}
 	rows, err := tx.Query(ctx, `
@@ -256,7 +275,7 @@ func tellChanged(ctx context.Context, tx pgx.Tx, b *notify.Batch, now time.Time,
 // auditChange writes the one audit row of a change of a released offering (nothing for a change of the other
 // fields); an override carries the reason.
 func auditChange(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, before, after *epochsv1.Offering, reason string) error {
-	changes := append(diff(before, after, "time", "room", "teachers", "max"), formOf(before, after)...)
+	changes := slices.Concat(diff(before, after, "time", "room", "teachers", "max"), formOf(before, after), priorityOf(before, after))
 	if len(changes) == 0 {
 		return nil
 	}
@@ -274,7 +293,7 @@ func changeText(l i18n.Locale, line string) string {
 		return ""
 	}
 	key := map[string]i18n.Key{"time": i18n.NoticeChangeTime, "room": i18n.NoticeChangeRoom, "teachers": i18n.NoticeChangeTeachers,
-		"kind": i18n.NoticeChangeKind, "hours": i18n.NoticeChangeHours}[parts[0]]
+		"kind": i18n.NoticeChangeKind, "hours": i18n.NoticeChangeHours, "priority": i18n.NoticeChangePriority}[parts[0]]
 	if key == "" {
 		return ""
 	}
@@ -291,6 +310,11 @@ func changeText(l i18n.Locale, line string) string {
 		case "hours":
 			tenths, _ := strconv.Atoi(v)
 			return hoursText(l, tenths)
+		case "priority":
+			if v == "" {
+				return i18n.T(l, i18n.NoticeNoPriority, nil)
+			}
+			return GradeNames(l, v)
 		}
 		return v
 	}

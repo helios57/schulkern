@@ -24,6 +24,8 @@ const _ = grpc.SupportPackageIsVersion9
 const (
 	EnrolmentRuleService_ListEnrolmentRules_FullMethodName = "/schulkern.epochs.v1.EnrolmentRuleService/ListEnrolmentRules"
 	EnrolmentRuleService_SaveEnrolmentRule_FullMethodName  = "/schulkern.epochs.v1.EnrolmentRuleService/SaveEnrolmentRule"
+	EnrolmentRuleService_GetPlacePriority_FullMethodName   = "/schulkern.epochs.v1.EnrolmentRuleService/GetPlacePriority"
+	EnrolmentRuleService_SavePlacePriority_FullMethodName  = "/schulkern.epochs.v1.EnrolmentRuleService/SavePlacePriority"
 )
 
 // EnrolmentRuleServiceClient is the client API for EnrolmentRuleService service.
@@ -41,6 +43,14 @@ type EnrolmentRuleServiceClient interface {
 	// what is enrolled, asked for or waits stays as it is. A change is one audit row and a live event; nobody is told. Errors:
 	// INVALID_ARGUMENT "idempotency_key", "level_id" (malformed) or "rule" (neither field); NOT_FOUND "level".
 	SaveEnrolmentRule(ctx context.Context, in *SaveEnrolmentRuleRequest, opts ...grpc.CallOption) (*SaveEnrolmentRuleResponse, error)
+	// The school's default for the priority of grades at limited offerings (wish #441; REQ-CUST-ACAD-090; UJ-02.S117), with the grades it
+	// gives in each time grid: for the teachers, who read it in the form of an offering, the secretary and the school admin. Errors:
+	// PERMISSION_DENIED "permission denied".
+	GetPlacePriority(ctx context.Context, in *GetPlacePriorityRequest, opts ...grpc.CallOption) (*GetPlacePriorityResponse, error)
+	// Changes that default (the school admin, once per idempotency key). It holds for every limited offering without a rule of its own
+	// whose draw has not run; a draw that ran and its waitlist stay. A change is one audit row and a live event; nobody is told. Errors:
+	// INVALID_ARGUMENT "idempotency_key" or "priority" (no rule, SCHOOL, GRADES without a grade, a grade outside 0–12, grades with another rule).
+	SavePlacePriority(ctx context.Context, in *SavePlacePriorityRequest, opts ...grpc.CallOption) (*SavePlacePriorityResponse, error)
 }
 
 type enrolmentRuleServiceClient struct {
@@ -71,6 +81,26 @@ func (c *enrolmentRuleServiceClient) SaveEnrolmentRule(ctx context.Context, in *
 	return out, nil
 }
 
+func (c *enrolmentRuleServiceClient) GetPlacePriority(ctx context.Context, in *GetPlacePriorityRequest, opts ...grpc.CallOption) (*GetPlacePriorityResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetPlacePriorityResponse)
+	err := c.cc.Invoke(ctx, EnrolmentRuleService_GetPlacePriority_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *enrolmentRuleServiceClient) SavePlacePriority(ctx context.Context, in *SavePlacePriorityRequest, opts ...grpc.CallOption) (*SavePlacePriorityResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SavePlacePriorityResponse)
+	err := c.cc.Invoke(ctx, EnrolmentRuleService_SavePlacePriority_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // EnrolmentRuleServiceServer is the server API for EnrolmentRuleService service.
 // All implementations must embed UnimplementedEnrolmentRuleServiceServer
 // for forward compatibility.
@@ -86,6 +116,14 @@ type EnrolmentRuleServiceServer interface {
 	// what is enrolled, asked for or waits stays as it is. A change is one audit row and a live event; nobody is told. Errors:
 	// INVALID_ARGUMENT "idempotency_key", "level_id" (malformed) or "rule" (neither field); NOT_FOUND "level".
 	SaveEnrolmentRule(context.Context, *SaveEnrolmentRuleRequest) (*SaveEnrolmentRuleResponse, error)
+	// The school's default for the priority of grades at limited offerings (wish #441; REQ-CUST-ACAD-090; UJ-02.S117), with the grades it
+	// gives in each time grid: for the teachers, who read it in the form of an offering, the secretary and the school admin. Errors:
+	// PERMISSION_DENIED "permission denied".
+	GetPlacePriority(context.Context, *GetPlacePriorityRequest) (*GetPlacePriorityResponse, error)
+	// Changes that default (the school admin, once per idempotency key). It holds for every limited offering without a rule of its own
+	// whose draw has not run; a draw that ran and its waitlist stay. A change is one audit row and a live event; nobody is told. Errors:
+	// INVALID_ARGUMENT "idempotency_key" or "priority" (no rule, SCHOOL, GRADES without a grade, a grade outside 0–12, grades with another rule).
+	SavePlacePriority(context.Context, *SavePlacePriorityRequest) (*SavePlacePriorityResponse, error)
 	mustEmbedUnimplementedEnrolmentRuleServiceServer()
 }
 
@@ -101,6 +139,12 @@ func (UnimplementedEnrolmentRuleServiceServer) ListEnrolmentRules(context.Contex
 }
 func (UnimplementedEnrolmentRuleServiceServer) SaveEnrolmentRule(context.Context, *SaveEnrolmentRuleRequest) (*SaveEnrolmentRuleResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SaveEnrolmentRule not implemented")
+}
+func (UnimplementedEnrolmentRuleServiceServer) GetPlacePriority(context.Context, *GetPlacePriorityRequest) (*GetPlacePriorityResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetPlacePriority not implemented")
+}
+func (UnimplementedEnrolmentRuleServiceServer) SavePlacePriority(context.Context, *SavePlacePriorityRequest) (*SavePlacePriorityResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SavePlacePriority not implemented")
 }
 func (UnimplementedEnrolmentRuleServiceServer) mustEmbedUnimplementedEnrolmentRuleServiceServer() {}
 func (UnimplementedEnrolmentRuleServiceServer) testEmbeddedByValue()                              {}
@@ -159,6 +203,42 @@ func _EnrolmentRuleService_SaveEnrolmentRule_Handler(srv interface{}, ctx contex
 	return interceptor(ctx, in, info, handler)
 }
 
+func _EnrolmentRuleService_GetPlacePriority_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetPlacePriorityRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(EnrolmentRuleServiceServer).GetPlacePriority(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: EnrolmentRuleService_GetPlacePriority_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(EnrolmentRuleServiceServer).GetPlacePriority(ctx, req.(*GetPlacePriorityRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _EnrolmentRuleService_SavePlacePriority_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SavePlacePriorityRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(EnrolmentRuleServiceServer).SavePlacePriority(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: EnrolmentRuleService_SavePlacePriority_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(EnrolmentRuleServiceServer).SavePlacePriority(ctx, req.(*SavePlacePriorityRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // EnrolmentRuleService_ServiceDesc is the grpc.ServiceDesc for EnrolmentRuleService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -173,6 +253,14 @@ var EnrolmentRuleService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SaveEnrolmentRule",
 			Handler:    _EnrolmentRuleService_SaveEnrolmentRule_Handler,
+		},
+		{
+			MethodName: "GetPlacePriority",
+			Handler:    _EnrolmentRuleService_GetPlacePriority_Handler,
+		},
+		{
+			MethodName: "SavePlacePriority",
+			Handler:    _EnrolmentRuleService_SavePlacePriority_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

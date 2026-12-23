@@ -21,6 +21,7 @@ import {
   ModuleServiceDefinition,
   UpdateModuleResponse,
 } from '../../../../gen/schulkern/epochs/v1/modules';
+import { EnrolmentRuleServiceDefinition, GridPriority } from '../../../../gen/schulkern/epochs/v1/enrolment_rules';
 import { Offering, OfferingFields, ProgrammeWeek } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { EventStream } from '../../../core/rpc/events';
 import { SETTINGS_CHANGED } from '../../../core/rpc/session.store';
@@ -91,6 +92,12 @@ export class ModulesApi {
   }
 
   /** The school's settings: subjects, rooms and the weekly grid. */
+  /** The grades the school's default gives priority to, by time grid (wish 441). */
+  async gridPriorities(): Promise<GridPriority[]> {
+    const service = EnrolmentRuleServiceDefinition;
+    return (await firstValueFrom(this.transport.request(service, service.methods.getPlacePriority, {}))).grids;
+  }
+
   async schoolSettings(): Promise<SchoolSettings | undefined> {
     const answer = await firstValueFrom(
       this.transport.request(this.settings, this.settings.methods.getSchoolSettings, {}),

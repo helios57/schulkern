@@ -460,6 +460,8 @@ type fields struct {
 	// epoch was held with.
 	kind   string
 	chosen bool
+	// priority are the grades of the offering's own rule: nil the school's default, empty nobody.
+	priority []int32
 }
 
 // check checks the fields of the form against the school's epochs, time windows, rooms and teachers,
@@ -727,6 +729,11 @@ func (s *Service) CreateOffering(ctx context.Context, req *epochsv1.CreateOfferi
 		if f.second == teacher {
 			return status.Error(codes.InvalidArgument, "second_teacher")
 		}
+		if in := req.GetFields().GetPriority(); in != nil {
+			if f.priority, err = ownPriority(in); err != nil {
+				return err
+			}
+		}
 		id, err := insertDraft(ctx, tx, now, req.GetModuleId(), teacher, f)
 		if err != nil {
 			return err
@@ -760,13 +767,13 @@ func insertDraft(ctx context.Context, tx pgx.Tx, now time.Time, moduleID, teache
 		WITH o AS (
 		    INSERT INTO module_offerings (module_id, epoch_id, weekday, first_window, last_window, room_id, workload_ws,
 		                                  max_participants, min_participants, created_at, updated_at, group_label, topic, pass_percent, starts_at, ends_at,
-		                                  personal_for_student_id, grid_id, type_id, kind, kind_chosen)
-		    VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6::uuid, $7::numeric, $8, $11, $9, $9, $12, $13, $14, $15::time, $16::time, $17::uuid, $18::uuid, $19::uuid, $20, $21)
+		                                  personal_for_student_id, grid_id, type_id, kind, kind_chosen, priority_grades)
+		    VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6::uuid, $7::numeric, $8, $11, $9, $9, $12, $13, $14, $15::time, $16::time, $17::uuid, $18::uuid, $19::uuid, $20, $21, $22::smallint[])
 		    RETURNING offering_id)
 		INSERT INTO module_offering_teachers (offering_id, user_id) SELECT offering_id, $10::uuid FROM o
 		RETURNING offering_id::text`,
 		moduleID, f.epoch, orNull(f.weekday), orNull(f.first), orNull(f.last), orNull(f.room), f.workload,
-		orNull(f.max), now, teacher, orNull(f.min), orNull(f.group), orNull(f.topic), orNull(f.pass), orNull(f.ownStart), orNull(f.ownEnd), orNull(f.personal), f.grid, orNull(f.typ), orNull(f.kind), f.chosen).Scan(&id)
+		orNull(f.max), now, teacher, orNull(f.min), orNull(f.group), orNull(f.topic), orNull(f.pass), orNull(f.ownStart), orNull(f.ownEnd), orNull(f.personal), f.grid, orNull(f.typ), orNull(f.kind), f.chosen, f.priority).Scan(&id)
 	return id, err
 }
 
@@ -996,6 +1003,15 @@ func (s *Service) UpdateOffering(ctx context.Context, req *epochsv1.UpdateOfferi
 		// A whole-year series has one maximum for all its offerings: set on one, written on all (slice 2D.24; REQ-CUST-ACAD-047).
 		if wholeYear && int32(f.max) != before.Fields.MaxParticipants {
 			wrote, err := setSeriesMax(ctx, tx, now, before.Series.Id, int32(f.max), false)
+			if err != nil {
+				return err
+			}
+			if err := announce(ctx, tx, now, p, wrote); err != nil {
+				return err
+			}
+		}
+		if rule := in.GetPriority(); rule != nil {
+			wrote, err := setPriority(ctx, tx, now, before, rule)
 			if err != nil {
 				return err
 			}
@@ -1473,12 +1489,12 @@ func copyInto(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time
 	err = tx.QueryRow(ctx, `
 		INSERT INTO module_offerings (module_id, epoch_id, weekday, first_window, last_window, room_id, workload_ws,
 		                              max_participants, min_participants, group_label, pass_percent, created_at, updated_at, starts_at, ends_at,
-		                              personal_for_student_id, grid_id, type_id, kind, kind_chosen)
+		                              personal_for_student_id, grid_id, type_id, kind, kind_chosen, priority_grades)
 		SELECT o.module_id, e.epoch_id, o.weekday, o.first_window, o.last_window, o.room_id,
 		       CASE WHEN `+keepsForm+` OR coalesce(o.kind, m.kind) = m.kind THEN o.workload_ws ELSE m.workload_ws END,
 		       o.max_participants, o.min_participants, o.group_label, o.pass_percent, $3, $3, o.starts_at, o.ends_at,
 		       o.personal_for_student_id, o.grid_id, CASE WHEN `+keepsForm+` OR coalesce(o.kind, m.kind) = m.kind AND NOT o.type_from_module THEN o.type_id END,
-		       CASE WHEN `+keepsForm+` THEN o.kind END, `+keepsForm+`
+		       CASE WHEN `+keepsForm+` THEN o.kind END, `+keepsForm+`, (SELECT r.priority_grades FROM module_offerings r WHERE r.offering_id = priority_offering(o.offering_id))
 		FROM module_offerings o JOIN modules m ON m.module_id = o.module_id, epochs e
 		WHERE o.offering_id = $1::uuid AND e.epoch_id = $2::uuid
 		RETURNING offering_id::text`, offeringID, epochID, now).Scan(&id)

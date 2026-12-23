@@ -5,6 +5,7 @@ import { ExportFile } from '../../../../gen/schulkern/epochs/v1/exports';
 import {
   GetTimetableRequest,
   GetTimetableResponse,
+  ListFreeStudentsResponse,
   TimetableParticipant,
   TimetableServiceDefinition,
 } from '../../../../gen/schulkern/epochs/v1/timetable';
@@ -46,6 +47,13 @@ export class TimetableApi {
       this.transport.request(this.service, this.service.methods.listTimetableParticipants, { offeringId }),
     );
     return answer.participants;
+  }
+
+  /** Who is free in each window of a grid, for staff. */
+  free(epochId: string, gridId: string): Promise<ListFreeStudentsResponse> {
+    return firstValueFrom(
+      this.transport.request(this.service, this.service.methods.listFreeStudents, { epochId, gridId }),
+    );
   }
 
   /** Whether students and guardians see the timetable. */

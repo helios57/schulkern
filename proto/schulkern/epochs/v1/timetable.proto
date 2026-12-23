@@ -31,6 +31,14 @@ service TimetableService {
   // for a place, without trials. INVALID_ARGUMENT "offering_id" for an ID that is not a UUID; NOT_FOUND "offering" for no such
   // offering, one that is not released and a personal one; PERMISSION_DENIED for students and guardians.
   rpc ListTimetableParticipants(ListTimetableParticipantsRequest) returns (ListTimetableParticipantsResponse);
+  // Who is free in each time window of a grid (*Frei*, wish #440; REQ-CUST-ACAD-089; UJ-02.S114, S115, E107), for teachers and the office
+  // only: the students of the grid, by last name, and for each window of the grid that takes offerings those who hold nothing at that
+  // time. Confirmed, waiting (PENDING, REQUESTED) and trial enrolments, study time, self modules and repeated coaching appointments hold
+  // it, compared by their real times; a place on the waitlist and a rejected enrolment do not and are named beside the student. A child
+  // whom a pickup restriction keeps from the caller, or whose plan she as a guardian does not read, is not in it. INVALID_ARGUMENT
+  // "epoch_id" or "grid" (not a UUID); NOT_FOUND "epoch" or "grid"; PERMISSION_DENIED for students and guardians, also in the view of a
+  // guardian who is staff.
+  rpc ListFreeStudents(ListFreeStudentsRequest) returns (ListFreeStudentsResponse);
   // Whether students and guardians see the timetable (*Stundenplan aller Angebote für Kinder und Eltern*). Open to everyone who
   // reads offerings; PERMISSION_DENIED for a person without such a role.
   rpc GetTimetableSettings(GetTimetableSettingsRequest) returns (GetTimetableSettingsResponse);
@@ -144,6 +152,78 @@ message TimetableParticipant {
 message ListTimetableParticipantsResponse {
   // By last name.
   repeated TimetableParticipant participants = 1;
+}
+
+// Which epoch and grid.
+message ListFreeStudentsRequest {
+  // The epoch (UUID); empty for the epoch being planned.
+  string epoch_id = 1;
+  // The time grid (UUID).
+  string grid_id = 2;
+  // The view she calls in (a role she has), when she has several. Unset: all her roles.
+  optional schulkern.core.v1.Role view = 3;
+}
+
+// A student of the grid.
+message FreeStudent {
+  // First and last name.
+  string name = 1;
+  // The class.
+  string class_name = 2;
+  // Her coach; empty for none.
+  string coach_name = 3;
+  // The account of her coach (UUID), to filter by; empty for none.
+  string coach_user_id = 4;
+  // The site of her class (UUID); empty while the school has none.
+  string site_id = 5;
+  // Her level (UUID); empty for none.
+  string level_id = 6;
+}
+
+// Why a free student nearly was not: an offering of that window she waits for or was rejected in, never a personal one.
+message FreeHint {
+  // The title of the offering with its group.
+  string title = 1;
+  // She was rejected; else she is on the waitlist.
+  bool rejected = 2;
+}
+
+// A student who is free in a window.
+message FreeEntry {
+  // Her place in ListFreeStudentsResponse.students, from 0.
+  int32 student = 1;
+  // The offerings she waits for or was rejected in at that time.
+  repeated FreeHint hints = 2;
+}
+
+// One window of the grid.
+message FreeWindow {
+  // 1 Monday to 5 Friday.
+  int32 weekday = 1;
+  // The position of the window on its day, from 1.
+  int32 position = 2;
+  // Who is free, in the order of the students.
+  repeated FreeEntry free = 3;
+}
+
+// Who is free.
+message ListFreeStudentsResponse {
+  // The students of the grid in the epoch, by last name.
+  repeated FreeStudent students = 1;
+  // The windows of the grid that take offerings, by weekday and position; an extra window (position 0) is none of them.
+  repeated FreeWindow windows = 2;
+  // The sites of the students, to filter by.
+  repeated FreePlace sites = 3;
+  // The levels of the students, in the order of their grades, to filter by.
+  repeated FreePlace levels = 4;
+}
+
+// A site or a level that some of the students have.
+message FreePlace {
+  // Its ID (UUID).
+  string id = 1;
+  // Its name.
+  string name = 2;
 }
 
 // Asks for the setting.

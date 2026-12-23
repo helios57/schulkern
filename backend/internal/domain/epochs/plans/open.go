@@ -277,6 +277,9 @@ func DrawRenderers() map[string]notify.Renderer {
 			if f := result[v.Params.Before]; f != nil {
 				t.What, _ = f(l, v)
 			}
+			if v.Params.Subject != "" && t.What != "" {
+				t.What = behindPriority(l, v, t.What)
+			}
 			return t
 		}},
 		KindDrawUnplaced: {AboutStudent: true, View: authz.RoleTeacher, Render: func(l i18n.Locale, v notify.View) notify.Text {
@@ -287,6 +290,26 @@ func DrawRenderers() map[string]notify.Renderer {
 			return t
 		}},
 	}
+}
+
+// behindPriority is the result of a draw for a student on the waitlist whose places went to grades with priority first (Params.Subject;
+// REQ-CUST-ACAD-090): the grades, then where she is; what the draw gave her instead is said as always.
+func behindPriority(l i18n.Locale, v notify.View, result string) string {
+	key := i18n.NoticeDrawFirst
+	if strings.Contains(v.Params.Subject, ",") {
+		key = i18n.NoticeDrawFirstMany
+	}
+	first := i18n.T(l, key, map[string]string{"grades": offerings.GradeNames(l, v.Params.Subject)})
+	if v.Params.Before != outcomeWaitlisted {
+		return first + " " + result
+	}
+	list, name := i18n.NoticeDrawList, v.Student.Name()
+	if v.Student.Sight.Own {
+		list = i18n.NoticeDrawListOwn
+	} else if v.Student.Sight.Guardian {
+		name = v.Student.FirstName
+	}
+	return "«" + v.Params.After + "»: " + first + " " + i18n.T(l, list, map[string]string{"student": name})
 }
 
 // staffEnrolments is the one notice of a run for a teacher of the offering: who enrolled whom, which entries wait for her decision

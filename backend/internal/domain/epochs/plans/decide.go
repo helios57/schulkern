@@ -118,8 +118,7 @@ var pendingSQL = `
 	       coalesce(o.weekday, 0), coalesce(to_char(coalesce(o.starts_at, fw.starts_at), 'HH24:MI'), ''), coalesce(to_char(coalesce(o.ends_at, lw.ends_at), 'HH24:MI'), ''),
 	       en.warnings, coalesce(en.student_note, ''), en.trial, en.status, coalesce(en.decision_comment, ''),
 	       coalesce((SELECT u.first_name || ' ' || u.last_name FROM users u WHERE u.user_id = en.decided_by), ''),
-	       CASE WHEN en.status = 'WAITLISTED' THEN (SELECT count(*) FROM enrolments w WHERE w.offering_id = en.offering_id
-	            AND w.status = 'WAITLISTED' AND w.draw_position <= en.draw_position)::integer ELSE 0 END,
+	       ` + rankSQL + `,
 	       en.created_at, coalesce((SELECT u.first_name || ' ' || u.last_name FROM users u WHERE u.user_id = en.entered_by), ''),
 	       en.decided_at, coalesce((SELECT CASE WHEN u.roles & $9::integer <> 0 THEN 'admin'
 	            WHEN ` + actsAsCoachSQL("coalesce(se.coach_user_id, c.class_teacher_user_id)", "u.user_id", "(en.decided_at AT TIME ZONE 'Europe/Zurich')::date") + ` THEN 'coach' ELSE 'teacher' END

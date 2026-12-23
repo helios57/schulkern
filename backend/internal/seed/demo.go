@@ -262,7 +262,7 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 		if _, err := tx.Exec(ctx, `UPDATE time_grids SET name = $1 WHERE is_default`, DefaultGridName); err != nil {
 			return err
 		}
-		for _, table := range []string{"offering_types", "coaching_grid_settings", "reflection_catalogs", "survey_settings", "grade_labels", "role_names", "role_terms", "epoch_timetable_settings", "level_enrolment_rules",
+		for _, table := range []string{"offering_types", "coaching_grid_settings", "reflection_catalogs", "survey_settings", "grade_labels", "role_names", "role_terms", "epoch_timetable_settings", "level_enrolment_rules", "epoch_priority_settings",
 			"level_workload_bands", "coach_deputies"} {
 			if _, err := tx.Exec(ctx, `DELETE FROM `+table); err != nil {
 				return err

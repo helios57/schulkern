@@ -30,7 +30,8 @@ import (
 // at the close of an epoch's enrolment window, in one transaction, with no RPC to start, preview or
 // repeat it. Step 1, for every limited released offering without a draw_runs row, in the order of
 // their ID: when the requests fit the free places they are all CONFIRMED without a lottery and without a
-// draw_runs row; otherwise the REQUESTED enrolments are ordered by sha256(seed ‖ offering_id ‖ student_id), the free
+// draw_runs row; otherwise the REQUESTED enrolments are ordered by sha256(seed ‖ offering_id ‖ student_id), those of the grades with
+// priority before the others (REQ-CUST-ACAD-090), the free
 // places go to the first ones, the others are WAITLISTED in that order. Step 2, for the waitlisted
 // enrolments in the order (offering ID, lottery position): the student moves to the alternative she
 // named when it has a free place; otherwise her coach is told. The result is told to the family. An offering of a whole-year series is
@@ -74,6 +75,39 @@ func idBytes(id string) []byte {
 // request is a REQUESTED enrolment in the draw of an offering.
 type request struct {
 	enrolment, student, alternative string
+	// behind: other grades have priority here and hers has not.
+	behind bool
+}
+
+// priorityFirst puts the students whose grade has priority first; the lottery's order holds among them and among the others. Without a
+// priority nobody is behind, and the order is the lottery's.
+func priorityFirst(order []string, behind map[string]bool) []string {
+	out := slices.Clone(order)
+	slices.SortStableFunc(out, func(a, b string) int {
+		switch {
+		case behind[a] == behind[b]:
+			return 0
+		case behind[a]:
+			return 1
+		}
+		return -1
+	})
+	return out
+}
+
+// wentFirst are the grades (offerings.GradeSubjects) whose priority took places in a draw, "" when nobody with priority asked for one: what the
+// notice names to a student without it who is on the waitlist.
+func wentFirst(ctx context.Context, tx pgx.Tx, order []string, places int, behind map[string]bool, grades []int32) (string, error) {
+	if len(grades) == 0 || places == 0 || behind[order[0]] {
+		return "", nil
+	}
+	return offerings.GradeSubjects(ctx, tx, grades)
+}
+
+// priorityIn are the grades that have priority in an offering now.
+func priorityIn(ctx context.Context, tx pgx.Tx, offering string) (grades []int32, err error) {
+	err = tx.QueryRow(ctx, `SELECT offering_priority_grades($1::uuid)`, offering).Scan(&grades)
+	return grades, err
 }
 
 // limited is a limited offering of the draw.
@@ -87,6 +121,8 @@ type limited struct {
 type waitlisted struct {
 	request
 	offering, run string
+	// first are the grades whose priority took the places before her, "" for none.
+	first string
 }
 
 // DrawJob is the handler of catalog.JobDraw. A job for a window that was moved since, or one that has
@@ -161,14 +197,14 @@ func (s *Service) draw(ctx context.Context, tx pgx.Tx, now time.Time, e catalog.
 	for _, o := range todo {
 		titles[o.id] = o.title
 		reqRows, err := tx.Query(ctx, `
-			SELECT en.enrolment_id::text, pl.student_id::text, coalesce(en.alternative_offering_id::text, '')
+			SELECT en.enrolment_id::text, pl.student_id::text, coalesce(en.alternative_offering_id::text, ''), stands_behind(en.offering_id, en.plan_id)
 			FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
 			WHERE en.offering_id = $1::uuid AND en.status = 'REQUESTED' ORDER BY en.enrolment_id FOR UPDATE OF en`, o.id)
 		if err != nil {
 			return err
 		}
 		reqs, err := pgx.CollectRows(reqRows, func(r pgx.CollectableRow) (q request, err error) {
-			err = r.Scan(&q.enrolment, &q.student, &q.alternative)
+			err = r.Scan(&q.enrolment, &q.student, &q.alternative, &q.behind)
 			return q, err
 		})
 		if err != nil {
@@ -181,8 +217,9 @@ func (s *Service) draw(ctx context.Context, tx pgx.Tx, now time.Time, e catalog.
 		places := max(0, o.max-taken)
 		byStudent := map[string]request{}
 		students := make([]string, 0, len(reqs))
+		behind := map[string]bool{}
 		for _, q := range reqs {
-			byStudent[q.student] = q
+			byStudent[q.student], behind[q.student] = q, q.behind
 			students = append(students, q.student)
 		}
 		if len(reqs) <= places {
@@ -202,7 +239,16 @@ func (s *Service) draw(ctx context.Context, tx pgx.Tx, now time.Time, e catalog.
 			}
 			continue
 		}
-		order := Lottery(e.DrawSeed, o.id, students)
+		// The grades with priority first, the lottery's order among them and among the others (REQ-CUST-ACAD-090).
+		order := priorityFirst(Lottery(e.DrawSeed, o.id, students), behind)
+		priority, err := priorityIn(ctx, tx, o.id)
+		if err != nil {
+			return err
+		}
+		first, err := wentFirst(ctx, tx, order, places, behind, priority)
+		if err != nil {
+			return err
+		}
 
 		// The checksum covers the offering and the order with each outcome, nothing else.
 		sum := sha256.New()
@@ -216,9 +262,9 @@ func (s *Service) draw(ctx context.Context, tx pgx.Tx, now time.Time, e catalog.
 		}
 		var run string
 		if err := tx.QueryRow(ctx, `
-			INSERT INTO draw_runs (epoch_id, offering_id, run_at, requests, places, result_sha256)
-			VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6) RETURNING draw_run_id::text`,
-			e.ID, o.id, now, len(order), places, hex.EncodeToString(sum.Sum(nil))).Scan(&run); err != nil {
+			INSERT INTO draw_runs (epoch_id, offering_id, run_at, requests, places, result_sha256, priority_grades)
+			VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6, $7) RETURNING draw_run_id::text`,
+			e.ID, o.id, now, len(order), places, hex.EncodeToString(sum.Sum(nil)), priority).Scan(&run); err != nil {
 			return err
 		}
 		// One audit row per drawn offering: the offering and the counts, no names (UJ-02.S9).
@@ -233,7 +279,11 @@ func (s *Service) draw(ctx context.Context, tx pgx.Tx, now time.Time, e catalog.
 			state, outcome := Confirmed, outcomeConfirmed
 			if i >= places {
 				state, outcome = Waitlisted, outcomeWaitlisted
-				lost = append(lost, waitlisted{request: q, offering: o.id, run: run})
+				w := waitlisted{request: q, offering: o.id, run: run}
+				if q.behind {
+					w.first = first
+				}
+				lost = append(lost, w)
 			}
 			if _, err := tx.Exec(ctx, `
 				UPDATE enrolments SET status = $2, draw_run_id = $3::uuid, draw_position = $4, updated_at = $5, row_version = row_version + 1
@@ -241,7 +291,7 @@ func (s *Service) draw(ctx context.Context, tx pgx.Tx, now time.Time, e catalog.
 				return err
 			}
 			if outcome == outcomeConfirmed {
-				if err := s.tellFamily(ctx, tx, b, now, st, o.id, outcome, o.title, ""); err != nil {
+				if err := s.tellFamily(ctx, tx, b, now, st, o.id, outcome, o.title, "", ""); err != nil {
 					return err
 				}
 			}
@@ -261,12 +311,12 @@ func (s *Service) draw(ctx context.Context, tx pgx.Tx, now time.Time, e catalog.
 		}
 		if moved {
 			movedTo[w.run] = append(movedTo[w.run], altTitle)
-			if err := s.tellFamily(ctx, tx, b, now, w.student, w.offering, outcomeMoved, title, altTitle); err != nil {
+			if err := s.tellFamily(ctx, tx, b, now, w.student, w.offering, outcomeMoved, title, altTitle, w.first); err != nil {
 				return err
 			}
 			continue
 		}
-		if err := s.tellUnplaced(ctx, tx, b, now, w.student, w.offering, title); err != nil {
+		if err := s.tellUnplaced(ctx, tx, b, now, w.student, w.offering, title, w.first); err != nil {
 			return err
 		}
 	}
@@ -334,8 +384,8 @@ func (s *Service) moveToAlternative(ctx context.Context, tx pgx.Tx, now time.Tim
 }
 
 // tellUnplaced tells the family that the draw put the student on the waitlist, and her coach that she has no place: the coach hears it once,
-// also when she hears the results in the place of the family.
-func (s *Service) tellUnplaced(ctx context.Context, tx pgx.Tx, b *notify.Batch, now time.Time, student, offering, title string) error {
+// also when she hears the results in the place of the family. first are the grades whose priority took the places, "" for none.
+func (s *Service) tellUnplaced(ctx context.Context, tx pgx.Tx, b *notify.Batch, now time.Time, student, offering, title, first string) error {
 	hears, err := s.hearsResult(ctx, tx, now, student, offering)
 	if err != nil {
 		return err
@@ -345,7 +395,7 @@ func (s *Service) tellUnplaced(ctx context.Context, tx pgx.Tx, b *notify.Batch, 
 		return err
 	}
 	if _, err := b.Add(ctx, tx, notify.Notice{Kind: KindDrawResult, SubjectKind: notify.SubjectStudent, SubjectID: student,
-		Params: notify.Params{Before: outcomeWaitlisted, After: title}}, without(hears, []string{coach})...); err != nil || coach == "" {
+		Params: notify.Params{Before: outcomeWaitlisted, After: title, Subject: first}}, without(hears, []string{coach})...); err != nil || coach == "" {
 		return err
 	}
 	_, err = b.Add(ctx, tx, notify.Notice{Kind: KindDrawUnplaced, SubjectKind: notify.SubjectStudent, SubjectID: student,
@@ -381,14 +431,14 @@ func (s *Service) hearsResult(ctx context.Context, tx pgx.Tx, now time.Time, stu
 }
 
 // tellFamily writes the result of the draw to the student (when she has an account) and her guardians
-// (custody or academic view, not info-only), one notice each; the neutral email follows with the batch.
-func (s *Service) tellFamily(ctx context.Context, tx pgx.Tx, b *notify.Batch, now time.Time, student, offering, outcome, title, alt string) error {
+// (custody or academic view, not info-only), one notice each; the neutral email follows with the batch. first as for tellUnplaced.
+func (s *Service) tellFamily(ctx context.Context, tx pgx.Tx, b *notify.Batch, now time.Time, student, offering, outcome, title, alt, first string) error {
 	people, err := s.hearsResult(ctx, tx, now, student, offering)
 	if err != nil {
 		return err
 	}
 	_, err = b.Add(ctx, tx, notify.Notice{Kind: KindDrawResult, SubjectKind: notify.SubjectStudent, SubjectID: student,
-		Params: notify.Params{Before: outcome, After: title, Message: alt}}, people...)
+		Params: notify.Params{Before: outcome, After: title, Message: alt, Subject: first}}, people...)
 	return err
 }
 

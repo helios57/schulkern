@@ -18,6 +18,7 @@ import { Icon } from '../../../ui/icon';
 import { ListDownloads } from '../exports/list-downloads';
 import { ModulesApi } from '../teacher/modules.api';
 import { roomText, slotText } from '../teacher/offering-labels';
+import { offeringPriority } from '../priority';
 import { enrolledText, placesText, stateLook, workloadText } from './catalog';
 import { EnrolmentsApi } from './enrolments.api';
 import { CancelPanel } from './cancel-panel';
@@ -150,6 +151,7 @@ export class OfferingDetailPage {
   protected readonly slotText = (o: Offering) => slotText(this.i18n, o);
   protected readonly roomText = (o: Offering) => roomText(this.i18n, o);
   protected readonly placesText = (o: Offering) => placesText(this.i18n, o);
+  protected readonly priority = (o: Offering) => offeringPriority(this.i18n, o);
   protected readonly enrolledText = (o: Offering) => enrolledText(this.i18n, o);
   protected readonly workloadText = (o: Offering) => workloadText(this.i18n, o);
 

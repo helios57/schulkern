@@ -353,8 +353,10 @@
 
 ### EnrolmentRuleService
 
+- /api/v1/schulkern.epochs.v1.EnrolmentRuleService/GetPlacePriority  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The school's default for the priority of grades at limited offerings (wish #441), with the grades it gives in each time grid: for the teachers, who read it in the form of an offering, the secretary and the school admin.
 - /api/v1/schulkern.epochs.v1.EnrolmentRuleService/ListEnrolmentRules  [read only; roles SCHOOL_ADMIN]: Every level of the school in the order of its grades with who enrols its students.
 - /api/v1/schulkern.epochs.v1.EnrolmentRuleService/SaveEnrolmentRule  [roles SCHOOL_ADMIN]: Changes who enrols the students of one level (once per idempotency key): only the fields the request carries.
+- /api/v1/schulkern.epochs.v1.EnrolmentRuleService/SavePlacePriority  [roles SCHOOL_ADMIN]: Changes that default (the school admin, once per idempotency key).
 
 ### EvaluationService
 
@@ -473,6 +475,7 @@
 - /api/v1/schulkern.epochs.v1.TimetableService/GetTimetable  [read only; roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,SCHOOL_ADMIN]: The timetable of one epoch and one grid.
 - /api/v1/schulkern.epochs.v1.TimetableService/GetTimetablePdf  [read only; roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,SCHOOL_ADMIN]: The same as an A4 PDF (portrait, the school's logo and colour, the caller's language), never with participants, in the view of a student with her name and her own enrolments marked.
 - /api/v1/schulkern.epochs.v1.TimetableService/GetTimetableSettings  [read only; roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,SCHOOL_ADMIN]: Whether students and guardians see the timetable (*Stundenplan aller Angebote für Kinder und Eltern*).
+- /api/v1/schulkern.epochs.v1.TimetableService/ListFreeStudents  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Who is free in each time window of a grid (*Frei*, wish #440), for teachers and the office only: the students of the grid, by last name, and for each window of the grid that takes offerings those who hold nothing at t...
 - /api/v1/schulkern.epochs.v1.TimetableService/ListTimetableParticipants  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The participants of one offering of the timetable, by last name, for staff only: the confirmed students and those who asked for a place, without trials.
 - /api/v1/schulkern.epochs.v1.TimetableService/SaveTimetableSettings  [roles SCHOOL_ADMIN]: Changes that setting (the school admin).
 

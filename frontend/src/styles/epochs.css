@@ -463,6 +463,23 @@
   gap: 4px;
 }
 
+/* *Frei: 3* of a window (wish 440): a quiet line of its own above the offerings. */
+.sk-tt-free {
+  width: 100%;
+  min-height: 44px;
+  padding: 4px 8px;
+  border: 1px dashed var(--sk-border-strong);
+  border-radius: var(--sk-r);
+  background: transparent;
+  color: var(--sk-text);
+  font: inherit;
+  font-size: var(--sk-fs-xs);
+  font-weight: 650;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sk-tt-free[aria-expanded='true'],
 .sk-tt-slot[aria-expanded='true'] {
   border-color: var(--sk-text);
 }
@@ -499,6 +516,17 @@
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+/* The grades to choose for *Vortritt* (wish 441, boards Epochs and OfferingEdit). */
+.sk-pr-grades {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr));
+  gap: 0 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 
 /* *Wer schreibt ein* (issue 423, board Epochs): one level with its choice and the tick for the parents. */

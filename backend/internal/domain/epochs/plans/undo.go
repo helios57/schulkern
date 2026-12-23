@@ -87,9 +87,10 @@ func placesOver(ctx context.Context, tx pgx.Tx, offeringID, enrolment string, po
 	return over, taken, err
 }
 
-// rankSQL is the place on the waitlist of the enrolment en as every screen shows it, counted from 1; 0 when it waits for none.
+// rankSQL is the place on the waitlist of the enrolment en as every screen shows it, counted from 1; 0 when it waits for none. Those of the
+// grades with priority stand before the others (REQ-CUST-ACAD-090).
 const rankSQL = `CASE WHEN en.status = 'WAITLISTED' THEN (SELECT count(*) FROM enrolments w WHERE w.offering_id = en.offering_id
-		            AND w.status = 'WAITLISTED' AND w.draw_position <= en.draw_position)::integer ELSE 0 END`
+		            AND w.status = 'WAITLISTED' AND (stands_behind(w.offering_id, w.plan_id), w.draw_position) <= (stands_behind(en.offering_id, en.plan_id), en.draw_position))::integer ELSE 0 END`
 
 // slotOf is the day, the time and the room of an offering: "1 13:30–14:30|<room>".
 func slotOf(ctx context.Context, tx pgx.Tx, offeringID string) (slot string, err error) {

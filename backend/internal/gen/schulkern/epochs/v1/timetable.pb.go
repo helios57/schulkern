@@ -668,6 +668,463 @@ func (x *ListTimetableParticipantsResponse) GetParticipants() []*TimetablePartic
 	return nil
 }
 
+// Which epoch and grid.
+type ListFreeStudentsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The epoch (UUID); empty for the epoch being planned.
+	EpochId string `protobuf:"bytes,1,opt,name=epoch_id,json=epochId,proto3" json:"epoch_id,omitempty"`
+	// The time grid (UUID).
+	GridId string `protobuf:"bytes,2,opt,name=grid_id,json=gridId,proto3" json:"grid_id,omitempty"`
+	// The view she calls in (a role she has), when she has several. Unset: all her roles.
+	View          *v1.Role `protobuf:"varint,3,opt,name=view,proto3,enum=schulkern.core.v1.Role,oneof" json:"view,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListFreeStudentsRequest) Reset() {
+	*x = ListFreeStudentsRequest{}
+	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListFreeStudentsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListFreeStudentsRequest) ProtoMessage() {}
+
+func (x *ListFreeStudentsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListFreeStudentsRequest.ProtoReflect.Descriptor instead.
+func (*ListFreeStudentsRequest) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_timetable_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *ListFreeStudentsRequest) GetEpochId() string {
+	if x != nil {
+		return x.EpochId
+	}
+	return ""
+}
+
+func (x *ListFreeStudentsRequest) GetGridId() string {
+	if x != nil {
+		return x.GridId
+	}
+	return ""
+}
+
+func (x *ListFreeStudentsRequest) GetView() v1.Role {
+	if x != nil && x.View != nil {
+		return *x.View
+	}
+	return v1.Role(0)
+}
+
+// A student of the grid.
+type FreeStudent struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// First and last name.
+	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// The class.
+	ClassName string `protobuf:"bytes,2,opt,name=class_name,json=className,proto3" json:"class_name,omitempty"`
+	// Her coach; empty for none.
+	CoachName string `protobuf:"bytes,3,opt,name=coach_name,json=coachName,proto3" json:"coach_name,omitempty"`
+	// The account of her coach (UUID), to filter by; empty for none.
+	CoachUserId string `protobuf:"bytes,4,opt,name=coach_user_id,json=coachUserId,proto3" json:"coach_user_id,omitempty"`
+	// The site of her class (UUID); empty while the school has none.
+	SiteId string `protobuf:"bytes,5,opt,name=site_id,json=siteId,proto3" json:"site_id,omitempty"`
+	// Her level (UUID); empty for none.
+	LevelId       string `protobuf:"bytes,6,opt,name=level_id,json=levelId,proto3" json:"level_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FreeStudent) Reset() {
+	*x = FreeStudent{}
+	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FreeStudent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FreeStudent) ProtoMessage() {}
+
+func (x *FreeStudent) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FreeStudent.ProtoReflect.Descriptor instead.
+func (*FreeStudent) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_timetable_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *FreeStudent) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *FreeStudent) GetClassName() string {
+	if x != nil {
+		return x.ClassName
+	}
+	return ""
+}
+
+func (x *FreeStudent) GetCoachName() string {
+	if x != nil {
+		return x.CoachName
+	}
+	return ""
+}
+
+func (x *FreeStudent) GetCoachUserId() string {
+	if x != nil {
+		return x.CoachUserId
+	}
+	return ""
+}
+
+func (x *FreeStudent) GetSiteId() string {
+	if x != nil {
+		return x.SiteId
+	}
+	return ""
+}
+
+func (x *FreeStudent) GetLevelId() string {
+	if x != nil {
+		return x.LevelId
+	}
+	return ""
+}
+
+// Why a free student nearly was not: an offering of that window she waits for or was rejected in, never a personal one.
+type FreeHint struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The title of the offering with its group.
+	Title string `protobuf:"bytes,1,opt,name=title,proto3" json:"title,omitempty"`
+	// She was rejected; else she is on the waitlist.
+	Rejected      bool `protobuf:"varint,2,opt,name=rejected,proto3" json:"rejected,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FreeHint) Reset() {
+	*x = FreeHint{}
+	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FreeHint) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FreeHint) ProtoMessage() {}
+
+func (x *FreeHint) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FreeHint.ProtoReflect.Descriptor instead.
+func (*FreeHint) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_timetable_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *FreeHint) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *FreeHint) GetRejected() bool {
+	if x != nil {
+		return x.Rejected
+	}
+	return false
+}
+
+// A student who is free in a window.
+type FreeEntry struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Her place in ListFreeStudentsResponse.students, from 0.
+	Student int32 `protobuf:"varint,1,opt,name=student,proto3" json:"student,omitempty"`
+	// The offerings she waits for or was rejected in at that time.
+	Hints         []*FreeHint `protobuf:"bytes,2,rep,name=hints,proto3" json:"hints,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FreeEntry) Reset() {
+	*x = FreeEntry{}
+	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FreeEntry) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FreeEntry) ProtoMessage() {}
+
+func (x *FreeEntry) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FreeEntry.ProtoReflect.Descriptor instead.
+func (*FreeEntry) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_timetable_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *FreeEntry) GetStudent() int32 {
+	if x != nil {
+		return x.Student
+	}
+	return 0
+}
+
+func (x *FreeEntry) GetHints() []*FreeHint {
+	if x != nil {
+		return x.Hints
+	}
+	return nil
+}
+
+// One window of the grid.
+type FreeWindow struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 1 Monday to 5 Friday.
+	Weekday int32 `protobuf:"varint,1,opt,name=weekday,proto3" json:"weekday,omitempty"`
+	// The position of the window on its day, from 1.
+	Position int32 `protobuf:"varint,2,opt,name=position,proto3" json:"position,omitempty"`
+	// Who is free, in the order of the students.
+	Free          []*FreeEntry `protobuf:"bytes,3,rep,name=free,proto3" json:"free,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FreeWindow) Reset() {
+	*x = FreeWindow{}
+	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FreeWindow) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FreeWindow) ProtoMessage() {}
+
+func (x *FreeWindow) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FreeWindow.ProtoReflect.Descriptor instead.
+func (*FreeWindow) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_timetable_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *FreeWindow) GetWeekday() int32 {
+	if x != nil {
+		return x.Weekday
+	}
+	return 0
+}
+
+func (x *FreeWindow) GetPosition() int32 {
+	if x != nil {
+		return x.Position
+	}
+	return 0
+}
+
+func (x *FreeWindow) GetFree() []*FreeEntry {
+	if x != nil {
+		return x.Free
+	}
+	return nil
+}
+
+// Who is free.
+type ListFreeStudentsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The students of the grid in the epoch, by last name.
+	Students []*FreeStudent `protobuf:"bytes,1,rep,name=students,proto3" json:"students,omitempty"`
+	// The windows of the grid that take offerings, by weekday and position; an extra window (position 0) is none of them.
+	Windows []*FreeWindow `protobuf:"bytes,2,rep,name=windows,proto3" json:"windows,omitempty"`
+	// The sites of the students, to filter by.
+	Sites []*FreePlace `protobuf:"bytes,3,rep,name=sites,proto3" json:"sites,omitempty"`
+	// The levels of the students, in the order of their grades, to filter by.
+	Levels        []*FreePlace `protobuf:"bytes,4,rep,name=levels,proto3" json:"levels,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListFreeStudentsResponse) Reset() {
+	*x = ListFreeStudentsResponse{}
+	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListFreeStudentsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListFreeStudentsResponse) ProtoMessage() {}
+
+func (x *ListFreeStudentsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListFreeStudentsResponse.ProtoReflect.Descriptor instead.
+func (*ListFreeStudentsResponse) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_timetable_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *ListFreeStudentsResponse) GetStudents() []*FreeStudent {
+	if x != nil {
+		return x.Students
+	}
+	return nil
+}
+
+func (x *ListFreeStudentsResponse) GetWindows() []*FreeWindow {
+	if x != nil {
+		return x.Windows
+	}
+	return nil
+}
+
+func (x *ListFreeStudentsResponse) GetSites() []*FreePlace {
+	if x != nil {
+		return x.Sites
+	}
+	return nil
+}
+
+func (x *ListFreeStudentsResponse) GetLevels() []*FreePlace {
+	if x != nil {
+		return x.Levels
+	}
+	return nil
+}
+
+// A site or a level that some of the students have.
+type FreePlace struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Its ID (UUID).
+	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// Its name.
+	Name          string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FreePlace) Reset() {
+	*x = FreePlace{}
+	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FreePlace) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FreePlace) ProtoMessage() {}
+
+func (x *FreePlace) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FreePlace.ProtoReflect.Descriptor instead.
+func (*FreePlace) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_timetable_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *FreePlace) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *FreePlace) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
 // Asks for the setting.
 type GetTimetableSettingsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -677,7 +1134,7 @@ type GetTimetableSettingsRequest struct {
 
 func (x *GetTimetableSettingsRequest) Reset() {
 	*x = GetTimetableSettingsRequest{}
-	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[9]
+	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -689,7 +1146,7 @@ func (x *GetTimetableSettingsRequest) String() string {
 func (*GetTimetableSettingsRequest) ProtoMessage() {}
 
 func (x *GetTimetableSettingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[9]
+	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -702,7 +1159,7 @@ func (x *GetTimetableSettingsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTimetableSettingsRequest.ProtoReflect.Descriptor instead.
 func (*GetTimetableSettingsRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_timetable_proto_rawDescGZIP(), []int{9}
+	return file_schulkern_epochs_v1_timetable_proto_rawDescGZIP(), []int{16}
 }
 
 // The setting.
@@ -716,7 +1173,7 @@ type GetTimetableSettingsResponse struct {
 
 func (x *GetTimetableSettingsResponse) Reset() {
 	*x = GetTimetableSettingsResponse{}
-	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[10]
+	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -728,7 +1185,7 @@ func (x *GetTimetableSettingsResponse) String() string {
 func (*GetTimetableSettingsResponse) ProtoMessage() {}
 
 func (x *GetTimetableSettingsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[10]
+	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -741,7 +1198,7 @@ func (x *GetTimetableSettingsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTimetableSettingsResponse.ProtoReflect.Descriptor instead.
 func (*GetTimetableSettingsResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_timetable_proto_rawDescGZIP(), []int{10}
+	return file_schulkern_epochs_v1_timetable_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *GetTimetableSettingsResponse) GetFamilies() bool {
@@ -764,7 +1221,7 @@ type SaveTimetableSettingsRequest struct {
 
 func (x *SaveTimetableSettingsRequest) Reset() {
 	*x = SaveTimetableSettingsRequest{}
-	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[11]
+	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -776,7 +1233,7 @@ func (x *SaveTimetableSettingsRequest) String() string {
 func (*SaveTimetableSettingsRequest) ProtoMessage() {}
 
 func (x *SaveTimetableSettingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[11]
+	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -789,7 +1246,7 @@ func (x *SaveTimetableSettingsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveTimetableSettingsRequest.ProtoReflect.Descriptor instead.
 func (*SaveTimetableSettingsRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_timetable_proto_rawDescGZIP(), []int{11}
+	return file_schulkern_epochs_v1_timetable_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *SaveTimetableSettingsRequest) GetIdempotencyKey() string {
@@ -817,7 +1274,7 @@ type SaveTimetableSettingsResponse struct {
 
 func (x *SaveTimetableSettingsResponse) Reset() {
 	*x = SaveTimetableSettingsResponse{}
-	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[12]
+	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -829,7 +1286,7 @@ func (x *SaveTimetableSettingsResponse) String() string {
 func (*SaveTimetableSettingsResponse) ProtoMessage() {}
 
 func (x *SaveTimetableSettingsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[12]
+	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -842,7 +1299,7 @@ func (x *SaveTimetableSettingsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveTimetableSettingsResponse.ProtoReflect.Descriptor instead.
 func (*SaveTimetableSettingsResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_timetable_proto_rawDescGZIP(), []int{12}
+	return file_schulkern_epochs_v1_timetable_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *SaveTimetableSettingsResponse) GetFamilies() bool {
@@ -863,7 +1320,7 @@ type TimetableSettingsChanged struct {
 
 func (x *TimetableSettingsChanged) Reset() {
 	*x = TimetableSettingsChanged{}
-	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[13]
+	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -875,7 +1332,7 @@ func (x *TimetableSettingsChanged) String() string {
 func (*TimetableSettingsChanged) ProtoMessage() {}
 
 func (x *TimetableSettingsChanged) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[13]
+	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -888,7 +1345,7 @@ func (x *TimetableSettingsChanged) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TimetableSettingsChanged.ProtoReflect.Descriptor instead.
 func (*TimetableSettingsChanged) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_timetable_proto_rawDescGZIP(), []int{13}
+	return file_schulkern_epochs_v1_timetable_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *TimetableSettingsChanged) GetFamilies() bool {
@@ -957,7 +1414,40 @@ const file_schulkern_epochs_v1_timetable_proto_rawDesc = "" +
 	"class_name\x18\x02 \x01(\tR\tclassName\x12\x1c\n" +
 	"\trequested\x18\x03 \x01(\bR\trequested\"r\n" +
 	"!ListTimetableParticipantsResponse\x12M\n" +
-	"\fparticipants\x18\x01 \x03(\v2).schulkern.epochs.v1.TimetableParticipantR\fparticipants\"\x1d\n" +
+	"\fparticipants\x18\x01 \x03(\v2).schulkern.epochs.v1.TimetableParticipantR\fparticipants\"\x88\x01\n" +
+	"\x17ListFreeStudentsRequest\x12\x19\n" +
+	"\bepoch_id\x18\x01 \x01(\tR\aepochId\x12\x17\n" +
+	"\agrid_id\x18\x02 \x01(\tR\x06gridId\x120\n" +
+	"\x04view\x18\x03 \x01(\x0e2\x17.schulkern.core.v1.RoleH\x00R\x04view\x88\x01\x01B\a\n" +
+	"\x05_view\"\xb7\x01\n" +
+	"\vFreeStudent\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1d\n" +
+	"\n" +
+	"class_name\x18\x02 \x01(\tR\tclassName\x12\x1d\n" +
+	"\n" +
+	"coach_name\x18\x03 \x01(\tR\tcoachName\x12\"\n" +
+	"\rcoach_user_id\x18\x04 \x01(\tR\vcoachUserId\x12\x17\n" +
+	"\asite_id\x18\x05 \x01(\tR\x06siteId\x12\x19\n" +
+	"\blevel_id\x18\x06 \x01(\tR\alevelId\"<\n" +
+	"\bFreeHint\x12\x14\n" +
+	"\x05title\x18\x01 \x01(\tR\x05title\x12\x1a\n" +
+	"\brejected\x18\x02 \x01(\bR\brejected\"Z\n" +
+	"\tFreeEntry\x12\x18\n" +
+	"\astudent\x18\x01 \x01(\x05R\astudent\x123\n" +
+	"\x05hints\x18\x02 \x03(\v2\x1d.schulkern.epochs.v1.FreeHintR\x05hints\"v\n" +
+	"\n" +
+	"FreeWindow\x12\x18\n" +
+	"\aweekday\x18\x01 \x01(\x05R\aweekday\x12\x1a\n" +
+	"\bposition\x18\x02 \x01(\x05R\bposition\x122\n" +
+	"\x04free\x18\x03 \x03(\v2\x1e.schulkern.epochs.v1.FreeEntryR\x04free\"\x81\x02\n" +
+	"\x18ListFreeStudentsResponse\x12<\n" +
+	"\bstudents\x18\x01 \x03(\v2 .schulkern.epochs.v1.FreeStudentR\bstudents\x129\n" +
+	"\awindows\x18\x02 \x03(\v2\x1f.schulkern.epochs.v1.FreeWindowR\awindows\x124\n" +
+	"\x05sites\x18\x03 \x03(\v2\x1e.schulkern.epochs.v1.FreePlaceR\x05sites\x126\n" +
+	"\x06levels\x18\x04 \x03(\v2\x1e.schulkern.epochs.v1.FreePlaceR\x06levels\"/\n" +
+	"\tFreePlace\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\"\x1d\n" +
 	"\x1bGetTimetableSettingsRequest\":\n" +
 	"\x1cGetTimetableSettingsResponse\x12\x1a\n" +
 	"\bfamilies\x18\x01 \x01(\bR\bfamilies\"c\n" +
@@ -967,11 +1457,12 @@ const file_schulkern_epochs_v1_timetable_proto_rawDesc = "" +
 	"\x1dSaveTimetableSettingsResponse\x12\x1a\n" +
 	"\bfamilies\x18\x01 \x01(\bR\bfamilies\"6\n" +
 	"\x18TimetableSettingsChanged\x12\x1a\n" +
-	"\bfamilies\x18\x01 \x01(\bR\bfamilies2\xef\x04\n" +
+	"\bfamilies\x18\x01 \x01(\bR\bfamilies2\xe0\x05\n" +
 	"\x10TimetableService\x12c\n" +
 	"\fGetTimetable\x12(.schulkern.epochs.v1.GetTimetableRequest\x1a).schulkern.epochs.v1.GetTimetableResponse\x12l\n" +
 	"\x0fGetTimetablePdf\x12+.schulkern.epochs.v1.GetTimetablePdfRequest\x1a,.schulkern.epochs.v1.GetTimetablePdfResponse\x12\x8a\x01\n" +
-	"\x19ListTimetableParticipants\x125.schulkern.epochs.v1.ListTimetableParticipantsRequest\x1a6.schulkern.epochs.v1.ListTimetableParticipantsResponse\x12{\n" +
+	"\x19ListTimetableParticipants\x125.schulkern.epochs.v1.ListTimetableParticipantsRequest\x1a6.schulkern.epochs.v1.ListTimetableParticipantsResponse\x12o\n" +
+	"\x10ListFreeStudents\x12,.schulkern.epochs.v1.ListFreeStudentsRequest\x1a-.schulkern.epochs.v1.ListFreeStudentsResponse\x12{\n" +
 	"\x14GetTimetableSettings\x120.schulkern.epochs.v1.GetTimetableSettingsRequest\x1a1.schulkern.epochs.v1.GetTimetableSettingsResponse\x12~\n" +
 	"\x15SaveTimetableSettings\x121.schulkern.epochs.v1.SaveTimetableSettingsRequest\x1a2.schulkern.epochs.v1.SaveTimetableSettingsResponseBQZOgithub.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1;epochsv1b\x06proto3"
 
@@ -987,7 +1478,7 @@ func file_schulkern_epochs_v1_timetable_proto_rawDescGZIP() []byte {
 	return file_schulkern_epochs_v1_timetable_proto_rawDescData
 }
 
-var file_schulkern_epochs_v1_timetable_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
+var file_schulkern_epochs_v1_timetable_proto_msgTypes = make([]protoimpl.MessageInfo, 21)
 var file_schulkern_epochs_v1_timetable_proto_goTypes = []any{
 	(*GetTimetableRequest)(nil),               // 0: schulkern.epochs.v1.GetTimetableRequest
 	(*TimetableSlot)(nil),                     // 1: schulkern.epochs.v1.TimetableSlot
@@ -998,45 +1489,61 @@ var file_schulkern_epochs_v1_timetable_proto_goTypes = []any{
 	(*ListTimetableParticipantsRequest)(nil),  // 6: schulkern.epochs.v1.ListTimetableParticipantsRequest
 	(*TimetableParticipant)(nil),              // 7: schulkern.epochs.v1.TimetableParticipant
 	(*ListTimetableParticipantsResponse)(nil), // 8: schulkern.epochs.v1.ListTimetableParticipantsResponse
-	(*GetTimetableSettingsRequest)(nil),       // 9: schulkern.epochs.v1.GetTimetableSettingsRequest
-	(*GetTimetableSettingsResponse)(nil),      // 10: schulkern.epochs.v1.GetTimetableSettingsResponse
-	(*SaveTimetableSettingsRequest)(nil),      // 11: schulkern.epochs.v1.SaveTimetableSettingsRequest
-	(*SaveTimetableSettingsResponse)(nil),     // 12: schulkern.epochs.v1.SaveTimetableSettingsResponse
-	(*TimetableSettingsChanged)(nil),          // 13: schulkern.epochs.v1.TimetableSettingsChanged
-	(v1.Role)(0),                              // 14: schulkern.core.v1.Role
-	(*Epoch)(nil),                             // 15: schulkern.epochs.v1.Epoch
-	(*GridOption)(nil),                        // 16: schulkern.epochs.v1.GridOption
-	(*Offering)(nil),                          // 17: schulkern.epochs.v1.Offering
-	(EnrolmentStatus)(0),                      // 18: schulkern.epochs.v1.EnrolmentStatus
-	(*ExportFile)(nil),                        // 19: schulkern.epochs.v1.ExportFile
+	(*ListFreeStudentsRequest)(nil),           // 9: schulkern.epochs.v1.ListFreeStudentsRequest
+	(*FreeStudent)(nil),                       // 10: schulkern.epochs.v1.FreeStudent
+	(*FreeHint)(nil),                          // 11: schulkern.epochs.v1.FreeHint
+	(*FreeEntry)(nil),                         // 12: schulkern.epochs.v1.FreeEntry
+	(*FreeWindow)(nil),                        // 13: schulkern.epochs.v1.FreeWindow
+	(*ListFreeStudentsResponse)(nil),          // 14: schulkern.epochs.v1.ListFreeStudentsResponse
+	(*FreePlace)(nil),                         // 15: schulkern.epochs.v1.FreePlace
+	(*GetTimetableSettingsRequest)(nil),       // 16: schulkern.epochs.v1.GetTimetableSettingsRequest
+	(*GetTimetableSettingsResponse)(nil),      // 17: schulkern.epochs.v1.GetTimetableSettingsResponse
+	(*SaveTimetableSettingsRequest)(nil),      // 18: schulkern.epochs.v1.SaveTimetableSettingsRequest
+	(*SaveTimetableSettingsResponse)(nil),     // 19: schulkern.epochs.v1.SaveTimetableSettingsResponse
+	(*TimetableSettingsChanged)(nil),          // 20: schulkern.epochs.v1.TimetableSettingsChanged
+	(v1.Role)(0),                              // 21: schulkern.core.v1.Role
+	(*Epoch)(nil),                             // 22: schulkern.epochs.v1.Epoch
+	(*GridOption)(nil),                        // 23: schulkern.epochs.v1.GridOption
+	(*Offering)(nil),                          // 24: schulkern.epochs.v1.Offering
+	(EnrolmentStatus)(0),                      // 25: schulkern.epochs.v1.EnrolmentStatus
+	(*ExportFile)(nil),                        // 26: schulkern.epochs.v1.ExportFile
 }
 var file_schulkern_epochs_v1_timetable_proto_depIdxs = []int32{
-	14, // 0: schulkern.epochs.v1.GetTimetableRequest.view:type_name -> schulkern.core.v1.Role
-	15, // 1: schulkern.epochs.v1.GetTimetableResponse.epoch:type_name -> schulkern.epochs.v1.Epoch
-	15, // 2: schulkern.epochs.v1.GetTimetableResponse.epochs:type_name -> schulkern.epochs.v1.Epoch
-	16, // 3: schulkern.epochs.v1.GetTimetableResponse.grids:type_name -> schulkern.epochs.v1.GridOption
+	21, // 0: schulkern.epochs.v1.GetTimetableRequest.view:type_name -> schulkern.core.v1.Role
+	22, // 1: schulkern.epochs.v1.GetTimetableResponse.epoch:type_name -> schulkern.epochs.v1.Epoch
+	22, // 2: schulkern.epochs.v1.GetTimetableResponse.epochs:type_name -> schulkern.epochs.v1.Epoch
+	23, // 3: schulkern.epochs.v1.GetTimetableResponse.grids:type_name -> schulkern.epochs.v1.GridOption
 	1,  // 4: schulkern.epochs.v1.GetTimetableResponse.slots:type_name -> schulkern.epochs.v1.TimetableSlot
-	17, // 5: schulkern.epochs.v1.GetTimetableResponse.offerings:type_name -> schulkern.epochs.v1.Offering
+	24, // 5: schulkern.epochs.v1.GetTimetableResponse.offerings:type_name -> schulkern.epochs.v1.Offering
 	3,  // 6: schulkern.epochs.v1.GetTimetableResponse.enrolments:type_name -> schulkern.epochs.v1.TimetableEnrolment
-	18, // 7: schulkern.epochs.v1.TimetableEnrolment.status:type_name -> schulkern.epochs.v1.EnrolmentStatus
-	14, // 8: schulkern.epochs.v1.GetTimetablePdfRequest.view:type_name -> schulkern.core.v1.Role
-	19, // 9: schulkern.epochs.v1.GetTimetablePdfResponse.file:type_name -> schulkern.epochs.v1.ExportFile
+	25, // 7: schulkern.epochs.v1.TimetableEnrolment.status:type_name -> schulkern.epochs.v1.EnrolmentStatus
+	21, // 8: schulkern.epochs.v1.GetTimetablePdfRequest.view:type_name -> schulkern.core.v1.Role
+	26, // 9: schulkern.epochs.v1.GetTimetablePdfResponse.file:type_name -> schulkern.epochs.v1.ExportFile
 	7,  // 10: schulkern.epochs.v1.ListTimetableParticipantsResponse.participants:type_name -> schulkern.epochs.v1.TimetableParticipant
-	0,  // 11: schulkern.epochs.v1.TimetableService.GetTimetable:input_type -> schulkern.epochs.v1.GetTimetableRequest
-	4,  // 12: schulkern.epochs.v1.TimetableService.GetTimetablePdf:input_type -> schulkern.epochs.v1.GetTimetablePdfRequest
-	6,  // 13: schulkern.epochs.v1.TimetableService.ListTimetableParticipants:input_type -> schulkern.epochs.v1.ListTimetableParticipantsRequest
-	9,  // 14: schulkern.epochs.v1.TimetableService.GetTimetableSettings:input_type -> schulkern.epochs.v1.GetTimetableSettingsRequest
-	11, // 15: schulkern.epochs.v1.TimetableService.SaveTimetableSettings:input_type -> schulkern.epochs.v1.SaveTimetableSettingsRequest
-	2,  // 16: schulkern.epochs.v1.TimetableService.GetTimetable:output_type -> schulkern.epochs.v1.GetTimetableResponse
-	5,  // 17: schulkern.epochs.v1.TimetableService.GetTimetablePdf:output_type -> schulkern.epochs.v1.GetTimetablePdfResponse
-	8,  // 18: schulkern.epochs.v1.TimetableService.ListTimetableParticipants:output_type -> schulkern.epochs.v1.ListTimetableParticipantsResponse
-	10, // 19: schulkern.epochs.v1.TimetableService.GetTimetableSettings:output_type -> schulkern.epochs.v1.GetTimetableSettingsResponse
-	12, // 20: schulkern.epochs.v1.TimetableService.SaveTimetableSettings:output_type -> schulkern.epochs.v1.SaveTimetableSettingsResponse
-	16, // [16:21] is the sub-list for method output_type
-	11, // [11:16] is the sub-list for method input_type
-	11, // [11:11] is the sub-list for extension type_name
-	11, // [11:11] is the sub-list for extension extendee
-	0,  // [0:11] is the sub-list for field type_name
+	21, // 11: schulkern.epochs.v1.ListFreeStudentsRequest.view:type_name -> schulkern.core.v1.Role
+	11, // 12: schulkern.epochs.v1.FreeEntry.hints:type_name -> schulkern.epochs.v1.FreeHint
+	12, // 13: schulkern.epochs.v1.FreeWindow.free:type_name -> schulkern.epochs.v1.FreeEntry
+	10, // 14: schulkern.epochs.v1.ListFreeStudentsResponse.students:type_name -> schulkern.epochs.v1.FreeStudent
+	13, // 15: schulkern.epochs.v1.ListFreeStudentsResponse.windows:type_name -> schulkern.epochs.v1.FreeWindow
+	15, // 16: schulkern.epochs.v1.ListFreeStudentsResponse.sites:type_name -> schulkern.epochs.v1.FreePlace
+	15, // 17: schulkern.epochs.v1.ListFreeStudentsResponse.levels:type_name -> schulkern.epochs.v1.FreePlace
+	0,  // 18: schulkern.epochs.v1.TimetableService.GetTimetable:input_type -> schulkern.epochs.v1.GetTimetableRequest
+	4,  // 19: schulkern.epochs.v1.TimetableService.GetTimetablePdf:input_type -> schulkern.epochs.v1.GetTimetablePdfRequest
+	6,  // 20: schulkern.epochs.v1.TimetableService.ListTimetableParticipants:input_type -> schulkern.epochs.v1.ListTimetableParticipantsRequest
+	9,  // 21: schulkern.epochs.v1.TimetableService.ListFreeStudents:input_type -> schulkern.epochs.v1.ListFreeStudentsRequest
+	16, // 22: schulkern.epochs.v1.TimetableService.GetTimetableSettings:input_type -> schulkern.epochs.v1.GetTimetableSettingsRequest
+	18, // 23: schulkern.epochs.v1.TimetableService.SaveTimetableSettings:input_type -> schulkern.epochs.v1.SaveTimetableSettingsRequest
+	2,  // 24: schulkern.epochs.v1.TimetableService.GetTimetable:output_type -> schulkern.epochs.v1.GetTimetableResponse
+	5,  // 25: schulkern.epochs.v1.TimetableService.GetTimetablePdf:output_type -> schulkern.epochs.v1.GetTimetablePdfResponse
+	8,  // 26: schulkern.epochs.v1.TimetableService.ListTimetableParticipants:output_type -> schulkern.epochs.v1.ListTimetableParticipantsResponse
+	14, // 27: schulkern.epochs.v1.TimetableService.ListFreeStudents:output_type -> schulkern.epochs.v1.ListFreeStudentsResponse
+	17, // 28: schulkern.epochs.v1.TimetableService.GetTimetableSettings:output_type -> schulkern.epochs.v1.GetTimetableSettingsResponse
+	19, // 29: schulkern.epochs.v1.TimetableService.SaveTimetableSettings:output_type -> schulkern.epochs.v1.SaveTimetableSettingsResponse
+	24, // [24:30] is the sub-list for method output_type
+	18, // [18:24] is the sub-list for method input_type
+	18, // [18:18] is the sub-list for extension type_name
+	18, // [18:18] is the sub-list for extension extendee
+	0,  // [0:18] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_epochs_v1_timetable_proto_init() }
@@ -1050,13 +1557,14 @@ func file_schulkern_epochs_v1_timetable_proto_init() {
 	file_schulkern_epochs_v1_plans_proto_init()
 	file_schulkern_epochs_v1_timetable_proto_msgTypes[0].OneofWrappers = []any{}
 	file_schulkern_epochs_v1_timetable_proto_msgTypes[4].OneofWrappers = []any{}
+	file_schulkern_epochs_v1_timetable_proto_msgTypes[9].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_schulkern_epochs_v1_timetable_proto_rawDesc), len(file_schulkern_epochs_v1_timetable_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   14,
+			NumMessages:   21,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -73,7 +73,7 @@ func List(ctx context.Context, db Querier, gridID string, withUses bool) ([]*epo
 	})
 }
 
-// Fill sets what each offering shows for its Art (type_id, type_label, type_colour): the chosen Art, else the Art
+// Fill sets which grades have priority for its places (REQ-CUST-ACAD-090) and what each offering shows for its Art (type_id, type_label, type_colour): the chosen Art, else the Art
 // with its module's label, else the first Art of its module's kind in its grid, else nothing (the built-in label of the kind stands). Its fields' type_id is the
 // chosen one only. One read for all the offerings.
 func Fill(ctx context.Context, db Querier, offerings ...*epochsv1.Offering) error {
@@ -93,8 +93,11 @@ func Fill(ctx context.Context, db Querier, offerings ...*epochsv1.Offering) erro
 	}
 	rows, err := db.Query(ctx, `
 		SELECT o.offering_id::text, CASE WHEN t.type_id = o.type_id THEN t.type_id::text ELSE '' END, coalesce(t.type_id::text, ''), coalesce(t.label, ''), coalesce(t.colour, 0),
-		       coalesce(t.own_text, `+modules.LivedKind+` = 'STUDY_TIME')
+		       coalesce(t.own_text, `+modules.LivedKind+` = 'STUDY_TIME'),
+		       CASE WHEN o.max_participants > 0 THEN offering_priority_grades(o.offering_id) ELSE '{}' END, r.priority_grades,
+		       o.max_participants > 0 AND priority_draw(o.offering_id) IS NOT NULL
 		FROM module_offerings o
+		JOIN module_offerings r ON r.offering_id = priority_offering(o.offering_id)
 		JOIN modules m ON m.module_id = o.module_id
 		LEFT JOIN LATERAL (
 		    SELECT t.type_id, t.label, t.colour, t.own_text FROM offering_types t
@@ -105,7 +108,15 @@ func Fill(ctx context.Context, db Querier, offerings ...*epochsv1.Offering) erro
 		return err
 	}
 	got, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (s shown, err error) {
-		err = r.Scan(&s.offering, &s.chosen, &s.id, &s.label, &s.colour, &s.ownText)
+		var own *[]int32
+		var fixed *bool
+		err = r.Scan(&s.offering, &s.chosen, &s.id, &s.label, &s.colour, &s.ownText, &s.priority, &own, &fixed)
+		s.fixed, s.rule = fixed != nil && *fixed, epochsv1.PriorityRule_PRIORITY_RULE_SCHOOL
+		if own != nil {
+			if s.own, s.rule = *own, epochsv1.PriorityRule_PRIORITY_RULE_GRADES; len(s.own) == 0 {
+				s.rule = epochsv1.PriorityRule_PRIORITY_RULE_NONE
+			}
+		}
 		return s, err
 	})
 	if err != nil {
@@ -114,8 +125,10 @@ func Fill(ctx context.Context, db Querier, offerings ...*epochsv1.Offering) erro
 	for _, s := range got {
 		for _, o := range byID[s.offering] {
 			o.TypeId, o.TypeLabel, o.TypeColour, o.OwnText = s.id, s.label, s.colour, s.ownText
+			o.PriorityGrades, o.PriorityFixed = s.priority, s.fixed
 			if o.Fields != nil {
 				o.Fields.TypeId = s.chosen
+				o.Fields.Priority = &epochsv1.PlacePriority{Rule: s.rule, Grades: s.own}
 			}
 		}
 	}
@@ -130,6 +143,10 @@ type shown struct {
 	offering, chosen, id, label string
 	colour                      int32
 	ownText                     bool
+	// The grades with priority, the rule they come from with its own grades, and whether the draw fixed them (REQ-CUST-ACAD-090).
+	priority, own []int32
+	rule          epochsv1.PriorityRule
+	fixed         bool
 }
 
 // Check refuses an Art that is not one of the grid for the kind (INVALID_ARGUMENT "type"). An empty typeID is none: then the Art the

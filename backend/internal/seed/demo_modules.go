@@ -178,6 +178,9 @@ var demoRules = []demoModule{
 // demoLimits are the places of the offerings of modules of Modules: maximum, minimum.
 var demoLimits = map[string][2]int{"Holzwerkstatt I": {8, 4}, "Holzwerkstatt II": {8, 4}, "Holzwerkstatt III": {6, 3}, "Töpfern": {10, 4}, "Theater": {14, 6}}
 
+// demoPriority are the grades that get the places of the offerings of a module first (REQ-CUST-ACAD-090).
+var demoPriority = map[string][]int32{"Holzwerkstatt III": {11}}
+
 // demoTopics are the topics of offerings of modules of Modules, one per epoch in turn.
 var demoTopics = map[string][]string{
 	"Holzwerkstatt I": {"Kiste", "Vogelhaus"}, "Holzwerkstatt II": {"Hocker", "Regal"}, "Geschichte: Entdeckungen": {"Seewege", "Handel"},

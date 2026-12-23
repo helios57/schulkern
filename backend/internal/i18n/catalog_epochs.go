@@ -37,6 +37,14 @@ const (
 	NoticeChangeTeachers  Key = "notice.change_teachers"
 	NoticeChangeKind      Key = "notice.change_kind"
 	NoticeChangeHours     Key = "notice.change_hours"
+	NoticeChangePriority  Key = "notice.change_priority"
+	NoticeNoPriority      Key = "notice.no_priority"
+	// The built-in name of a grade on its own, without an article (wish #441); GradeNamePrimary and GradeNameOS take {n}.
+	GradeNamePlaygroup    Key = "grade.name.playgroup"
+	GradeNameKindergarten Key = "grade.name.kindergarten"
+	GradeNamePrimary      Key = "grade.name.primary"
+	GradeNameOS           Key = "grade.name.os"
+	GradeNameTenth        Key = "grade.name.tenth"
 	NoticeNoTime          Key = "notice.no_time"
 	NoticeNoRoom          Key = "notice.no_room"
 	// The dates, the enrolment window or the closing week of an epoch with released offerings changed (slice
@@ -65,6 +73,12 @@ const (
 	NoticeDrawMovedOwn      Key = "notice.draw_moved_own"
 	NoticeDrawMoved         Key = "notice.draw_moved"
 	NoticeDrawUnplaced      Key = "notice.draw_unplaced"
+	// A waitlist behind the grades with priority (wish #441): the sentence about the places, with one grade or several ({grades}), and
+	// the one about her place, to the student herself ("Own") and to the others.
+	NoticeDrawFirst     Key = "notice.draw_first"
+	NoticeDrawFirstMany Key = "notice.draw_first_many"
+	NoticeDrawListOwn   Key = "notice.draw_list_own"
+	NoticeDrawList      Key = "notice.draw_list"
 	// The office put a student over the maximum of an offering or on its waitlist (slice 2B.6;
 	// UJ-17.S38, S39): the topic and the notices to the student herself ("Own") and to the others, which
 	// take {student} and {module}.
@@ -216,6 +230,17 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeDrawMovedOwn:                 "Du bist bei der Ziehung auf der Warteliste von «{module}» und stattdessen in «{alt}» eingeschrieben.",
 		NoticeDrawMoved:                    "{student} ist bei der Ziehung auf der Warteliste von «{module}» und stattdessen in «{alt}» eingeschrieben.",
 		NoticeDrawUnplaced:                 "{student} hat bei der Ziehung keinen Platz in «{module}» bekommen und keinen Ersatz.",
+		NoticeDrawFirst:                    "Die Plätze gingen zuerst an die Klassenstufe {grades}.",
+		NoticeDrawFirstMany:                "Die Plätze gingen zuerst an die Klassenstufen {grades}.",
+		NoticeDrawListOwn:                  "Du bist auf der Warteliste.",
+		NoticeDrawList:                     "{student} ist auf der Warteliste.",
+		NoticeChangePriority:               "Vortritt für Klassenstufen: {old} → {new}",
+		NoticeNoPriority:                   "niemand",
+		GradeNamePlaygroup:                 "Spielgruppe",
+		GradeNameKindergarten:              "Kindergarten",
+		GradeNamePrimary:                   "{n}. Klasse",
+		GradeNameOS:                        "OS {n}",
+		GradeNameTenth:                     "10. Schuljahr",
 		NoticeTopicStaffEnrolment:          "Einschreibung durch die Schule",
 		NoticeStaffOverOwn:                 "Du bist über das Maximum in «{module}» eingeschrieben worden.",
 		NoticeStaffOver:                    "{student} ist über das Maximum in «{module}» eingeschrieben worden.",
@@ -322,6 +347,17 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeDrawMovedOwn:                 "Tu es sur la liste d'attente de « {module} » et inscrit à « {alt} » à la place.",
 		NoticeDrawMoved:                    "{student} est sur la liste d'attente de « {module} » et inscrit à « {alt} » à la place.",
 		NoticeDrawUnplaced:                 "{student} n'a pas obtenu de place dans « {module} » lors du tirage et n'a pas de remplacement.",
+		NoticeDrawFirst:                    "Les places sont allées d'abord au degré {grades}.",
+		NoticeDrawFirstMany:                "Les places sont allées d'abord aux degrés {grades}.",
+		NoticeDrawListOwn:                  "Tu es sur la liste d'attente.",
+		NoticeDrawList:                     "{student} est sur la liste d'attente.",
+		NoticeChangePriority:               "priorité par degré : {old} → {new}",
+		NoticeNoPriority:                   "personne",
+		GradeNamePlaygroup:                 "Groupe de jeu",
+		GradeNameKindergarten:              "École enfantine",
+		GradeNamePrimary:                   "{n}e classe",
+		GradeNameOS:                        "CO {n}",
+		GradeNameTenth:                     "10e année",
 		NoticeTopicStaffEnrolment:          "Inscription par l'école",
 		NoticeStaffOverOwn:                 "Tu as été inscrit à « {module} » au-delà du maximum.",
 		NoticeStaffOver:                    "{student} a été inscrit à « {module} » au-delà du maximum.",
@@ -428,6 +464,17 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeDrawMovedOwn:                 "Sei in lista d'attesa per «{module}» e iscritto a «{alt}» al suo posto.",
 		NoticeDrawMoved:                    "{student} è in lista d'attesa per «{module}» e iscritto a «{alt}» al suo posto.",
 		NoticeDrawUnplaced:                 "{student} non ha ottenuto un posto in «{module}» al sorteggio e non ha un sostituto.",
+		NoticeDrawFirst:                    "I posti sono andati prima alla classe {grades}.",
+		NoticeDrawFirstMany:                "I posti sono andati prima alle classi {grades}.",
+		NoticeDrawListOwn:                  "Sei in lista d'attesa.",
+		NoticeDrawList:                     "{student} è in lista d'attesa.",
+		NoticeChangePriority:               "precedenza per classe: {old} → {new}",
+		NoticeNoPriority:                   "nessuno",
+		GradeNamePlaygroup:                 "Gruppo di gioco",
+		GradeNameKindergarten:              "Scuola dell'infanzia",
+		GradeNamePrimary:                   "{n}a classe",
+		GradeNameOS:                        "SM {n}",
+		GradeNameTenth:                     "10° anno",
 		NoticeTopicStaffEnrolment:          "Iscrizione da parte della scuola",
 		NoticeStaffOverOwn:                 "Sei stato iscritto a «{module}» oltre il massimo.",
 		NoticeStaffOver:                    "{student} è stato iscritto a «{module}» oltre il massimo.",
@@ -534,6 +581,17 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeDrawMovedOwn:                 "You are on the waitlist of “{module}” and enrolled in “{alt}” instead.",
 		NoticeDrawMoved:                    "{student} is on the waitlist of “{module}” and enrolled in “{alt}” instead.",
 		NoticeDrawUnplaced:                 "{student} got no place in “{module}” in the draw and has no alternative.",
+		NoticeDrawFirst:                    "The places went first to the grade {grades}.",
+		NoticeDrawFirstMany:                "The places went first to the grades {grades}.",
+		NoticeDrawListOwn:                  "You are on the waitlist.",
+		NoticeDrawList:                     "{student} is on the waitlist.",
+		NoticeChangePriority:               "priority for grades: {old} → {new}",
+		NoticeNoPriority:                   "nobody",
+		GradeNamePlaygroup:                 "Playgroup",
+		GradeNameKindergarten:              "Kindergarten",
+		GradeNamePrimary:                   "Grade {n}",
+		GradeNameOS:                        "OS {n}",
+		GradeNameTenth:                     "Year 10 (voluntary)",
 		NoticeTopicStaffEnrolment:          "Enrolment by the school",
 		NoticeStaffOverOwn:                 "You were enrolled in “{module}” over its maximum.",
 		NoticeStaffOver:                    "{student} was enrolled in “{module}” over its maximum.",

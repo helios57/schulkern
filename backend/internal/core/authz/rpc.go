@@ -283,11 +283,15 @@ var rpcRules = map[string]Action{
 	"/schulkern.epochs.v1.TimetableService/GetTimetable":              ActionOfferingsRead,
 	"/schulkern.epochs.v1.TimetableService/GetTimetablePdf":           ActionOfferingsRead,
 	"/schulkern.epochs.v1.TimetableService/ListTimetableParticipants": ActionParticipantLists,
+	"/schulkern.epochs.v1.TimetableService/ListFreeStudents":          ActionParticipantLists,
 	"/schulkern.epochs.v1.TimetableService/GetTimetableSettings":      ActionOfferingsRead,
 	"/schulkern.epochs.v1.TimetableService/SaveTimetableSettings":     ActionSettings,
 	// Who enrols the students of each level (issue #423, "School settings").
 	"/schulkern.epochs.v1.EnrolmentRuleService/ListEnrolmentRules": ActionSettings,
 	"/schulkern.epochs.v1.EnrolmentRuleService/SaveEnrolmentRule":  ActionSettings,
+	// The school's default for the priority of grades (wish #441): the teachers read it in the form of an offering.
+	"/schulkern.epochs.v1.EnrolmentRuleService/GetPlacePriority":  ActionParticipantLists,
+	"/schulkern.epochs.v1.EnrolmentRuleService/SavePlacePriority": ActionSettings,
 	// The student's own text in her week plan (issue #426): the service decides on whose plan and which texts.
 	"/schulkern.epochs.v1.PlanTextService/ListPlanTexts":     ActionPlanBuild,
 	"/schulkern.epochs.v1.PlanTextService/SavePlanText":      ActionPlanBuild,

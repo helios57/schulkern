@@ -26,6 +26,7 @@ const (
 	TimetableService_GetTimetable_FullMethodName              = "/schulkern.epochs.v1.TimetableService/GetTimetable"
 	TimetableService_GetTimetablePdf_FullMethodName           = "/schulkern.epochs.v1.TimetableService/GetTimetablePdf"
 	TimetableService_ListTimetableParticipants_FullMethodName = "/schulkern.epochs.v1.TimetableService/ListTimetableParticipants"
+	TimetableService_ListFreeStudents_FullMethodName          = "/schulkern.epochs.v1.TimetableService/ListFreeStudents"
 	TimetableService_GetTimetableSettings_FullMethodName      = "/schulkern.epochs.v1.TimetableService/GetTimetableSettings"
 	TimetableService_SaveTimetableSettings_FullMethodName     = "/schulkern.epochs.v1.TimetableService/SaveTimetableSettings"
 )
@@ -52,6 +53,14 @@ type TimetableServiceClient interface {
 	// for a place, without trials. INVALID_ARGUMENT "offering_id" for an ID that is not a UUID; NOT_FOUND "offering" for no such
 	// offering, one that is not released and a personal one; PERMISSION_DENIED for students and guardians.
 	ListTimetableParticipants(ctx context.Context, in *ListTimetableParticipantsRequest, opts ...grpc.CallOption) (*ListTimetableParticipantsResponse, error)
+	// Who is free in each time window of a grid (*Frei*, wish #440; REQ-CUST-ACAD-089; UJ-02.S114, S115, E107), for teachers and the office
+	// only: the students of the grid, by last name, and for each window of the grid that takes offerings those who hold nothing at that
+	// time. Confirmed, waiting (PENDING, REQUESTED) and trial enrolments, study time, self modules and repeated coaching appointments hold
+	// it, compared by their real times; a place on the waitlist and a rejected enrolment do not and are named beside the student. A child
+	// whom a pickup restriction keeps from the caller, or whose plan she as a guardian does not read, is not in it. INVALID_ARGUMENT
+	// "epoch_id" or "grid" (not a UUID); NOT_FOUND "epoch" or "grid"; PERMISSION_DENIED for students and guardians, also in the view of a
+	// guardian who is staff.
+	ListFreeStudents(ctx context.Context, in *ListFreeStudentsRequest, opts ...grpc.CallOption) (*ListFreeStudentsResponse, error)
 	// Whether students and guardians see the timetable (*Stundenplan aller Angebote für Kinder und Eltern*). Open to everyone who
 	// reads offerings; PERMISSION_DENIED for a person without such a role.
 	GetTimetableSettings(ctx context.Context, in *GetTimetableSettingsRequest, opts ...grpc.CallOption) (*GetTimetableSettingsResponse, error)
@@ -92,6 +101,16 @@ func (c *timetableServiceClient) ListTimetableParticipants(ctx context.Context, 
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ListTimetableParticipantsResponse)
 	err := c.cc.Invoke(ctx, TimetableService_ListTimetableParticipants_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *timetableServiceClient) ListFreeStudents(ctx context.Context, in *ListFreeStudentsRequest, opts ...grpc.CallOption) (*ListFreeStudentsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListFreeStudentsResponse)
+	err := c.cc.Invoke(ctx, TimetableService_ListFreeStudents_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -140,6 +159,14 @@ type TimetableServiceServer interface {
 	// for a place, without trials. INVALID_ARGUMENT "offering_id" for an ID that is not a UUID; NOT_FOUND "offering" for no such
 	// offering, one that is not released and a personal one; PERMISSION_DENIED for students and guardians.
 	ListTimetableParticipants(context.Context, *ListTimetableParticipantsRequest) (*ListTimetableParticipantsResponse, error)
+	// Who is free in each time window of a grid (*Frei*, wish #440; REQ-CUST-ACAD-089; UJ-02.S114, S115, E107), for teachers and the office
+	// only: the students of the grid, by last name, and for each window of the grid that takes offerings those who hold nothing at that
+	// time. Confirmed, waiting (PENDING, REQUESTED) and trial enrolments, study time, self modules and repeated coaching appointments hold
+	// it, compared by their real times; a place on the waitlist and a rejected enrolment do not and are named beside the student. A child
+	// whom a pickup restriction keeps from the caller, or whose plan she as a guardian does not read, is not in it. INVALID_ARGUMENT
+	// "epoch_id" or "grid" (not a UUID); NOT_FOUND "epoch" or "grid"; PERMISSION_DENIED for students and guardians, also in the view of a
+	// guardian who is staff.
+	ListFreeStudents(context.Context, *ListFreeStudentsRequest) (*ListFreeStudentsResponse, error)
 	// Whether students and guardians see the timetable (*Stundenplan aller Angebote für Kinder und Eltern*). Open to everyone who
 	// reads offerings; PERMISSION_DENIED for a person without such a role.
 	GetTimetableSettings(context.Context, *GetTimetableSettingsRequest) (*GetTimetableSettingsResponse, error)
@@ -164,6 +191,9 @@ func (UnimplementedTimetableServiceServer) GetTimetablePdf(context.Context, *Get
 }
 func (UnimplementedTimetableServiceServer) ListTimetableParticipants(context.Context, *ListTimetableParticipantsRequest) (*ListTimetableParticipantsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListTimetableParticipants not implemented")
+}
+func (UnimplementedTimetableServiceServer) ListFreeStudents(context.Context, *ListFreeStudentsRequest) (*ListFreeStudentsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListFreeStudents not implemented")
 }
 func (UnimplementedTimetableServiceServer) GetTimetableSettings(context.Context, *GetTimetableSettingsRequest) (*GetTimetableSettingsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetTimetableSettings not implemented")
@@ -246,6 +276,24 @@ func _TimetableService_ListTimetableParticipants_Handler(srv interface{}, ctx co
 	return interceptor(ctx, in, info, handler)
 }
 
+func _TimetableService_ListFreeStudents_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListFreeStudentsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TimetableServiceServer).ListFreeStudents(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TimetableService_ListFreeStudents_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TimetableServiceServer).ListFreeStudents(ctx, req.(*ListFreeStudentsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _TimetableService_GetTimetableSettings_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(GetTimetableSettingsRequest)
 	if err := dec(in); err != nil {
@@ -300,6 +348,10 @@ var TimetableService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListTimetableParticipants",
 			Handler:    _TimetableService_ListTimetableParticipants_Handler,
+		},
+		{
+			MethodName: "ListFreeStudents",
+			Handler:    _TimetableService_ListFreeStudents_Handler,
 		},
 		{
 			MethodName: "GetTimetableSettings",

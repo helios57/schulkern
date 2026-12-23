@@ -29,6 +29,7 @@ import { kindName } from '../teacher/labels';
 import { DAYS, artLabel, colourOf, date, epochLabel, slotText, windowText } from '../teacher/offering-labels';
 import { TimetableApi } from '../timetable/timetable.api';
 import { TimetableView } from '../timetable/timetable-view';
+import { offeringPriority } from '../priority';
 import { PlanApi } from './plan.api';
 import {
   DAY_VALUES,
@@ -85,6 +86,8 @@ interface Card {
   when: string;
   teacher: string;
   places: string;
+  /** "Vortritt: 11H", or nothing. */
+  priority: string;
   clash: string;
   /** The rules of the module with whether the student meets each. */
   rules: { met: boolean; text: string }[];
@@ -439,6 +442,7 @@ export class BrowsePage {
           : n > max
             ? this.i18n.t('plan.search.places.over', { n, max })
             : this.i18n.t('plan.search.places.some', { n, max }),
+      priority: offeringPriority(this.i18n, o),
       clash: hit.clashWith.map((c) => c.title).join(', '),
       rules: hit.rules.map((r) => ({ met: r.met, text: ruleText(this.i18n, r.rule!) })),
       warns: warningLines(

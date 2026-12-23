@@ -33,6 +33,8 @@ import { DecisionList } from '../decide/decisions';
 import { SeveralPanel } from '../office/several-panel';
 import { offeringTitle, tenths } from '../plan/plan';
 import { date, slotText } from './offering-labels';
+import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
+import { offeringPriority } from '../priority';
 import { TeacherApi } from './teacher.api';
 
 /**
@@ -120,6 +122,7 @@ export class TeacherOfferingPage {
     const min = o?.fields?.minParticipants ?? 0;
     return !!o && min > 0 && o.enrolled >= min;
   });
+  protected readonly priority = (o: Offering) => offeringPriority(this.i18n, o);
   protected readonly places = computed(() => {
     const o = this.offering();
     if (!o) return '';

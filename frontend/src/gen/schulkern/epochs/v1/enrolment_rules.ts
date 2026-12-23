@@ -6,6 +6,7 @@
 
 /* eslint-disable */
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
+import { PlacePriority } from "./offerings";
 
 export const protobufPackage = "schulkern.epochs.v1";
 
@@ -66,6 +67,46 @@ export function enrolledByToJSON(object: EnrolledBy): string {
   }
 }
 
+/** The grades that the school's default gives priority to in the offerings of one time grid. */
+export interface GridPriority {
+  /** The time grid (UUID). */
+  gridId: string;
+  /** The grades, ascending; empty for none. */
+  grades: number[];
+}
+
+/** Asks for the school's default. */
+export interface GetPlacePriorityRequest {
+}
+
+/** The school's default. */
+export interface GetPlacePriorityResponse {
+  /** NONE until the school admin sets another one. */
+  priority:
+    | PlacePriority
+    | undefined;
+  /** What it gives in each time grid. */
+  grids: GridPriority[];
+}
+
+/** Changes the school's default. */
+export interface SavePlacePriorityRequest {
+  /** UUID that makes the command repeatable: a repeat with the same key returns the same result and changes nothing twice. */
+  idempotencyKey: string;
+  /** NONE, LAST_OF_LEVEL or GRADES. */
+  priority: PlacePriority | undefined;
+}
+
+/** The default after the call. */
+export interface SavePlacePriorityResponse {
+  /** The rule as saved. */
+  priority:
+    | PlacePriority
+    | undefined;
+  /** What it gives in each time grid. */
+  grids: GridPriority[];
+}
+
 /** Who enrols the students of one level. */
 export interface EnrolmentRule {
   /** The ID of the level (UUID). */
@@ -108,9 +149,432 @@ export interface SaveEnrolmentRuleResponse {
   rules: EnrolmentRule[];
 }
 
-/** The payload of the live event schulkern.epochs.v1.EnrolmentRulesChanged (scope school): the clients read again who enrols. */
+/**
+ * The payload of the live event schulkern.epochs.v1.EnrolmentRulesChanged (scope school): the clients read again who enrols and who has
+ * priority.
+ */
 export interface EnrolmentRulesChanged {
 }
+
+function createBaseGridPriority(): GridPriority {
+  return { gridId: "", grades: [] };
+}
+
+export const GridPriority: MessageFns<GridPriority> = {
+  encode(message: GridPriority, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.gridId !== "") {
+      writer.uint32(10).string(message.gridId);
+    }
+    if (message.grades.length !== 0) {
+      writer.uint32(18).fork();
+      for (const v of message.grades) {
+        writer.int32(v);
+      }
+      writer.join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GridPriority {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGridPriority();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.gridId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag === 16) {
+              message.grades.push(reader.int32());
+
+              continue;
+            }
+
+            if (tag === 18) {
+              const end2 = reader.uint32() + reader.pos;
+              while (reader.pos < end2) {
+                message.grades.push(reader.int32());
+              }
+
+              continue;
+            }
+
+            break;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GridPriority {
+    return {
+      gridId: isSet(object.gridId)
+        ? globalThis.String(object.gridId)
+        : isSet(object.grid_id)
+        ? globalThis.String(object.grid_id)
+        : "",
+      grades: globalThis.Array.isArray(object?.grades) ? object.grades.map((e: any) => globalThis.Number(e)) : [],
+    };
+  },
+
+  toJSON(message: GridPriority): unknown {
+    const obj: any = {};
+    if (message.gridId !== "") {
+      obj.gridId = message.gridId;
+    }
+    if (message.grades?.length) {
+      obj.grades = message.grades.map((e) => Math.round(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<GridPriority>): GridPriority {
+    return GridPriority.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<GridPriority>): GridPriority {
+    const message = createBaseGridPriority();
+    message.gridId = object.gridId ?? "";
+    message.grades = object.grades?.map((e) => e) || [];
+    return message;
+  },
+};
+
+function createBaseGetPlacePriorityRequest(): GetPlacePriorityRequest {
+  return {};
+}
+
+export const GetPlacePriorityRequest: MessageFns<GetPlacePriorityRequest> = {
+  encode(_: GetPlacePriorityRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetPlacePriorityRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetPlacePriorityRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): GetPlacePriorityRequest {
+    return {};
+  },
+
+  toJSON(_: GetPlacePriorityRequest): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create(base?: DeepPartial<GetPlacePriorityRequest>): GetPlacePriorityRequest {
+    return GetPlacePriorityRequest.fromPartial(base ?? {});
+  },
+  fromPartial(_: DeepPartial<GetPlacePriorityRequest>): GetPlacePriorityRequest {
+    const message = createBaseGetPlacePriorityRequest();
+    return message;
+  },
+};
+
+function createBaseGetPlacePriorityResponse(): GetPlacePriorityResponse {
+  return { priority: undefined, grids: [] };
+}
+
+export const GetPlacePriorityResponse: MessageFns<GetPlacePriorityResponse> = {
+  encode(message: GetPlacePriorityResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.priority !== undefined) {
+      PlacePriority.encode(message.priority, writer.uint32(10).fork()).join();
+    }
+    for (const v of message.grids) {
+      GridPriority.encode(v!, writer.uint32(18).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetPlacePriorityResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetPlacePriorityResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.priority = PlacePriority.decode(reader, reader.uint32());
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.grids.push(GridPriority.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetPlacePriorityResponse {
+    return {
+      priority: isSet(object.priority) ? PlacePriority.fromJSON(object.priority) : undefined,
+      grids: globalThis.Array.isArray(object?.grids) ? object.grids.map((e: any) => GridPriority.fromJSON(e)) : [],
+    };
+  },
+
+  toJSON(message: GetPlacePriorityResponse): unknown {
+    const obj: any = {};
+    if (message.priority !== undefined) {
+      obj.priority = PlacePriority.toJSON(message.priority);
+    }
+    if (message.grids?.length) {
+      obj.grids = message.grids.map((e) => GridPriority.toJSON(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<GetPlacePriorityResponse>): GetPlacePriorityResponse {
+    return GetPlacePriorityResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<GetPlacePriorityResponse>): GetPlacePriorityResponse {
+    const message = createBaseGetPlacePriorityResponse();
+    message.priority = (object.priority !== undefined && object.priority !== null)
+      ? PlacePriority.fromPartial(object.priority)
+      : undefined;
+    message.grids = object.grids?.map((e) => GridPriority.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseSavePlacePriorityRequest(): SavePlacePriorityRequest {
+  return { idempotencyKey: "", priority: undefined };
+}
+
+export const SavePlacePriorityRequest: MessageFns<SavePlacePriorityRequest> = {
+  encode(message: SavePlacePriorityRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.priority !== undefined) {
+      PlacePriority.encode(message.priority, writer.uint32(18).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SavePlacePriorityRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSavePlacePriorityRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.priority = PlacePriority.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SavePlacePriorityRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      priority: isSet(object.priority) ? PlacePriority.fromJSON(object.priority) : undefined,
+    };
+  },
+
+  toJSON(message: SavePlacePriorityRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.priority !== undefined) {
+      obj.priority = PlacePriority.toJSON(message.priority);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SavePlacePriorityRequest>): SavePlacePriorityRequest {
+    return SavePlacePriorityRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SavePlacePriorityRequest>): SavePlacePriorityRequest {
+    const message = createBaseSavePlacePriorityRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.priority = (object.priority !== undefined && object.priority !== null)
+      ? PlacePriority.fromPartial(object.priority)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseSavePlacePriorityResponse(): SavePlacePriorityResponse {
+  return { priority: undefined, grids: [] };
+}
+
+export const SavePlacePriorityResponse: MessageFns<SavePlacePriorityResponse> = {
+  encode(message: SavePlacePriorityResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.priority !== undefined) {
+      PlacePriority.encode(message.priority, writer.uint32(10).fork()).join();
+    }
+    for (const v of message.grids) {
+      GridPriority.encode(v!, writer.uint32(18).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SavePlacePriorityResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSavePlacePriorityResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.priority = PlacePriority.decode(reader, reader.uint32());
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.grids.push(GridPriority.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SavePlacePriorityResponse {
+    return {
+      priority: isSet(object.priority) ? PlacePriority.fromJSON(object.priority) : undefined,
+      grids: globalThis.Array.isArray(object?.grids) ? object.grids.map((e: any) => GridPriority.fromJSON(e)) : [],
+    };
+  },
+
+  toJSON(message: SavePlacePriorityResponse): unknown {
+    const obj: any = {};
+    if (message.priority !== undefined) {
+      obj.priority = PlacePriority.toJSON(message.priority);
+    }
+    if (message.grids?.length) {
+      obj.grids = message.grids.map((e) => GridPriority.toJSON(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SavePlacePriorityResponse>): SavePlacePriorityResponse {
+    return SavePlacePriorityResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SavePlacePriorityResponse>): SavePlacePriorityResponse {
+    const message = createBaseSavePlacePriorityResponse();
+    message.priority = (object.priority !== undefined && object.priority !== null)
+      ? PlacePriority.fromPartial(object.priority)
+      : undefined;
+    message.grids = object.grids?.map((e) => GridPriority.fromPartial(e)) || [];
+    return message;
+  },
+};
 
 function createBaseEnrolmentRule(): EnrolmentRule {
   return { levelId: "", name: "", student: false, guardians: false };
@@ -632,6 +1096,32 @@ export const EnrolmentRuleServiceDefinition = {
       requestType: SaveEnrolmentRuleRequest as typeof SaveEnrolmentRuleRequest,
       requestStream: false,
       responseType: SaveEnrolmentRuleResponse as typeof SaveEnrolmentRuleResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * The school's default for the priority of grades at limited offerings (wish #441; REQ-CUST-ACAD-090; UJ-02.S117), with the grades it
+     * gives in each time grid: for the teachers, who read it in the form of an offering, the secretary and the school admin. Errors:
+     * PERMISSION_DENIED "permission denied".
+     */
+    getPlacePriority: {
+      name: "GetPlacePriority",
+      requestType: GetPlacePriorityRequest as typeof GetPlacePriorityRequest,
+      requestStream: false,
+      responseType: GetPlacePriorityResponse as typeof GetPlacePriorityResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Changes that default (the school admin, once per idempotency key). It holds for every limited offering without a rule of its own
+     * whose draw has not run; a draw that ran and its waitlist stay. A change is one audit row and a live event; nobody is told. Errors:
+     * INVALID_ARGUMENT "idempotency_key" or "priority" (no rule, SCHOOL, GRADES without a grade, a grade outside 0–12, grades with another rule).
+     */
+    savePlacePriority: {
+      name: "SavePlacePriority",
+      requestType: SavePlacePriorityRequest as typeof SavePlacePriorityRequest,
+      requestStream: false,
+      responseType: SavePlacePriorityResponse as typeof SavePlacePriorityResponse,
       responseStream: false,
       options: {},
     },

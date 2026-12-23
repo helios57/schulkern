@@ -90,6 +90,33 @@ message OfferingFields {
   // here; Offering.module_kind is the one that holds. An unknown one is INVALID_ARGUMENT "kind", a change in an epoch that has ended
   // FAILED_PRECONDITION "kind_fixed".
   ModuleKind kind = 19;
+  // *Vortritt für Klassenstufen* (REQ-CUST-ACAD-090): who gets the places of a limited offering first. Always set on a read. Unset in a
+  // save leaves the rule the offering has (a new one has the school's default). LAST_OF_LEVEL is INVALID_ARGUMENT "priority" here, and so
+  // are GRADES without a grade, a grade outside 0–12 and grades with another rule. The offerings of a whole-year series share one rule: a
+  // save on one writes it on all. A change after the draw is FAILED_PRECONDITION "drawn".
+  PlacePriority priority = 20;
+}
+
+// How the grades with priority are chosen.
+enum PriorityRule {
+  // Not a valid rule; never sent by the server.
+  PRIORITY_RULE_UNSPECIFIED = 0;
+  // The default of the school; only for an offering.
+  PRIORITY_RULE_SCHOOL = 1;
+  // Nobody has priority.
+  PRIORITY_RULE_NONE = 2;
+  // The last grade of the level of the offering's time grid, or of every level for a grid without one; only for the school.
+  PRIORITY_RULE_LAST_OF_LEVEL = 3;
+  // The chosen grades.
+  PRIORITY_RULE_GRADES = 4;
+}
+
+// Which grades get the places of a limited offering first.
+message PlacePriority {
+  // How the grades are chosen.
+  PriorityRule rule = 1;
+  // The chosen grades (HarmoS 0–12), ascending, only with GRADES.
+  repeated int32 grades = 2;
 }
 
 // An offering as its teachers, the office and (when released) everyone see it.
@@ -185,6 +212,11 @@ message Offering {
   bool no_lead = 36;
   // The student writes a text of her own into her week plan here, by the Art the offering shows (OfferingType.own_text).
   bool own_text = 37;
+  // The grades that have priority for its places (*Vortritt: 11H*, REQ-CUST-ACAD-090), ascending: those the draw ran with once it ran, else
+  // those of its rule. Empty without a maximum and when nobody has priority. Everyone who sees the offering reads it.
+  repeated int32 priority_grades = 38;
+  // Its draw has run: the rule for the priority is fixed.
+  bool priority_fixed = 39;
 }
 
 // The series (*Reihe*) of the offerings of one module in several epochs of one school year (slice 2D.22; REQ-CUST-ACAD-046;

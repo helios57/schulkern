@@ -10,10 +10,13 @@ import {
   OfferingFields,
   OfferingStatus,
   OfferingType,
+  PlacePriority,
+  PriorityRule,
   ProgrammeWeek,
   TeacherOption,
 } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { StudentOption } from '../../../../gen/schulkern/epochs/v1/catalog';
+import { GridPriority } from '../../../../gen/schulkern/epochs/v1/enrolment_rules';
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
 import { value } from '../../../core/people/labels';
 import { officeView } from '../../../core/people/office';
@@ -27,6 +30,7 @@ import { CancelPanel } from '../office/cancel-panel';
 import { KindsApi } from '../office/kinds.api';
 import { artOf, copiedArt, gridsWithArt, movedArt, pickedArt, sameArt } from './arts';
 import { KINDS, WORKLOADS, hours, kindName, meta, noHours } from './labels';
+import { PriorityChoice } from '../priority';
 import { ModulesApi } from './modules.api';
 import { SeriesForm } from './series-form';
 import {
@@ -94,7 +98,7 @@ interface WeekRow {
  */
 @Component({
   selector: 'sk-offering-edit-page',
-  imports: [RouterLink, Button, Chip, Field, Input, Icon, CancelPanel, SeriesForm, BackLink],
+  imports: [RouterLink, Button, Chip, Field, Input, Icon, CancelPanel, PriorityChoice, SeriesForm, BackLink],
   templateUrl: './offering-edit.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -192,6 +196,29 @@ export class OfferingEditPage {
   /** The offering as saved; null while new. */
   protected readonly offering = signal<Offering | null>(null);
   protected readonly failed = signal(false);
+
+  /** *Vortritt für Klassenstufen* (wish 441; REQ-CUST-ACAD-090): the rule of this offering, the default of the school until one is chosen. */
+  protected readonly priority = signal<PlacePriority>({ rule: PriorityRule.PRIORITY_RULE_SCHOOL, grades: [] });
+  protected readonly priorityRules = [
+    PriorityRule.PRIORITY_RULE_SCHOOL,
+    PriorityRule.PRIORITY_RULE_NONE,
+    PriorityRule.PRIORITY_RULE_GRADES,
+  ];
+  /** What the default of the school gives in each time grid. */
+  private readonly gridPriorities = signal<readonly GridPriority[]>([]);
+  protected readonly schoolPriority = computed(() => {
+    const list = this.gridPriorities();
+    return (list.find((g) => g.gridId === this.gridId()) ?? (list.length === 1 ? list[0] : undefined))?.grades ?? [];
+  });
+  /** It holds only with a maximum, and the draw fixes it. */
+  protected readonly priorityOff = computed(() => !!this.offering()?.priorityFixed || !this.max().trim());
+  protected readonly priorityHelp = computed<I18nKey>(() =>
+    this.offering()?.priorityFixed
+      ? 'plan.priority.fixed'
+      : this.max().trim()
+        ? 'plan.priority.formHelp'
+        : 'plan.priority.needsMax',
+  );
 
   protected readonly epochId = signal('');
   protected readonly noFixedTime = signal(false);
@@ -526,6 +553,7 @@ export class OfferingEditPage {
       f.ownEnd,
       f.roomId,
       f.maxParticipants,
+      f.priority,
       f.secondTeacherId,
       f.kind,
       f.kind || this.offering()?.fields?.kind ? f.workloadTenths : 0,
@@ -578,7 +606,7 @@ export class OfferingEditPage {
     try {
       const offeringId = this.route.queryParamMap.get('offering');
       const fromId = this.route.queryParamMap.get('from');
-      const [all, mine, settings, offering, from, types] = await Promise.all([
+      const [all, mine, settings, offering, from, types, priorities] = await Promise.all([
         this.pickModule ? this.api.all() : Promise.resolve([]),
         this.api.myOfferings(),
         this.api.schoolSettings(),
@@ -589,7 +617,12 @@ export class OfferingEditPage {
           console.warn('the kinds did not load', error);
           return null;
         }),
+        this.api.gridPriorities().catch((error: unknown) => {
+          console.warn('the priority of the school did not load', error);
+          return [];
+        }),
       ]);
+      this.gridPriorities.set(priorities);
       const moduleId = this.moduleId || offering?.moduleId;
       const module = moduleId ? await this.api.get(moduleId) : undefined;
       this.modules.set(all);
@@ -721,6 +754,7 @@ export class OfferingEditPage {
     this.roomId.set(f.roomId);
     this.min.set(f.minParticipants ? String(f.minParticipants) : '');
     this.max.set(f.maxParticipants ? String(f.maxParticipants) : '');
+    if (f.priority) this.priority.set(f.priority);
     this.topic.set(f.topic);
     this.group.set(f.groupLabel);
     this.pass.set(f.passPercent ? String(f.passPercent) : '');
@@ -846,6 +880,7 @@ export class OfferingEditPage {
       roomId: this.roomId(),
       maxParticipants: this.max().trim() ? Number(this.max().trim()) : 0,
       minParticipants: this.min().trim() ? Number(this.min().trim()) : 0,
+      priority: this.priority(),
       groupLabel: this.group().trim(),
       topic: this.topic().trim(),
       passPercent: this.pass().trim() ? Number(this.pass().trim()) : 0,

@@ -137,6 +137,78 @@ export interface ListTimetableParticipantsResponse {
   participants: TimetableParticipant[];
 }
 
+/** Which epoch and grid. */
+export interface ListFreeStudentsRequest {
+  /** The epoch (UUID); empty for the epoch being planned. */
+  epochId: string;
+  /** The time grid (UUID). */
+  gridId: string;
+  /** The view she calls in (a role she has), when she has several. Unset: all her roles. */
+  view?: Role | undefined;
+}
+
+/** A student of the grid. */
+export interface FreeStudent {
+  /** First and last name. */
+  name: string;
+  /** The class. */
+  className: string;
+  /** Her coach; empty for none. */
+  coachName: string;
+  /** The account of her coach (UUID), to filter by; empty for none. */
+  coachUserId: string;
+  /** The site of her class (UUID); empty while the school has none. */
+  siteId: string;
+  /** Her level (UUID); empty for none. */
+  levelId: string;
+}
+
+/** Why a free student nearly was not: an offering of that window she waits for or was rejected in, never a personal one. */
+export interface FreeHint {
+  /** The title of the offering with its group. */
+  title: string;
+  /** She was rejected; else she is on the waitlist. */
+  rejected: boolean;
+}
+
+/** A student who is free in a window. */
+export interface FreeEntry {
+  /** Her place in ListFreeStudentsResponse.students, from 0. */
+  student: number;
+  /** The offerings she waits for or was rejected in at that time. */
+  hints: FreeHint[];
+}
+
+/** One window of the grid. */
+export interface FreeWindow {
+  /** 1 Monday to 5 Friday. */
+  weekday: number;
+  /** The position of the window on its day, from 1. */
+  position: number;
+  /** Who is free, in the order of the students. */
+  free: FreeEntry[];
+}
+
+/** Who is free. */
+export interface ListFreeStudentsResponse {
+  /** The students of the grid in the epoch, by last name. */
+  students: FreeStudent[];
+  /** The windows of the grid that take offerings, by weekday and position; an extra window (position 0) is none of them. */
+  windows: FreeWindow[];
+  /** The sites of the students, to filter by. */
+  sites: FreePlace[];
+  /** The levels of the students, in the order of their grades, to filter by. */
+  levels: FreePlace[];
+}
+
+/** A site or a level that some of the students have. */
+export interface FreePlace {
+  /** Its ID (UUID). */
+  id: string;
+  /** Its name. */
+  name: string;
+}
+
 /** Asks for the setting. */
 export interface GetTimetableSettingsRequest {
 }
@@ -1269,6 +1341,759 @@ export const ListTimetableParticipantsResponse: MessageFns<ListTimetableParticip
   },
 };
 
+function createBaseListFreeStudentsRequest(): ListFreeStudentsRequest {
+  return { epochId: "", gridId: "", view: undefined };
+}
+
+export const ListFreeStudentsRequest: MessageFns<ListFreeStudentsRequest> = {
+  encode(message: ListFreeStudentsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.epochId !== "") {
+      writer.uint32(10).string(message.epochId);
+    }
+    if (message.gridId !== "") {
+      writer.uint32(18).string(message.gridId);
+    }
+    if (message.view !== undefined) {
+      writer.uint32(24).int32(message.view);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListFreeStudentsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListFreeStudentsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.epochId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.gridId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.view = reader.int32() as any;
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListFreeStudentsRequest {
+    return {
+      epochId: isSet(object.epochId)
+        ? globalThis.String(object.epochId)
+        : isSet(object.epoch_id)
+        ? globalThis.String(object.epoch_id)
+        : "",
+      gridId: isSet(object.gridId)
+        ? globalThis.String(object.gridId)
+        : isSet(object.grid_id)
+        ? globalThis.String(object.grid_id)
+        : "",
+      view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
+    };
+  },
+
+  toJSON(message: ListFreeStudentsRequest): unknown {
+    const obj: any = {};
+    if (message.epochId !== "") {
+      obj.epochId = message.epochId;
+    }
+    if (message.gridId !== "") {
+      obj.gridId = message.gridId;
+    }
+    if (message.view !== undefined) {
+      obj.view = roleToJSON(message.view);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ListFreeStudentsRequest>): ListFreeStudentsRequest {
+    return ListFreeStudentsRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ListFreeStudentsRequest>): ListFreeStudentsRequest {
+    const message = createBaseListFreeStudentsRequest();
+    message.epochId = object.epochId ?? "";
+    message.gridId = object.gridId ?? "";
+    message.view = object.view ?? undefined;
+    return message;
+  },
+};
+
+function createBaseFreeStudent(): FreeStudent {
+  return { name: "", className: "", coachName: "", coachUserId: "", siteId: "", levelId: "" };
+}
+
+export const FreeStudent: MessageFns<FreeStudent> = {
+  encode(message: FreeStudent, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.name !== "") {
+      writer.uint32(10).string(message.name);
+    }
+    if (message.className !== "") {
+      writer.uint32(18).string(message.className);
+    }
+    if (message.coachName !== "") {
+      writer.uint32(26).string(message.coachName);
+    }
+    if (message.coachUserId !== "") {
+      writer.uint32(34).string(message.coachUserId);
+    }
+    if (message.siteId !== "") {
+      writer.uint32(42).string(message.siteId);
+    }
+    if (message.levelId !== "") {
+      writer.uint32(50).string(message.levelId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): FreeStudent {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseFreeStudent();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.className = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.coachName = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.coachUserId = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.siteId = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.levelId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): FreeStudent {
+    return {
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+      className: isSet(object.className)
+        ? globalThis.String(object.className)
+        : isSet(object.class_name)
+        ? globalThis.String(object.class_name)
+        : "",
+      coachName: isSet(object.coachName)
+        ? globalThis.String(object.coachName)
+        : isSet(object.coach_name)
+        ? globalThis.String(object.coach_name)
+        : "",
+      coachUserId: isSet(object.coachUserId)
+        ? globalThis.String(object.coachUserId)
+        : isSet(object.coach_user_id)
+        ? globalThis.String(object.coach_user_id)
+        : "",
+      siteId: isSet(object.siteId)
+        ? globalThis.String(object.siteId)
+        : isSet(object.site_id)
+        ? globalThis.String(object.site_id)
+        : "",
+      levelId: isSet(object.levelId)
+        ? globalThis.String(object.levelId)
+        : isSet(object.level_id)
+        ? globalThis.String(object.level_id)
+        : "",
+    };
+  },
+
+  toJSON(message: FreeStudent): unknown {
+    const obj: any = {};
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    if (message.className !== "") {
+      obj.className = message.className;
+    }
+    if (message.coachName !== "") {
+      obj.coachName = message.coachName;
+    }
+    if (message.coachUserId !== "") {
+      obj.coachUserId = message.coachUserId;
+    }
+    if (message.siteId !== "") {
+      obj.siteId = message.siteId;
+    }
+    if (message.levelId !== "") {
+      obj.levelId = message.levelId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<FreeStudent>): FreeStudent {
+    return FreeStudent.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<FreeStudent>): FreeStudent {
+    const message = createBaseFreeStudent();
+    message.name = object.name ?? "";
+    message.className = object.className ?? "";
+    message.coachName = object.coachName ?? "";
+    message.coachUserId = object.coachUserId ?? "";
+    message.siteId = object.siteId ?? "";
+    message.levelId = object.levelId ?? "";
+    return message;
+  },
+};
+
+function createBaseFreeHint(): FreeHint {
+  return { title: "", rejected: false };
+}
+
+export const FreeHint: MessageFns<FreeHint> = {
+  encode(message: FreeHint, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.title !== "") {
+      writer.uint32(10).string(message.title);
+    }
+    if (message.rejected !== false) {
+      writer.uint32(16).bool(message.rejected);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): FreeHint {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseFreeHint();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.title = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.rejected = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): FreeHint {
+    return {
+      title: isSet(object.title) ? globalThis.String(object.title) : "",
+      rejected: isSet(object.rejected) ? globalThis.Boolean(object.rejected) : false,
+    };
+  },
+
+  toJSON(message: FreeHint): unknown {
+    const obj: any = {};
+    if (message.title !== "") {
+      obj.title = message.title;
+    }
+    if (message.rejected !== false) {
+      obj.rejected = message.rejected;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<FreeHint>): FreeHint {
+    return FreeHint.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<FreeHint>): FreeHint {
+    const message = createBaseFreeHint();
+    message.title = object.title ?? "";
+    message.rejected = object.rejected ?? false;
+    return message;
+  },
+};
+
+function createBaseFreeEntry(): FreeEntry {
+  return { student: 0, hints: [] };
+}
+
+export const FreeEntry: MessageFns<FreeEntry> = {
+  encode(message: FreeEntry, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.student !== 0) {
+      writer.uint32(8).int32(message.student);
+    }
+    for (const v of message.hints) {
+      FreeHint.encode(v!, writer.uint32(18).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): FreeEntry {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseFreeEntry();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.student = reader.int32();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.hints.push(FreeHint.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): FreeEntry {
+    return {
+      student: isSet(object.student) ? globalThis.Number(object.student) : 0,
+      hints: globalThis.Array.isArray(object?.hints) ? object.hints.map((e: any) => FreeHint.fromJSON(e)) : [],
+    };
+  },
+
+  toJSON(message: FreeEntry): unknown {
+    const obj: any = {};
+    if (message.student !== 0) {
+      obj.student = Math.round(message.student);
+    }
+    if (message.hints?.length) {
+      obj.hints = message.hints.map((e) => FreeHint.toJSON(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<FreeEntry>): FreeEntry {
+    return FreeEntry.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<FreeEntry>): FreeEntry {
+    const message = createBaseFreeEntry();
+    message.student = object.student ?? 0;
+    message.hints = object.hints?.map((e) => FreeHint.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseFreeWindow(): FreeWindow {
+  return { weekday: 0, position: 0, free: [] };
+}
+
+export const FreeWindow: MessageFns<FreeWindow> = {
+  encode(message: FreeWindow, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.weekday !== 0) {
+      writer.uint32(8).int32(message.weekday);
+    }
+    if (message.position !== 0) {
+      writer.uint32(16).int32(message.position);
+    }
+    for (const v of message.free) {
+      FreeEntry.encode(v!, writer.uint32(26).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): FreeWindow {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseFreeWindow();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.weekday = reader.int32();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.position = reader.int32();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.free.push(FreeEntry.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): FreeWindow {
+    return {
+      weekday: isSet(object.weekday) ? globalThis.Number(object.weekday) : 0,
+      position: isSet(object.position) ? globalThis.Number(object.position) : 0,
+      free: globalThis.Array.isArray(object?.free) ? object.free.map((e: any) => FreeEntry.fromJSON(e)) : [],
+    };
+  },
+
+  toJSON(message: FreeWindow): unknown {
+    const obj: any = {};
+    if (message.weekday !== 0) {
+      obj.weekday = Math.round(message.weekday);
+    }
+    if (message.position !== 0) {
+      obj.position = Math.round(message.position);
+    }
+    if (message.free?.length) {
+      obj.free = message.free.map((e) => FreeEntry.toJSON(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<FreeWindow>): FreeWindow {
+    return FreeWindow.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<FreeWindow>): FreeWindow {
+    const message = createBaseFreeWindow();
+    message.weekday = object.weekday ?? 0;
+    message.position = object.position ?? 0;
+    message.free = object.free?.map((e) => FreeEntry.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseListFreeStudentsResponse(): ListFreeStudentsResponse {
+  return { students: [], windows: [], sites: [], levels: [] };
+}
+
+export const ListFreeStudentsResponse: MessageFns<ListFreeStudentsResponse> = {
+  encode(message: ListFreeStudentsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.students) {
+      FreeStudent.encode(v!, writer.uint32(10).fork()).join();
+    }
+    for (const v of message.windows) {
+      FreeWindow.encode(v!, writer.uint32(18).fork()).join();
+    }
+    for (const v of message.sites) {
+      FreePlace.encode(v!, writer.uint32(26).fork()).join();
+    }
+    for (const v of message.levels) {
+      FreePlace.encode(v!, writer.uint32(34).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListFreeStudentsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListFreeStudentsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.students.push(FreeStudent.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.windows.push(FreeWindow.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.sites.push(FreePlace.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.levels.push(FreePlace.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListFreeStudentsResponse {
+    return {
+      students: globalThis.Array.isArray(object?.students)
+        ? object.students.map((e: any) => FreeStudent.fromJSON(e))
+        : [],
+      windows: globalThis.Array.isArray(object?.windows) ? object.windows.map((e: any) => FreeWindow.fromJSON(e)) : [],
+      sites: globalThis.Array.isArray(object?.sites) ? object.sites.map((e: any) => FreePlace.fromJSON(e)) : [],
+      levels: globalThis.Array.isArray(object?.levels) ? object.levels.map((e: any) => FreePlace.fromJSON(e)) : [],
+    };
+  },
+
+  toJSON(message: ListFreeStudentsResponse): unknown {
+    const obj: any = {};
+    if (message.students?.length) {
+      obj.students = message.students.map((e) => FreeStudent.toJSON(e));
+    }
+    if (message.windows?.length) {
+      obj.windows = message.windows.map((e) => FreeWindow.toJSON(e));
+    }
+    if (message.sites?.length) {
+      obj.sites = message.sites.map((e) => FreePlace.toJSON(e));
+    }
+    if (message.levels?.length) {
+      obj.levels = message.levels.map((e) => FreePlace.toJSON(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ListFreeStudentsResponse>): ListFreeStudentsResponse {
+    return ListFreeStudentsResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ListFreeStudentsResponse>): ListFreeStudentsResponse {
+    const message = createBaseListFreeStudentsResponse();
+    message.students = object.students?.map((e) => FreeStudent.fromPartial(e)) || [];
+    message.windows = object.windows?.map((e) => FreeWindow.fromPartial(e)) || [];
+    message.sites = object.sites?.map((e) => FreePlace.fromPartial(e)) || [];
+    message.levels = object.levels?.map((e) => FreePlace.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseFreePlace(): FreePlace {
+  return { id: "", name: "" };
+}
+
+export const FreePlace: MessageFns<FreePlace> = {
+  encode(message: FreePlace, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.id !== "") {
+      writer.uint32(10).string(message.id);
+    }
+    if (message.name !== "") {
+      writer.uint32(18).string(message.name);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): FreePlace {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseFreePlace();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.id = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): FreePlace {
+    return {
+      id: isSet(object.id) ? globalThis.String(object.id) : "",
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+    };
+  },
+
+  toJSON(message: FreePlace): unknown {
+    const obj: any = {};
+    if (message.id !== "") {
+      obj.id = message.id;
+    }
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<FreePlace>): FreePlace {
+    return FreePlace.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<FreePlace>): FreePlace {
+    const message = createBaseFreePlace();
+    message.id = object.id ?? "";
+    message.name = object.name ?? "";
+    return message;
+  },
+};
+
 function createBaseGetTimetableSettingsRequest(): GetTimetableSettingsRequest {
   return {};
 }
@@ -1659,6 +2484,23 @@ export const TimetableServiceDefinition = {
       requestType: ListTimetableParticipantsRequest as typeof ListTimetableParticipantsRequest,
       requestStream: false,
       responseType: ListTimetableParticipantsResponse as typeof ListTimetableParticipantsResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Who is free in each time window of a grid (*Frei*, wish #440; REQ-CUST-ACAD-089; UJ-02.S114, S115, E107), for teachers and the office
+     * only: the students of the grid, by last name, and for each window of the grid that takes offerings those who hold nothing at that
+     * time. Confirmed, waiting (PENDING, REQUESTED) and trial enrolments, study time, self modules and repeated coaching appointments hold
+     * it, compared by their real times; a place on the waitlist and a rejected enrolment do not and are named beside the student. A child
+     * whom a pickup restriction keeps from the caller, or whose plan she as a guardian does not read, is not in it. INVALID_ARGUMENT
+     * "epoch_id" or "grid" (not a UUID); NOT_FOUND "epoch" or "grid"; PERMISSION_DENIED for students and guardians, also in the view of a
+     * guardian who is staff.
+     */
+    listFreeStudents: {
+      name: "ListFreeStudents",
+      requestType: ListFreeStudentsRequest as typeof ListFreeStudentsRequest,
+      requestStream: false,
+      responseType: ListFreeStudentsResponse as typeof ListFreeStudentsResponse,
       responseStream: false,
       options: {},
     },
