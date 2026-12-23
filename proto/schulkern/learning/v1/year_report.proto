@@ -777,6 +777,8 @@ message YearReportNote {
   string by_name = 4;
   // The coach ticked it.
   bool done = 5;
+  // The caller wrote it and the report is with her: she may change it or take it out.
+  bool mine = 6;
 }
 
 // The second reading of a report.

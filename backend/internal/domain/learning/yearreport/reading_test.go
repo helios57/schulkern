@@ -190,12 +190,23 @@ func TestReading_together(t *testing.T) {
 	_, err = s.report("Simon Hunziker", s.julia)
 	want(t, err, codes.PermissionDenied, "year_report")
 	r := s.mustReport("Ruth Ammann", s.julia)
+	// The note of the reader before her is hers to read, not to take out.
+	if n := r.Reading.Notes[0]; n.Mine {
+		t.Error("the note of somebody else is hers")
+	}
+	own := must(s.note("Ruth Ammann", s.julia, "", section, "Schön."))(t)
+	if n := s.mustReport("Ruth Ammann", s.julia).Reading.Notes[1]; n.NoteId != own || !n.Mine {
+		t.Errorf("her own note: %v", n)
+	}
+	if n := s.mustReport(coach, s.julia).Reading.Notes; n[0].Mine || n[1].Mine {
+		t.Error("the coach may take a note out")
+	}
 	if !r.Reading.Mine || len(r.Reading.Notes) != 1 || words(find(t, r, "Verstehen")) != "Sie verstand viel." {
 		t.Errorf("the new reader: %v", r.Reading)
 	}
 	// Nobody reads for him any more: what is with her stays with her. Without the stage it is a draft again.
 	want(t, s.pair(id, coach, "", "Ruth Ammann"), codes.OK, "")
-	if !s.mustReport(coach, s.julia).Reading.GetWithReader() && s.number(`SELECT count(*) FROM year_reports WHERE state = 'READING'`) != 1 {
+	if !s.mustReport(coach, s.julia).Reading.GetWithReader() || s.number(`SELECT count(*) FROM year_reports WHERE state = 'READING'`) != 1 {
 		t.Error("the report left its reader")
 	}
 	want(t, s.timeline(id, func(r *learningv1.SaveYearReportTimelineRequest) { r.Stages[2].Used = false }), codes.OK, "")

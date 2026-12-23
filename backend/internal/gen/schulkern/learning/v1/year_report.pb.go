@@ -4081,7 +4081,9 @@ type YearReportNote struct {
 	// Who wrote it; empty when the account is gone.
 	ByName string `protobuf:"bytes,4,opt,name=by_name,json=byName,proto3" json:"by_name,omitempty"`
 	// The coach ticked it.
-	Done          bool `protobuf:"varint,5,opt,name=done,proto3" json:"done,omitempty"`
+	Done bool `protobuf:"varint,5,opt,name=done,proto3" json:"done,omitempty"`
+	// The caller wrote it and the report is with her: she may change it or take it out.
+	Mine          bool `protobuf:"varint,6,opt,name=mine,proto3" json:"mine,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -4147,6 +4149,13 @@ func (x *YearReportNote) GetByName() string {
 func (x *YearReportNote) GetDone() bool {
 	if x != nil {
 		return x.Done
+	}
+	return false
+}
+
+func (x *YearReportNote) GetMine() bool {
+	if x != nil {
+		return x.Mine
 	}
 	return false
 }
@@ -7473,14 +7482,15 @@ const file_schulkern_learning_v1_year_report_proto_rawDesc = "" +
 	"\x10academic_year_id\x18\x03 \x01(\tR\x0eacademicYearId\x12\x17\n" +
 	"\anote_id\x18\x04 \x01(\tR\x06noteId\x12\x12\n" +
 	"\x04done\x18\x05 \x01(\bR\x04done\"\x1c\n" +
-	"\x1aTickYearReportNoteResponse\"\x89\x01\n" +
+	"\x1aTickYearReportNoteResponse\"\x9d\x01\n" +
 	"\x0eYearReportNote\x12\x17\n" +
 	"\anote_id\x18\x01 \x01(\tR\x06noteId\x12\x1d\n" +
 	"\n" +
 	"section_id\x18\x02 \x01(\tR\tsectionId\x12\x12\n" +
 	"\x04text\x18\x03 \x01(\tR\x04text\x12\x17\n" +
 	"\aby_name\x18\x04 \x01(\tR\x06byName\x12\x12\n" +
-	"\x04done\x18\x05 \x01(\bR\x04done\"\x91\x02\n" +
+	"\x04done\x18\x05 \x01(\bR\x04done\x12\x12\n" +
+	"\x04mine\x18\x06 \x01(\bR\x04mine\"\x91\x02\n" +
 	"\x11YearReportReading\x12\x1f\n" +
 	"\vreader_name\x18\x01 \x01(\tR\n" +
 	"readerName\x12\x1f\n" +

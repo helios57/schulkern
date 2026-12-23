@@ -132,6 +132,7 @@ test('UJ-02 another person becomes the reader: the report, its corrections and i
   await openReport(ruth, w.julia, 'Julia Widmer');
   await expect(ruth.getByTestId('yr.reading')).toContainText('Du liest gegen');
   await expect(ruth.getByTestId('yr.note')).toContainText('Hier fehlt mir ein Beispiel.');
+  await expect(ruth.getByTestId('yr.note.remove')).toHaveCount(0);
   await expect((await fieldOf(ruth, 'Persönlicher Schlusssatz')).getByTestId('yr.field.text')).toHaveValue(
     'Julia war sehr interessiert.',
   );

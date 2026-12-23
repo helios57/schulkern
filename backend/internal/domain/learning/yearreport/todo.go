@@ -178,7 +178,9 @@ func (s *Reports) ListOpenFields(ctx context.Context, req *learningv1.ListOpenFi
 			}
 			opened = opened || answers
 			for _, x := range parts {
-				if !isIn(p.UserID, x.who) || (x.field.key.part == partOpening && !answers) {
+				// A deputy writes for the coach, as her coachees below say.
+				writes := isIn(p.UserID, x.who) || (answers && slices.ContainsFunc(x.who, func(o person) bool { return who.coaches[o.id] }))
+				if !writes || (x.field.key.part == partOpening && !answers) {
 					continue
 				}
 				waiting[x.key(c)] = true
@@ -265,7 +267,7 @@ func (c caller) coachee(w *standing, t *template, k *child, chapters []*chapter,
 	done, total := progress(chapters, false)
 	out := &learningv1.YearReportCoachee{StudentId: k.id, Name: k.name(), ClassName: k.class, Done: int32(done), Total: int32(total), AcademicYearId: w.year.id, YearName: w.year.name}
 	for _, x := range parts {
-		m := &learningv1.YearReportMissingPart{Key: x.field.key.proto(), Name: x.field.name(), Feedback: x.feedback, Reminded: reminded[k.id+x.field.key.block+x.field.key.item+x.field.key.part]}
+		m := &learningv1.YearReportMissingPart{Key: x.field.key.proto(), Name: x.field.name(), Feedback: x.feedback, Reminded: reminded[reminderOf(k, x.field.key).id()]}
 		for _, p := range x.who {
 			m.Responsible, m.Mine = append(m.Responsible, p.name), m.Mine || p.id == c.id || c.coaches[p.id]
 		}

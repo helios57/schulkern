@@ -69,6 +69,19 @@ describe('StartPage', () => {
     sessionStorage.removeItem('schulkern.view');
   });
 
+  it('has the place of her open fields for whoever writes in year reports, also care staff', async () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideNgGoRpc(), SessionStore] });
+    const store = TestBed.inject(SessionStore);
+    const fixture = TestBed.createComponent(StartPage);
+    const place = async (yearReports: boolean) => {
+      store.me.set({ ...mirjam, roles: [Role.ROLE_CARE_STAFF], yearReports });
+      await fixture.whenStable();
+      return (fixture.nativeElement as HTMLElement).querySelector('sk-report-slot') !== null;
+    };
+    expect(await place(true)).toBe(true);
+    expect(await place(false)).toBe(false);
+  });
+
   it('leads a student to her health data while the feature is on, and nobody else', async () => {
     TestBed.configureTestingModule({ providers: [provideRouter([]), provideNgGoRpc(), SessionStore] });
     const store = TestBed.inject(SessionStore);

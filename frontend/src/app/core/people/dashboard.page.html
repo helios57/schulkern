@@ -14,6 +14,9 @@
   <div class="sk-db-main">
     <section class="sk-vstack" aria-labelledby="db-todo" data-e2e="people.dashboard.attention">
       <h2 class="sk-h3 sk-m0" id="db-todo">{{ i18n.t('people.dashboard.attention') }}</h2>
+      @if (admin()) {
+        <sk-report-slot />
+      }
       @if (data()) {
         <ul class="sk-db-list">
           @if (importIssue(); as row) {

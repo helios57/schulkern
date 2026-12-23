@@ -138,11 +138,8 @@ func (s *Reports) FinishYearReport(ctx context.Context, req *learningv1.FinishYe
 		if err != nil {
 			return err
 		}
-		// The day *Sichtbar für Familien ab* does not move before this version is there to follow it (followDay).
-		if _, err := db.Exec(ctx, `SELECT 1 FROM year_report_templates WHERE template_id = $1::uuid FOR SHARE`, v.template.id); err != nil {
-			return err
-		}
-		// Once more under the locks: nobody saves a field of this report until it is finished.
+		// Once more under the locks: nobody saves a field of this report until it is finished, and the day *Sichtbar für Familien ab* does not move before
+		// this version is there to follow it (followDay).
 		if v, err = s.finishing(ctx, db, p, now, v.child.id, v.year.id); err != nil {
 			return err
 		}

@@ -112,7 +112,11 @@ func timelineFrom(req *learningv1.SaveYearReportTimelineRequest) (opens time.Tim
 		case !x.GetUsed() && i != stageFeedback && i != stageReading:
 			return opens, stages, bad("used:" + n)
 		}
-		if !x.GetUsed() || due == nil {
+		if !x.GetUsed() {
+			stages[i].due = nil // its field is gone from the page: once the stage is used again it asks for a day of its own
+			continue
+		}
+		if due == nil {
 			continue
 		}
 		if due.Before(last) {
@@ -148,8 +152,10 @@ func (s *Templates) SaveYearReportTimeline(ctx context.Context, req *learningv1.
 			return nil
 		}
 		out.RowVersion++
-		if _, err := tx.Exec(ctx, `UPDATE year_report_templates SET opens_on = $2::date, remind_days = $3, updated_by = $4::uuid, updated_at = $5, row_version = row_version + 1 WHERE template_id = $1::uuid`,
-			t.id, iso(opens), remind, p.UserID, now); err != nil {
+		// With a day ahead the reports are closed until then, also when they were open before: on that day everybody hears of it.
+		if _, err := tx.Exec(ctx, `UPDATE year_report_templates SET opens_on = $2::date, remind_days = $3, updated_by = $4::uuid, updated_at = $5, row_version = row_version + 1,
+			opened_told_at = CASE WHEN $2::date <= $6::date THEN opened_told_at END WHERE template_id = $1::uuid`,
+			t.id, iso(opens), remind, p.UserID, now, iso(dayOf(now))); err != nil {
 			return err
 		}
 		for i, x := range stages {

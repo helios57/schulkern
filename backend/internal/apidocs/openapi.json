@@ -28184,6 +28184,10 @@
             "description": "The coach ticked it.",
             "type": "boolean"
           },
+          "mine": {
+            "description": "The caller wrote it and the report is with her: she may change it or take it out.",
+            "type": "boolean"
+          },
           "noteId": {
             "description": "Its UUID.",
             "type": "string"

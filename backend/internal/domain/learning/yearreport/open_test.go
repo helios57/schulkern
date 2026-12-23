@@ -158,8 +158,16 @@ func TestOpen_whoAnswers(t *testing.T) {
 	}
 	s.exec(`DELETE FROM role_terms`)
 	s.exec(`INSERT INTO coach_deputies (coach_user_id, deputy_user_id, period, set_at) VALUES ($1::uuid, $2::uuid, '[2027-06-01,2027-07-01)', '2027-06-01')`, s.user(coach), s.user("Simon Hunziker"))
-	if r := s.open("Simon Hunziker"); !missingPart(t, coacheeOf(t, r, "Julia Widmer"), "Ziele").Mine {
-		t.Errorf("the deputy: %v", r)
+	r, his := s.open("Simon Hunziker"), 0
+	for _, c := range r.Coachees {
+		for _, m := range c.Missing {
+			if m.Mine {
+				his++
+			}
+		}
+	}
+	if !missingPart(t, coacheeOf(t, r, "Julia Widmer"), "Ziele").Mine || int(r.Open) != his {
+		t.Errorf("the deputy writes %d parts, and %d are open", his, r.Open)
 	}
 	s.exec(`UPDATE year_report_templates SET opens_on = '2027-06-20' WHERE template_id = $1::uuid`, id)
 	if r := s.open(coach); len(r.Coachees) != 0 || r.Open != 0 || iso(r.OpensOn) != "2027-06-20" {
@@ -221,11 +229,14 @@ func TestTimeline(t *testing.T) {
 	refused("stages", func(r *req) { r.Stages = r.Stages[:3] })
 	refused("stages", func(r *req) { r.Stages[0].Stage = learningv1.YearReportStage_YEAR_REPORT_STAGE_READING })
 	want(t, s.timeline(id, func(r *req) { r.RowVersion-- }), codes.Aborted, "stale")
-	// A stage that is switched off is in nobody's way.
+	// A stage that is switched off is in nobody's way, and its day goes: used again it asks for one of its own.
 	want(t, s.timeline(id, func(r *req) {
 		r.Stages[0].Used, r.Stages[1].DueOn, r.Stages[1].Name = false, on(at(2027, time.May, 20)), "  Texte   schreiben "
 	}), codes.OK, "")
 	got := s.get(id)
+	if got.Stages[0].DueOn != nil {
+		t.Errorf("the day of a stage nobody uses: %v", got.Stages[0].DueOn)
+	}
 	if got.Stages[0].Used || got.Stages[1].Name != "Texte schreiben" || iso(got.Stages[1].DueOn) != "2027-05-20" || iso(got.OpensOn) != "2027-05-03" || got.RemindDays != 7 {
 		t.Errorf("the timeline: %v", got.Stages)
 	}

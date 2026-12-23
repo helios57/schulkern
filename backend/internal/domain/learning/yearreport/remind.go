@@ -23,9 +23,21 @@ const KindReminded = "learning.year_report_reminded"
 // pathOpen is the page *Noch offen*.
 const pathOpen = "/year-reports/open"
 
+// reminder names what somebody was reminded of: a field of a child, or the description of an offering, which is one text for all its children.
+type reminder struct{ student, field, item, part string }
+
+func (r reminder) id() string { return r.student + r.field + r.item + r.part }
+
+func reminderOf(c *child, k fieldKey) reminder {
+	if k.part == partGeneral {
+		return reminder{field: k.item, part: k.part}
+	}
+	return reminder{student: c.id, field: k.block, item: k.item, part: k.part}
+}
+
 // remindedOn are the fields that were reminded of on a day.
 func remindedOn(ctx context.Context, db Querier, yearID string, today time.Time) (map[string]bool, error) {
-	rows, err := db.Query(ctx, `SELECT student_id::text || field_id::text || coalesce(item_id::text, '') || part FROM year_report_reminders WHERE academic_year_id = $1::uuid AND reminded_on = $2::date`,
+	rows, err := db.Query(ctx, `SELECT coalesce(student_id::text, '') || field_id::text || coalesce(item_id::text, '') || part FROM year_report_reminders WHERE academic_year_id = $1::uuid AND reminded_on = $2::date`,
 		yearID, iso(today))
 	if err != nil {
 		return nil, err
@@ -102,9 +114,10 @@ func (s *Reports) RemindYearReportField(ctx context.Context, req *learningv1.Rem
 		if len(who) == 0 {
 			return bad("field")
 		}
+		r := reminderOf(v.child, k)
 		tag, err := tx.Exec(ctx, `
 			INSERT INTO year_report_reminders (student_id, academic_year_id, field_id, item_id, part, reminded_on, reminded_by)
-			VALUES ($1::uuid, $2::uuid, $3::uuid, NULLIF($4, '')::uuid, $5, $6::date, $7::uuid) ON CONFLICT DO NOTHING`, v.child.id, v.year.id, k.block, k.item, k.part, iso(today), p.UserID)
+			VALUES (NULLIF($1, '')::uuid, $2::uuid, $3::uuid, NULLIF($4, '')::uuid, $5, $6::date, $7::uuid) ON CONFLICT DO NOTHING`, r.student, v.year.id, r.field, r.item, r.part, iso(today), p.UserID)
 		if err != nil {
 			return err
 		}

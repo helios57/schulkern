@@ -36,6 +36,14 @@ func morning(day time.Time, now time.Time) time.Time {
 	return time.Date(day.Year(), day.Month(), day.Day(), visibleHour, 0, 0, 0, now.Location())
 }
 
+// remindOn is the day of the reminder of a stage: remind days before its last one, but never before the reports are open, when nobody could write.
+func remindOn(opens, due time.Time, remind int) time.Time {
+	if day := due.AddDate(0, 0, -remind); day.After(opens) {
+		return day
+	}
+	return opens
+}
+
 // queueTimeline queues the notices of a timeline. A job that finds another day, or that its notice went out, does nothing, so each save may queue them
 // anew.
 func queueTimeline(ctx context.Context, tx pgx.Tx, now time.Time, templateID string, opens time.Time, remind int, stages [4]stage) error {
@@ -49,7 +57,7 @@ func queueTimeline(ctx context.Context, tx pgx.Tx, now time.Time, templateID str
 			continue
 		}
 		id := templateID + ":" + strconv.Itoa(i)
-		if err := jobs.Enqueue(ctx, tx, now, jobs.New{Feature: feature, Kind: JobReminder, Payload: []byte(id), RunAt: morning(x.due.AddDate(0, 0, -remind), now),
+		if err := jobs.Enqueue(ctx, tx, now, jobs.New{Feature: feature, Kind: JobReminder, Payload: []byte(id), RunAt: morning(remindOn(opens, *x.due, remind), now),
 			IdempotencyKey: JobReminder + ":" + id + mark}); err != nil {
 			return err
 		}
@@ -159,7 +167,7 @@ func (s *Reports) RunReminder(ctx context.Context, job jobs.Job) error {
 	}
 	return s.forTemplate(ctx, id, func(tx pgx.Tx, now time.Time, t *template) error {
 		x, today := t.stages[i], dayOf(now)
-		if !x.used || x.due == nil || t.remindDays == 0 || today.Before(x.due.AddDate(0, 0, -t.remindDays)) || today.After(*x.due) {
+		if !x.used || x.due == nil || t.remindDays == 0 || today.Before(remindOn(t.opensOn, *x.due, t.remindDays)) || today.After(*x.due) {
 			return nil // another day now; the save that set it queued its own job
 		}
 		tag, err := tx.Exec(ctx, `UPDATE year_report_stages SET reminded_at = $3 WHERE template_id = $1::uuid AND stage = $2 AND reminded_at IS NULL`, t.id, stageNames[i], now)

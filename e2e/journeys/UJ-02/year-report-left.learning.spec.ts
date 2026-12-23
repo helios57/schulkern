@@ -52,6 +52,9 @@ test('UJ-02 the parts of a missing coach are with the school admin, who finds th
 
   await onDay(server, '2027-06-15T09:00:00+02:00');
   await enter(page, server, mail, KARIN);
+  await page.goto('/overview');
+  await expect(page.getByTestId('yr.start.open')).toContainText('Felder für Jahresberichte offen, bis 14.06.2027');
+  await shot('UJ-02.E91', 'Dashboard');
   await page.goto('/year-reports');
   await expect(page.getByTestId('yr.stage')).toHaveCount(4);
   const counts = await page.getByTestId('yr.stage.count').allTextContents();

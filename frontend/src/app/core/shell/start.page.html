@@ -8,6 +8,9 @@
   @if (guardian()) {
     <sk-my-children />
   }
+  @if (session.yearReports()) {
+    <sk-report-slot />
+  }
   @if (health()) {
     <a class="sk-row" routerLink="/health" data-e2e="shell.start.health"
       ><span class="sk-grow sk-strong">{{ i18n.t('shell.start.health') }}</span

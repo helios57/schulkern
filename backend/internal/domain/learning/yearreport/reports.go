@@ -426,13 +426,32 @@ func changeOf(req *learningv1.SaveYearReportFieldRequest, f *field) (change, err
 }
 
 // lockReport locks the report of a child and year, and begins it with the first save: two first saves at once make one report.
-func lockReport(ctx context.Context, tx pgx.Tx, now time.Time, studentID, yearID, templateID string) (id string, err error) {
+//
+// The one lock order of the year reports is the template, then its reports: a change of a template (Templates.edit) holds the template and then touches
+// reports, so whoever writes in a report takes the template first too. It keeps the template from changing until the report is written (which modules a
+// block takes, the day of the families); two people writing in reports never wait for each other here. templates are that of the report and, for a
+// change of it, the other one. A report that got another template meanwhile, or a template that is gone, is stale.
+func lockReport(ctx context.Context, tx pgx.Tx, now time.Time, studentID, yearID, templateID string, others ...string) (id string, err error) {
+	templates := append([]string{templateID}, others...)
+	tag, err := tx.Exec(ctx, `SELECT 1 FROM year_report_templates WHERE template_id = ANY($1::uuid[]) ORDER BY template_id FOR SHARE`, templates)
+	if err != nil {
+		return "", err
+	}
+	if tag.RowsAffected() != int64(len(templates)) {
+		return "", errStale
+	}
 	if _, err := tx.Exec(ctx, `INSERT INTO year_reports (student_id, academic_year_id, template_id, created_at) VALUES ($1::uuid, $2::uuid, $3::uuid, $4)
 		ON CONFLICT (student_id, academic_year_id) DO NOTHING`, studentID, yearID, templateID, now); err != nil {
 		return "", err
 	}
-	err = tx.QueryRow(ctx, `SELECT report_id::text FROM year_reports WHERE student_id = $1::uuid AND academic_year_id = $2::uuid FOR UPDATE`, studentID, yearID).Scan(&id)
-	return id, err
+	var follows string
+	if err := tx.QueryRow(ctx, `SELECT report_id::text, template_id::text FROM year_reports WHERE student_id = $1::uuid AND academic_year_id = $2::uuid FOR UPDATE`, studentID, yearID).Scan(&id, &follows); err != nil {
+		return "", err
+	}
+	if follows != templateID {
+		return "", errStale
+	}
+	return id, nil
 }
 
 // SaveYearReportField saves one field with the version it was opened with.
@@ -473,10 +492,6 @@ func (s *Reports) SaveYearReportField(ctx context.Context, req *learningv1.SaveY
 			return errStale // the template was deleted a moment ago
 		}
 		if err != nil {
-			return err
-		}
-		// Which modules a block takes does not change while a text of it is saved (SaveYearReportBlock).
-		if _, err := tx.Exec(ctx, `SELECT 1 FROM year_report_templates WHERE template_id = $1::uuid FOR KEY SHARE`, v.template.id); err != nil {
 			return err
 		}
 		if v, err = s.open(ctx, tx, p, now, v.child.id, v.year.id); err != nil {

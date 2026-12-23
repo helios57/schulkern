@@ -198,6 +198,10 @@ export class StagesForm {
       stages: t.stages.map((x) => (x.stage === s.stage ? { ...x, used } : x)),
     }));
     if (!done) untick(event, s.used);
+    // The day goes with the stage, also one that was typed and never saved.
+    else if (!used) {
+      this.typed.update((all) => Object.fromEntries(Object.entries(all).filter(([k]) => k !== `due${s.stage}`)));
+    }
   }
 
   private async store(field: string, change: (t: YearReportTemplate) => YearReportTemplate): Promise<boolean> {

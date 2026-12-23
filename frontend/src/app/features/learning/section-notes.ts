@@ -29,7 +29,7 @@ import { LearningApi } from './learning.api';
             data-e2e="yr.note.done"
           /><span>{{ i18n.t('learning.note.done') }}</span>
         </label>
-        @if (report().reading?.mine) {
+        @if (n.mine) {
           <button
             skButton
             variant="ghost"

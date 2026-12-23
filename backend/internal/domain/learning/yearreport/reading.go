@@ -110,7 +110,9 @@ func loadNotes(ctx context.Context, db Querier, reportID string) ([]note, error)
 // readingProto is what whoever writes the whole report sees of its second reading.
 func (v *view) readingProto(ctx context.Context, db Querier, userID string) (*learningv1.YearReportReading, error) {
 	r := v.child.report
-	if !v.template.secondReading() || len(r.versionsOf()) > 0 {
+	// A report that is with somebody, or was, keeps its reading also when the school takes the pair out.
+	begun := r != nil && r.state != stateDraft
+	if (!v.template.secondReading() && !begun) || len(r.versionsOf()) > 0 {
 		return nil, nil
 	}
 	out := &learningv1.YearReportReading{Due: dateProtoOrNil(v.template.stages[stageReading].due)}
@@ -128,7 +130,7 @@ func (v *view) readingProto(ctx context.Context, db Querier, userID string) (*le
 	}
 	notes, err := loadNotes(ctx, db, r.id)
 	for _, n := range notes {
-		out.Notes = append(out.Notes, &learningv1.YearReportNote{NoteId: n.id, SectionId: n.section, Text: n.text, ByName: n.by, Done: n.done})
+		out.Notes = append(out.Notes, &learningv1.YearReportNote{NoteId: n.id, SectionId: n.section, Text: n.text, ByName: n.by, Done: n.done, Mine: out.Mine && n.byID == userID})
 	}
 	return out, err
 }

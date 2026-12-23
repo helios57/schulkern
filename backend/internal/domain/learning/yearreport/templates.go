@@ -647,11 +647,12 @@ func (s *Templates) SaveYearReportTemplate(ctx context.Context, req *learningv1.
 	return out, nil
 }
 
-// reportsOf counts the reports a template t cannot go for: those that follow it, and those that hold a text of it from before they got another one.
+// reportsOf counts the reports a template t cannot go for: those that follow it, and those that hold a text or a note of it from before they got another one.
 const reportsOf = `SELECT count(*) FROM year_reports r WHERE r.template_id = t.template_id OR EXISTS (
 	SELECT 1 FROM year_report_sections se LEFT JOIN year_report_blocks b USING (section_id) LEFT JOIN year_report_fields f ON f.block_id = b.block_id AND f.report_id = r.report_id
 	LEFT JOIN year_report_extras x ON x.section_id = se.section_id AND x.report_id = r.report_id
-	WHERE se.template_id = t.template_id AND (f.field_id IS NOT NULL OR x.extra_id IS NOT NULL))`
+	LEFT JOIN year_report_notes n ON n.section_id = se.section_id AND n.report_id = r.report_id
+	WHERE se.template_id = t.template_id AND (f.field_id IS NOT NULL OR x.extra_id IS NOT NULL OR n.note_id IS NOT NULL))`
 
 // DeleteYearReportTemplate deletes a template that no report uses, so a level or a site it names can go too.
 func (s *Templates) DeleteYearReportTemplate(ctx context.Context, req *learningv1.DeleteYearReportTemplateRequest) (*learningv1.DeleteYearReportTemplateResponse, error) {

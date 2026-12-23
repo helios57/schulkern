@@ -41,6 +41,8 @@ test('UJ-02 care staff write what they observed, and whole reports once they are
     await namePeople(rpc, w.template, OBSERVED, ['Claudia Schmid']);
   });
   await expect(page.getByTestId('shell.nav.reports')).toHaveCount(1);
+  await expect(page.getByTestId('yr.start.open')).toHaveText(/9\s*Felder für Jahresberichte offen, bis 31.05.2027/);
+  await shot('UJ-02.S88', 'Home');
   await openEntry(page, 'reports');
   await page.getByTestId('yr.tab.open').click();
   await expect(page.getByTestId('yo.sub')).toContainText('Deine Felder bis 31.05.2027');

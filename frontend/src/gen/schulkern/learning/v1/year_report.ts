@@ -963,6 +963,8 @@ export interface YearReportNote {
   byName: string;
   /** The coach ticked it. */
   done: boolean;
+  /** The caller wrote it and the report is with her: she may change it or take it out. */
+  mine: boolean;
 }
 
 /** The second reading of a report. */
@@ -8140,7 +8142,7 @@ export const TickYearReportNoteResponse: MessageFns<TickYearReportNoteResponse> 
 };
 
 function createBaseYearReportNote(): YearReportNote {
-  return { noteId: "", sectionId: "", text: "", byName: "", done: false };
+  return { noteId: "", sectionId: "", text: "", byName: "", done: false, mine: false };
 }
 
 export const YearReportNote: MessageFns<YearReportNote> = {
@@ -8159,6 +8161,9 @@ export const YearReportNote: MessageFns<YearReportNote> = {
     }
     if (message.done !== false) {
       writer.uint32(40).bool(message.done);
+    }
+    if (message.mine !== false) {
+      writer.uint32(48).bool(message.mine);
     }
     return writer;
   },
@@ -8216,6 +8221,14 @@ export const YearReportNote: MessageFns<YearReportNote> = {
             message.done = reader.bool();
             continue;
           }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.mine = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -8247,6 +8260,7 @@ export const YearReportNote: MessageFns<YearReportNote> = {
         ? globalThis.String(object.by_name)
         : "",
       done: isSet(object.done) ? globalThis.Boolean(object.done) : false,
+      mine: isSet(object.mine) ? globalThis.Boolean(object.mine) : false,
     };
   },
 
@@ -8267,6 +8281,9 @@ export const YearReportNote: MessageFns<YearReportNote> = {
     if (message.done !== false) {
       obj.done = message.done;
     }
+    if (message.mine !== false) {
+      obj.mine = message.mine;
+    }
     return obj;
   },
 
@@ -8280,6 +8297,7 @@ export const YearReportNote: MessageFns<YearReportNote> = {
     message.text = object.text ?? "";
     message.byName = object.byName ?? "";
     message.done = object.done ?? false;
+    message.mine = object.mine ?? false;
     return message;
   },
 };

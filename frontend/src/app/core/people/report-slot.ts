@@ -13,7 +13,7 @@ import {
 import { SessionStore } from '../rpc/session.store';
 
 /**
- * The place of the feature learning on a teacher's start page, the line with her open fields (slice 6B.7; UJ-02.S87), and with `studentId` on the page of a child,
+ * The place of the feature learning on the start page of whoever writes in year reports, the line with her open fields (slice 6B.7; UJ-02.S87), and with `studentId` on the page of a child,
  * her finished year reports (slice 6B.9; UJ-02.E89). Loaded only while the school has the feature on; without it the place is empty.
  */
 @Component({

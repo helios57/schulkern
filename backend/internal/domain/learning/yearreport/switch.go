@@ -28,7 +28,7 @@ func (r *report) versionsOf() []version {
 // other is the template a begun report can get: that of the child's level and site now, else the one it had before.
 func (c *child) other() (id string, back bool) {
 	switch {
-	case c.report == nil || len(c.report.versions) > 0:
+	case c.report == nil || len(c.report.versions) > 0 || c.report.state == stateReading:
 		return "", false
 	case c.natural != "" && c.natural != c.report.previous && c.natural != c.templateID:
 		return c.natural, false
@@ -138,7 +138,7 @@ func (s *Reports) SwitchYearReportTemplate(ctx context.Context, req *learningv1.
 		if err != nil {
 			return err
 		}
-		reportID, err := lockReport(ctx, tx, now, v.child.id, v.year.id, v.template.id)
+		reportID, err := lockReport(ctx, tx, now, v.child.id, v.year.id, v.template.id, req.GetTemplateId())
 		if err != nil {
 			return err
 		}

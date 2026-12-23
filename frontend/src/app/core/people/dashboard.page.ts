@@ -19,6 +19,7 @@ import { Text, zurichDateTime, zurichDay } from './labels';
 import { OfficeTodos } from './office-todos';
 import { PeopleApi } from './people.api';
 import { ownerText } from '../requests/request';
+import { ReportSlot } from './report-slot';
 import { RosterApi, problemKey } from './roster.api';
 import { itemsText } from './exit-items';
 
@@ -31,7 +32,7 @@ import { itemsText } from './exit-items';
  */
 @Component({
   selector: 'sk-dashboard-page',
-  imports: [NgComponentOutlet, RouterLink, Button, Chip, Icon],
+  imports: [NgComponentOutlet, RouterLink, Button, Chip, Icon, ReportSlot],
   templateUrl: './dashboard.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -60,6 +61,8 @@ export class DashboardPage {
   /** When a recovery was opened, for its row. */
   protected readonly openedAt = zurichDateTime;
 
+  /** The school admin writes in the year reports of the children without a coach (slice 6B.7). */
+  protected readonly admin = computed(() => this.session.view() === Role.ROLE_SCHOOL_ADMIN);
   /** The row about the import: shown while the newest sync left rows out. */
   protected readonly importIssue = computed(() => {
     const run = this.sync();

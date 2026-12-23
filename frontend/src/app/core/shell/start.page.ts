@@ -8,16 +8,17 @@ import { longDate } from '../format/local-date';
 import { I18n } from '../i18n/i18n';
 import { SessionStore } from '../rpc/session.store';
 import { School } from '../school';
+import { ReportSlot } from '../people/report-slot';
 import { MyChildren } from './my-children';
 
 /**
  * The core start page in the signed-in shell (board Home, without the sections of later slices):
- * today on the server's clock, the greeting, a guardian's children (MyChildren), the school and the
+ * today on the server's clock, the greeting, a guardian's children (MyChildren), her open fields of the year reports for whoever writes in them, the school and the
  * account's address with the way to the own appearance (board Home, *Konto*). Its data is WhoAmI; the route is reached only with a session (app.routes.ts).
  */
 @Component({
   selector: 'sk-start-page',
-  imports: [RouterLink, Button, Card, Icon, MyChildren],
+  imports: [RouterLink, Button, Card, Icon, MyChildren, ReportSlot],
   templateUrl: './start.page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

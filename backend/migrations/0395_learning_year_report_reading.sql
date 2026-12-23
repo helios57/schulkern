@@ -31,4 +31,10 @@ COMMENT ON TABLE year_report_notes IS 'retention: OPERATIONAL (deleted when the 
 -- A notice of the timeline goes out once, whatever happens to the day afterwards.
 ALTER TABLE year_report_stages ADD COLUMN reminded_at timestamptz;
 ALTER TABLE year_report_templates ADD COLUMN opened_told_at timestamptz;
-UPDATE year_report_templates SET opened_told_at = updated_at;
+-- A template whose reports were open when it was changed last tells nobody any more; one that opens later gets the job of its day, which a template
+-- made from now on queues itself.
+UPDATE year_report_templates SET opened_told_at = updated_at WHERE opens_on <= (updated_at AT TIME ZONE 'Europe/Zurich')::date;
+INSERT INTO background_jobs (feature, kind, payload, idempotency_key, status, run_at, created_at)
+SELECT 'learning', 'learning.year_report_opens', convert_to(template_id::text, 'UTF8'), 'learning.year_report_opens:' || template_id || ':0395', 'QUEUED',
+       (opens_on + time '07:00') AT TIME ZONE 'Europe/Zurich', updated_at
+FROM year_report_templates WHERE opened_told_at IS NULL;

@@ -178,7 +178,9 @@ describe('the timeline of a template', () => {
     const saveTimeline = async (r: SaveYearReportTimelineRequest) => {
       sent.push(r);
       await save(r);
-      now = { ...now, opensOn: r.opensOn, stages: r.stages, remindDays: r.remindDays };
+      // As the server: the day goes with a stage that is not used.
+      const stages = r.stages.map((s) => (s.used ? s : { ...s, dueOn: undefined }));
+      now = { ...now, opensOn: r.opensOn, stages, remindDays: r.remindDays };
     };
     const page = await render({ saveTimeline }, { held });
     return { ...page, sent, due: () => page.all<HTMLInputElement>('yr.timeline.due') };
@@ -214,6 +216,15 @@ describe('the timeline of a template', () => {
     page.all<HTMLInputElement>('yr.timeline.used')[1]!.click();
     await page.settle();
     expect(page.sent.at(-1)!.stages[2]!.used).toBe(true);
+    // Off and on again: the first stage asks for a new day, also instead of one that was typed and refused.
+    await page.type(page.due()[0]!, 'bald');
+    const first = () => page.all<HTMLInputElement>('yr.timeline.used')[0]!;
+    first().click();
+    await page.settle();
+    first().click();
+    await page.settle();
+    expect(page.due()[0]!.value).toBe('');
+    expect(page.at('yr.timeline.due.error')).toBeUndefined();
   });
 });
 
@@ -245,8 +256,8 @@ describe('the second reading of a report', () => {
     return { ...(await render(api, { report: held })), sent };
   }
   const notes = [
-    { noteId: 'n1', sectionId: 's1', text: 'Ein Beispiel?', byName: 'Petra Lang', done: false },
-    { noteId: 'n2', sectionId: 'gone', text: 'Kürzer.', byName: 'Petra Lang', done: true },
+    { noteId: 'n1', sectionId: 's1', text: 'Ein Beispiel?', byName: 'Petra Lang', done: false, mine: true },
+    { noteId: 'n2', sectionId: 'gone', text: 'Kürzer.', byName: 'Petra Lang', done: true, mine: false },
   ];
 
   it('is handed on by the coach, who ticks the notes afterwards, also one whose section is gone', async () => {
@@ -268,7 +279,9 @@ describe('the second reading of a report', () => {
   });
 
   it('lets the reader write a note and close, and keeps her words when that fails', async () => {
-    const page = await report({ mine: true, withReader: true, notes: notes.slice(0, 1) }, false, true);
+    const page = await report({ mine: true, withReader: true, notes }, false, true);
+    // The other one is of the reader before her: she cannot take it out.
+    expect([page.all('yr.note').length, page.all('yr.note.remove').length]).toEqual([2, 1]);
     expect((page.at('yr.note.done') as HTMLInputElement).disabled).toBe(true);
     const text = page.at('yr.note.text') as HTMLTextAreaElement;
     text.value = 'x'.repeat(1001);

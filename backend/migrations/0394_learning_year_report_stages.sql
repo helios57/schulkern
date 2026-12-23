@@ -21,9 +21,10 @@ ALTER TABLE year_reports ADD COLUMN previous_template_id uuid REFERENCES year_re
 CREATE INDEX year_reports_previous_template_idx ON year_reports (previous_template_id) WHERE previous_template_id IS NOT NULL;
 
 -- *Erinnern*: once a day per field. A report that nobody has begun has fields too, so the row names the child and the year. field_id is the block, or
--- the field that stands only in this report; no foreign key, the row only counts on its day.
+-- the field that stands only in this report; for the description of an offering, one text for all its children, it is the module, without a child.
+-- No foreign key, the row only counts on its day.
 CREATE TABLE year_report_reminders (
-    student_id       uuid        NOT NULL REFERENCES students (student_id) ON DELETE CASCADE,
+    student_id       uuid        REFERENCES students (student_id) ON DELETE CASCADE,
     academic_year_id uuid        NOT NULL REFERENCES academic_years (academic_year_id) ON DELETE CASCADE,
     field_id         uuid        NOT NULL,
     item_id          uuid,
