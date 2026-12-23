@@ -28,6 +28,10 @@ services:
 
   mailpit:
     image: axllent/mailpit:v1.34.1@sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d
+    environment:
+      # Every message of a run stays until the service stops (AGENTS.md §6.8: shared by the tests of a run and never cleared). The default keeps
+      # the newest 500 and deletes the rest once a minute, also mail a running test has yet to read; one full suite sends more than 20000.
+      MP_MAX_MESSAGES: "0"
 
   dev:
     build:
