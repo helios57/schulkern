@@ -209,6 +209,9 @@ func writeDemoYear(ctx context.Context, tx pgx.Tx, now time.Time, accounts map[s
 	if err := y.travel(ctx); err != nil {
 		return err
 	}
+	if err := y.lunch(accounts); err != nil {
+		return fmt.Errorf("lunch: %w", err)
+	}
 	return y.tidy()
 }
 
@@ -542,6 +545,9 @@ func (y *year) release(e catalog.Epoch, specs []*spec) error {
 	for _, sp := range specs {
 		f := &epochsv1.OfferingFields{EpochId: e.ID, NoFixedTime: sp.noTime, RoomId: sp.room, MaxParticipants: int32(sp.max), MinParticipants: int32(sp.min),
 			GridId: sp.grid, GroupLabel: sp.group, Topic: sp.topic, PassPercent: int32(sp.pass), SecondTeacherId: sp.second}
+		if grades := demoPriority[sp.e.Title]; sp.max > 0 && len(grades) > 0 {
+			f.Priority = &epochsv1.PlacePriority{Rule: epochsv1.PriorityRule_PRIORITY_RULE_GRADES, Grades: grades}
+		}
 		switch {
 		case sp.noTime:
 		case sp.ownStart != "":
@@ -571,12 +577,12 @@ func (y *year) tidy() error {
 	if _, err := y.tx.Exec(y.ctx, `DELETE FROM processed_commands WHERE idempotency_key = ANY($1::uuid[])`, y.keys); err != nil {
 		return err
 	}
-	if _, err := y.tx.Exec(y.ctx, `DELETE FROM notifications WHERE kind LIKE 'epochs.%' AND created_at = ANY($1::timestamptz[])`, y.instants); err != nil {
+	if _, err := y.tx.Exec(y.ctx, `DELETE FROM notifications WHERE (kind LIKE 'epochs.%' OR kind LIKE 'meals.%') AND created_at = ANY($1::timestamptz[])`, y.instants); err != nil {
 		return err
 	}
 	// The neutral emails those notices would send (the reset tells nobody anything).
 	if _, err := y.tx.Exec(y.ctx, `DELETE FROM background_jobs WHERE feature = $1 AND kind = $2 AND status = 'QUEUED'
-		AND position('epochs.' in encode(payload, 'escape')) > 0 AND created_at = ANY($3::timestamptz[])`, jobs.FeatureCore, notify.JobNoticeEmail, y.instants); err != nil {
+		AND (position('epochs.' in encode(payload, 'escape')) > 0 OR position('meals.' in encode(payload, 'escape')) > 0) AND created_at = ANY($3::timestamptz[])`, jobs.FeatureCore, notify.JobNoticeEmail, y.instants); err != nil {
 		return err
 	}
 	// The "enrolment open" job the catalog queues for a window it saves: only the ones this seed
@@ -585,7 +591,7 @@ func (y *year) tidy() error {
 		catalog.JobEnrolmentOpen, y.openJobs); err != nil {
 		return err
 	}
-	if _, err := y.tx.Exec(y.ctx, `DELETE FROM domain_events WHERE type LIKE 'schulkern.epochs.%' AND created_at = ANY($1::timestamptz[])`, y.instants); err != nil {
+	if _, err := y.tx.Exec(y.ctx, `DELETE FROM domain_events WHERE (type LIKE 'schulkern.epochs.%' OR type LIKE 'schulkern.meals.%') AND created_at = ANY($1::timestamptz[])`, y.instants); err != nil {
 		return err
 	}
 	// The trail was emptied at the start of the reset (demo.go), so every row now is the seed's own.

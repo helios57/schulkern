@@ -1,4 +1,4 @@
-package adapters
+package adapters_test
 
 import (
 	"context"
@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
+	"github.com/helios57/schulkern/backend/internal/core/adapters"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/crypto"
 	"google.golang.org/protobuf/proto"
@@ -140,31 +141,36 @@ func TestRun_everyFailedStatementStopsIt(t *testing.T) {
 	if err := pool.QueryRow(ctx, `SELECT user_id::text FROM users WHERE email = $1`, seed.Karin.Email).Scan(&karin); err != nil {
 		t.Fatal(err)
 	}
-	actor := Actor{UserID: karin, Roles: authz.RoleSchoolAdmin}
+	actor := adapters.Actor{UserID: karin, Roles: authz.RoleSchoolAdmin}
 	req := &corev1.DryRunRosterRequest{StudentsCsv: []byte(students), StaffCsv: []byte(staff)}
 	files := mustMarshal(t, req)
 
 	everyStatementFails(t, "dry run", pool, func(tx pgx.Tx) error {
-		_, err := dryRun(ctx, tx, req, files, actor, "", keys, now, today)
+		_, err := adapters.DryRunIn(ctx, tx, req, files, actor, "", keys, now, today)
 		return err
 	})
 	var id string
 	if err := pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
 		var err error
-		id, err = dryRun(ctx, tx, req, files, actor, "", keys, now, today)
+		id, err = adapters.DryRunIn(ctx, tx, req, files, actor, "", keys, now, today)
 		return err
 	}); err != nil {
 		t.Fatal(err)
 	}
-	everyStatementFails(t, "commit", pool, func(tx pgx.Tx) error { _, err := applyRun(ctx, tx, id, actor, "", keys, nil, now, today); return err })
-	s := &Service{}
-	everyStatementFails(t, "read", pool, func(tx pgx.Tx) error { _, err := s.load(ctx, tx, id); return err })
+	everyStatementFails(t, "commit", pool, func(tx pgx.Tx) error {
+		_, err := adapters.ApplyRunIn(ctx, tx, id, actor, "", keys, nil, now, today)
+		return err
+	})
+	everyStatementFails(t, "read", pool, func(tx pgx.Tx) error { _, err := adapters.LoadRun(ctx, tx, id); return err })
 
 	// The run commits once nothing fails, and what it wrote is there.
-	if err := pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error { _, err := applyRun(ctx, tx, id, actor, "", keys, nil, now, today); return err }); err != nil {
+	if err := pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
+		_, err := adapters.ApplyRunIn(ctx, tx, id, actor, "", keys, nil, now, today)
+		return err
+	}); err != nil {
 		t.Fatal(err)
 	}
-	run, err := s.load(ctx, pool, id)
+	run, err := adapters.LoadRun(ctx, pool, id)
 	if err != nil || run.GetStatus() != corev1.SyncRunStatus_SYNC_RUN_STATUS_APPLIED {
 		t.Fatalf("%v, %v", run, err)
 	}

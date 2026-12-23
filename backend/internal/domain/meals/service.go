@@ -40,11 +40,23 @@ type Service struct {
 	pool  *pgxpool.Pool
 	clock clock.Clock
 	log   *slog.Logger
+	// commands is where the commands run: the pool, or the transaction of a caller (NewServiceOn).
+	commands beginner
+}
+
+type beginner interface {
+	Begin(ctx context.Context) (pgx.Tx, error)
 }
 
 // NewService returns the service.
 func NewService(pool *pgxpool.Pool, c clock.Clock, log *slog.Logger) *Service {
-	return &Service{pool: pool, clock: c, log: log}
+	return &Service{pool: pool, commands: pool, clock: c, log: log}
+}
+
+// NewServiceOn returns a service for the commands only, inside a transaction of the caller (the demo seed, whose reset is one
+// transaction): each runs as a savepoint of it.
+func NewServiceOn(tx pgx.Tx, c clock.Clock, log *slog.Logger) *Service {
+	return &Service{commands: tx, clock: c, log: log}
 }
 
 type querier interface {
@@ -108,7 +120,7 @@ func (s *Service) command(ctx context.Context, p session.Principal, key, method 
 		return invalid("idempotency_key")
 	}
 	now := s.clock.Now()
-	return s.done(method, pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+	return s.done(method, pgx.BeginFunc(ctx, s.commands, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('command:' || $1))`, key); err != nil {
 			return err
 		}
