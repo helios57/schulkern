@@ -14,7 +14,7 @@ Die öffentliche Demo läuft auf **[schulkern.ch](https://schulkern.ch)**. Ein K
 - **Passkeys:** im eigenen Konto hinzufügen und sich damit anmelden, ohne Mail und ohne Code; für Mitarbeitende gilt ein Passkey auch als zweiter Faktor.
 - **Handy verloren:** Wer keinen zweiten Faktor mehr hat, kommt mit zwei Personen wieder ins Konto. Das Büro eröffnet die Wiederherstellung nach einer Kontrolle vor Ort, eine Schulleitung bewilligt sie.
 - **Austritt von Mitarbeitenden:** Die Schulleitung plant den letzten Tag und die Nachfolge. An diesem Tag gehen Klassen, Coachees, Angebote und Module über, und alle Betroffenen werden informiert.
-- **Mehrere Rollen:** Wer zum Beispiel unterrichtet und ein Kind an der Schule hat, wechselt im Kontomenü zwischen den Ansichten.
+- **Mehrere Rollen:** Wer zum Beispiel unterrichtet und ein Kind an der Schule hat, wechselt im Kontomenü zwischen den Ansichten. Das Büro gibt einer Person mehrere Rollen, auf Wunsch ab und bis zu einem Datum; sie erfährt es und muss sich an dem Tag neu anmelden. *Schulleitung*, *Finanzen* und *Datenschutz* vergibt nur die Schulleitung. In den Einstellungen gibt die Schule den Rollen eigene Namen. Eigene Rollen mit weniger Rechten, Bereich für Bereich, sind beschrieben und kommen als Nächstes.
 - Personen, Klassen und Familien: Klassenliste einlesen, Namen mit Begründung korrigieren, Einladungen verschicken, Kinder einem anderen Coach zuteilen (Coach und Eltern werden informiert).
 - Schuljahr und Ferien, Wochenraster mit festen Blöcken, Räume und Fächer.
 - Protokoll aller Änderungen für die Schulleitung.

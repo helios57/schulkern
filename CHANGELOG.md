@@ -2,6 +2,12 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-23: the roles of the staff (issue 424, first part)
+
+The school gives each role of the staff its own name, the same in every language. The office gives and takes every role, also several for one person, each from and until a day if it wants; *Schulleitung*, *Finanzen* and *Datenschutz* are given by the school leadership alone. The person is told when it is entered and when it takes effect. When a person's last role ends, her access ends and what she holds is handed over, as at an exit (migration 0388). A role that is not in the form any more ends when it is saved; before, only three roles could be set there.
+
+Specified: roles of the school's own, narrowed area by area from a fixed role (ADR-30, slices 9B.10 and 9B.11).
+
 ## 2026-12-23: the coach list and the phone numbers of the parents (issues 394, 412 and 434)
 
 Under *Personen* the list *Mein Coach ist:* shows the children under their coach, for teachers, care staff and the office, and prints for the wall. The office changes a coach in the row of the child and can undo it for a minute; the notices leave after it. The school sets whether every teacher can be a coach or only a person with the role *Coach*; the child's page shows her former coaches (migration 0321).
