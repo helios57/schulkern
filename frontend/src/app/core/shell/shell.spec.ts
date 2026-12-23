@@ -35,6 +35,7 @@ const mirjam: WhoAmIResponse = {
   appearanceVersion: 0n,
   device: '',
   gradeLabels: [],
+  yearReports: true,
   roleNames: [],
 };
 

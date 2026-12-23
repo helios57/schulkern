@@ -56,6 +56,9 @@ message WhoAmIResponse {
   string device = 14;
   // The school's own names of the roles (slice 9B.9): the screens show them instead of the built-in ones, in every language.
   repeated RoleName role_names = 15;
+  // The person writes in year reports: every teacher, and care staff whom a template of the school year names; never while the reports are switched
+  // off.
+  bool year_reports = 16;
 }
 
 // The roles of AUTH-AND-SECURITY §3 (internal/core/authz).

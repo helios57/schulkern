@@ -2,6 +2,7 @@ package yearreport
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"time"
 
@@ -263,8 +264,21 @@ func (s *Reports) CorrectYearReport(ctx context.Context, req *learningv1.Correct
 		if _, err := pgx.ForEachRow(rows, []any{&id, &version}, func() error { keys, versions = append(keys, id), append(versions, version); return nil }); err != nil {
 			return err
 		}
+		// The page showed the version of the year summary together with that of the row (computeModules).
+		summaries, err := s.summaryVersions(ctx, db, now, v)
+		if err != nil {
+			return err
+		}
 		for _, sec := range last.content.GetSections() {
 			for _, f := range sec.GetFields() {
+				if n := summaries[f.GetItemId()]; f.GetPart() == partPersonal && n > 0 {
+					key := f.GetBlockId() + f.GetItemId() + f.GetPart()
+					if i := slices.Index(keys, key); i >= 0 {
+						versions[i] += n
+					} else {
+						keys, versions = append(keys, key), append(versions, n)
+					}
+				}
 				if _, err := db.Exec(ctx, `
 					INSERT INTO year_report_fields (report_id, block_id, extra_id, item_id, part, text, omitted, updated_at, row_version)
 					VALUES ($1::uuid, CASE WHEN NOT $10 THEN $2::uuid END, CASE WHEN $10 THEN $2::uuid END, NULLIF($3, '')::uuid, $4, $5, $6, $7, coalesce((SELECT o.version FROM unnest($8::text[], $9::bigint[]) o (id, version) WHERE o.id = $2 || $3 || $4), 0) + 1)`,
@@ -286,6 +300,23 @@ func (s *Reports) CorrectYearReport(ctx context.Context, req *learningv1.Correct
 		return nil, s.done("correcting a report", err)
 	}
 	return out, nil
+}
+
+// summaryVersions are the versions of the year summaries that stand in a report that was finished once, by module. A corrected report has its own
+// texts, whose versions stand in its rows.
+func (s *Reports) summaryVersions(ctx context.Context, db Querier, now time.Time, v *view) (map[string]int64, error) {
+	texts := s.People.OfferingTexts()
+	if texts == nil || len(v.child.report.versions) > 1 {
+		return nil, nil
+	}
+	all, err := texts.OfYear(ctx, db, now, v.year.id, []string{v.child.id})
+	out := map[string]int64{}
+	for _, m := range all[v.child.id] {
+		if m.Summary {
+			out[m.ID] = m.Personal.Version
+		}
+	}
+	return out, err
 }
 
 // sawDay is the day a preview named: at once without one.

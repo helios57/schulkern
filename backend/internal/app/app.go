@@ -281,6 +281,7 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	if err := devices.Register(ctx, a.jobs); err != nil {
 		return nil, fmt.Errorf("app: starting the job of the devices: %w", err)
 	}
+	peopleHooks := &people.Hooks{}
 	corev1.RegisterSessionServiceServer(rpc, session.New(sessions, a.clock, a.features.Enabled).Installation(string(cfg.Env), build).WithPreferences(accounts.Preferences).WithGradeLabels(func(ctx context.Context) ([]*corev1.GradeLabel, error) {
 		labels, err := settings.ReadGradeLabels(ctx, a.pool)
 		out := make([]*corev1.GradeLabel, 0, len(labels))
@@ -291,6 +292,11 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	}).WithRoleNames(func(ctx context.Context) ([]*corev1.RoleName, error) {
 		names, err := settings.ReadRoleNames(ctx, a.pool)
 		return settingsrpc.RoleNamesProto(names), err
+	}).WithYearReports(func(ctx context.Context, userID string, roles authz.Role) (bool, error) {
+		if roles&(authz.RoleTeacher|authz.RoleCareStaff) == 0 {
+			return false, nil
+		}
+		return peopleHooks.WritesReports(ctx, a.pool, a.clock.Now(), userID, roles.Has(authz.RoleTeacher))
 	}))
 	// Signing out closes the session's sockets with 1008; its tickets go with the session row.
 	sessions.OnSessionEnd(func(id string) { httpapi.CloseSession(a.rpc, id) })
@@ -326,7 +332,6 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	// The people (slices 1A.1–1A.3): a lock or a role change ends the person's sessions and closes
 	// their sockets with 1008; a change of roles or of a guardian's link or rights revises the
 	// person's live streams (AuthzFactsChanged).
-	peopleHooks := &people.Hooks{}
 	// The requests to the owners of soft rules (slice 2D.4): the enabled features register the kinds they own.
 	overrides := override.NewRegistry()
 	corev1.RegisterOverrideServiceServer(rpc, override.NewService(a.pool, a.clock, a.log, overrides, a.jobs.Wake))

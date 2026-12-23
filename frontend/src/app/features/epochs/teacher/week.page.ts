@@ -9,6 +9,7 @@ import { longDate } from '../../../core/format/local-date';
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
 import { WayBack } from '../../../core/way-back';
 import { value } from '../../../core/people/labels';
+import { ReportSlot } from '../../../core/people/report-slot';
 import { SessionStore } from '../../../core/rpc/session.store';
 import { Chip } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
@@ -36,7 +37,7 @@ const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3',
  */
 @Component({
   selector: 'sk-teacher-week-page',
-  imports: [CalendarExport, Chip, CoachingCard, DecisionCard, Icon, RouterLink],
+  imports: [CalendarExport, Chip, CoachingCard, DecisionCard, Icon, ReportSlot, RouterLink],
   templateUrl: './week.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,

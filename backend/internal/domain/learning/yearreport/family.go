@@ -444,6 +444,7 @@ func Renderers() map[string]notify.Renderer {
 	return map[string]notify.Renderer{
 		KindReady:     text(i18n.NoticeYearReportReady, i18n.NoticeYearReportReadyOwn),
 		KindCorrected: text(i18n.NoticeYearReportCorrected, i18n.NoticeYearReportCorrectedOwn),
+		KindReminded:  ownWork(pathOpen, i18n.NoticeYearReportReminded, i18n.NoticeYearReportReminded),
 	}
 }
 
@@ -451,4 +452,5 @@ func Renderers() map[string]notify.Renderer {
 func RegisterTopics() {
 	notify.RegisterTopic(KindReady, i18n.NoticeTopicYearReport)
 	notify.RegisterTopic(KindCorrected, i18n.NoticeTopicYearReport)
+	notify.RegisterTopic(KindReminded, i18n.NoticeTopicYearReport)
 }

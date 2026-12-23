@@ -255,3 +255,7 @@ func TestOfferingTexts_formerTeacher(t *testing.T) {
 		t.Errorf("active %v, taught %v", active, taught)
 	}
 }
+
+func (taken) Writes(context.Context, people.Querier, time.Time, string, bool) (bool, error) {
+	return false, nil
+}

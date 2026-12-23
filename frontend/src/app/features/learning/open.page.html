@@ -2,7 +2,12 @@
   <div>
     <h1 class="sk-h1" data-e2e="yo.title">{{ i18n.t('learning.reports') }}</h1>
     @if (data(); as d) {
-      <p class="sk-sm sk-muted sk-m0">{{ i18n.t('learning.year', { year: d.yearName }) }}</p>
+      <p class="sk-sm sk-muted sk-m0" data-e2e="yo.sub">
+        {{ i18n.t('learning.year', { year: d.yearName }) }}
+        @if (shown()?.due) {
+          · {{ i18n.t('learning.open.due', { date: dateOf(shown()!.due) }) }}
+        }
+      </p>
     }
   </div>
   @if (shown()?.guide) {
@@ -33,6 +38,21 @@
 }
 
 @if (data(); as d) {
+  @if (d.earlier.length > 0) {
+    <section class="sk-card sk-vstack sk-yr-wider" aria-labelledby="yo-t-late" data-e2e="yo.earlier">
+      <h2 class="sk-h3 sk-m0" id="yo-t-late">{{ earlier(d) }}</h2>
+      <sk-yr-coachees [coachees]="d.earlier" [later]="true" (reminded)="load()" />
+    </section>
+  }
+  @if (complete()) {
+    <div class="sk-row sk-row--info sk-yr-wider" role="status" data-e2e="yo.thanks">
+      <sk-icon name="check" />
+      <span
+        ><span class="sk-strong">{{ i18n.t('learning.open.thanks') }}</span>
+        {{ i18n.t('learning.open.thanks.more') }}</span
+      >
+    </div>
+  }
   @if (shown(); as g) {
     @if (d.groups.length > 1) {
       <nav class="sk-yr-chips" [attr.aria-label]="i18n.t('learning.open.groups')">
@@ -97,7 +117,7 @@
         </section>
       </div>
     }
-  } @else {
+  } @else if (d.coachees.length === 0) {
     <div class="sk-card sk-empty sk-yr-narrow" data-e2e="yo.none">
       @if (d.opensOn) {
         <span class="sk-strong">{{ i18n.t('learning.open.notYet', { date: opensOn() }) }}</span>
@@ -107,5 +127,13 @@
         <span>{{ i18n.t('learning.open.none.more') }}</span>
       }
     </div>
+  }
+  @if (d.coachees.length > 0) {
+    <section class="sk-card sk-vstack sk-yr-wider" aria-labelledby="yo-t-mine" data-e2e="yo.coachees">
+      <h2 class="sk-h3 sk-m0" id="yo-t-mine">
+        {{ i18n.t(admin() ? 'learning.mine.title.admin' : 'learning.mine.title') }}
+      </h2>
+      <sk-yr-coachees [coachees]="d.coachees" (reminded)="load()" />
+    </section>
   }
 }

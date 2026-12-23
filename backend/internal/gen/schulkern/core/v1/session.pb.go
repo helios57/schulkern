@@ -292,7 +292,10 @@ type WhoAmIResponse struct {
 	// the device's name. Empty for a person.
 	Device string `protobuf:"bytes,14,opt,name=device,proto3" json:"device,omitempty"`
 	// The school's own names of the roles (slice 9B.9): the screens show them instead of the built-in ones, in every language.
-	RoleNames     []*RoleName `protobuf:"bytes,15,rep,name=role_names,json=roleNames,proto3" json:"role_names,omitempty"`
+	RoleNames []*RoleName `protobuf:"bytes,15,rep,name=role_names,json=roleNames,proto3" json:"role_names,omitempty"`
+	// The person writes in year reports: every teacher, and care staff whom a template of the school year names; never while the reports are switched
+	// off.
+	YearReports   bool `protobuf:"varint,16,opt,name=year_reports,json=yearReports,proto3" json:"year_reports,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -432,6 +435,13 @@ func (x *WhoAmIResponse) GetRoleNames() []*RoleName {
 	return nil
 }
 
+func (x *WhoAmIResponse) GetYearReports() bool {
+	if x != nil {
+		return x.YearReports
+	}
+	return false
+}
+
 // Personal appearance (REQ-CUST-GOV-023): data-scheme, data-contrast and data-text on the root.
 // Stored per person (users.appearance, slice 1C.2); a person who never chose has the defaults:
 // device, normal, 100.
@@ -503,7 +513,7 @@ var File_schulkern_core_v1_session_proto protoreflect.FileDescriptor
 const file_schulkern_core_v1_session_proto_rawDesc = "" +
 	"\n" +
 	"\x1fschulkern/core/v1/session.proto\x12\x11schulkern.core.v1\x1a\x1fschulkern/common/v1/types.proto\x1a schulkern/core/v1/settings.proto\"\x0f\n" +
-	"\rWhoAmIRequest\"\xc0\x04\n" +
+	"\rWhoAmIRequest\"\xe3\x04\n" +
 	"\x0eWhoAmIResponse\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x1d\n" +
 	"\n" +
@@ -524,7 +534,8 @@ const file_schulkern_core_v1_session_proto_rawDesc = "" +
 	"\fgrade_labels\x18\r \x03(\v2\x1d.schulkern.core.v1.GradeLabelR\vgradeLabels\x12\x16\n" +
 	"\x06device\x18\x0e \x01(\tR\x06device\x12:\n" +
 	"\n" +
-	"role_names\x18\x0f \x03(\v2\x1b.schulkern.core.v1.RoleNameR\troleNames\"\x95\x01\n" +
+	"role_names\x18\x0f \x03(\v2\x1b.schulkern.core.v1.RoleNameR\troleNames\x12!\n" +
+	"\fyear_reports\x18\x10 \x01(\bR\vyearReports\"\x95\x01\n" +
 	"\n" +
 	"Appearance\x121\n" +
 	"\x06scheme\x18\x01 \x01(\x0e2\x19.schulkern.core.v1.SchemeR\x06scheme\x127\n" +

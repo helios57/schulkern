@@ -76,6 +76,22 @@
         }
       </div>
     }
+    @if (r.otherTemplate; as o) {
+      <div class="sk-banner" role="status" data-e2e="yr.other">
+        <sk-icon name="info" />
+        <div class="sk-grow sk-min0 sk-vstack sk-vstack--tight">
+          <p class="sk-m0" data-e2e="yr.other.text">{{ otherText(r) }}</p>
+          <div class="sk-actions">
+            <button skButton [disabled]="switching()" (click)="switchTemplate(o.templateId)" data-e2e="yr.other.go">
+              {{ i18n.t(o.back ? 'learning.other.back' : 'learning.other.switch', { scope: scopeText(i18n, o) }) }}
+            </button>
+          </div>
+          @if (switchFailed()) {
+            <p class="sk-error sk-m0" role="alert">{{ i18n.t('learning.failed.save') }}</p>
+          }
+        </div>
+      </div>
+    }
     @if (r.form; as form) {
       @if (form.toCheck > 0) {
         <div class="sk-banner" role="status" data-e2e="yr.report.check">
@@ -148,6 +164,18 @@
                 <sk-yr-extra [held]="held" [report]="r" [sectionId]="s.sectionId" data-e2e="yr.chapter.extra" />
               }
             </details>
+          }
+          @if (r.outside.length > 0) {
+            <section class="sk-card sk-vstack" aria-labelledby="yr-t-out" data-e2e="yr.outside">
+              <h2 class="sk-h3 sk-m0" id="yr-t-out">{{ i18n.t('learning.outside') }}</h2>
+              <p class="sk-help sk-m0">{{ i18n.t('learning.outside.help') }}</p>
+              @for (x of r.outside; track $index) {
+                <div data-e2e="yr.outside.text">
+                  <h3 class="sk-sm sk-strong sk-m0">{{ x.name }}</h3>
+                  <p class="sk-m0 sk-pre sk-yr-saved" [attr.lang]="r.language">{{ x.text }}</p>
+                </div>
+              }
+            </section>
           }
           @if (r.overview; as o) {
             <details class="sk-card sk-yr-chapter" data-e2e="yr.enclosure">

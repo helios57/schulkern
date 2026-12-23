@@ -259,6 +259,11 @@ export interface WhoAmIResponse {
   device: string;
   /** The school's own names of the roles (slice 9B.9): the screens show them instead of the built-in ones, in every language. */
   roleNames: RoleName[];
+  /**
+   * The person writes in year reports: every teacher, and care staff whom a template of the school year names; never while the reports are switched
+   * off.
+   */
+  yearReports: boolean;
 }
 
 /**
@@ -344,6 +349,7 @@ function createBaseWhoAmIResponse(): WhoAmIResponse {
     gradeLabels: [],
     device: "",
     roleNames: [],
+    yearReports: false,
   };
 }
 
@@ -400,6 +406,9 @@ export const WhoAmIResponse: MessageFns<WhoAmIResponse> = {
     }
     for (const v of message.roleNames) {
       RoleName.encode(v!, writer.uint32(122).fork()).join();
+    }
+    if (message.yearReports !== false) {
+      writer.uint32(128).bool(message.yearReports);
     }
     return writer;
   },
@@ -547,6 +556,14 @@ export const WhoAmIResponse: MessageFns<WhoAmIResponse> = {
             message.roleNames.push(RoleName.decode(reader, reader.uint32()));
             continue;
           }
+          case 16: {
+            if (tag !== 128) {
+              break;
+            }
+
+            message.yearReports = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -600,6 +617,11 @@ export const WhoAmIResponse: MessageFns<WhoAmIResponse> = {
         : globalThis.Array.isArray(object?.role_names)
         ? object.role_names.map((e: any) => RoleName.fromJSON(e))
         : [],
+      yearReports: isSet(object.yearReports)
+        ? globalThis.Boolean(object.yearReports)
+        : isSet(object.year_reports)
+        ? globalThis.Boolean(object.year_reports)
+        : false,
     };
   },
 
@@ -650,6 +672,9 @@ export const WhoAmIResponse: MessageFns<WhoAmIResponse> = {
     if (message.roleNames?.length) {
       obj.roleNames = message.roleNames.map((e) => RoleName.toJSON(e));
     }
+    if (message.yearReports !== false) {
+      obj.yearReports = message.yearReports;
+    }
     return obj;
   },
 
@@ -679,6 +704,7 @@ export const WhoAmIResponse: MessageFns<WhoAmIResponse> = {
     message.gradeLabels = object.gradeLabels?.map((e) => GradeLabel.fromPartial(e)) || [];
     message.device = object.device ?? "";
     message.roleNames = object.roleNames?.map((e) => RoleName.fromPartial(e)) || [];
+    message.yearReports = object.yearReports ?? false;
     return message;
   },
 };

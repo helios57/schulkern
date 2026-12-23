@@ -6,6 +6,9 @@ import {
   YearReportFieldChild,
   YearReportFieldGroup,
 } from '../../../gen/schulkern/learning/v1/year_report';
+import { LocalDate } from '../../../gen/schulkern/common/v1/types';
+import { Role } from '../../../gen/schulkern/core/v1/session';
+import { SessionStore } from '../../core/rpc/session.store';
 import { SavedText } from '../../core/drafts/draft-field';
 import { I18n } from '../../core/i18n/i18n';
 import { numericDate, zurichDateTime } from '../../core/people/labels';
@@ -13,6 +16,7 @@ import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
 import { Held } from './held';
+import { CoacheeList } from './coachee-list';
 import { isOpen } from './labels';
 import { LearningApi } from './learning.api';
 import { LeaveAsk } from './leave';
@@ -22,13 +26,13 @@ import { ReportTabs } from './report-tabs';
 import { TextDraft } from './text-draft';
 
 /**
- * *Noch offen* of a teacher (board YearReportTodo; slice 6B.4; REQ-CUST-ACAD-072; UJ-02.S84, S85): the children of one of her offerings, or of the
- * modules of a subject, each with the field in place; the description of an offering is written once above them. The offering stands in the
+ * *Noch offen* (board YearReportTodo; slices 6B.4, 6B.7; REQ-CUST-ACAD-072, -073; UJ-02.S84, S85, S87-S89, E92): the children of one of her offerings,
+ * of the modules of a subject or of a field that names her, each with the field in place, and below what is missing in the reports she answers for; the description of an offering is written once above them. The offering stands in the
  * address, the texts save as they are typed, and the page follows live like a report.
  */
 @Component({
   selector: 'sk-yr-open-page',
-  imports: [Button, Chip, Icon, LeaveAsk, ReportField, ReportTabs, RouterLink, TextDraft],
+  imports: [Button, Chip, CoacheeList, Icon, LeaveAsk, ReportField, ReportTabs, RouterLink, TextDraft],
   templateUrl: './open.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -36,6 +40,7 @@ import { TextDraft } from './text-draft';
 export class OpenFieldsPage {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(LearningApi);
+  private readonly session = inject(SessionStore);
 
   /** The query parameter: the group that is shown. */
   readonly group = queryParam('group');
@@ -58,7 +63,7 @@ export class OpenFieldsPage {
     });
   }
 
-  private async load(): Promise<void> {
+  protected async load(): Promise<void> {
     try {
       await this.held.reload();
       this.failed.set(false);
@@ -72,6 +77,25 @@ export class OpenFieldsPage {
 
   protected left(g: YearReportFieldGroup): number {
     return g.children.filter((c) => c.field && isOpen(c.field)).length + (g.general && !g.general.text ? 1 : 0);
+  }
+
+  /** Nothing waits for her, and there was something to write. */
+  protected readonly complete = computed(() => {
+    const d = this.data();
+    return d !== undefined && d.open === 0 && d.groups.length > 0;
+  });
+  protected readonly admin = computed(() => this.session.view() === Role.ROLE_SCHOOL_ADMIN);
+
+  protected dateOf(d: LocalDate | undefined): string {
+    return numericDate(d);
+  }
+
+  protected earlier(d: ListOpenFieldsResponse): string {
+    const n = d.earlier.length;
+    return this.i18n.t(n === 1 ? 'learning.earlier.one' : 'learning.earlier.other', {
+      n,
+      year: d.earlier[0]?.yearName ?? '',
+    });
   }
 
   protected opensOn(): string {

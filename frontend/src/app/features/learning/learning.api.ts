@@ -6,6 +6,7 @@ import {
   ListYearReportTemplatesResponse,
   SaveYearReportBlockRequest,
   SaveYearReportTemplateRequest,
+  SaveYearReportTimelineRequest,
   SaveYearReportTextSuggestionRequest,
   YearReportLine,
   YearReportPart,
@@ -26,6 +27,7 @@ import {
   YearReport,
   YearReportChanged,
   YearReportFeedbackMark,
+  YearReportFieldKey,
   YearReportFilePart,
   YearReportServiceDefinition,
 } from '../../../gen/schulkern/learning/v1/year_report';
@@ -253,6 +255,13 @@ export class LearningApi {
     ).then(savedOf);
   }
 
+  /** Saves the timeline of a template as a whole. */
+  saveTimeline(request: Unkeyed<SaveYearReportTimelineRequest>): Promise<Saved> {
+    const method = this.templatesOf.methods.saveYearReportTimeline;
+    return this.once('timeline', request, (idempotencyKey) =>
+      this.transport.request(this.templatesOf, method, { idempotencyKey, ...request }),
+    ).then(savedOf);
+  }
   async deleteTemplate(templateId: string): Promise<void> {
     const method = this.templatesOf.methods.deleteYearReportTemplate;
     await this.once('delete', { templateId }, (idempotencyKey) =>
@@ -462,6 +471,22 @@ export class LearningApi {
     return firstValueFrom(this.transport.request(this.reportsOf, method, { academicYearId }));
   }
 
+  /** Reminds the people of a field; once a day. */
+  async remind(studentId: string, academicYearId: string, key: YearReportFieldKey): Promise<void> {
+    const method = this.reportsOf.methods.remindYearReportField;
+    const request = { studentId, academicYearId, key };
+    await this.once(`remind ${studentId} ${JSON.stringify(key)}`, request, (idempotencyKey) =>
+      this.transport.request(this.reportsOf, method, { idempotencyKey, ...request }),
+    );
+  }
+  /** Gives a report another template. */
+  async switchTemplate(studentId: string, academicYearId: string, templateId: string): Promise<void> {
+    const method = this.reportsOf.methods.switchYearReportTemplate;
+    const request = { studentId, academicYearId, templateId };
+    await this.once(`switch ${studentId}`, request, (idempotencyKey) =>
+      this.transport.request(this.reportsOf, method, { idempotencyKey, ...request }),
+    );
+  }
   /** Saves the description of an offering for all children. */
   async saveGeneral(
     request: { moduleId: string; academicYearId: string; rowVersion: bigint; text: string },

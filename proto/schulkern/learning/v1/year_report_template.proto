@@ -65,9 +65,39 @@ service YearReportTemplateService {
   // Saves the team, the people who may write in every report of the template. INVALID_ARGUMENT "people" for somebody who is neither a
   // teacher nor care staff.
   rpc SaveYearReportTeam(SaveYearReportTeamRequest) returns (SaveYearReportTeamResponse);
+  // Saves the timeline as a whole. INVALID_ARGUMENT "opens_on", "due_on:<n>", "name:<n>", "used:<n>", "remind_days", and "order:<n>:<m>" when stage
+  // n ends before stage m, which comes before it, or "order:<n>:0" before the reports open (n and m are the numbers of the stages); ABORTED
+  // "stale".
+  rpc SaveYearReportTimeline(SaveYearReportTimelineRequest) returns (SaveYearReportTimelineResponse);
   // Adds or changes a text suggestion of the running text; saving one releases it to the coaches. INVALID_ARGUMENT "title", "site_id",
   // "too_many" for more than 60, or "text:" and what is wrong; NOT_FOUND "suggestion".
   rpc SaveYearReportTextSuggestion(SaveYearReportTextSuggestionRequest) returns (SaveYearReportTextSuggestionResponse);
+}
+
+// The stages of a report, in their order.
+enum YearReportStage {
+  // Never sent.
+  YEAR_REPORT_STAGE_UNSPECIFIED = 0;
+  // *Rückmeldungen*: a field is open whose responsible person is not the coach. It can be switched off.
+  YEAR_REPORT_STAGE_FEEDBACK = 1;
+  // *Verfassen*: only the coach's fields are open, or everything is written.
+  YEAR_REPORT_STAGE_WRITING = 2;
+  // *Gegenlesen*: somebody else reads the report. It can be switched off.
+  YEAR_REPORT_STAGE_READING = 3;
+  // *Fertig*: the report is finished.
+  YEAR_REPORT_STAGE_FINISHED = 4;
+}
+
+// A stage in the timeline of a template.
+message YearReportTimelineStage {
+  // Which stage.
+  YearReportStage stage = 1;
+  // The school's own name (at most 40 characters); empty for the name in the reader's language.
+  string name = 2;
+  // The school works with it.
+  bool used = 3;
+  // Its last day; absent while the school set none.
+  schulkern.common.v1.LocalDate due_on = 4;
 }
 
 // The kind of a block.
@@ -399,6 +429,10 @@ message YearReportTemplate {
   repeated YearReportTextSuggestion suggestions = 28;
   // The sites of the school, for a suggestion.
   repeated YearReportOption sites = 29;
+  // The four stages in their order.
+  repeated YearReportTimelineStage stages = 30;
+  // How many days before the end of a stage its people are reminded; 0 for never.
+  int32 remind_days = 31;
 }
 
 // Asks for one template.
@@ -746,3 +780,27 @@ message DeleteYearReportTemplateRequest {
 
 // Empty answer: the template is gone.
 message DeleteYearReportTemplateResponse {}
+
+// Saves the timeline of a template.
+message SaveYearReportTimelineRequest {
+  // UUID chosen by the client; a repeated request gets the first answer.
+  string idempotency_key = 1;
+  // UUID of the template.
+  string template_id = 2;
+  // The version of the template the caller read.
+  int64 row_version = 3;
+  // The first day writers see the reports.
+  schulkern.common.v1.LocalDate opens_on = 4;
+  // The four stages.
+  repeated YearReportTimelineStage stages = 5;
+  // How many days before the end of a stage its people are reminded (0 to 30; 0 for never).
+  int32 remind_days = 6;
+}
+
+// The timeline was saved.
+message SaveYearReportTimelineResponse {
+  // The version of the template after the save.
+  int64 row_version = 1;
+  // When it was saved.
+  google.protobuf.Timestamp saved_at = 2;
+}

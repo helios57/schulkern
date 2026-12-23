@@ -18,6 +18,7 @@ import { DateDots } from '../../ui/date-input';
 import { Icon } from '../../ui/icon';
 import type { Held } from './held';
 import { LearningApi, refusalOf } from './learning.api';
+import { StagesForm } from './stages-form';
 
 interface Asked {
   readonly reports: number;
@@ -26,16 +27,17 @@ interface Asked {
 }
 
 /**
- * The tab *Fahrplan* of a template (board YearReportTemplate; slice 6B.3; REQ-CUST-ACAD-075; UJ-02.S93, S94): the first day the families read the
+ * The tab *Fahrplan* of a template (board YearReportTemplate; slices 6B.3, 6B.7; REQ-CUST-ACAD-073, -075; UJ-02.S90, S93, S94): the stages, and the first day the families read the
  * finished reports. It is saved when the field is left; an unreadable day stays on the screen with its error. A day that has come, or none,
  * tells the families of the finished reports at once, and told is told: it asks first and says how many.
  */
 @Component({
   selector: 'sk-yr-timeline',
-  imports: [Button, DateDots, Icon],
+  imports: [Button, DateDots, Icon, StagesForm],
   template: `
     <section class="sk-card sk-vstack sk-yr-narrow" aria-labelledby="yt-t-time">
-      <h2 class="sk-h3 sk-m0" id="yt-t-time">{{ i18n.t('learning.tab.timeline') }}</h2>
+      <h2 class="sk-h3 sk-m0" id="yt-t-time">{{ i18n.t('learning.timeline.year', { year: template().yearName }) }}</h2>
+      <sk-yr-stages [held]="held()" [template]="template()" />
       <div class="sk-field">
         <label class="sk-label" for="yt-vis">{{ i18n.t('learning.visibleFrom') }}</label>
         <input

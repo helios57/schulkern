@@ -202,7 +202,7 @@ func templateProto(t *template, school string, past bool, used map[string]int32,
 	out := &learningv1.YearReportTemplate{TemplateId: t.id, AcademicYearId: t.year, YearName: t.yearName, LevelName: t.level, SiteName: t.site, Title: t.title,
 		Language: string(t.language), Guide: t.guide, EnclosesOverview: t.encloses, OpensOn: dateProto(t.opensOn), TeamTeachers: t.teamTeachers, TeamCare: t.teamCare,
 		VisibleFrom: dateProtoOrNil(t.visibleFrom), Past: past, Reports: begun, ThreeForms: l.three, RowVersion: t.version, OrderVersion: t.order, UpdatedByName: t.by,
-		YearLine: l.schoolYear + " " + t.yearName, ExampleTitle: t.title + " " + mia.first + " " + mia.last}
+		Stages: stagesProto(t), RemindDays: int32(t.remindDays), YearLine: l.schoolYear + " " + t.yearName, ExampleTitle: t.title + " " + mia.first + " " + mia.last}
 	for s, n := range l.names {
 		if out.OpeningPlaceholders = append(out.OpeningPlaceholders, "{"+n+"}"); slot(s) < slotModules {
 			out.Placeholders = append(out.Placeholders, "{"+n+"}")
@@ -277,7 +277,7 @@ func (s *Templates) GetYearReportTemplate(ctx context.Context, req *learningv1.G
 			return err
 		}
 		var begun int32
-		if err := tx.QueryRow(ctx, `SELECT count(*) FROM year_reports WHERE template_id = $1::uuid`, t.id).Scan(&begun); err != nil {
+		if err := tx.QueryRow(ctx, `SELECT (`+reportsOf+`) FROM year_report_templates t WHERE t.template_id = $1::uuid`, t.id).Scan(&begun); err != nil {
 			return err
 		}
 		out.Template = templateProto(t, school.Name, past, used, begun)
@@ -626,6 +626,12 @@ func (s *Templates) SaveYearReportTemplate(ctx context.Context, req *learningv1.
 	return out, nil
 }
 
+// reportsOf counts the reports a template t cannot go for: those that follow it, and those that hold a text of it from before they got another one.
+const reportsOf = `SELECT count(*) FROM year_reports r WHERE r.template_id = t.template_id OR EXISTS (
+	SELECT 1 FROM year_report_sections se LEFT JOIN year_report_blocks b USING (section_id) LEFT JOIN year_report_fields f ON f.block_id = b.block_id AND f.report_id = r.report_id
+	LEFT JOIN year_report_extras x ON x.section_id = se.section_id AND x.report_id = r.report_id
+	WHERE se.template_id = t.template_id AND (f.field_id IS NOT NULL OR x.extra_id IS NOT NULL))`
+
 // DeleteYearReportTemplate deletes a template that no report uses, so a level or a site it names can go too.
 func (s *Templates) DeleteYearReportTemplate(ctx context.Context, req *learningv1.DeleteYearReportTemplateRequest) (*learningv1.DeleteYearReportTemplateResponse, error) {
 	p, err := principal(ctx)
@@ -639,7 +645,7 @@ func (s *Templates) DeleteYearReportTemplate(ctx context.Context, req *learningv
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "DeleteYearReportTemplate", out, func(tx pgx.Tx, now time.Time) error {
 		// The lock keeps a first save from beginning a report with it meanwhile.
 		var reports int
-		err := tx.QueryRow(ctx, `SELECT (SELECT count(*) FROM year_reports r WHERE r.template_id = t.template_id) FROM year_report_templates t WHERE t.template_id = $1::uuid FOR UPDATE OF t`,
+		err := tx.QueryRow(ctx, `SELECT (`+reportsOf+`) FROM year_report_templates t WHERE t.template_id = $1::uuid FOR UPDATE OF t`,
 			req.GetTemplateId()).Scan(&reports)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return status.Error(codes.NotFound, "template")

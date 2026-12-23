@@ -109,6 +109,8 @@ type EpochSentence struct {
 type YearReportFields interface {
 	// TakesOver are for each student the IDs of the modules whose summary has its own field in her report.
 	TakesOver(ctx context.Context, db Querier, now time.Time, yearID string, students []string) (map[string]map[string]bool, error)
+	// Writes reports whether a person writes in the reports of the current school year: a teacher, and care staff whom a template names.
+	Writes(ctx context.Context, db Querier, now time.Time, userID string, teacher bool) (bool, error)
 }
 
 // SetOfferingTexts and SetYearReportFields register the parts of the enabled features.
@@ -129,4 +131,12 @@ func (h *Hooks) TakesOver(ctx context.Context, db Querier, now time.Time, yearID
 		return map[string]map[string]bool{}, nil
 	}
 	return h.fields.TakesOver(ctx, db, now, yearID, students)
+}
+
+// WritesReports asks the feature learning whether a person's menu has the year reports; nobody's has while it is off.
+func (h *Hooks) WritesReports(ctx context.Context, db Querier, now time.Time, userID string, teacher bool) (bool, error) {
+	if h == nil || h.fields == nil {
+		return false, nil
+	}
+	return h.fields.Writes(ctx, db, now, userID, teacher)
 }

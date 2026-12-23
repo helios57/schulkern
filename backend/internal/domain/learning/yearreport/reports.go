@@ -38,6 +38,8 @@ type view struct {
 	chapters             []*chapter
 	// school is the name of the school, for the texts of the fields that are listed.
 	school string
+	// admins answer for a report without a coach.
+	admins []person
 	// overview is the enclosure as it stands, once somebody asked for it (enclose).
 	overview *learningv1.YearReportOverview
 }
@@ -106,7 +108,7 @@ func (s *Reports) open(ctx context.Context, db pgx.Tx, p session.Principal, now 
 	if err != nil {
 		return nil, err
 	}
-	v.chapters = render(v.template, v.child, school.Name, admins)
+	v.admins, v.chapters = admins, render(v.template, v.child, school.Name, admins)
 	return v, nil
 }
 
@@ -277,6 +279,16 @@ func (s *Reports) GetYearReport(ctx context.Context, req *learningv1.GetYearRepo
 				if r.Teachers, err = loadTeachers(ctx, tx, now); err != nil {
 					return err
 				}
+			}
+		}
+		if v.rights.coach && len(v.child.report.versionsOf()) == 0 {
+			if r.OtherTemplate, err = otherTemplate(ctx, tx, v); err != nil {
+				return err
+			}
+		}
+		if v.rights.whole && len(v.child.report.versionsOf()) == 0 {
+			if r.Outside, err = outside(ctx, tx, now, v, school.Name); err != nil {
+				return err
 			}
 		}
 		if v.rights.coach && !v.final {

@@ -212,6 +212,19 @@ func TestFinish_logo(t *testing.T) {
 // The notices say which child, in the four languages, and lead to her report; for herself they say so.
 func TestRenderers(t *testing.T) {
 	for kind, r := range yearreport.Renderers() {
+		if !r.AboutStudent {
+			// About the reader's own work: no child, and the day when there is one.
+			for _, l := range []i18n.Locale{i18n.DeCH, i18n.FrCH, i18n.ItCH, i18n.En} {
+				for _, n := range []string{"1", "4"} {
+					with := r.Render(l, notify.View{Kind: kind, Params: notify.Params{Subject: "Daniel Ryser", Before: n, After: "2027-05-31"}})
+					without := r.Render(l, notify.View{Kind: kind, Params: notify.Params{Subject: "Daniel Ryser", Before: n}})
+					if !strings.Contains(with.What, "31.05.2027") || strings.ContainsAny(without.What+with.What, "{}") || strings.Contains(without.What, "31.05") || !strings.HasPrefix(with.Link, "/year-reports") || with.Topic == "" {
+						t.Errorf("%s %s: %v, %v", kind, l, with, without)
+					}
+				}
+			}
+			continue
+		}
 		for _, l := range []i18n.Locale{i18n.DeCH, i18n.FrCH, i18n.ItCH, i18n.En} {
 			v := notify.View{Kind: kind, RelatedID: "y", Params: notify.Params{Subject: "2026/27"}, Student: &notify.Student{ID: "s", FirstName: "Julia", LastName: "Widmer"}}
 			theirs := r.Render(l, v)

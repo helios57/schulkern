@@ -90,6 +90,7 @@ type Service struct {
 	prefs    Preferences
 	labels   GradeLabels
 	names    RoleNames
+	reports  func(ctx context.Context, userID string, roles authz.Role) (bool, error)
 }
 
 // Preferences reads a session's personal appearance, locale and their version (internal/core/account).
@@ -117,6 +118,12 @@ type RoleNames func(ctx context.Context) ([]*corev1.RoleName, error)
 // WithRoleNames sets where WhoAmI reads the school's own names of the roles from.
 func (s *Service) WithRoleNames(n RoleNames) *Service {
 	s.names = n
+	return s
+}
+
+// WithYearReports sets where WhoAmI asks whether a person writes in year reports (slice 6B.7).
+func (s *Service) WithYearReports(w func(ctx context.Context, userID string, roles authz.Role) (bool, error)) *Service {
+	s.reports = w
 	return s
 }
 
@@ -180,7 +187,14 @@ func (s *Service) WhoAmI(ctx context.Context, _ *corev1.WhoAmIRequest) (*corev1.
 			return nil, status.Error(codes.Internal, "internal")
 		}
 	}
+	reports := false
+	if s.reports != nil && id.UserID != "" {
+		if reports, err = s.reports(ctx, id.UserID, id.Roles); err != nil {
+			return nil, status.Error(codes.Internal, "internal")
+		}
+	}
 	return &corev1.WhoAmIResponse{
+		YearReports:       reports,
 		RoleNames:         names,
 		GradeLabels:       labels,
 		UserId:            id.UserID,

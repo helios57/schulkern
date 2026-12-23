@@ -333,3 +333,45 @@ export async function openBlock(page: Page, section: string, name: string): Prom
   await sectionOf(page, section).getByTestId('yr.block').filter({ hasText: name }).click();
   await expect(page.getByTestId('yr.panel.title')).toHaveText(name);
 }
+
+export const SIMON = staffMail('Simon Hunziker');
+
+const mayJune = (month: number, day: number): LocalDate => ({ year: 2027, month, day });
+
+/** The timeline of UJ-02.S90: open from 03.05., then 31.05., 14.06., 21.06. and 28.06.2027, reminders seven days before. */
+export async function setTimeline(
+  rpc: RawRpc,
+  templateId: string,
+  change: { opensOn?: LocalDate; due?: (LocalDate | undefined)[]; remindDays?: number } = {},
+): Promise<void> {
+  const due = change.due ?? [mayJune(5, 31), mayJune(6, 14), mayJune(6, 21), mayJune(6, 28)];
+  await firstValueFrom(
+    rpc.transport.request(templates, templates.methods.saveYearReportTimeline, {
+      idempotencyKey: key(),
+      templateId,
+      rowVersion: (await getTemplate(rpc, templateId)).rowVersion,
+      opensOn: change.opensOn ?? mayJune(5, 3),
+      stages: due.map((dueOn, i) => ({ stage: i + 1, name: '', used: true, dueOn })),
+      remindDays: change.remindDays ?? 7,
+    }),
+  );
+}
+
+/** Names the people of a block of the template. */
+export async function namePeople(rpc: RawRpc, templateId: string, block: string, names: string[]): Promise<void> {
+  const list = await firstValueFrom(
+    rpc.transport.request(templates, templates.methods.getYearReportPeople, { templateId }),
+  );
+  const b = (await getTemplate(rpc, templateId)).sections.flatMap((s) => s.blocks).find((x) => x.name === block)!;
+  await firstValueFrom(
+    rpc.transport.request(templates, templates.methods.saveYearReportBlock, {
+      idempotencyKey: key(),
+      blockId: b.blockId,
+      sectionId: '',
+      kind: 0,
+      rowVersion: b.rowVersion,
+      moduleSettings: undefined,
+      people: { userIds: names.map((n) => list.people.find((p) => p.name === n)!.userId) },
+    }),
+  );
+}

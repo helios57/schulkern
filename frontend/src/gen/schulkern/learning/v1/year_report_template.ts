@@ -21,6 +21,63 @@ export const protobufFileName = "schulkern/learning/v1/year_report_template.prot
  * Commands answer IDs and versions only, never a text, because a repeated command gets its first answer from the store of commands.
  */
 
+/** The stages of a report, in their order. */
+export enum YearReportStage {
+  /** YEAR_REPORT_STAGE_UNSPECIFIED - Never sent. */
+  YEAR_REPORT_STAGE_UNSPECIFIED = 0,
+  /** YEAR_REPORT_STAGE_FEEDBACK - Rückmeldungen*: a field is open whose responsible person is not the coach. It can be switched off. */
+  YEAR_REPORT_STAGE_FEEDBACK = 1,
+  /** YEAR_REPORT_STAGE_WRITING - Verfassen*: only the coach's fields are open, or everything is written. */
+  YEAR_REPORT_STAGE_WRITING = 2,
+  /** YEAR_REPORT_STAGE_READING - Gegenlesen*: somebody else reads the report. It can be switched off. */
+  YEAR_REPORT_STAGE_READING = 3,
+  /** YEAR_REPORT_STAGE_FINISHED - Fertig*: the report is finished. */
+  YEAR_REPORT_STAGE_FINISHED = 4,
+  UNRECOGNIZED = -1,
+}
+
+export function yearReportStageFromJSON(object: any): YearReportStage {
+  switch (object) {
+    case 0:
+    case "YEAR_REPORT_STAGE_UNSPECIFIED":
+      return YearReportStage.YEAR_REPORT_STAGE_UNSPECIFIED;
+    case 1:
+    case "YEAR_REPORT_STAGE_FEEDBACK":
+      return YearReportStage.YEAR_REPORT_STAGE_FEEDBACK;
+    case 2:
+    case "YEAR_REPORT_STAGE_WRITING":
+      return YearReportStage.YEAR_REPORT_STAGE_WRITING;
+    case 3:
+    case "YEAR_REPORT_STAGE_READING":
+      return YearReportStage.YEAR_REPORT_STAGE_READING;
+    case 4:
+    case "YEAR_REPORT_STAGE_FINISHED":
+      return YearReportStage.YEAR_REPORT_STAGE_FINISHED;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return YearReportStage.UNRECOGNIZED;
+  }
+}
+
+export function yearReportStageToJSON(object: YearReportStage): string {
+  switch (object) {
+    case YearReportStage.YEAR_REPORT_STAGE_UNSPECIFIED:
+      return "YEAR_REPORT_STAGE_UNSPECIFIED";
+    case YearReportStage.YEAR_REPORT_STAGE_FEEDBACK:
+      return "YEAR_REPORT_STAGE_FEEDBACK";
+    case YearReportStage.YEAR_REPORT_STAGE_WRITING:
+      return "YEAR_REPORT_STAGE_WRITING";
+    case YearReportStage.YEAR_REPORT_STAGE_READING:
+      return "YEAR_REPORT_STAGE_READING";
+    case YearReportStage.YEAR_REPORT_STAGE_FINISHED:
+      return "YEAR_REPORT_STAGE_FINISHED";
+    case YearReportStage.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
 /** The kind of a block. */
 export enum YearReportBlockKind {
   /** YEAR_REPORT_BLOCK_KIND_UNSPECIFIED - Never sent. */
@@ -363,6 +420,18 @@ export function yearReportPartToJSON(object: YearReportPart): string {
   }
 }
 
+/** A stage in the timeline of a template. */
+export interface YearReportTimelineStage {
+  /** Which stage. */
+  stage: YearReportStage;
+  /** The school's own name (at most 40 characters); empty for the name in the reader's language. */
+  name: string;
+  /** The school works with it. */
+  used: boolean;
+  /** Its last day; absent while the school set none. */
+  dueOn: LocalDate | undefined;
+}
+
 /** What an opening sentence and the modules of a MODULES, OFFERINGS or SELF_MODULES block are. */
 export interface YearReportModuleSettings {
   /** MODULES: which modules. */
@@ -615,6 +684,10 @@ export interface YearReportTemplate {
   suggestions: YearReportTextSuggestion[];
   /** The sites of the school, for a suggestion. */
   sites: YearReportOption[];
+  /** The four stages in their order. */
+  stages: YearReportTimelineStage[];
+  /** How many days before the end of a stage its people are reminded; 0 for never. */
+  remindDays: number;
 }
 
 /** Asks for one template. */
@@ -995,6 +1068,155 @@ export interface DeleteYearReportTemplateRequest {
 /** Empty answer: the template is gone. */
 export interface DeleteYearReportTemplateResponse {
 }
+
+/** Saves the timeline of a template. */
+export interface SaveYearReportTimelineRequest {
+  /** UUID chosen by the client; a repeated request gets the first answer. */
+  idempotencyKey: string;
+  /** UUID of the template. */
+  templateId: string;
+  /** The version of the template the caller read. */
+  rowVersion: bigint;
+  /** The first day writers see the reports. */
+  opensOn:
+    | LocalDate
+    | undefined;
+  /** The four stages. */
+  stages: YearReportTimelineStage[];
+  /** How many days before the end of a stage its people are reminded (0 to 30; 0 for never). */
+  remindDays: number;
+}
+
+/** The timeline was saved. */
+export interface SaveYearReportTimelineResponse {
+  /** The version of the template after the save. */
+  rowVersion: bigint;
+  /** When it was saved. */
+  savedAt: Date | undefined;
+}
+
+function createBaseYearReportTimelineStage(): YearReportTimelineStage {
+  return { stage: 0, name: "", used: false, dueOn: undefined };
+}
+
+export const YearReportTimelineStage: MessageFns<YearReportTimelineStage> = {
+  encode(message: YearReportTimelineStage, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.stage !== 0) {
+      writer.uint32(8).int32(message.stage);
+    }
+    if (message.name !== "") {
+      writer.uint32(18).string(message.name);
+    }
+    if (message.used !== false) {
+      writer.uint32(24).bool(message.used);
+    }
+    if (message.dueOn !== undefined) {
+      LocalDate.encode(message.dueOn, writer.uint32(34).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): YearReportTimelineStage {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseYearReportTimelineStage();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.stage = reader.int32() as any;
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.used = reader.bool();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.dueOn = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): YearReportTimelineStage {
+    return {
+      stage: isSet(object.stage) ? yearReportStageFromJSON(object.stage) : 0,
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+      used: isSet(object.used) ? globalThis.Boolean(object.used) : false,
+      dueOn: isSet(object.dueOn)
+        ? LocalDate.fromJSON(object.dueOn)
+        : isSet(object.due_on)
+        ? LocalDate.fromJSON(object.due_on)
+        : undefined,
+    };
+  },
+
+  toJSON(message: YearReportTimelineStage): unknown {
+    const obj: any = {};
+    if (message.stage !== 0) {
+      obj.stage = yearReportStageToJSON(message.stage);
+    }
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    if (message.used !== false) {
+      obj.used = message.used;
+    }
+    if (message.dueOn !== undefined) {
+      obj.dueOn = LocalDate.toJSON(message.dueOn);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<YearReportTimelineStage>): YearReportTimelineStage {
+    return YearReportTimelineStage.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<YearReportTimelineStage>): YearReportTimelineStage {
+    const message = createBaseYearReportTimelineStage();
+    message.stage = object.stage ?? 0;
+    message.name = object.name ?? "";
+    message.used = object.used ?? false;
+    message.dueOn = (object.dueOn !== undefined && object.dueOn !== null)
+      ? LocalDate.fromPartial(object.dueOn)
+      : undefined;
+    return message;
+  },
+};
 
 function createBaseYearReportModuleSettings(): YearReportModuleSettings {
   return { modules: 0, subjectId: "", openingOne: "", openingMany: "" };
@@ -2966,6 +3188,8 @@ function createBaseYearReportTemplate(): YearReportTemplate {
     openingPlaceholders: [],
     suggestions: [],
     sites: [],
+    stages: [],
+    remindDays: 0,
   };
 }
 
@@ -3063,6 +3287,12 @@ export const YearReportTemplate: MessageFns<YearReportTemplate> = {
     }
     for (const v of message.sites) {
       YearReportOption.encode(v!, writer.uint32(234).fork()).join();
+    }
+    for (const v of message.stages) {
+      YearReportTimelineStage.encode(v!, writer.uint32(242).fork()).join();
+    }
+    if (message.remindDays !== 0) {
+      writer.uint32(248).int32(message.remindDays);
     }
     return writer;
   },
@@ -3312,6 +3542,22 @@ export const YearReportTemplate: MessageFns<YearReportTemplate> = {
             message.sites.push(YearReportOption.decode(reader, reader.uint32()));
             continue;
           }
+          case 30: {
+            if (tag !== 242) {
+              break;
+            }
+
+            message.stages.push(YearReportTimelineStage.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 31: {
+            if (tag !== 248) {
+              break;
+            }
+
+            message.remindDays = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3439,6 +3685,14 @@ export const YearReportTemplate: MessageFns<YearReportTemplate> = {
       sites: globalThis.Array.isArray(object?.sites)
         ? object.sites.map((e: any) => YearReportOption.fromJSON(e))
         : [],
+      stages: globalThis.Array.isArray(object?.stages)
+        ? object.stages.map((e: any) => YearReportTimelineStage.fromJSON(e))
+        : [],
+      remindDays: isSet(object.remindDays)
+        ? globalThis.Number(object.remindDays)
+        : isSet(object.remind_days)
+        ? globalThis.Number(object.remind_days)
+        : 0,
     };
   },
 
@@ -3531,6 +3785,12 @@ export const YearReportTemplate: MessageFns<YearReportTemplate> = {
     if (message.sites?.length) {
       obj.sites = message.sites.map((e) => YearReportOption.toJSON(e));
     }
+    if (message.stages?.length) {
+      obj.stages = message.stages.map((e) => YearReportTimelineStage.toJSON(e));
+    }
+    if (message.remindDays !== 0) {
+      obj.remindDays = Math.round(message.remindDays);
+    }
     return obj;
   },
 
@@ -3576,6 +3836,8 @@ export const YearReportTemplate: MessageFns<YearReportTemplate> = {
     message.openingPlaceholders = object.openingPlaceholders?.map((e) => e) || [];
     message.suggestions = object.suggestions?.map((e) => YearReportTextSuggestion.fromPartial(e)) || [];
     message.sites = object.sites?.map((e) => YearReportOption.fromPartial(e)) || [];
+    message.stages = object.stages?.map((e) => YearReportTimelineStage.fromPartial(e)) || [];
+    message.remindDays = object.remindDays ?? 0;
     return message;
   },
 };
@@ -7469,6 +7731,282 @@ export const DeleteYearReportTemplateResponse: MessageFns<DeleteYearReportTempla
   },
 };
 
+function createBaseSaveYearReportTimelineRequest(): SaveYearReportTimelineRequest {
+  return { idempotencyKey: "", templateId: "", rowVersion: 0n, opensOn: undefined, stages: [], remindDays: 0 };
+}
+
+export const SaveYearReportTimelineRequest: MessageFns<SaveYearReportTimelineRequest> = {
+  encode(message: SaveYearReportTimelineRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.templateId !== "") {
+      writer.uint32(18).string(message.templateId);
+    }
+    if (message.rowVersion !== 0n) {
+      if (BigInt.asIntN(64, message.rowVersion) !== message.rowVersion) {
+        throw new globalThis.Error("value provided for field message.rowVersion of type int64 too large");
+      }
+      writer.uint32(24).int64(message.rowVersion);
+    }
+    if (message.opensOn !== undefined) {
+      LocalDate.encode(message.opensOn, writer.uint32(34).fork()).join();
+    }
+    for (const v of message.stages) {
+      YearReportTimelineStage.encode(v!, writer.uint32(42).fork()).join();
+    }
+    if (message.remindDays !== 0) {
+      writer.uint32(48).int32(message.remindDays);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SaveYearReportTimelineRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSaveYearReportTimelineRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.templateId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.rowVersion = reader.int64() as bigint;
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.opensOn = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.stages.push(YearReportTimelineStage.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.remindDays = reader.int32();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SaveYearReportTimelineRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      templateId: isSet(object.templateId)
+        ? globalThis.String(object.templateId)
+        : isSet(object.template_id)
+        ? globalThis.String(object.template_id)
+        : "",
+      rowVersion: isSet(object.rowVersion)
+        ? BigInt(object.rowVersion)
+        : isSet(object.row_version)
+        ? BigInt(object.row_version)
+        : 0n,
+      opensOn: isSet(object.opensOn)
+        ? LocalDate.fromJSON(object.opensOn)
+        : isSet(object.opens_on)
+        ? LocalDate.fromJSON(object.opens_on)
+        : undefined,
+      stages: globalThis.Array.isArray(object?.stages)
+        ? object.stages.map((e: any) => YearReportTimelineStage.fromJSON(e))
+        : [],
+      remindDays: isSet(object.remindDays)
+        ? globalThis.Number(object.remindDays)
+        : isSet(object.remind_days)
+        ? globalThis.Number(object.remind_days)
+        : 0,
+    };
+  },
+
+  toJSON(message: SaveYearReportTimelineRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.templateId !== "") {
+      obj.templateId = message.templateId;
+    }
+    if (message.rowVersion !== 0n) {
+      obj.rowVersion = message.rowVersion.toString();
+    }
+    if (message.opensOn !== undefined) {
+      obj.opensOn = LocalDate.toJSON(message.opensOn);
+    }
+    if (message.stages?.length) {
+      obj.stages = message.stages.map((e) => YearReportTimelineStage.toJSON(e));
+    }
+    if (message.remindDays !== 0) {
+      obj.remindDays = Math.round(message.remindDays);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SaveYearReportTimelineRequest>): SaveYearReportTimelineRequest {
+    return SaveYearReportTimelineRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SaveYearReportTimelineRequest>): SaveYearReportTimelineRequest {
+    const message = createBaseSaveYearReportTimelineRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.templateId = object.templateId ?? "";
+    message.rowVersion = (object.rowVersion !== undefined && object.rowVersion !== null)
+      ? BigInt(object.rowVersion)
+      : 0n;
+    message.opensOn = (object.opensOn !== undefined && object.opensOn !== null)
+      ? LocalDate.fromPartial(object.opensOn)
+      : undefined;
+    message.stages = object.stages?.map((e) => YearReportTimelineStage.fromPartial(e)) || [];
+    message.remindDays = object.remindDays ?? 0;
+    return message;
+  },
+};
+
+function createBaseSaveYearReportTimelineResponse(): SaveYearReportTimelineResponse {
+  return { rowVersion: 0n, savedAt: undefined };
+}
+
+export const SaveYearReportTimelineResponse: MessageFns<SaveYearReportTimelineResponse> = {
+  encode(message: SaveYearReportTimelineResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.rowVersion !== 0n) {
+      if (BigInt.asIntN(64, message.rowVersion) !== message.rowVersion) {
+        throw new globalThis.Error("value provided for field message.rowVersion of type int64 too large");
+      }
+      writer.uint32(8).int64(message.rowVersion);
+    }
+    if (message.savedAt !== undefined) {
+      Timestamp.encode(toTimestamp(message.savedAt), writer.uint32(18).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SaveYearReportTimelineResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSaveYearReportTimelineResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.rowVersion = reader.int64() as bigint;
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.savedAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SaveYearReportTimelineResponse {
+    return {
+      rowVersion: isSet(object.rowVersion)
+        ? BigInt(object.rowVersion)
+        : isSet(object.row_version)
+        ? BigInt(object.row_version)
+        : 0n,
+      savedAt: isSet(object.savedAt)
+        ? fromJsonTimestamp(object.savedAt)
+        : isSet(object.saved_at)
+        ? fromJsonTimestamp(object.saved_at)
+        : undefined,
+    };
+  },
+
+  toJSON(message: SaveYearReportTimelineResponse): unknown {
+    const obj: any = {};
+    if (message.rowVersion !== 0n) {
+      obj.rowVersion = message.rowVersion.toString();
+    }
+    if (message.savedAt !== undefined) {
+      obj.savedAt = message.savedAt.toISOString();
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SaveYearReportTimelineResponse>): SaveYearReportTimelineResponse {
+    return SaveYearReportTimelineResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SaveYearReportTimelineResponse>): SaveYearReportTimelineResponse {
+    const message = createBaseSaveYearReportTimelineResponse();
+    message.rowVersion = (object.rowVersion !== undefined && object.rowVersion !== null)
+      ? BigInt(object.rowVersion)
+      : 0n;
+    message.savedAt = object.savedAt ?? undefined;
+    return message;
+  },
+};
+
 /**
  * Authorization (PROFILES §3): "Year report: templates, sentence lists, text suggestions, people, reading pairs, timeline, guide", the
  * school admin alone; everyone else gets PERMISSION_DENIED. Each change is one audit row and tells nobody; open reports follow live.
@@ -7652,6 +8190,19 @@ export const YearReportTemplateServiceDefinition = {
       requestType: SaveYearReportTeamRequest as typeof SaveYearReportTeamRequest,
       requestStream: false,
       responseType: SaveYearReportTeamResponse as typeof SaveYearReportTeamResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Saves the timeline as a whole. INVALID_ARGUMENT "opens_on", "due_on:<n>", "name:<n>", "used:<n>", "remind_days", and "order:<n>:<m>" when stage
+     * n ends before stage m, which comes before it, or "order:<n>:0" before the reports open (n and m are the numbers of the stages); ABORTED
+     * "stale".
+     */
+    saveYearReportTimeline: {
+      name: "SaveYearReportTimeline",
+      requestType: SaveYearReportTimelineRequest as typeof SaveYearReportTimelineRequest,
+      requestStream: false,
+      responseType: SaveYearReportTimelineResponse as typeof SaveYearReportTimelineResponse,
       responseStream: false,
       options: {},
     },

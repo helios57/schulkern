@@ -18,20 +18,20 @@ import { GrpcStatus } from 'nggorpc';
 import { Role } from '../../../gen/schulkern/core/v1/session';
 import { YearReport, YearReportChapter, YearReportField } from '../../../gen/schulkern/learning/v1/year_report';
 import { I18n } from '../../core/i18n/i18n';
-import { checked, gradeText } from '../../core/people/labels';
+import { checked, gradeText, numericDate } from '../../core/people/labels';
 import { officeView } from '../../core/people/office';
 import { SessionStore } from '../../core/rpc/session.store';
 import { BackLink } from '../../core/back-link';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
-import { fieldName, keyText, openIn, sameKey, untick } from './labels';
+import { fieldName, keyText, openIn, sameKey, scopeText, untick } from './labels';
 import { LearningApi, refusalOf } from './learning.api';
 import { Held } from './held';
 import { ExtraField } from './extra-field';
 import { FinishPanel } from './finish-panel';
 import { FinishedReport } from './finished-report';
-import { LeaveAsk } from './leave';
+import { LeaveAsk, Leaving } from './leave';
 import { OverviewTable } from './overview-table';
 import { ReportField } from './report-field';
 import { queryParam, routeParam } from './params';
@@ -64,6 +64,7 @@ export class YearReportPage {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(LearningApi);
   private readonly session = inject(SessionStore);
+  private readonly leaving = inject(Leaving);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly injector = inject(Injector);
   /** One section at a time on a phone (FRONTEND-AND-UX, *Year report screens*). */
@@ -73,6 +74,8 @@ export class YearReportPage {
   readonly studentId = routeParam('studentId');
   /** The query parameter: the school year of an earlier report. */
   readonly year = queryParam('year');
+  /** The query parameter: the field a link leads to (*Schreiben* on *Noch offen*). */
+  private readonly field = queryParam('field');
 
   /** The report of the child in the address; another child or year starts anew, with fields of its own. */
   protected readonly held = new Held<YearReport>(() => this.api.report(this.studentId(), this.year()));
@@ -139,8 +142,11 @@ export class YearReportPage {
     try {
       const r = await this.held.reload();
       if (!here()) return;
-      this.first ||= (r.sections.find((s) => s.fields.some((f) => openIn(f) > 0)) ?? r.sections[0])?.sectionId ?? '';
+      this.first ||=
+        this.wanted(r) ||
+        ((r.sections.find((s) => s.fields.some((f) => openIn(f) > 0)) ?? r.sections[0])?.sectionId ?? '');
       this.failed.set('');
+      this.toField(r);
     } catch (error) {
       if (!here()) return;
       console.warn('the report did not load', error);
@@ -150,6 +156,61 @@ export class YearReportPage {
       // What somebody is writing stays on the screen while the connection is away.
       if (why !== 'load') this.held.reset();
       this.failed.set(why);
+    }
+  }
+
+  private wanted(r: YearReport): string {
+    const field = this.field();
+    if (!field) return '';
+    return r.sections.find((s) => s.fields.some((f) => keyText(f.key) === field))?.sectionId ?? '';
+  }
+
+  private led = '';
+
+  /** Leads once to the field of the address. */
+  private toField(r: YearReport): void {
+    const field = this.field();
+    if (!field || this.led === field || !this.wanted(r)) return;
+    this.led = field;
+    afterNextRender(() => this.showField(`yr-${field}`), { injector: this.injector });
+  }
+
+  private showField(id: string): void {
+    const at = this.host.querySelector<HTMLElement>(`#${id}`);
+    const section = at?.closest('details');
+    if (section) section.open = true;
+    at?.scrollIntoView({ block: 'center' });
+    at?.focus({ preventScroll: true });
+  }
+
+  protected readonly scopeText = scopeText;
+  protected readonly switching = signal(false);
+  protected readonly switchFailed = signal(false);
+
+  /** "Julia ist seit 10.05.2027 auf der Stufe Oberstufe. Dieser Bericht folgt der Vorlage Mittelstufe · Lernwil." */
+  protected otherText(r: YearReport): string {
+    const o = r.otherTemplate!;
+    const follows = this.i18n.t('learning.other.follows', { scope: scopeText(this.i18n, r) });
+    if (!o.newLevel) return follows;
+    const [name, level] = [r.firstName, o.newLevel];
+    const since = o.since
+      ? this.i18n.t('learning.other.level', { name, level, date: numericDate(o.since) })
+      : this.i18n.t('learning.other.levelNow', { name, level });
+    return `${since} ${follows}`;
+  }
+
+  /** Words that still wait are saved first: their field may not be there afterwards. */
+  protected async switchTemplate(templateId: string): Promise<void> {
+    this.switching.set(true);
+    this.switchFailed.set(false);
+    try {
+      if (!(await this.leaving.mayLeave())) return;
+      await this.held.act((r) => this.api.switchTemplate(r.studentId, r.academicYearId, templateId));
+    } catch (error) {
+      console.warn('the template was not changed', error);
+      this.switchFailed.set(true);
+    } finally {
+      this.switching.set(false);
     }
   }
 
@@ -196,11 +257,7 @@ export class YearReportPage {
       ?.sections.flatMap((s) => s.fields)
       .find((x) => sameKey(x.key, key));
     if (!f) return;
-    const at = this.host.querySelector<HTMLElement>(`#${this.idOf(f)}`);
-    const section = at?.closest('details');
-    if (section) section.open = true;
-    at?.scrollIntoView({ block: 'center' });
-    at?.focus({ preventScroll: true });
+    this.showField(this.idOf(f));
   }
 
   protected async setForm(event: Event): Promise<void> {

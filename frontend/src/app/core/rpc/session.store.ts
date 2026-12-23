@@ -31,6 +31,9 @@ export const APPEARANCE_CHANGED = 'schulkern.account.v1.AppearanceChanged';
 /** The live change of the school's settings (SettingsService.SaveSchoolSettings, scope school, slice 1B.1). */
 export const SETTINGS_CHANGED = 'schulkern.core.v1.SchoolSettingsChanged';
 
+/** The live change of a template of the year reports: it can name care staff (slice 6B.7). */
+const YEAR_REPORT_TEMPLATE = 'schulkern.learning.v1.YearReportTemplateChanged';
+
 /** The live change of the school theme (SettingsService.SetTheme, scope school, slice 5A.1). */
 export const THEME_CHANGED = 'schulkern.core.v1.SchoolThemeChanged';
 
@@ -73,6 +76,8 @@ export class SessionStore {
   readonly roles = computed(() => this.me()?.roles ?? []);
   /** The features enabled on the server (SCHULKERN_FEATURES); their routes load lazily (features.ts). */
   readonly features = computed(() => this.me()?.features ?? []);
+  /** She writes in year reports (slice 6B.7): a teacher, or care staff whom a template names. */
+  readonly yearReports = computed(() => this.me()?.yearReports === true);
   readonly view = computed(() => {
     const chosen = this.chosen();
     return chosen !== null && this.roles().includes(chosen) ? chosen : firstView(this.roles());
@@ -136,6 +141,10 @@ export class SessionStore {
     });
     // A child of hers was linked or unlinked: she may have the view of a guardian now, or none any more.
     const kids = stream?.of(CHILDREN_CHANGED).subscribe(() => void this.refresh());
+    // A template of the year reports names care staff, or does not any more: *Berichte* in the menu.
+    const named = stream?.of(YEAR_REPORT_TEMPLATE).subscribe(() => {
+      if (this.view() === Role.ROLE_CARE_STAFF) void this.refresh();
+    });
     // The device has its network back, or wakes from standby: a socket that is being restored does not wait for its next attempt, which can be
     // half a minute away, and one that looks alive has to prove it.
     const document = this.document;
@@ -167,6 +176,7 @@ export class SessionStore {
       theme?.unsubscribe();
       snapshots?.unsubscribe();
       kids?.unsubscribe();
+      named?.unsubscribe();
     });
   }
 

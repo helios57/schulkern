@@ -236,10 +236,12 @@ export class Shell {
   protected readonly admin = computed(() => this.session.view() === Role.ROLE_SCHOOL_ADMIN);
   /** The epochs feature is on: the school admin's and the teacher's menus have *Module* (slices 2A.1, 2A.2). */
   protected readonly modules = computed(() => this.session.features().includes('epochs'));
-  /** The feature learning is on: whoever writes in reports, teachers and care staff, has *Berichte* (slice 6B.2); the office has them on its overview. */
+  /** The feature learning is on: whoever writes in reports, teachers and the care staff a template names, has *Berichte* (slice 6B.2); the office has them on its overview. */
   protected readonly reports = computed(
     () =>
-      (this.teacher() || this.session.view() === Role.ROLE_CARE_STAFF) && this.session.features().includes('learning'),
+      (this.teacher() || this.session.view() === Role.ROLE_CARE_STAFF) &&
+      this.session.features().includes('learning') &&
+      this.session.yearReports(),
   );
   /** The feature health is on: a teacher's menu has *Notfallkarten*, the DPO's *Zugriffe* (slice 6A.1). */
   protected readonly health = computed(() => this.session.features().includes('health'));

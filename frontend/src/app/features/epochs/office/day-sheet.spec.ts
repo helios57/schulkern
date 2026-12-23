@@ -150,6 +150,7 @@ describe('the Blockzeiten page', () => {
       appearanceVersion: 0n,
       device: '',
       gradeLabels: [],
+      yearReports: false,
       roleNames: [],
     });
     const fixture = TestBed.createComponent(DaySheetPage);

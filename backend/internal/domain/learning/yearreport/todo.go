@@ -21,10 +21,114 @@ import (
 	learningv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/learning/v1"
 )
 
-// *Noch offen*: what a teacher writes about her modules and offerings, across the reports of the school year (slice 6B.4; board YearReportTodo;
-// UJ-02.S84, S85). The fields are the ones of the reports; this is another way to them, by offering instead of by child.
+// *Noch offen*: what a person writes across the reports of the school year, and what is missing in those she answers for (slices 6B.4, 6B.7; board
+// YearReportTodo; UJ-02.S84, S85, S87-S89). The fields are the ones of the reports; this is another way to them, by offering instead of by child.
 
-// ListOpenFields lists the caller's fields of modules and offerings.
+// standing is what the reports of a school year look like now, with everything it takes to say what is still open and from whom.
+type standing struct {
+	year      year
+	templates map[string]*template
+	children  []*child
+	school    string
+	admins    []person
+}
+
+func (s base) standing(ctx context.Context, tx pgx.Tx, now time.Time, y year) (*standing, error) {
+	w := &standing{year: y}
+	var err error
+	if w.children, err = loadChildren(ctx, tx, dayOf(now), y, nil); err != nil {
+		return nil, err
+	}
+	var ids []string
+	for _, c := range w.children {
+		if c.templateID != "" && !slices.Contains(ids, c.templateID) {
+			ids = append(ids, c.templateID)
+		}
+	}
+	if len(ids) == 0 {
+		w.children = nil
+		return w, nil
+	}
+	if w.templates, err = loadTemplates(ctx, tx, now, ids); err != nil {
+		return nil, err
+	}
+	if err := s.attended(ctx, tx, now, y, w.templates, w.children); err != nil {
+		return nil, err
+	}
+	w.children = slices.DeleteFunc(w.children, func(c *child) bool { return w.templates[c.templateID] == nil })
+	if w.admins, err = schoolAdmins(ctx, tx, now); err != nil {
+		return nil, err
+	}
+	school, err := settings.ReadSchool(ctx, tx)
+	w.school = school.Name
+	return w, err
+}
+
+// part is something in a report that somebody still has to do.
+type part struct {
+	field *field
+	// who has to do it; stage is the stage it belongs to.
+	who   []person
+	stage int
+	// feedback: one beside a running text that the coach neither put into it nor set aside.
+	feedback bool
+}
+
+// parts are what a report still waits for, in its order. What only the coach does belongs to *Verfassen*, everything else to *Rückmeldungen*.
+func (t *template) parts(c *child, chapters []*chapter, admins []person) []part {
+	answers := c.answersFor(admins)
+	stageOf := func(who []person) int {
+		coach := slices.ContainsFunc(who, func(p person) bool { return slices.ContainsFunc(answers, func(a person) bool { return a.id == p.id }) })
+		if len(who) == 0 || coach || !t.stages[stageFeedback].used {
+			return stageWriting
+		}
+		return stageFeedback
+	}
+	var out []part
+	for _, ch := range chapters {
+		for _, f := range ch.fields {
+			if f.waits() {
+				out = append(out, part{field: f, who: f.responsible, stage: stageOf(f.responsible)})
+			}
+			if f.pending() {
+				out = append(out, part{field: f, who: answers, stage: stageWriting, feedback: true})
+			}
+		}
+	}
+	return out
+}
+
+// key names a part among all reports of a school year: the description of an offering is written once for all its children.
+func (x part) key(c *child) string {
+	k := x.field.key
+	switch {
+	case x.feedback:
+		return "feedback " + c.id + k.item
+	case k.part == partGeneral:
+		return "general " + k.item
+	}
+	return c.id + k.block + k.item + k.part
+}
+
+func isIn(id string, who []person) bool {
+	return slices.ContainsFunc(who, func(p person) bool { return p.id == id })
+}
+
+// asked reports whether *Noch offen* lists a field among those of a person: one about modules, one that stands only in a report, or one for which the
+// template names her or the class teacher. What she writes as the coach stands with her coachees.
+func (f *field) asked(c *child, userID string) bool {
+	switch {
+	case !isIn(userID, f.responsible):
+		return false
+	case len(f.modules) > 0 || f.block.kind == kindExtra:
+		return true
+	case f.block.responsible == byPeople:
+		return slices.ContainsFunc(f.block.people, func(p person) bool { return p.active && p.id == userID })
+	}
+	return f.block.responsible == byClassTeacher && c.classTeacher.id == userID
+}
+
+// ListOpenFields lists what the caller writes in the reports of a school year, and for whoever answers for whole reports what is missing in them.
 func (s *Reports) ListOpenFields(ctx context.Context, req *learningv1.ListOpenFieldsRequest) (*learningv1.ListOpenFieldsResponse, error) {
 	p, err := principal(ctx)
 	if err != nil {
@@ -41,46 +145,100 @@ func (s *Reports) ListOpenFields(ctx context.Context, req *learningv1.ListOpenFi
 			return err
 		}
 		out.AcademicYearId, out.YearName = y.id, y.name
-		children, err := loadChildren(ctx, tx, today, y, nil)
+		who, err := callerOf(ctx, tx, p, today)
+		if err != nil {
+			return err
+		}
+		w, err := s.standing(ctx, tx, now, y)
+		if err != nil {
+			return err
+		}
+		reminded, err := remindedOn(ctx, tx, y.id, today)
 		if err != nil {
 			return err
 		}
 		groups := map[string]*learningv1.YearReportFieldGroup{}
+		waiting := map[string]bool{}
+		var due *time.Time
 		opened := false
-		if err := s.fieldsOf(ctx, tx, now, y, children, p.UserID, func(v *view, f *field, lead string) {
-			t, c := v.template, v.child
+		for _, c := range w.children {
+			t := w.templates[c.templateID]
+			if c.leftOn != nil || c.report.finished() {
+				continue
+			}
+			chapters := render(t, c, w.school, w.admins)
+			parts := t.parts(c, chapters, w.admins)
+			mine := slices.ContainsFunc(parts, func(x part) bool { return isIn(p.UserID, x.who) })
+			answers := who.answers(c, w.admins)
 			if today.Before(t.opensOn) {
-				if out.OpensOn == nil || iso(t.opensOn) < iso(sawDay(out.OpensOn, today)) {
+				if (mine || answers) && (out.OpensOn == nil || iso(t.opensOn) < iso(sawDay(out.OpensOn, today))) {
 					out.OpensOn = dateProto(t.opensOn)
 				}
-				return
+				continue
 			}
-			opened = true
-			id, module := f.key.block+f.key.item, ""
-			if f.block.perModule() {
-				id, module = f.key.item, f.key.item
-			}
-			g := groups[id]
-			if g == nil {
-				g = &learningv1.YearReportFieldGroup{Title: f.name(), ModuleId: module, Guide: t.guide, Language: string(t.language)}
-				groups[id], out.Groups = g, append(out.Groups, g)
-			}
-			switch f.key.part {
-			case partGeneral:
-				if g.General == nil {
-					g.General = generalProto(f.modules[0].General)
+			opened = opened || answers
+			for _, x := range parts {
+				if !isIn(p.UserID, x.who) || (x.field.key.part == partOpening && !answers) {
+					continue
 				}
-			case partText, partPersonal:
-				g.Children = append(g.Children, &learningv1.YearReportFieldChild{StudentId: c.id, Name: c.name(), ClassName: c.class, Lead: lead, Field: v.fieldProto(f, v.school, p.UserID)})
+				waiting[x.key(c)] = true
+				if d := t.stages[x.stage].due; d != nil && (due == nil || d.Before(*due)) {
+					due = d
+				}
 			}
-		}); err != nil {
-			return err
+			if answers {
+				out.Coachees = append(out.Coachees, who.coachee(w, t, c, chapters, parts, reminded))
+			}
+			if c.closed || c.report.correcting() {
+				continue
+			}
+			v := &view{year: y, template: t, child: c, school: w.school}
+			lead := ""
+			for _, ch := range chapters {
+				for _, f := range ch.fields {
+					if f.key.part == partOpening {
+						lead = plain(f.spans)
+					}
+					if !f.asked(c, p.UserID) {
+						continue
+					}
+					opened = true
+					id, module := f.key.block+f.key.item, ""
+					if f.block.perModule() {
+						id, module = f.key.item, f.key.item
+					}
+					g := groups[id]
+					if g == nil {
+						g = &learningv1.YearReportFieldGroup{Title: f.name(), ModuleId: module, Guide: t.guide, Language: string(t.language)}
+						groups[id], out.Groups = g, append(out.Groups, g)
+					}
+					if d := t.stages[t.stageFor(f, c, w.admins)].due; d != nil {
+						g.Due = dateProto(*d)
+					}
+					switch f.key.part {
+					case partGeneral:
+						if g.General == nil {
+							g.General = generalProto(f.modules[0].General)
+						}
+					case partText, partPersonal:
+						x := &learningv1.YearReportFieldChild{StudentId: c.id, Name: c.name(), ClassName: c.class, Field: v.fieldProto(f, w.school, p.UserID)}
+						if len(f.modules) > 0 {
+							x.Lead = lead
+						}
+						g.Children = append(g.Children, x)
+					}
+				}
+			}
 		}
 		if opened {
 			out.OpensOn = nil
 		}
+		out.Open, out.Due = int32(len(waiting)), dateProtoOrNil(due)
 		slices.SortStableFunc(out.Groups, func(a, b *learningv1.YearReportFieldGroup) int { return strings.Compare(a.Title, b.Title) })
-		return nil
+		if req.GetAcademicYearId() == "" {
+			out.Earlier, err = s.unfinished(ctx, tx, now, y, who)
+		}
+		return err
 	})
 	if err != nil {
 		return nil, s.done("listing the open fields", err)
@@ -88,50 +246,82 @@ func (s *Reports) ListOpenFields(ctx context.Context, req *learningv1.ListOpenFi
 	return out, nil
 }
 
-// fieldsOf goes through the fields of modules, and those of one child, that a person is responsible for in the reports that are written: what
-// *Noch offen* lists, and who may write a description. lead is the opening sentence of the field.
-func (s *Reports) fieldsOf(ctx context.Context, tx pgx.Tx, now time.Time, y year, children []*child, userID string, do func(v *view, f *field, lead string)) error {
-	today := dayOf(now)
-	var ids []string
-	for _, c := range children {
-		if c.templateID != "" && !slices.Contains(ids, c.templateID) {
-			ids = append(ids, c.templateID)
+// stageFor is the stage a field belongs to, also once it is written.
+func (t *template) stageFor(f *field, c *child, admins []person) int {
+	if t.stages[stageFeedback].used && !slices.ContainsFunc(c.answersFor(admins), func(p person) bool { return isIn(p.id, f.responsible) }) {
+		return stageFeedback
+	}
+	return stageWriting
+}
+
+// answers reports whether the caller answers for the report of a child: as her coach or the coach's deputy, or as a school admin without a coach.
+func (c caller) answers(k *child, admins []person) bool {
+	return slices.ContainsFunc(k.answersFor(admins), func(p person) bool { return p.id == c.id || c.coaches[p.id] })
+}
+
+// coachee is the line of a child for whoever answers for her report.
+func (c caller) coachee(w *standing, t *template, k *child, chapters []*chapter, parts []part, reminded map[string]bool) *learningv1.YearReportCoachee {
+	done, total := progress(chapters, false)
+	out := &learningv1.YearReportCoachee{StudentId: k.id, Name: k.name(), ClassName: k.class, Done: int32(done), Total: int32(total), AcademicYearId: w.year.id, YearName: w.year.name}
+	for _, x := range parts {
+		m := &learningv1.YearReportMissingPart{Key: x.field.key.proto(), Name: x.field.name(), Feedback: x.feedback, Reminded: reminded[k.id+x.field.key.block+x.field.key.item+x.field.key.part]}
+		for _, p := range x.who {
+			m.Responsible, m.Mine = append(m.Responsible, p.name), m.Mine || p.id == c.id || c.coaches[p.id]
 		}
+		if d := t.stages[x.stage].due; d != nil {
+			m.Due, m.Overdue = dateProto(*d), c.today.After(*d)
+		}
+		out.Missing, out.Overdue = append(out.Missing, m), out.Overdue || m.Overdue
 	}
-	if len(ids) == 0 {
-		return nil
+	return out
+}
+
+// unfinished are the reports of the school year before that the caller answers for and that nobody finished.
+func (s *Reports) unfinished(ctx context.Context, tx pgx.Tx, now time.Time, y year, who caller) ([]*learningv1.YearReportCoachee, error) {
+	var id string
+	err := tx.QueryRow(ctx, `SELECT academic_year_id::text FROM academic_years WHERE upper(period) <= $1::date ORDER BY period DESC LIMIT 1`, iso(y.first)).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
 	}
-	templates, err := loadTemplates(ctx, tx, now, ids)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	if err := s.attended(ctx, tx, now, y, templates, children); err != nil {
-		return err
-	}
-	school, err := settings.ReadSchool(ctx, tx)
+	before, _, err := yearOf(ctx, tx, id, dayOf(now))
 	if err != nil {
-		return err
+		return nil, err
 	}
-	for _, c := range children {
-		t := templates[c.templateID]
-		if t == nil || (len(c.placed) == 0 && !c.hasExtras()) || today.After(t.yearLast) || c.leftOn != nil {
+	w, err := s.standing(ctx, tx, now, before)
+	if err != nil {
+		return nil, err
+	}
+	var out []*learningv1.YearReportCoachee
+	for _, c := range w.children {
+		if c.leftOn != nil || c.report.finished() || !who.answers(c, w.admins) {
 			continue
 		}
-		v := &view{year: y, template: t, child: c, school: school.Name}
-		lead := map[fieldKey]string{}
-		for _, ch := range render(t, c, school.Name, nil) {
-			for _, f := range ch.fields {
-				at := fieldKey{f.key.block, f.key.item, partText}
-				if f.key.part == partOpening {
-					lead[at] = plain(f.spans)
-				}
-				if (len(f.modules) > 0 || f.block.kind == kindExtra) && slices.ContainsFunc(f.responsible, func(x person) bool { return x.id == userID }) {
-					do(v, f, lead[at])
-				}
-			}
-		}
+		t := w.templates[c.templateID]
+		chapters := render(t, c, w.school, w.admins)
+		out = append(out, who.coachee(w, t, c, chapters, t.parts(c, chapters, w.admins), nil))
 	}
-	return nil
+	return out, nil
+}
+
+// Writes reports whether a person has *Berichte* in her menu (people.YearReportFields): every teacher, and care staff whom a template of the school
+// year names, for a field or in its team.
+func (f YearReportFields) Writes(ctx context.Context, db Querier, now time.Time, userID string, teacher bool) (bool, error) {
+	if teacher {
+		return true, nil
+	}
+	y, ok, err := yearOf(ctx, db, "", dayOf(now))
+	if err != nil || !ok {
+		return false, err
+	}
+	var named bool
+	err = db.QueryRow(ctx, `
+		SELECT EXISTS (SELECT 1 FROM year_report_team m JOIN year_report_templates t USING (template_id) WHERE m.user_id = $1::uuid AND t.team_care AND t.academic_year_id = $2::uuid)
+		    OR EXISTS (SELECT 1 FROM year_report_people p JOIN year_report_blocks b USING (block_id) JOIN year_report_sections s USING (section_id) JOIN year_report_templates t USING (template_id)
+		               WHERE p.user_id = $1::uuid AND b.responsible = 'PEOPLE' AND b.archived_at IS NULL AND s.archived_at IS NULL AND t.academic_year_id = $2::uuid)`, userID, y.id).Scan(&named)
+	return named, err
 }
 
 // describes reports whether a person may write the description of a module: who teaches it, the school admin, and whoever *Noch offen* asks for it
@@ -144,20 +334,33 @@ func (s *Reports) describes(ctx context.Context, tx pgx.Tx, now time.Time, p ses
 	if err != nil || taught[moduleID] {
 		return err == nil, err
 	}
-	children, err := loadChildren(ctx, tx, dayOf(now), y, nil)
+	w, err := s.standing(ctx, tx, now, y)
 	if err != nil {
 		return false, err
 	}
-	asked := false
-	err = s.fieldsOf(ctx, tx, now, y, children, p.UserID, func(v *view, f *field, _ string) {
-		asked = asked || (f.key.part == partGeneral && f.key.item == moduleID && !dayOf(now).Before(v.template.opensOn))
-	})
-	return asked, err
+	for _, c := range w.children {
+		t := w.templates[c.templateID]
+		if c.closed || dayOf(now).Before(t.opensOn) || !slices.ContainsFunc(c.placedModules(), func(m people.AttendedModule) bool { return m.ID == moduleID }) {
+			continue
+		}
+		for _, ch := range render(t, c, w.school, w.admins) {
+			for _, f := range ch.fields {
+				if f.key.part == partGeneral && f.key.item == moduleID && isIn(p.UserID, f.responsible) {
+					return true, nil
+				}
+			}
+		}
+	}
+	return false, nil
 }
 
-// hasExtras reports whether the report is written and has fields that stand only in it.
-func (c *child) hasExtras() bool {
-	return c.report != nil && len(c.report.extras) > 0 && !c.report.correcting() && !c.report.finished()
+// placedModules are the modules that stand in the child's report.
+func (c *child) placedModules() []people.AttendedModule {
+	var out []people.AttendedModule
+	for _, list := range c.placed {
+		out = append(out, list...)
+	}
+	return out
 }
 
 func generalProto(g people.YearText) *learningv1.YearReportGeneral {

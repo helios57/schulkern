@@ -69,6 +69,14 @@ export const STARTS: Readonly<Partial<Record<YearReportStart, { title: I18nKey; 
   },
 };
 
+const STAGE_KEYS: readonly I18nKey[] = ['learning.stage.1', 'learning.stage.2', 'learning.stage.3', 'learning.stage.4'];
+
+/** The school's name of a stage, or the one in the reader's language; `n` is its number, from 1. */
+export function stageName(i18n: I18n, n: number, name = ''): string {
+  const key = STAGE_KEYS[n - 1];
+  return name || (key ? i18n.t(key) : '');
+}
+
 /** "Mittelstufe · Lernwil", "Mittelstufe · Alle Standorte": whom a template is for. */
 export function scopeText(i18n: I18n, t: { levelName: string; siteName: string }): string {
   return `${t.levelName || i18n.t('learning.allLevels')} · ${t.siteName || i18n.t('learning.allSites')}`;
@@ -171,7 +179,7 @@ const PARTS: Readonly<Partial<Record<YearReportFieldPart, I18nKey>>> = {
 };
 
 /** "Theater Mittelstufe: Allgemeine Beschreibung"; a field that is the only one of its block has just the name. */
-export function fieldName(i18n: I18n, f: YearReportField): string {
+export function fieldName(i18n: I18n, f: Pick<YearReportField, 'key' | 'name'>): string {
   const part = PARTS[f.key?.part ?? YearReportFieldPart.YEAR_REPORT_FIELD_PART_UNSPECIFIED];
   return part ? i18n.t('learning.part.of', { name: f.name, part: i18n.t(part) }) : f.name;
 }

@@ -426,3 +426,34 @@
 .sk-yr-extra {
   padding-bottom: 10px;
 }
+
+/* The stages of the timeline and the coachees on *Noch offen* (slice 6B.7). */
+.sk-yr-stageline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sk-yr-coachee {
+  border-top: 1px solid var(--sk-border);
+}
+
+.sk-yr-coachee > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-height: 44px;
+  padding: 10px 0;
+  cursor: pointer;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+.sk-yr-coachee > summary::-webkit-details-marker {
+  display: none;
+}
+
+.sk-yr-coachee > summary > .sk-grow {
+  flex: 1 1 200px;
+}

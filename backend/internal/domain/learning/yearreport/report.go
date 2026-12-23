@@ -27,8 +27,12 @@ type child struct {
 	siteID               string
 	coach, classTeacher  person
 	leftOn               *time.Time
-	templateID           string
-	report               *report
+	// templateID is the template of her report, natural the one of her level and site now.
+	templateID, natural string
+	report              *report
+	// day is her reference day; closed: the school year is over or she left, so whoever answers for the report writes all of it.
+	day    time.Time
+	closed bool
 	// They are teachers on the day.
 	coachActive, ctActive bool
 	// kept are the members of the staff who read about her only as a guardian does (people.KeptFrom): they write nothing in her report.
@@ -52,6 +56,8 @@ type report struct {
 	id, state     string
 	version       int64
 	changed, seen *time.Time
+	// previous is the template it had before somebody chose another one.
+	previous string
 	// marks are the ticks at the feedback beside a running text, by module.
 	marks map[string]mark
 	// extras are the fields that stand only in this report.
@@ -93,7 +99,8 @@ func loadChildren(ctx context.Context, db Querier, today time.Time, y year, ids 
 		SELECT s.student_id::text, s.first_name, s.last_name, coalesce(s.sex, ''), coalesce(s.report_first_name, false), s.birth_date, s.entered_on, en.grade, en.class_id::text, en.class_name,
 		       coalesce(en.site_id::text, ''), coalesce(en.coach::text, ''), coalesce(co.first_name || ' ' || co.last_name, ''), coalesce(co.status = 'ACTIVE' AND roles_at(co.user_id, co.roles, $2::date::timestamp AT TIME ZONE 'Europe/Zurich') & $6 <> 0, false),
 		       coalesce(en.class_teacher::text, ''), coalesce(ct.first_name || ' ' || ct.last_name, ''), coalesce(ct.status = 'ACTIVE' AND roles_at(ct.user_id, ct.roles, $2::date::timestamp AT TIME ZONE 'Europe/Zurich') & $6 <> 0, false), en.left_on,
-		       coalesce(r.template_id, t.template_id)::text, r.report_id::text, r.state, r.row_version, r.facts_changed_at, r.facts_seen_at
+		       coalesce(r.template_id, t.template_id)::text, r.report_id::text, r.state, r.row_version, r.facts_changed_at, r.facts_seen_at,
+		       coalesce(t.template_id::text, ''), coalesce(r.previous_template_id::text, ''), en.day
 		FROM en JOIN students s USING (student_id)
 		LEFT JOIN users co ON co.user_id = en.coach LEFT JOIN users ct ON ct.user_id = en.class_teacher
 		LEFT JOIN year_reports r ON r.student_id = en.student_id AND r.academic_year_id = $1::uuid
@@ -113,16 +120,18 @@ func loadChildren(ctx context.Context, db Querier, today time.Time, y year, ids 
 		var templateID, reportID, state *string
 		var version *int64
 		var changed, seen *time.Time
+		var previous string
 		if err := rows.Scan(&c.id, &c.first, &c.last, &c.sex, &c.firstName, &c.birth, &c.entered, &c.grade, &c.classID, &c.class, &c.siteID, &c.coach.id, &c.coach.name,
-			&c.coachActive, &c.classTeacher.id, &c.classTeacher.name, &c.ctActive, &c.leftOn, &templateID, &reportID, &state, &version, &changed, &seen); err != nil {
+			&c.coachActive, &c.classTeacher.id, &c.classTeacher.name, &c.ctActive, &c.leftOn, &templateID, &reportID, &state, &version, &changed, &seen, &c.natural, &previous, &c.day); err != nil {
 			rows.Close()
 			return nil, err
 		}
+		c.closed = today.After(y.last) || c.leftOn != nil
 		if templateID != nil {
 			c.templateID = *templateID
 		}
 		if reportID != nil {
-			c.report = &report{id: *reportID, state: *state, version: *version, changed: changed, seen: seen, fields: map[fieldKey]stored1{}}
+			c.report = &report{id: *reportID, state: *state, version: *version, changed: changed, seen: seen, previous: previous, fields: map[fieldKey]stored1{}}
 			begun[*reportID] = c.report
 		}
 		out = append(out, c)
@@ -278,6 +287,9 @@ func render(t *template, c *child, school string, admins []person) []*chapter {
 // responsible are the people who have to write a field. Without an active account among them it is the coach, without a coach the school
 // admin. A standard text is the coach's while a fact is missing.
 func responsible(b *block, c *child, admins []person) []person {
+	if c.closed {
+		return c.answersFor(admins)
+	}
 	switch b.responsible {
 	case byPeople:
 		var out []person

@@ -14,6 +14,8 @@
   <p class="sk-error" role="alert" data-e2e="week.failed"><sk-icon name="alert" />{{ i18n.t('epochs.week.failed') }}</p>
 }
 
+<sk-report-slot />
+
 @if (week()) {
   <section class="sk-card sk-vstack" aria-labelledby="tw-todo" data-e2e="week.todos">
     <h2 class="sk-h3" id="tw-todo">{{ i18n.t('epochs.week.todo') }}</h2>

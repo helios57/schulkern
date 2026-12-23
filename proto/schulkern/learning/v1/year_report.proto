@@ -46,9 +46,18 @@ service YearReportService {
   rpc RequestYearReportPrint(RequestYearReportPrintRequest) returns (RequestYearReportPrintResponse);
   // Reads a part of a print that is ready. Only for who asked for it: NOT_FOUND "print" for everyone else and once it is deleted.
   rpc GetYearReportPrintFile(GetYearReportPrintFileRequest) returns (GetYearReportPrintFileResponse);
-  // What the caller still has to write about her modules and offerings in the reports of the school year, by offering, by subject; also what
-  // she has written already. Whoever teaches nothing gets nothing. INVALID_ARGUMENT "academic_year_id" for one that is no UUID.
+  // What the caller still has to write in the reports of the school year, by offering, by subject, by field; also what she has written already.
+  // Whoever answers for whole reports gets for each child what is missing and from whom, and the reports of the last school year that are not
+  // finished. Whoever is responsible for nothing gets nothing. INVALID_ARGUMENT "academic_year_id" for one that is no UUID.
   rpc ListOpenFields(ListOpenFieldsRequest) returns (ListOpenFieldsResponse);
+  // Reminds the people responsible for a field that nobody has written, with a notice that names no child: the child's coach (and deputy) and the
+  // school admin. INVALID_ARGUMENT "field" for one that is written or that only the caller writes; FAILED_PRECONDITION "already_reminded" on the
+  // same day; PERMISSION_DENIED "year_report".
+  rpc RemindYearReportField(RemindYearReportFieldRequest) returns (RemindYearReportFieldResponse);
+  // Gives a begun report the template of the level and site the child has now, or the one it had before. No text is lost: what has no place in
+  // the template is listed with the report and stands in its field again after the way back. The child's coach (and deputy) and the school admin;
+  // INVALID_ARGUMENT "template_id" for any other template; FAILED_PRECONDITION "finished" or "correcting".
+  rpc SwitchYearReportTemplate(SwitchYearReportTemplateRequest) returns (SwitchYearReportTemplateResponse);
   // Saves the description of an offering, once for the reports of all children of the school year: whoever teaches the module that year,
   // the school admin, and the coach whom ListOpenFields asks for it because no teacher of it is left. ABORTED "stale"; INVALID_ARGUMENT "too_long:<n>:<limit>"; PERMISSION_DENIED "offering"; FAILED_PRECONDITION "no_modules" while
   // the modules are switched off.
@@ -319,6 +328,10 @@ message YearReport {
   YearReportOverview overview = 26;
   // Whom a field of her own can be given to; only with `whole` and while no version is finished.
   repeated YearReportPerson teachers = 27;
+  // Another template it can get; absent for none. Only for whoever may finish the report, while no version is finished.
+  YearReportOtherTemplate other_template = 28;
+  // The texts another template has no field for; only with `whole`.
+  repeated YearReportOutsideText outside = 29;
 }
 
 // A module in the enclosed table.
@@ -633,6 +646,63 @@ message PreviewYearReportRequest {
   string academic_year_id = 2;
 }
 
+// Reminds the people of a field.
+message RemindYearReportFieldRequest {
+  // UUID chosen by the client; a repeated request gets the first answer.
+  string idempotency_key = 1;
+  // UUID of the child.
+  string student_id = 2;
+  // The school year of the report.
+  string academic_year_id = 3;
+  // Which field.
+  YearReportFieldKey key = 4;
+}
+
+// The people of the field were told.
+message RemindYearReportFieldResponse {
+  // How many people.
+  int32 people = 1;
+}
+
+// Gives a report another template.
+message SwitchYearReportTemplateRequest {
+  // UUID chosen by the client; a repeated request gets the first answer.
+  string idempotency_key = 1;
+  // UUID of the child.
+  string student_id = 2;
+  // The school year of the report.
+  string academic_year_id = 3;
+  // UUID of the template it gets.
+  string template_id = 4;
+}
+
+// Empty answer: the report has the other template.
+message SwitchYearReportTemplateResponse {}
+
+// The report follows another template than the child's level and site have now, or did before.
+message YearReportOtherTemplate {
+  // UUID of the template it can get.
+  string template_id = 1;
+  // The level of that template; empty for all levels.
+  string level_name = 2;
+  // Its site; empty for all sites.
+  string site_name = 3;
+  // It is the one the report had before; else the one of the child's level and site now.
+  bool back = 4;
+  // The level the child has now, when it is another one than that of the report's template; empty else.
+  string new_level = 5;
+  // The first day of that level; absent when nobody set it by hand.
+  schulkern.common.v1.LocalDate since = 6;
+}
+
+// A text of the report that has no place in its template.
+message YearReportOutsideText {
+  // The name of the field it was written in.
+  string name = 1;
+  // The text.
+  string text = 2;
+}
+
 // Something that is still empty in a report.
 message YearReportGap {
   // The name of the field.
@@ -944,6 +1014,58 @@ message ListOpenFieldsResponse {
   repeated YearReportFieldGroup groups = 3;
   // The reports open on this day, while it lies ahead; absent once one is open.
   schulkern.common.v1.LocalDate opens_on = 4;
+  // The children whose reports the caller answers for: as their coach or her deputy, or as a school admin those without a coach.
+  repeated YearReportCoachee coachees = 5;
+  // Of these, the reports of the school year before that are not finished.
+  repeated YearReportCoachee earlier = 6;
+  // How many fields wait for the caller, in the groups and in the reports she answers for.
+  int32 open = 7;
+  // The first day on which one of them is due; absent while the school set none.
+  schulkern.common.v1.LocalDate due = 8;
+}
+
+// A report the caller answers for: how much of it is there, and what is missing from whom.
+message YearReportCoachee {
+  // UUID of the child.
+  string student_id = 1;
+  // Her first and last name.
+  string name = 2;
+  // Her class.
+  string class_name = 3;
+  // How many parts are written or left out.
+  int32 done = 4;
+  // How many parts there are, without the optional ones.
+  int32 total = 5;
+  // What is missing, in the order of the report.
+  repeated YearReportMissingPart missing = 6;
+  // Something is missing whose day has passed.
+  bool overdue = 7;
+  // The report is finished.
+  bool finished = 8;
+  // UUID of the school year.
+  string academic_year_id = 9;
+  // The name of the school year.
+  string year_name = 10;
+}
+
+// A part of a report that somebody still has to write or confirm.
+message YearReportMissingPart {
+  // Which field.
+  YearReportFieldKey key = 1;
+  // The name of the field.
+  string name = 2;
+  // Who has to write it, by name; empty for nobody.
+  repeated string responsible = 3;
+  // The caller writes it herself.
+  bool mine = 4;
+  // The day it is due; absent while the school set none.
+  schulkern.common.v1.LocalDate due = 5;
+  // That day has passed.
+  bool overdue = 6;
+  // Its people were reminded today.
+  bool reminded = 7;
+  // It is a feedback beside a running text that the coach did nothing with yet.
+  bool feedback = 8;
 }
 
 // The fields of one offering, or of the modules of one subject.
@@ -960,6 +1082,8 @@ message YearReportFieldGroup {
   string guide = 5;
   // The language of the reports.
   string language = 6;
+  // The day the fields are due; absent while the school set none.
+  schulkern.common.v1.LocalDate due = 7;
 }
 
 // The description of an offering for a school year.
