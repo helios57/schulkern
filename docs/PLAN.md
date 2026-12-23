@@ -772,9 +772,9 @@ Milestone issue: [#234](https://github.com/helios57/schulkern/issues/234) (its s
 | **9B.6** Class list with the coaches | Story, acceptance criteria, tests and definition of done: [#393](https://github.com/helios57/schulkern/issues/393) | `UJ-17.S125`, `S126`, `S127`, `E127` | — | — | — | 1B.3, 9B.5 |
 | **9B.7** Coach list *Mein Coach ist:* with the change in the row | Story, acceptance criteria, tests and definition of done: [#412](https://github.com/helios57/schulkern/issues/412) | `UJ-17.S128`, `S129`, `E128`, `E129` | — | — | — | 9B.5, 9B.6 |
 | **9B.8** Phone numbers of the parents, so the children can arrange to meet | Wish [#394](https://github.com/helios57/schulkern/issues/394), `REQ-CUST-COMM-017`, `-019` | `UJ-04.S64`, `E61` (rebuilds `UJ-04.S12`, `E11`, `E53` of 8A.10) | — | — | — | 8A.10, 9B.5 |
-| **9B.9** The fixed roles: own names, several of them, from and until a day | Wish [#424](https://github.com/helios57/schulkern/issues/424), `REQ-CUST-GOV-066` | `UJ-11.S60`, `S61`, `E60`, `E61` (`go`), `E62` | — | — | — | 1A.3, 5C.3 |
-| **9B.10** Own roles, area by area, enforced everywhere | Wish [#424](https://github.com/helios57/schulkern/issues/424), `REQ-CUST-GOV-067`, [ADR-30](DECISIONS.md) | `UJ-11.S62`, `S63`, `E63` (`go`), `E64` (`go`) | — | — | — | 9B.7, 9B.9 |
-| **9B.11** Own roles in use: change, archive, who has which, a class teacher with a narrowed role | Wish [#424](https://github.com/helios57/schulkern/issues/424), `REQ-CUST-GOV-067` | `UJ-11.S64`, `S65`, `E65` | — | — | — | 9B.7, 9B.10 |
+| **9B.9** The fixed roles: own names, several of them, from and until a day | Story, acceptance criteria, tests and definition of done: [#437](https://github.com/helios57/schulkern/issues/437) | `UJ-11.S60`, `S61`, `E60`, `E61` (`go`), `E62` | — | — | — | 1A.3, 5C.3 |
+| **9B.10** Own roles, area by area, enforced everywhere | Story, acceptance criteria, tests and definition of done: [#438](https://github.com/helios57/schulkern/issues/438); [ADR-30](DECISIONS.md) | `UJ-11.S62`, `S63`, `E63` (`go`), `E64` (`go`) | — | — | — | 9B.7, 9B.9 |
+| **9B.11** Own roles in use: change, archive, who has which, a class teacher with a narrowed role | Story, acceptance criteria, tests and definition of done: [#439](https://github.com/helios57/schulkern/issues/439) | `UJ-11.S64`, `S65`, `E65` | — | — | — | 9B.7, 9B.10 |
 
 ### Milestone 10A: Privacy Rights, Retention, Microsoft 365 (14 Steps)
 
