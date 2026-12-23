@@ -1,0 +1,81 @@
+<section class="sk-card sk-st-card" aria-labelledby="st-t-roles" data-e2e="settings.roles">
+  <div class="sk-st-head">
+    <h2 class="sk-h3" id="st-t-roles">{{ i18n.t('settings.roles.title') }}</h2>
+    @if (!draft()) {
+      <button
+        skButton
+        variant="ghost"
+        class="sk-st-edit"
+        [attr.aria-label]="i18n.t('settings.roles.edit')"
+        (click)="open()"
+        data-e2e="settings.roles.edit"
+      >
+        {{ i18n.t('settings.edit') }}
+      </button>
+    }
+  </div>
+  <p class="sk-help sk-m0">{{ i18n.t('settings.roles.help') }}</p>
+  @if (draft(); as d) {
+    <form class="sk-form" novalidate (submit)="$event.preventDefault(); save()">
+      @for (role of roles; track role) {
+        <sk-field [label]="builtin(role)" [error]="errorOf(role)">
+          <input
+            #name
+            skInput
+            type="text"
+            autocomplete="off"
+            [placeholder]="builtin(role)"
+            [value]="d[role]"
+            (input)="type(role, name.value)"
+            [attr.data-e2e]="`settings.roles.name.${role}`"
+          />
+        </sk-field>
+      }
+      @if (refused(); as r) {
+        <p class="sk-error sk-m0" role="alert" data-e2e="settings.roles.refused">{{ i18n.t(r.key) }}</p>
+      }
+      @if (failed()) {
+        <p class="sk-error sk-m0" role="alert" data-e2e="settings.roles.failed">{{ i18n.t('settings.error.save') }}</p>
+      }
+      @if (stale()) {
+        <div class="sk-banner" role="alert" data-e2e="settings.roles.stale">
+          <sk-icon name="alert" />
+          <div class="sk-vstack">
+            <span>{{ i18n.t('settings.stale.kept') }}</span>
+            <button skButton class="sk-self-start" (click)="open()" data-e2e="settings.roles.loadNew">
+              {{ i18n.t('settings.stale.load') }}
+            </button>
+          </div>
+        </div>
+      }
+      <div class="sk-actions">
+        <button skButton (click)="close()" data-e2e="settings.roles.cancel">{{ i18n.t('settings.cancel') }}</button>
+        <button
+          skButton
+          variant="primary"
+          type="submit"
+          [disabled]="saving() || stale()"
+          data-e2e="settings.roles.save"
+        >
+          {{ i18n.t('settings.save') }}
+        </button>
+      </div>
+    </form>
+  } @else {
+    <ul class="sk-st-list" [attr.aria-label]="i18n.t('settings.roles.title')">
+      @for (role of roles; track role) {
+        <li class="sk-sm sk-st-method" [attr.data-e2e]="`settings.roles.row.${role}`">
+          <span class="sk-grow sk-strong">{{ named(role) || builtin(role) }}</span>
+          @if (named(role)) {
+            <span class="sk-xs sk-muted">{{ i18n.t('settings.roles.builtin', { name: builtin(role) }) }}</span>
+          }
+        </li>
+      }
+    </ul>
+  }
+  <div class="sk-xs sk-muted" role="status" data-e2e="settings.roles.saved">
+    @if (savedAt(); as time) {
+      {{ i18n.t('settings.saved', { time }) }}
+    }
+  </div>
+</section>

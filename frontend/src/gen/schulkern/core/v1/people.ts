@@ -859,6 +859,10 @@ export interface Person {
   coachRoleRequired: boolean;
   /** A student, for the office: her coaches, the newest first; none when she never had another one. */
   coachHistory: CoachSpan[];
+  /** Staff: her roles with their days, also one that begins later (slice 9B.9; `roles` holds those of today). */
+  roleTerms: RoleTerm[];
+  /** Staff: the state of her roles, to send back as SetRolesRequest.seen. */
+  rolesState: string;
 }
 
 /** A local correction of an imported field: the value here, the source's value and why. */
@@ -1509,17 +1513,33 @@ export interface UnlockAccountRequest {
 export interface UnlockAccountResponse {
 }
 
-/** Asks to set a staff member's roles among TEACHER, SECRETARY and SCHOOL_ADMIN. */
+/** A role of a staff member with its days. */
+export interface RoleTerm {
+  /** The role, one of the staff. */
+  role: Role;
+  /** The first day of a role that begins later; unset for one that holds. */
+  from:
+    | LocalDate
+    | undefined;
+  /** The last day, inclusive; unset for a role without an end. */
+  until: LocalDate | undefined;
+}
+
+/** Asks to set the roles of a staff member. */
 export interface SetRolesRequest {
   /** A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice. */
   idempotencyKey: string;
   /** The staff member's ID. */
   id: string;
-  /** At least one of TEACHER, SECRETARY and SCHOOL_ADMIN: the person's roles among these three. */
+  /** The roles that hold from today without an end. */
   roles: Role[];
+  /** The roles with a day. Together with `roles` at least one role, each named once. */
+  terms: RoleTerm[];
+  /** The state the form was opened with (Person.roles_state); empty: the roles are set whatever they are now. */
+  seen: string;
 }
 
-/** Empty answer: the roles were saved and the person's sessions ended. */
+/** Empty answer: the roles were saved. */
 export interface SetRolesResponse {
 }
 
@@ -5478,6 +5498,8 @@ function createBasePerson(): Person {
     coachRole: false,
     coachRoleRequired: false,
     coachHistory: [],
+    roleTerms: [],
+    rolesState: "",
   };
 }
 
@@ -5600,6 +5622,12 @@ export const Person: MessageFns<Person> = {
     }
     for (const v of message.coachHistory) {
       CoachSpan.encode(v!, writer.uint32(354).fork()).join();
+    }
+    for (const v of message.roleTerms) {
+      RoleTerm.encode(v!, writer.uint32(362).fork()).join();
+    }
+    if (message.rolesState !== "") {
+      writer.uint32(370).string(message.rolesState);
     }
     return writer;
   },
@@ -5931,6 +5959,22 @@ export const Person: MessageFns<Person> = {
             message.coachHistory.push(CoachSpan.decode(reader, reader.uint32()));
             continue;
           }
+          case 45: {
+            if (tag !== 362) {
+              break;
+            }
+
+            message.roleTerms.push(RoleTerm.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 46: {
+            if (tag !== 370) {
+              break;
+            }
+
+            message.rolesState = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -6077,6 +6121,16 @@ export const Person: MessageFns<Person> = {
         : globalThis.Array.isArray(object?.coach_history)
         ? object.coach_history.map((e: any) => CoachSpan.fromJSON(e))
         : [],
+      roleTerms: globalThis.Array.isArray(object?.roleTerms)
+        ? object.roleTerms.map((e: any) => RoleTerm.fromJSON(e))
+        : globalThis.Array.isArray(object?.role_terms)
+        ? object.role_terms.map((e: any) => RoleTerm.fromJSON(e))
+        : [],
+      rolesState: isSet(object.rolesState)
+        ? globalThis.String(object.rolesState)
+        : isSet(object.roles_state)
+        ? globalThis.String(object.roles_state)
+        : "",
     };
   },
 
@@ -6196,6 +6250,12 @@ export const Person: MessageFns<Person> = {
     if (message.coachHistory?.length) {
       obj.coachHistory = message.coachHistory.map((e) => CoachSpan.toJSON(e));
     }
+    if (message.roleTerms?.length) {
+      obj.roleTerms = message.roleTerms.map((e) => RoleTerm.toJSON(e));
+    }
+    if (message.rolesState !== "") {
+      obj.rolesState = message.rolesState;
+    }
     return obj;
   },
 
@@ -6254,6 +6314,8 @@ export const Person: MessageFns<Person> = {
     message.coachRole = object.coachRole ?? false;
     message.coachRoleRequired = object.coachRoleRequired ?? false;
     message.coachHistory = object.coachHistory?.map((e) => CoachSpan.fromPartial(e)) || [];
+    message.roleTerms = object.roleTerms?.map((e) => RoleTerm.fromPartial(e)) || [];
+    message.rolesState = object.rolesState ?? "";
     return message;
   },
 };
@@ -12641,8 +12703,111 @@ export const UnlockAccountResponse: MessageFns<UnlockAccountResponse> = {
   },
 };
 
+function createBaseRoleTerm(): RoleTerm {
+  return { role: 0, from: undefined, until: undefined };
+}
+
+export const RoleTerm: MessageFns<RoleTerm> = {
+  encode(message: RoleTerm, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.role !== 0) {
+      writer.uint32(8).int32(message.role);
+    }
+    if (message.from !== undefined) {
+      LocalDate.encode(message.from, writer.uint32(18).fork()).join();
+    }
+    if (message.until !== undefined) {
+      LocalDate.encode(message.until, writer.uint32(26).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): RoleTerm {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseRoleTerm();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.role = reader.int32() as any;
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.from = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.until = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): RoleTerm {
+    return {
+      role: isSet(object.role) ? roleFromJSON(object.role) : 0,
+      from: isSet(object.from) ? LocalDate.fromJSON(object.from) : undefined,
+      until: isSet(object.until) ? LocalDate.fromJSON(object.until) : undefined,
+    };
+  },
+
+  toJSON(message: RoleTerm): unknown {
+    const obj: any = {};
+    if (message.role !== 0) {
+      obj.role = roleToJSON(message.role);
+    }
+    if (message.from !== undefined) {
+      obj.from = LocalDate.toJSON(message.from);
+    }
+    if (message.until !== undefined) {
+      obj.until = LocalDate.toJSON(message.until);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<RoleTerm>): RoleTerm {
+    return RoleTerm.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<RoleTerm>): RoleTerm {
+    const message = createBaseRoleTerm();
+    message.role = object.role ?? 0;
+    message.from = (object.from !== undefined && object.from !== null) ? LocalDate.fromPartial(object.from) : undefined;
+    message.until = (object.until !== undefined && object.until !== null)
+      ? LocalDate.fromPartial(object.until)
+      : undefined;
+    return message;
+  },
+};
+
 function createBaseSetRolesRequest(): SetRolesRequest {
-  return { idempotencyKey: "", id: "", roles: [] };
+  return { idempotencyKey: "", id: "", roles: [], terms: [], seen: "" };
 }
 
 export const SetRolesRequest: MessageFns<SetRolesRequest> = {
@@ -12659,6 +12824,12 @@ export const SetRolesRequest: MessageFns<SetRolesRequest> = {
         writer.int32(v);
       }
       writer.join();
+    }
+    for (const v of message.terms) {
+      RoleTerm.encode(v!, writer.uint32(34).fork()).join();
+    }
+    if (message.seen !== "") {
+      writer.uint32(42).string(message.seen);
     }
     return writer;
   },
@@ -12710,6 +12881,22 @@ export const SetRolesRequest: MessageFns<SetRolesRequest> = {
 
             break;
           }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.terms.push(RoleTerm.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.seen = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -12731,6 +12918,8 @@ export const SetRolesRequest: MessageFns<SetRolesRequest> = {
         : "",
       id: isSet(object.id) ? globalThis.String(object.id) : "",
       roles: globalThis.Array.isArray(object?.roles) ? object.roles.map((e: any) => roleFromJSON(e)) : [],
+      terms: globalThis.Array.isArray(object?.terms) ? object.terms.map((e: any) => RoleTerm.fromJSON(e)) : [],
+      seen: isSet(object.seen) ? globalThis.String(object.seen) : "",
     };
   },
 
@@ -12745,6 +12934,12 @@ export const SetRolesRequest: MessageFns<SetRolesRequest> = {
     if (message.roles?.length) {
       obj.roles = message.roles.map((e) => roleToJSON(e));
     }
+    if (message.terms?.length) {
+      obj.terms = message.terms.map((e) => RoleTerm.toJSON(e));
+    }
+    if (message.seen !== "") {
+      obj.seen = message.seen;
+    }
     return obj;
   },
 
@@ -12756,6 +12951,8 @@ export const SetRolesRequest: MessageFns<SetRolesRequest> = {
     message.idempotencyKey = object.idempotencyKey ?? "";
     message.id = object.id ?? "";
     message.roles = object.roles?.map((e) => e) || [];
+    message.terms = object.terms?.map((e) => RoleTerm.fromPartial(e)) || [];
+    message.seen = object.seen ?? "";
     return message;
   },
 };
@@ -14506,15 +14703,16 @@ export const MasterDataServiceDefinition = {
       options: {},
     },
     /**
-     * Sets a staff member's roles among TEACHER, SECRETARY and SCHOOL_ADMIN (slice 1A.3); her other
-     * roles stay. Every session of the person ends at once (her tickets are deleted, her sockets
-     * close with 1008), she gets the email "Rollen geändert" in any case (before → after, who changed
-     * them), and one audit row holds before and after. INVALID_ARGUMENT "roles" without one of the
-     * three or with another role, NOT_FOUND "not found" for anyone but a staff member, FAILED_PRECONDITION
-     * "self" for the caller's own roles, "last_admin" when the last active school admin would lose the role,
-     * "STEP_UP_REQUIRED" without a second factor not older than 10 minutes (nothing is written; send the same
-     * command again after the code); PERMISSION_DENIED "not_admin" when the caller is no longer an active
-     * school admin. Roles that equal the current ones change nothing. Only the school admin.
+     * Sets the roles of a staff member (slices 1A.3 and 9B.9): the whole set, each from and until its day; a role of the staff that is not named goes,
+     * and what she is besides (a guardian) stays. When her roles of today change, every session of the person ends at once (her tickets are deleted, her
+     * sockets close with 1008), and again on the day a role begins or ends. She gets a notice and the email "Rollen geändert" in any case (before → after,
+     * who changed them), and one audit row holds before and after. INVALID_ARGUMENT "roles" without one, for one named twice or one that is not of the
+     * staff, "from" and "until" for a day that is over, more than five years ahead or before the first one, "roles_gap" when a day between the first and the
+     * last has no role; NOT_FOUND "not found" for anyone but a staff member; ABORTED "stale" for another state than `seen`; FAILED_PRECONDITION "self" for the
+     * caller's own roles, "last_admin" when the school would lose its last active school admin, "STEP_UP_REQUIRED" without a second factor not older than 10
+     * minutes (nothing is written; send the same command again after the code); PERMISSION_DENIED "admin_role" when a secretary gives, takes or dates
+     * SCHOOL_ADMIN, FINANCE_ADMIN or DPO_AUDITOR, "not_admin" when a secretary hires somebody again, or the caller has lost her role. The same roles again
+     * change nothing. School admin and secretary.
      */
     setRoles: {
       name: "SetRoles",

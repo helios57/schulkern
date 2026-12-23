@@ -290,7 +290,9 @@ type WhoAmIResponse struct {
 	GradeLabels []*GradeLabel `protobuf:"bytes,13,rep,name=grade_labels,json=gradeLabels,proto3" json:"grade_labels,omitempty"`
 	// The view of a paired device ("kitchen"), which has no person: user_id, last_name, email and roles are empty then and first_name is
 	// the device's name. Empty for a person.
-	Device        string `protobuf:"bytes,14,opt,name=device,proto3" json:"device,omitempty"`
+	Device string `protobuf:"bytes,14,opt,name=device,proto3" json:"device,omitempty"`
+	// The school's own names of the roles (slice 9B.9): the screens show them instead of the built-in ones, in every language.
+	RoleNames     []*RoleName `protobuf:"bytes,15,rep,name=role_names,json=roleNames,proto3" json:"role_names,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -423,6 +425,13 @@ func (x *WhoAmIResponse) GetDevice() string {
 	return ""
 }
 
+func (x *WhoAmIResponse) GetRoleNames() []*RoleName {
+	if x != nil {
+		return x.RoleNames
+	}
+	return nil
+}
+
 // Personal appearance (REQ-CUST-GOV-023): data-scheme, data-contrast and data-text on the root.
 // Stored per person (users.appearance, slice 1C.2); a person who never chose has the defaults:
 // device, normal, 100.
@@ -494,7 +503,7 @@ var File_schulkern_core_v1_session_proto protoreflect.FileDescriptor
 const file_schulkern_core_v1_session_proto_rawDesc = "" +
 	"\n" +
 	"\x1fschulkern/core/v1/session.proto\x12\x11schulkern.core.v1\x1a\x1fschulkern/common/v1/types.proto\x1a schulkern/core/v1/settings.proto\"\x0f\n" +
-	"\rWhoAmIRequest\"\x84\x04\n" +
+	"\rWhoAmIRequest\"\xc0\x04\n" +
 	"\x0eWhoAmIResponse\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x1d\n" +
 	"\n" +
@@ -513,7 +522,9 @@ const file_schulkern_core_v1_session_proto_rawDesc = "" +
 	"\x05build\x18\v \x01(\tR\x05build\x12-\n" +
 	"\x12appearance_version\x18\f \x01(\x03R\x11appearanceVersion\x12@\n" +
 	"\fgrade_labels\x18\r \x03(\v2\x1d.schulkern.core.v1.GradeLabelR\vgradeLabels\x12\x16\n" +
-	"\x06device\x18\x0e \x01(\tR\x06device\"\x95\x01\n" +
+	"\x06device\x18\x0e \x01(\tR\x06device\x12:\n" +
+	"\n" +
+	"role_names\x18\x0f \x03(\v2\x1b.schulkern.core.v1.RoleNameR\troleNames\"\x95\x01\n" +
 	"\n" +
 	"Appearance\x121\n" +
 	"\x06scheme\x18\x01 \x01(\x0e2\x19.schulkern.core.v1.SchemeR\x06scheme\x127\n" +
@@ -567,21 +578,23 @@ var file_schulkern_core_v1_session_proto_goTypes = []any{
 	(*Appearance)(nil),     // 5: schulkern.core.v1.Appearance
 	(*v1.LocalDate)(nil),   // 6: schulkern.common.v1.LocalDate
 	(*GradeLabel)(nil),     // 7: schulkern.core.v1.GradeLabel
+	(*RoleName)(nil),       // 8: schulkern.core.v1.RoleName
 }
 var file_schulkern_core_v1_session_proto_depIdxs = []int32{
 	0, // 0: schulkern.core.v1.WhoAmIResponse.roles:type_name -> schulkern.core.v1.Role
 	6, // 1: schulkern.core.v1.WhoAmIResponse.today:type_name -> schulkern.common.v1.LocalDate
 	5, // 2: schulkern.core.v1.WhoAmIResponse.appearance:type_name -> schulkern.core.v1.Appearance
 	7, // 3: schulkern.core.v1.WhoAmIResponse.grade_labels:type_name -> schulkern.core.v1.GradeLabel
-	1, // 4: schulkern.core.v1.Appearance.scheme:type_name -> schulkern.core.v1.Scheme
-	2, // 5: schulkern.core.v1.Appearance.contrast:type_name -> schulkern.core.v1.Contrast
-	3, // 6: schulkern.core.v1.SessionService.WhoAmI:input_type -> schulkern.core.v1.WhoAmIRequest
-	4, // 7: schulkern.core.v1.SessionService.WhoAmI:output_type -> schulkern.core.v1.WhoAmIResponse
-	7, // [7:8] is the sub-list for method output_type
-	6, // [6:7] is the sub-list for method input_type
-	6, // [6:6] is the sub-list for extension type_name
-	6, // [6:6] is the sub-list for extension extendee
-	0, // [0:6] is the sub-list for field type_name
+	8, // 4: schulkern.core.v1.WhoAmIResponse.role_names:type_name -> schulkern.core.v1.RoleName
+	1, // 5: schulkern.core.v1.Appearance.scheme:type_name -> schulkern.core.v1.Scheme
+	2, // 6: schulkern.core.v1.Appearance.contrast:type_name -> schulkern.core.v1.Contrast
+	3, // 7: schulkern.core.v1.SessionService.WhoAmI:input_type -> schulkern.core.v1.WhoAmIRequest
+	4, // 8: schulkern.core.v1.SessionService.WhoAmI:output_type -> schulkern.core.v1.WhoAmIResponse
+	8, // [8:9] is the sub-list for method output_type
+	7, // [7:8] is the sub-list for method input_type
+	7, // [7:7] is the sub-list for extension type_name
+	7, // [7:7] is the sub-list for extension extendee
+	0, // [0:7] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_core_v1_session_proto_init() }

@@ -54,6 +54,8 @@ message WhoAmIResponse {
   // The view of a paired device ("kitchen"), which has no person: user_id, last_name, email and roles are empty then and first_name is
   // the device's name. Empty for a person.
   string device = 14;
+  // The school's own names of the roles (slice 9B.9): the screens show them instead of the built-in ones, in every language.
+  repeated RoleName role_names = 15;
 }
 
 // The roles of AUTH-AND-SECURITY §3 (internal/core/authz).

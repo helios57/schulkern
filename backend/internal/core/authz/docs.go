@@ -10,6 +10,7 @@ var actionRows = map[Action]string{
 	ActionOwnFeedback:         "Feedback on the test instance",
 	ActionPeople:              "People list, manual entry, local corrections",
 	ActionStaffAndLinks:       "Roles, staff lifecycle, guardian links and flags, account locks",
+	ActionStaffRoles:          "Roles of a staff member: give and take, from and until a day, with a step-up",
 	ActionStaffRecovery:       "Roles, staff lifecycle, guardian links and flags, account locks",
 	ActionRosterSync:          "Roster import/sync, exports, pupil lists",
 	ActionOthersCalendars:     "Calendar links of other people",

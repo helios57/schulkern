@@ -51,6 +51,18 @@ describe('I18n', () => {
     }
   });
 
+  it("shows the school's own name of a role in every language, and the built-in one when asked for it", async () => {
+    const i18n = TestBed.inject(I18n);
+    await i18n.use('fr-CH');
+    const care = i18n.t('shell.role.CARE_STAFF');
+    i18n.setRoleNames([{ role: 'CARE_STAFF', name: 'Hort-Team' }]);
+    expect(i18n.t('shell.role.CARE_STAFF')).toBe('Hort-Team');
+    expect(i18n.builtin('shell.role.CARE_STAFF')).toBe(care);
+    expect(i18n.t('shell.role.TEACHER')).not.toBe('Hort-Team');
+    i18n.setRoleNames([]);
+    expect(i18n.t('shell.role.CARE_STAFF')).toBe(care);
+  });
+
   it('keeps the old texts until the new locale is loaded', async () => {
     const i18n = TestBed.inject(I18n);
     await i18n.use('de-CH');

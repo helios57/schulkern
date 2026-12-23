@@ -28,13 +28,10 @@ import { Role } from '../../../gen/schulkern/core/v1/session';
 import { BackLink } from '../back-link';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
-import { EffectLine } from '../../ui/effect-line';
 import { Icon } from '../../ui/icon';
 import { I18n, I18nKey } from '../i18n/i18n';
 import { SessionStore } from '../rpc/session.store';
-import { ROLE_KEYS } from '../shell/shell';
 import {
-  STAFF_ROLES,
   FIELD_KEYS,
   STATUS,
   flagKeys,
@@ -50,18 +47,13 @@ import { HealthSlot } from './health-slot';
 import { PeopleApi } from './people.api';
 import { CURRICULA, SEXES, addressLine, countryName, formatPhone, languageName, phoneKey } from './contact';
 import { CoachRole } from './coach-role';
+import { officeView } from './office';
+import { StaffRoles } from './staff-roles';
 import { ContactPersons } from './contact-persons';
 import { StaffApi } from './staff.api';
 import { StaffExitPanel } from './staff-exit';
 import { StaffRecoveryPanel } from './staff-recovery';
 import { StudentLevelPanel } from './student-level';
-
-/** What the person page says about each staff role it lists (board PersonDetail, *Rollen*). */
-const ROLE_HINTS: Partial<Record<Role, I18nKey>> = {
-  [Role.ROLE_TEACHER]: 'people.role.teacherHint',
-  [Role.ROLE_SECRETARY]: 'people.role.secretaryHint',
-  [Role.ROLE_SCHOOL_ADMIN]: 'people.role.adminHint',
-};
 
 /**
  * A person's page (board PersonDetail, UJ-17.S4–S10, S49): a student's master data with the local
@@ -77,11 +69,11 @@ const ROLE_HINTS: Partial<Record<Role, I18nKey>> = {
     Button,
     Chip,
     Icon,
-    EffectLine,
     CoachRole,
     ContactPersons,
     HealthSlot,
     StaffExitPanel,
+    StaffRoles,
     StaffRecoveryPanel,
     StudentLevelPanel,
     BackLink,
@@ -104,9 +96,10 @@ export class PersonPage {
   protected readonly failed = signal(false);
   /** The person on the page is the signed-in one: nobody changes her own roles. */
   protected readonly own = computed(() => this.person()?.id === this.session.me()?.userId);
-  /** The office roles being edited (Rollen bearbeiten); null while the list is shown. */
-  protected readonly editing = signal<ReadonlySet<Role> | null>(null);
-  protected readonly staffRoles = STAFF_ROLES;
+  /** The secretary gives and takes roles too (REQ-CUST-GOV-066). */
+  protected readonly office = computed(() => officeView(this.session.view()));
+  /** The form *Rollen bearbeiten* is open (staff-roles.ts). */
+  protected readonly editing = signal(false);
   protected readonly locked = computed(() => this.person()?.account?.status === PersonStatus.PERSON_STATUS_LOCKED);
   /** An open invitation the office can send again (*Erneut einladen*, UJ-17.S15). */
   protected readonly invited = computed(() => this.person()?.account?.status === PersonStatus.PERSON_STATUS_INVITED);
@@ -239,22 +232,12 @@ export class PersonPage {
     this.student() ? 'people.kind.student' : this.guardian() ? 'people.kind.guardian' : 'people.kind.staff',
   );
 
-  /** The office roles first, then any other role the person holds (kitchen, care, …). */
-  protected readonly roles = computed(() => {
-    const p = this.person();
-    if (!p) return [];
-    const held = new Set(p.roles);
-    const rows = STAFF_ROLES.map((role) => ({ role, on: held.has(role) }));
-    for (const role of p.roles) if (!STAFF_ROLES.includes(role)) rows.push({ role, on: true });
-    return rows;
-  });
-
   constructor() {
     // A link to a child or a guardian opens the next person on the same page: what was typed for the one before goes.
     effect(() => {
       this.id();
       untracked(() => {
-        this.editing.set(null);
+        this.editing.set(false);
         this.newEmail.set('');
         this.emailError.set(null);
         this.reinvited.set(false);
@@ -366,33 +349,8 @@ export class PersonPage {
     return (event.target as HTMLInputElement).value;
   }
 
-  /** Rollen bearbeiten: the office roles the person holds, as checkboxes. */
-  protected editRoles(p: Person): void {
-    this.failed.set(false);
-    this.editing.set(new Set(p.roles.filter((r) => STAFF_ROLES.includes(r))));
-  }
-
-  protected toggleRole(role: Role, on: boolean): void {
-    const next = new Set(this.editing() ?? []);
-    if (on) next.add(role);
-    else next.delete(role);
-    this.editing.set(next);
-  }
-
   protected checked(event: Event): boolean {
     return (event.target as HTMLInputElement).checked;
-  }
-
-  /**
-   * Saves the roles (UJ-01.S11): the person's open sessions end, and she is told by email. The list
-   * shows the new roles once the change arrives live.
-   */
-  protected async saveRoles(p: Person): Promise<void> {
-    const chosen = this.editing();
-    if (!chosen || chosen.size === 0) return;
-    const roles = STAFF_ROLES.filter((r) => chosen.has(r));
-    // Abbrechen in the step-up prompt saves nothing and keeps the form with its input (UJ-11.E12).
-    if (await this.run(() => this.api.setRoles(p.id, roles))) this.editing.set(null);
   }
 
   /** Runs a command of the page; the page follows the change live (PeopleChanged). True when it ran. */
@@ -454,23 +412,6 @@ export class PersonPage {
   protected rights(flags: GuardianFlags | undefined): { granted: string[]; denied: string } {
     const { granted, denied } = flagKeys(flags);
     return { granted: granted.map((k) => this.i18n.t(k)), denied: denied.map((k) => this.i18n.t(k)).join(', ') };
-  }
-
-  protected roleLabel(role: Role): string {
-    const key = ROLE_KEYS[role];
-    return key ? this.i18n.t(key) : '';
-  }
-
-  protected roleHint(role: Role, p: Person): string {
-    if (role === Role.ROLE_TEACHER && (p.coachees > 0 || p.classTeacherOf.length > 0)) {
-      const parts: string[] = [];
-      if (p.coachees > 0) parts.push(this.i18n.t('people.role.coachOf', { n: p.coachees }));
-      if (p.classTeacherOf.length > 0)
-        parts.push(this.i18n.t('people.staff.classTeacher', { classes: p.classTeacherOf.join(', ') }));
-      return parts.join(' · ');
-    }
-    const key = ROLE_HINTS[role];
-    return key ? this.i18n.t(key) : '';
   }
 }
 

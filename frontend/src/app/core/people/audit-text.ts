@@ -465,7 +465,7 @@ function reflected(value: string): ReflectionAudit {
  * the names are read on the server when the trail is listed.
  */
 export class AuditText {
-  constructor(private readonly i18n: Pick<I18n, 't'> & { locale?: () => string }) {}
+  constructor(private readonly i18n: Pick<I18n, 't'> & { builtin?: I18n['builtin']; locale?: () => string }) {}
 
   private get locale(): string {
     return this.i18n.locale?.() ?? 'de-CH';
@@ -690,13 +690,33 @@ export class AuditText {
     return granted.length > 0 ? granted.join(', ') : this.i18n.t('people.none');
   }
 
-  /** Roles by their server names ("TEACHER,SECRETARY") in the reader's language. */
+  /** Roles by their server names, with their days ("TEACHER,CARE_STAFF@2027-02-01/2027-03-31"), in the reader's language. */
   roleNames(names: string): string {
     return names
       .split(',')
-      .map((name) => ROLE_KEYS[roleFromJSON('ROLE_' + name)])
-      .filter((key) => key !== undefined)
-      .map((key) => this.i18n.t(key))
+      .map((part) => {
+        const [name = '', days = ''] = part.split('@');
+        const key = ROLE_KEYS[roleFromJSON('ROLE_' + name)];
+        const [from = '', until = ''] = days.split('/').map((day) => day.split('-').reverse().join('.'));
+        if (!key) return '';
+        const role = this.i18n.t(key);
+        if (from && until) return `${role} (${this.i18n.t('people.role.span', { from, until })})`;
+        if (from) return `${role} (${this.i18n.t('people.role.from', { from })})`;
+        return until ? `${role} (${this.i18n.t('people.role.until', { until })})` : role;
+      })
+      .filter((text) => text !== '')
+      .join(', ');
+  }
+
+  /** The school's own names of the roles: the school's name for each server name. */
+  private ownNames(json: string): string {
+    const names = Object.entries((JSON.parse(json || '{}') ?? {}) as Record<string, string>);
+    if (names.length === 0) return this.i18n.t('people.none');
+    return names
+      .map(([role, name]) => {
+        const key = ROLE_KEYS[roleFromJSON('ROLE_' + role)];
+        return `${key ? (this.i18n.builtin?.(key) ?? this.i18n.t(key)) : role}: ${name}`;
+      })
       .join(', ');
   }
 
@@ -724,6 +744,12 @@ export class AuditText {
       return this.i18n.t('people.audit.apiAccess', {
         before: this.apiAccess(entry.before),
         after: this.apiAccess(entry.after),
+      });
+    }
+    if (entry.field === 'role_names') {
+      return this.i18n.t('people.audit.roleNames', {
+        before: this.ownNames(entry.before),
+        after: this.ownNames(entry.after),
       });
     }
     if (entry.field === 'co_decide_grade') {

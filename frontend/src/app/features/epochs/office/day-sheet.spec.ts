@@ -150,6 +150,7 @@ describe('the Blockzeiten page', () => {
       appearanceVersion: 0n,
       device: '',
       gradeLabels: [],
+      roleNames: [],
     });
     const fixture = TestBed.createComponent(DaySheetPage);
     // The sheet and then the marks arrive one after the other.

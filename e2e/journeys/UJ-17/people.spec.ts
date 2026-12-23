@@ -384,19 +384,11 @@ test.describe('UJ-17 the office: people and dashboard', () => {
     await shot('UJ-17.S9', 'PersonEdit');
     await page.getByTestId('people.new.save').click();
 
-    // Her person page: the three roles, assigned or not, and the second factor still to set up.
+    // Her person page: her role, and the second factor still to set up.
     await expect(page.getByTestId('people.person.name')).toHaveText(nadia.name);
     const roles = page.getByTestId('people.person.role');
-    await expect(roles.getByTestId('people.person.role.name')).toHaveText([
-      'Lehrperson',
-      'Sekretariat',
-      'Schulleitung',
-    ]);
-    await expect(roles.getByTestId('people.person.role.state')).toHaveText([
-      'Nicht zugewiesen',
-      'Zugewiesen',
-      'Nicht zugewiesen',
-    ]);
+    await expect(roles.getByTestId('people.person.role.name')).toHaveText(['Sekretariat']);
+    await expect(roles.getByTestId('people.person.role.state')).toHaveText(['Zugewiesen']);
     await expect(page.getByTestId('people.person.account.status')).toHaveText('Noch nicht eingeladen');
     await expect(page.getByTestId('people.person.account.secondFactor')).toHaveText(
       'Pflicht für Mitarbeitende · Noch nicht eingerichtet, wird bei der ersten Anmeldung eingerichtet',

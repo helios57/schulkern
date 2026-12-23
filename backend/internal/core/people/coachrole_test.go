@@ -88,7 +88,7 @@ func TestCoachRole(t *testing.T) {
 		}
 	}
 	// Whoever is no teacher any more has no role coach either.
-	if _, err := people.SetRoles(context.Background(), s.pool, s.clock.Now(), people.Actor{UserID: s.user("Karin", "Tobler")}, ruth, authz.RoleSecretary); err != nil {
+	if _, err := people.SetRoles(context.Background(), s.pool, s.clock.Now(), people.Actor{UserID: s.user("Karin", "Tobler")}, ruth, authz.Held(authz.RoleSecretary), ""); err != nil {
 		t.Fatal(err)
 	}
 	if s.count(`SELECT count(*) FROM coach_roles WHERE user_id = $1::uuid`, ruth) != 0 {

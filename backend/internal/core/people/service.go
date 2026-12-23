@@ -67,6 +67,8 @@ type Service struct {
 	recoveries func(ctx context.Context, db Querier, adminID string) ([]*corev1.StaffRecovery, error)
 	// handovers reads the handovers of staff members who left that are still open (WithHandovers).
 	handovers func(ctx context.Context, db Querier) ([]*corev1.StaffHandover, error)
+	// lastRole ends the access of a person whose last role has ended (OnLastRole).
+	lastRole func(ctx context.Context, tx pgx.Tx, now time.Time, userID, givenBy string, lastDay time.Time) error
 }
 
 // WithHandovers sets the reader of the open handovers every school admin sees on her dashboard (slice 5C.3, UJ-11.S4).
@@ -119,6 +121,7 @@ func (s *Service) Attach(mailer notify.Mailer, runner *jobs.Runner, endSessions 
 	}
 	runner.Register(JobAccountNotice, s.sendNotice)
 	runner.Register(JobRolesNotice, s.sendRolesNotice)
+	runner.Register(JobRoleTerms, s.runRoleTerms)
 	runner.Register(JobCoachNotices, s.sendCoachNotices)
 	runner.Register(JobRecoveryNotice, s.sendRecoveryNotice)
 	return s
@@ -265,6 +268,13 @@ func (s *Service) GetPerson(ctx context.Context, req *corev1.GetPersonRequest) (
 		}
 		out.Level = LevelProto(lv)
 		out.EnteredOn = isoDate(p.ReportFacts.EnteredOn)
+	}
+	if p.Kind == KindStaff {
+		terms, err := readTerms(ctx, s.pool, p.ID, p.Roles, s.today())
+		if err != nil {
+			return nil, s.internal("the days of a person's roles")
+		}
+		out.RoleTerms, out.RolesState = termsProto(terms), authz.FormatTerms(terms)
 	}
 	own := map[string]bool{}
 	if p.Kind == KindStudent {
@@ -522,16 +532,11 @@ func (s *Service) CreateStaff(ctx context.Context, req *corev1.CreateStaffReques
 	}
 	var roles authz.Role
 	for _, r := range req.GetRoles() {
-		switch r {
-		case corev1.Role_ROLE_TEACHER:
-			roles |= authz.RoleTeacher
-		case corev1.Role_ROLE_SECRETARY:
-			roles |= authz.RoleSecretary
-		case corev1.Role_ROLE_SCHOOL_ADMIN:
-			roles |= authz.RoleSchoolAdmin
-		default:
+		one := staffRole(r)
+		if one == 0 {
 			return nil, status.Error(codes.InvalidArgument, "roles")
 		}
+		roles |= one
 	}
 	if err := s.checkDomain(req.GetEmail()); err != nil {
 		return nil, err
@@ -718,6 +723,8 @@ func (s *Service) commandError(err error, what string) error {
 		return status.Error(codes.FailedPrecondition, "self")
 	case errors.Is(err, ErrNotAdmin):
 		return status.Error(codes.PermissionDenied, "not_admin")
+	case errors.Is(err, ErrAdminRole):
+		return status.Error(codes.PermissionDenied, "admin_role")
 	case errors.Is(err, ErrLastAdmin):
 		return status.Error(codes.FailedPrecondition, "last_admin")
 	case errors.Is(err, errLinked):

@@ -232,6 +232,10 @@ const ActionPeople Action = "people.office"
 // staff lifecycle, guardian links and flags, account locks", the school admin alone.
 const ActionStaffAndLinks Action = "people.staff_and_links"
 
+// ActionStaffRoles is giving and taking the roles of a staff member (MasterDataService.SetRoles, slice 9B.9): the PROFILES §3 row "Roles of a staff
+// member", ✓ school admin, ◐ secretary; that AdminOnlyRoles, a new person's first role and hiring again are the school admin's is a rule of the service.
+const ActionStaffRoles Action = "people.staff_roles"
+
 // ActionStaffRecovery is reading what is under way for a staff member and opening her recovery (StaffService, slice
 // 5C.2): the ◐ of the secretary in the row of ActionStaffAndLinks, secretary and school admin. Approving and declining
 // ask for ActionStaffAndLinks; that opener and approver differ is a rule of the service.
@@ -623,7 +627,7 @@ func Allow(s Subject, action Action) bool {
 	switch action {
 	case ActionOwnSession, ActionOwnFeedback, ActionSettingsRead, ActionMenuRead:
 		return true // every signed-in person, whatever the role; the data is the caller's own
-	case ActionPeople, ActionContactRoles, ActionRosterSync, ActionOthersCalendars, ActionStaffRecovery:
+	case ActionPeople, ActionContactRoles, ActionRosterSync, ActionOthersCalendars, ActionStaffRecovery, ActionStaffRoles:
 		return s.Roles&Office != 0
 	case ActionStaffAndLinks, ActionSettings, ActionCatalogImport, ActionSurveys, ActionMealsSettings, ActionDevices, ActionYearReportTemplates:
 		return s.Roles.Has(RoleSchoolAdmin)

@@ -429,10 +429,10 @@ func (s *Service) AuthenticateAPIKey(ctx context.Context, key, channel string) (
 	var used *time.Time
 	var usedChannel string
 	err := s.pool.QueryRow(ctx, `
-		SELECT k.key_id::text, k.user_id::text, k.name, k.mode, k.roles, u.roles, u.status, k.expires_at,
+		SELECT k.key_id::text, k.user_id::text, k.name, k.mode, k.roles, roles_at(u.user_id, u.roles, $2), u.status, k.expires_at,
 		       k.revoked_at IS NOT NULL, k.last_used_at, coalesce(k.last_used_channel, ''), coalesce((SELECT api_access FROM school_settings), 'off')
 		FROM api_keys k JOIN users u USING (user_id)
-		WHERE k.key_hash = $1`, hashToken(key)).
+		WHERE k.key_hash = $1`, hashToken(key), now).
 		Scan(&id.KeyID, &id.UserID, &id.Name, &id.Mode, &keyRoles, &person, &status, &expires, &revoked, &used, &usedChannel, &access)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return APIIdentity{}, ErrAPIKeyInvalid
@@ -663,9 +663,13 @@ func (s *Service) sendAPIKeyRevoked(ctx context.Context, job jobs.Job) error {
 	if err != nil {
 		return jobs.Classify("database", err)
 	}
+	names, err := settings.ReadRoleNames(ctx, s.pool)
+	if err != nil {
+		return jobs.Classify("database", err)
+	}
 	l := i18n.Parse(locale)
 	params := map[string]string{"first_name": firstName, "school": school.ShortName, "name": name,
-		"by": notify.By(l, actorFirst, actorLast, authz.Role(actorRoles)), "link": s.baseURL + apiKeysPath}
+		"by": notify.By(l, names, actorFirst, actorLast, authz.Role(actorRoles)), "link": s.baseURL + apiKeysPath}
 	return s.mailer.Send(ctx, notify.Message{To: []string{email}, Subject: i18n.T(l, i18n.MailAPIKeyRevokedSubject, params),
 		Text: i18n.T(l, i18n.MailAPIKeyRevokedBody, params)})
 }

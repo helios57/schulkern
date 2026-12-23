@@ -80,7 +80,7 @@ test.describe('UJ-17 other roles are denied', () => {
     await opensOverview(page, '/settings');
     await opensOverview(page, '/audit');
 
-    // Past the UI, the server refuses a role change and a guardian-rights change.
+    // Past the UI, the server refuses to give a role of the school admin (the others: UJ-11.E60) and a guardian-rights change.
     const rpc = await rawRpc(page.request, server.url);
     try {
       const staff = await call(rpc, 'listPeople', { kind: PersonKind.PERSON_KIND_STAFF, query: petra.name, limit: 5 });
@@ -99,7 +99,7 @@ test.describe('UJ-17 other roles are denied', () => {
           call(rpc, 'setRoles', {
             idempotencyKey: crypto.randomUUID(),
             id: petraId,
-            roles: [Role.ROLE_TEACHER, Role.ROLE_SECRETARY],
+            roles: [Role.ROLE_TEACHER, Role.ROLE_SCHOOL_ADMIN],
           }),
         ),
       ).toBe(GrpcStatus.PERMISSION_DENIED);

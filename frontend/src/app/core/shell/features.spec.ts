@@ -24,6 +24,7 @@ const whoAmI = (features: string[], role = Role.ROLE_GUARDIAN): WhoAmIResponse =
   appearanceVersion: 0n,
   device: '',
   gradeLabels: [],
+  roleNames: [],
 });
 
 @Component({ template: '<p data-e2e="fixture.page"></p>' })

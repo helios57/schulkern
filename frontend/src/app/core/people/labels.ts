@@ -105,8 +105,17 @@ export const FIELD_KEYS: Readonly<Record<string, I18nKey>> = {
   entered_on: 'people.report.enteredOn',
 };
 
-/** The roles an office member assigns by hand (UJ-17.S9) and the person page lists for staff. */
-export const STAFF_ROLES: readonly Role[] = [Role.ROLE_TEACHER, Role.ROLE_SECRETARY, Role.ROLE_SCHOOL_ADMIN];
+/** The roles of the staff in the order the forms offer them (UJ-17.S9, REQ-CUST-GOV-066); the last three only the school admin gives. */
+export const STAFF_ROLES: readonly Role[] = [
+  Role.ROLE_TEACHER,
+  Role.ROLE_SECRETARY,
+  Role.ROLE_CARE_STAFF,
+  Role.ROLE_KITCHEN_STAFF,
+  Role.ROLE_BUS_DRIVER,
+  Role.ROLE_FINANCE_ADMIN,
+  Role.ROLE_SCHOOL_ADMIN,
+  Role.ROLE_DPO_AUDITOR,
+];
 
 /** The languages of v1 with their own names. */
 export const LANGUAGES: readonly { locale: string; key: I18nKey }[] = [

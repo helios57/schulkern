@@ -11433,17 +11433,18 @@
    "package": "schulkern.core.v1",
    "name": "SetRoles",
    "path": "/api/v1/schulkern.core.v1.MasterDataService/SetRoles",
-   "summary": "Sets a staff member's roles among TEACHER, SECRETARY and SCHOOL_ADMIN; her other roles stay.",
-   "description": "Sets a staff member's roles among TEACHER, SECRETARY and SCHOOL_ADMIN; her other roles stay. Every session of the person ends at once (her tickets are deleted, her sockets close with 1008), she gets the email \"Rollen geändert\" in any case (before → after, who changed them), and one audit row holds before and after. INVALID_ARGUMENT \"roles\" without one of the three or with another role, NOT_FOUND \"not found\" for anyone but a staff member, FAILED_PRECONDITION \"self\" for the caller's own roles, \"last_admin\" when the last active school admin would lose the role, \"STEP_UP_REQUIRED\" without a second factor not older than 10 minutes (nothing is written; send the same command again after the code); PERMISSION_DENIED \"not_admin\" when the caller is no longer an active school admin. Roles that equal the current ones change nothing. Only the school admin.",
+   "summary": "Sets the roles of a staff member (slices 1A.3 and 9B.9): the whole set, each from and until its day; a role of the staff that is not named goes, and what she is besides (a guardian) stays.",
+   "description": "Sets the roles of a staff member (slices 1A.3 and 9B.9): the whole set, each from and until its day; a role of the staff that is not named goes, and what she is besides (a guardian) stays. When her roles of today change, every session of the person ends at once (her tickets are deleted, her sockets close with 1008), and again on the day a role begins or ends. She gets a notice and the email \"Rollen geändert\" in any case (before → after, who changed them), and one audit row holds before and after. INVALID_ARGUMENT \"roles\" without one, for one named twice or one that is not of the staff, \"from\" and \"until\" for a day that is over, more than five years ahead or before the first one, \"roles_gap\" when a day between the first and the last has no role; NOT_FOUND \"not found\" for anyone but a staff member; ABORTED \"stale\" for another state than `seen`; FAILED_PRECONDITION \"self\" for the caller's own roles, \"last_admin\" when the school would lose its last active school admin, \"STEP_UP_REQUIRED\" without a second factor not older than 10 minutes (nothing is written; send the same command again after the code); PERMISSION_DENIED \"admin_role\" when a secretary gives, takes or dates SCHOOL_ADMIN, FINANCE_ADMIN or DPO_AUDITOR, \"not_admin\" when a secretary hires somebody again, or the caller has lost her role. The same roles again change nothing. School admin and secretary.",
    "command": true,
    "template": true,
    "notes": [],
    "overridable": false,
    "warnings": false,
    "rights": {
-    "action": "people.staff_and_links",
-    "row": "Roles, staff lifecycle, guardian links and flags, account locks",
+    "action": "people.staff_roles",
+    "row": "Roles of a staff member: give and take, from and until a day, with a step-up",
     "roles": [
+     "SECRETARY",
      "SCHOOL_ADMIN"
     ],
     "readOnly": false,
@@ -11453,21 +11454,27 @@
    "codes": [
     "INVALID_ARGUMENT",
     "NOT_FOUND",
+    "ABORTED",
     "FAILED_PRECONDITION",
     "PERMISSION_DENIED"
    ],
    "reasons": [
     "roles",
+    "from",
+    "until",
+    "roles_gap",
+    "stale",
     "self",
     "last_admin",
     "step_up_required",
+    "admin_role",
     "not_admin"
    ],
    "warningCodes": [],
    "request": {
     "name": "SetRolesRequest",
     "fullName": "schulkern.core.v1.SetRolesRequest",
-    "description": "Asks to set a staff member's roles among TEACHER, SECRETARY and SCHOOL_ADMIN.",
+    "description": "Asks to set the roles of a staff member.",
     "fields": [
      {
       "name": "idempotency_key",
@@ -11485,7 +11492,7 @@
       "name": "roles",
       "json": "roles",
       "type": "Role[]",
-      "description": "At least one of TEACHER, SECRETARY and SCHOOL_ADMIN: the person's roles among these three.",
+      "description": "The roles that hold from today without an end.",
       "values": [
        "ROLE_UNSPECIFIED",
        "ROLE_GUARDIAN",
@@ -11499,13 +11506,25 @@
        "ROLE_SCHOOL_ADMIN",
        "ROLE_DPO_AUDITOR"
       ]
+     },
+     {
+      "name": "terms",
+      "json": "terms",
+      "type": "RoleTerm[]",
+      "description": "The roles with a day. Together with `roles` at least one role, each named once."
+     },
+     {
+      "name": "seen",
+      "json": "seen",
+      "type": "string",
+      "description": "The state the form was opened with (Person.roles_state); empty: the roles are set whatever they are now."
      }
     ]
    },
    "response": {
     "name": "SetRolesResponse",
     "fullName": "schulkern.core.v1.SetRolesResponse",
-    "description": "Empty answer: the roles were saved and the person's sessions ended.",
+    "description": "Empty answer: the roles were saved.",
     "fields": []
    },
    "example": {
@@ -11513,9 +11532,25 @@
     "id": "\u003cid from a List... answer\u003e",
     "roles": [
      "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
-    ]
+    ],
+    "terms": [
+     {
+      "role": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e",
+      "from": {
+       "year": "\u003cnumber\u003e",
+       "month": "\u003cnumber\u003e",
+       "day": "\u003cnumber\u003e"
+      },
+      "until": {
+       "year": "\u003cnumber\u003e",
+       "month": "\u003cnumber\u003e",
+       "day": "\u003cnumber\u003e"
+      }
+     }
+    ],
+    "seen": "\u003cseen\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"id\":\"\u003cid from a List... answer\u003e\",\"roles\":[\"\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e\"]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/SetRoles"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"id\":\"\u003cid from a List... answer\u003e\",\"roles\":[\"\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e\"],\"terms\":[{\"role\":\"\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e\",\"from\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"until\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"}}],\"seen\":\"\u003cseen\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/SetRoles"
   },
   {
    "service": "MasterDataService",
@@ -12719,6 +12754,12 @@
       "json": "device",
       "type": "string",
       "description": "The view of a paired device (\"kitchen\"), which has no person: user_id, last_name, email and roles are empty then and first_name is the device's name. Empty for a person."
+     },
+     {
+      "name": "role_names",
+      "json": "roleNames",
+      "type": "RoleName[]",
+      "description": "The school's own names of the roles: the screens show them instead of the built-in ones, in every language."
      }
     ]
    },
@@ -13062,6 +13103,13 @@
       "json": "coDecideGrade",
       "type": "int32",
       "description": "The grade from which a student decides about her health data herself (HarmoS): one audit row. The consents that stand stay, and nobody gets a notice. INVALID_ARGUMENT \"co_decide_grade\" outside 1 to 12.",
+      "oneof": "section"
+     },
+     {
+      "name": "role_names",
+      "json": "roleNames",
+      "type": "RoleNameList",
+      "description": "The own names of the roles, the whole list: one audit row; live; nobody gets a notice, and no right changes. INVALID_ARGUMENT \"role_name:\u003cROLE\u003e\" (no role of the staff, named twice, or a control character), \"role_name_long:\u003cROLE\u003e\" (over 40 characters), \"role_name_taken:\u003cROLE\u003e:\u003cOTHER\u003e\" (the name of another role, its own or a built-in one in any language).",
       "oneof": "section"
      }
     ]

@@ -26,6 +26,26 @@ import (
 // can take, or a handover that fails as a whole, leaves the exit ENDED: a to-do of every school admin on the dashboard and
 // on the person's page, where one of them names who takes over (CompleteHandover).
 
+// EndLastRole ends the access of a person whose last role ended after lastDay (people.OnLastRole; REQ-CUST-GOV-066): as an exit of that day without a
+// successor, planned by whoever set the day. An exit planned for a later day comes forward to it, with its successor.
+func (s *Service) EndLastRole(ctx context.Context, tx pgx.Tx, now time.Time, userID, givenBy string, lastDay time.Time) error {
+	tag, err := tx.Exec(ctx, `UPDATE staff_exits SET last_day = $2::date, row_version = row_version + 1 WHERE user_id = $1::uuid AND state = 'PLANNED'`,
+		userID, dayText(lastDay))
+	if err == nil && tag.RowsAffected() == 0 {
+		_, err = tx.Exec(ctx, `
+			INSERT INTO staff_exits (user_id, last_day, planned_by, planned_at, row_version) VALUES ($1::uuid, $2::date, NULLIF($3, '')::uuid, $4, 1)`,
+			userID, dayText(lastDay), givenBy, now)
+	}
+	if err != nil {
+		return fmt.Errorf("staff: ending the last role: %w", err)
+	}
+	x, err := lockPlanned(ctx, tx, userID)
+	if err != nil || x == nil {
+		return err
+	}
+	return enqueueExit(ctx, tx, now, x)
+}
+
 // JobExit carries out the exit planned for a person. Its payload names the exit alone: what it finds then decides.
 const JobExit = "staff.exit"
 

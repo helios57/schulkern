@@ -283,6 +283,9 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 			out = append(out, &corev1.GradeLabel{Grade: int32(l.Grade), Label: l.Label})
 		}
 		return out, err
+	}).WithRoleNames(func(ctx context.Context) ([]*corev1.RoleName, error) {
+		names, err := settings.ReadRoleNames(ctx, a.pool)
+		return settingsrpc.RoleNamesProto(names), err
 	}))
 	// Signing out closes the session's sockets with 1008; its tickets go with the session row.
 	sessions.OnSessionEnd(func(id string) { httpapi.CloseSession(a.rpc, id) })
@@ -334,7 +337,7 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	}).WithRecoveries(staff.OpenRecoveries)
 	// A staff member's recovery with two people (slice 5C.2): its approval ends her sessions with 1008.
 	staffService := staff.NewService(a.pool, a.clock, a.log, cfg.DemoMailDomain, a.jobs.Wake, endSessions).WithPeople(peopleService).Register(a.jobs)
-	peopleService.WithHandovers(staffService.OpenHandovers)
+	peopleService.WithHandovers(staffService.OpenHandovers).OnLastRole(staffService.EndLastRole)
 	corev1.RegisterStaffServiceServer(rpc, staffService)
 	corev1.RegisterMasterDataServiceServer(rpc, peopleService)
 	sessions.OnInvitationAccepted(people.InvitationAccepted)

@@ -1,0 +1,147 @@
+<section class="sk-card sk-vstack" aria-labelledby="pd-roles" data-e2e="people.person.roles">
+  <h2 class="sk-h3 sk-m0" id="pd-roles">{{ i18n.t('people.person.roles') }}</h2>
+  @if (draft(); as chosen) {
+    <form
+      class="sk-vstack"
+      [attr.aria-label]="i18n.t('people.roles.edit')"
+      (submit)="$event.preventDefault(); save()"
+      novalidate
+    >
+      <fieldset class="sk-pe-set">
+        <legend class="sk-label">{{ i18n.t('people.roles.legend', { name: name() }) }}</legend>
+        <div class="sk-vstack sk-vstack--tight">
+          @for (role of all; track role) {
+            @let days = chosen.get(role);
+            <div [attr.data-e2e]="`people.roles.row-${role}`">
+              <label class="sk-check">
+                <input
+                  type="checkbox"
+                  [checked]="!!days"
+                  [disabled]="!mayGive(role)"
+                  (change)="toggle(role, checked($event))"
+                  [attr.aria-describedby]="mayGive(role) ? null : `pd-role-admin-${role}`"
+                  [attr.data-e2e]="`people.roles.role-${role}`"
+                />
+                {{ label(role) }}
+              </label>
+              @if (!mayGive(role)) {
+                <p
+                  class="sk-help sk-m0"
+                  [id]="`pd-role-admin-${role}`"
+                  [attr.data-e2e]="`people.roles.adminOnly-${role}`"
+                >
+                  {{ i18n.t('people.roles.adminOnly') }}
+                </p>
+              } @else if (days) {
+                <div class="sk-pe-flags">
+                  <sk-field [label]="i18n.t('people.roles.from')">
+                    <input
+                      #from
+                      skInput
+                      skDate
+                      class="sk-num"
+                      type="text"
+                      inputmode="numeric"
+                      autocomplete="off"
+                      [placeholder]="i18n.t('people.exit.lastDay.placeholder')"
+                      [value]="days.from"
+                      (input)="set(role, { from: from.value, until: days.until })"
+                      [attr.data-e2e]="`people.roles.from-${role}`"
+                    />
+                  </sk-field>
+                  <sk-field [label]="i18n.t('people.roles.until')">
+                    <input
+                      #until
+                      skInput
+                      skDate
+                      class="sk-num"
+                      type="text"
+                      inputmode="numeric"
+                      autocomplete="off"
+                      [placeholder]="i18n.t('people.exit.lastDay.placeholder')"
+                      [value]="days.until"
+                      (input)="set(role, { from: days.from, until: until.value })"
+                      [attr.data-e2e]="`people.roles.until-${role}`"
+                    />
+                  </sk-field>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </fieldset>
+      <p class="sk-help sk-m0">{{ i18n.t('people.roles.daysHelp') }}</p>
+      @if (chosen.size === 0) {
+        <p class="sk-error sk-m0" role="alert" data-e2e="people.roles.none">{{ i18n.t('people.error.roles') }}</p>
+      }
+      @if (leavesChildren()) {
+        <p class="sk-note sk-m0" role="note" data-e2e="people.roles.keeps">{{ i18n.t('people.roles.keeps') }}</p>
+      }
+      <sk-effect-line data-e2e="people.roles.effect">{{
+        i18n.t(left() ? 'people.rehire.effect' : 'people.roles.effect')
+      }}</sk-effect-line>
+      @if (problem(); as key) {
+        <p class="sk-error sk-m0" role="alert" data-e2e="people.roles.problem">{{ i18n.t(key) }}</p>
+      }
+      @if (stale()) {
+        <div class="sk-banner" role="alert" data-e2e="people.roles.stale">
+          <sk-icon name="alert" />
+          <div class="sk-vstack">
+            <span>{{ i18n.t('people.roles.stale') }}</span>
+            <button skButton type="button" class="sk-self-start" (click)="start()" data-e2e="people.roles.loadNew">
+              {{ i18n.t('people.roles.loadNew') }}
+            </button>
+          </div>
+        </div>
+      }
+      <div class="sk-actions">
+        <button skButton type="button" (click)="open.set(false)" data-e2e="people.roles.cancel">
+          {{ i18n.t('people.new.cancel') }}
+        </button>
+        <button
+          skButton
+          variant="primary"
+          type="submit"
+          [disabled]="busy() || stale() || chosen.size === 0"
+          data-e2e="people.roles.save"
+        >
+          {{ i18n.t('people.new.save') }}
+        </button>
+      </div>
+    </form>
+  } @else {
+    <ul class="sk-pd-list">
+      @for (t of person().roleTerms; track t.role) {
+        <li class="sk-row sk-pd-role" data-e2e="people.person.role">
+          <span class="sk-grow sk-min0">
+            <span class="sk-strong sk-block" data-e2e="people.person.role.name">{{ label(t.role) }}</span>
+            <span class="sk-xs sk-muted sk-block">{{ hint(t.role) }}</span>
+            @if (daysOf(t); as text) {
+              <span class="sk-xs sk-block" data-e2e="people.person.role.days">{{ text }}</span>
+            }
+          </span>
+          @if (t.from) {
+            <span skChip data-e2e="people.person.role.state"
+              ><sk-icon name="clock" />{{ i18n.t('people.role.later') }}</span
+            >
+          } @else {
+            <span skChip tone="ok" data-e2e="people.person.role.state"
+              ><sk-icon name="check" />{{ i18n.t('people.role.assigned') }}</span
+            >
+          }
+        </li>
+      } @empty {
+        <li class="sk-sm sk-muted" data-e2e="people.person.role.none">{{ i18n.t('people.role.none') }}</li>
+      }
+    </ul>
+    <ng-content />
+    @if (office() && !own() && (admin() || !left())) {
+      <p class="sk-help sk-m0">{{ i18n.t('people.roles.help') }}</p>
+      <div>
+        <button skButton (click)="open.set(true)" data-e2e="people.person.roles.edit">
+          {{ i18n.t('people.roles.edit') }}
+        </button>
+      </div>
+    }
+  }
+</section>

@@ -4,6 +4,7 @@ import { ConnectionState, NG_GO_RPC_CLIENT } from 'nggorpc';
 import { MultiTabRpcClient } from 'nggorpc/multi-tab';
 import { injectConnection } from 'nggorpc/signals';
 import { filter, firstValueFrom, map } from 'rxjs';
+import { I18n } from '../i18n/i18n';
 import { AuthService } from '../auth/auth.service';
 import { AppearanceChanged } from '../../../gen/schulkern/account/v1/account';
 import { SchoolSettingsChanged } from '../../../gen/schulkern/core/v1/settings';
@@ -50,6 +51,7 @@ export class SessionStore {
   private readonly location = this.document.location;
   private readonly school = inject(School);
   private readonly appearance = inject(Appearance);
+  private readonly i18n = inject(I18n);
 
   /** The connection state of the shared socket (connecting, connected, reconnecting, auth_failed …). */
   readonly connection = injectConnection(this.client);
@@ -122,6 +124,7 @@ export class SessionStore {
       this.school.applyLanguages(settings?.languages?.offered, settings?.languages?.defaultLanguage);
       // The own grade labels follow live (UJ-17.S74).
       if (settings) setOwnGradeLabels(settings.gradeLabels);
+      if (settings) this.i18n.setRoleNames(settings.roleNames);
     });
     // The school theme changed: every open client restyles live (UJ-11.S7).
     const theme = stream?.of(THEME_CHANGED).subscribe((event) => {
@@ -223,6 +226,7 @@ export class SessionStore {
       await this.owner.mine(me.userId);
       await this.appearance.adopt(fromWire(me.appearance, me.locale), me.appearanceVersion);
       setOwnGradeLabels(me.gradeLabels);
+      this.i18n.setRoleNames(me.roleNames);
       const view = this.view();
       const roles = this.roles();
       this.me.set(me);
@@ -287,6 +291,7 @@ export class SessionStore {
     this.appearance.release();
     await this.appearance.adopt(fromWire(me.appearance, me.locale), me.appearanceVersion);
     setOwnGradeLabels(me.gradeLabels);
+    this.i18n.setRoleNames(me.roleNames);
     this.chosen.set(keptView(me.userId));
     this.me.set(me);
     return true;

@@ -294,6 +294,12 @@ describe('the texts of the audit trail', () => {
     expect(text.change(entry({ action: 'ROLES_CHANGED', before: 'TEACHER', after: 'TEACHER,SECRETARY' }))).toBe(
       'people.trail.change.roles{"before":"shell.role.TEACHER","after":"shell.role.TEACHER, shell.role.SECRETARY"}',
     );
+    const days = 'TEACHER@/2027-01-31,SECRETARY@2027-02-01/,CARE_STAFF@2027-02-01/2027-03-31,NOBODY';
+    const roles = text.change(entry({ action: 'ROLES_CHANGED', before: '', after: days }));
+    expect(roles).toContain('"before":"people.none"');
+    expect(roles).toContain('shell.role.TEACHER (people.role.until');
+    expect(roles).toContain('shell.role.SECRETARY (people.role.from');
+    expect(roles).toContain('shell.role.CARE_STAFF (people.role.span');
     expect(
       text.change(entry({ action: 'GUARDIAN_FLAGS_CHANGED', relatedName: 'Nora', before: 'custody', after: '' })),
     ).toBe('people.trail.change.flags{"child":"Nora","before":"people.flag.custody","after":"people.none"}');

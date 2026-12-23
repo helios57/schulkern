@@ -94,8 +94,21 @@ export class I18n {
     this.document.documentElement.lang = locale;
   }
 
+  /** The school's own names of the roles (REQ-CUST-GOV-066), by the key of the built-in name; the same in every language. */
+  private readonly own = signal<ReadonlyMap<string, string>>(new Map());
+
+  /** Sets the school's own names: wherever a role is named (*shell.role.…*), its own name stands instead of the built-in one. */
+  setRoleNames(names: readonly { role: string; name: string }[]): void {
+    this.own.set(new Map(names.map((n) => [`shell.role.${n.role}`, n.name])));
+  }
+
   /** The text for a key in the current locale. Reads a signal, so templates follow a locale change. */
   t(key: I18nKey, params?: Readonly<Record<string, string | number>>): string {
+    return this.own().get(key) ?? this.builtin(key, params);
+  }
+
+  /** The text of the dictionary, whatever the school calls a role. */
+  builtin(key: I18nKey, params?: Readonly<Record<string, string | number>>): string {
     const dot = key.indexOf('.');
     const text = this.state().features[key.slice(0, dot)]?.[key.slice(dot + 1)];
     if (text === undefined) return key;

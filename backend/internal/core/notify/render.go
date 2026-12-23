@@ -41,6 +41,8 @@ type View struct {
 	Reader authz.Subject
 	// By is who made the change, with the role ("Karin Tobler (Schulleitung)"), as the entry names her.
 	By string
+	// RoleNames are the school's own names of the roles.
+	RoleNames i18n.RoleNames
 }
 
 // Text is an entry as the list shows it: the topic, what changed and the app's path of its subject.
@@ -368,13 +370,9 @@ func renderGuardian(key i18n.Key) func(l i18n.Locale, v View) Text {
 
 // renderRoles: a staff member's own roles before and after.
 func renderRoles(l i18n.Locale, v View) Text {
-	before := names(l, v.Params.Before, i18n.RoleKey)
-	if before == "" {
-		before = i18n.T(l, i18n.RoleNone, nil) // hired again
-	}
 	return Text{Topic: i18n.T(l, i18n.NoticeTopicRoles, nil), Link: "/",
 		What: i18n.T(l, i18n.NoticeRoles, map[string]string{
-			"before": before, "after": names(l, v.Params.After, i18n.RoleKey),
+			"before": RolesText(l, v.RoleNames, v.Params.Before), "after": RolesText(l, v.RoleNames, v.Params.After),
 		})}
 }
 
@@ -385,19 +383,19 @@ var rolePriority = []authz.Role{
 }
 
 // By is who made a change, with the role she is named with ("Karin Tobler (Schulleitung)"); the school for none.
-func By(l i18n.Locale, firstName, lastName string, roles authz.Role) string {
-	return by(l, firstName, lastName, roles)
+func By(l i18n.Locale, own i18n.RoleNames, firstName, lastName string, roles authz.Role) string {
+	return by(l, own, firstName, lastName, roles)
 }
 
 // by is who made a change, with the role she is named with; the school for none.
-func by(l i18n.Locale, firstName, lastName string, roles authz.Role) string {
+func by(l i18n.Locale, own i18n.RoleNames, firstName, lastName string, roles authz.Role) string {
 	if firstName == "" && lastName == "" {
 		return i18n.T(l, i18n.NoticeBySchool, nil)
 	}
 	name := strings.TrimSpace(firstName + " " + lastName)
 	for _, r := range rolePriority {
 		if roles.Has(r) {
-			return i18n.T(l, i18n.NoticeBy, map[string]string{"name": name, "role": i18n.T(l, i18n.RoleKey(r.String()), nil)})
+			return i18n.T(l, i18n.NoticeBy, map[string]string{"name": name, "role": own.Of(l, r.String())})
 		}
 	}
 	return name

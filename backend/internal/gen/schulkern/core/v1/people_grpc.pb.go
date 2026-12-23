@@ -200,15 +200,16 @@ type MasterDataServiceClient interface {
 	// has no role any more (a role comes first); PERMISSION_DENIED
 	// "not_admin" when the caller is no longer an active school admin. Only the school admin.
 	UnlockAccount(ctx context.Context, in *UnlockAccountRequest, opts ...grpc.CallOption) (*UnlockAccountResponse, error)
-	// Sets a staff member's roles among TEACHER, SECRETARY and SCHOOL_ADMIN (slice 1A.3); her other
-	// roles stay. Every session of the person ends at once (her tickets are deleted, her sockets
-	// close with 1008), she gets the email "Rollen geändert" in any case (before → after, who changed
-	// them), and one audit row holds before and after. INVALID_ARGUMENT "roles" without one of the
-	// three or with another role, NOT_FOUND "not found" for anyone but a staff member, FAILED_PRECONDITION
-	// "self" for the caller's own roles, "last_admin" when the last active school admin would lose the role,
-	// "STEP_UP_REQUIRED" without a second factor not older than 10 minutes (nothing is written; send the same
-	// command again after the code); PERMISSION_DENIED "not_admin" when the caller is no longer an active
-	// school admin. Roles that equal the current ones change nothing. Only the school admin.
+	// Sets the roles of a staff member (slices 1A.3 and 9B.9): the whole set, each from and until its day; a role of the staff that is not named goes,
+	// and what she is besides (a guardian) stays. When her roles of today change, every session of the person ends at once (her tickets are deleted, her
+	// sockets close with 1008), and again on the day a role begins or ends. She gets a notice and the email "Rollen geändert" in any case (before → after,
+	// who changed them), and one audit row holds before and after. INVALID_ARGUMENT "roles" without one, for one named twice or one that is not of the
+	// staff, "from" and "until" for a day that is over, more than five years ahead or before the first one, "roles_gap" when a day between the first and the
+	// last has no role; NOT_FOUND "not found" for anyone but a staff member; ABORTED "stale" for another state than `seen`; FAILED_PRECONDITION "self" for the
+	// caller's own roles, "last_admin" when the school would lose its last active school admin, "STEP_UP_REQUIRED" without a second factor not older than 10
+	// minutes (nothing is written; send the same command again after the code); PERMISSION_DENIED "admin_role" when a secretary gives, takes or dates
+	// SCHOOL_ADMIN, FINANCE_ADMIN or DPO_AUDITOR, "not_admin" when a secretary hires somebody again, or the caller has lost her role. The same roles again
+	// change nothing. School admin and secretary.
 	SetRoles(ctx context.Context, in *SetRolesRequest, opts ...grpc.CallOption) (*SetRolesResponse, error)
 	// Sends each person her invitation (slice 1A.6, UJ-01.S1): an account that is not yet invited or
 	// invited becomes INVITED, and a job mails a new link valid for 7 days (an earlier link stops
@@ -728,15 +729,16 @@ type MasterDataServiceServer interface {
 	// has no role any more (a role comes first); PERMISSION_DENIED
 	// "not_admin" when the caller is no longer an active school admin. Only the school admin.
 	UnlockAccount(context.Context, *UnlockAccountRequest) (*UnlockAccountResponse, error)
-	// Sets a staff member's roles among TEACHER, SECRETARY and SCHOOL_ADMIN (slice 1A.3); her other
-	// roles stay. Every session of the person ends at once (her tickets are deleted, her sockets
-	// close with 1008), she gets the email "Rollen geändert" in any case (before → after, who changed
-	// them), and one audit row holds before and after. INVALID_ARGUMENT "roles" without one of the
-	// three or with another role, NOT_FOUND "not found" for anyone but a staff member, FAILED_PRECONDITION
-	// "self" for the caller's own roles, "last_admin" when the last active school admin would lose the role,
-	// "STEP_UP_REQUIRED" without a second factor not older than 10 minutes (nothing is written; send the same
-	// command again after the code); PERMISSION_DENIED "not_admin" when the caller is no longer an active
-	// school admin. Roles that equal the current ones change nothing. Only the school admin.
+	// Sets the roles of a staff member (slices 1A.3 and 9B.9): the whole set, each from and until its day; a role of the staff that is not named goes,
+	// and what she is besides (a guardian) stays. When her roles of today change, every session of the person ends at once (her tickets are deleted, her
+	// sockets close with 1008), and again on the day a role begins or ends. She gets a notice and the email "Rollen geändert" in any case (before → after,
+	// who changed them), and one audit row holds before and after. INVALID_ARGUMENT "roles" without one, for one named twice or one that is not of the
+	// staff, "from" and "until" for a day that is over, more than five years ahead or before the first one, "roles_gap" when a day between the first and the
+	// last has no role; NOT_FOUND "not found" for anyone but a staff member; ABORTED "stale" for another state than `seen`; FAILED_PRECONDITION "self" for the
+	// caller's own roles, "last_admin" when the school would lose its last active school admin, "STEP_UP_REQUIRED" without a second factor not older than 10
+	// minutes (nothing is written; send the same command again after the code); PERMISSION_DENIED "admin_role" when a secretary gives, takes or dates
+	// SCHOOL_ADMIN, FINANCE_ADMIN or DPO_AUDITOR, "not_admin" when a secretary hires somebody again, or the caller has lost her role. The same roles again
+	// change nothing. School admin and secretary.
 	SetRoles(context.Context, *SetRolesRequest) (*SetRolesResponse, error)
 	// Sends each person her invitation (slice 1A.6, UJ-01.S1): an account that is not yet invited or
 	// invited becomes INVITED, and a job mails a new link valid for 7 days (an earlier link stops

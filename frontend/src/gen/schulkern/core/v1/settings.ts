@@ -413,6 +413,22 @@ export interface SchoolSettings {
     | undefined;
   /** The grade from which a student decides about her health data herself (HarmoS, 1 to 12; slice 6A.1; REQ-CUST-GOV-004). */
   coDecideGrade: number;
+  /** The school's own names of the roles of the staff (slice 9B.9); a role without an entry has its built-in name. */
+  roleNames: RoleName[];
+}
+
+/** The school's own name of a role: plain text, the same in every language. */
+export interface RoleName {
+  /** The role, as TEACHER, SECRETARY, KITCHEN_STAFF, CARE_STAFF, BUS_DRIVER, FINANCE_ADMIN, SCHOOL_ADMIN or DPO_AUDITOR. */
+  role: string;
+  /** At most 40 characters. */
+  name: string;
+}
+
+/** The own names of the roles, saved whole. */
+export interface RoleNameList {
+  /** A role that is missing or has an empty name gets its built-in name back. */
+  names: RoleName[];
 }
 
 /**
@@ -573,6 +589,13 @@ export interface SaveSchoolSettingsRequest {
      * consents that stand stay, and nobody gets a notice. INVALID_ARGUMENT "co_decide_grade" outside 1 to 12.
      */
     { $case: "coDecideGrade"; coDecideGrade: number }
+    | //
+    /**
+     * The own names of the roles, the whole list (slice 9B.9; REQ-CUST-GOV-066; UJ-11.S60): one audit row; live; nobody gets a notice, and no right
+     * changes. INVALID_ARGUMENT "role_name:<ROLE>" (no role of the staff, named twice, or a control character), "role_name_long:<ROLE>" (over 40
+     * characters), "role_name_taken:<ROLE>:<OTHER>" (the name of another role, its own or a built-in one in any language).
+     */
+    { $case: "roleNames"; roleNames: RoleNameList }
     | undefined;
 }
 
@@ -2754,6 +2777,7 @@ function createBaseSchoolSettings(): SchoolSettings {
     languages: undefined,
     reach: undefined,
     coDecideGrade: 0,
+    roleNames: [],
   };
 }
 
@@ -2818,6 +2842,9 @@ export const SchoolSettings: MessageFns<SchoolSettings> = {
     }
     if (message.coDecideGrade !== 0) {
       writer.uint32(320).int32(message.coDecideGrade);
+    }
+    for (const v of message.roleNames) {
+      RoleName.encode(v!, writer.uint32(330).fork()).join();
     }
     return writer;
   },
@@ -2987,6 +3014,14 @@ export const SchoolSettings: MessageFns<SchoolSettings> = {
             message.coDecideGrade = reader.int32();
             continue;
           }
+          case 41: {
+            if (tag !== 330) {
+              break;
+            }
+
+            message.roleNames.push(RoleName.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3060,6 +3095,11 @@ export const SchoolSettings: MessageFns<SchoolSettings> = {
         : isSet(object.co_decide_grade)
         ? globalThis.Number(object.co_decide_grade)
         : 0,
+      roleNames: globalThis.Array.isArray(object?.roleNames)
+        ? object.roleNames.map((e: any) => RoleName.fromJSON(e))
+        : globalThis.Array.isArray(object?.role_names)
+        ? object.role_names.map((e: any) => RoleName.fromJSON(e))
+        : [],
     };
   },
 
@@ -3122,6 +3162,9 @@ export const SchoolSettings: MessageFns<SchoolSettings> = {
     if (message.coDecideGrade !== 0) {
       obj.coDecideGrade = Math.round(message.coDecideGrade);
     }
+    if (message.roleNames?.length) {
+      obj.roleNames = message.roleNames.map((e) => RoleName.toJSON(e));
+    }
     return obj;
   },
 
@@ -3161,6 +3204,159 @@ export const SchoolSettings: MessageFns<SchoolSettings> = {
       ? SettingsReach.fromPartial(object.reach)
       : undefined;
     message.coDecideGrade = object.coDecideGrade ?? 0;
+    message.roleNames = object.roleNames?.map((e) => RoleName.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseRoleName(): RoleName {
+  return { role: "", name: "" };
+}
+
+export const RoleName: MessageFns<RoleName> = {
+  encode(message: RoleName, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.role !== "") {
+      writer.uint32(10).string(message.role);
+    }
+    if (message.name !== "") {
+      writer.uint32(18).string(message.name);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): RoleName {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseRoleName();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.role = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): RoleName {
+    return {
+      role: isSet(object.role) ? globalThis.String(object.role) : "",
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+    };
+  },
+
+  toJSON(message: RoleName): unknown {
+    const obj: any = {};
+    if (message.role !== "") {
+      obj.role = message.role;
+    }
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<RoleName>): RoleName {
+    return RoleName.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<RoleName>): RoleName {
+    const message = createBaseRoleName();
+    message.role = object.role ?? "";
+    message.name = object.name ?? "";
+    return message;
+  },
+};
+
+function createBaseRoleNameList(): RoleNameList {
+  return { names: [] };
+}
+
+export const RoleNameList: MessageFns<RoleNameList> = {
+  encode(message: RoleNameList, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.names) {
+      RoleName.encode(v!, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): RoleNameList {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseRoleNameList();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.names.push(RoleName.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): RoleNameList {
+    return { names: globalThis.Array.isArray(object?.names) ? object.names.map((e: any) => RoleName.fromJSON(e)) : [] };
+  },
+
+  toJSON(message: RoleNameList): unknown {
+    const obj: any = {};
+    if (message.names?.length) {
+      obj.names = message.names.map((e) => RoleName.toJSON(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<RoleNameList>): RoleNameList {
+    return RoleNameList.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<RoleNameList>): RoleNameList {
+    const message = createBaseRoleNameList();
+    message.names = object.names?.map((e) => RoleName.fromPartial(e)) || [];
     return message;
   },
 };
@@ -3970,6 +4166,9 @@ export const SaveSchoolSettingsRequest: MessageFns<SaveSchoolSettingsRequest> = 
       case "coDecideGrade":
         writer.uint32(320).int32(message.section.coDecideGrade);
         break;
+      case "roleNames":
+        RoleNameList.encode(message.section.roleNames, writer.uint32(330).fork()).join();
+        break;
     }
     return writer;
   },
@@ -4094,6 +4293,14 @@ export const SaveSchoolSettingsRequest: MessageFns<SaveSchoolSettingsRequest> = 
             message.section = { $case: "coDecideGrade", coDecideGrade: reader.int32() };
             continue;
           }
+          case 41: {
+            if (tag !== 330) {
+              break;
+            }
+
+            message.section = { $case: "roleNames", roleNames: RoleNameList.decode(reader, reader.uint32()) };
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4148,6 +4355,10 @@ export const SaveSchoolSettingsRequest: MessageFns<SaveSchoolSettingsRequest> = 
         ? { $case: "coDecideGrade", coDecideGrade: globalThis.Number(object.coDecideGrade) }
         : isSet(object.co_decide_grade)
         ? { $case: "coDecideGrade", coDecideGrade: globalThis.Number(object.co_decide_grade) }
+        : isSet(object.roleNames)
+        ? { $case: "roleNames", roleNames: RoleNameList.fromJSON(object.roleNames) }
+        : isSet(object.role_names)
+        ? { $case: "roleNames", roleNames: RoleNameList.fromJSON(object.role_names) }
         : undefined,
     };
   },
@@ -4182,6 +4393,8 @@ export const SaveSchoolSettingsRequest: MessageFns<SaveSchoolSettingsRequest> = 
       obj.languages = LanguageSettings.toJSON(message.section.languages);
     } else if (message.section?.$case === "coDecideGrade") {
       obj.coDecideGrade = Math.round(message.section.coDecideGrade);
+    } else if (message.section?.$case === "roleNames") {
+      obj.roleNames = RoleNameList.toJSON(message.section.roleNames);
     }
     return obj;
   },
@@ -4262,6 +4475,12 @@ export const SaveSchoolSettingsRequest: MessageFns<SaveSchoolSettingsRequest> = 
       case "coDecideGrade": {
         if (object.section?.coDecideGrade !== undefined && object.section?.coDecideGrade !== null) {
           message.section = { $case: "coDecideGrade", coDecideGrade: object.section.coDecideGrade };
+        }
+        break;
+      }
+      case "roleNames": {
+        if (object.section?.roleNames !== undefined && object.section?.roleNames !== null) {
+          message.section = { $case: "roleNames", roleNames: RoleNameList.fromPartial(object.section.roleNames) };
         }
         break;
       }

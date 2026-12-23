@@ -104,15 +104,16 @@ func Lock(ctx context.Context, db TxDB, now time.Time, actor Actor, id string) (
 	if userID == actor.UserID {
 		return nil, false, ErrOwnAccount
 	}
-	roles, before, err := lockActorAnd(ctx, db, actor.UserID, userID)
+	locked, err := lockActorAnd(ctx, db, now, actor.UserID, userID, authz.RoleSchoolAdmin)
 	if err != nil {
 		return nil, false, err
 	}
+	roles, before := locked.roles, locked.status
 	if before == "LOCKED" {
 		return nil, false, nil
 	}
 	if before == "ACTIVE" && roles.Has(authz.RoleSchoolAdmin) {
-		if err := keepAnAdmin(ctx, db, userID); err != nil {
+		if err := keepAnAdmin(ctx, db, userID, dayOf(now).AddDate(0, 0, -1)); err != nil {
 			return nil, false, err
 		}
 	}

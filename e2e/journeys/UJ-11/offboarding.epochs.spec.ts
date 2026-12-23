@@ -105,7 +105,7 @@ test.describe('UJ-11 the exit of a staff member', () => {
     await w.office.reload();
     await expect(w.office.getByTestId('people.exit.done')).toContainText(`Ausgetreten am ${LAST_DAY}.`);
     await expect(w.office.getByTestId('people.exit.chip')).toHaveText('Ausgetreten');
-    await expect(w.office.getByTestId('people.person.role.state').first()).toHaveText('Nicht zugewiesen');
+    await expect(w.office.getByTestId('people.person.role.none')).toHaveText('Keine Rolle');
   });
 
   test('a planned exit is changed and lifted; the old day passes without anything @UJ-11.S41', async ({

@@ -98,7 +98,7 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.core.v1.MasterDataService/LockAccount":      schoolAdmin,
 	"/schulkern.core.v1.MasterDataService/UnlockAccount":    schoolAdmin,
 	// Roles (slice 1A.3): the school admin; the secretary is denied (UJ-17.E6).
-	"/schulkern.core.v1.MasterDataService/SetRoles": schoolAdmin,
+	"/schulkern.core.v1.MasterDataService/SetRoles": office,
 	// A staff member's recovery (slice 5C.2; UJ-11.E41): the secretary and the school admin open it, the school admin alone
 	// approves or declines; a teacher (UP-04) and a guardian (UP-01) are refused.
 	"/schulkern.core.v1.StaffService/GetStaffStanding":      office,

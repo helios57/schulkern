@@ -141,11 +141,7 @@ test.describe('UJ-11 a passkey as the second factor of staff', () => {
     // Nothing is saved while the prompt waits; with the passkey the same command commits, and the form is not asked again.
     await page.getByTestId('shell.stepUp.passkey').click();
     await expect(page.getByTestId('shell.stepUp')).toHaveCount(0);
-    await expect(page.getByTestId('people.person.role.state')).toHaveText([
-      'Zugewiesen',
-      'Zugewiesen',
-      'Nicht zugewiesen',
-    ]);
+    await expect(page.getByTestId('people.person.role.state')).toHaveText(['Zugewiesen', 'Zugewiesen']);
   });
 
   test('a staff member keeps the last second factor @UJ-11.E46', async ({ page, server, mail, shot }) => {

@@ -173,7 +173,7 @@ func TestRun_writesTheThreeFilesOrNothing(t *testing.T) {
 // The rights of the real rules: a rule gives the action, the row, the roles and the marks; no rule, no rights.
 func TestAuthzRights(t *testing.T) {
 	r, ok := authzRights("/schulkern.core.v1.MasterDataService/SetRoles")
-	if !ok || r.Action == "" || r.Row == "" || !r.StepUp || r.ReadOnly || r.BrowserOnly || len(r.Roles) != 1 {
+	if !ok || r.Action == "" || r.Row == "" || !r.StepUp || r.ReadOnly || r.BrowserOnly || len(r.Roles) != 2 {
 		t.Errorf("SetRoles: %+v %v", r, ok)
 	}
 	if r, ok := authzRights("/schulkern.core.v1.MasterDataService/ListPeople"); !ok || !r.ReadOnly {

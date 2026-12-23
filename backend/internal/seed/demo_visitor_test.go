@@ -26,6 +26,8 @@ var visitorSettings = [][2]string{
 	{"school_levels", `UPDATE school_levels SET name = 'Neue Stufe' WHERE name = 'Mittelstufe'`},
 	{"level_workload_bands", `INSERT INTO level_workload_bands (level_id, position, from_ws, to_ws) SELECT level_id, 1, 5, 6 FROM school_levels WHERE name = 'Oberstufe'`},
 	{"grade_labels", `INSERT INTO grade_labels (grade, label) VALUES (2, 'Neue Klasse')`},
+	{"role_names", `INSERT INTO role_names (role, name) VALUES ('CARE_STAFF', 'Hort-Team')`},
+	{"role_terms", `INSERT INTO role_terms (user_id, role, valid_until, given_at) SELECT user_id, 4, '2027-06-30', now() FROM demo_personas LIMIT 1`},
 	{"time_grids", `UPDATE time_grids SET name = 'Neues Raster' WHERE is_default`},
 	{"time_windows", `UPDATE time_windows SET ends_at = ends_at - interval '5 minutes'`},
 	{"grid_grade_rules", `INSERT INTO grid_grade_rules (grid_id, grade) SELECT time_grid_id, 0 FROM time_grids WHERE NOT is_default ORDER BY name LIMIT 1`},

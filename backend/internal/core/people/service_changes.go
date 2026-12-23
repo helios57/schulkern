@@ -427,24 +427,55 @@ func (s *Service) UnlockAccount(ctx context.Context, req *corev1.UnlockAccountRe
 	return out, nil
 }
 
-// SetRoles sets a staff member's office roles (UJ-01.S11). Her sessions end in the transaction;
-// once it committed, her sockets close with 1008, her live streams revise their facts, and the job
-// runner mails her the change.
+// staffRole is a role of the staff on the wire; 0 for any other.
+func staffRole(r corev1.Role) authz.Role {
+	return authz.ParseRoles([]string{strings.TrimPrefix(r.String(), "ROLE_")}) & authz.StaffRoles
+}
+
+// termsProto are roles with their days on the wire.
+func termsProto(terms []authz.RoleTerm) []*corev1.RoleTerm {
+	out := make([]*corev1.RoleTerm, 0, len(terms))
+	for _, t := range terms {
+		x := &corev1.RoleTerm{Role: session.Roles(t.Role)[0]}
+		if !t.From.IsZero() {
+			x.From = isoDate(t.From.Format(time.DateOnly))
+		}
+		if !t.Until.IsZero() {
+			x.Until = isoDate(t.Until.Format(time.DateOnly))
+		}
+		out = append(out, x)
+	}
+	return out
+}
+
+// SetRoles sets a staff member's roles, each from and until its day (UJ-01.S11, UJ-11.S61). When her roles of today change, her sessions end in the
+// transaction; once it committed, her sockets close with 1008 and her live streams revise their facts. She is told in any case.
 func (s *Service) SetRoles(ctx context.Context, req *corev1.SetRolesRequest) (*corev1.SetRolesResponse, error) {
 	p, err := principal(ctx)
 	if err != nil {
 		return nil, err
 	}
-	if err := requireAdmin(p); err != nil {
-		return nil, err
+	if !authz.Allow(subject(p), authz.ActionStaffRoles) {
+		return nil, status.Error(codes.PermissionDenied, "only the office")
 	}
-	var want authz.Role
+	var want []authz.RoleTerm
 	for _, r := range req.GetRoles() {
-		single := authz.ParseRoles([]string{strings.TrimPrefix(r.String(), "ROLE_")})
-		if single&ManagedRoles == 0 {
-			return nil, status.Error(codes.InvalidArgument, "roles")
+		want = append(want, authz.RoleTerm{Role: staffRole(r)})
+	}
+	for _, t := range req.GetTerms() {
+		x := authz.RoleTerm{Role: staffRole(t.GetRole())}
+		var ok bool
+		if t.GetFrom() != nil {
+			if x.From, ok = localDate(t.GetFrom()); !ok {
+				return nil, status.Error(codes.InvalidArgument, "from")
+			}
 		}
-		want |= single
+		if t.GetUntil() != nil {
+			if x.Until, ok = localDate(t.GetUntil()); !ok {
+				return nil, status.Error(codes.InvalidArgument, "until")
+			}
+		}
+		want = append(want, x)
 	}
 	// Every change of roles, a removal too, is a sensitive action (REQ-TECH-SEC-010, UJ-11.S2): with a second factor older than
 	// 10 minutes nothing is written, and the page sends the same command again after the code.
@@ -454,7 +485,7 @@ func (s *Service) SetRoles(ctx context.Context, req *corev1.SetRolesRequest) (*c
 	var change *RoleChange
 	out := &corev1.SetRolesResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "SetRoles", out, func(tx pgx.Tx, now time.Time) error {
-		c, err := SetRoles(ctx, tx, now, actorOf(p), req.GetId(), want)
+		c, err := SetRoles(ctx, tx, now, actorOf(p), req.GetId(), want, req.GetSeen())
 		if err != nil || c == nil {
 			return err
 		}
@@ -465,9 +496,7 @@ func (s *Service) SetRoles(ctx context.Context, req *corev1.SetRolesRequest) (*c
 		change = c
 		// UJ-01.S11: a notice besides the email of the role change, which she gets in any case.
 		batch := notify.NewBatch(p.UserID, now)
-		if _, err := batch.Add(ctx, tx, notify.Notice{Kind: notify.KindRolesChanged, SubjectKind: notify.SubjectAccount, SubjectID: c.UserID,
-			Params: notify.Params{Before: strings.Join(c.Before.Names(), ","), After: strings.Join(c.After.Names(), ",")}, Quiet: true},
-			c.UserID); err != nil {
+		if err := tellRoles(ctx, tx, batch, c); err != nil {
 			return err
 		}
 		if err := s.hooks.PeopleChanged(ctx, tx, now, c.UserID); err != nil {

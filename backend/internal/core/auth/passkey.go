@@ -417,7 +417,7 @@ func lockedIdentity(ctx context.Context, tx dbtx, id Identity, now time.Time) (I
 		return Identity{}, err
 	}
 	held, err := scanSessionIdentity(tx.QueryRow(ctx, `
-		SELECT `+sessionIdentityColumns+`
+		SELECT `+identityAt("$3")+`
 		FROM auth_sessions s JOIN users u USING (user_id)
 		WHERE s.session_id = NULLIF($1, '')::uuid AND s.user_id = $2::uuid AND s.refresh_expires_at > $3 AND u.status = 'ACTIVE'`,
 		id.SessionID, id.UserID, now))

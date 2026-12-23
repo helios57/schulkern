@@ -154,6 +154,17 @@ func TestWhoAmI_reportsThePreferences(t *testing.T) {
 	if got, err := labelled.WhoAmI(ctx, &corev1.WhoAmIRequest{}); err != nil || len(got.GradeLabels) != 1 || got.GradeLabels[0].Label != "7. Klasse" {
 		t.Fatalf("grade labels: %v, %v", got, err)
 	}
+	// So do its own names of the roles (slice 9B.9).
+	named := session.New(svc, clk, nil).WithRoleNames(func(context.Context) ([]*corev1.RoleName, error) {
+		return []*corev1.RoleName{{Role: "CARE_STAFF", Name: "Hort-Team"}}, nil
+	})
+	if got, err := named.WhoAmI(ctx, &corev1.WhoAmIRequest{}); err != nil || len(got.RoleNames) != 1 || got.RoleNames[0].Name != "Hort-Team" {
+		t.Fatalf("role names: %v, %v", got, err)
+	}
+	nameless := session.New(svc, clk, nil).WithRoleNames(func(context.Context) ([]*corev1.RoleName, error) { return nil, context.Canceled })
+	if _, err := nameless.WhoAmI(ctx, &corev1.WhoAmIRequest{}); status.Code(err) != codes.Internal {
+		t.Fatalf("failing role names: %v", err)
+	}
 	broken := session.New(svc, clk, nil).WithGradeLabels(func(context.Context) ([]*corev1.GradeLabel, error) { return nil, context.Canceled })
 	if _, err := broken.WhoAmI(ctx, &corev1.WhoAmIRequest{}); status.Code(err) != codes.Internal {
 		t.Fatalf("failing grade labels: %v", err)

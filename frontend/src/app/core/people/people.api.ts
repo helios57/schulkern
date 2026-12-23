@@ -19,10 +19,10 @@ import {
   Person,
   ResendInvitationsResponse,
   SetGuardianFlagsRequest,
+  SetRolesRequest,
   UpdateGuardianContactRequest,
   UpdateStudentRequest,
 } from '../../../gen/schulkern/core/v1/people';
-import { Role } from '../../../gen/schulkern/core/v1/session';
 import type { LocalDate } from '../../../gen/schulkern/common/v1/types';
 import { StepUp } from '../auth/step-up';
 import { EventStream } from '../rpc/events';
@@ -227,12 +227,10 @@ export class PeopleApi {
   }
 
   /**
-   * Saves a staff member's roles (UJ-01.S11). A role grant is a sensitive action: when the server asks
-   * for the second factor again, the step-up prompt opens and the same request, with the same
-   * idempotency key, is sent once more (UJ-11.S2); Abbrechen rejects with StepUpCancelled (UJ-11.E12).
+   * Saves the roles of a staff member with their days (UJ-01.S11, UJ-11.S61). A sensitive action: when the server asks for the second factor again, the
+   * step-up prompt opens and the same request, with the same idempotency key, is sent once more (UJ-11.S2); Abbrechen rejects with StepUpCancelled.
    */
-  async setRoles(id: string, roles: Role[]): Promise<void> {
-    const request = { idempotencyKey: crypto.randomUUID(), id, roles };
+  async setRoles(request: SetRolesRequest): Promise<void> {
     await this.stepUp.run(
       () => firstValueFrom(this.transport.request(this.service, this.service.methods.setRoles, request)),
       'shell.stepUp.action.roles',

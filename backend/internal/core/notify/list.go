@@ -11,6 +11,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/outbox"
+	"github.com/helios57/schulkern/backend/internal/core/settings"
 	"github.com/helios57/schulkern/backend/internal/i18n"
 )
 
@@ -69,6 +70,7 @@ type row struct {
 	actorRoles                                  int32
 	hasStudent                                  bool
 	student                                     Student
+	roleNames                                   i18n.RoleNames
 }
 
 // schoolDaySQL is the day whose enrolments decide what staff may see: the day $2, or in the summer, when no school year holds it and nobody
@@ -131,6 +133,13 @@ func load(ctx context.Context, db DB, userID string, today time.Time, ids []stri
 	if err != nil {
 		return nil, fmt.Errorf("notify: reading the list: %w", err)
 	}
+	names, err := settings.ReadRoleNames(ctx, db)
+	if err != nil {
+		return nil, err
+	}
+	for i := range out {
+		out[i].roleNames = names
+	}
 	return out, nil
 }
 
@@ -144,7 +153,7 @@ func (rd *Reader) render(l i18n.Locale, reader authz.Subject, r row) (Entry, boo
 	if r.subjectKind == SubjectAccount && r.subjectID != reader.UserID {
 		return Entry{}, false
 	}
-	v := View{Kind: r.kind, SubjectKind: r.subjectKind, SubjectID: r.subjectID, RelatedID: r.relatedID, Reader: reader}
+	v := View{Kind: r.kind, SubjectKind: r.subjectKind, SubjectID: r.subjectID, RelatedID: r.relatedID, Reader: reader, RoleNames: r.roleNames}
 	if r.hasStudent {
 		s := r.student
 		v.Student = &s
@@ -157,7 +166,7 @@ func (rd *Reader) render(l i18n.Locale, reader authz.Subject, r row) (Entry, boo
 		return Entry{}, false
 	}
 	v.Params = params
-	v.By = by(l, r.actorFirst, r.actorLast, authz.Role(r.actorRoles))
+	v.By = by(l, r.roleNames, r.actorFirst, r.actorLast, authz.Role(r.actorRoles))
 	message := params.Message
 	if renderer.MessageInText {
 		message = ""

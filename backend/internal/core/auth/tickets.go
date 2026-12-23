@@ -143,7 +143,7 @@ func (t Tickets) Redeem(ctx context.Context, ticket string) (*wsgrpc.TicketClaim
 		DELETE FROM auth_ws_tickets t
 		USING auth_sessions s, users u
 		WHERE t.ticket_hash = $1 AND s.session_id = t.session_id AND u.user_id = s.user_id
-		RETURNING u.user_id::text, s.session_id::text, t.roles, t.expires_at,
+		RETURNING u.user_id::text, s.session_id::text, roles_at(u.user_id, t.roles, $2), t.expires_at,
 		          u.status = 'ACTIVE' AND s.refresh_expires_at > $2, `+sessionIsFull("$3"),
 		hashToken(ticket), now, int32(authz.StaffRoles)).Scan(&claims.Subject, &claims.SessionID, &roles, &expires, &active, &full)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -165,7 +165,7 @@ func (t Tickets) Redeem(ctx context.Context, ticket string) (*wsgrpc.TicketClaim
 // socket). ErrNoSession when the session has ended or the account is not active any more.
 func (s *Service) SessionIdentity(ctx context.Context, sessionID string) (Identity, error) {
 	id, err := scanSessionIdentity(s.pool.QueryRow(ctx, `
-		SELECT `+sessionIdentityColumns+`
+		SELECT `+identityAt("$2")+`
 		FROM auth_sessions s JOIN users u USING (user_id)
 		WHERE s.session_id = $1::uuid AND s.refresh_expires_at > $2 AND u.status = 'ACTIVE'`,
 		sessionID, s.clock.Now()))

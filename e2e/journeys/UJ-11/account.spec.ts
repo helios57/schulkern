@@ -289,11 +289,7 @@ test.describe('UJ-11 account security', () => {
     // The same command committed, without re-entering the form.
     await expect(page.getByTestId('shell.stepUp')).toHaveCount(0);
     const roles = page.getByTestId('people.person.role');
-    await expect(roles.getByTestId('people.person.role.state')).toHaveText([
-      'Zugewiesen',
-      'Zugewiesen',
-      'Nicht zugewiesen',
-    ]);
+    await expect(roles.getByTestId('people.person.role.state')).toHaveText(['Zugewiesen', 'Zugewiesen']);
     await shot('UJ-11.S2', 'PersonDetail');
 
     // No further prompt for 10 minutes.
@@ -302,11 +298,7 @@ test.describe('UJ-11 account security', () => {
     await page.getByTestId('people.person.roles.edit').click();
     await page.getByTestId('people.roles.role-4').uncheck();
     await page.getByTestId('people.roles.save').click();
-    await expect(roles.getByTestId('people.person.role.state')).toHaveText([
-      'Zugewiesen',
-      'Nicht zugewiesen',
-      'Nicht zugewiesen',
-    ]);
+    await expect(roles.getByTestId('people.person.role.state')).toHaveText(['Zugewiesen']);
     await expect(page.getByTestId('shell.stepUp')).toHaveCount(0);
   });
 
@@ -341,8 +333,6 @@ test.describe('UJ-11 account security', () => {
     await page.getByTestId('people.roles.cancel').click();
     await expect(page.getByTestId('people.person.role').getByTestId('people.person.role.state')).toHaveText([
       'Zugewiesen',
-      'Nicht zugewiesen',
-      'Nicht zugewiesen',
     ]);
   });
 });

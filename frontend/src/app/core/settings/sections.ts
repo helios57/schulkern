@@ -40,6 +40,8 @@ function part(s: SchoolSettings, what: SavedPart): unknown {
       return [s.languages];
     case 'coDecideGrade':
       return [s.coDecideGrade];
+    case 'roleNames':
+      return s.roleNames.map((n) => [n.role, n.name]);
     case 'levels':
       return [s.levels, s.gradeLabels];
     case 'rooms':

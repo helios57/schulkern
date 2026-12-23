@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -98,7 +99,7 @@ func (s *Service) Authenticate(ctx context.Context, session string) (Identity, e
 		return Identity{}, ErrNoSession
 	}
 	id, err := scanSessionIdentity(s.pool.QueryRow(ctx, `
-		SELECT `+sessionIdentityColumns+`
+		SELECT `+identityAt("$2")+`
 		FROM auth_sessions s JOIN users u USING (user_id)
 		WHERE s.session_hash = $1 AND s.session_expires_at > $2 AND s.refresh_expires_at > $2 AND u.status = 'ACTIVE'`,
 		hashToken(session), s.clock.Now()))
@@ -246,6 +247,12 @@ func (s *Service) BrowserAccount(ctx context.Context, session, refresh string) (
 var sessionIdentityColumns = identityColumns + `, s.session_id::text, s.second_factor_at IS NOT NULL, ` + HasFactorSQL + `,
 	` + hasTOTPSQL + `,
 	EXISTS (SELECT 1 FROM auth_passkeys k WHERE k.user_id = u.user_id), s.method = 'DEMO', coalesce(s.idle_minutes, 0), s.method = 'RECOVERY', ` + RecoveringSQL
+
+// identityAt is sessionIdentityColumns with the roles as they hold at the instant of the query parameter: a role whose last day is over is not in it,
+// whether its end has been carried out yet or not (REQ-CUST-GOV-066). Every read that decides what somebody may do uses it.
+func identityAt(instant string) string {
+	return strings.Replace(sessionIdentityColumns, "u.roles", "roles_at(u.user_id, u.roles, "+instant+"::timestamptz)", 1)
+}
 
 // scanSessionIdentity reads sessionIdentityColumns.
 func scanSessionIdentity(row pgx.Row) (Identity, error) {

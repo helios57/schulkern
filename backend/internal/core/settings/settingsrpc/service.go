@@ -724,6 +724,18 @@ func (s *Service) section(req *corev1.SaveSchoolSettingsRequest, out *corev1.Sav
 			more, err := settings.SaveTravel(ctx, tx, travel)
 			return append(changes, more...), err
 		}, nil
+	case *corev1.SaveSchoolSettingsRequest_RoleNames:
+		names := make([]settings.RoleName, 0, len(sec.RoleNames.GetNames()))
+		for _, n := range sec.RoleNames.GetNames() {
+			names = append(names, settings.RoleName{Role: n.GetRole(), Name: n.GetName()})
+		}
+		clean, err := settings.CleanRoleNames(names)
+		if err != nil {
+			return nil, invalidArgument(err)
+		}
+		return func(ctx context.Context, tx pgx.Tx, _, _ time.Time) ([]settings.Change, error) {
+			return settings.SaveRoleNames(ctx, tx, clean)
+		}, nil
 	case *corev1.SaveSchoolSettingsRequest_Levels:
 		levels := make([]settings.Level, 0, len(sec.Levels.GetLevels()))
 		for _, l := range sec.Levels.GetLevels() {
@@ -853,6 +865,17 @@ func dateProto(t time.Time) *commonv1.LocalDate {
 	return &commonv1.LocalDate{Year: int32(t.Year()), Month: int32(t.Month()), Day: int32(t.Day())}
 }
 
+// RoleNamesProto is the wire form of the school's own names of the roles, in the order of the roles.
+func RoleNamesProto(names i18n.RoleNames) []*corev1.RoleName {
+	var out []*corev1.RoleName
+	for _, role := range authz.Role(authz.StaffRoles).Names() {
+		if names[role] != "" {
+			out = append(out, &corev1.RoleName{Role: role, Name: names[role]})
+		}
+	}
+	return out
+}
+
 // Proto is the wire form of the settings.
 func Proto(a settings.All) *corev1.SchoolSettings {
 	out := &corev1.SchoolSettings{
@@ -913,6 +936,7 @@ func Proto(a settings.All) *corev1.SchoolSettings {
 	for _, l := range a.GradeLabels {
 		out.GradeLabels = append(out.GradeLabels, &corev1.GradeLabel{Grade: int32(l.Grade), Label: l.Label})
 	}
+	out.RoleNames = RoleNamesProto(a.RoleNames)
 	for _, b := range a.Bands {
 		out.WorkloadBands = append(out.WorkloadBands, &corev1.WorkloadBand{FromTenths: int32(b.From), ToTenths: int32(b.To)})
 	}

@@ -109,6 +109,8 @@ test.describe('UJ-11 after a staff member has left', () => {
           idempotencyKey: crypto.randomUUID(),
           id: petraId,
           roles: [Role.ROLE_TEACHER, Role.ROLE_SCHOOL_ADMIN],
+          terms: [],
+          seen: '',
         }),
       );
       // The mail about her new role goes out before she asks for her link.
@@ -144,7 +146,7 @@ test.describe('UJ-11 after a staff member has left', () => {
     );
     await shot('UJ-11.E49', 'Dashboard', petra);
     await petra.getByTestId('people.dashboard.handover').click();
-    await expect(petra.getByTestId('people.person.role.state').first()).toHaveText('Nicht zugewiesen');
+    await expect(petra.getByTestId('people.person.role.none')).toHaveText('Keine Rolle');
     await expect(petra.getByTestId('people.exit.openHandover.items')).toContainText('Klassenleitung 3./4. Klasse');
     await petra.getByTestId('people.exit.openHandover.save').click();
     await expect(petra.getByTestId('people.exit.openHandover').getByRole('alert')).toContainText(

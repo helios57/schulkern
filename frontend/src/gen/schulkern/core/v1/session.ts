@@ -7,7 +7,7 @@
 /* eslint-disable */
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { LocalDate } from "../../common/v1/types";
-import { GradeLabel } from "./settings";
+import { GradeLabel, RoleName } from "./settings";
 
 export const protobufPackage = "schulkern.core.v1";
 
@@ -257,6 +257,8 @@ export interface WhoAmIResponse {
    * the device's name. Empty for a person.
    */
   device: string;
+  /** The school's own names of the roles (slice 9B.9): the screens show them instead of the built-in ones, in every language. */
+  roleNames: RoleName[];
 }
 
 /**
@@ -341,6 +343,7 @@ function createBaseWhoAmIResponse(): WhoAmIResponse {
     appearanceVersion: 0n,
     gradeLabels: [],
     device: "",
+    roleNames: [],
   };
 }
 
@@ -394,6 +397,9 @@ export const WhoAmIResponse: MessageFns<WhoAmIResponse> = {
     }
     if (message.device !== "") {
       writer.uint32(114).string(message.device);
+    }
+    for (const v of message.roleNames) {
+      RoleName.encode(v!, writer.uint32(122).fork()).join();
     }
     return writer;
   },
@@ -533,6 +539,14 @@ export const WhoAmIResponse: MessageFns<WhoAmIResponse> = {
             message.device = reader.string();
             continue;
           }
+          case 15: {
+            if (tag !== 122) {
+              break;
+            }
+
+            message.roleNames.push(RoleName.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -581,6 +595,11 @@ export const WhoAmIResponse: MessageFns<WhoAmIResponse> = {
         ? object.grade_labels.map((e: any) => GradeLabel.fromJSON(e))
         : [],
       device: isSet(object.device) ? globalThis.String(object.device) : "",
+      roleNames: globalThis.Array.isArray(object?.roleNames)
+        ? object.roleNames.map((e: any) => RoleName.fromJSON(e))
+        : globalThis.Array.isArray(object?.role_names)
+        ? object.role_names.map((e: any) => RoleName.fromJSON(e))
+        : [],
     };
   },
 
@@ -628,6 +647,9 @@ export const WhoAmIResponse: MessageFns<WhoAmIResponse> = {
     if (message.device !== "") {
       obj.device = message.device;
     }
+    if (message.roleNames?.length) {
+      obj.roleNames = message.roleNames.map((e) => RoleName.toJSON(e));
+    }
     return obj;
   },
 
@@ -656,6 +678,7 @@ export const WhoAmIResponse: MessageFns<WhoAmIResponse> = {
       : 0n;
     message.gradeLabels = object.gradeLabels?.map((e) => GradeLabel.fromPartial(e)) || [];
     message.device = object.device ?? "";
+    message.roleNames = object.roleNames?.map((e) => RoleName.fromPartial(e)) || [];
     return message;
   },
 };

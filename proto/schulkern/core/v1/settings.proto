@@ -368,6 +368,22 @@ message SchoolSettings {
   SettingsReach reach = 21;
   // The grade from which a student decides about her health data herself (HarmoS, 1 to 12; slice 6A.1; REQ-CUST-GOV-004).
   int32 co_decide_grade = 40;
+  // The school's own names of the roles of the staff (slice 9B.9); a role without an entry has its built-in name.
+  repeated RoleName role_names = 41;
+}
+
+// The school's own name of a role: plain text, the same in every language.
+message RoleName {
+  // The role, as TEACHER, SECRETARY, KITCHEN_STAFF, CARE_STAFF, BUS_DRIVER, FINANCE_ADMIN, SCHOOL_ADMIN or DPO_AUDITOR.
+  string role = 1;
+  // At most 40 characters.
+  string name = 2;
+}
+
+// The own names of the roles, saved whole.
+message RoleNameList {
+  // A role that is missing or has an empty name gets its built-in name back.
+  repeated RoleName names = 1;
 }
 
 // A band of weekly hours (WS) a coach sets as a student's target (DATA-MODEL §4, workload). The values
@@ -490,6 +506,10 @@ message SaveSchoolSettingsRequest {
     // The grade from which a student decides about her health data herself (HarmoS; slice 6A.1; REQ-CUST-GOV-004, UJ-06.S61): one audit row. The
     // consents that stand stay, and nobody gets a notice. INVALID_ARGUMENT "co_decide_grade" outside 1 to 12.
     int32 co_decide_grade = 40;
+    // The own names of the roles, the whole list (slice 9B.9; REQ-CUST-GOV-066; UJ-11.S60): one audit row; live; nobody gets a notice, and no right
+    // changes. INVALID_ARGUMENT "role_name:<ROLE>" (no role of the staff, named twice, or a control character), "role_name_long:<ROLE>" (over 40
+    // characters), "role_name_taken:<ROLE>:<OTHER>" (the name of another role, its own or a built-in one in any language).
+    RoleNameList role_names = 41;
   }
 }
 

@@ -361,7 +361,7 @@ func TestSetRoles_endsTheDeputies(t *testing.T) {
 	}
 	x.deputy(x.miriam, x.lukas, "[2027-01-12,2027-02-10)")
 	everyContactStatementFails(t, "a role that ends deputies", x.pool, func(tx *contactFailing) error {
-		_, err := people.SetRoles(context.Background(), tx, x.clock.Now(), x.plan.Actor, x.lukas, authz.RoleSecretary)
+		_, err := people.SetRoles(context.Background(), tx, x.clock.Now(), x.plan.Actor, x.lukas, authz.Held(authz.RoleSecretary), "")
 		return err
 	})
 }

@@ -131,7 +131,7 @@ func TestSetRoles(t *testing.T) {
 		t.Fatalf("a repeated change: %d mails, %d revisions", n, len(revised))
 	}
 
-	// A role outside the three (kitchen) stays when the office roles change. In French.
+	// The whole set counts: the kitchen, which is not named, goes. In French.
 	if _, err := s.pool.Exec(bg, `UPDATE users SET roles = roles | $2, preferred_locale = 'fr-CH' WHERE user_id = $1::uuid`, petra,
 		int32(authz.RoleKitchenStaff)); err != nil {
 		t.Fatal(err)
@@ -140,10 +140,10 @@ func TestSetRoles(t *testing.T) {
 		t.Fatal(err)
 	}
 	run()
-	if got := s.person(petra).GetRoles(); !slices.Equal(got, []corev1.Role{corev1.Role_ROLE_KITCHEN_STAFF, corev1.Role_ROLE_SCHOOL_ADMIN}) {
+	if got := s.person(petra).GetRoles(); !slices.Equal(got, []corev1.Role{corev1.Role_ROLE_SCHOOL_ADMIN}) {
 		t.Fatalf("roles %v", got)
 	}
-	if fr := box.To(t, petraEmail)[0]; fr.Subject != "Rôles modifiés" || !strings.Contains(fr.Text, "Rôles : Enseignant·e, Secrétariat, Cuisine → Cuisine, Direction") {
+	if fr := box.To(t, petraEmail)[0]; fr.Subject != "Rôles modifiés" || !strings.Contains(fr.Text, "Rôles : Enseignant·e, Secrétariat, Cuisine → Direction") {
 		t.Fatalf("French mail: %s\n%s", fr.Subject, fr.Text)
 	}
 
@@ -166,7 +166,7 @@ func TestSetRoles(t *testing.T) {
 		"student":     {ctx, s.nora(), teacher, codes.NotFound, ""},
 		"guardian ID": {ctx, guardian, teacher, codes.NotFound, ""},
 		"no person":   {ctx, key(77), teacher, codes.NotFound, ""},
-		"secretary":   {s.as("UP-12"), lukas, teacher, codes.PermissionDenied, ""},
+		"a teacher":   {s.as("UP-04"), s.user("Andrea", "Brunner"), teacher, codes.PermissionDenied, ""},
 		"no session":  {bg, lukas, teacher, codes.Unauthenticated, ""},
 	} {
 		n++
@@ -175,7 +175,7 @@ func TestSetRoles(t *testing.T) {
 			t.Errorf("%s: %v", name, err)
 		}
 	}
-	if n := s.count(`SELECT count(*) FROM auth_sessions WHERE user_id = $1::uuid`, lukas); n != 1 {
+	if n := s.count(`SELECT count(*) FROM auth_sessions WHERE user_id = $1::uuid`, lukas); n != 2 { // his, and the one the refused change was asked with
 		t.Fatalf("Lukas's session after the refusals: %d", n)
 	}
 }
@@ -277,16 +277,16 @@ func TestKeepAnAdmin_theLastOneStays(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() { _ = tx.Rollback(bg) }()
-	if err := people.KeepAnAdmin(bg, tx, karin); !errors.Is(err, people.ErrLastAdmin) {
+	if err := people.KeepAnAdmin(bg, tx, karin, s.clock.Now().AddDate(0, 0, -1)); !errors.Is(err, people.ErrLastAdmin) {
 		t.Fatalf("the only admin: %v", err)
 	}
-	if err := people.KeepAnAdmin(bg, tx, lukas); err != nil {
+	if err := people.KeepAnAdmin(bg, tx, lukas, s.clock.Now().AddDate(0, 0, -1)); err != nil {
 		t.Fatalf("not an admin: %v", err)
 	}
 	if err := tx.Rollback(bg); err != nil {
 		t.Fatal(err)
 	}
-	if err := people.KeepAnAdmin(bg, tx, lukas); err == nil {
+	if err := people.KeepAnAdmin(bg, tx, lukas, s.clock.Now().AddDate(0, 0, -1)); err == nil {
 		t.Fatal("a closed transaction answered")
 	}
 }
@@ -317,7 +317,7 @@ func TestLockActorAnd_doesNotBlockAnInvitationJob(t *testing.T) {
 	defer tx.Rollback(bg) //nolint:errcheck // already committed on the success path
 	// The command holds the actor's row, and a bystander's, but not the invited person's yet.
 	other := s.id(`SELECT user_id::text FROM users WHERE status = 'ACTIVE' AND user_id NOT IN ($1::uuid, $2::uuid) LIMIT 1`, actor, target)
-	if _, _, err := people.LockActorAnd(bg, tx, actor, other); err != nil {
+	if err := people.LockActorAnd(bg, tx, clk.Now(), actor, other); err != nil {
 		t.Fatal(err)
 	}
 	done := make(chan error, 1)
@@ -336,7 +336,7 @@ func TestLockActorAnd_doesNotBlockAnInvitationJob(t *testing.T) {
 		t.Fatal(jobErr)
 	}
 	// The command goes on to the target and commits: no deadlock, the job's invitation is there.
-	if _, _, err := people.LockActorAnd(bg, tx, actor, target); err != nil {
+	if err := people.LockActorAnd(bg, tx, clk.Now(), actor, target); err != nil {
 		t.Fatalf("locking the target after the job: %v", err)
 	}
 	if err := tx.Commit(bg); err != nil {

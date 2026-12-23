@@ -48,6 +48,7 @@ import { PALETTE, PALETTE_NAMES } from './palette';
 import { ApiAccessCard } from './api-access-card';
 import { ClassesCard } from './classes-card';
 import { LanguagesCard } from './languages-card';
+import { RolesCard } from './roles-card';
 import { LevelsCard } from './levels-card';
 import { SigninEffect } from './signin-effect';
 
@@ -118,6 +119,7 @@ interface ServerError {
     Icon,
     Input,
     LanguagesCard,
+    RolesCard,
     LevelsCard,
     SaveNote,
     SigninEffect,

@@ -38,7 +38,7 @@ var rpcRules = map[string]Action{
 	"/schulkern.core.v1.MasterDataService/LockAccount":      ActionStaffAndLinks,
 	"/schulkern.core.v1.MasterDataService/UnlockAccount":    ActionStaffAndLinks,
 	// Roles (slice 1A.3): the school admin alone.
-	"/schulkern.core.v1.MasterDataService/SetRoles": ActionStaffAndLinks,
+	"/schulkern.core.v1.MasterDataService/SetRoles": ActionStaffRoles,
 	// A staff member's recovery (slice 5C.2): the office opens it, another school admin decides it.
 	"/schulkern.core.v1.StaffService/GetStaffStanding":      ActionStaffRecovery,
 	"/schulkern.core.v1.StaffService/PreviewStaffExit":      ActionStaffAndLinks,

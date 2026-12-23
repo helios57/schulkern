@@ -75,6 +75,7 @@ func setup(t *testing.T) *fixture {
 		f.facts = append(f.facts, ids...)
 	})
 	f.svc = staff.NewService(f.pool, f.clock, log, "", func() {}, end).WithPeople(f.people).Register(f.runner)
+	f.people.OnLastRole(f.svc.EndLastRole)
 	return f
 }
 

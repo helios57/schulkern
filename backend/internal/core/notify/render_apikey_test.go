@@ -10,7 +10,7 @@ import (
 // The notices of the personal API keys (slice 1D.20; UJ-17.S86): a key revoked by the school admin, and the access
 // narrowed so the reader's keys stop working. Both are about the reader's own account and link to her keys.
 func TestRenderAPIKeys(t *testing.T) {
-	by := By(i18n.DeCH, "Karin", "Tobler", authz.RoleSchoolAdmin)
+	by := By(i18n.DeCH, nil, "Karin", "Tobler", authz.RoleSchoolAdmin)
 	if by != "Karin Tobler (Schulleitung)" {
 		t.Fatalf("By: %q", by)
 	}

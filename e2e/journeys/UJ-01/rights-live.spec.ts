@@ -115,11 +115,7 @@ test.describe('UJ-01 rights take effect live', () => {
     await useSession(admin, 'karin');
     await openStaff(admin, petra.name);
     const roles = admin.getByTestId('people.person.role');
-    await expect(roles.getByTestId('people.person.role.state')).toHaveText([
-      'Zugewiesen',
-      'Nicht zugewiesen',
-      'Nicht zugewiesen',
-    ]);
+    await expect(roles.getByTestId('people.person.role.state')).toHaveText(['Zugewiesen']);
     await admin.getByTestId('people.person.roles.edit').click();
     // Role 4 is ROLE_SECRETARY of schulkern.core.v1.Role.
     await admin.getByTestId('people.roles.role-4').check();
@@ -138,11 +134,7 @@ test.describe('UJ-01 rights take effect live', () => {
     await admin.getByTestId('shell.stepUp.code').fill(totpCode(factor.secret, now));
     await admin.getByTestId('shell.stepUp.submit').click();
     await expect(admin.getByTestId('shell.stepUp')).toHaveCount(0);
-    await expect(roles.getByTestId('people.person.role.state')).toHaveText([
-      'Zugewiesen',
-      'Zugewiesen',
-      'Nicht zugewiesen',
-    ]);
+    await expect(roles.getByTestId('people.person.role.state')).toHaveText(['Zugewiesen', 'Zugewiesen']);
 
     // Live, both tabs show the login page; no tab tried to reconnect, and her tickets are gone.
     for (const tab of [page, second]) {

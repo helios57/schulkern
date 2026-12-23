@@ -17,6 +17,8 @@ import (
 	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
+
+	"github.com/helios57/schulkern/backend/internal/i18n"
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
@@ -154,7 +156,9 @@ type All struct {
 	// the grades by grade (slice 1D.16).
 	Levels      []Level
 	GradeLabels []GradeLabel
-	Version     int64
+	// RoleNames are the school's own names of the roles (slice 9B.9).
+	RoleNames i18n.RoleNames
+	Version   int64
 	// NextCalendar is the school year after Calendar's (slice 1D.19); its YearID is "" while there is none.
 	NextCalendar Calendar
 	// CanCreateNext is true while a year holds today and none follows it: the school admin may create the
@@ -201,6 +205,9 @@ func Read(ctx context.Context, db Querier, today time.Time) (All, error) {
 		return All{}, err
 	}
 	if a.GradeLabels, err = ReadGradeLabels(ctx, db); err != nil {
+		return All{}, err
+	}
+	if a.RoleNames, err = ReadRoleNames(ctx, db); err != nil {
 		return All{}, err
 	}
 	if a.Grids, err = ReadGrids(ctx, db, today, a.Levels); err != nil {
