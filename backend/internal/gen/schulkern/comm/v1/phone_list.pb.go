@@ -1308,7 +1308,9 @@ type ConfirmPhoneEntriesRequest struct {
 	// A UUID made by the client: the same key runs the command once.
 	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
 	// The view she calls in, when she has several.
-	View          *v1.Role `protobuf:"varint,2,opt,name=view,proto3,enum=schulkern.core.v1.Role,oneof" json:"view,omitempty"`
+	View *v1.Role `protobuf:"varint,2,opt,name=view,proto3,enum=schulkern.core.v1.Role,oneof" json:"view,omitempty"`
+	// What she has read.
+	Entries       []*ReadPhoneEntry `protobuf:"bytes,3,rep,name=entries,proto3" json:"entries,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1357,6 +1359,68 @@ func (x *ConfirmPhoneEntriesRequest) GetView() v1.Role {
 	return v1.Role(0)
 }
 
+func (x *ConfirmPhoneEntriesRequest) GetEntries() []*ReadPhoneEntry {
+	if x != nil {
+		return x.Entries
+	}
+	return nil
+}
+
+// An entry as the caller has read it (PhoneEntry).
+type ReadPhoneEntry struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The ID.
+	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// The version.
+	Version       int64 `protobuf:"varint,2,opt,name=version,proto3" json:"version,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReadPhoneEntry) Reset() {
+	*x = ReadPhoneEntry{}
+	mi := &file_schulkern_comm_v1_phone_list_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReadPhoneEntry) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReadPhoneEntry) ProtoMessage() {}
+
+func (x *ReadPhoneEntry) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_comm_v1_phone_list_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReadPhoneEntry.ProtoReflect.Descriptor instead.
+func (*ReadPhoneEntry) Descriptor() ([]byte, []int) {
+	return file_schulkern_comm_v1_phone_list_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *ReadPhoneEntry) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *ReadPhoneEntry) GetVersion() int64 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
 // Done.
 type ConfirmPhoneEntriesResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -1366,7 +1430,7 @@ type ConfirmPhoneEntriesResponse struct {
 
 func (x *ConfirmPhoneEntriesResponse) Reset() {
 	*x = ConfirmPhoneEntriesResponse{}
-	mi := &file_schulkern_comm_v1_phone_list_proto_msgTypes[18]
+	mi := &file_schulkern_comm_v1_phone_list_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1378,7 +1442,7 @@ func (x *ConfirmPhoneEntriesResponse) String() string {
 func (*ConfirmPhoneEntriesResponse) ProtoMessage() {}
 
 func (x *ConfirmPhoneEntriesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_phone_list_proto_msgTypes[18]
+	mi := &file_schulkern_comm_v1_phone_list_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1391,7 +1455,7 @@ func (x *ConfirmPhoneEntriesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConfirmPhoneEntriesResponse.ProtoReflect.Descriptor instead.
 func (*ConfirmPhoneEntriesResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_phone_list_proto_rawDescGZIP(), []int{18}
+	return file_schulkern_comm_v1_phone_list_proto_rawDescGZIP(), []int{19}
 }
 
 // Live event: a list or an entry changed. Neither the payload nor the ID of the event names anybody.
@@ -1403,7 +1467,7 @@ type PhoneListChanged struct {
 
 func (x *PhoneListChanged) Reset() {
 	*x = PhoneListChanged{}
-	mi := &file_schulkern_comm_v1_phone_list_proto_msgTypes[19]
+	mi := &file_schulkern_comm_v1_phone_list_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1415,7 +1479,7 @@ func (x *PhoneListChanged) String() string {
 func (*PhoneListChanged) ProtoMessage() {}
 
 func (x *PhoneListChanged) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_phone_list_proto_msgTypes[19]
+	mi := &file_schulkern_comm_v1_phone_list_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1428,7 +1492,7 @@ func (x *PhoneListChanged) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PhoneListChanged.ProtoReflect.Descriptor instead.
 func (*PhoneListChanged) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_phone_list_proto_rawDescGZIP(), []int{19}
+	return file_schulkern_comm_v1_phone_list_proto_rawDescGZIP(), []int{20}
 }
 
 var File_schulkern_comm_v1_phone_list_proto protoreflect.FileDescriptor
@@ -1532,11 +1596,15 @@ const file_schulkern_comm_v1_phone_list_proto_rawDesc = "" +
 	"\bentry_id\x18\x02 \x01(\tR\aentryId\x120\n" +
 	"\x04view\x18\x03 \x01(\x0e2\x17.schulkern.core.v1.RoleH\x00R\x04view\x88\x01\x01B\a\n" +
 	"\x05_view\"\x1a\n" +
-	"\x18RemovePhoneEntryResponse\"\x80\x01\n" +
+	"\x18RemovePhoneEntryResponse\"\xbd\x01\n" +
 	"\x1aConfirmPhoneEntriesRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x120\n" +
-	"\x04view\x18\x02 \x01(\x0e2\x17.schulkern.core.v1.RoleH\x00R\x04view\x88\x01\x01B\a\n" +
-	"\x05_view\"\x1d\n" +
+	"\x04view\x18\x02 \x01(\x0e2\x17.schulkern.core.v1.RoleH\x00R\x04view\x88\x01\x01\x12;\n" +
+	"\aentries\x18\x03 \x03(\v2!.schulkern.comm.v1.ReadPhoneEntryR\aentriesB\a\n" +
+	"\x05_view\":\n" +
+	"\x0eReadPhoneEntry\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
+	"\aversion\x18\x02 \x01(\x03R\aversion\"\x1d\n" +
 	"\x1bConfirmPhoneEntriesResponse\"\x12\n" +
 	"\x10PhoneListChanged*b\n" +
 	"\fPhoneListPer\x12\x1e\n" +
@@ -1565,7 +1633,7 @@ func file_schulkern_comm_v1_phone_list_proto_rawDescGZIP() []byte {
 }
 
 var file_schulkern_comm_v1_phone_list_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_schulkern_comm_v1_phone_list_proto_msgTypes = make([]protoimpl.MessageInfo, 20)
+var file_schulkern_comm_v1_phone_list_proto_msgTypes = make([]protoimpl.MessageInfo, 21)
 var file_schulkern_comm_v1_phone_list_proto_goTypes = []any{
 	(PhoneListPer)(0),                   // 0: schulkern.comm.v1.PhoneListPer
 	(*PhoneNumber)(nil),                 // 1: schulkern.comm.v1.PhoneNumber
@@ -1586,50 +1654,52 @@ var file_schulkern_comm_v1_phone_list_proto_goTypes = []any{
 	(*RemovePhoneEntryRequest)(nil),     // 16: schulkern.comm.v1.RemovePhoneEntryRequest
 	(*RemovePhoneEntryResponse)(nil),    // 17: schulkern.comm.v1.RemovePhoneEntryResponse
 	(*ConfirmPhoneEntriesRequest)(nil),  // 18: schulkern.comm.v1.ConfirmPhoneEntriesRequest
-	(*ConfirmPhoneEntriesResponse)(nil), // 19: schulkern.comm.v1.ConfirmPhoneEntriesResponse
-	(*PhoneListChanged)(nil),            // 20: schulkern.comm.v1.PhoneListChanged
-	(v1.Role)(0),                        // 21: schulkern.core.v1.Role
-	(*v1.ListHead)(nil),                 // 22: schulkern.core.v1.ListHead
-	(*timestamppb.Timestamp)(nil),       // 23: google.protobuf.Timestamp
+	(*ReadPhoneEntry)(nil),              // 19: schulkern.comm.v1.ReadPhoneEntry
+	(*ConfirmPhoneEntriesResponse)(nil), // 20: schulkern.comm.v1.ConfirmPhoneEntriesResponse
+	(*PhoneListChanged)(nil),            // 21: schulkern.comm.v1.PhoneListChanged
+	(v1.Role)(0),                        // 22: schulkern.core.v1.Role
+	(*v1.ListHead)(nil),                 // 23: schulkern.core.v1.ListHead
+	(*timestamppb.Timestamp)(nil),       // 24: google.protobuf.Timestamp
 }
 var file_schulkern_comm_v1_phone_list_proto_depIdxs = []int32{
 	1,  // 0: schulkern.comm.v1.PhoneListPupil.numbers:type_name -> schulkern.comm.v1.PhoneNumber
-	21, // 1: schulkern.comm.v1.GetPhoneListRequest.view:type_name -> schulkern.core.v1.Role
+	22, // 1: schulkern.comm.v1.GetPhoneListRequest.view:type_name -> schulkern.core.v1.Role
 	3,  // 2: schulkern.comm.v1.GetPhoneListResponse.groups:type_name -> schulkern.comm.v1.PhoneListGroup
 	2,  // 3: schulkern.comm.v1.GetPhoneListResponse.pupils:type_name -> schulkern.comm.v1.PhoneListPupil
-	21, // 4: schulkern.comm.v1.GetSchoolPhoneListRequest.view:type_name -> schulkern.core.v1.Role
-	22, // 5: schulkern.comm.v1.GetSchoolPhoneListResponse.head:type_name -> schulkern.core.v1.ListHead
+	22, // 4: schulkern.comm.v1.GetSchoolPhoneListRequest.view:type_name -> schulkern.core.v1.Role
+	23, // 5: schulkern.comm.v1.GetSchoolPhoneListResponse.head:type_name -> schulkern.core.v1.ListHead
 	2,  // 6: schulkern.comm.v1.GetSchoolPhoneListResponse.pupils:type_name -> schulkern.comm.v1.PhoneListPupil
 	0,  // 7: schulkern.comm.v1.GetSchoolPhoneListResponse.per:type_name -> schulkern.comm.v1.PhoneListPer
-	21, // 8: schulkern.comm.v1.ExportPhoneListPdfRequest.view:type_name -> schulkern.core.v1.Role
-	21, // 9: schulkern.comm.v1.GetPhoneEntriesRequest.view:type_name -> schulkern.core.v1.Role
+	22, // 8: schulkern.comm.v1.ExportPhoneListPdfRequest.view:type_name -> schulkern.core.v1.Role
+	22, // 9: schulkern.comm.v1.GetPhoneEntriesRequest.view:type_name -> schulkern.core.v1.Role
 	0,  // 10: schulkern.comm.v1.GetPhoneEntriesResponse.per:type_name -> schulkern.comm.v1.PhoneListPer
 	12, // 11: schulkern.comm.v1.GetPhoneEntriesResponse.children:type_name -> schulkern.comm.v1.PhoneEntryChild
 	13, // 12: schulkern.comm.v1.PhoneEntryChild.entries:type_name -> schulkern.comm.v1.PhoneEntry
-	23, // 13: schulkern.comm.v1.PhoneEntry.at:type_name -> google.protobuf.Timestamp
+	24, // 13: schulkern.comm.v1.PhoneEntry.at:type_name -> google.protobuf.Timestamp
 	0,  // 14: schulkern.comm.v1.SavePhoneEntryRequest.per:type_name -> schulkern.comm.v1.PhoneListPer
-	21, // 15: schulkern.comm.v1.SavePhoneEntryRequest.view:type_name -> schulkern.core.v1.Role
-	21, // 16: schulkern.comm.v1.RemovePhoneEntryRequest.view:type_name -> schulkern.core.v1.Role
-	21, // 17: schulkern.comm.v1.ConfirmPhoneEntriesRequest.view:type_name -> schulkern.core.v1.Role
-	4,  // 18: schulkern.comm.v1.PhoneListService.GetPhoneList:input_type -> schulkern.comm.v1.GetPhoneListRequest
-	6,  // 19: schulkern.comm.v1.PhoneListService.GetSchoolPhoneList:input_type -> schulkern.comm.v1.GetSchoolPhoneListRequest
-	8,  // 20: schulkern.comm.v1.PhoneListService.ExportPhoneListPdf:input_type -> schulkern.comm.v1.ExportPhoneListPdfRequest
-	10, // 21: schulkern.comm.v1.PhoneListService.GetPhoneEntries:input_type -> schulkern.comm.v1.GetPhoneEntriesRequest
-	14, // 22: schulkern.comm.v1.PhoneListService.SavePhoneEntry:input_type -> schulkern.comm.v1.SavePhoneEntryRequest
-	16, // 23: schulkern.comm.v1.PhoneListService.RemovePhoneEntry:input_type -> schulkern.comm.v1.RemovePhoneEntryRequest
-	18, // 24: schulkern.comm.v1.PhoneListService.ConfirmPhoneEntries:input_type -> schulkern.comm.v1.ConfirmPhoneEntriesRequest
-	5,  // 25: schulkern.comm.v1.PhoneListService.GetPhoneList:output_type -> schulkern.comm.v1.GetPhoneListResponse
-	7,  // 26: schulkern.comm.v1.PhoneListService.GetSchoolPhoneList:output_type -> schulkern.comm.v1.GetSchoolPhoneListResponse
-	9,  // 27: schulkern.comm.v1.PhoneListService.ExportPhoneListPdf:output_type -> schulkern.comm.v1.ExportPhoneListPdfResponse
-	11, // 28: schulkern.comm.v1.PhoneListService.GetPhoneEntries:output_type -> schulkern.comm.v1.GetPhoneEntriesResponse
-	15, // 29: schulkern.comm.v1.PhoneListService.SavePhoneEntry:output_type -> schulkern.comm.v1.SavePhoneEntryResponse
-	17, // 30: schulkern.comm.v1.PhoneListService.RemovePhoneEntry:output_type -> schulkern.comm.v1.RemovePhoneEntryResponse
-	19, // 31: schulkern.comm.v1.PhoneListService.ConfirmPhoneEntries:output_type -> schulkern.comm.v1.ConfirmPhoneEntriesResponse
-	25, // [25:32] is the sub-list for method output_type
-	18, // [18:25] is the sub-list for method input_type
-	18, // [18:18] is the sub-list for extension type_name
-	18, // [18:18] is the sub-list for extension extendee
-	0,  // [0:18] is the sub-list for field type_name
+	22, // 15: schulkern.comm.v1.SavePhoneEntryRequest.view:type_name -> schulkern.core.v1.Role
+	22, // 16: schulkern.comm.v1.RemovePhoneEntryRequest.view:type_name -> schulkern.core.v1.Role
+	22, // 17: schulkern.comm.v1.ConfirmPhoneEntriesRequest.view:type_name -> schulkern.core.v1.Role
+	19, // 18: schulkern.comm.v1.ConfirmPhoneEntriesRequest.entries:type_name -> schulkern.comm.v1.ReadPhoneEntry
+	4,  // 19: schulkern.comm.v1.PhoneListService.GetPhoneList:input_type -> schulkern.comm.v1.GetPhoneListRequest
+	6,  // 20: schulkern.comm.v1.PhoneListService.GetSchoolPhoneList:input_type -> schulkern.comm.v1.GetSchoolPhoneListRequest
+	8,  // 21: schulkern.comm.v1.PhoneListService.ExportPhoneListPdf:input_type -> schulkern.comm.v1.ExportPhoneListPdfRequest
+	10, // 22: schulkern.comm.v1.PhoneListService.GetPhoneEntries:input_type -> schulkern.comm.v1.GetPhoneEntriesRequest
+	14, // 23: schulkern.comm.v1.PhoneListService.SavePhoneEntry:input_type -> schulkern.comm.v1.SavePhoneEntryRequest
+	16, // 24: schulkern.comm.v1.PhoneListService.RemovePhoneEntry:input_type -> schulkern.comm.v1.RemovePhoneEntryRequest
+	18, // 25: schulkern.comm.v1.PhoneListService.ConfirmPhoneEntries:input_type -> schulkern.comm.v1.ConfirmPhoneEntriesRequest
+	5,  // 26: schulkern.comm.v1.PhoneListService.GetPhoneList:output_type -> schulkern.comm.v1.GetPhoneListResponse
+	7,  // 27: schulkern.comm.v1.PhoneListService.GetSchoolPhoneList:output_type -> schulkern.comm.v1.GetSchoolPhoneListResponse
+	9,  // 28: schulkern.comm.v1.PhoneListService.ExportPhoneListPdf:output_type -> schulkern.comm.v1.ExportPhoneListPdfResponse
+	11, // 29: schulkern.comm.v1.PhoneListService.GetPhoneEntries:output_type -> schulkern.comm.v1.GetPhoneEntriesResponse
+	15, // 30: schulkern.comm.v1.PhoneListService.SavePhoneEntry:output_type -> schulkern.comm.v1.SavePhoneEntryResponse
+	17, // 31: schulkern.comm.v1.PhoneListService.RemovePhoneEntry:output_type -> schulkern.comm.v1.RemovePhoneEntryResponse
+	20, // 32: schulkern.comm.v1.PhoneListService.ConfirmPhoneEntries:output_type -> schulkern.comm.v1.ConfirmPhoneEntriesResponse
+	26, // [26:33] is the sub-list for method output_type
+	19, // [19:26] is the sub-list for method input_type
+	19, // [19:19] is the sub-list for extension type_name
+	19, // [19:19] is the sub-list for extension extendee
+	0,  // [0:19] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_comm_v1_phone_list_proto_init() }
@@ -1650,7 +1720,7 @@ func file_schulkern_comm_v1_phone_list_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_schulkern_comm_v1_phone_list_proto_rawDesc), len(file_schulkern_comm_v1_phone_list_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   20,
+			NumMessages:   21,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

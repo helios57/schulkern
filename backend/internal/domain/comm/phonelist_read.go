@@ -39,24 +39,26 @@ var phonePers = map[string]commv1.PhoneListPer{perLevel: commv1.PhoneListPer_PHO
 
 // phoneEntry is a number released for a child.
 type phoneEntry struct {
-	id, student, label, number, owner, userID, by string
-	at                                            time.Time
-	version                                       int64
-	byOffice, hidden                              bool
+	id, student, label, number, by string
+	// owner is the guardian whose number it was in the contact data when it was entered, numberBy the account of the guardian who entered it herself.
+	owner, numberBy  string
+	at               time.Time
+	version          int64
+	byOffice, hidden bool
 }
 
 // phoneEntries reads the entries of the children in the order they were released. One is hidden while a pickup restriction names the person whose number
-// it is: she released it herself, it was hers in the contact data when it was entered or is today, or the label is her name (REQ-CUST-SAFE-012).
+// it is: she entered it herself, it was hers in the contact data when it was entered or is today, or the label is her name (REQ-CUST-SAFE-012).
 func phoneEntries(ctx context.Context, db querier, today time.Time, students []string) (map[string][]phoneEntry, error) {
 	rows, err := db.Query(ctx, `
-		SELECT e.entry_id::text, e.student_id::text, e.label, e.number, coalesce(e.owner_id::text, ''), coalesce(e.released_by::text, ''),
+		SELECT e.entry_id::text, e.student_id::text, e.label, e.number, coalesce(e.owner_id::text, ''), coalesce(e.number_by::text, ''),
 		       coalesce(u.first_name || ' ' || u.last_name, ''), e.released_at, e.row_version, e.by_office
 		FROM phone_entries e LEFT JOIN users u ON u.user_id = e.released_by WHERE e.student_id = ANY($1::uuid[]) ORDER BY e.entry_id`, students)
 	if err != nil {
 		return nil, err
 	}
 	list, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (e phoneEntry, err error) {
-		return e, r.Scan(&e.id, &e.student, &e.label, &e.number, &e.owner, &e.userID, &e.by, &e.at, &e.version, &e.byOffice)
+		return e, r.Scan(&e.id, &e.student, &e.label, &e.number, &e.owner, &e.numberBy, &e.by, &e.at, &e.version, &e.byOffice)
 	})
 	if err != nil {
 		return nil, err
@@ -94,7 +96,7 @@ func phoneBans(ctx context.Context, db querier, today time.Time, students []stri
 	}
 	return func(e phoneEntry) bool {
 		return slices.ContainsFunc(bans[e.student], func(n people.NotTo) bool {
-			if n.Is(e.owner, e.label) || !e.byOffice && e.userID != "" && e.userID == n.UserID {
+			if n.Is(e.owner, e.label) || e.numberBy != "" && e.numberBy == n.UserID {
 				return true
 			}
 			return slices.ContainsFunc(numbers, func(k known) bool {
@@ -131,7 +133,8 @@ func (b phoneBook) place(c people.ListedStudent) (site, name string) {
 	return b.sites[c.SiteID], b.levels[c.LevelID]
 }
 
-// book reads the lists for a person in the capacity of the action. A list with a child whom a pickup restriction keeps from her is left out as a whole.
+// book reads the lists for a person in the capacity of the action. A list with a child whom a pickup restriction keeps from her is left out as a whole;
+// the entries of her other children on it are hers to keep all the same (REQ-CUST-SAFE-012).
 func (s PhoneListService) book(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, action authz.Action) (phoneBook, error) {
 	b := phoneBook{own: map[string]bool{}, sites: map[string]string{}, levels: map[string]string{}}
 	var err error
@@ -176,7 +179,9 @@ func (s PhoneListService) book(ctx context.Context, tx pgx.Tx, p session.Princip
 			shut[b.listOf(c)] = true
 		}
 	}
-	b.seen.List = slices.DeleteFunc(b.seen.List, func(c people.ListedStudent) bool { return shut[b.listOf(c)] })
+	b.seen.List = slices.DeleteFunc(b.seen.List, func(c people.ListedStudent) bool {
+		return b.banned[c.ID] || action != authz.ActionPhoneEntries && shut[b.listOf(c)]
+	})
 	slices.SortStableFunc(b.seen.List, func(x, y people.ListedStudent) int {
 		return cmp.Or(strings.Compare(strings.ToLower(x.FirstName), strings.ToLower(y.FirstName)), strings.Compare(strings.ToLower(x.LastName), strings.ToLower(y.LastName)))
 	})

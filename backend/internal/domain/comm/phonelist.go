@@ -29,6 +29,9 @@ const phoneText = 2
 // MaxPhoneLabel is the longest label, in characters.
 const MaxPhoneLabel = 30
 
+// maxConfirmed is the most entries one confirmation names: more than a family can have.
+const maxConfirmed = 100
+
 // keepsNumbers tells for which of the children the person may enter and withdraw numbers, and whether she does it as the office: a guardian with custody and
 // not for information only; the office for every child but those it reads about only as a guardian. Nobody for a child a pickup restriction keeps from her.
 func keepsNumbers(ctx context.Context, db querier, p session.Principal, today time.Time, students []string) (may, asOffice map[string]bool, err error) {
@@ -76,7 +79,7 @@ func (s PhoneListService) SavePhoneEntry(ctx context.Context, req *commv1.SavePh
 		if err != nil {
 			return err
 		}
-		e := phoneEntry{student: student, label: line(req.GetLabel()), userID: p.UserID, byOffice: office}
+		e := phoneEntry{student: student, label: line(req.GetLabel())}
 		if e.label == "" || tooLong(e.label, MaxPhoneLabel) {
 			return invalid("label")
 		}
@@ -95,24 +98,43 @@ func (s PhoneListService) SavePhoneEntry(ctx context.Context, req *commv1.SavePh
 		case req.GetTextVersion() != phoneText || req.GetPer() != phonePers[r.phonePer]:
 			return errStale() // she read another text than the one that holds now
 		}
-		if err := tx.QueryRow(ctx, `
-			SELECT coalesce((SELECT ph.guardian_id::text FROM guardian_phones ph JOIN student_guardians sg USING (guardian_id)
-			WHERE ph.number = $1 AND sg.student_id = $2::uuid AND sg.valid_period @> $3::date ORDER BY ph.guardian_id LIMIT 1), '')`,
-			e.number, student, iso(dayOf(now))).Scan(&e.owner); err != nil {
-			return err
-		}
-		hides, err := phoneBans(ctx, tx, dayOf(now), []string{student})
-		if err != nil {
-			return err
-		}
-		if hides(e) {
-			return refused("restricted")
-		}
 		all, err := phoneEntries(ctx, tx, dayOf(now), []string{student})
 		if err != nil {
 			return err
 		}
 		there := all[student]
+		var was phoneEntry
+		if req.GetEntryId() != "" {
+			at := slices.IndexFunc(there, func(x phoneEntry) bool { return x.id == req.GetEntryId() })
+			switch {
+			case at < 0:
+				return missing("entry")
+			case there[at].version != req.GetVersion():
+				return errStale()
+			}
+			was = there[at]
+		}
+		if was.number == e.number {
+			// Another label does not make it somebody else's number.
+			e.owner, e.numberBy = was.owner, was.numberBy
+		} else {
+			if !office {
+				e.numberBy = p.UserID
+			}
+			if err := tx.QueryRow(ctx, `
+				SELECT coalesce((SELECT ph.guardian_id::text FROM guardian_phones ph JOIN student_guardians sg USING (guardian_id)
+				WHERE ph.number = $1 AND sg.student_id = $2::uuid AND sg.valid_period @> $3::date ORDER BY ph.guardian_id LIMIT 1), '')`,
+				e.number, student, iso(dayOf(now))).Scan(&e.owner); err != nil {
+				return err
+			}
+		}
+		hides, err := phoneBans(ctx, tx, dayOf(now), []string{student})
+		if err != nil {
+			return err
+		}
+		if hides(e) || was.hidden && was.number == e.number {
+			return refused("restricted")
+		}
 		if slices.ContainsFunc(there, func(x phoneEntry) bool { return x.number == e.number && x.id != req.GetEntryId() }) {
 			return status.Error(codes.AlreadyExists, "number")
 		}
@@ -122,24 +144,19 @@ func (s PhoneListService) SavePhoneEntry(ctx context.Context, req *commv1.SavePh
 				return refused("full")
 			}
 			err = tx.QueryRow(ctx, `
-				INSERT INTO phone_entries (student_id, label, number, owner_id, text_version, by_office, released_by, released_at)
-				VALUES ($1::uuid, $2, $3, NULLIF($4, '')::uuid, $5, $6, $7::uuid, $8) RETURNING entry_id::text`,
-				student, e.label, e.number, e.owner, phoneText, office, p.UserID, now).Scan(&e.id)
+				INSERT INTO phone_entries (student_id, label, number, owner_id, number_by, text_version, by_office, released_by, released_at)
+				VALUES ($1::uuid, $2, $3, NULLIF($4, '')::uuid, NULLIF($5, '')::uuid, $6, $7, $8::uuid, $9) RETURNING entry_id::text`,
+				student, e.label, e.number, e.owner, e.numberBy, phoneText, office, p.UserID, now).Scan(&e.id)
 		} else {
-			action, what, e.id = "CHANGED", entryChanged, req.GetEntryId()
-			at := slices.IndexFunc(there, func(x phoneEntry) bool { return x.id == e.id })
-			switch {
-			case at < 0:
-				return missing("entry")
-			case there[at].version != req.GetVersion():
-				return errStale()
-			case there[at].label == e.label && there[at].number == e.number:
+			action, what, e.id = "CHANGED", entryChanged, was.id
+			if was.label == e.label && was.number == e.number {
 				return nil
 			}
 			_, err = tx.Exec(ctx, `
 				WITH unread AS (DELETE FROM phone_entry_seen WHERE entry_id = $1::uuid)
-				UPDATE phone_entries SET label = $2, number = $3, owner_id = NULLIF($4, '')::uuid, text_version = $5, by_office = $6, released_by = $7::uuid,
-				       released_at = $8, row_version = row_version + 1 WHERE entry_id = $1::uuid`, e.id, e.label, e.number, e.owner, phoneText, office, p.UserID, now)
+				UPDATE phone_entries SET label = $2, number = $3, owner_id = NULLIF($4, '')::uuid, number_by = NULLIF($5, '')::uuid, text_version = $6, by_office = $7,
+				       released_by = $8::uuid, released_at = $9, row_version = row_version + 1 WHERE entry_id = $1::uuid`,
+				e.id, e.label, e.number, e.owner, e.numberBy, phoneText, office, p.UserID, now)
 		}
 		if err != nil {
 			return err
@@ -205,14 +222,29 @@ func (s PhoneListService) RemovePhoneEntry(ctx context.Context, req *commv1.Remo
 	})
 }
 
-// ConfirmPhoneEntries keeps that the caller has read what the office entered for her children.
+// ConfirmPhoneEntries keeps that the caller has read what the office entered for her children: the entries she names, as they were when she read them. One
+// that was changed or added meanwhile stays new.
 func (s PhoneListService) ConfirmPhoneEntries(ctx context.Context, req *commv1.ConfirmPhoneEntriesRequest) (*commv1.ConfirmPhoneEntriesResponse, error) {
 	out := &commv1.ConfirmPhoneEntriesResponse{}
 	return out, s.command(ctx, req.GetIdempotencyKey(), "ConfirmPhoneEntries", out, func(tx pgx.Tx, p session.Principal, now time.Time) error {
+		if len(req.GetEntries()) > maxConfirmed {
+			return invalid("entries")
+		}
+		ids, versions := make([]string, 0, len(req.GetEntries())), make([]int64, 0, len(req.GetEntries()))
+		for _, e := range req.GetEntries() {
+			if !isUUID(e.GetId()) {
+				return invalid("entries")
+			}
+			ids, versions = append(ids, e.GetId()), append(versions, e.GetVersion())
+		}
+		// FOR SHARE: a change of the entry at this moment is waited for, and then this is no longer the version she read.
 		if _, err := tx.Exec(ctx, `
-			INSERT INTO phone_entry_seen (entry_id, user_id)
-			SELECT e.entry_id, $1::uuid FROM phone_entries e JOIN student_guardians sg USING (student_id) JOIN guardians g USING (guardian_id)
-			WHERE g.user_id = $1::uuid AND sg.valid_period @> $2::date AND e.by_office ON CONFLICT DO NOTHING`, p.UserID, iso(dayOf(now))); err != nil {
+			WITH read AS (SELECT e.entry_id FROM phone_entries e JOIN unnest($3::uuid[], $4::bigint[]) AS x (id, version) ON x.id = e.entry_id AND x.version = e.row_version
+			              WHERE e.by_office AND EXISTS (SELECT 1 FROM student_guardians sg JOIN guardians g USING (guardian_id)
+			                    WHERE sg.student_id = e.student_id AND g.user_id = $1::uuid AND sg.valid_period @> $2::date)
+			              ORDER BY e.entry_id FOR SHARE OF e)
+			INSERT INTO phone_entry_seen (entry_id, user_id) SELECT entry_id, $1::uuid FROM read ON CONFLICT DO NOTHING`,
+			p.UserID, iso(dayOf(now)), ids, versions); err != nil {
 			return err
 		}
 		return announce(ctx, tx, now, audit.SchoolID, &commv1.PhoneListChanged{}, []string{p.UserID})
@@ -271,8 +303,8 @@ func stopPhones(ctx context.Context, tx pgx.Tx, now time.Time, by string) error 
 // guardian who does not decide for the child any more.
 const (
 	leftSchool = `NOT EXISTS (SELECT 1 FROM student_enrollments x WHERE x.student_id = phone_entries.student_id AND upper(x.active_period) > $4::date)`
-	noCustody  = `NOT by_office AND released_by IS NOT NULL AND NOT EXISTS (SELECT 1 FROM student_guardians sg JOIN guardians g USING (guardian_id)
-		WHERE g.user_id = phone_entries.released_by AND sg.student_id = phone_entries.student_id AND sg.valid_period @> $4::date AND sg.custody AND NOT sg.info_only)`
+	noCustody  = `number_by IS NOT NULL AND NOT EXISTS (SELECT 1 FROM student_guardians sg JOIN guardians g USING (guardian_id)
+		WHERE g.user_id = phone_entries.number_by AND sg.student_id = phone_entries.student_id AND sg.valid_period @> $4::date AND sg.custody AND NOT sg.info_only)`
 )
 
 // PhonesChanged does nothing: the numbers of the list are kept apart from the contact data (people.ContactObserver).

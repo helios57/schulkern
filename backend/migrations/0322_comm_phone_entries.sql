@@ -10,13 +10,15 @@ ALTER TABLE comm_settings
 
 -- One entry of a child: the label (*Mami*, a first name), the number, who released it and with which version of the text. owner_id is the guardian of
 -- the child whose number it was in the contact data when it was entered: a pickup restriction that names her hides the entry, also after the office
--- stored another number for her. An entry that is withdrawn is deleted.
+-- stored another number for her. number_by is the guardian who entered the number herself (NULL: the office did); owner_id and number_by stay while the
+-- number does, whoever changes the label, released_by is who agreed last. An entry that is withdrawn is deleted.
 CREATE TABLE phone_entries (
     entry_id     uuid        PRIMARY KEY DEFAULT uuidv7(),
     student_id   uuid        NOT NULL REFERENCES students (student_id) ON DELETE CASCADE,
     label        text        NOT NULL CHECK (char_length(label) BETWEEN 1 AND 30),
     number       text        NOT NULL CHECK (number ~ '^\+[1-9][0-9]{6,14}$'),
     owner_id     uuid        REFERENCES guardians (guardian_id) ON DELETE SET NULL,
+    number_by    uuid        REFERENCES users (user_id) ON DELETE SET NULL,
     text_version smallint    NOT NULL CHECK (text_version > 0),
     by_office    boolean     NOT NULL,
     released_by  uuid        REFERENCES users (user_id) ON DELETE SET NULL,

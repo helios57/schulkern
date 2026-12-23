@@ -56,11 +56,12 @@ type PhoneListServiceClient interface {
 	// Releases a number for the list, or changes an entry. The guardians with custody are told, but whoever did it. INVALID_ARGUMENT "student_id",
 	// "entry_id", "label" (1 to 30 characters) or "number"; PERMISSION_DENIED "student"; NOT_FOUND "entry"; ALREADY_EXISTS "number" for one the
 	// child has already; FAILED_PRECONDITION "not_offered", "full" when the child has as many entries as the school allows, "restricted" for the
-	// number of a person a pickup restriction names; ABORTED "stale" when the entry or the text she agrees to changed since she read it.
+	// number of a person a pickup restriction names, also when only the label of a hidden entry changes; ABORTED "stale" when the entry or the text she agrees to changed since she read it.
 	SavePhoneEntry(ctx context.Context, in *SavePhoneEntryRequest, opts ...grpc.CallOption) (*SavePhoneEntryResponse, error)
 	// Withdraws an entry: it leaves every open list at once. NOT_FOUND "entry"; PERMISSION_DENIED "student".
 	RemovePhoneEntry(ctx context.Context, in *RemovePhoneEntryRequest, opts ...grpc.CallOption) (*RemovePhoneEntryResponse, error)
-	// The caller has read what the office entered for her children. INVALID_ARGUMENT "idempotency_key".
+	// The caller has read these entries, which the office made for her children; one that changed since she read it stays new. INVALID_ARGUMENT
+	// "idempotency_key", "entries" (more than 100, or an ID that is no UUID).
 	ConfirmPhoneEntries(ctx context.Context, in *ConfirmPhoneEntriesRequest, opts ...grpc.CallOption) (*ConfirmPhoneEntriesResponse, error)
 }
 
@@ -167,11 +168,12 @@ type PhoneListServiceServer interface {
 	// Releases a number for the list, or changes an entry. The guardians with custody are told, but whoever did it. INVALID_ARGUMENT "student_id",
 	// "entry_id", "label" (1 to 30 characters) or "number"; PERMISSION_DENIED "student"; NOT_FOUND "entry"; ALREADY_EXISTS "number" for one the
 	// child has already; FAILED_PRECONDITION "not_offered", "full" when the child has as many entries as the school allows, "restricted" for the
-	// number of a person a pickup restriction names; ABORTED "stale" when the entry or the text she agrees to changed since she read it.
+	// number of a person a pickup restriction names, also when only the label of a hidden entry changes; ABORTED "stale" when the entry or the text she agrees to changed since she read it.
 	SavePhoneEntry(context.Context, *SavePhoneEntryRequest) (*SavePhoneEntryResponse, error)
 	// Withdraws an entry: it leaves every open list at once. NOT_FOUND "entry"; PERMISSION_DENIED "student".
 	RemovePhoneEntry(context.Context, *RemovePhoneEntryRequest) (*RemovePhoneEntryResponse, error)
-	// The caller has read what the office entered for her children. INVALID_ARGUMENT "idempotency_key".
+	// The caller has read these entries, which the office made for her children; one that changed since she read it stays new. INVALID_ARGUMENT
+	// "idempotency_key", "entries" (more than 100, or an ID that is no UUID).
 	ConfirmPhoneEntries(context.Context, *ConfirmPhoneEntriesRequest) (*ConfirmPhoneEntriesResponse, error)
 	mustEmbedUnimplementedPhoneListServiceServer()
 }

@@ -231,7 +231,7 @@ func TestPhoneNumbers_entering(t *testing.T) {
 	if x := mine(); !x.New || !x.ByOffice || x.By != "Andrea Brunner" {
 		t.Errorf("entered by the office: %v", x)
 	}
-	if _, err := s.phones.ConfirmPhoneEntries(s.as(mirjam), &commv1.ConfirmPhoneEntriesRequest{IdempotencyKey: key()}); err != nil || mine().New {
+	if _, err := s.phones.ConfirmPhoneEntries(s.as(mirjam), &commv1.ConfirmPhoneEntriesRequest{IdempotencyKey: key(), Entries: []*commv1.ReadPhoneEntry{{Id: mine().Id, Version: mine().Version}}}); err != nil || mine().New {
 		t.Errorf("confirmed: %v", err)
 	}
 	remove := func(who, id string) error {
@@ -526,4 +526,107 @@ func TestPhoneNumbers_notices(t *testing.T) {
 	s.run()
 	s.wantTold(mirjam, "Für Leo steht eine neue Telefonnummer auf der Liste zum Abmachen. Du kannst sie jederzeit zurückziehen.", "Eine Telefonnummer von Leo auf der Liste zum Abmachen wurde geändert.",
 		"Eine Telefonnummer von Leo steht nicht mehr auf der Liste zum Abmachen.")
+}
+
+// change sends an entry again as somebody has read it, with another label or number.
+func (s *site) changePhone(email string, e *commv1.PhoneEntry, student, label, number string) error {
+	_, err := s.phones.SavePhoneEntry(s.as(email), &commv1.SavePhoneEntryRequest{IdempotencyKey: key(), StudentId: student, EntryId: e.Id, Version: e.Version, Label: label,
+		Number: number, TextVersion: 2, Per: byLevel})
+	return err
+}
+
+// REQ-CUST-SAFE-012 (Go): whose number it is stays with the number. Another label brings no number of a restricted person back, whoever changes it and when.
+func TestPhoneNumbers_restrictionOutlivesTheLabel(t *testing.T) {
+	s := newSite(t)
+	mael := s.student("Mael", "Wyss")
+	const work = "+41440004342"
+	s.phone(reto, "MOBILE", retoCell)
+	s.mustEnter(sandra, mael, "Papi", retoCell) // his by the contact data of that day
+	s.mustEnter(reto, mael, "Arbeit", work)     // he entered it himself
+	s.exec(`DELETE FROM guardian_phones WHERE number = $1`, retoCell)
+	// Before there is a restriction Sandra and the office give them other labels.
+	if err := s.changePhone(sandra, s.entry(mael, "Arbeit"), mael, "Büro", work); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.changePhone(andrea, s.entry(mael, "Papi"), mael, "Vater", retoCell); err != nil {
+		t.Fatal(err)
+	}
+	s.eq("before", s.phoneList(sandra), "Mael Wyss: Vater "+retoCell+", Büro "+work)
+	s.ban(mael, s.guardian(reto), "")
+	s.eq("with the restriction", s.phoneList(sandra), "")
+	for label, number := range map[string]string{"Büro": work, "Vater": retoCell} {
+		for _, who := range []string{sandra, andrea} {
+			s.want(who+" gives "+label+" another label", s.changePhone(who, s.entry(mael, label), mael, "Mami", number), codes.FailedPrecondition, "restricted")
+		}
+	}
+	// Another number is hers.
+	if err := s.changePhone(sandra, s.entry(mael, "Büro"), mael, "Mami", sandraCell); err != nil {
+		t.Fatal(err)
+	}
+	s.eq("her own", s.phoneList(sandra), "Mael Wyss: Mami "+sandraCell)
+}
+
+// REQ-CUST-SAFE-012 (Go): a restriction for one child takes nobody the numbers of another: he keeps and withdraws them, though he reads no list with both.
+func TestPhoneNumbers_restrictionOfASibling(t *testing.T) {
+	s := newSite(t)
+	mael, leo := s.student("Mael", "Wyss"), s.student("Leo", "Keller") // on one list
+	s.exec(`INSERT INTO student_guardians (student_id, guardian_id, custody, academic_view, billing, pickup, consent_authority, info_only, valid_period)
+		VALUES ($1::uuid, $2::uuid, true, true, false, true, false, false, '[2026-01-01,)')`, leo, s.guardian(reto))
+	s.mustEnter(reto, leo, "Papi", retoCell)
+	s.mustEnter(sandra, mael, "Mami", sandraCell)
+	s.ban(mael, s.guardian(reto), "")
+	s.eq("the list", s.phoneList(reto), "by phone")
+	out, err := s.phones.GetPhoneEntries(s.as(reto), &commv1.GetPhoneEntriesRequest{})
+	if err != nil || len(out.Children) != 1 || out.Children[0].StudentId != leo || len(out.Children[0].Entries) != 1 {
+		t.Fatalf("his entries: %v %v", out, err)
+	}
+	if _, err := s.phones.RemovePhoneEntry(s.as(reto), &commv1.RemovePhoneEntryRequest{IdempotencyKey: key(), EntryId: out.Children[0].Entries[0].Id}); err != nil {
+		t.Errorf("he withdraws it: %v", err)
+	}
+	s.eq("withdrawn", s.schoolList(lukas), "Mael Wyss: Mami "+sandraCell)
+}
+
+// UJ-04.S64 (Go): she confirms what she has read; an entry that came or changed meanwhile stays new.
+func TestPhoneNumbers_confirmsWhatSheRead(t *testing.T) {
+	s := newSite(t)
+	leo := s.student("Leo", "Keller")
+	s.mustEnter(andrea, leo, "Mami", mirjamCell)
+	s.mustEnter(andrea, leo, "Büro", "+41440001122")
+	read := func(e *commv1.PhoneEntry) *commv1.ReadPhoneEntry {
+		return &commv1.ReadPhoneEntry{Id: e.Id, Version: e.Version}
+	}
+	seen := []*commv1.ReadPhoneEntry{read(s.entry(leo, "Mami")), read(s.entry(leo, "Büro"))}
+	if err := s.changePhone(andrea, s.entry(leo, "Büro"), leo, "Büro", "+41440001199"); err != nil {
+		t.Fatal(err)
+	}
+	s.mustEnter(andrea, leo, "Gotte", "+41790001133")
+	confirm := func(who string, entries []*commv1.ReadPhoneEntry) error {
+		_, err := s.phones.ConfirmPhoneEntries(s.as(who), &commv1.ConfirmPhoneEntriesRequest{IdempotencyKey: key(), Entries: entries})
+		return err
+	}
+	if err := confirm(mirjam, seen); err != nil {
+		t.Fatal(err)
+	}
+	fresh := func() string {
+		t.Helper()
+		out, err := s.phones.GetPhoneEntries(s.as(mirjam), &commv1.GetPhoneEntriesRequest{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var labels []string
+		for _, c := range out.Children {
+			for _, e := range c.Entries {
+				if e.New {
+					labels = append(labels, e.Label)
+				}
+			}
+		}
+		return strings.Join(labels, " ")
+	}
+	s.eq("still new", fresh(), "Büro Gotte")
+	if err := confirm(sandra, []*commv1.ReadPhoneEntry{read(s.entry(leo, "Gotte"))}); err != nil || s.count("phone_entry_seen") != 1 {
+		t.Errorf("somebody else's child: %v", err)
+	}
+	s.want("no ID", confirm(mirjam, []*commv1.ReadPhoneEntry{{Id: "x"}}), codes.InvalidArgument, "entries")
+	s.want("too many", confirm(mirjam, make([]*commv1.ReadPhoneEntry, 101)), codes.InvalidArgument, "entries")
 }

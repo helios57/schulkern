@@ -271,7 +271,19 @@ export interface ConfirmPhoneEntriesRequest {
   /** A UUID made by the client: the same key runs the command once. */
   idempotencyKey: string;
   /** The view she calls in, when she has several. */
-  view?: Role | undefined;
+  view?:
+    | Role
+    | undefined;
+  /** What she has read. */
+  entries: ReadPhoneEntry[];
+}
+
+/** An entry as the caller has read it (PhoneEntry). */
+export interface ReadPhoneEntry {
+  /** The ID. */
+  id: string;
+  /** The version. */
+  version: bigint;
 }
 
 /** Done. */
@@ -2364,7 +2376,7 @@ export const RemovePhoneEntryResponse: MessageFns<RemovePhoneEntryResponse> = {
 };
 
 function createBaseConfirmPhoneEntriesRequest(): ConfirmPhoneEntriesRequest {
-  return { idempotencyKey: "", view: undefined };
+  return { idempotencyKey: "", view: undefined, entries: [] };
 }
 
 export const ConfirmPhoneEntriesRequest: MessageFns<ConfirmPhoneEntriesRequest> = {
@@ -2374,6 +2386,9 @@ export const ConfirmPhoneEntriesRequest: MessageFns<ConfirmPhoneEntriesRequest> 
     }
     if (message.view !== undefined) {
       writer.uint32(16).int32(message.view);
+    }
+    for (const v of message.entries) {
+      ReadPhoneEntry.encode(v!, writer.uint32(26).fork()).join();
     }
     return writer;
   },
@@ -2407,6 +2422,14 @@ export const ConfirmPhoneEntriesRequest: MessageFns<ConfirmPhoneEntriesRequest> 
             message.view = reader.int32() as any;
             continue;
           }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.entries.push(ReadPhoneEntry.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2427,6 +2450,9 @@ export const ConfirmPhoneEntriesRequest: MessageFns<ConfirmPhoneEntriesRequest> 
         ? globalThis.String(object.idempotency_key)
         : "",
       view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
+      entries: globalThis.Array.isArray(object?.entries)
+        ? object.entries.map((e: any) => ReadPhoneEntry.fromJSON(e))
+        : [],
     };
   },
 
@@ -2438,6 +2464,9 @@ export const ConfirmPhoneEntriesRequest: MessageFns<ConfirmPhoneEntriesRequest> 
     if (message.view !== undefined) {
       obj.view = roleToJSON(message.view);
     }
+    if (message.entries?.length) {
+      obj.entries = message.entries.map((e) => ReadPhoneEntry.toJSON(e));
+    }
     return obj;
   },
 
@@ -2448,6 +2477,95 @@ export const ConfirmPhoneEntriesRequest: MessageFns<ConfirmPhoneEntriesRequest> 
     const message = createBaseConfirmPhoneEntriesRequest();
     message.idempotencyKey = object.idempotencyKey ?? "";
     message.view = object.view ?? undefined;
+    message.entries = object.entries?.map((e) => ReadPhoneEntry.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseReadPhoneEntry(): ReadPhoneEntry {
+  return { id: "", version: 0n };
+}
+
+export const ReadPhoneEntry: MessageFns<ReadPhoneEntry> = {
+  encode(message: ReadPhoneEntry, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.id !== "") {
+      writer.uint32(10).string(message.id);
+    }
+    if (message.version !== 0n) {
+      if (BigInt.asIntN(64, message.version) !== message.version) {
+        throw new globalThis.Error("value provided for field message.version of type int64 too large");
+      }
+      writer.uint32(16).int64(message.version);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ReadPhoneEntry {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseReadPhoneEntry();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.id = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.version = reader.int64() as bigint;
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ReadPhoneEntry {
+    return {
+      id: isSet(object.id) ? globalThis.String(object.id) : "",
+      version: isSet(object.version) ? BigInt(object.version) : 0n,
+    };
+  },
+
+  toJSON(message: ReadPhoneEntry): unknown {
+    const obj: any = {};
+    if (message.id !== "") {
+      obj.id = message.id;
+    }
+    if (message.version !== 0n) {
+      obj.version = message.version.toString();
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ReadPhoneEntry>): ReadPhoneEntry {
+    return ReadPhoneEntry.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ReadPhoneEntry>): ReadPhoneEntry {
+    const message = createBaseReadPhoneEntry();
+    message.id = object.id ?? "";
+    message.version = (object.version !== undefined && object.version !== null) ? BigInt(object.version) : 0n;
     return message;
   },
 };
@@ -2620,7 +2738,7 @@ export const PhoneListServiceDefinition = {
      * Releases a number for the list, or changes an entry. The guardians with custody are told, but whoever did it. INVALID_ARGUMENT "student_id",
      * "entry_id", "label" (1 to 30 characters) or "number"; PERMISSION_DENIED "student"; NOT_FOUND "entry"; ALREADY_EXISTS "number" for one the
      * child has already; FAILED_PRECONDITION "not_offered", "full" when the child has as many entries as the school allows, "restricted" for the
-     * number of a person a pickup restriction names; ABORTED "stale" when the entry or the text she agrees to changed since she read it.
+     * number of a person a pickup restriction names, also when only the label of a hidden entry changes; ABORTED "stale" when the entry or the text she agrees to changed since she read it.
      */
     savePhoneEntry: {
       name: "SavePhoneEntry",
@@ -2639,7 +2757,10 @@ export const PhoneListServiceDefinition = {
       responseStream: false,
       options: {},
     },
-    /** The caller has read what the office entered for her children. INVALID_ARGUMENT "idempotency_key". */
+    /**
+     * The caller has read these entries, which the office made for her children; one that changed since she read it stays new. INVALID_ARGUMENT
+     * "idempotency_key", "entries" (more than 100, or an ID that is no UUID).
+     */
     confirmPhoneEntries: {
       name: "ConfirmPhoneEntries",
       requestType: ConfirmPhoneEntriesRequest as typeof ConfirmPhoneEntriesRequest,

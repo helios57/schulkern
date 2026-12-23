@@ -113,7 +113,7 @@ class School {
   }
 
   remove = (id: string) => (this.calls.push(['remove', id]), this.answer(undefined));
-  confirm = () => (this.calls.push(['confirm']), this.answer(undefined));
+  confirm = (entries: unknown) => (this.calls.push(['confirm', entries]), this.answer(undefined));
   pdf = (r: unknown) => (this.calls.push(['pdf', r]), Promise.reject(new Error('no file in this test')));
 }
 
@@ -273,5 +273,7 @@ describe('the phone numbers of the parents', () => {
     school.entry = { ...school.entry, new: false };
     await p.click('phones.hint.ok');
     expect(p.all('phones.hint')).toHaveLength(0);
+    // What she has read, not whatever there is by now.
+    expect(school.calls.at(-1)).toEqual(['confirm', [{ id: 'e1', version: 1n }]]);
   });
 });

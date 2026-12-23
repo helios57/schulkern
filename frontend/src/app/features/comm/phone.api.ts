@@ -79,9 +79,9 @@ export class PhoneApi {
     );
   }
 
-  /** She has read what the office entered. */
-  async confirm(): Promise<void> {
-    await this.commands.send('confirmPhoneEntries', {}, (request) =>
+  /** She has read these entries of the office. */
+  async confirm(entries: { id: string; version: bigint }[]): Promise<void> {
+    await this.commands.send('confirmPhoneEntries', { entries }, (request) =>
       this.transport.request(this.service, this.methods.confirmPhoneEntries, request),
     );
   }

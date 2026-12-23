@@ -65,14 +65,15 @@ export class PhoneHint {
   protected readonly news = computed(() => {
     const d = this.data();
     return (d?.children ?? [])
-      .map((c) => ({
-        name: c.name,
-        readers: readersText(this.i18n, c, d!.per),
-        numbers: c.entries
-          .filter((e) => e.new)
-          .map((e) => `${e.label} ${formatPhone(e.number)}`)
-          .join(', '),
-      }))
+      .map((c) => {
+        const entries = c.entries.filter((e) => e.new);
+        return {
+          name: c.name,
+          readers: readersText(this.i18n, c, d!.per),
+          numbers: entries.map((e) => `${e.label} ${formatPhone(e.number)}`).join(', '),
+          read: entries.map(({ id, version }) => ({ id, version })),
+        };
+      })
       .filter((c) => c.numbers);
   });
 
@@ -97,7 +98,7 @@ export class PhoneHint {
     if (this.busy()) return;
     this.busy.set(true);
     try {
-      await this.api.confirm();
+      await this.api.confirm(this.news().flatMap((c) => c.read));
       this.failed.set(false);
       this.api.changes.update((n) => n + 1);
     } catch (error) {
