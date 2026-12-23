@@ -92,9 +92,9 @@ func (s spell) duration(modules []people.AttendedModule) string {
 // quoted is the title of a module in the quotation marks of the report.
 func quoted(title string) string { return "«" + title + "»" }
 
-// named names the modules: the only one by its title, several with their epochs.
-func (s spell) named(modules []people.AttendedModule) string {
-	if len(modules) == 1 {
+// named names the modules: the only one by its title, unless it is listed, several with their epochs.
+func (s spell) named(modules []people.AttendedModule, listed bool) string {
+	if len(modules) == 1 && !listed {
 		return quoted(modules[0].Title)
 	}
 	var out []string

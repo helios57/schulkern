@@ -24,22 +24,24 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	YearReportService_ListYearReports_FullMethodName        = "/schulkern.learning.v1.YearReportService/ListYearReports"
-	YearReportService_GetYearReport_FullMethodName          = "/schulkern.learning.v1.YearReportService/GetYearReport"
-	YearReportService_PreviewYearReport_FullMethodName      = "/schulkern.learning.v1.YearReportService/PreviewYearReport"
-	YearReportService_FinishYearReport_FullMethodName       = "/schulkern.learning.v1.YearReportService/FinishYearReport"
-	YearReportService_CorrectYearReport_FullMethodName      = "/schulkern.learning.v1.YearReportService/CorrectYearReport"
-	YearReportService_GetYearReportFile_FullMethodName      = "/schulkern.learning.v1.YearReportService/GetYearReportFile"
-	YearReportService_ListMyYearReports_FullMethodName      = "/schulkern.learning.v1.YearReportService/ListMyYearReports"
-	YearReportService_GetFinishedYearReport_FullMethodName  = "/schulkern.learning.v1.YearReportService/GetFinishedYearReport"
-	YearReportService_RequestYearReportPrint_FullMethodName = "/schulkern.learning.v1.YearReportService/RequestYearReportPrint"
-	YearReportService_GetYearReportPrintFile_FullMethodName = "/schulkern.learning.v1.YearReportService/GetYearReportPrintFile"
-	YearReportService_ListOpenFields_FullMethodName         = "/schulkern.learning.v1.YearReportService/ListOpenFields"
-	YearReportService_SaveGeneralDescription_FullMethodName = "/schulkern.learning.v1.YearReportService/SaveGeneralDescription"
-	YearReportService_MarkYearReportFeedback_FullMethodName = "/schulkern.learning.v1.YearReportService/MarkYearReportFeedback"
-	YearReportService_SaveYearReportField_FullMethodName    = "/schulkern.learning.v1.YearReportService/SaveYearReportField"
-	YearReportService_SetFirstNameForm_FullMethodName       = "/schulkern.learning.v1.YearReportService/SetFirstNameForm"
-	YearReportService_SeeYearReportFacts_FullMethodName     = "/schulkern.learning.v1.YearReportService/SeeYearReportFacts"
+	YearReportService_ListYearReports_FullMethodName            = "/schulkern.learning.v1.YearReportService/ListYearReports"
+	YearReportService_GetYearReport_FullMethodName              = "/schulkern.learning.v1.YearReportService/GetYearReport"
+	YearReportService_PreviewYearReport_FullMethodName          = "/schulkern.learning.v1.YearReportService/PreviewYearReport"
+	YearReportService_FinishYearReport_FullMethodName           = "/schulkern.learning.v1.YearReportService/FinishYearReport"
+	YearReportService_CorrectYearReport_FullMethodName          = "/schulkern.learning.v1.YearReportService/CorrectYearReport"
+	YearReportService_GetYearReportFile_FullMethodName          = "/schulkern.learning.v1.YearReportService/GetYearReportFile"
+	YearReportService_ListMyYearReports_FullMethodName          = "/schulkern.learning.v1.YearReportService/ListMyYearReports"
+	YearReportService_GetFinishedYearReport_FullMethodName      = "/schulkern.learning.v1.YearReportService/GetFinishedYearReport"
+	YearReportService_RequestYearReportPrint_FullMethodName     = "/schulkern.learning.v1.YearReportService/RequestYearReportPrint"
+	YearReportService_GetYearReportPrintFile_FullMethodName     = "/schulkern.learning.v1.YearReportService/GetYearReportPrintFile"
+	YearReportService_ListOpenFields_FullMethodName             = "/schulkern.learning.v1.YearReportService/ListOpenFields"
+	YearReportService_SaveGeneralDescription_FullMethodName     = "/schulkern.learning.v1.YearReportService/SaveGeneralDescription"
+	YearReportService_SaveYearReportExtraField_FullMethodName   = "/schulkern.learning.v1.YearReportService/SaveYearReportExtraField"
+	YearReportService_RemoveYearReportExtraField_FullMethodName = "/schulkern.learning.v1.YearReportService/RemoveYearReportExtraField"
+	YearReportService_MarkYearReportFeedback_FullMethodName     = "/schulkern.learning.v1.YearReportService/MarkYearReportFeedback"
+	YearReportService_SaveYearReportField_FullMethodName        = "/schulkern.learning.v1.YearReportService/SaveYearReportField"
+	YearReportService_SetFirstNameForm_FullMethodName           = "/schulkern.learning.v1.YearReportService/SetFirstNameForm"
+	YearReportService_SeeYearReportFacts_FullMethodName         = "/schulkern.learning.v1.YearReportService/SeeYearReportFacts"
 )
 
 // YearReportServiceClient is the client API for YearReportService service.
@@ -86,6 +88,13 @@ type YearReportServiceClient interface {
 	// the school admin. ABORTED "stale"; INVALID_ARGUMENT "too_long:<n>:<limit>"; PERMISSION_DENIED "offering"; FAILED_PRECONDITION "no_modules" while
 	// the modules are switched off.
 	SaveGeneralDescription(ctx context.Context, in *SaveGeneralDescriptionRequest, opts ...grpc.CallOption) (*SaveGeneralDescriptionResponse, error)
+	// Adds a field with a title to the report of this child only, or renames it and gives it to somebody else. Whoever writes the whole report;
+	// PERMISSION_DENIED "year_report" for everyone else. INVALID_ARGUMENT "title", "section_id", "responsible_user_id" (no active teacher) or
+	// "too_many"; NOT_FOUND "extra"; FAILED_PRECONDITION "finished" or "correcting".
+	SaveYearReportExtraField(ctx context.Context, in *SaveYearReportExtraFieldRequest, opts ...grpc.CallOption) (*SaveYearReportExtraFieldResponse, error)
+	// Takes such a field out with its text. FAILED_PRECONDITION "has_text" while it holds one and the caller did not say that she knows; else as
+	// SaveYearReportExtraField.
+	RemoveYearReportExtraField(ctx context.Context, in *RemoveYearReportExtraFieldRequest, opts ...grpc.CallOption) (*RemoveYearReportExtraFieldResponse, error)
 	// Says what the coach did with the feedback of an offering beside her running text: put into words, not used, or neither yet. Whoever may
 	// write the whole report, or is responsible for the text. INVALID_ARGUMENT "module_id" for an offering that does not stand there;
 	// PERMISSION_DENIED "year_report"; FAILED_PRECONDITION "finished".
@@ -229,6 +238,26 @@ func (c *yearReportServiceClient) SaveGeneralDescription(ctx context.Context, in
 	return out, nil
 }
 
+func (c *yearReportServiceClient) SaveYearReportExtraField(ctx context.Context, in *SaveYearReportExtraFieldRequest, opts ...grpc.CallOption) (*SaveYearReportExtraFieldResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SaveYearReportExtraFieldResponse)
+	err := c.cc.Invoke(ctx, YearReportService_SaveYearReportExtraField_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *yearReportServiceClient) RemoveYearReportExtraField(ctx context.Context, in *RemoveYearReportExtraFieldRequest, opts ...grpc.CallOption) (*RemoveYearReportExtraFieldResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RemoveYearReportExtraFieldResponse)
+	err := c.cc.Invoke(ctx, YearReportService_RemoveYearReportExtraField_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *yearReportServiceClient) MarkYearReportFeedback(ctx context.Context, in *MarkYearReportFeedbackRequest, opts ...grpc.CallOption) (*MarkYearReportFeedbackResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(MarkYearReportFeedbackResponse)
@@ -313,6 +342,13 @@ type YearReportServiceServer interface {
 	// the school admin. ABORTED "stale"; INVALID_ARGUMENT "too_long:<n>:<limit>"; PERMISSION_DENIED "offering"; FAILED_PRECONDITION "no_modules" while
 	// the modules are switched off.
 	SaveGeneralDescription(context.Context, *SaveGeneralDescriptionRequest) (*SaveGeneralDescriptionResponse, error)
+	// Adds a field with a title to the report of this child only, or renames it and gives it to somebody else. Whoever writes the whole report;
+	// PERMISSION_DENIED "year_report" for everyone else. INVALID_ARGUMENT "title", "section_id", "responsible_user_id" (no active teacher) or
+	// "too_many"; NOT_FOUND "extra"; FAILED_PRECONDITION "finished" or "correcting".
+	SaveYearReportExtraField(context.Context, *SaveYearReportExtraFieldRequest) (*SaveYearReportExtraFieldResponse, error)
+	// Takes such a field out with its text. FAILED_PRECONDITION "has_text" while it holds one and the caller did not say that she knows; else as
+	// SaveYearReportExtraField.
+	RemoveYearReportExtraField(context.Context, *RemoveYearReportExtraFieldRequest) (*RemoveYearReportExtraFieldResponse, error)
 	// Says what the coach did with the feedback of an offering beside her running text: put into words, not used, or neither yet. Whoever may
 	// write the whole report, or is responsible for the text. INVALID_ARGUMENT "module_id" for an offering that does not stand there;
 	// PERMISSION_DENIED "year_report"; FAILED_PRECONDITION "finished".
@@ -371,6 +407,12 @@ func (UnimplementedYearReportServiceServer) ListOpenFields(context.Context, *Lis
 }
 func (UnimplementedYearReportServiceServer) SaveGeneralDescription(context.Context, *SaveGeneralDescriptionRequest) (*SaveGeneralDescriptionResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SaveGeneralDescription not implemented")
+}
+func (UnimplementedYearReportServiceServer) SaveYearReportExtraField(context.Context, *SaveYearReportExtraFieldRequest) (*SaveYearReportExtraFieldResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SaveYearReportExtraField not implemented")
+}
+func (UnimplementedYearReportServiceServer) RemoveYearReportExtraField(context.Context, *RemoveYearReportExtraFieldRequest) (*RemoveYearReportExtraFieldResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method RemoveYearReportExtraField not implemented")
 }
 func (UnimplementedYearReportServiceServer) MarkYearReportFeedback(context.Context, *MarkYearReportFeedbackRequest) (*MarkYearReportFeedbackResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method MarkYearReportFeedback not implemented")
@@ -621,6 +663,42 @@ func _YearReportService_SaveGeneralDescription_Handler(srv interface{}, ctx cont
 	return interceptor(ctx, in, info, handler)
 }
 
+func _YearReportService_SaveYearReportExtraField_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SaveYearReportExtraFieldRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(YearReportServiceServer).SaveYearReportExtraField(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: YearReportService_SaveYearReportExtraField_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(YearReportServiceServer).SaveYearReportExtraField(ctx, req.(*SaveYearReportExtraFieldRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _YearReportService_RemoveYearReportExtraField_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RemoveYearReportExtraFieldRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(YearReportServiceServer).RemoveYearReportExtraField(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: YearReportService_RemoveYearReportExtraField_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(YearReportServiceServer).RemoveYearReportExtraField(ctx, req.(*RemoveYearReportExtraFieldRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _YearReportService_MarkYearReportFeedback_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(MarkYearReportFeedbackRequest)
 	if err := dec(in); err != nil {
@@ -747,6 +825,14 @@ var YearReportService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SaveGeneralDescription",
 			Handler:    _YearReportService_SaveGeneralDescription_Handler,
+		},
+		{
+			MethodName: "SaveYearReportExtraField",
+			Handler:    _YearReportService_SaveYearReportExtraField_Handler,
+		},
+		{
+			MethodName: "RemoveYearReportExtraField",
+			Handler:    _YearReportService_RemoveYearReportExtraField_Handler,
 		},
 		{
 			MethodName: "MarkYearReportFeedback",

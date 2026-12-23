@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"google.golang.org/grpc/codes"
 
+	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/evaluation"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/plans"
@@ -199,5 +200,35 @@ func TestYearSummary_inTheYearReport(t *testing.T) {
 	delete(x, w.module)
 	if _, err := w.read(w.author, w.ben); code(err) != codes.FailedPrecondition || says(err) != "no_year_summary" {
 		t.Errorf("without a field there is no summary on this level: %v", err)
+	}
+}
+
+// UJ-02.S97: the approved self modules of the epochs that have begun, those of one title together; no proposal, and none of an epoch to come.
+func TestOfferingTexts_selfModules(t *testing.T) {
+	w := newYear(t)
+	add := func(title, state string, epoch int) {
+		w.exec(`INSERT INTO self_modules (student_id, epoch_id, title, workload_ws, state, submitted_at, decided_at, decision_comment, created_at, updated_at)
+			SELECT $1::uuid, epoch_id, $2, 2, $3, $5, $5, 'ja', $5, $5 FROM epochs WHERE number = $4 AND academic_year_id = $6::uuid`, w.ben, title, state, epoch, w.clock.Now(), w.year)
+	}
+	add("Wetterstation", "APPROVED", 1)
+	add("Wetterstation", "APPROVED", 2)
+	add("Roman", "PROPOSED", 1)
+	add("Garten", "APPROVED", 5)
+	// In Epoch 2.
+	all, err := evaluation.OfferingTexts{}.OfYear(context.Background(), w.pool, time.Date(2026, time.November, 10, 9, 0, 0, 0, clock.Zurich), w.year, []string{w.ben, w.olivia})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var self []people.AttendedModule
+	for _, m := range all[w.ben] {
+		if m.Self {
+			self = append(self, m)
+		}
+	}
+	if len(self) != 1 || self[0].Title != "Wetterstation" || !slices.Equal(self[0].Epochs, []int{1, 2}) || len(self[0].Teachers) != 0 {
+		t.Errorf("%+v", self)
+	}
+	if o, err := (evaluation.OfferingTexts{}).Overview(context.Background(), w.pool, w.clock.Now(), "de-CH", w.ben, w.year); o != nil || err != nil {
+		t.Errorf("a table that nobody computes: %v %v", o, err)
 	}
 }

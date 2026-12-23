@@ -21,8 +21,10 @@ const (
 	partPersonal = "PERSONAL"
 )
 
-// ofModules reports whether the fields of the block come from modules.
-func (b *block) ofModules() bool { return b.kind == kindModules || b.kind == kindOfferings }
+// ofModules reports whether the fields of the block come from modules, also from self modules: without epochs it rests.
+func (b *block) ofModules() bool {
+	return b.kind == kindModules || b.kind == kindOfferings || b.kind == kindSelf
+}
 
 // perModule reports whether the block has fields for each module: all offerings, also as the feedback beside a running text.
 func (b *block) perModule() bool {
@@ -31,7 +33,7 @@ func (b *block) perModule() bool {
 
 // typed reports whether somebody writes the text of the block from the start.
 func (b *block) typed() bool {
-	return b.kind == kindFree || b.kind == kindRunning || b.kind == kindFrozen
+	return b.kind == kindFree || b.kind == kindRunning || b.kind == kindFrozen || b.kind == kindExtra
 }
 
 // readsModules reports whether something in the template needs the modules of a child.
@@ -50,15 +52,19 @@ func (t *template) readsModules() bool {
 }
 
 // place says which modules stand in which block: each in the first one it fits, a block for its subject before one for modules of another
-// level. A module that does not count stands only among all offerings, and there only with a text.
+// level, and both before the one for every subject. A module that does not count stands only among all offerings, and there only with a text.
 func (t *template) place(modules []people.AttendedModule) map[string][]people.AttendedModule {
 	out := map[string][]people.AttendedModule{}
 	fits := []func(b *block, m people.AttendedModule) bool{
+		func(_ *block, m people.AttendedModule) bool { return m.Self },
 		func(b *block, m people.AttendedModule) bool {
 			return b.kind == kindModules && b.modulesOf == ofSubject && b.subjectID == m.SubjectID && m.Counts
 		},
 		func(b *block, m people.AttendedModule) bool {
 			return b.kind == kindModules && b.modulesOf == ofOtherLevel && m.OtherLevel && m.Counts
+		},
+		func(b *block, m people.AttendedModule) bool {
+			return b.kind == kindModules && b.modulesOf == ofEvery && m.Counts
 		},
 		func(b *block, m people.AttendedModule) bool {
 			return b.perModule() && (m.Counts || m.Personal.Text != nil || m.Personal.Draft != "" || m.General.Text != nil || m.General.Draft != "")
@@ -69,7 +75,7 @@ next:
 		for _, fit := range fits {
 			for _, s := range t.live() {
 				for _, b := range s.blocks {
-					if !b.archived && fit(b, m) {
+					if !b.archived && m.Self == (b.kind == kindSelf) && fit(b, m) {
 						out[b.id] = append(out[b.id], m)
 						continue next
 					}
@@ -99,6 +105,13 @@ func (s base) attended(ctx context.Context, db Querier, now time.Time, y year, t
 	if texts == nil {
 		return nil
 	}
+	subjects, err := options(db.Query(ctx, `SELECT subject_id::text, name FROM subjects ORDER BY name COLLATE "und-x-icu"`))
+	if err != nil {
+		return err
+	}
+	for _, c := range children {
+		c.modulesOn, c.subjects = true, subjects
+	}
 	var ids []string
 	for _, c := range children {
 		if t := templates[c.templateID]; t != nil && t.readsModules() && !c.report.finished() && !c.report.correcting() {
@@ -120,18 +133,13 @@ func (s base) attended(ctx context.Context, db Querier, now time.Time, y year, t
 	return nil
 }
 
-// moduleFields are the fields of a block for the modules of a child: the opening sentence and one text for the modules of a subject; for
-// the offerings the sentence, the description and the personal sentences of each.
-func moduleFields(b *block, c *child, admins []person) []*field {
+// wordOtherModules is the name of the field for the modules without a subject.
+var wordOtherModules = texts{"Weitere Module", "Autres modules", "Altri moduli", "Other modules"}
+
+// moduleFields are the fields of a block for the modules of a child: the opening sentence and one text for the modules of a subject, or of each
+// subject she had; for the offerings the sentence, the description and the personal sentences of each.
+func moduleFields(t *template, b *block, c *child, admins []person) []*field {
 	modules := c.placed[b.id]
-	if len(modules) == 0 {
-		// She left the last module of the subject after its text was written: the words stay, without an opening sentence.
-		k := fieldKey{b.id, "", partText}
-		if c.report != nil && b.kind == kindModules && c.report.fields[k].text != nil && *c.report.fields[k].text != "" {
-			return []*field{{key: k, block: b, responsible: responsible(b, c, admins)}}
-		}
-		return nil
-	}
 	make1 := func(item, part string, of ...people.AttendedModule) *field {
 		f := &field{key: fieldKey{b.id, item, part}, block: b, modules: of}
 		f.aside = b.kind == kindRunning
@@ -140,13 +148,63 @@ func moduleFields(b *block, c *child, admins []person) []*field {
 		}
 		return f
 	}
-	if b.kind == kindModules {
+	switch {
+	case b.kind == kindSelf && !c.modulesOn:
+		return nil // the block rests
+	case b.kind == kindSelf && len(modules) == 0:
+		return []*field{make1("", partText)}
+	case b.kind == kindSelf:
+		return []*field{make1("", partOpening, modules...), make1("", partText)}
+	case b.kind == kindModules && b.modulesOf == ofEvery:
+		return everySubject(t, b, c, make1)
+	case b.kind == kindModules && len(modules) == 0:
+		if c.report.wrote(fieldKey{b.id, "", partText}) {
+			f := make1("", partText)
+			f.noModule = true
+			return []*field{f}
+		}
+		return nil
+	case b.kind == kindModules:
 		return []*field{make1("", partOpening, modules...), make1("", partText, modules...)}
 	}
 	var out []*field
 	for _, m := range modules {
 		out = append(out, make1(m.ID, partOpening, m), make1(m.ID, partGeneral, m), make1(m.ID, partPersonal, m))
 	}
+	return out
+}
+
+// wrote reports whether the report holds a text for the field. She may have left the last module of a subject after its text was written: the
+// words stay, without an opening sentence.
+func (r *report) wrote(k fieldKey) bool {
+	return r != nil && r.fields[k].text != nil && *r.fields[k].text != ""
+}
+
+// everySubject makes one field for each subject the child had modules in, in the order of the school's subjects, and one for the modules
+// without a subject.
+func everySubject(t *template, b *block, c *child, make1 func(item, part string, of ...people.AttendedModule) *field) []*field {
+	var out []*field
+	add := func(subject, name string) {
+		var of []people.AttendedModule
+		for _, m := range c.placed[b.id] {
+			if m.SubjectID == subject {
+				of = append(of, m)
+			}
+		}
+		text := make1(subject, partText, of...)
+		if text.title = name; len(of) > 0 {
+			opening := make1(subject, partOpening, of...)
+			opening.title = name
+			out = append(out, opening, text)
+		} else if c.report.wrote(text.key) {
+			text.noModule = true
+			out = append(out, text)
+		}
+	}
+	for _, x := range c.subjects {
+		add(x.GetId(), x.GetName())
+	}
+	add("", wordOtherModules.in(t.language))
 	return out
 }
 
@@ -178,8 +236,14 @@ func (f *field) summary() bool {
 	return f.key.part == partPersonal && len(f.modules) > 0 && f.modules[0].Summary
 }
 
-// name is what the pages call a field: the module of an offering, else its block.
+// optional reports whether the field may stay empty.
+func (f *field) optional() bool { return f.block.optional || f.block.kind == kindSelf }
+
+// name is what the pages call a field: the module of an offering, the subject of a field for each, else its block.
 func (f *field) name() string {
+	if f.title != "" {
+		return f.title
+	}
 	if f.key.item != "" && len(f.modules) > 0 {
 		return f.modules[0].Title
 	}
@@ -229,6 +293,10 @@ func (f *field) computeModules(lang i18n.Locale, fs facts) {
 	switch {
 	case f.key.part == partOpening:
 		f.computeOpening(lang, fs)
+	case f.block.kind == kindSelf:
+		if say(own, written); own == "" {
+			f.state = empty
+		}
 	case own != "" && !f.summary():
 		say(own, written)
 		f.adapted = f.key.part != partText
@@ -263,17 +331,24 @@ func (f *field) computeOpening(lang i18n.Locale, fs facts) {
 	if f.block.kind == kindRunning {
 		text = textOffering.in(lang) // beside a running text it only names the offering
 	}
-	fs.modules = f.modules
+	fs.modules, fs.listed = f.modules, f.block.kind == kindSelf
 	auto, miss := fill(lang, text, fs)
 	f.auto = plain(auto)
 	switch {
 	case f.saved.text != nil:
-		if f.state, f.adapted = written, true; *f.saved.text == "" {
+		// A suggestion that was taken as it stands is not an edited text.
+		f.adapted = f.block.kind != kindSelf || *f.saved.text != f.auto
+		if f.state = written; *f.saved.text == "" {
 			f.state = empty
 		} else {
 			f.spans = []span{{text: *f.saved.text}}
 		}
 		if f.saved.auto != nil && *f.saved.auto != f.auto && f.auto != *f.saved.text && !miss.any() {
+			f.fresh = f.auto
+		}
+	case f.block.kind == kindSelf:
+		// Only suggested: the coach takes it, changes it or leaves it out.
+		if f.state = empty; !miss.any() {
 			f.fresh = f.auto
 		}
 	case miss.any():

@@ -21,6 +21,7 @@ import {
   ListYearReportsResponse,
   PreviewYearReportResponse,
   RequestYearReportPrintRequest,
+  SaveYearReportExtraFieldRequest,
   SaveYearReportFieldRequest,
   YearReport,
   YearReportChanged,
@@ -423,6 +424,22 @@ export class LearningApi {
       (idempotencyKey) => this.transport.request(this.reportsOf, method, { ...request, idempotencyKey }),
       stop,
     ).then(savedOf);
+  }
+
+  /** Adds a field to the report of one child, or changes it. */
+  async saveExtra(request: Unkeyed<SaveYearReportExtraFieldRequest>): Promise<void> {
+    const method = this.reportsOf.methods.saveYearReportExtraField;
+    await this.once(`extra ${request.extraId}`, request, (idempotencyKey) =>
+      this.transport.request(this.reportsOf, method, { idempotencyKey, ...request }),
+    );
+  }
+
+  async removeExtra(studentId: string, academicYearId: string, extraId: string, withText: boolean): Promise<void> {
+    const method = this.reportsOf.methods.removeYearReportExtraField;
+    const request = { studentId, academicYearId, extraId, withText };
+    await this.once(`extra ${extraId}`, request, (idempotencyKey) =>
+      this.transport.request(this.reportsOf, method, { idempotencyKey, ...request }),
+    );
   }
 
   /** Says what the coach did with the feedback of an offering. Two clicks after each other are two actions. */

@@ -83,6 +83,8 @@ enum YearReportBlockKind {
   YEAR_REPORT_BLOCK_KIND_MODULES = 4;
   // *Rückmeldungen aller Angebote*: for each an opening sentence, its description and the personal sentences.
   YEAR_REPORT_BLOCK_KIND_OFFERINGS = 5;
+  // *Selbstmodule und Projekte*: a suggested opening sentence that names the self modules, then a free text.
+  YEAR_REPORT_BLOCK_KIND_SELF_MODULES = 6;
   // *Fliesstext*: one long text without fixed parts, with the suggestions of the school and the feedback of the offerings beside it.
   YEAR_REPORT_BLOCK_KIND_RUNNING_TEXT = 7;
 }
@@ -95,15 +97,17 @@ enum YearReportModules {
   YEAR_REPORT_MODULES_SUBJECT = 1;
   // Those of a grid of another level than the child has.
   YEAR_REPORT_MODULES_OTHER_LEVEL = 2;
+  // One field for each subject the child had modules in, without those that have a block of their own.
+  YEAR_REPORT_MODULES_EVERY_SUBJECT = 3;
 }
 
-// What an opening sentence and the modules of a MODULES or OFFERINGS block are.
+// What an opening sentence and the modules of a MODULES, OFFERINGS or SELF_MODULES block are.
 message YearReportModuleSettings {
   // MODULES: which modules.
   YearReportModules modules = 1;
   // SUBJECT: UUID of the subject.
   string subject_id = 2;
-  // The opening sentence for a child with one module; OFFERINGS has only this one. Empty for none.
+  // The opening sentence for a child with one module; OFFERINGS and SELF_MODULES have only this one. Empty for none.
   string opening_one = 3;
   // MODULES: the opening sentence for several modules.
   string opening_many = 4;
@@ -266,7 +270,7 @@ message YearReportBlock {
   repeated string other_examples = 18;
   // STANDARD_TEXT: a copy of last year that nobody confirmed; it is in no report.
   bool check_text = 8;
-  // FREE_TEXT and RUNNING_TEXT: the most characters.
+  // FREE_TEXT, SELF_MODULES and RUNNING_TEXT: the most characters.
   int32 max_length = 9;
   // FREE_TEXT: it may stay empty.
   bool optional = 10;
@@ -284,7 +288,7 @@ message YearReportBlock {
   int64 row_version = 16;
   // Who changed it last; empty when the account no longer exists.
   string updated_by_name = 17;
-  // MODULES and OFFERINGS: which modules, and the opening sentences. `example` is the sentence for one module, `example_many` for several.
+  // MODULES, OFFERINGS and SELF_MODULES: which modules, and the opening sentences. `example` is the sentence for one module, `example_many` for several.
   YearReportModuleSettings module_settings = 19;
   // MODULES: the opening sentence of a made-up child with two modules.
   string example_many = 20;
@@ -513,15 +517,15 @@ message SaveYearReportBlockRequest {
   optional YearReportBegin begins_with = 8;
   // STANDARD_TEXT: the text; saving it confirms a copy of last year.
   optional string text = 9;
-  // FREE_TEXT and RUNNING_TEXT: the most characters. Longer saved texts stay.
+  // FREE_TEXT, SELF_MODULES and RUNNING_TEXT: the most characters. Longer saved texts stay.
   optional int32 max_length = 10;
   // FREE_TEXT: it may stay empty.
   optional bool may_be_empty = 11;
-  // SENTENCE, FREE_TEXT and RUNNING_TEXT: who is responsible.
+  // SENTENCE, FREE_TEXT, SELF_MODULES and RUNNING_TEXT: who is responsible.
   optional YearReportResponsible responsible = 12;
   // The people of PEOPLE.
   YearReportPeopleList people = 13;
-  // MODULES and OFFERINGS: all of it at once.
+  // MODULES, OFFERINGS and SELF_MODULES: all of it at once.
   YearReportModuleSettings module_settings = 14;
   // RUNNING_TEXT: the feedback of the offerings stands beside the text.
   optional bool shows_feedback = 15;

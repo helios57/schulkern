@@ -388,3 +388,41 @@
     display: inline-flex;
   }
 }
+
+/* The enclosed table of the year's modules (slice 6B.6): the module takes the room the four narrow columns leave, also on a phone. */
+.sk-yr-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: var(--sk-fs-sm);
+}
+
+.sk-yr-table caption {
+  padding: 10px 0 4px;
+  text-align: left;
+}
+
+.sk-yr-table th,
+.sk-yr-table td {
+  padding: 6px 2px;
+  border-bottom: 1px solid var(--sk-border);
+  font-weight: 400;
+  text-align: right;
+  vertical-align: top;
+  hyphens: auto;
+  overflow-wrap: anywhere;
+}
+
+.sk-yr-table thead th {
+  color: var(--sk-muted);
+  font-size: var(--sk-fs-xs);
+}
+
+.sk-yr-table th:first-child {
+  width: 44%;
+  text-align: left;
+}
+
+.sk-yr-extra {
+  padding-bottom: 10px;
+}

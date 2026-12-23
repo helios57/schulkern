@@ -3,6 +3,7 @@ package printouts
 import (
 	"strings"
 
+	"github.com/helios57/schulkern/backend/internal/core/people"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 	"github.com/helios57/schulkern/backend/internal/i18n"
 	"github.com/helios57/schulkern/backend/internal/pdf"
@@ -57,18 +58,10 @@ func (l *lists) text(bold bool, body string) {
 
 // row is a line of a module: its title and the four status columns.
 func (l *lists) row(title string, cells [4]string, bold bool) {
-	room := l.width - 4*statusCol
-	lines := pdf.Wrap(title, room-4, listSize, bold, 2)
-	h := float64(len(lines))*listLead + 1.5
-	l.need(h)
-	for i, line := range lines {
-		l.s.p.TextIn(bold, listSize, l.x(), l.y-listSize-float64(i)*listLead, room-4, line)
-	}
-	for i, c := range cells {
-		l.s.p.TextRight(bold || (i == 3 && c != ""), listSize, l.x()+room+float64(i+1)*statusCol, l.y-listSize, statusCol+12, c)
-	}
-	l.y -= h
-	l.s.p.Line(l.x(), l.y, l.x()+l.width, l.y, 0.25)
+	r := pdf.StatusRow{Width: l.width, Cell: statusCol, Size: listSize, Lead: listLead}
+	l.need(r.Height(title, bold))
+	r.X = l.x()
+	l.y -= r.Draw(l.s.p, l.y, title, cells, bold)
 }
 
 // statusColumn is the column of the year's lists a module stands in: 0 completed, 1 with an upgrade, 2 attended, 3 not completed (also a
@@ -95,43 +88,75 @@ func (c Context) share(f *epochsv1.ReportFigures) string {
 	return c.t(i18n.ReportShareWS, map[string]string{"p": itoa(f.GetPercent()), "n": c.tenths(f.GetCompletedTenths()), "m": c.tenths(f.GetEnrolledTenths())})
 }
 
-// epochList is the list of one epoch: every module with its WS in the column of its status, the sums, the share and what is not counted.
-func (l *lists) epochList(y *epochsv1.YearEpoch) {
-	c := l.s.c
-	l.need(5 * listLead)
-	l.text(true, c.n(i18n.ReportEpoch, y.Epoch.GetNumber()))
-	l.row(c.t(i18n.ReportColModule, nil)+" · "+c.t(i18n.ReportColSubject, nil), [4]string{c.t(i18n.ReportShortDone, nil), c.t(i18n.ReportShortUpgrade, nil),
-		c.t(i18n.ReportShortAttended, nil), c.t(i18n.ReportShortNot, nil)}, true)
+// overviewColumns are the headings of the list: module, subject and the four status columns.
+func (c Context) overviewColumns() []string {
+	return []string{c.t(i18n.ReportColModule, nil), c.t(i18n.ReportColSubject, nil), c.t(i18n.ReportShortDone, nil), c.t(i18n.ReportShortUpgrade, nil),
+		c.t(i18n.ReportShortAttended, nil), c.t(i18n.ReportShortNot, nil)}
+}
+
+// overviewEpoch is the list of one epoch: every module with its WS in the column of its status, the sums and the share.
+func (c Context) overviewEpoch(y *epochsv1.YearEpoch) people.OverviewEpoch {
+	out := people.OverviewEpoch{Name: c.n(i18n.ReportEpoch, y.Epoch.GetNumber()), Share: c.share(y.Figures)}
 	var sums [4]int32
 	for _, m := range y.Modules {
-		var cells [4]string
+		r := people.OverviewRow{Module: c.moduleTitle(m)}
 		i := statusColumn(m)
-		cells[i] = c.t(i18n.ReportNoWS, nil)
+		r.Cells[i] = c.t(i18n.ReportNoWS, nil)
 		if m.WorkloadTenths > 0 {
-			cells[i] = c.tenths(m.WorkloadTenths)
+			r.Cells[i] = c.tenths(m.WorkloadTenths)
 		}
 		sums[i] += m.WorkloadTenths
 		if y.Figures.GetByModules() {
 			sums[i]++
 		}
-		title := c.moduleTitle(m)
 		if m.SelfModuleId == "" {
-			title += " · " + c.moduleSubject(m)
+			r.Subject = c.moduleSubject(m)
 		}
 		if open(m) {
-			title += " (" + strings.ToLower(c.t(i18n.ReportOpenState, nil)) + ")"
+			r.Module += " (" + strings.ToLower(c.t(i18n.ReportOpenState, nil)) + ")"
 		}
-		l.row(title, cells, false)
+		out.Rows = append(out.Rows, r)
 	}
-	var total [4]string
 	for i, n := range sums {
-		total[i] = c.tenths(n)
+		out.Sums[i] = c.tenths(n)
 		if y.Figures.GetByModules() {
-			total[i] = itoa(n)
+			out.Sums[i] = itoa(n)
 		}
 	}
-	l.row(c.t(i18n.ReportSum, nil), total, true)
-	l.text(false, c.share(y.Figures))
+	return out
+}
+
+// Overview are the lists of the epochs that have begun as rows, for the enclosure of the year report.
+func (c Context) Overview(epochs []*epochsv1.YearEpoch, year *epochsv1.ReportFigures, complete bool) *people.YearOverview {
+	whole := c.t(i18n.ReportYearSoFar, nil)
+	if complete {
+		whole = c.t(i18n.ReportWholeYear, nil)
+	}
+	out := &people.YearOverview{Columns: c.overviewColumns(), Total: whole + ": " + c.share(year)}
+	for _, y := range epochs {
+		if startedEpoch(y) {
+			out.Epochs = append(out.Epochs, c.overviewEpoch(y))
+		}
+	}
+	return out
+}
+
+// epochList draws the list of one epoch, and names what is not counted.
+func (l *lists) epochList(y *epochsv1.YearEpoch) {
+	c := l.s.c
+	e, head := c.overviewEpoch(y), c.overviewColumns()
+	l.need(5 * listLead)
+	l.text(true, e.Name)
+	l.row(head[0]+" · "+head[1], [4]string(head[2:]), true)
+	for _, r := range e.Rows {
+		title := r.Module
+		if r.Subject != "" {
+			title += " · " + r.Subject
+		}
+		l.row(title, r.Cells, false)
+	}
+	l.row(c.t(i18n.ReportSum, nil), e.Sums, true)
+	l.text(false, e.Share)
 	if len(y.Uncounted) > 0 {
 		l.text(false, c.t(i18n.ReportUncounted, nil)+": "+c.uncounted(y.Uncounted))
 	}

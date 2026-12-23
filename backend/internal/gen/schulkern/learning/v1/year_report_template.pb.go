@@ -45,6 +45,8 @@ const (
 	YearReportBlockKind_YEAR_REPORT_BLOCK_KIND_MODULES YearReportBlockKind = 4
 	// *Rückmeldungen aller Angebote*: for each an opening sentence, its description and the personal sentences.
 	YearReportBlockKind_YEAR_REPORT_BLOCK_KIND_OFFERINGS YearReportBlockKind = 5
+	// *Selbstmodule und Projekte*: a suggested opening sentence that names the self modules, then a free text.
+	YearReportBlockKind_YEAR_REPORT_BLOCK_KIND_SELF_MODULES YearReportBlockKind = 6
 	// *Fliesstext*: one long text without fixed parts, with the suggestions of the school and the feedback of the offerings beside it.
 	YearReportBlockKind_YEAR_REPORT_BLOCK_KIND_RUNNING_TEXT YearReportBlockKind = 7
 )
@@ -58,6 +60,7 @@ var (
 		3: "YEAR_REPORT_BLOCK_KIND_FREE_TEXT",
 		4: "YEAR_REPORT_BLOCK_KIND_MODULES",
 		5: "YEAR_REPORT_BLOCK_KIND_OFFERINGS",
+		6: "YEAR_REPORT_BLOCK_KIND_SELF_MODULES",
 		7: "YEAR_REPORT_BLOCK_KIND_RUNNING_TEXT",
 	}
 	YearReportBlockKind_value = map[string]int32{
@@ -67,6 +70,7 @@ var (
 		"YEAR_REPORT_BLOCK_KIND_FREE_TEXT":     3,
 		"YEAR_REPORT_BLOCK_KIND_MODULES":       4,
 		"YEAR_REPORT_BLOCK_KIND_OFFERINGS":     5,
+		"YEAR_REPORT_BLOCK_KIND_SELF_MODULES":  6,
 		"YEAR_REPORT_BLOCK_KIND_RUNNING_TEXT":  7,
 	}
 )
@@ -108,6 +112,8 @@ const (
 	YearReportModules_YEAR_REPORT_MODULES_SUBJECT YearReportModules = 1
 	// Those of a grid of another level than the child has.
 	YearReportModules_YEAR_REPORT_MODULES_OTHER_LEVEL YearReportModules = 2
+	// One field for each subject the child had modules in, without those that have a block of their own.
+	YearReportModules_YEAR_REPORT_MODULES_EVERY_SUBJECT YearReportModules = 3
 )
 
 // Enum value maps for YearReportModules.
@@ -116,11 +122,13 @@ var (
 		0: "YEAR_REPORT_MODULES_UNSPECIFIED",
 		1: "YEAR_REPORT_MODULES_SUBJECT",
 		2: "YEAR_REPORT_MODULES_OTHER_LEVEL",
+		3: "YEAR_REPORT_MODULES_EVERY_SUBJECT",
 	}
 	YearReportModules_value = map[string]int32{
-		"YEAR_REPORT_MODULES_UNSPECIFIED": 0,
-		"YEAR_REPORT_MODULES_SUBJECT":     1,
-		"YEAR_REPORT_MODULES_OTHER_LEVEL": 2,
+		"YEAR_REPORT_MODULES_UNSPECIFIED":   0,
+		"YEAR_REPORT_MODULES_SUBJECT":       1,
+		"YEAR_REPORT_MODULES_OTHER_LEVEL":   2,
+		"YEAR_REPORT_MODULES_EVERY_SUBJECT": 3,
 	}
 )
 
@@ -387,14 +395,14 @@ func (YearReportPart) EnumDescriptor() ([]byte, []int) {
 	return file_schulkern_learning_v1_year_report_template_proto_rawDescGZIP(), []int{5}
 }
 
-// What an opening sentence and the modules of a MODULES or OFFERINGS block are.
+// What an opening sentence and the modules of a MODULES, OFFERINGS or SELF_MODULES block are.
 type YearReportModuleSettings struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// MODULES: which modules.
 	Modules YearReportModules `protobuf:"varint,1,opt,name=modules,proto3,enum=schulkern.learning.v1.YearReportModules" json:"modules,omitempty"`
 	// SUBJECT: UUID of the subject.
 	SubjectId string `protobuf:"bytes,2,opt,name=subject_id,json=subjectId,proto3" json:"subject_id,omitempty"`
-	// The opening sentence for a child with one module; OFFERINGS has only this one. Empty for none.
+	// The opening sentence for a child with one module; OFFERINGS and SELF_MODULES have only this one. Empty for none.
 	OpeningOne string `protobuf:"bytes,3,opt,name=opening_one,json=openingOne,proto3" json:"opening_one,omitempty"`
 	// MODULES: the opening sentence for several modules.
 	OpeningMany   string `protobuf:"bytes,4,opt,name=opening_many,json=openingMany,proto3" json:"opening_many,omitempty"`
@@ -982,7 +990,7 @@ type YearReportBlock struct {
 	OtherExamples []string `protobuf:"bytes,18,rep,name=other_examples,json=otherExamples,proto3" json:"other_examples,omitempty"`
 	// STANDARD_TEXT: a copy of last year that nobody confirmed; it is in no report.
 	CheckText bool `protobuf:"varint,8,opt,name=check_text,json=checkText,proto3" json:"check_text,omitempty"`
-	// FREE_TEXT and RUNNING_TEXT: the most characters.
+	// FREE_TEXT, SELF_MODULES and RUNNING_TEXT: the most characters.
 	MaxLength int32 `protobuf:"varint,9,opt,name=max_length,json=maxLength,proto3" json:"max_length,omitempty"`
 	// FREE_TEXT: it may stay empty.
 	Optional bool `protobuf:"varint,10,opt,name=optional,proto3" json:"optional,omitempty"`
@@ -1000,7 +1008,7 @@ type YearReportBlock struct {
 	RowVersion int64 `protobuf:"varint,16,opt,name=row_version,json=rowVersion,proto3" json:"row_version,omitempty"`
 	// Who changed it last; empty when the account no longer exists.
 	UpdatedByName string `protobuf:"bytes,17,opt,name=updated_by_name,json=updatedByName,proto3" json:"updated_by_name,omitempty"`
-	// MODULES and OFFERINGS: which modules, and the opening sentences. `example` is the sentence for one module, `example_many` for several.
+	// MODULES, OFFERINGS and SELF_MODULES: which modules, and the opening sentences. `example` is the sentence for one module, `example_many` for several.
 	ModuleSettings *YearReportModuleSettings `protobuf:"bytes,19,opt,name=module_settings,json=moduleSettings,proto3" json:"module_settings,omitempty"`
 	// MODULES: the opening sentence of a made-up child with two modules.
 	ExampleMany string `protobuf:"bytes,20,opt,name=example_many,json=exampleMany,proto3" json:"example_many,omitempty"`
@@ -2356,15 +2364,15 @@ type SaveYearReportBlockRequest struct {
 	BeginsWith *YearReportBegin `protobuf:"varint,8,opt,name=begins_with,json=beginsWith,proto3,enum=schulkern.learning.v1.YearReportBegin,oneof" json:"begins_with,omitempty"`
 	// STANDARD_TEXT: the text; saving it confirms a copy of last year.
 	Text *string `protobuf:"bytes,9,opt,name=text,proto3,oneof" json:"text,omitempty"`
-	// FREE_TEXT and RUNNING_TEXT: the most characters. Longer saved texts stay.
+	// FREE_TEXT, SELF_MODULES and RUNNING_TEXT: the most characters. Longer saved texts stay.
 	MaxLength *int32 `protobuf:"varint,10,opt,name=max_length,json=maxLength,proto3,oneof" json:"max_length,omitempty"`
 	// FREE_TEXT: it may stay empty.
 	MayBeEmpty *bool `protobuf:"varint,11,opt,name=may_be_empty,json=mayBeEmpty,proto3,oneof" json:"may_be_empty,omitempty"`
-	// SENTENCE, FREE_TEXT and RUNNING_TEXT: who is responsible.
+	// SENTENCE, FREE_TEXT, SELF_MODULES and RUNNING_TEXT: who is responsible.
 	Responsible *YearReportResponsible `protobuf:"varint,12,opt,name=responsible,proto3,enum=schulkern.learning.v1.YearReportResponsible,oneof" json:"responsible,omitempty"`
 	// The people of PEOPLE.
 	People *YearReportPeopleList `protobuf:"bytes,13,opt,name=people,proto3" json:"people,omitempty"`
-	// MODULES and OFFERINGS: all of it at once.
+	// MODULES, OFFERINGS and SELF_MODULES: all of it at once.
 	ModuleSettings *YearReportModuleSettings `protobuf:"bytes,14,opt,name=module_settings,json=moduleSettings,proto3" json:"module_settings,omitempty"`
 	// RUNNING_TEXT: the feedback of the offerings stands beside the text.
 	ShowsFeedback *bool `protobuf:"varint,15,opt,name=shows_feedback,json=showsFeedback,proto3,oneof" json:"shows_feedback,omitempty"`
@@ -4250,7 +4258,7 @@ const file_schulkern_learning_v1_year_report_template_proto_rawDesc = "" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1f\n" +
 	"\vtemplate_id\x18\x02 \x01(\tR\n" +
 	"templateId\"\"\n" +
-	" DeleteYearReportTemplateResponse*\xa5\x02\n" +
+	" DeleteYearReportTemplateResponse*\xce\x02\n" +
 	"\x13YearReportBlockKind\x12&\n" +
 	"\"YEAR_REPORT_BLOCK_KIND_UNSPECIFIED\x10\x00\x12#\n" +
 	"\x1fYEAR_REPORT_BLOCK_KIND_SENTENCE\x10\x01\x12(\n" +
@@ -4258,11 +4266,13 @@ const file_schulkern_learning_v1_year_report_template_proto_rawDesc = "" +
 	" YEAR_REPORT_BLOCK_KIND_FREE_TEXT\x10\x03\x12\"\n" +
 	"\x1eYEAR_REPORT_BLOCK_KIND_MODULES\x10\x04\x12$\n" +
 	" YEAR_REPORT_BLOCK_KIND_OFFERINGS\x10\x05\x12'\n" +
-	"#YEAR_REPORT_BLOCK_KIND_RUNNING_TEXT\x10\a*~\n" +
+	"#YEAR_REPORT_BLOCK_KIND_SELF_MODULES\x10\x06\x12'\n" +
+	"#YEAR_REPORT_BLOCK_KIND_RUNNING_TEXT\x10\a*\xa5\x01\n" +
 	"\x11YearReportModules\x12#\n" +
 	"\x1fYEAR_REPORT_MODULES_UNSPECIFIED\x10\x00\x12\x1f\n" +
 	"\x1bYEAR_REPORT_MODULES_SUBJECT\x10\x01\x12#\n" +
-	"\x1fYEAR_REPORT_MODULES_OTHER_LEVEL\x10\x02*\x94\x01\n" +
+	"\x1fYEAR_REPORT_MODULES_OTHER_LEVEL\x10\x02\x12%\n" +
+	"!YEAR_REPORT_MODULES_EVERY_SUBJECT\x10\x03*\x94\x01\n" +
 	"\x0fYearReportBegin\x12!\n" +
 	"\x1dYEAR_REPORT_BEGIN_UNSPECIFIED\x10\x00\x12 \n" +
 	"\x1cYEAR_REPORT_BEGIN_FIRST_NAME\x10\x01\x12\x1d\n" +

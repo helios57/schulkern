@@ -20,6 +20,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/evaluation"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/reports"
 	"github.com/helios57/schulkern/backend/internal/domain/learning/yearreport"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	learningv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/learning/v1"
@@ -31,6 +32,12 @@ const ReportLevel = "Mittelstufe"
 
 // RunningLevel is the level whose reports are one running text.
 const RunningLevel = "Basisstufe"
+
+// SubjectsLevel is the level whose reports have a field for each subject and the module overview as an enclosure, SubjectsTitle their title.
+const (
+	SubjectsLevel = "Oberstufe"
+	SubjectsTitle = "Ausbildungsbericht"
+)
 
 // demoSuggestions are the text suggestions of the running text, one of them for one site only.
 var demoSuggestions = []struct {
@@ -58,10 +65,10 @@ type DemoReportChild struct {
 	Years     int
 }
 
-// DemoReportChildren are children of the Mittelstufe and one of the Basisstufe; the others lack their sex and first day, as after an import.
+// DemoReportChildren are children of the Mittelstufe and one of each other level; the others lack their sex and first day, as after an import.
 var DemoReportChildren = []DemoReportChild{
 	{"Leo Keller", "M", 3}, {"Mael Wyss", "M", 0}, {"Anna Nussbaum", "F", 2}, {"Rafael Oberli", "M", 4}, {"Lea Pfister", "F", 2}, {"Samuel Rüegg", "M", 1},
-	{"Emma Vogel", "F", 5}, {"Levin Kaufmann", "M", 0}, {"Ben Aeschlimann", "M", 2}, {"Julia Widmer", "F", 4}, {"Dario Zaugg", "M", 3},
+	{"Emma Vogel", "F", 5}, {"Levin Kaufmann", "M", 0}, {"Ben Aeschlimann", "M", 2}, {"Norah Keller", "F", 2}, {"Julia Widmer", "F", 4}, {"Dario Zaugg", "M", 3},
 }
 
 // DemoReport is a begun report: the number of the chosen sentence by the name of its field, and texts written by hand.
@@ -69,6 +76,8 @@ type DemoReport struct {
 	Child, By string // By is the last name of the teacher who writes
 	Sentences map[string]int
 	Texts     map[string]string
+	// Extra is a field that stands only in this report, for the persona to see and to change.
+	Extra string
 	// WorkedIn: the first feedback beside her running text is ticked.
 	WorkedIn bool
 	// Finished on the day of the reset: its family reads it.
@@ -86,6 +95,9 @@ var DemoReports = []DemoReport{
 	{Child: "Mael Wyss", By: "Meier", Sentences: map[string]int{"Interesse": 1, "Ziele": 1},
 		Texts: map[string]string{"Persönlicher Schlusssatz": "Mael ist gut in der Klasse angekommen."}},
 	{Child: "Julia Widmer", By: "Ryser", Sentences: map[string]int{"Interesse": 2, "Ziele": 2, "Üben": 1}},
+	{Child: "Norah Keller", By: "Meier", Extra: "Werkstatt Velo", Texts: map[string]string{
+		"Das Schuljahr im Überblick": "Norah hat sich in diesem Jahr eigene Ziele gesetzt und ist drangeblieben. In der Gruppe übernahm sie gerne Verantwortung.",
+	}},
 	{Child: "Ben Aeschlimann", By: "Hofer", WorkedIn: true, Texts: map[string]string{
 		"Fliesstext": "Ben kam jeden Morgen mit neuen Ideen in die Basisstufe. Er baute gern mit den anderen Kindern und erklärte ihnen geduldig, wie etwas geht.",
 	}},
@@ -105,7 +117,7 @@ func writeDemoReports(ctx context.Context, tx pgx.Tx, blobs *blob.Store, now tim
 	}
 	// The offerings of the demo and what was written about them (feature epochs).
 	hooks := &people.Hooks{}
-	hooks.SetOfferingTexts(evaluation.OfferingTexts{})
+	hooks.SetOfferingTexts(evaluation.OfferingTexts{Table: reports.Overview})
 	deps := yearreport.Deps{Pool: tx, Clock: y.at(now), Log: y.log, Blobs: blobs, People: hooks}
 	templates := yearreport.NewTemplates(deps)
 	if err := y.reportTemplate(templates); err != nil {
@@ -113,6 +125,9 @@ func writeDemoReports(ctx context.Context, tx pgx.Tx, blobs *blob.Store, now tim
 	}
 	if err := y.runningTemplate(templates); err != nil {
 		return fmt.Errorf("the template of the running text: %w", err)
+	}
+	if err := y.subjectsTemplate(templates); err != nil {
+		return fmt.Errorf("the template by subject: %w", err)
 	}
 	svc := yearreport.NewReports(deps)
 	for _, r := range DemoReports {
@@ -207,6 +222,17 @@ func (y *year) reportTemplate(svc *yearreport.Templates) error {
 		}
 	}
 	return nil
+}
+
+// subjectsTemplate writes the template by subject of the coachees of the persona Lukas Meier.
+func (y *year) subjectsTemplate(svc *yearreport.Templates) error {
+	t, err := y.openTemplate(svc, SubjectsLevel, learningv1.YearReportStart_YEAR_REPORT_START_SUBJECTS, "Meier", "Lang", "Hunziker")
+	if err != nil {
+		return err
+	}
+	title := SubjectsTitle
+	_, err = svc.SaveYearReportTemplate(y.as(y.admin), &learningv1.SaveYearReportTemplateRequest{IdempotencyKey: y.key(), TemplateId: t.GetTemplateId(), RowVersion: t.GetRowVersion(), Title: &title})
+	return err
 }
 
 // runningTemplate writes the template with one running text and the text suggestions of the school. Its team has the persona Lukas Meier, so whoever
@@ -345,6 +371,13 @@ func (y *year) report(svc *yearreport.Reports, r DemoReport, studentID string) e
 				return fmt.Errorf("%s: %w", f.GetName(), err)
 			}
 			wrote++
+		}
+	}
+	if r.Extra != "" {
+		sections := got.GetReport().GetSections()
+		if _, err := svc.SaveYearReportExtraField(ctx, &learningv1.SaveYearReportExtraFieldRequest{IdempotencyKey: y.key(), StudentId: studentID, AcademicYearId: got.GetReport().GetAcademicYearId(),
+			SectionId: sections[len(sections)-1].GetSectionId(), Title: r.Extra, ResponsibleUserId: y.teachers[r.By]}); err != nil {
+			return err
 		}
 	}
 	if r.WorkedIn {

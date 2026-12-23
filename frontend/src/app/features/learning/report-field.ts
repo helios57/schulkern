@@ -34,6 +34,8 @@ import { LearningApi, Saved, refusalOf } from './learning.api';
 import { Leaving } from './leave';
 import { TextDraft } from './text-draft';
 
+const SELF = YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_SELF_MODULES;
+
 const FAILED = {
   save: 'learning.failed.save',
   stale: 'learning.failed.stale',
@@ -101,6 +103,7 @@ export class ReportField {
     return (
       f.kind === YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_FREE_TEXT ||
       this.isRunning() ||
+      (f.kind === SELF && part === YearReportFieldPart.YEAR_REPORT_FIELD_PART_UNSPECIFIED) ||
       part === YearReportFieldPart.YEAR_REPORT_FIELD_PART_PERSONAL ||
       (f.kind === YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_MODULES &&
         part === YearReportFieldPart.YEAR_REPORT_FIELD_PART_UNSPECIFIED)
@@ -213,8 +216,10 @@ export class ReportField {
   protected async take(): Promise<void> {
     const s = this.field().suggestion;
     if (!s || !(await this.close())) return;
+    // The sentence about self modules is never there by itself: taking it writes it.
+    const words = this.field().kind === SELF ? ({ $case: 'text', text: s.text } as const) : undefined;
     const done = await this.act(
-      s.sentenceId ? { $case: 'sentenceId', sentenceId: s.sentenceId } : { $case: 'reset', reset: true },
+      words ?? (s.sentenceId ? { $case: 'sentenceId', sentenceId: s.sentenceId } : { $case: 'reset', reset: true }),
     );
     if (done) this.focusOn('yr.field.edit');
   }

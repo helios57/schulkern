@@ -140,5 +140,6 @@ export class OpenFieldsPage {
 
 /** An offering by its module, the text of a subject by its block. */
 function idOf(g: YearReportFieldGroup): string {
-  return g.moduleId || (g.children[0]?.field?.key?.blockId ?? g.title);
+  const key = g.children[0]?.field?.key;
+  return g.moduleId || (key ? key.blockId + key.itemId : g.title);
 }

@@ -145,6 +145,7 @@ func (s *sheet) write() {
 			s.y -= 6
 		}
 	}
+	s.overview(s.content.GetOverview())
 }
 
 // about is what the PDF says about itself: its title and the language of its texts.

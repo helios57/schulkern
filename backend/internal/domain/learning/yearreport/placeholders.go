@@ -106,6 +106,8 @@ type facts struct {
 	birth, entered *time.Time
 	// modules are those an opening sentence speaks of.
 	modules []people.AttendedModule
+	// listed: also a single module is named with its epochs.
+	listed bool
 }
 
 // span is a stretch of a filled text: words as they were written, or filled in.
@@ -344,7 +346,7 @@ func fill(lang i18n.Locale, text string, f facts) ([]span, missing) {
 		case slotYear:
 			add(f.year, true)
 		case slotModules:
-			add(spells[lang].named(f.modules), true)
+			add(spells[lang].named(f.modules, f.listed), true)
 		case slotDuration:
 			add(spells[lang].duration(f.modules), true)
 		case slotBirth:

@@ -320,7 +320,7 @@ func (s *Reports) GetFinishedYearReport(ctx context.Context, req *learningv1.Get
 		}
 		c := f.version.content
 		out.Title, out.YearName, out.SchoolName, out.Language, out.Sections = c.GetTitle(), c.GetYearName(), c.GetSchoolName(), c.GetLanguage(), readText(c)
-		out.YearLine = yearLine(c)
+		out.YearLine, out.Overview = yearLine(c), c.GetOverview()
 		out.Report = f.proto(r, today)
 		for _, o := range all {
 			if o.year != f.year || o.version.number != f.version.number {

@@ -127,7 +127,7 @@ Auf der Demo ist dieser Teil eingeschaltet.
 - **Notfallkarte:** Klassenlehrperson und Coach öffnen sie mit dem zweiten Faktor, im Notfall jede Lehrperson im Dienst ohne; die Eltern erfahren es.
 - **Zugriffsprotokoll:** Die Datenschutzstelle sieht, wer wann welche Angabe gelesen oder geändert hat, nie den Inhalt.
 
-### Jahresbericht (erster Teil)
+### Jahresbericht
 
 Auf der Demo ist dieser Teil eingeschaltet.
 
@@ -135,8 +135,9 @@ Auf der Demo ist dieser Teil eingeschaltet.
 - **Bericht schreiben:** Coach und Team schreiben gemeinsam am Bericht eines Kindes.
 - **Module und Angebote im Bericht:** Die Lehrpersonen eines Fachs schreiben im gleichen Feld, und der erste Satz steht schon da. Ein Angebot wird einmal für alle Kinder beschrieben; die Rückmeldungen aus den Epochen sind der Entwurf für die persönlichen Sätze. Unter *Berichte*, *Noch offen* findet jede Lehrperson, was sie noch schreiben muss.
 - **Bericht als Fliesstext:** Eine Stufe kann ihre Berichte auch als einen einzigen Text schreiben. Daneben stehen die Textvorschläge der Schule, die sich mit einem Klick einfügen lassen, und die Rückmeldungen der Angebote; der Coach hakt ab, was er eingebaut hat.
+- **Bericht nach Fächern:** Für jedes Fach, in dem ein Kind Module besucht hat, entsteht von selbst ein Feld. Dazu kommen die Selbstmodule, eigene Felder für ein einzelnes Kind und die Modulübersicht des Jahres als letzte Seite.
 - **Fertigstellen und lesen:** Der Coach prüft die Vorschau und stellt den Bericht fertig; danach ändert ihn nichts mehr, eine Korrektur ist eine neue Version. Die Eltern lesen ihn ab dem Tag, den die Schule festlegt, unter *Dokumente*, auch als PDF. Das Büro druckt alle fertigen Berichte eines Standorts auf einmal.
-- Es folgen die Rückmeldungen aus den Modulen als Entwurf, das Gegenlesen und die Übersicht, was noch fehlt.
+- Es folgen der Fahrplan mit dem Gegenlesen, die Übersicht, was noch fehlt, und die Übernahme ins nächste Schuljahr.
 
 ## Was als Nächstes kommt
 

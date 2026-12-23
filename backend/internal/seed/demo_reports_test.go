@@ -24,6 +24,10 @@ func TestReset_theDemoHasBegunYearReports(t *testing.T) {
 		if n := scalar[int](t, pool, `SELECT count(*) FROM year_report_suggestions x JOIN year_report_templates USING (template_id) JOIN school_levels l USING (level_id) WHERE l.name = '`+seed.RunningLevel+`'`); n != 3 {
 			t.Errorf("%d text suggestions, want 3", n)
 		}
+		if n := scalar[int](t, pool, `SELECT count(*) FROM year_report_extras x JOIN year_reports r USING (report_id) JOIN year_report_templates t USING (template_id) JOIN school_levels l USING (level_id)
+			WHERE l.name = '`+seed.SubjectsLevel+`' AND t.title = '`+seed.SubjectsTitle+`' AND t.encloses_overview`); n != 1 {
+			t.Errorf("%d fields of one child in a report by subject, want 1", n)
+		}
 		want := 0
 		for _, r := range seed.DemoReports {
 			want += len(r.Sentences) + len(r.Texts)

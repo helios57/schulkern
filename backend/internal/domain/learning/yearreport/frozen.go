@@ -128,7 +128,7 @@ func frozenChapters(c *child, base *learningv1.StoredYearReport, admins []person
 		ch := &chapter{id: s.GetSectionId(), title: s.GetTitle()}
 		for _, x := range s.GetFields() {
 			f := &field{key: fieldKey{x.GetBlockId(), x.GetItemId(), partOf(x.GetPart())}, responsible: who,
-				block: &block{id: x.GetBlockId(), kind: kindFrozen, name: x.GetName(), heading: x.GetHeading(), maxLength: int(x.GetMaxLength()), optional: x.GetOptional() && !x.GetOpen(), runsOn: x.GetRunsOn(), grouped: x.GetGrouped()}}
+				block: &block{id: x.GetBlockId(), kind: kindFrozen, name: x.GetName(), heading: x.GetHeading(), maxLength: int(x.GetMaxLength()), extra: x.GetExtra(), optional: x.GetOptional() && !x.GetOpen(), runsOn: x.GetRunsOn(), grouped: x.GetGrouped()}}
 			f.saved = c.report.fields[f.key]
 			f.compute(nil, facts{})
 			ch.fields = append(ch.fields, f)
@@ -179,6 +179,10 @@ func (v *view) freeze(s school) *learningv1.StoredYearReport {
 		out.TemplateTitle, out.Language = last.content.GetTemplateTitle(), last.content.GetLanguage()
 		out.Title = out.TemplateTitle + " " + c.name()
 	}
+	if out.Overview = v.overview; c.report.correcting() {
+		last, _ := c.report.last()
+		out.Overview = last.content.GetOverview()
+	}
 	for _, ch := range v.chapters {
 		sec := &learningv1.StoredYearReportSection{SectionId: ch.id, Title: ch.title}
 		for _, f := range ch.fields {
@@ -188,8 +192,11 @@ func (v *view) freeze(s school) *learningv1.StoredYearReport {
 			b := f.block
 			x := &learningv1.StoredYearReportField{BlockId: b.id, ItemId: f.key.item, Part: f.key.part, Name: f.name(), Heading: b.heading, Text: plain(f.spans),
 				RunsOn: b.kind == kindSentence || b.runsOn || b.ofModules(), Omitted: f.state == omitted, MaxLength: int32(f.limit()),
-				Optional: b.optional || b.kind == kindStandard || f.key.part == partOpening || f.state == empty, Open: f.state == open, Grouped: b.ofModules() || b.grouped}
-			if n := len(sec.Fields); x.Grouped && n > 0 && sec.Fields[n-1].GetBlockId() == b.id {
+				Extra: b.kind == kindExtra || b.extra, Optional: f.optional() || b.kind == kindStandard || f.key.part == partOpening || f.state == empty, Open: f.state == open, Grouped: b.ofModules() || b.grouped}
+			if f.title != "" {
+				x.Heading = f.title // one subject among several is always named
+			}
+			if n := len(sec.Fields); x.Grouped && n > 0 && sec.Fields[n-1].GetBlockId() == b.id && (f.title == "" || sec.Fields[n-1].GetItemId() == f.key.item) {
 				x.Heading = "" // the heading of the block stands above its first module
 			}
 			sec.Fields = append(sec.Fields, x)

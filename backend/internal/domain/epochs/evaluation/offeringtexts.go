@@ -12,12 +12,16 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/modules"
+	"github.com/helios57/schulkern/backend/internal/i18n"
 )
 
 // OfferingTexts gives the year report the modules of the students and what was written about them (people.OfferingTexts; slice 6B.4;
 // REQ-CUST-ACAD-072; YEAR-REPORT §3): on a level with *Rückmeldung* the sentences of the epochs and the year summary, on one with
 // completion sheets the comments of the sheets.
-type OfferingTexts struct{}
+type OfferingTexts struct {
+	// Table computes the yearly evaluation (reports.Overview); without it there is no enclosure.
+	Table func(ctx context.Context, db catalog.DB, now time.Time, lang i18n.Locale, student, year string) (*people.YearOverview, error)
+}
 
 var _ people.OfferingTexts = OfferingTexts{}
 
@@ -27,6 +31,34 @@ type reading struct{ people.Querier }
 // Exec is never called by a read.
 func (reading) Exec(context.Context, string, ...any) (pgconn.CommandTag, error) {
 	return pgconn.CommandTag{}, errors.New("evaluation: a read of the year report writes nothing")
+}
+
+// Overview is the table of the yearly evaluation of a student.
+func (o OfferingTexts) Overview(ctx context.Context, db people.Querier, now time.Time, lang i18n.Locale, student, year string) (*people.YearOverview, error) {
+	if o.Table == nil {
+		return nil, nil
+	}
+	return o.Table(ctx, reading{db}, now, lang, student, year)
+}
+
+// selfModules adds the approved self modules of the epochs that have begun, those of one title together.
+func selfModules(ctx context.Context, tx people.Querier, today time.Time, year string, students []string, out map[string][]people.AttendedModule) error {
+	rows, err := tx.Query(ctx, `
+		SELECT sm.student_id::text, min(sm.self_module_id::text), sm.title, array_agg(DISTINCT e.number::int ORDER BY e.number::int)
+		FROM self_modules sm JOIN epochs e USING (epoch_id)
+		WHERE sm.student_id = ANY($1::uuid[]) AND sm.state = 'APPROVED' AND e.academic_year_id = $2::uuid AND lower(e.active_period) <= $3::date
+		GROUP BY sm.student_id, sm.title ORDER BY sm.student_id, min(e.number), sm.title COLLATE "und-x-icu"`, students, year, dayText(today))
+	if err != nil {
+		return err
+	}
+	var student string
+	var m people.AttendedModule
+	_, err = pgx.ForEachRow(rows, []any{&student, &m.ID, &m.Title, &m.Epochs}, func() error {
+		out[student] = append(out[student], people.AttendedModule{ID: m.ID, Title: m.Title, Epochs: m.Epochs, Self: true, Counts: true})
+		m.Epochs = nil // the next row gets a list of its own
+		return nil
+	})
+	return err
 }
 
 // OfYear reads the modules of many students in a school year, in the order of their first epoch.
@@ -134,7 +166,10 @@ func (OfferingTexts) OfYear(ctx context.Context, db people.Querier, now time.Tim
 		}
 		out[s] = list
 	}
-	return out, writtenTexts(ctx, tx, year, students, out)
+	if err := writtenTexts(ctx, tx, year, students, out); err != nil {
+		return nil, err
+	}
+	return out, selfModules(ctx, tx, today, year, students, out)
 }
 
 func without(list []people.TextWriter, id string) []people.TextWriter {

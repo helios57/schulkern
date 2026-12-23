@@ -25728,6 +25728,10 @@
             },
             "type": "array"
           },
+          "overview": {
+            "$ref": "#/components/schemas/schulkern.learning.v1.YearReportOverview",
+            "description": "The enclosed table; absent for none."
+          },
           "report": {
             "$ref": "#/components/schemas/schulkern.learning.v1.FamilyYearReport",
             "description": "This version, and the other reports of the child the caller may read."
@@ -26247,6 +26251,37 @@
         },
         "type": "object"
       },
+      "schulkern.learning.v1.RemoveYearReportExtraFieldRequest": {
+        "description": "Takes a field of one child out.",
+        "properties": {
+          "academicYearId": {
+            "description": "The school year of the report.",
+            "type": "string"
+          },
+          "extraId": {
+            "description": "UUID of the field.",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "UUID chosen by the client; a repeated request gets the first answer.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "UUID of the child.",
+            "type": "string"
+          },
+          "withText": {
+            "description": "The caller was asked: its text goes too.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.learning.v1.RemoveYearReportExtraFieldResponse": {
+        "description": "Empty answer: the field is gone.",
+        "properties": {},
+        "type": "object"
+      },
       "schulkern.learning.v1.RequestYearReportPrintRequest": {
         "description": "Asks for a print; the filters combine, an empty one takes all.",
         "properties": {
@@ -26399,12 +26434,13 @@
               "YEAR_REPORT_BLOCK_KIND_FREE_TEXT",
               "YEAR_REPORT_BLOCK_KIND_MODULES",
               "YEAR_REPORT_BLOCK_KIND_OFFERINGS",
+              "YEAR_REPORT_BLOCK_KIND_SELF_MODULES",
               "YEAR_REPORT_BLOCK_KIND_RUNNING_TEXT"
             ],
             "type": "string"
           },
           "maxLength": {
-            "description": "FREE_TEXT and RUNNING_TEXT: the most characters. Longer saved texts stay.",
+            "description": "FREE_TEXT, SELF_MODULES and RUNNING_TEXT: the most characters. Longer saved texts stay.",
             "format": "int32",
             "type": "integer"
           },
@@ -26414,7 +26450,7 @@
           },
           "moduleSettings": {
             "$ref": "#/components/schemas/schulkern.learning.v1.YearReportModuleSettings",
-            "description": "MODULES and OFFERINGS: all of it at once."
+            "description": "MODULES, OFFERINGS and SELF_MODULES: all of it at once."
           },
           "name": {
             "description": "What the school calls it.",
@@ -26425,7 +26461,7 @@
             "description": "The people of PEOPLE."
           },
           "responsible": {
-            "description": "SENTENCE, FREE_TEXT and RUNNING_TEXT: who is responsible.",
+            "description": "SENTENCE, FREE_TEXT, SELF_MODULES and RUNNING_TEXT: who is responsible.",
             "enum": [
               "YEAR_REPORT_RESPONSIBLE_UNSPECIFIED",
               "YEAR_REPORT_RESPONSIBLE_COACH",
@@ -26476,6 +26512,50 @@
           "savedAt": {
             "$ref": "#/components/schemas/google.protobuf.Timestamp",
             "description": "When it was saved."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.learning.v1.SaveYearReportExtraFieldRequest": {
+        "description": "Adds or changes a field of one child.",
+        "properties": {
+          "academicYearId": {
+            "description": "The school year of the report.",
+            "type": "string"
+          },
+          "extraId": {
+            "description": "UUID of the field; empty for a new one.",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "UUID chosen by the client; a repeated request gets the first answer.",
+            "type": "string"
+          },
+          "responsibleUserId": {
+            "description": "The account of the teacher who writes it; empty for the coach.",
+            "type": "string"
+          },
+          "sectionId": {
+            "description": "A new field: the section it stands at the end of.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "UUID of the child.",
+            "type": "string"
+          },
+          "title": {
+            "description": "Its title, also in the report.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.learning.v1.SaveYearReportExtraFieldResponse": {
+        "description": "The field that was saved.",
+        "properties": {
+          "extraId": {
+            "description": "Its UUID.",
+            "type": "string"
           }
         },
         "type": "object"
@@ -26936,6 +27016,10 @@
             "description": "The level of the template; empty for all levels.",
             "type": "string"
           },
+          "overview": {
+            "$ref": "#/components/schemas/schulkern.learning.v1.YearReportOverview",
+            "description": "The table of the year's modules that is enclosed; absent when the template encloses none, and on a level without completion sheets."
+          },
           "sections": {
             "description": "The sections with the fields the caller may read.",
             "items": {
@@ -26950,6 +27034,13 @@
           "studentId": {
             "description": "UUID of the child.",
             "type": "string"
+          },
+          "teachers": {
+            "description": "Whom a field of her own can be given to; only with `whole` and while no version is finished.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.learning.v1.YearReportPerson"
+            },
+            "type": "array"
           },
           "text": {
             "description": "The finished report as it is read, instead of the fields.",
@@ -27036,18 +27127,19 @@
               "YEAR_REPORT_BLOCK_KIND_FREE_TEXT",
               "YEAR_REPORT_BLOCK_KIND_MODULES",
               "YEAR_REPORT_BLOCK_KIND_OFFERINGS",
+              "YEAR_REPORT_BLOCK_KIND_SELF_MODULES",
               "YEAR_REPORT_BLOCK_KIND_RUNNING_TEXT"
             ],
             "type": "string"
           },
           "maxLength": {
-            "description": "FREE_TEXT and RUNNING_TEXT: the most characters.",
+            "description": "FREE_TEXT, SELF_MODULES and RUNNING_TEXT: the most characters.",
             "format": "int32",
             "type": "integer"
           },
           "moduleSettings": {
             "$ref": "#/components/schemas/schulkern.learning.v1.YearReportModuleSettings",
-            "description": "MODULES and OFFERINGS: which modules, and the opening sentences. `example` is the sentence for one module, `example_many` for several."
+            "description": "MODULES, OFFERINGS and SELF_MODULES: which modules, and the opening sentences. `example` is the sentence for one module, `example_many` for several."
           },
           "name": {
             "description": "What the school calls it; on the pages, not in the report.",
@@ -27226,6 +27318,10 @@
             },
             "type": "array"
           },
+          "extra": {
+            "description": "It stands only in this report: whoever writes the whole report renames and removes it.",
+            "type": "boolean"
+          },
           "feedback": {
             "description": "A running text: the feedback of the child's offerings beside it.",
             "items": {
@@ -27250,6 +27346,7 @@
               "YEAR_REPORT_BLOCK_KIND_FREE_TEXT",
               "YEAR_REPORT_BLOCK_KIND_MODULES",
               "YEAR_REPORT_BLOCK_KIND_OFFERINGS",
+              "YEAR_REPORT_BLOCK_KIND_SELF_MODULES",
               "YEAR_REPORT_BLOCK_KIND_RUNNING_TEXT"
             ],
             "type": "string"
@@ -27280,6 +27377,10 @@
             "description": "What the school calls it.",
             "type": "string"
           },
+          "noModule": {
+            "description": "Her last module of the subject is gone; the text stays.",
+            "type": "boolean"
+          },
           "offered": {
             "description": "A running text: the text suggestions for her site.",
             "items": {
@@ -27297,6 +27398,10 @@
               "type": "string"
             },
             "type": "array"
+          },
+          "responsibleUserId": {
+            "description": "With `extra`: the account of the teacher who writes it; empty for the coach.",
+            "type": "string"
           },
           "rowVersion": {
             "description": "Counts its changes; 0 when nobody saved it yet.",
@@ -27412,11 +27517,11 @@
         "description": "Names a field of a report.",
         "properties": {
           "blockId": {
-            "description": "UUID of the block.",
+            "description": "UUID of the block, or of a field that stands only in this report.",
             "type": "string"
           },
           "itemId": {
-            "description": "UUID of the module, for a block that has fields for each; empty else.",
+            "description": "UUID of the module or the subject, for a block that has fields for each; empty else.",
             "type": "string"
           },
           "part": {
@@ -27582,14 +27687,15 @@
         "type": "object"
       },
       "schulkern.learning.v1.YearReportModuleSettings": {
-        "description": "What an opening sentence and the modules of a MODULES or OFFERINGS block are.",
+        "description": "What an opening sentence and the modules of a MODULES, OFFERINGS or SELF_MODULES block are.",
         "properties": {
           "modules": {
             "description": "MODULES: which modules.",
             "enum": [
               "YEAR_REPORT_MODULES_UNSPECIFIED",
               "YEAR_REPORT_MODULES_SUBJECT",
-              "YEAR_REPORT_MODULES_OTHER_LEVEL"
+              "YEAR_REPORT_MODULES_OTHER_LEVEL",
+              "YEAR_REPORT_MODULES_EVERY_SUBJECT"
             ],
             "type": "string"
           },
@@ -27598,7 +27704,7 @@
             "type": "string"
           },
           "openingOne": {
-            "description": "The opening sentence for a child with one module; OFFERINGS has only this one. Empty for none.",
+            "description": "The opening sentence for a child with one module; OFFERINGS and SELF_MODULES have only this one. Empty for none.",
             "type": "string"
           },
           "subjectId": {
@@ -27635,6 +27741,87 @@
           },
           "name": {
             "description": "Its name.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.learning.v1.YearReportOverview": {
+        "description": "The table of the yearly evaluation as it is enclosed, in the language of the report.",
+        "properties": {
+          "columns": {
+            "description": "The headings: module, subject and the four columns.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "epochs": {
+            "description": "The epochs that have begun.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.learning.v1.YearReportOverviewEpoch"
+            },
+            "type": "array"
+          },
+          "note": {
+            "description": "What the numbers are.",
+            "type": "string"
+          },
+          "title": {
+            "description": "\"Modulübersicht 2026/27\".",
+            "type": "string"
+          },
+          "total": {
+            "description": "How much of the year was completed, in words.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.learning.v1.YearReportOverviewEpoch": {
+        "description": "The modules of an epoch in the enclosed table.",
+        "properties": {
+          "name": {
+            "description": "\"Epoche 2\".",
+            "type": "string"
+          },
+          "rows": {
+            "description": "The modules that count.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.learning.v1.YearReportOverviewRow"
+            },
+            "type": "array"
+          },
+          "share": {
+            "description": "How much of it was completed, in words.",
+            "type": "string"
+          },
+          "sums": {
+            "description": "The sums of the four columns.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.learning.v1.YearReportOverviewRow": {
+        "description": "A module in the enclosed table.",
+        "properties": {
+          "cells": {
+            "description": "Its weekly hours in the column of how it ended: completed, with an upgrade, attended, not completed.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "module": {
+            "description": "Its title.",
+            "type": "string"
+          },
+          "subject": {
+            "description": "Its subject; empty for a self module.",
             "type": "string"
           }
         },
@@ -59677,6 +59864,91 @@
         "x-schulkern-warnings": []
       }
     },
+    "/api/v1/schulkern.learning.v1.YearReportService/RemoveYearReportExtraField": {
+      "post": {
+        "description": "Takes such a field out with its text. FAILED_PRECONDITION \"has_text\" while it holds one and the caller did not say that she knows; else as SaveYearReportExtraField.\n\nRights: roles TEACHER, CARE_STAFF, SCHOOL_ADMIN (row \"Year report, a draft\" of PROFILES §3). Only while the feature learning is on; otherwise UNIMPLEMENTED.",
+        "operationId": "YearReportService_RemoveYearReportExtraField",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "\u003cid from a List... answer\u003e",
+                "academicYearId": "\u003cid from a List... answer\u003e",
+                "extraId": "\u003cid from a List... answer\u003e",
+                "withText": "\u003ctrue or false: ask the person\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.learning.v1.RemoveYearReportExtraFieldRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.learning.v1.RemoveYearReportExtraFieldResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Takes such a field out with its text.",
+        "tags": [
+          "YearReportService"
+        ],
+        "x-schulkern-action": "learning.year_report.write",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "learning",
+        "x-schulkern-profiles-row": "Year report, a draft",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "has_text"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "CARE_STAFF",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
     "/api/v1/schulkern.learning.v1.YearReportService/RequestYearReportPrint": {
       "post": {
         "description": "Asks for all finished reports of a site, class or template in one PDF, which a job makes. The office. While such a print of the caller is being made it is answered again. FAILED_PRECONDITION \"none_finished\" when there is none.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Year report, finished\" of PROFILES §3). Only while the feature learning is on; otherwise UNIMPLEMENTED.",
@@ -59841,6 +60113,103 @@
           "too_long:\u003cn\u003e:\u003climit\u003e",
           "offering",
           "no_modules"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "CARE_STAFF",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.learning.v1.YearReportService/SaveYearReportExtraField": {
+      "post": {
+        "description": "Adds a field with a title to the report of this child only, or renames it and gives it to somebody else. Whoever writes the whole report; PERMISSION_DENIED \"year_report\" for everyone else. INVALID_ARGUMENT \"title\", \"section_id\", \"responsible_user_id\" (no active teacher) or \"too_many\"; NOT_FOUND \"extra\"; FAILED_PRECONDITION \"finished\" or \"correcting\".\n\nRights: roles TEACHER, CARE_STAFF, SCHOOL_ADMIN (row \"Year report, a draft\" of PROFILES §3). Only while the feature learning is on; otherwise UNIMPLEMENTED.",
+        "operationId": "YearReportService_SaveYearReportExtraField",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "\u003cid from a List... answer\u003e",
+                "academicYearId": "\u003cid from a List... answer\u003e",
+                "extraId": "\u003cid from a List... answer\u003e",
+                "sectionId": "\u003cid from a List... answer\u003e",
+                "title": "\u003ctitle\u003e",
+                "responsibleUserId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.learning.v1.SaveYearReportExtraFieldRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.learning.v1.SaveYearReportExtraFieldResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Adds a field with a title to the report of this child only, or renames it and gives it to somebody else.",
+        "tags": [
+          "YearReportService"
+        ],
+        "x-schulkern-action": "learning.year_report.write",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED",
+          "INVALID_ARGUMENT",
+          "NOT_FOUND",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "learning",
+        "x-schulkern-profiles-row": "Year report, a draft",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "year_report",
+          "title",
+          "section_id",
+          "responsible_user_id",
+          "too_many",
+          "extra",
+          "finished",
+          "correcting"
         ],
         "x-schulkern-roles": [
           "TEACHER",
@@ -60902,7 +61271,7 @@
               "example": {
                 "blockId": "\u003cid from a List... answer\u003e",
                 "sectionId": "\u003cid from a List... answer\u003e",
-                "kind": "\u003cone of: YEAR_REPORT_BLOCK_KIND_SENTENCE, YEAR_REPORT_BLOCK_KIND_STANDARD_TEXT, YEAR_REPORT_BLOCK_KIND_FREE_TEXT, YEAR_REPORT_BLOCK_KIND_MODULES, YEAR_REPORT_BLOCK_KIND_OFFERINGS, YEAR_REPORT_BLOCK_KIND_RUNNING_TEXT\u003e",
+                "kind": "\u003cone of: YEAR_REPORT_BLOCK_KIND_SENTENCE, YEAR_REPORT_BLOCK_KIND_STANDARD_TEXT, YEAR_REPORT_BLOCK_KIND_FREE_TEXT, YEAR_REPORT_BLOCK_KIND_MODULES, YEAR_REPORT_BLOCK_KIND_OFFERINGS, YEAR_REPORT_BLOCK_KIND_SELF_MODULES, YEAR_REPORT_BLOCK_KIND_RUNNING_TEXT\u003e",
                 "rowVersion": "\u003cnumber\u003e",
                 "name": "\u003cname\u003e",
                 "heading": "\u003cheading\u003e",
@@ -60917,7 +61286,7 @@
                   ]
                 },
                 "moduleSettings": {
-                  "modules": "\u003cone of: YEAR_REPORT_MODULES_SUBJECT, YEAR_REPORT_MODULES_OTHER_LEVEL\u003e",
+                  "modules": "\u003cone of: YEAR_REPORT_MODULES_SUBJECT, YEAR_REPORT_MODULES_OTHER_LEVEL, YEAR_REPORT_MODULES_EVERY_SUBJECT\u003e",
                   "subjectId": "\u003cid from a List... answer\u003e",
                   "openingOne": "\u003copening one\u003e",
                   "openingMany": "\u003copening many\u003e"

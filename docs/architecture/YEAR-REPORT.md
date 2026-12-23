@@ -73,6 +73,8 @@ type OfferingTexts interface {
 	// version (ErrTextStale), the caller has checked who may write. An empty text takes it back to the draft.
 	SavePersonal(ctx context.Context, tx pgx.Tx, now time.Time, by, studentID, moduleID, yearID, text string, version int64) (int64, error)
 	SaveGeneral(ctx context.Context, tx pgx.Tx, now time.Time, by, moduleID, yearID, text string, version int64) (int64, error)
+	// Overview is the table of the yearly evaluation in the words of a language; nil on a level without completion sheets.
+	Overview(ctx context.Context, db Querier, now time.Time, lang i18n.Locale, studentID, yearID string) (*YearOverview, error)
 }
 ```
 
@@ -100,7 +102,7 @@ An `AttendedModule` holds: module ID, title, subject, the numbers of the epochs 
 
 ### 3a. The Enclosure *Modulübersicht*
 
-The table of the yearly evaluation (`REQ-CUST-ACAD-019`, the *Jahresauswertung*), not a second one: `epochs` computes it for `Overview`, `internal/pdf` draws it with the same code. By epoch: module, subject and its WS in one of the four columns *abgeschlossen*, *mit Upgrade*, *besucht*, *nicht abgeschlossen*, the percentage of WS completed per epoch and for the year; always without modules that do not count, whatever the setting of the level for its own reports says. It is the last part of the PDF, on its own page, and of the family's page; on the writing page it stands closed at the end. The finished version keeps its own copy. On a level without completion sheets there is no such table: the editor says so at the setting, and nothing is enclosed.
+The table of the yearly evaluation (`REQ-CUST-ACAD-019`, the *Jahresauswertung*), not a second one: `epochs` computes it for `Overview` as finished rows (`reports.Overview`), and `pdf.StatusRow` draws the lines of both. By epoch: module, subject and its WS in one of the four columns *abgeschlossen*, *mit Upgrade*, *besucht*, *nicht abgeschlossen*, the percentage of WS completed per epoch and for the year; always without modules that do not count, whatever the setting of the level for its own reports says. It is the last part of the PDF, on its own page, and of the family's page; on the writing page it stands closed at the end. The finished version keeps its own copy. On a level without completion sheets there is no such table: the editor says so at the setting, and nothing is enclosed.
 
 ## 4. Report of One Child
 

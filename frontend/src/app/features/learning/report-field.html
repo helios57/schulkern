@@ -37,6 +37,11 @@
   <p class="sk-error sk-m0" role="alert" data-e2e="yr.field.error"><sk-icon name="alert" />{{ i18n.t(failed[e]) }}</p>
 }
 
+@if (f.noModule) {
+  <p class="sk-sm sk-m0" data-e2e="yr.field.noModule">
+    <span skChip><sk-icon name="info" />{{ i18n.t('learning.field.noModule') }}</span>
+  </p>
+}
 @if (missing(birth)) {
   <p class="sk-error sk-m0" data-e2e="yr.field.birth">
     <sk-icon name="alert" /><span>{{ i18n.t('learning.fact.birth') }}</span>
@@ -117,7 +122,7 @@
   <div class="sk-row sk-row--info sk-yr-suggest" data-e2e="yr.field.suggestion">
     <span class="sk-grow sk-min0">
       <span class="sk-strong sk-block">{{
-        i18n.t(s.sentenceId ? 'learning.suggestion' : 'learning.suggestion.opening')
+        i18n.t(s.sentenceId || f.spans.length === 0 ? 'learning.suggestion' : 'learning.suggestion.opening')
       }}</span>
       <span [attr.lang]="report().language">{{ s.text }}</span>
       @if (s.because) {

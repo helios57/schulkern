@@ -17,6 +17,7 @@ import {
 } from '../../../gen/schulkern/learning/v1/year_report_template';
 import { I18n } from '../../core/i18n/i18n';
 import { SessionStore } from '../../core/rpc/session.store';
+import { ExtraField } from './extra-field';
 import { Held } from './held';
 import { fieldName } from './labels';
 import { LearningApi } from './learning.api';
@@ -300,5 +301,81 @@ describe('a running text', () => {
     page.at('yr.suggestion.save')!.click();
     await page.settle();
     expect(page.at('yr.suggestions.error')!.textContent).toContain('Meinst du {Vorname}?');
+  });
+});
+
+// A field of one child (slice 6B.6; REQ-CUST-ACAD-077; UJ-02.S97).
+describe('a field that stands only in one report', () => {
+  it('is added with its title and its writer; removing one with a text asks, one that got a text meanwhile is not removed', async () => {
+    const calls: unknown[] = [];
+    let text = '';
+    const report = () =>
+      YearReport.fromPartial({
+        studentId: 'nora',
+        academicYearId: 'y1',
+        whole: true,
+        teachers: [{ userId: 'petra', name: 'Petra Lang' }],
+        sections: [
+          {
+            sectionId: 'a',
+            fields: [{ key: { blockId: 'x1' }, name: 'Velo', extra: true, spans: text ? [{ text }] : [] }],
+          },
+        ],
+      });
+    const held = new Held<YearReport>(() => Promise.resolve(report()));
+    await held.reload();
+    const api = {
+      saveExtra: (r: unknown) => Promise.resolve(void calls.push(r)),
+      removeExtra: (...r: unknown[]) => Promise.resolve(void calls.push(r)),
+    };
+    const add = await render(ExtraField, api, () => ({ held, report: held.value(), sectionId: 'a' }));
+    add.at('yr.extra.add')!.click();
+    await add.settle();
+    expect(add.at<HTMLButtonElement>('yr.extra.save')!.disabled).toBe(true);
+    const title = add.at<HTMLInputElement>('yr.extra.title')!;
+    title.value = ' Werkstatt ';
+    title.dispatchEvent(new Event('input'));
+    const who = add.at<HTMLSelectElement>('yr.extra.who')!;
+    who.value = 'petra';
+    who.dispatchEvent(new Event('change'));
+    await add.settle();
+    add.at('yr.extra.save')!.click();
+    await add.settle();
+    expect(calls).toEqual([
+      {
+        studentId: 'nora',
+        academicYearId: 'y1',
+        extraId: '',
+        sectionId: 'a',
+        title: 'Werkstatt',
+        responsibleUserId: 'petra',
+      },
+    ]);
+    expect(add.at('yr.extra.form')).toBeNull();
+
+    TestBed.resetTestingModule();
+    calls.length = 0;
+    const shown = held.value()!.sections[0]!.fields[0]!;
+    const change = await render(ExtraField, api, () => ({ held, report: held.value(), field: shown }));
+    // Somebody wrote in it since the page was drawn.
+    text = 'Sie flickte.';
+    await held.reload();
+    change.at('yr.extra.remove')!.click();
+    await change.settle();
+    expect(calls).toEqual([]);
+    expect(change.at('yr.extra.error')).not.toBeNull();
+
+    TestBed.resetTestingModule();
+    const written = await render(ExtraField, api, () => ({
+      held,
+      report: held.value(),
+      field: held.value()!.sections[0]!.fields[0]!,
+    }));
+    written.at('yr.extra.remove')!.click();
+    await written.settle();
+    expect(calls).toEqual([]);
+    written.at('yr.extra.yes')!.click();
+    await written.settle();
+    expect(calls).toEqual([['nora', 'y1', 'x1', true]]);
   });
 });

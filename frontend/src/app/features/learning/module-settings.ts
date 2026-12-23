@@ -18,6 +18,8 @@ import { TextDraft } from './text-draft';
 
 /** The value of the choice for the modules of another level; every other value is the ID of a subject. */
 const OTHER_LEVEL = 'other-level';
+/** And the one for a field for each subject. */
+const EVERY = 'every-subject';
 
 /**
  * The settings of a block that takes modules (board YearReportTemplate; slice 6B.4; REQ-CUST-ACAD-072; UJ-02.S84, S85, E16): which modules, and the
@@ -34,7 +36,7 @@ const OTHER_LEVEL = 'other-level';
     }
     @if (error(); as e) {
       <p class="sk-error sk-m0" role="alert" data-e2e="yr.modules.error">
-        <sk-icon name="alert" />{{ i18n.t(e === 'stale' ? 'learning.failed.stale' : 'learning.failed.save') }}
+        <sk-icon name="alert" />{{ i18n.t(failed[e]) }}
       </p>
     }
     @if (isModules()) {
@@ -52,13 +54,12 @@ const OTHER_LEVEL = 'other-level';
               {{ i18n.t('learning.modules.subject', { name: s.name }) }}
             </option>
           }
-          <option [value]="other" [selected]="!settings().subjectId">
-            {{ i18n.t('learning.modules.otherLevel') }}
-          </option>
+          <option [value]="every" [selected]="chosen() === every">{{ i18n.t('learning.modules.every') }}</option>
+          <option [value]="other" [selected]="chosen() === other">{{ i18n.t('learning.modules.otherLevel') }}</option>
         </select>
       </div>
     }
-    <p class="sk-sm sk-m0">{{ i18n.t(isModules() ? 'learning.modules.help' : 'learning.offerings.help') }}</p>
+    <p class="sk-sm sk-m0">{{ i18n.t(help()) }}</p>
     <sk-yr-text
       #one
       [label]="i18n.t(isModules() ? 'learning.opening.one' : 'learning.opening')"
@@ -100,16 +101,32 @@ export class ModuleSettings {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(LearningApi);
   protected readonly other = OTHER_LEVEL;
+  protected readonly every = EVERY;
+  protected readonly failed = {
+    save: 'learning.failed.save',
+    stale: 'learning.failed.stale',
+    twice: 'learning.block.twice',
+  } as const;
 
   readonly held = input.required<Held<YearReportTemplate>>();
   readonly template = input.required<YearReportTemplate>();
   readonly block = input.required<YearReportBlock>();
 
-  protected readonly error = signal<'' | 'save' | 'stale'>('');
+  protected readonly error = signal<'' | 'save' | 'stale' | 'twice'>('');
   protected readonly isModules = computed(
     () => this.block().kind === YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_MODULES,
   );
   protected readonly settings = computed(() => settingsOf(this.block()));
+  protected readonly chosen = computed(() => {
+    const s = this.settings();
+    if (s.modules === YearReportModules.YEAR_REPORT_MODULES_EVERY_SUBJECT) return EVERY;
+    return s.subjectId || OTHER_LEVEL;
+  });
+  protected readonly help = computed(() => {
+    if (this.block().kind === YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_SELF_MODULES) return 'learning.self.help';
+    if (!this.isModules()) return 'learning.offerings.help';
+    return this.chosen() === EVERY ? 'learning.modules.every.help' : 'learning.modules.help';
+  });
 
   protected of(text: string): SavedText {
     return { text, version: this.block().rowVersion, by: this.block().updatedByName };
@@ -144,13 +161,16 @@ export class ModuleSettings {
     const change =
       id === OTHER_LEVEL
         ? { modules: YearReportModules.YEAR_REPORT_MODULES_OTHER_LEVEL, subjectId: '' }
-        : { modules: YearReportModules.YEAR_REPORT_MODULES_SUBJECT, subjectId: id };
+        : id === EVERY
+          ? { modules: YearReportModules.YEAR_REPORT_MODULES_EVERY_SUBJECT, subjectId: '' }
+          : { modules: YearReportModules.YEAR_REPORT_MODULES_SUBJECT, subjectId: id };
     try {
       await this.held().act((t) => this.save(change, this.blockIn(t).rowVersion));
     } catch (error) {
       console.warn('the modules of the block were not changed', error);
-      this.error.set(refusalOf(error).code === GrpcStatus.ABORTED ? 'stale' : 'save');
-      (event.target as HTMLSelectElement).value = this.settings().subjectId || OTHER_LEVEL;
+      const { code, message } = refusalOf(error);
+      this.error.set(code === GrpcStatus.ABORTED ? 'stale' : message === 'twice' ? 'twice' : 'save');
+      (event.target as HTMLSelectElement).value = this.chosen();
     }
   }
 }

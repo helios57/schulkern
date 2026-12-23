@@ -1,7 +1,9 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
+import { YearReportOverview } from '../../../gen/schulkern/learning/v1/year_report';
 import { I18n } from '../../core/i18n/i18n';
 import { School } from '../../core/school';
 import type { Paragraph } from './labels';
+import { OverviewTable } from './overview-table';
 
 /** A section of a report as it is read. */
 export interface ArticleSection {
@@ -15,6 +17,7 @@ export interface ArticleSection {
  */
 @Component({
   selector: 'sk-yr-article',
+  imports: [OverviewTable],
   template: `
     <article class="sk-card sk-yr-article" [attr.lang]="language()" data-e2e="yr.article">
       <header>
@@ -35,6 +38,10 @@ export interface ArticleSection {
           }
         }
       }
+      @if (overview(); as o) {
+        <h3 class="sk-h3" data-e2e="yr.article.overview">{{ o.title }}</h3>
+        <sk-yr-overview [overview]="o" [language]="language()" />
+      }
     </article>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -50,4 +57,6 @@ export class YearReportArticle {
   /** The name of the school as it was then; without one the name it has now. */
   readonly school = input('');
   readonly sections = input.required<readonly ArticleSection[]>();
+  /** The enclosed table of the year's modules. */
+  readonly overview = input<YearReportOverview>();
 }

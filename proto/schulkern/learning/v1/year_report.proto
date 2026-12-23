@@ -53,6 +53,13 @@ service YearReportService {
   // the school admin. ABORTED "stale"; INVALID_ARGUMENT "too_long:<n>:<limit>"; PERMISSION_DENIED "offering"; FAILED_PRECONDITION "no_modules" while
   // the modules are switched off.
   rpc SaveGeneralDescription(SaveGeneralDescriptionRequest) returns (SaveGeneralDescriptionResponse);
+  // Adds a field with a title to the report of this child only, or renames it and gives it to somebody else. Whoever writes the whole report;
+  // PERMISSION_DENIED "year_report" for everyone else. INVALID_ARGUMENT "title", "section_id", "responsible_user_id" (no active teacher) or
+  // "too_many"; NOT_FOUND "extra"; FAILED_PRECONDITION "finished" or "correcting".
+  rpc SaveYearReportExtraField(SaveYearReportExtraFieldRequest) returns (SaveYearReportExtraFieldResponse);
+  // Takes such a field out with its text. FAILED_PRECONDITION "has_text" while it holds one and the caller did not say that she knows; else as
+  // SaveYearReportExtraField.
+  rpc RemoveYearReportExtraField(RemoveYearReportExtraFieldRequest) returns (RemoveYearReportExtraFieldResponse);
   // Says what the coach did with the feedback of an offering beside her running text: put into words, not used, or neither yet. Whoever may
   // write the whole report, or is responsible for the text. INVALID_ARGUMENT "module_id" for an offering that does not stand there;
   // PERMISSION_DENIED "year_report"; FAILED_PRECONDITION "finished".
@@ -178,9 +185,9 @@ message YearReportChoice {
 
 // Names a field of a report.
 message YearReportFieldKey {
-  // UUID of the block.
+  // UUID of the block, or of a field that stands only in this report.
   string block_id = 1;
-  // UUID of the module, for a block that has fields for each; empty else.
+  // UUID of the module or the subject, for a block that has fields for each; empty else.
   string item_id = 2;
   // Which part.
   YearReportFieldPart part = 3;
@@ -228,6 +235,12 @@ message YearReportField {
   repeated YearReportFeedback feedback = 19;
   // A running text: the text suggestions for her site.
   repeated YearReportOfferedText offered = 20;
+  // Her last module of the subject is gone; the text stays.
+  bool no_module = 21;
+  // It stands only in this report: whoever writes the whole report renames and removes it.
+  bool extra = 22;
+  // With `extra`: the account of the teacher who writes it; empty for the coach.
+  string responsible_user_id = 23;
 }
 
 // A section of a report.
@@ -302,6 +315,46 @@ message YearReport {
   bool correcting = 24;
   // The version the family reads today, as it counts them; 0 while it can read none.
   int32 family_reads = 25;
+  // The table of the year's modules that is enclosed; absent when the template encloses none, and on a level without completion sheets.
+  YearReportOverview overview = 26;
+  // Whom a field of her own can be given to; only with `whole` and while no version is finished.
+  repeated YearReportPerson teachers = 27;
+}
+
+// A module in the enclosed table.
+message YearReportOverviewRow {
+  // Its title.
+  string module = 1;
+  // Its subject; empty for a self module.
+  string subject = 2;
+  // Its weekly hours in the column of how it ended: completed, with an upgrade, attended, not completed.
+  repeated string cells = 3;
+}
+
+// The modules of an epoch in the enclosed table.
+message YearReportOverviewEpoch {
+  // "Epoche 2".
+  string name = 1;
+  // The modules that count.
+  repeated YearReportOverviewRow rows = 2;
+  // The sums of the four columns.
+  repeated string sums = 3;
+  // How much of it was completed, in words.
+  string share = 4;
+}
+
+// The table of the yearly evaluation as it is enclosed, in the language of the report.
+message YearReportOverview {
+  // "Modulübersicht 2026/27".
+  string title = 1;
+  // What the numbers are.
+  string note = 2;
+  // The headings: module, subject and the four columns.
+  repeated string columns = 3;
+  // The epochs that have begun.
+  repeated YearReportOverviewEpoch epochs = 4;
+  // How much of the year was completed, in words.
+  string total = 5;
 }
 
 // A paragraph of a finished report.
@@ -446,6 +499,47 @@ message GetYearReportResponse {
   // The report.
   YearReport report = 1;
 }
+
+// Adds or changes a field of one child.
+message SaveYearReportExtraFieldRequest {
+  // UUID chosen by the client; a repeated request gets the first answer.
+  string idempotency_key = 1;
+  // UUID of the child.
+  string student_id = 2;
+  // The school year of the report.
+  string academic_year_id = 3;
+  // UUID of the field; empty for a new one.
+  string extra_id = 4;
+  // A new field: the section it stands at the end of.
+  string section_id = 5;
+  // Its title, also in the report.
+  string title = 6;
+  // The account of the teacher who writes it; empty for the coach.
+  string responsible_user_id = 7;
+}
+
+// The field that was saved.
+message SaveYearReportExtraFieldResponse {
+  // Its UUID.
+  string extra_id = 1;
+}
+
+// Takes a field of one child out.
+message RemoveYearReportExtraFieldRequest {
+  // UUID chosen by the client; a repeated request gets the first answer.
+  string idempotency_key = 1;
+  // UUID of the child.
+  string student_id = 2;
+  // The school year of the report.
+  string academic_year_id = 3;
+  // UUID of the field.
+  string extra_id = 4;
+  // The caller was asked: its text goes too.
+  bool with_text = 5;
+}
+
+// Empty answer: the field is gone.
+message RemoveYearReportExtraFieldResponse {}
 
 // Ticks the feedback of an offering beside a running text.
 message MarkYearReportFeedbackRequest {
@@ -692,6 +786,8 @@ message GetFinishedYearReportResponse {
   repeated FamilyYearReport others = 7;
   // "Schuljahr 2026/27" in the language of the report.
   string year_line = 8;
+  // The enclosed table; absent for none.
+  YearReportOverview overview = 9;
 }
 
 // The state of a print.
@@ -790,6 +886,8 @@ message StoredYearReportField {
   string part = 11;
   // It is a part of a module: the parts of one module are one paragraph.
   bool grouped = 12;
+  // `block_id` names a field that stood only in this report.
+  bool extra = 13;
 }
 
 // A section of a finished report. Stored, never sent.
@@ -826,6 +924,8 @@ message StoredYearReport {
   string logo_sha256 = 10;
   // The sections.
   repeated StoredYearReportSection sections = 11;
+  // The enclosed table; absent for none.
+  YearReportOverview overview = 12;
 }
 
 // Asks for the caller's fields.

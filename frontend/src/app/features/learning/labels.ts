@@ -39,6 +39,7 @@ export const KIND_KEYS: Readonly<Partial<Record<YearReportBlockKind, I18nKey>>> 
   [YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_RUNNING_TEXT]: 'learning.kind.running',
   [YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_MODULES]: 'learning.kind.modules',
   [YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_OFFERINGS]: 'learning.kind.offerings',
+  [YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_SELF_MODULES]: 'learning.kind.self',
 };
 
 export const BEGINS: readonly { value: YearReportBegin; key: I18nKey }[] = [
@@ -123,7 +124,8 @@ export function blockMeta(i18n: I18n, b: YearReportBlock): string {
     const n = b.sentences.filter((s) => !s.archived).length;
     parts.push(i18n.t(n === 1 ? 'learning.sentences.one' : 'learning.sentences.other', { n }));
   }
-  if (ofModules(b)) parts.push(i18n.t('learning.by.teachers'));
+  if (ofModules(b) && b.kind !== YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_SELF_MODULES)
+    parts.push(i18n.t('learning.by.teachers'));
   else if (b.responsible === YearReportResponsible.YEAR_REPORT_RESPONSIBLE_PEOPLE)
     parts.push(b.people.map((p) => p.name).join(', ') || i18n.t('learning.by.nobody'));
   else {
@@ -157,6 +159,7 @@ export function openIn(f: YearReportField): number {
 export function ofModules(b: { kind: YearReportBlockKind }): boolean {
   return (
     b.kind === YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_MODULES ||
+    b.kind === YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_SELF_MODULES ||
     b.kind === YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_OFFERINGS
   );
 }

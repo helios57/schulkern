@@ -140,7 +140,23 @@
                   data-e2e="yr.field"
                   [attr.data-name]="nameOf(f)"
                 />
+                @if (f.extra && r.whole) {
+                  <sk-yr-extra [held]="held" [report]="r" [field]="f" [attr.data-extra]="f.name" />
+                }
               }
+              @if (r.whole && !r.version) {
+                <sk-yr-extra [held]="held" [report]="r" [sectionId]="s.sectionId" data-e2e="yr.chapter.extra" />
+              }
+            </details>
+          }
+          @if (r.overview; as o) {
+            <details class="sk-card sk-yr-chapter" data-e2e="yr.enclosure">
+              <summary>
+                <h2 class="sk-h3 sk-m0 sk-grow sk-min0">{{ i18n.t('learning.enclosure', { title: o.title }) }}</h2>
+                <sk-icon name="chevron" />
+              </summary>
+              <p class="sk-help sk-m0">{{ i18n.t('learning.enclosure.help') }}</p>
+              <sk-yr-overview [overview]="o" [language]="r.language" />
             </details>
           }
         </div>

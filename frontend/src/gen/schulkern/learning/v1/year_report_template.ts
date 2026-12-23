@@ -35,6 +35,8 @@ export enum YearReportBlockKind {
   YEAR_REPORT_BLOCK_KIND_MODULES = 4,
   /** YEAR_REPORT_BLOCK_KIND_OFFERINGS - Rückmeldungen aller Angebote*: for each an opening sentence, its description and the personal sentences. */
   YEAR_REPORT_BLOCK_KIND_OFFERINGS = 5,
+  /** YEAR_REPORT_BLOCK_KIND_SELF_MODULES - Selbstmodule und Projekte*: a suggested opening sentence that names the self modules, then a free text. */
+  YEAR_REPORT_BLOCK_KIND_SELF_MODULES = 6,
   /** YEAR_REPORT_BLOCK_KIND_RUNNING_TEXT - Fliesstext*: one long text without fixed parts, with the suggestions of the school and the feedback of the offerings beside it. */
   YEAR_REPORT_BLOCK_KIND_RUNNING_TEXT = 7,
   UNRECOGNIZED = -1,
@@ -60,6 +62,9 @@ export function yearReportBlockKindFromJSON(object: any): YearReportBlockKind {
     case 5:
     case "YEAR_REPORT_BLOCK_KIND_OFFERINGS":
       return YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_OFFERINGS;
+    case 6:
+    case "YEAR_REPORT_BLOCK_KIND_SELF_MODULES":
+      return YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_SELF_MODULES;
     case 7:
     case "YEAR_REPORT_BLOCK_KIND_RUNNING_TEXT":
       return YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_RUNNING_TEXT;
@@ -84,6 +89,8 @@ export function yearReportBlockKindToJSON(object: YearReportBlockKind): string {
       return "YEAR_REPORT_BLOCK_KIND_MODULES";
     case YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_OFFERINGS:
       return "YEAR_REPORT_BLOCK_KIND_OFFERINGS";
+    case YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_SELF_MODULES:
+      return "YEAR_REPORT_BLOCK_KIND_SELF_MODULES";
     case YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_RUNNING_TEXT:
       return "YEAR_REPORT_BLOCK_KIND_RUNNING_TEXT";
     case YearReportBlockKind.UNRECOGNIZED:
@@ -100,6 +107,8 @@ export enum YearReportModules {
   YEAR_REPORT_MODULES_SUBJECT = 1,
   /** YEAR_REPORT_MODULES_OTHER_LEVEL - Those of a grid of another level than the child has. */
   YEAR_REPORT_MODULES_OTHER_LEVEL = 2,
+  /** YEAR_REPORT_MODULES_EVERY_SUBJECT - One field for each subject the child had modules in, without those that have a block of their own. */
+  YEAR_REPORT_MODULES_EVERY_SUBJECT = 3,
   UNRECOGNIZED = -1,
 }
 
@@ -114,6 +123,9 @@ export function yearReportModulesFromJSON(object: any): YearReportModules {
     case 2:
     case "YEAR_REPORT_MODULES_OTHER_LEVEL":
       return YearReportModules.YEAR_REPORT_MODULES_OTHER_LEVEL;
+    case 3:
+    case "YEAR_REPORT_MODULES_EVERY_SUBJECT":
+      return YearReportModules.YEAR_REPORT_MODULES_EVERY_SUBJECT;
     case -1:
     case "UNRECOGNIZED":
     default:
@@ -129,6 +141,8 @@ export function yearReportModulesToJSON(object: YearReportModules): string {
       return "YEAR_REPORT_MODULES_SUBJECT";
     case YearReportModules.YEAR_REPORT_MODULES_OTHER_LEVEL:
       return "YEAR_REPORT_MODULES_OTHER_LEVEL";
+    case YearReportModules.YEAR_REPORT_MODULES_EVERY_SUBJECT:
+      return "YEAR_REPORT_MODULES_EVERY_SUBJECT";
     case YearReportModules.UNRECOGNIZED:
     default:
       return "UNRECOGNIZED";
@@ -349,13 +363,13 @@ export function yearReportPartToJSON(object: YearReportPart): string {
   }
 }
 
-/** What an opening sentence and the modules of a MODULES or OFFERINGS block are. */
+/** What an opening sentence and the modules of a MODULES, OFFERINGS or SELF_MODULES block are. */
 export interface YearReportModuleSettings {
   /** MODULES: which modules. */
   modules: YearReportModules;
   /** SUBJECT: UUID of the subject. */
   subjectId: string;
-  /** The opening sentence for a child with one module; OFFERINGS has only this one. Empty for none. */
+  /** The opening sentence for a child with one module; OFFERINGS and SELF_MODULES have only this one. Empty for none. */
   openingOne: string;
   /** MODULES: the opening sentence for several modules. */
   openingMany: string;
@@ -467,7 +481,7 @@ export interface YearReportBlock {
   otherExamples: string[];
   /** STANDARD_TEXT: a copy of last year that nobody confirmed; it is in no report. */
   checkText: boolean;
-  /** FREE_TEXT and RUNNING_TEXT: the most characters. */
+  /** FREE_TEXT, SELF_MODULES and RUNNING_TEXT: the most characters. */
   maxLength: number;
   /** FREE_TEXT: it may stay empty. */
   optional: boolean;
@@ -485,7 +499,7 @@ export interface YearReportBlock {
   rowVersion: bigint;
   /** Who changed it last; empty when the account no longer exists. */
   updatedByName: string;
-  /** MODULES and OFFERINGS: which modules, and the opening sentences. `example` is the sentence for one module, `example_many` for several. */
+  /** MODULES, OFFERINGS and SELF_MODULES: which modules, and the opening sentences. `example` is the sentence for one module, `example_many` for several. */
   moduleSettings:
     | YearReportModuleSettings
     | undefined;
@@ -738,7 +752,7 @@ export interface SaveYearReportBlockRequest {
   text?:
     | string
     | undefined;
-  /** FREE_TEXT and RUNNING_TEXT: the most characters. Longer saved texts stay. */
+  /** FREE_TEXT, SELF_MODULES and RUNNING_TEXT: the most characters. Longer saved texts stay. */
   maxLength?:
     | number
     | undefined;
@@ -746,7 +760,7 @@ export interface SaveYearReportBlockRequest {
   mayBeEmpty?:
     | boolean
     | undefined;
-  /** SENTENCE, FREE_TEXT and RUNNING_TEXT: who is responsible. */
+  /** SENTENCE, FREE_TEXT, SELF_MODULES and RUNNING_TEXT: who is responsible. */
   responsible?:
     | YearReportResponsible
     | undefined;
@@ -754,7 +768,7 @@ export interface SaveYearReportBlockRequest {
   people:
     | YearReportPeopleList
     | undefined;
-  /** MODULES and OFFERINGS: all of it at once. */
+  /** MODULES, OFFERINGS and SELF_MODULES: all of it at once. */
   moduleSettings:
     | YearReportModuleSettings
     | undefined;

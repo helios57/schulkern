@@ -28,9 +28,11 @@ import { Icon } from '../../ui/icon';
 import { fieldName, keyText, openIn, sameKey, untick } from './labels';
 import { LearningApi, refusalOf } from './learning.api';
 import { Held } from './held';
+import { ExtraField } from './extra-field';
 import { FinishPanel } from './finish-panel';
 import { FinishedReport } from './finished-report';
 import { LeaveAsk } from './leave';
+import { OverviewTable } from './overview-table';
 import { ReportField } from './report-field';
 import { queryParam, routeParam } from './params';
 
@@ -41,7 +43,19 @@ import { queryParam, routeParam } from './params';
  */
 @Component({
   selector: 'sk-yr-report-page',
-  imports: [Button, Chip, FinishPanel, FinishedReport, Icon, LeaveAsk, ReportField, RouterLink, BackLink],
+  imports: [
+    BackLink,
+    Button,
+    Chip,
+    ExtraField,
+    FinishPanel,
+    FinishedReport,
+    Icon,
+    LeaveAsk,
+    OverviewTable,
+    ReportField,
+    RouterLink,
+  ],
   templateUrl: './report.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -22,7 +22,7 @@ import {
 } from '../../../gen/schulkern/learning/v1/year_report_template';
 import { SavedText } from '../../core/drafts/draft-field';
 import { I18n, I18nKey } from '../../core/i18n/i18n';
-import { value } from '../../core/people/labels';
+import { checked, value } from '../../core/people/labels';
 import { BackLink } from '../../core/back-link';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
@@ -39,6 +39,7 @@ import {
   ofModules,
   paragraphs,
   scopeText,
+  untick,
 } from './labels';
 import { LearningApi, Saved, refusalOf } from './learning.api';
 import { LeaveAsk, Leaving } from './leave';
@@ -246,6 +247,23 @@ export class YearReportTemplatePage {
         ),
       stop,
     );
+  }
+
+  protected async setEnclosure(event: Event): Promise<void> {
+    const enclosesOverview = checked(event);
+    const saved = await this.act((t) =>
+      this.api
+        .saveTemplate({
+          templateId: t.templateId,
+          rowVersion: t.rowVersion,
+          title: undefined,
+          guide: undefined,
+          enclosesOverview,
+          visibleFrom: undefined,
+        })
+        .then(() => true),
+    );
+    if (!saved) untick(event, this.template()?.enclosesOverview === true);
   }
 
   protected titleOf(t: YearReportTemplate): SavedText {

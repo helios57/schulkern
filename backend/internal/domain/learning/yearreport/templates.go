@@ -145,6 +145,7 @@ var (
 		kindModules:   learningv1.YearReportBlockKind_YEAR_REPORT_BLOCK_KIND_MODULES,
 		kindOfferings: learningv1.YearReportBlockKind_YEAR_REPORT_BLOCK_KIND_OFFERINGS,
 		kindRunning:   learningv1.YearReportBlockKind_YEAR_REPORT_BLOCK_KIND_RUNNING_TEXT,
+		kindSelf:      learningv1.YearReportBlockKind_YEAR_REPORT_BLOCK_KIND_SELF_MODULES,
 	}
 	beginProto = map[string]learningv1.YearReportBegin{
 		beginFirstName: learningv1.YearReportBegin_YEAR_REPORT_BEGIN_FIRST_NAME,
@@ -160,6 +161,7 @@ var (
 	modulesProto = map[string]learningv1.YearReportModules{
 		ofSubject:    learningv1.YearReportModules_YEAR_REPORT_MODULES_SUBJECT,
 		ofOtherLevel: learningv1.YearReportModules_YEAR_REPORT_MODULES_OTHER_LEVEL,
+		ofEvery:      learningv1.YearReportModules_YEAR_REPORT_MODULES_EVERY_SUBJECT,
 	}
 )
 
@@ -225,6 +227,10 @@ func templateProto(t *template, school string, past bool, used map[string]int32,
 				one, two := mia, mia
 				one.modules, two.modules = exampleModules(t, 1), exampleModules(t, 2)
 				bp.ModuleSettings = &learningv1.YearReportModuleSettings{Modules: modulesProto[b.modulesOf], SubjectId: b.subjectID, OpeningOne: b.openingOne, OpeningMany: b.openingMany}
+				if b.kind == kindSelf {
+					one = two
+					one.listed = true
+				}
 				if bp.Example = filled(t, b.openingOne, one); b.kind == kindModules {
 					bp.ExampleMany = filled(t, b.openingMany, two)
 				}
@@ -429,7 +435,7 @@ func (t *template) twice(id string, next blockRow) bool {
 			if b.archived || b.id == id {
 				continue
 			}
-			if (offerings(next.kind, next.showsFeedback) && offerings(b.kind, b.showsFeedback)) || (next.kind == kindModules && b.kind == kindModules && next.modulesOf == b.modulesOf && next.subjectID == b.subjectID) {
+			if (offerings(next.kind, next.showsFeedback) && offerings(b.kind, b.showsFeedback)) || (next.kind == kindSelf && b.kind == kindSelf) || (next.kind == kindModules && b.kind == kindModules && next.modulesOf == b.modulesOf && next.subjectID == b.subjectID) {
 				return true
 			}
 		}
@@ -449,7 +455,7 @@ func insertBlock(ctx context.Context, tx pgx.Tx, now time.Time, p session.Princi
 		INSERT INTO year_report_blocks (section_id, position, kind, name, heading, begins_with, text, max_length, optional, responsible, updated_by, updated_at,
 		       modules_of, subject_id, opening_one, opening_many, shows_feedback)
 		VALUES ($1::uuid, $2, $3, $4, $5, NULLIF($6, ''), CASE WHEN $3 = 'STANDARD_TEXT' THEN $7::text END, NULLIF($8, 0), $9, NULLIF($10, ''), $11::uuid, $12,
-		       NULLIF($13, ''), NULLIF($14, '')::uuid, CASE WHEN $3 IN ('MODULES', 'OFFERINGS') THEN $15::text END, CASE WHEN $3 IN ('MODULES', 'OFFERINGS') THEN $16::text END, $17)
+		       NULLIF($13, ''), NULLIF($14, '')::uuid, CASE WHEN $3 IN ('MODULES', 'OFFERINGS', 'SELF_MODULES') THEN $15::text END, CASE WHEN $3 IN ('MODULES', 'OFFERINGS', 'SELF_MODULES') THEN $16::text END, $17)
 		RETURNING block_id::text`, section, position, b.kind, b.name, b.heading, b.begins, b.text, b.maxLength, b.optional, b.responsible, p.UserID, now,
 		b.modulesOf, b.subjectID, b.openingOne, b.openingMany, b.showsFeedback).Scan(&id)
 	return id, err
@@ -811,8 +817,8 @@ func (s *Templates) SaveYearReportBlock(ctx context.Context, req *learningv1.Sav
 		if _, err := tx.Exec(ctx, `
 			UPDATE year_report_blocks SET name = $2, heading = $3, begins_with = NULLIF($4, ''), text = CASE WHEN kind = 'STANDARD_TEXT' THEN $5::text END, check_text = check_text AND NOT $6,
 			       max_length = NULLIF($7, 0), optional = $8, responsible = NULLIF($9, ''), updated_by = $10::uuid, updated_at = $11, row_version = row_version + 1,
-			       modules_of = NULLIF($12, ''), subject_id = NULLIF($13, '')::uuid, opening_one = CASE WHEN kind IN ('MODULES', 'OFFERINGS') THEN $14::text END,
-			       opening_many = CASE WHEN kind IN ('MODULES', 'OFFERINGS') THEN $15::text END, shows_feedback = $16
+			       modules_of = NULLIF($12, ''), subject_id = NULLIF($13, '')::uuid, opening_one = CASE WHEN kind IN ('MODULES', 'OFFERINGS', 'SELF_MODULES') THEN $14::text END,
+			       opening_many = CASE WHEN kind IN ('MODULES', 'OFFERINGS', 'SELF_MODULES') THEN $15::text END, shows_feedback = $16
 			WHERE block_id = $1::uuid`, b.id, next.name, next.heading, next.begins, next.text, confirms, next.maxLength, next.optional, next.responsible, p.UserID, now,
 			next.modulesOf, next.subjectID, next.openingOne, next.openingMany, next.showsFeedback); err != nil {
 			return err
@@ -876,7 +882,7 @@ func (b *blockRow) apply(lang i18n.Locale, req *learningv1.SaveYearReportBlockRe
 		}
 	}
 	if req.MaxLength != nil {
-		most := map[string]int{kindFree: maxText, kindRunning: maxRunning}[b.kind]
+		most := map[string]int{kindFree: maxText, kindSelf: maxText, kindRunning: maxRunning}[b.kind]
 		if b.maxLength = int(req.GetMaxLength()); b.maxLength < minLength || b.maxLength > most {
 			return bad("max_length")
 		}
@@ -897,11 +903,11 @@ func (b *blockRow) apply(lang i18n.Locale, req *learningv1.SaveYearReportBlockRe
 		}
 	}
 	if x := req.GetModuleSettings(); x != nil {
-		if b.kind != kindModules && b.kind != kindOfferings {
+		if b.kind != kindModules && b.kind != kindOfferings && b.kind != kindSelf {
 			return bad("kind")
 		}
 		b.openingOne, b.openingMany = strings.TrimSpace(x.GetOpeningOne()), strings.TrimSpace(x.GetOpeningMany())
-		if b.kind == kindOfferings {
+		if b.kind != kindModules {
 			b.openingMany = b.openingOne
 		} else {
 			b.modulesOf, b.subjectID = stored(modulesProto, x.GetModules()), ""
@@ -959,6 +965,12 @@ func (s *Templates) addBlock(ctx context.Context, tx pgx.Tx, now time.Time, p se
 	case kindRunning:
 		row.responsible, row.maxLength = byCoach, defaultRunning
 		row.showsFeedback = s.People.OfferingTexts() != nil && !t.twice("", blockRow{kind: kindOfferings})
+	case kindSelf:
+		if s.People.OfferingTexts() == nil {
+			return status.Error(codes.FailedPrecondition, "no_modules")
+		}
+		row.responsible, row.maxLength, row.openingOne = byCoach, defaultLength, textSelf.in(t.language)
+		row.openingMany = row.openingOne
 	case kindModules, kindOfferings:
 		if s.People.OfferingTexts() == nil {
 			return status.Error(codes.FailedPrecondition, "no_modules")

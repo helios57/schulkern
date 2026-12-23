@@ -392,6 +392,8 @@ var rpcRules = map[string]Action{
 	"/schulkern.learning.v1.YearReportTemplateService/GetYearReportPeople":          ActionYearReportTemplates,
 	"/schulkern.learning.v1.YearReportTemplateService/SaveYearReportTeam":           ActionYearReportTemplates,
 	"/schulkern.learning.v1.YearReportTemplateService/SaveYearReportTextSuggestion": ActionYearReportTemplates,
+	"/schulkern.learning.v1.YearReportService/SaveYearReportExtraField":             ActionYearReportWrite,
+	"/schulkern.learning.v1.YearReportService/RemoveYearReportExtraField":           ActionYearReportWrite,
 	"/schulkern.learning.v1.YearReportService/MarkYearReportFeedback":               ActionYearReportWrite,
 	"/schulkern.learning.v1.YearReportService/ListYearReports":                      ActionYearReportList,
 	"/schulkern.learning.v1.YearReportService/GetYearReport":                        ActionYearReportList,

@@ -62,6 +62,7 @@ var (
 	nameMore         = texts{"Weitere Rückmeldungen", "Autres retours", "Altri riscontri", "Further feedback"}
 	nameDaily        = texts{"Beobachtungen aus dem Schulalltag", "Observations du quotidien scolaire", "Osservazioni dalla vita scolastica", "Observations from daily school life"}
 
+	nameEvery   = texts{"Jedes Fach mit Modulen", "Chaque branche avec des modules", "Ogni materia con moduli", "Every subject with modules"}
 	nameRunning = texts{"Fliesstext", "Texte suivi", "Testo continuo", "Running text"}
 	nameOffers  = texts{"Rückmeldungen aller Angebote", "Retours de toutes les offres", "Riscontri di tutte le offerte", "Feedback of all offerings"}
 
@@ -111,8 +112,8 @@ var starts = map[learningv1.YearReportStart]start{
 	learningv1.YearReportStart_YEAR_REPORT_START_SUBJECTS: {title: nameReport, guide: textGuide, encloses: true, sections: []startSection{
 		{blocks: []startBlock{standard(nameIntroduction, textIntroduction)}},
 		{title: titleYear, blocks: []startBlock{free(titleYear, byCoach, maxText, false)}},
-		{title: titleSubjects},
-		{title: titleSelf},
+		{title: titleSubjects, blocks: []startBlock{{kind: kindModules, responsible: byTeachers, name: nameEvery, modulesOf: ofEvery, openingOne: textModule, openingMany: textModules}}},
+		{title: titleSelf, blocks: []startBlock{{kind: kindSelf, responsible: byCoach, name: titleSelf, maxLength: defaultLength, openingOne: textSelf, openingMany: textSelf}}},
 	}},
 	learningv1.YearReportStart_YEAR_REPORT_START_RUNNING_TEXT: {title: nameReport, guide: textGuide, sections: []startSection{
 		{blocks: []startBlock{{kind: kindRunning, responsible: byCoach, name: nameRunning, maxLength: defaultRunning, showsFeedback: true}}},
@@ -141,6 +142,12 @@ var (
 		"{Prénom} a participé à l'offre {Modules} {Durée}.",
 		"{Nome} ha partecipato all'offerta {Moduli} {Durata}.",
 		"{First name} took part in the offering {Modules} {Duration}.",
+	}
+	textSelf = texts{
+		"{Vorname} arbeitete an eigenen Modulen: {Module}.",
+		"{Prénom} a travaillé à ses propres modules : {Modules}.",
+		"{Nome} ha lavorato a moduli propri: {Moduli}.",
+		"{First name} worked on modules of {her/his/their} own: {Modules}.",
 	}
 	textExampleOne = texts{"Bruchrechnen", "Fractions", "Frazioni", "Fractions"}
 	textExampleTwo = texts{"Geometrie", "Géométrie", "Geometria", "Geometry"}

@@ -459,6 +459,8 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.learning.v1.YearReportTemplateService/GetYearReportPeople":          schoolAdmin,
 	"/schulkern.learning.v1.YearReportTemplateService/SaveYearReportTeam":           schoolAdmin,
 	"/schulkern.learning.v1.YearReportTemplateService/SaveYearReportTextSuggestion": schoolAdmin,
+	"/schulkern.learning.v1.YearReportService/SaveYearReportExtraField":             yearReportWriters,
+	"/schulkern.learning.v1.YearReportService/RemoveYearReportExtraField":           yearReportWriters,
 	"/schulkern.learning.v1.YearReportService/MarkYearReportFeedback":               yearReportWriters,
 	"/schulkern.learning.v1.YearReportService/ListYearReports":                      yearReportListers,
 	"/schulkern.learning.v1.YearReportService/GetYearReport":                        yearReportListers,

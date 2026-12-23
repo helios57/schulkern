@@ -104,6 +104,19 @@
                     [latest]="latestTitle"
                     e2e="yr.template.name"
                   />
+                  @if (t.modulesOn) {
+                    <label class="sk-check">
+                      <input
+                        type="checkbox"
+                        [checked]="t.enclosesOverview"
+                        (change)="setEnclosure($event)"
+                        data-e2e="yr.template.encloses"
+                      /><span>{{ i18n.t('learning.encloses') }}</span>
+                    </label>
+                    <p class="sk-help sk-m0" data-e2e="yr.template.encloses.help">
+                      {{ i18n.t('learning.encloses.help') }}
+                    </p>
+                  }
                 </section>
                 @for (s of sections(); track s.sectionId; let first = $first, last = $last) {
                   <section

@@ -77,6 +77,10 @@
     @case (offerings) {
       <sk-yr-modules [held]="held()" [template]="template()" [block]="b" />
     }
+    @case (self) {
+      <ng-container [ngTemplateOutlet]="length" />
+      <sk-yr-modules [held]="held()" [template]="template()" [block]="b" />
+    }
     @case (running) {
       <ng-container [ngTemplateOutlet]="length" />
       <label class="sk-check">

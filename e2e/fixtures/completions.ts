@@ -60,7 +60,7 @@ export function entry(
 }
 
 /** Records the entries of an offering through an open raw client. */
-async function recordWith(rpc: RawRpc, offeringId: string, entries: CompletionEntry[]): Promise<void> {
+export async function recordWith(rpc: RawRpc, offeringId: string, entries: CompletionEntry[]): Promise<void> {
   const answer = await firstValueFrom(
     rpc.transport.request(completions, completions.methods.recordCompletions, {
       idempotencyKey: crypto.randomUUID(),

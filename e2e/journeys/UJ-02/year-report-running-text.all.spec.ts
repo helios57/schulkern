@@ -42,19 +42,21 @@ const LESSONS: readonly Lesson[] = [
 ];
 
 const world = (server: Server, office: Page, mail: Mail, day: string): Promise<ModulesWorld> =>
-  modulesWorld(server, office, mail, LESSONS, day, async (admin) => {
-    const id = await createTemplate(
-      admin,
-      'Kindergarten',
-      'Spielhausen',
-      YearReportStart.YEAR_REPORT_START_RUNNING_TEXT,
-    );
-    await addSuggestions(admin, id, [
-      ['Projektwoche Wasser', 'Spielhausen', 'Im Juni verbrachte {Vorname} eine Woche am und im Wasser.'],
-      ['Zirkuswoche', 'Lernwil', '{Vorname} stand in der Manege.'],
-      ['Unser Garten', '', '{Vorname} säte und goss in unserem Garten.'],
-    ]);
-    return id;
+  modulesWorld(server, office, mail, LESSONS, day, {
+    template: async (admin) => {
+      const id = await createTemplate(
+        admin,
+        'Kindergarten',
+        'Spielhausen',
+        YearReportStart.YEAR_REPORT_START_RUNNING_TEXT,
+      );
+      await addSuggestions(admin, id, [
+        ['Projektwoche Wasser', 'Spielhausen', 'Im Juni verbrachte {Vorname} eine Woche am und im Wasser.'],
+        ['Zirkuswoche', 'Lernwil', '{Vorname} stand in der Manege.'],
+        ['Unser Garten', '', '{Vorname} säte und goss in unserem Garten.'],
+      ]);
+      return id;
+    },
   });
 
 /** Opens a panel beside the text; on a phone it lies over it behind a button. */

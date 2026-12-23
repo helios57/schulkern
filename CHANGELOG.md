@@ -2,6 +2,10 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-23: the year report by subject, self modules and the module overview (issue 379, wish 375)
+
+A report can have a field for each subject the student had modules in, without anybody setting it up; its teachers write in it, and what is written stays when her last module of the subject goes. The self modules are suggested as a sentence. A coach adds a field to one report and gives it to a teacher. The table of the yearly evaluation is the last page of the report and stays as it was on the day it was finished (migration 0393).
+
 ## 2026-12-23: the year report as one running text (issue 378, wish 376)
 
 A new starting template *Fliesstext*: the coach writes one text of up to 12000 characters. The text suggestions of the school, for one site or for all, go in at the cursor with a click; the feedback of the offerings stands beside the text, and the coach ticks what she put into her words. A feedback that changes after the tick says so, and one without a tick needs a reason at the finish (migration 0392).

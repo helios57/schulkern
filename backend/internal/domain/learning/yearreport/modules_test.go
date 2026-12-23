@@ -13,6 +13,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/domain/learning/yearreport"
 	learningv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/learning/v1"
+	"github.com/helios57/schulkern/backend/internal/i18n"
 )
 
 // The fields that come from modules (slice 6B.4; UJ-02.S84-S86, E16, E18, E81). A feature never imports another one, so here a small feature
@@ -40,6 +41,8 @@ const (
 type lessons struct {
 	s  *site
 	of map[string][]people.AttendedModule
+	// table is the yearly evaluation.
+	table *people.YearOverview
 }
 
 func (l *lessons) OfYear(_ context.Context, _ people.Querier, _ time.Time, _ string, students []string) (map[string][]people.AttendedModule, error) {
@@ -48,6 +51,10 @@ func (l *lessons) OfYear(_ context.Context, _ people.Querier, _ time.Time, _ str
 		out[id] = slices.Clone(l.of[id])
 	}
 	return out, nil
+}
+
+func (l *lessons) Overview(context.Context, people.Querier, time.Time, i18n.Locale, string, string) (*people.YearOverview, error) {
+	return l.table, nil
 }
 
 func (l *lessons) TaughtIn(_ context.Context, _ people.Querier, _, userID string) (map[string]bool, error) {

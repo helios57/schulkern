@@ -10,8 +10,8 @@ import { ATTENDED, DONE, WORK_MISSING, closingWeek, entry, record, recordAllBut 
 import { answerOf, onTheDay, signedIn } from './evaluation';
 import { bytesOf, downloadOf } from './exports';
 import type { Server } from './harness';
-import type { Mail } from './mail';
 import type { RawRpc } from './rpc';
+import type { Mail } from './mail';
 import { seed } from './seed';
 import { decideSelf, proposeSelf } from './self';
 import { createModule, epochOf, moduleId, offer, studentId } from './warnings';
@@ -107,34 +107,36 @@ export const setRemark = (page: Page, server: Server, studentId: string, epochId
 /** The person of the page (the author or the school admin) marks a module *Zählt nicht in der Auswertung* (slice 2G.6). */
 export async function excludeModule(page: Page, server: Server, title: string): Promise<void> {
   await withRpc(page, server, async (rpc) => {
-    const id = await moduleId(rpc, title);
-    const { module } = await firstValueFrom(
-      rpc.transport.request(modules, modules.methods.getModule, { moduleId: id }),
-    );
-    const m = module!;
-    await firstValueFrom(
-      rpc.transport.request(modules, modules.methods.updateModule, {
-        idempotencyKey: crypto.randomUUID(),
-        moduleId: id,
-        overrideReason: '',
-        fields: {
-          title: m.title,
-          subjectId: m.subjectId,
-          kind: m.kind,
-          workloadTenths: m.workloadTenths,
-          description: m.description,
-          completionCriteria: m.completionCriteria,
-          learningGoals: m.learningGoals,
-          additionalInfo: m.additionalInfo,
-          code: m.code,
-          typeLabel: m.typeLabel,
-          typeBuiltin: m.typeBuiltin,
-          excludedFromEvaluation: true,
-        },
-      }),
-    );
+    await exclude(rpc, await moduleId(rpc, title));
   });
   await server.quiesce();
+}
+
+/** The same through an open raw client. */
+export async function exclude(rpc: RawRpc, id: string): Promise<void> {
+  const { module } = await firstValueFrom(rpc.transport.request(modules, modules.methods.getModule, { moduleId: id }));
+  const m = module!;
+  await firstValueFrom(
+    rpc.transport.request(modules, modules.methods.updateModule, {
+      idempotencyKey: crypto.randomUUID(),
+      moduleId: id,
+      overrideReason: '',
+      fields: {
+        title: m.title,
+        subjectId: m.subjectId,
+        kind: m.kind,
+        workloadTenths: m.workloadTenths,
+        description: m.description,
+        completionCriteria: m.completionCriteria,
+        learningGoals: m.learningGoals,
+        additionalInfo: m.additionalInfo,
+        code: m.code,
+        typeLabel: m.typeLabel,
+        typeBuiltin: m.typeBuiltin,
+        excludedFromEvaluation: true,
+      },
+    }),
+  );
 }
 
 /** Mael Wyss' Epoch 2 of UJ-15.S69: five modules without weekly hours, four of them completed. */

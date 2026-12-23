@@ -9,6 +9,9 @@ import {
 } from '../../frontend/src/gen/schulkern/learning/v1/year_report_template';
 import { withRpc } from './catalog';
 import { EVALUATIONS, setEvaluations } from './evaluation';
+import type { CompletionStatus } from '../../frontend/src/gen/schulkern/epochs/v1/completions';
+import { DONE, entry, recordWith } from './completions';
+import { exclude } from './reports';
 import { unlockFor } from './extra-windows';
 import { addGridOf } from './grids';
 import type { Server } from './harness';
@@ -36,6 +39,21 @@ export interface Lesson {
   other?: boolean;
   /** What the teacher wrote about each child in every epoch: "{n}" is the number of the epoch. */
   feedback?: Readonly<Record<string, string>>;
+  /** What the teacher wrote on the completion sheets instead, and how each child ended (completed without a word). */
+  sheet?: Readonly<Record<string, string>>;
+  status?: CompletionStatus;
+  /** Study time, which has no weekly hours; a guided module without it. */
+  kind?: ModuleKind;
+  /** The module does not count in the evaluation. */
+  uncounted?: boolean;
+}
+
+/** What a journey plans besides its lessons. */
+export interface Planning {
+  template?: (admin: RawRpc, w: ModulesWorld) => Promise<string>;
+  /** Before the modules are made, and once the children are enrolled, both on the planning day. */
+  before?: (admin: RawRpc) => Promise<void>;
+  after?: (admin: RawRpc, w: ModulesWorld) => Promise<void>;
 }
 
 export interface ModulesWorld {
@@ -60,7 +78,9 @@ export async function planLessons(admin: RawRpc, lessons: readonly Lesson[], w: 
     : '';
   for (const l of lessons) {
     const module =
-      w.modules.get(l.title) ?? (await createModule(admin, l.title, l.subject, ModuleKind.MODULE_KIND_GUIDED, 10));
+      w.modules.get(l.title) ??
+      (await createModule(admin, l.title, l.subject, l.kind ?? ModuleKind.MODULE_KIND_GUIDED, l.kind ? 0 : 10));
+    if (l.uncounted) await exclude(admin, module);
     w.modules.set(l.title, module);
     const weekday = 1 + (place % 5);
     const window = 1 + Math.floor(place / 5);
@@ -89,6 +109,13 @@ export async function planLessons(admin: RawRpc, lessons: readonly Lesson[], w: 
 async function writeFeedback(admin: RawRpc, lessons: readonly Lesson[], w: ModulesWorld): Promise<void> {
   for (const l of lessons)
     for (const n of l.epochs) {
+      const sheets = Object.entries(l.sheet ?? {});
+      if (sheets.length > 0)
+        await recordWith(
+          admin,
+          w.offerings.get(`${l.title} ${n}`)!,
+          sheets.map(([name, comment]) => entry(w.ids.get(name)!, l.status ?? DONE, { comment })),
+        );
       const entries = Object.entries(l.feedback ?? {}).map(([name, text]) => ({
         studentId: w.ids.get(name)!,
         text: text.replace('{n}', `${n}`),
@@ -108,9 +135,15 @@ async function writeFeedback(admin: RawRpc, lessons: readonly Lesson[], w: Modul
 }
 
 /** Adds a block for the modules of a subject, or of another level, to the section of the modules. */
-export async function addModuleBlock(admin: RawRpc, templateId: string, name: string, subject = ''): Promise<void> {
+export async function addModuleBlock(
+  admin: RawRpc,
+  templateId: string,
+  name: string,
+  subject = '',
+  title = 'Rückmeldungen aus den Modulen',
+): Promise<void> {
   const t = await getTemplate(admin, templateId);
-  const section = t.sections.find((s) => s.title === 'Rückmeldungen aus den Modulen')!;
+  const section = t.sections.find((s) => s.title === title)!;
   const subjectId = t.subjects.find((s) => s.name === subject)?.id ?? '';
   await firstValueFrom(
     admin.transport.request(templates, templates.methods.saveYearReportBlock, {
@@ -139,7 +172,7 @@ export async function modulesWorld(
   mail: Mail,
   lessons: readonly Lesson[],
   day: string,
-  template: (admin: RawRpc, w: ModulesWorld) => Promise<string> = middleWithModules,
+  planning: Planning = {},
 ): Promise<ModulesWorld> {
   const w: ModulesWorld = { template: '', ids: new Map(), modules: new Map(), offerings: new Map() };
   await onDay(server, PLANNING_DAY);
@@ -149,13 +182,15 @@ export async function modulesWorld(
     await setEvaluations(admin, EVALUATIONS);
     w.ids = await studentIds(admin);
     for (const n of [2, 3, 4, 5]) await moveWindow(admin, n, '2026-08-17', '2026-08-28');
+    await planning.before?.(admin);
     await planLessons(admin, lessons, w);
+    await planning.after?.(admin, w);
   });
   await onDay(server, day);
   await enter(office, server, mail, KARIN);
   await withRpc(office, server, async (admin) => {
     await writeFeedback(admin, lessons, w);
-    w.template = await template(admin, w);
+    w.template = await (planning.template ?? middleWithModules)(admin, w);
   });
   return w;
 }

@@ -252,7 +252,7 @@ func (s *Reports) CorrectYearReport(ctx context.Context, req *learningv1.Correct
 			}
 		}
 		// The versions of the fields go on: words that somebody typed into the last version while she had no connection never replace a newer text.
-		rows, err := db.Query(ctx, `DELETE FROM year_report_fields WHERE report_id = $1::uuid RETURNING block_id::text || coalesce(item_id::text, '') || part, row_version`, reportID)
+		rows, err := db.Query(ctx, `DELETE FROM year_report_fields WHERE report_id = $1::uuid RETURNING coalesce(block_id, extra_id)::text || coalesce(item_id::text, '') || part, row_version`, reportID)
 		if err != nil {
 			return err
 		}
@@ -266,9 +266,9 @@ func (s *Reports) CorrectYearReport(ctx context.Context, req *learningv1.Correct
 		for _, sec := range last.content.GetSections() {
 			for _, f := range sec.GetFields() {
 				if _, err := db.Exec(ctx, `
-					INSERT INTO year_report_fields (report_id, block_id, item_id, part, text, omitted, updated_at, row_version)
-					VALUES ($1::uuid, $2::uuid, NULLIF($3, '')::uuid, $4, $5, $6, $7, coalesce((SELECT o.version FROM unnest($8::text[], $9::bigint[]) o (id, version) WHERE o.id = $2 || $3 || $4), 0) + 1)`,
-					reportID, f.GetBlockId(), f.GetItemId(), f.GetPart(), f.GetText(), f.GetOmitted(), last.finished, keys, versions); err != nil {
+					INSERT INTO year_report_fields (report_id, block_id, extra_id, item_id, part, text, omitted, updated_at, row_version)
+					VALUES ($1::uuid, CASE WHEN NOT $10 THEN $2::uuid END, CASE WHEN $10 THEN $2::uuid END, NULLIF($3, '')::uuid, $4, $5, $6, $7, coalesce((SELECT o.version FROM unnest($8::text[], $9::bigint[]) o (id, version) WHERE o.id = $2 || $3 || $4), 0) + 1)`,
+					reportID, f.GetBlockId(), f.GetItemId(), f.GetPart(), f.GetText(), f.GetOmitted(), last.finished, keys, versions, f.GetExtra()); err != nil {
 					return err
 				}
 			}

@@ -6,6 +6,8 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+
+	"github.com/helios57/schulkern/backend/internal/i18n"
 )
 
 // What the year report (feature learning) needs to know of the modules a student attended, and what was written about them
@@ -27,6 +29,32 @@ type OfferingTexts interface {
 	// may write. Another last writer of a year summary is told.
 	SavePersonal(ctx context.Context, tx pgx.Tx, now time.Time, by, studentID, moduleID, yearID, text string, version int64) (int64, error)
 	SaveGeneral(ctx context.Context, tx pgx.Tx, now time.Time, by, moduleID, yearID, text string, version int64) (int64, error)
+	// Overview is the table of the yearly evaluation of a student in the words of a language; nil on a level without completion sheets.
+	Overview(ctx context.Context, db Querier, now time.Time, lang i18n.Locale, studentID, yearID string) (*YearOverview, error)
+}
+
+// YearOverview is the table of a student's modules of a school year as finished rows (REQ-CUST-ACAD-078): what does not count is not in it.
+type YearOverview struct {
+	// Columns are the headings: module, subject, and how a module can end.
+	Columns []string
+	Epochs  []OverviewEpoch
+	// Total says how much of the year was completed.
+	Total string
+}
+
+// OverviewEpoch is an epoch that has begun.
+type OverviewEpoch struct {
+	Name string
+	Rows []OverviewRow
+	Sums [4]string
+	// Share says how much of the epoch was completed.
+	Share string
+}
+
+// OverviewRow is a module with its weekly hours in the column of how it ended: completed, with an upgrade, attended, not completed.
+type OverviewRow struct {
+	Module, Subject string
+	Cells           [4]string
 }
 
 // AttendedModule is a module a student attended in a school year: with a confirmed enrolment that is no trial, in an epoch that has begun.
@@ -41,6 +69,8 @@ type AttendedModule struct {
 	// begins; nil without such a rule.
 	OtherLevel bool
 	FromGrade  *int
+	// Self: an approved self module; it has no teacher and no text.
+	Self bool
 	// Counts: the module counts in the evaluation.
 	Counts bool
 	// Summary: her level gives feedback, so her personal text is the year summary; else the comments of the completion sheets are.

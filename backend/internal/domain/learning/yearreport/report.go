@@ -11,6 +11,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
+	learningv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/learning/v1"
 )
 
 // The report of one child (YEAR-REPORT §4): what the template, the child's master data and what people saved make of it. It is computed the
@@ -32,6 +33,9 @@ type child struct {
 	// modules are what she attended this year; placed says in which block each of them stands.
 	modules []people.AttendedModule
 	placed  map[string][]people.AttendedModule
+	// modulesOn: epochs is on; subjects are the subjects of the school in their order.
+	modulesOn bool
+	subjects  []*learningv1.YearReportOption
 }
 
 func (c *child) name() string { return c.first + " " + c.last }
@@ -46,7 +50,9 @@ type report struct {
 	version       int64
 	changed, seen *time.Time
 	// marks are the ticks at the feedback beside a running text, by module.
-	marks    map[string]mark
+	marks map[string]mark
+	// extras are the fields that stand only in this report.
+	extras   []extra
 	fields   map[fieldKey]stored1
 	versions []version
 }
@@ -126,7 +132,7 @@ func loadChildren(ctx context.Context, db Querier, today time.Time, y year, ids 
 		reports = append(reports, id)
 	}
 	rows, err = db.Query(ctx, `
-		SELECT f.report_id::text, f.block_id::text, coalesce(f.item_id::text, ''), f.part, coalesce(f.sentence_id::text, ''), f.text, f.auto_text, f.omitted, coalesce(u.first_name || ' ' || u.last_name, ''), f.updated_at, f.row_version
+		SELECT f.report_id::text, coalesce(f.block_id, f.extra_id)::text, coalesce(f.item_id::text, ''), f.part, coalesce(f.sentence_id::text, ''), f.text, f.auto_text, f.omitted, coalesce(u.first_name || ' ' || u.last_name, ''), f.updated_at, f.row_version
 		FROM year_report_fields f LEFT JOIN users u ON u.user_id = f.updated_by WHERE f.report_id = ANY($1::uuid[])`, reports)
 	if err != nil {
 		return nil, err
@@ -146,6 +152,13 @@ func loadChildren(ctx context.Context, db Querier, today time.Time, y year, ids 
 	}
 	for id, m := range marks {
 		begun[id].marks = m
+	}
+	extras, err := loadExtras(ctx, db, reports)
+	if err != nil {
+		return nil, err
+	}
+	for id, x := range extras {
+		begun[id].extras = x
 	}
 	versions, err := loadVersions(ctx, db, reports)
 	for id, v := range versions {
@@ -183,6 +196,9 @@ type field struct {
 	// that the modules call for, because of the module named.
 	auto, fresh, because string
 	suggested            sentence
+	// title is the subject of a field for each; noModule: her last module of it is gone.
+	title    string
+	noModule bool
 	// aside: the field stands beside a running text and is not printed; mark is what the coach did with it.
 	aside bool
 	mark  mark
@@ -193,7 +209,7 @@ func (f *field) waits() bool { return f.state == open || f.state == draft }
 
 // counts reports whether the field is one of the parts a report has: an optional one is not, nor a text the school has not written.
 func (f *field) counts() bool {
-	return !f.block.optional && f.state != empty && (f.key.part != partOpening || f.state == open)
+	return !f.optional() && f.state != empty && (f.key.part != partOpening || f.state == open)
 }
 
 type chapter struct {
@@ -209,18 +225,19 @@ func render(t *template, c *child, school string, admins []person) []*chapter {
 	}
 	fs := c.facts(school, t.yearName)
 	var out []*chapter
-	for _, s := range t.live() {
+	live := t.live()
+	for i, s := range live {
 		ch := &chapter{id: s.id, title: s.title}
-		for _, b := range s.blocks {
+		for _, b := range append(slices.Clone(s.blocks), c.report.extrasOf(t, s.id, i == len(live)-1)...) {
 			if b.archived {
 				continue
 			}
 			fields := []*field{{key: fieldKey{b.id, "", partText}, block: b, responsible: responsible(b, c, admins)}}
 			switch {
 			case b.ofModules():
-				fields = moduleFields(b, c, admins)
+				fields = moduleFields(t, b, c, admins)
 			case b.perModule():
-				fields = append(fields, moduleFields(b, c, admins)...)
+				fields = append(fields, moduleFields(t, b, c, admins)...)
 			}
 			for _, f := range fields {
 				if c.report != nil {
@@ -413,7 +430,8 @@ func (c caller) opens(t *template, k *child, r rights) bool {
 func (r rights) none() bool { return !r.whole && len(r.own) == 0 }
 
 func (r rights) reads(f *field) bool {
-	return r.whole || r.own[fieldKey{block: f.key.block}] || r.own[fieldKey{block: f.key.block, item: f.key.item}]
+	return r.whole || r.own[fieldKey{block: f.key.block}] || r.own[fieldKey{block: f.key.block, item: f.key.item}] ||
+		(f.key.item == "" && r.own[fieldKey{block: f.key.block, part: partText}])
 }
 
 // rightsOn decides who reads and writes a draft (PROFILES §3, *Year report, a draft*). Writers see the reports from the day the template opens
@@ -437,12 +455,25 @@ func (c caller) rightsOn(t *template, k *child) rights {
 					if b.archived || !slices.ContainsFunc(m.Teachers, func(w people.TextWriter) bool { return w.ID == c.id }) {
 						continue
 					}
-					if b.perModule() {
+					switch {
+					case b.perModule():
 						r.own[fieldKey{block: b.id, item: m.ID}] = true
-					} else {
+					case b.modulesOf == ofEvery && m.SubjectID != "":
+						r.own[fieldKey{block: b.id, item: m.SubjectID}] = true
+					case b.modulesOf == ofEvery:
+						// The modules without a subject, not the whole block.
+						r.own[fieldKey{block: b.id, part: partText}] = true
+					default:
 						r.own[fieldKey{block: b.id}] = true
 					}
 				}
+			}
+		}
+	}
+	if k.report != nil && !c.today.After(t.yearLast) && k.leftOn == nil {
+		for _, x := range k.report.extras {
+			if x.block.responsible == byPeople && x.block.people[0].active && x.block.people[0].id == c.id {
+				r.own[fieldKey{block: x.id}] = true
 			}
 		}
 	}

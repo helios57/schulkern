@@ -64,6 +64,7 @@ const FAILED = {
         [yearLine]="report().yearLine"
         [language]="report().language"
         [sections]="report().text"
+        [overview]="report().overview"
       />
       <aside class="sk-vstack sk-yr-side" [attr.aria-label]="i18n.t('learning.document')">
         <section class="sk-card sk-vstack" aria-labelledby="yr-t-doc">

@@ -74,6 +74,7 @@ export class BlockPanel {
   protected readonly sentence = YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_SENTENCE;
   protected readonly standard = YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_STANDARD_TEXT;
   protected readonly free = YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_FREE_TEXT;
+  protected readonly self = YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_SELF_MODULES;
   protected readonly running = YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_RUNNING_TEXT;
   protected readonly modules = YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_MODULES;
   protected readonly offerings = YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_OFFERINGS;

@@ -36,6 +36,8 @@ type view struct {
 	// final: the report is finished, there is no draft; readsFinished: she reads finished reports of this template.
 	final, readsFinished bool
 	chapters             []*chapter
+	// overview is the enclosure as it stands; only for whoever writes the whole report.
+	overview *learningv1.YearReportOverview
 }
 
 // open loads the report of a child for a caller and decides what she may see of it. A child without a template, or one that is unknown,
@@ -102,6 +104,11 @@ func (s *Reports) open(ctx context.Context, db pgx.Tx, p session.Principal, now 
 	if err != nil {
 		return nil, err
 	}
+	if v.rights.whole && !v.child.report.correcting() {
+		if v.overview, err = s.overview(ctx, db, now, y, v.template, v.child.id); err != nil {
+			return nil, err
+		}
+	}
 	v.chapters = render(v.template, v.child, school.Name, admins)
 	return v, nil
 }
@@ -133,10 +140,16 @@ func (k fieldKey) proto() *learningv1.YearReportFieldKey {
 
 func (v *view) fieldProto(f *field, school, callerID string) *learningv1.YearReportField {
 	out := &learningv1.YearReportField{Key: f.key.proto(), Kind: kindProto[f.block.kind], Name: f.name(), Heading: f.block.heading, State: stateProto[f.state],
-		Adapted: f.adapted, Optional: f.block.optional, MaxLength: int32(f.limit()), SentenceId: f.saved.sentence, UpdatedByName: f.saved.by, RowVersion: f.saved.version}
+		Adapted: f.adapted, Optional: f.optional(), NoModule: f.noModule, MaxLength: int32(f.limit()), SentenceId: f.saved.sentence, UpdatedByName: f.saved.by, RowVersion: f.saved.version}
 	if f.block.kind == kindFrozen {
 		// A text of a correction stands for itself: it is no list to choose from, and nobody has to write it.
 		out.Kind, out.Optional = learningv1.YearReportBlockKind_YEAR_REPORT_BLOCK_KIND_FREE_TEXT, false
+	}
+	if f.block.kind == kindExtra {
+		out.Kind, out.Extra = learningv1.YearReportBlockKind_YEAR_REPORT_BLOCK_KIND_FREE_TEXT, true
+		if len(f.block.people) > 0 {
+			out.ResponsibleUserId = f.block.people[0].id
+		}
 	}
 	for _, s := range f.spans {
 		out.Spans = append(out.Spans, &learningv1.YearReportSpan{Text: s.text, Filled: s.filled})
@@ -259,6 +272,12 @@ func (s *Reports) GetYearReport(ctx context.Context, req *learningv1.GetYearRepo
 		if v.rights.whole {
 			done, total := progress(v.chapters, false)
 			r.Done, r.Total, r.CoachName, r.LevelName, r.SiteName = int32(done), int32(total), c.coach.name, t.level, t.site
+			r.Overview = v.overview
+			if !v.final && !c.report.correcting() {
+				if r.Teachers, err = loadTeachers(ctx, tx); err != nil {
+					return err
+				}
+			}
 		}
 		if v.rights.coach && !v.final {
 			if r.Form = v.form(); v.child.report.correcting() {
@@ -269,6 +288,9 @@ func (s *Reports) GetYearReport(ctx context.Context, req *learningv1.GetYearRepo
 			r.Version, r.Correcting = versionProto(last, c.report.versions, true), c.report.correcting()
 			r.FamilyReads = int32(familyReads(c.report.versions, dayOf(now)))
 			r.Title, r.Language = last.content.GetTemplateTitle(), last.content.GetLanguage()
+			if v.rights.whole || v.final || v.rights.none() {
+				r.Overview = last.content.GetOverview()
+			}
 			// Who may not write in the correction reads the finished version, also while the correction is open.
 			if v.final || v.rights.none() {
 				r.Text, r.Guide = readText(last.content), ""
@@ -422,11 +444,11 @@ func (s *Reports) SaveYearReportField(ctx context.Context, req *learningv1.SaveY
 			out.RowVersion++
 		}
 		if _, err := tx.Exec(ctx, `
-			INSERT INTO year_report_fields (report_id, block_id, sentence_id, text, omitted, written_by, updated_by, updated_at, item_id, part, auto_text)
-			VALUES ($1::uuid, $2::uuid, NULLIF($3, '')::uuid, $4, $5, $6::uuid, $6::uuid, $7, NULLIF($8, '')::uuid, $9, $10)
+			INSERT INTO year_report_fields (report_id, block_id, sentence_id, text, omitted, written_by, updated_by, updated_at, item_id, part, auto_text, extra_id)
+			VALUES ($1::uuid, CASE WHEN NOT $11 THEN $2::uuid END, NULLIF($3, '')::uuid, $4, $5, $6::uuid, $6::uuid, $7, NULLIF($8, '')::uuid, $9, $10, CASE WHEN $11 THEN $2::uuid END)
 			ON CONFLICT ON CONSTRAINT year_report_fields_once DO UPDATE SET sentence_id = EXCLUDED.sentence_id, text = EXCLUDED.text, auto_text = EXCLUDED.auto_text, omitted = EXCLUDED.omitted,
 			       updated_by = EXCLUDED.updated_by, updated_at = EXCLUDED.updated_at, row_version = year_report_fields.row_version + 1`,
-			reportID, k.block, next.sentence, next.text, next.omitted, p.UserID, now, k.item, k.part, next.auto); err != nil {
+			reportID, k.block, next.sentence, next.text, next.omitted, p.UserID, now, k.item, k.part, next.auto, f.block.kind == kindExtra || f.block.extra); err != nil {
 			return err
 		}
 		return s.touched(ctx, tx, now, reportID, v)

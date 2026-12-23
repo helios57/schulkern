@@ -68,17 +68,17 @@ func (s *Reports) ListOpenFields(ctx context.Context, req *learningv1.ListOpenFi
 		opened := false
 		for _, c := range children {
 			t := templates[c.templateID]
-			if t == nil || len(c.placed) == 0 || today.After(t.yearLast) || c.leftOn != nil {
+			if t == nil || (len(c.placed) == 0 && !c.hasExtras()) || today.After(t.yearLast) || c.leftOn != nil {
 				continue
 			}
 			v := &view{year: y, template: t, child: c}
-			var lead string
+			lead := map[fieldKey]string{}
 			for _, ch := range render(t, c, school.Name, nil) {
 				for _, f := range ch.fields {
 					if f.key.part == partOpening {
-						lead = plain(f.spans)
+						lead[fieldKey{f.key.block, f.key.item, partText}] = plain(f.spans)
 					}
-					if len(f.modules) == 0 || !slices.ContainsFunc(f.responsible, func(x person) bool { return x.id == p.UserID }) {
+					if (len(f.modules) == 0 && f.block.kind != kindExtra) || !slices.ContainsFunc(f.responsible, func(x person) bool { return x.id == p.UserID }) {
 						continue
 					}
 					if today.Before(t.opensOn) {
@@ -88,13 +88,13 @@ func (s *Reports) ListOpenFields(ctx context.Context, req *learningv1.ListOpenFi
 						continue
 					}
 					opened = true
-					id := f.key.block
-					if f.key.item != "" {
-						id = f.key.item
+					id, module := f.key.block+f.key.item, ""
+					if f.block.perModule() {
+						id, module = f.key.item, f.key.item
 					}
 					g := groups[id]
 					if g == nil {
-						g = &learningv1.YearReportFieldGroup{Title: f.name(), ModuleId: f.key.item, Guide: t.guide, Language: string(t.language)}
+						g = &learningv1.YearReportFieldGroup{Title: f.name(), ModuleId: module, Guide: t.guide, Language: string(t.language)}
 						groups[id], out.Groups = g, append(out.Groups, g)
 					}
 					switch f.key.part {
@@ -103,7 +103,7 @@ func (s *Reports) ListOpenFields(ctx context.Context, req *learningv1.ListOpenFi
 							g.General = generalProto(f.modules[0].General)
 						}
 					case partText, partPersonal:
-						g.Children = append(g.Children, &learningv1.YearReportFieldChild{StudentId: c.id, Name: c.name(), ClassName: c.class, Lead: lead,
+						g.Children = append(g.Children, &learningv1.YearReportFieldChild{StudentId: c.id, Name: c.name(), ClassName: c.class, Lead: lead[fieldKey{f.key.block, f.key.item, partText}],
 							Field: v.fieldProto(f, school.Name, p.UserID)})
 					}
 				}
@@ -119,6 +119,11 @@ func (s *Reports) ListOpenFields(ctx context.Context, req *learningv1.ListOpenFi
 		return nil, s.done("listing the open fields", err)
 	}
 	return out, nil
+}
+
+// hasExtras reports whether the report is written and has fields that stand only in it.
+func (c *child) hasExtras() bool {
+	return c.report != nil && len(c.report.extras) > 0 && !c.report.correcting() && !c.report.finished()
 }
 
 func generalProto(g people.YearText) *learningv1.YearReportGeneral {

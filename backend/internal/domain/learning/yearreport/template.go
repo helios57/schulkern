@@ -23,12 +23,14 @@ const (
 	kindModules   = "MODULES"
 	kindOfferings = "OFFERINGS"
 	kindRunning   = "RUNNING_TEXT"
+	kindSelf      = "SELF_MODULES"
 )
 
 // Which modules a MODULES block takes.
 const (
 	ofSubject    = "SUBJECT"
 	ofOtherLevel = "OTHER_LEVEL"
+	ofEvery      = "EVERY_SUBJECT"
 )
 
 // How a sentence of a list begins.
@@ -98,6 +100,8 @@ type block struct {
 	openingOne, openingMany       string
 	// showsFeedback: a running text with the feedback of the offerings beside it.
 	showsFeedback bool
+	// extra: in a correction, a field that stands only in this report.
+	extra bool
 	// grouped: in a correction, a part of a module: those of one module are one paragraph.
 	grouped bool
 }
@@ -301,7 +305,7 @@ func loadTemplates(ctx context.Context, db Querier, ids []string) (map[string]*t
 }
 
 // kinds are the kinds of blocks this build knows.
-var kinds = []string{kindSentence, kindStandard, kindFree, kindModules, kindOfferings, kindRunning}
+var kinds = []string{kindSentence, kindStandard, kindFree, kindModules, kindOfferings, kindRunning, kindSelf}
 
 // loadTemplate reads one template; nil when there is none.
 func loadTemplate(ctx context.Context, db Querier, id string) (*template, error) {

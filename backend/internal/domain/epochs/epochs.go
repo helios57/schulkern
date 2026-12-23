@@ -107,7 +107,7 @@ func Feature() feature.Feature {
 			evaluation.RegisterTopics()
 			// What the year report reads of the modules, and the way back for a summary written there (slice 6B.4).
 			if r.People != nil {
-				r.People.SetOfferingTexts(evaluation.OfferingTexts{})
+				r.People.SetOfferingTexts(evaluation.OfferingTexts{Table: reports.Overview})
 			}
 			for kind, handler := range evaluationSvc.Jobs() {
 				r.Job(kind, handler)
