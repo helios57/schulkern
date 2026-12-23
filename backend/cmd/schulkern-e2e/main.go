@@ -437,6 +437,11 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 		_ = a.Shutdown(context.Background())
 		return err
 	}
+	// "Ready" is a server at rest, because the leak check compares with what it counts now (e2e/fixtures/harness.ts).
+	if err := a.Settled(ctx); err != nil {
+		_ = a.Shutdown(context.Background())
+		return err
+	}
 	line, _ := json.Marshal(ready{URL: baseURL, Control: ctl.url, Token: ctl.token, Database: database, Start: fake.Now().Format(time.RFC3339), FeedbackToken: feedbackToken, Blobs: blobDir})
 	fmt.Fprintln(stdout, string(line))
 

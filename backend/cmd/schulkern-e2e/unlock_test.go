@@ -66,7 +66,9 @@ func TestUnlock_endsWithTheSchoolYear(t *testing.T) {
 	next := release(epoch1)
 
 	h.quiesce()
-	told := h.count(`SELECT count(*)::integer FROM notifications`)
+	// What the epochs that ended meanwhile tell about their completions is another matter (package evaluation).
+	const notices = `SELECT count(*)::integer FROM notifications WHERE kind NOT LIKE 'epochs.completions%'`
+	told := h.count(notices)
 	h.setClock(zurich(2027, 8, 16, 9))
 	h.quiesce()
 
@@ -86,7 +88,7 @@ func TestUnlock_endsWithTheSchoolYear(t *testing.T) {
 	if code, _ := mirjam.Unary(planService+"GetOfferingInfo", &epochsv1.GetOfferingInfoRequest{StudentId: nora, OfferingId: next}, &epochsv1.GetOfferingInfoResponse{}); code != codeNotFound {
 		t.Errorf("the offering's page: %d, want NOT_FOUND", code)
 	}
-	if got := h.count(`SELECT count(*)::integer FROM notifications`); got != told {
+	if got := h.count(notices); got != told {
 		t.Errorf("the end of the school year told %d people", got-told)
 	}
 

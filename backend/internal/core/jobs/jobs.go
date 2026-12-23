@@ -167,6 +167,9 @@ type Runner struct {
 
 	lanes []*Runner
 
+	looked    chan struct{} // closed after the first look of the loop
+	firstLook sync.Once
+
 	batch sync.Mutex // one RunDue at a time: Quiesce waits for a batch of the loop
 	loop  Loop
 
@@ -175,7 +178,7 @@ type Runner struct {
 
 // NewRunner returns a runner without handlers. Register them before Start or RunDue.
 func NewRunner(pool *pgxpool.Pool, c clock.Clock, log *slog.Logger) *Runner {
-	return &Runner{pool: pool, clock: c, log: log, handlers: map[string]Handler{}, limits: map[string]time.Duration{}}
+	return &Runner{pool: pool, clock: c, log: log, handlers: map[string]Handler{}, limits: map[string]time.Duration{}, looked: make(chan struct{})}
 }
 
 // Register sets the handler of a kind. Not safe for use next to Start or RunDue.
@@ -225,10 +228,27 @@ func (r *Runner) look(ctx context.Context) {
 			// The next look follows after the interval: that is the backoff while the database is down.
 			r.log.Warn("jobs: looking for due jobs failed", "class", "database")
 		}
+		r.firstLook.Do(func() { close(r.looked) })
 		if r.onStep != nil {
 			r.onStep()
 		}
 	})
+}
+
+// Settled waits until the runner and its lanes, once started, have looked for the first time. Until then a look may still open a connection to the
+// database, with a goroutine of the pool: whoever measures a server at rest waits for it.
+func (r *Runner) Settled(ctx context.Context) error {
+	select {
+	case <-r.looked:
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+	for _, lane := range r.lanes {
+		if err := lane.Settled(ctx); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // Wake makes the runner look now. Call it after a transaction that enqueued a job has committed.

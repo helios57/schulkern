@@ -389,6 +389,46 @@ func TestRunDue_waitsForTheBatchUnderWay(t *testing.T) {
 	}
 }
 
+// Settled waits for the first look of the runner and of its lanes: a server is at rest only then, and its goroutines are counted from then on.
+func TestSettled_afterTheFirstLookOfEveryLane(t *testing.T) {
+	pool := testfx.NewPool(t)
+	runner := jobs.NewRunner(pool, clocktest.NewFakeClock(start), quiet())
+	lane := runner.Lane()
+	looking, goOn := make(chan struct{}), make(chan struct{})
+	lane.Register("test.note", func(context.Context, jobs.Job) error {
+		close(looking)
+		<-goOn
+		return nil
+	})
+	if err := jobs.Enqueue(context.Background(), pool, start, jobs.New{Feature: jobs.FeatureCore, Kind: "test.note"}); err != nil {
+		t.Fatal(err)
+	}
+	looked := make(chan struct{}, 1)
+	runner.OnStep(func() {
+		select {
+		case looked <- struct{}{}:
+		default:
+		}
+	})
+	ctx, cancel := context.WithCancel(context.Background())
+	done := runner.Start(ctx)
+	<-looking
+	<-looked
+	gone, stop := context.WithCancel(context.Background())
+	stop()
+	for range 50 { // of a context that is done and a look that is over, select takes either
+		if err := runner.Settled(gone); err == nil {
+			t.Fatal("settled while a lane still looks")
+		}
+	}
+	close(goOn)
+	if err := runner.Settled(ctx); err != nil {
+		t.Fatal(err)
+	}
+	cancel()
+	<-done
+}
+
 func TestRun_runsAJobAfterWakeAndEndsWithItsContext(t *testing.T) {
 	pool := testfx.NewPool(t)
 	atRest := testfx.GoroutineBaseline(t)

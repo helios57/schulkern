@@ -570,6 +570,14 @@ func (a *App) Quiesce(ctx context.Context) error {
 	return a.relay.Drain(ctx)
 }
 
+// Settled returns when what starts with the server has come to rest: the first look of the job runner and what the relay stamps.
+func (a *App) Settled(ctx context.Context) error {
+	if err := a.jobs.Settled(ctx); err != nil {
+		return err
+	}
+	return a.relay.Drain(ctx)
+}
+
 // Stats returns the live counters.
 func (a *App) Stats() Stats {
 	var rpc wsgrpc.ServerStats
