@@ -622,7 +622,8 @@ func TestReset_afterTheLunchWasUsed(t *testing.T) {
 		`INSERT INTO meal_day_overrides (student_id, meal_date, cancelled_at, waived_at) SELECT student_id, '2026-11-03', '2026-11-02', '2026-11-02' FROM students LIMIT 1`,
 		`INSERT INTO billable_lines (kind, student_id, account_key, period_from, period_to, service_from, service_to, quantity, unit_rappen, amount_rappen, text, calculation, created_at)
 		 SELECT 'meals.subscription', student_id, 'MONTH:2026-11', '2026-11-01', '2026-11-30', '2026-11-03', '2026-11-30', 8, 950, 7600, 'x', 'x', '2026-11-02' FROM students LIMIT 1`,
-		`INSERT INTO staff_meals (kind, user_id, menu, meal_date, created_at) SELECT 'STAFF', user_id, 'VEGAN', '2026-11-03', '2026-11-02' FROM users WHERE roles & 4 <> 0 LIMIT 1`,
+		`INSERT INTO staff_meals (kind, user_id, menu, meal_date, created_at) SELECT 'STAFF', user_id, 'VEGAN', '2026-11-03', '2026-11-02' FROM users u WHERE roles & 4 <> 0
+		 AND NOT EXISTS (SELECT 1 FROM staff_meals m WHERE m.user_id = u.user_id AND m.meal_date = '2026-11-03') ORDER BY user_id LIMIT 1`,
 		`INSERT INTO menus (week_start, updated_at) VALUES ('2027-01-11', '2026-11-02')`,
 		`INSERT INTO meal_prices VALUES ('2026-12-01', 1200, 600)`,
 		`INSERT INTO meal_weekdays (weekdays) VALUES (1)`,

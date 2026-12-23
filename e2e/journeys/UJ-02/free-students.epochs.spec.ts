@@ -140,8 +140,8 @@ test.describe('UJ-02 who is free', () => {
     await openTimetable(page);
     const all = await countIn(page, 2, 1);
     await page.getByTestId('free.level').selectOption({ label: 'Orientierungsschule' });
-    const upper = await countIn(page, 2, 1);
-    expect(upper).toBeLessThan(all);
+    // The table is drawn again a moment after the choice.
+    await expect.poll(() => countIn(page, 2, 1)).toBeLessThan(all);
     // Any coach may be chosen, not only oneself.
     await page.getByTestId('free.coach').selectOption({ label: 'Petra Lang' });
     const hers = seed.roster.students.filter((s) => s.grade >= 9 && s.coach === 'Petra Lang').map((s) => s.name);
