@@ -35,7 +35,7 @@
           <select skInput (change)="level.set(value($event))" data-e2e="yr.new.level">
             <option value="">{{ i18n.t('learning.allLevels') }}</option>
             @for (l of d.levels; track l.id) {
-              <option [value]="l.id">{{ l.name }}</option>
+              <option [value]="l.id" [selected]="l.id === level()">{{ l.name }}</option>
             }
           </select>
         </sk-field>
@@ -44,7 +44,7 @@
             <select skInput (change)="site.set(value($event))" data-e2e="yr.new.site">
               <option value="">{{ i18n.t('learning.allSites') }}</option>
               @for (s of d.sites; track s.id) {
-                <option [value]="s.id">{{ s.name }}</option>
+                <option [value]="s.id" [selected]="s.id === site()">{{ s.name }}</option>
               }
             </select>
           </sk-field>
@@ -59,8 +59,8 @@
                 type="button"
                 class="sk-row sk-yr-option"
                 role="radio"
-                [attr.aria-checked]="start() === s"
-                (click)="start.set(s)"
+                [attr.aria-checked]="!copyFrom() && start() === s"
+                (click)="startWith(s)"
                 [attr.data-e2e]="`yr.new.start-${s}`"
               >
                 <span class="sk-grow sk-min0">
@@ -70,15 +70,34 @@
               </button>
             }
           }
+          @for (t of d.templates; track t.templateId) {
+            <button
+              type="button"
+              class="sk-row sk-yr-option"
+              role="radio"
+              [attr.aria-checked]="copyFrom() === t.templateId"
+              (click)="copy(t)"
+              data-e2e="yr.new.copy"
+            >
+              <span class="sk-grow sk-min0">
+                <span class="sk-strong sk-block">{{
+                  i18n.t('learning.templates.copy', { name: scope(t), year: t.yearName })
+                }}</span>
+                <span class="sk-sm sk-muted">{{ i18n.t('learning.templates.copy.text') }}</span>
+              </span>
+            </button>
+          }
         </div>
       </fieldset>
-      <sk-field [label]="i18n.t('learning.templates.language')" [help]="i18n.t('learning.templates.language.help')">
-        <select skInput (change)="language.set(value($event))" data-e2e="yr.new.language">
-          @for (l of d.languages; track l) {
-            <option [value]="l" [selected]="l === language()">{{ languageName(l) }}</option>
-          }
-        </select>
-      </sk-field>
+      @if (!copyFrom()) {
+        <sk-field [label]="i18n.t('learning.templates.language')" [help]="i18n.t('learning.templates.language.help')">
+          <select skInput (change)="language.set(value($event))" data-e2e="yr.new.language">
+            @for (l of d.languages; track l) {
+              <option [value]="l" [selected]="l === language()">{{ languageName(l) }}</option>
+            }
+          </select>
+        </sk-field>
+      }
       @if (error(); as e) {
         <p class="sk-error sk-m0" role="alert" data-e2e="yr.new.failed">
           {{ i18n.t(e === 'taken' ? 'learning.templates.taken' : 'learning.failed.save') }}

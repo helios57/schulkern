@@ -140,11 +140,111 @@ func writeDemoReports(ctx context.Context, tx pgx.Tx, blobs *blob.Store, now tim
 			}
 		}
 	}
+	if err := y.secondReading(templates, svc, students); err != nil {
+		return fmt.Errorf("the second reading: %w", err)
+	}
+	if err := y.lastYearsTemplate(deps); err != nil {
+		return fmt.Errorf("the template of last year: %w", err)
+	}
+	// The notices of the timeline: a demo begins with none waiting.
+	if _, err := tx.Exec(ctx, `DELETE FROM background_jobs WHERE kind LIKE 'learning.%'`); err != nil {
+		return err
+	}
 	if _, err := tx.Exec(ctx, `DELETE FROM domain_events WHERE (type LIKE 'schulkern.learning.%' OR type LIKE 'schulkern.epochs.%') AND created_at = ANY($1::timestamptz[])`, y.instants); err != nil {
 		return err
 	}
 	_, err = tx.Exec(ctx, `DELETE FROM processed_commands WHERE idempotency_key = ANY($1::uuid[])`, y.keys)
 	return err
+}
+
+// demoStages are the days of the demo's stages, counted from the reset: the reports opened reportSince days ago, and the first stage ends soon.
+var demoStages = [4]int{5, 19, 26, 33}
+
+// DemoReaders are who reads whose reports of the Mittelstufe, in a ring, by last name.
+var DemoReaders = [][2]string{{"Meier", "Lang"}, {"Ryser", "Meier"}, {"Lang", "Ryser"}}
+
+// The reading of the demo: the persona Lukas Meier has Julia's report to read, and his own of Mael was read, with a note for him to decide about.
+const (
+	DemoBeingRead = "Julia Widmer"
+	DemoRead      = "Mael Wyss"
+	demoNote      = "Hier fehlt mir ein Beispiel: Was hat Mael in der Klasse gern gemacht?"
+)
+
+// secondReading sets the days of the stages and the readers, gives one report to its reader and has another one read. Nobody is told by the seed.
+func (y *year) secondReading(templates *yearreport.Templates, svc *yearreport.Reports, students map[string]string) error {
+	admin, today := y.as(y.admin), catalog.Day(y.now)
+	list, err := templates.ListYearReportTemplates(admin, &learningv1.ListYearReportTemplatesRequest{})
+	if err != nil {
+		return err
+	}
+	on := func(days int) *commonv1.LocalDate {
+		d := today.AddDate(0, 0, days)
+		return &commonv1.LocalDate{Year: int32(d.Year()), Month: int32(d.Month()), Day: int32(d.Day())}
+	}
+	for _, row := range list.GetTemplates() {
+		got, err := templates.GetYearReportTemplate(admin, &learningv1.GetYearReportTemplateRequest{TemplateId: row.GetTemplateId()})
+		if err != nil {
+			return err
+		}
+		t := got.GetTemplate()
+		req := &learningv1.SaveYearReportTimelineRequest{IdempotencyKey: y.key(), TemplateId: t.GetTemplateId(), RowVersion: t.GetRowVersion(), OpensOn: t.GetOpensOn(), RemindDays: t.GetRemindDays()}
+		for i, s := range t.GetStages() {
+			// The running text goes without a second reading: the stages are the school's choice.
+			s.Used = s.GetUsed() && (row.GetLevelName() != RunningLevel || s.GetStage() != learningv1.YearReportStage_YEAR_REPORT_STAGE_READING)
+			s.DueOn = on(demoStages[i])
+			req.Stages = append(req.Stages, s)
+		}
+		if _, err := templates.SaveYearReportTimeline(admin, req); err != nil {
+			return err
+		}
+		if row.GetLevelName() != ReportLevel {
+			continue
+		}
+		for _, r := range DemoReaders {
+			seen := ""
+			if now, err := templates.GetYearReportTemplate(admin, &learningv1.GetYearReportTemplateRequest{TemplateId: row.GetTemplateId()}); err != nil {
+				return err
+			} else if i := slices.IndexFunc(now.GetTemplate().GetPairs(), func(p *learningv1.YearReportPair) bool { return p.GetCoachUserId() == y.teachers[r[0]] }); i >= 0 {
+				seen = now.GetTemplate().GetPairs()[i].GetReaderUserId()
+			}
+			if _, err := templates.SaveYearReportReader(admin, &learningv1.SaveYearReportReaderRequest{IdempotencyKey: y.key(), TemplateId: row.GetTemplateId(), CoachUserId: y.teachers[r[0]],
+				ReaderUserId: y.teachers[r[1]], SeenUserId: seen}); err != nil {
+				return fmt.Errorf("%s reads for %s: %w", r[1], r[0], err)
+			}
+		}
+	}
+	const give = `UPDATE year_reports SET state = 'READING', reader_user_id = $2::uuid WHERE student_id = $1::uuid`
+	for child, reader := range map[string]string{DemoBeingRead: "Meier", DemoRead: "Lang"} {
+		if _, err := y.tx.Exec(y.ctx, give, students[child], y.teachers[reader]); err != nil {
+			return err
+		}
+	}
+	petra := y.as(session.Principal{UserID: y.teachers["Lang"], SessionID: "demo-seed", Roles: authz.RoleTeacher})
+	got, err := svc.GetYearReport(petra, &learningv1.GetYearReportRequest{StudentId: students[DemoRead]})
+	if err != nil {
+		return err
+	}
+	sections := got.GetReport().GetSections()
+	if _, err := svc.SaveYearReportNote(petra, &learningv1.SaveYearReportNoteRequest{IdempotencyKey: y.key(), StudentId: students[DemoRead], AcademicYearId: got.GetReport().GetAcademicYearId(),
+		SectionId: sections[len(sections)-1].GetSectionId(), Text: demoNote}); err != nil {
+		return err
+	}
+	_, err = y.tx.Exec(y.ctx, `UPDATE year_reports SET state = 'READ', read_at = $2 WHERE student_id = $1::uuid`, students[DemoRead], y.now)
+	return err
+}
+
+// lastYearsTemplate makes the school year before, with nothing in it but its template: what a school admin takes over for the next one.
+func (y *year) lastYearsTemplate(deps yearreport.Deps) error {
+	var first time.Time
+	if err := y.tx.QueryRow(y.ctx, `SELECT lower(period) FROM academic_years ORDER BY period LIMIT 1`).Scan(&first); err != nil {
+		return err
+	}
+	if _, err := y.tx.Exec(y.ctx, `INSERT INTO academic_years (name, period) VALUES ($1, daterange($2::date, $3::date))`, fmt.Sprintf("%d/%02d", first.Year()-1, first.Year()%100),
+		first.AddDate(-1, 0, 0).Format(time.DateOnly), first.Format(time.DateOnly)); err != nil {
+		return err
+	}
+	deps.Clock = y.at(first.AddDate(0, -3, 0))
+	return y.reportTemplate(yearreport.NewTemplates(deps))
 }
 
 // reportFacts enters the sex and the first day of DemoReportChildren and returns every student by name.

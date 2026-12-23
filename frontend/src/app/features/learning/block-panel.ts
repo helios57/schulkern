@@ -120,6 +120,10 @@ export class BlockPanel {
   protected readonly latestHeading = () => this.latest((b) => b.heading);
   protected readonly saveText = (text: string, version: bigint, stop: AbortSignal) =>
     this.saved({ text }, version, stop);
+  /** *Passt so* at a text of last year: it stands in the reports from now on. */
+  protected confirmText(): Promise<boolean> {
+    return this.set({ text: this.block().text });
+  }
   protected readonly latestText = () => this.latest((b) => b.text);
 
   /** A choice, saved at once; false when it was refused. */

@@ -279,6 +279,7 @@
       @if (student()) {
         <sk-contact-persons [studentId]="p.id" />
         <sk-health-slot [studentId]="p.id" />
+        <sk-report-slot [studentId]="p.id" />
       }
 
       @if (student() && p.corrections.length > 0) {

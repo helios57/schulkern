@@ -759,7 +759,11 @@ type YearReportTemplateRow struct {
 	// How many children have it now.
 	Students int32 `protobuf:"varint,8,opt,name=students,proto3" json:"students,omitempty"`
 	// Its school year is over: it can be read and taken over, not changed.
-	Past          bool `protobuf:"varint,9,opt,name=past,proto3" json:"past,omitempty"`
+	Past bool `protobuf:"varint,9,opt,name=past,proto3" json:"past,omitempty"`
+	// UUID of its level; empty for all levels.
+	LevelId string `protobuf:"bytes,10,opt,name=level_id,json=levelId,proto3" json:"level_id,omitempty"`
+	// UUID of its site; empty for all sites.
+	SiteId        string `protobuf:"bytes,11,opt,name=site_id,json=siteId,proto3" json:"site_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -855,6 +859,20 @@ func (x *YearReportTemplateRow) GetPast() bool {
 		return x.Past
 	}
 	return false
+}
+
+func (x *YearReportTemplateRow) GetLevelId() string {
+	if x != nil {
+		return x.LevelId
+	}
+	return ""
+}
+
+func (x *YearReportTemplateRow) GetSiteId() string {
+	if x != nil {
+		return x.SiteId
+	}
+	return ""
 }
 
 // Asks for the templates; carries no fields.
@@ -1622,9 +1640,11 @@ type YearReportTemplate struct {
 	// How many days before the end of a stage its people are reminded; 0 for never.
 	RemindDays int32 `protobuf:"varint,31,opt,name=remind_days,json=remindDays,proto3" json:"remind_days,omitempty"`
 	// The coaches of its children, by name, with who reads their reports.
-	Pairs         []*YearReportPair `protobuf:"bytes,32,rep,name=pairs,proto3" json:"pairs,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Pairs []*YearReportPair `protobuf:"bytes,32,rep,name=pairs,proto3" json:"pairs,omitempty"`
+	// The school year of the template it was copied from; empty for a new one, and once that template is deleted.
+	CopiedFromYear string `protobuf:"bytes,33,opt,name=copied_from_year,json=copiedFromYear,proto3" json:"copied_from_year,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *YearReportTemplate) Reset() {
@@ -1881,6 +1901,13 @@ func (x *YearReportTemplate) GetPairs() []*YearReportPair {
 	return nil
 }
 
+func (x *YearReportTemplate) GetCopiedFromYear() string {
+	if x != nil {
+		return x.CopiedFromYear
+	}
+	return ""
+}
+
 // Asks for one template.
 type GetYearReportTemplateRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -1984,8 +2011,11 @@ type CreateYearReportTemplateRequest struct {
 	SiteId string `protobuf:"bytes,3,opt,name=site_id,json=siteId,proto3" json:"site_id,omitempty"`
 	// What it starts from.
 	Start YearReportStart `protobuf:"varint,4,opt,name=start,proto3,enum=schulkern.learning.v1.YearReportStart" json:"start,omitempty"`
-	// The language of its texts and reports.
-	Language      string `protobuf:"bytes,5,opt,name=language,proto3" json:"language,omitempty"`
+	// The language of its texts and reports; a copy keeps the one it has.
+	Language string `protobuf:"bytes,5,opt,name=language,proto3" json:"language,omitempty"`
+	// Instead of `start`: UUID of a template of this or an earlier school year. Everything but its days is copied; its standard texts stay out of
+	// the reports until they are confirmed, and its text suggestions are drafts.
+	CopyFrom      string `protobuf:"bytes,6,opt,name=copy_from,json=copyFrom,proto3" json:"copy_from,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2051,6 +2081,13 @@ func (x *CreateYearReportTemplateRequest) GetStart() YearReportStart {
 func (x *CreateYearReportTemplateRequest) GetLanguage() string {
 	if x != nil {
 		return x.Language
+	}
+	return ""
+}
+
+func (x *CreateYearReportTemplateRequest) GetCopyFrom() string {
+	if x != nil {
+		return x.CopyFrom
 	}
 	return ""
 }
@@ -4466,7 +4503,7 @@ const file_schulkern_learning_v1_year_report_template_proto_rawDesc = "" +
 	"\x06active\x18\x05 \x01(\bR\x06active\"6\n" +
 	"\x10YearReportOption\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\"\x8f\x02\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\"\xc3\x02\n" +
 	"\x15YearReportTemplateRow\x12\x1f\n" +
 	"\vtemplate_id\x18\x01 \x01(\tR\n" +
 	"templateId\x12\x1b\n" +
@@ -4478,7 +4515,10 @@ const file_schulkern_learning_v1_year_report_template_proto_rawDesc = "" +
 	"\blanguage\x18\x06 \x01(\tR\blanguage\x12\x1a\n" +
 	"\bsections\x18\a \x01(\x05R\bsections\x12\x1a\n" +
 	"\bstudents\x18\b \x01(\x05R\bstudents\x12\x12\n" +
-	"\x04past\x18\t \x01(\bR\x04past\" \n" +
+	"\x04past\x18\t \x01(\bR\x04past\x12\x19\n" +
+	"\blevel_id\x18\n" +
+	" \x01(\tR\alevelId\x12\x17\n" +
+	"\asite_id\x18\v \x01(\tR\x06siteId\" \n" +
 	"\x1eListYearReportTemplatesRequest\"\xe8\x02\n" +
 	"\x1fListYearReportTemplatesResponse\x12\x1b\n" +
 	"\tyear_name\x18\x01 \x01(\tR\byearName\x12J\n" +
@@ -4549,8 +4589,7 @@ const file_schulkern_learning_v1_year_report_template_proto_rawDesc = "" +
 	"\vrow_version\x18\x04 \x01(\x03R\n" +
 	"rowVersion\x12&\n" +
 	"\x0fupdated_by_name\x18\x05 \x01(\tR\rupdatedByName\x12\x1a\n" +
-	"\barchived\x18\x06 \x01(\bR\barchived\"\xe2\n" +
-	"\n" +
+	"\barchived\x18\x06 \x01(\bR\barchived\"\x8c\v\n" +
 	"\x12YearReportTemplate\x12\x1f\n" +
 	"\vtemplate_id\x18\x01 \x01(\tR\n" +
 	"templateId\x12(\n" +
@@ -4590,18 +4629,20 @@ const file_schulkern_learning_v1_year_report_template_proto_rawDesc = "" +
 	"\x06stages\x18\x1e \x03(\v2..schulkern.learning.v1.YearReportTimelineStageR\x06stages\x12\x1f\n" +
 	"\vremind_days\x18\x1f \x01(\x05R\n" +
 	"remindDays\x12;\n" +
-	"\x05pairs\x18  \x03(\v2%.schulkern.learning.v1.YearReportPairR\x05pairs\"?\n" +
+	"\x05pairs\x18  \x03(\v2%.schulkern.learning.v1.YearReportPairR\x05pairs\x12(\n" +
+	"\x10copied_from_year\x18! \x01(\tR\x0ecopiedFromYear\"?\n" +
 	"\x1cGetYearReportTemplateRequest\x12\x1f\n" +
 	"\vtemplate_id\x18\x01 \x01(\tR\n" +
 	"templateId\"f\n" +
 	"\x1dGetYearReportTemplateResponse\x12E\n" +
-	"\btemplate\x18\x01 \x01(\v2).schulkern.learning.v1.YearReportTemplateR\btemplate\"\xd8\x01\n" +
+	"\btemplate\x18\x01 \x01(\v2).schulkern.learning.v1.YearReportTemplateR\btemplate\"\xf5\x01\n" +
 	"\x1fCreateYearReportTemplateRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x19\n" +
 	"\blevel_id\x18\x02 \x01(\tR\alevelId\x12\x17\n" +
 	"\asite_id\x18\x03 \x01(\tR\x06siteId\x12<\n" +
 	"\x05start\x18\x04 \x01(\x0e2&.schulkern.learning.v1.YearReportStartR\x05start\x12\x1a\n" +
-	"\blanguage\x18\x05 \x01(\tR\blanguage\"C\n" +
+	"\blanguage\x18\x05 \x01(\tR\blanguage\x12\x1b\n" +
+	"\tcopy_from\x18\x06 \x01(\tR\bcopyFrom\"C\n" +
 	" CreateYearReportTemplateResponse\x12\x1f\n" +
 	"\vtemplate_id\x18\x01 \x01(\tR\n" +
 	"templateId\"\x8a\x03\n" +

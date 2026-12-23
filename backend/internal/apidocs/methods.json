@@ -32334,6 +32334,70 @@
   {
    "service": "YearReportService",
    "package": "schulkern.learning.v1",
+   "name": "ListStudentYearReports",
+   "path": "/api/v1/schulkern.learning.v1.YearReportService/ListStudentYearReports",
+   "feature": "learning",
+   "summary": "Lists the finished reports of a child, the last school year first, for her person page: every teacher and the office, never for staff about their own child.",
+   "description": "Lists the finished reports of a child, the last school year first, for her person page: every teacher and the office, never for staff about their own child. PERMISSION_DENIED \"year_report\".",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "learning.year_report.list",
+    "row": "Year report, a draft",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "CARE_STAFF",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [
+    "year_report"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "ListStudentYearReportsRequest",
+    "fullName": "schulkern.learning.v1.ListStudentYearReportsRequest",
+    "description": "Asks for the finished reports of a child.",
+    "fields": [
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "UUID of the child."
+     }
+    ]
+   },
+   "response": {
+    "name": "ListStudentYearReportsResponse",
+    "fullName": "schulkern.learning.v1.ListStudentYearReportsResponse",
+    "description": "The finished reports of a child.",
+    "fields": [
+     {
+      "name": "reports",
+      "json": "reports",
+      "type": "StudentYearReport[]",
+      "description": "The reports."
+     }
+    ]
+   },
+   "example": {
+    "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.learning.v1.YearReportService/ListStudentYearReports"
+  },
+  {
+   "service": "YearReportService",
+   "package": "schulkern.learning.v1",
    "name": "ListYearReports",
    "path": "/api/v1/schulkern.learning.v1.YearReportService/ListYearReports",
    "feature": "learning",
@@ -33989,7 +34053,13 @@
       "name": "language",
       "json": "language",
       "type": "string",
-      "description": "The language of its texts and reports."
+      "description": "The language of its texts and reports; a copy keeps the one it has."
+     },
+     {
+      "name": "copy_from",
+      "json": "copyFrom",
+      "type": "string",
+      "description": "Instead of `start`: UUID of a template of this or an earlier school year. Everything but its days is copied; its standard texts stay out of the reports until they are confirmed, and its text suggestions are drafts."
      }
     ]
    },
@@ -34011,9 +34081,10 @@
     "levelId": "\u003cid from a List... answer\u003e",
     "siteId": "\u003cid from a List... answer\u003e",
     "start": "\u003cone of: YEAR_REPORT_START_SENTENCES, YEAR_REPORT_START_SUBJECTS, YEAR_REPORT_START_RUNNING_TEXT\u003e",
-    "language": "\u003clanguage: de-CH, fr-CH, it-CH or en\u003e"
+    "language": "\u003clanguage: de-CH, fr-CH, it-CH or en\u003e",
+    "copyFrom": "\u003ccopy from\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"levelId\":\"\u003cid from a List... answer\u003e\",\"siteId\":\"\u003cid from a List... answer\u003e\",\"start\":\"\u003cone of: YEAR_REPORT_START_SENTENCES, YEAR_REPORT_START_SUBJECTS, YEAR_REPORT_START_RUNNING_TEXT\u003e\",\"language\":\"\u003clanguage: de-CH, fr-CH, it-CH or en\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.learning.v1.YearReportTemplateService/CreateYearReportTemplate"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"levelId\":\"\u003cid from a List... answer\u003e\",\"siteId\":\"\u003cid from a List... answer\u003e\",\"start\":\"\u003cone of: YEAR_REPORT_START_SENTENCES, YEAR_REPORT_START_SUBJECTS, YEAR_REPORT_START_RUNNING_TEXT\u003e\",\"language\":\"\u003clanguage: de-CH, fr-CH, it-CH or en\u003e\",\"copyFrom\":\"\u003ccopy from\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.learning.v1.YearReportTemplateService/CreateYearReportTemplate"
   },
   {
    "service": "YearReportTemplateService",

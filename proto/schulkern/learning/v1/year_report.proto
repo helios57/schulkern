@@ -58,6 +58,9 @@ service YearReportService {
   // the template is listed with the report and stands in its field again after the way back. The child's coach (and deputy) and the school admin;
   // INVALID_ARGUMENT "template_id" for any other template; FAILED_PRECONDITION "finished", "correcting" or "reading" while somebody reads it.
   rpc SwitchYearReportTemplate(SwitchYearReportTemplateRequest) returns (SwitchYearReportTemplateResponse);
+  // Lists the finished reports of a child, the last school year first, for her person page: every teacher and the office, never for staff about their own
+  // child. PERMISSION_DENIED "year_report".
+  rpc ListStudentYearReports(ListStudentYearReportsRequest) returns (ListStudentYearReportsResponse);
   // Hands a report to the reader of its coach, who then reads and corrects it as a whole: the child's coach (and deputy) and the school admin.
   // FAILED_PRECONDITION "no_reader", "reading" while somebody reads it already, "finished" or "correcting".
   rpc HandOnYearReport(HandOnYearReportRequest) returns (HandOnYearReportResponse);
@@ -671,6 +674,30 @@ message PreviewYearReportRequest {
   string student_id = 1;
   // The school year; empty for the current one.
   string academic_year_id = 2;
+}
+
+// Asks for the finished reports of a child.
+message ListStudentYearReportsRequest {
+  // UUID of the child.
+  string student_id = 1;
+}
+
+// A finished report of a child.
+message StudentYearReport {
+  // UUID of the school year.
+  string academic_year_id = 1;
+  // The name of the school year.
+  string year_name = 2;
+  // The title of the report.
+  string title = 3;
+  // The day its last version was finished.
+  schulkern.common.v1.LocalDate finished_on = 4;
+}
+
+// The finished reports of a child.
+message ListStudentYearReportsResponse {
+  // The reports.
+  repeated StudentYearReport reports = 1;
 }
 
 // Hands a report on.

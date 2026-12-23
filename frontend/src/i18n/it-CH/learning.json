@@ -523,5 +523,17 @@
   "pairs.none": "Ancora nessuno",
   "pairs.missing": "Senza rilettura: {names}",
   "pairs.gone": "{name} non c'è più. Scegli un'altra persona.",
-  "pairs.empty": "Nessun alunno di questo modello ha ancora un coach."
+  "pairs.empty": "Nessun alunno di questo modello ha ancora un coach.",
+  "templates.copy": "Riprendere: {name}, {year}",
+  "templates.copy.text": "Tutto tranne le scadenze; da controllare: i testi standard",
+  "block.check": "Da controllare",
+  "block.check.year": "Dal {year}, da controllare.",
+  "block.check.help": "Il testo compare nei rapporti solo quando lo salvi o lo confermi.",
+  "copied.from": "Ripreso dal {year}, senza le scadenze.",
+  "copied.text.one": "1 testo standard compare nei rapporti solo dopo il tuo controllo.",
+  "copied.text.other": "{n} testi standard compaiono nei rapporti solo dopo il tuo controllo.",
+  "copied.people.one": "1 persona non è più a scuola.",
+  "copied.people.other": "{n} persone non sono più a scuola.",
+  "person.title": "Rapporti annuali",
+  "person.finished": "finito il {date}"
 }

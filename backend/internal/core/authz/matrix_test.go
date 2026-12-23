@@ -463,6 +463,7 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.learning.v1.YearReportService/RemoveYearReportExtraField":           yearReportWriters,
 	"/schulkern.learning.v1.YearReportService/MarkYearReportFeedback":               yearReportWriters,
 	"/schulkern.learning.v1.YearReportService/ListYearReports":                      yearReportListers,
+	"/schulkern.learning.v1.YearReportService/ListStudentYearReports":               yearReportListers,
 	"/schulkern.learning.v1.YearReportService/GetYearReport":                        yearReportListers,
 	// Finishing is the coach's and the school admin's; the finished report is read by the staff and, from its day on, by the family; all of
 	// them are printed by the office (slice 6B.3).

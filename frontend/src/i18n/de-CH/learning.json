@@ -523,5 +523,17 @@
   "pairs.none": "Noch niemand",
   "pairs.missing": "Ohne Gegenlesen: {names}",
   "pairs.gone": "{name} ist nicht mehr da. Bitte jemand anderen wählen.",
-  "pairs.empty": "Noch kein Kind dieser Vorlage hat einen Coach."
+  "pairs.empty": "Noch kein Kind dieser Vorlage hat einen Coach.",
+  "templates.copy": "Übernehmen: {name}, {year}",
+  "templates.copy.text": "Alles ausser den Fristen; Standardtexte bitte prüfen",
+  "block.check": "Bitte prüfen",
+  "block.check.year": "Aus {year}, bitte prüfen.",
+  "block.check.help": "Der Text steht erst in Berichten, wenn du ihn speicherst oder bestätigst.",
+  "copied.from": "Übernommen aus {year}, ohne die Fristen.",
+  "copied.text.one": "1 Standardtext steht erst in Berichten, wenn du ihn geprüft hast.",
+  "copied.text.other": "{n} Standardtexte stehen erst in Berichten, wenn du sie geprüft hast.",
+  "copied.people.one": "1 Person ist nicht mehr an der Schule.",
+  "copied.people.other": "{n} Personen sind nicht mehr an der Schule.",
+  "person.title": "Jahresberichte",
+  "person.finished": "fertig am {date}"
 }

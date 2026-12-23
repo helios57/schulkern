@@ -184,6 +184,37 @@ export class YearReportTemplatePage {
     return s.title || this.i18n.t('learning.section.untitled');
   }
 
+  /** How many standard texts of a copy nobody confirmed, and how many of its people have left. */
+  protected toCheck(t: YearReportTemplate): number {
+    return liveSections(t)
+      .flatMap(liveBlocks)
+      .filter((b) => b.checkText).length;
+  }
+  protected gone(t: YearReportTemplate): number {
+    if (!t.copiedFromYear) return 0;
+    const people = [
+      ...t.team,
+      ...liveSections(t)
+        .flatMap(liveBlocks)
+        .flatMap((b) => b.people),
+    ];
+    return new Set(people.filter((p) => !p.active).map((p) => p.userId)).size;
+  }
+  protected copiedText(t: YearReportTemplate): string {
+    const [texts, people] = [this.toCheck(t), this.gone(t)];
+    return [
+      t.copiedFromYear ? this.i18n.t('learning.copied.from', { year: t.copiedFromYear }) : '',
+      texts > 0
+        ? this.i18n.t(texts === 1 ? 'learning.copied.text.one' : 'learning.copied.text.other', { n: texts })
+        : '',
+      people > 0
+        ? this.i18n.t(people === 1 ? 'learning.copied.people.one' : 'learning.copied.people.other', { n: people })
+        : '',
+    ]
+      .filter((x) => x !== '')
+      .join(' ');
+  }
+
   protected isEmpty(b: YearReportBlock): boolean {
     return b.kind === YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_STANDARD_TEXT && !b.text;
   }

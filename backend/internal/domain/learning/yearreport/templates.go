@@ -100,7 +100,8 @@ func (s *Templates) ListYearReportTemplates(ctx context.Context, _ *learningv1.L
 		}
 		rows, err := tx.Query(ctx, `
 			SELECT t.template_id::text, y.name, coalesce(l.name, ''), coalesce(si.name, ''), t.title, t.language,
-			       (SELECT count(*) FROM year_report_sections s WHERE s.template_id = t.template_id AND s.archived_at IS NULL)::int, lower(y.period) < $1::date
+			       (SELECT count(*) FROM year_report_sections s WHERE s.template_id = t.template_id AND s.archived_at IS NULL)::int, lower(y.period) < $1::date,
+			       coalesce(t.level_id::text, ''), coalesce(t.site_id::text, '')
 			FROM year_report_templates t JOIN academic_years y USING (academic_year_id)
 			LEFT JOIN school_levels l ON l.level_id = t.level_id LEFT JOIN sites si ON si.site_id = t.site_id
 			ORDER BY lower(y.period) DESC, l.grade_from NULLS LAST, si.name COLLATE "und-x-icu" NULLS LAST`, iso(y.first))
@@ -109,7 +110,7 @@ func (s *Templates) ListYearReportTemplates(ctx context.Context, _ *learningv1.L
 		}
 		out.Templates, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (*learningv1.YearReportTemplateRow, error) {
 			var t learningv1.YearReportTemplateRow
-			return &t, r.Scan(&t.TemplateId, &t.YearName, &t.LevelName, &t.SiteName, &t.Title, &t.Language, &t.Sections, &t.Past)
+			return &t, r.Scan(&t.TemplateId, &t.YearName, &t.LevelName, &t.SiteName, &t.Title, &t.Language, &t.Sections, &t.Past, &t.LevelId, &t.SiteId)
 		})
 		if err != nil || !ok {
 			return err
@@ -202,7 +203,7 @@ func templateProto(t *template, school string, past bool, used map[string]int32,
 	out := &learningv1.YearReportTemplate{TemplateId: t.id, AcademicYearId: t.year, YearName: t.yearName, LevelName: t.level, SiteName: t.site, Title: t.title,
 		Language: string(t.language), Guide: t.guide, EnclosesOverview: t.encloses, OpensOn: dateProto(t.opensOn), TeamTeachers: t.teamTeachers, TeamCare: t.teamCare,
 		VisibleFrom: dateProtoOrNil(t.visibleFrom), Past: past, Reports: begun, ThreeForms: l.three, RowVersion: t.version, OrderVersion: t.order, UpdatedByName: t.by,
-		Stages: stagesProto(t), RemindDays: int32(t.remindDays), YearLine: l.schoolYear + " " + t.yearName, ExampleTitle: t.title + " " + mia.first + " " + mia.last}
+		Stages: stagesProto(t), RemindDays: int32(t.remindDays), CopiedFromYear: t.copiedFrom, YearLine: l.schoolYear + " " + t.yearName, ExampleTitle: t.title + " " + mia.first + " " + mia.last}
 	for s, n := range l.names {
 		if out.OpeningPlaceholders = append(out.OpeningPlaceholders, "{"+n+"}"); slot(s) < slotModules {
 			out.Placeholders = append(out.Placeholders, "{"+n+"}")
@@ -330,7 +331,9 @@ func (s *Templates) CreateYearReportTemplate(ctx context.Context, req *learningv
 	}
 	st, known := starts[req.GetStart()]
 	switch {
-	case !known:
+	case req.GetCopyFrom() != "" && !isUUID(req.GetCopyFrom()):
+		return nil, bad("copy_from")
+	case !known && req.GetCopyFrom() == "":
 		return nil, bad("start")
 	case req.GetLevelId() != "" && !isUUID(req.GetLevelId()):
 		return nil, bad("level_id")
@@ -344,7 +347,7 @@ func (s *Templates) CreateYearReportTemplate(ctx context.Context, req *learningv
 			return err
 		}
 		lang := i18n.Locale(req.GetLanguage())
-		if !offered.Offers(lang) {
+		if req.GetCopyFrom() == "" && !offered.Offers(lang) {
 			return bad("language")
 		}
 		var level, site bool
@@ -370,7 +373,13 @@ func (s *Templates) CreateYearReportTemplate(ctx context.Context, req *learningv
 		if err != nil {
 			return err
 		}
-		id, err := s.insert(ctx, tx, now, p, y, req.GetLevelId(), req.GetSiteId(), lang, opens, st)
+		var id, title string
+		if req.GetCopyFrom() != "" {
+			id, title, err = s.copyOf(ctx, tx, now, p, y, req.GetLevelId(), req.GetSiteId(), opens, req.GetCopyFrom())
+		} else {
+			id, err = s.insert(ctx, tx, now, p, y, req.GetLevelId(), req.GetSiteId(), lang, opens, st)
+			title = st.title.in(lang)
+		}
 		if err != nil {
 			return err
 		}
@@ -382,7 +391,7 @@ func (s *Templates) CreateYearReportTemplate(ctx context.Context, req *learningv
 		if err := queueTimeline(ctx, tx, now, id, opens, 0, newStages()); err != nil {
 			return err
 		}
-		return s.changed(ctx, tx, now, p, id, "created", "", st.title.in(lang))
+		return s.changed(ctx, tx, now, p, id, "created", "", title)
 	})
 	if isUnique(err) {
 		return nil, status.Error(codes.AlreadyExists, "template")

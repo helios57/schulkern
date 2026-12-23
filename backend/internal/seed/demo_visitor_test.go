@@ -63,6 +63,9 @@ var visitorSettings = [][2]string{
 	{"year_report_sections", `UPDATE year_report_sections SET title = 'Neuer Abschnitt'`},
 	{"year_report_blocks", `INSERT INTO year_report_blocks (section_id, position, kind, name, modules_of, subject_id, opening_one, opening_many, responsible, updated_at)
 		SELECT s.section_id, 9, 'MODULES', 'Neues Fach', 'SUBJECT', (SELECT subject_id FROM subjects ORDER BY name LIMIT 1), '', '', 'TEACHERS', now() FROM year_report_sections s LIMIT 1`},
+	{"year_report_stages", `UPDATE year_report_stages SET name = 'Etappe der Besucher', due_on = NULL`},
+	{"year_report_readers", `DELETE FROM year_report_readers`},
+	{"year_report_notes", `UPDATE year_report_notes SET text = 'Bemerkung der Besucher'`},
 	{"year_report_suggestions", `UPDATE year_report_suggestions SET title = 'Vorschlag der Besucher', draft = true`},
 	{"year_report_sentences", `UPDATE year_report_sentences SET text = 'x' || md5(sentence_id::text)`},
 	{"schedule_level_halfdays", `INSERT INTO schedule_level_halfdays (level_id, mandatory_mask) SELECT level_id, B'1000000000' FROM school_levels LIMIT 1`},

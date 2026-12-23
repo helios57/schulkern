@@ -12,6 +12,7 @@ import { SessionStore } from '../rpc/session.store';
 import { CURRICULA, SEXES, addressLine, countryName, formatPhone, languageName, phoneKey } from './contact';
 import { gradeText, numericDate } from './labels';
 import { HealthSlot } from './health-slot';
+import { ReportSlot } from './report-slot';
 import { PeopleApi } from './people.api';
 import { levelLine, nextLine } from './student-level';
 
@@ -23,7 +24,7 @@ import { levelLine, nextLine } from './student-level';
  */
 @Component({
   selector: 'sk-person-read-page',
-  imports: [BackLink, Button, Chip, HealthSlot, Icon, RouterLink],
+  imports: [BackLink, Button, Chip, HealthSlot, ReportSlot, Icon, RouterLink],
   templateUrl: './person-read.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,

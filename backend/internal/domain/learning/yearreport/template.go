@@ -147,6 +147,8 @@ type template struct {
 	// stages are the four stages in their order; remindDays before the end of one its people are reminded.
 	stages     [4]stage
 	remindDays int
+	// copiedFrom is the school year of the template it was copied from.
+	copiedFrom string
 	// readers read the reports of a coach as the second, by the ID of the coach.
 	readers map[string]person
 }
@@ -208,7 +210,8 @@ func loadTemplates(ctx context.Context, db Querier, now time.Time, ids []string)
 	rows, err := db.Query(ctx, `
 		SELECT t.template_id::text, t.academic_year_id::text, y.name, lower(y.period), upper(y.period) - 1, coalesce(t.level_id::text, ''), coalesce(l.name, ''),
 		       coalesce(t.site_id::text, ''), coalesce(si.name, ''), t.title, t.language, t.guide, t.team_teachers, t.team_care, t.encloses_overview,
-		       t.opens_on, t.visible_from, t.row_version, t.order_version, coalesce(u.first_name || ' ' || u.last_name, ''), t.remind_days
+		       t.opens_on, t.visible_from, t.row_version, t.order_version, coalesce(u.first_name || ' ' || u.last_name, ''), t.remind_days,
+		       coalesce((SELECT cy.name FROM year_report_templates ct JOIN academic_years cy USING (academic_year_id) WHERE ct.template_id = t.copied_from), '')
 		FROM year_report_templates t JOIN academic_years y USING (academic_year_id) LEFT JOIN users u ON u.user_id = t.updated_by
 		LEFT JOIN school_levels l ON l.level_id = t.level_id LEFT JOIN sites si ON si.site_id = t.site_id
 		WHERE t.template_id = ANY($1::uuid[])`, ids)
@@ -218,7 +221,7 @@ func loadTemplates(ctx context.Context, db Querier, now time.Time, ids []string)
 	for rows.Next() {
 		t := &template{stages: newStages()}
 		if err := rows.Scan(&t.id, &t.year, &t.yearName, &t.yearFirst, &t.yearLast, &t.levelID, &t.level, &t.siteID, &t.site, &t.title, &t.language, &t.guide,
-			&t.teamTeachers, &t.teamCare, &t.encloses, &t.opensOn, &t.visibleFrom, &t.version, &t.order, &t.by, &t.remindDays); err != nil {
+			&t.teamTeachers, &t.teamCare, &t.encloses, &t.opensOn, &t.visibleFrom, &t.version, &t.order, &t.by, &t.remindDays, &t.copiedFrom); err != nil {
 			rows.Close()
 			return nil, err
 		}

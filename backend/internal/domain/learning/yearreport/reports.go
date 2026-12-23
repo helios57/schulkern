@@ -326,6 +326,57 @@ func (s *Reports) GetYearReport(ctx context.Context, req *learningv1.GetYearRepo
 	return out, nil
 }
 
+// ListStudentYearReports lists the finished reports of a child for the staff who read them.
+func (s *Reports) ListStudentYearReports(ctx context.Context, req *learningv1.ListStudentYearReportsRequest) (*learningv1.ListStudentYearReportsResponse, error) {
+	p, err := principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if !isUUID(req.GetStudentId()) {
+		return nil, bad("student_id")
+	}
+	out := &learningv1.ListStudentYearReportsResponse{}
+	err = s.read(ctx, func(tx pgx.Tx, now time.Time) error {
+		who, err := callerOf(ctx, tx, p, dayOf(now))
+		if err != nil {
+			return err
+		}
+		kept, err := people.KeptFrom(ctx, tx, dayOf(now), []string{req.GetStudentId()})
+		if err != nil {
+			return err
+		}
+		if (!who.office && !who.teacher) || kept[req.GetStudentId()][p.UserID] {
+			return errDenied
+		}
+		rows, err := tx.Query(ctx, `
+			SELECT r.report_id::text, r.academic_year_id::text, y.name FROM year_reports r JOIN academic_years y USING (academic_year_id)
+			WHERE r.student_id = $1::uuid AND EXISTS (SELECT 1 FROM year_report_versions v WHERE v.report_id = r.report_id) ORDER BY y.period DESC`, req.GetStudentId())
+		if err != nil {
+			return err
+		}
+		var ids []string
+		var id string
+		var x learningv1.StudentYearReport
+		if _, err := pgx.ForEachRow(rows, []any{&id, &x.AcademicYearId, &x.YearName}, func() error {
+			ids = append(ids, id)
+			out.Reports = append(out.Reports, &learningv1.StudentYearReport{AcademicYearId: x.AcademicYearId, YearName: x.YearName})
+			return nil
+		}); err != nil {
+			return err
+		}
+		versions, err := loadVersions(ctx, tx, ids)
+		for i, id := range ids {
+			last := versions[id][len(versions[id])-1]
+			out.Reports[i].Title, out.Reports[i].FinishedOn = last.content.GetTemplateTitle(), dateProto(dayOf(last.finished))
+		}
+		return err
+	})
+	if err != nil {
+		return nil, s.done("listing the reports of a child", err)
+	}
+	return out, nil
+}
+
 // find is the field of a key.
 func (v *view) find(k fieldKey) *field {
 	for _, ch := range v.chapters {

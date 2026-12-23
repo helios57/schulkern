@@ -523,5 +523,17 @@
   "pairs.none": "Encore personne",
   "pairs.missing": "Sans relecture : {names}",
   "pairs.gone": "{name} n'est plus là. Choisis quelqu'un d'autre.",
-  "pairs.empty": "Aucun enfant de ce modèle n'a encore de coach."
+  "pairs.empty": "Aucun enfant de ce modèle n'a encore de coach.",
+  "templates.copy": "Reprendre : {name}, {year}",
+  "templates.copy.text": "Tout sauf les délais ; à vérifier : les textes standard",
+  "block.check": "À vérifier",
+  "block.check.year": "De {year}, à vérifier.",
+  "block.check.help": "Le texte n'apparaît dans les rapports que lorsque tu l'enregistres ou le confirmes.",
+  "copied.from": "Repris de {year}, sans les délais.",
+  "copied.text.one": "1 texte standard n'apparaît dans les rapports qu'après ta vérification.",
+  "copied.text.other": "{n} textes standard n'apparaissent dans les rapports qu'après ta vérification.",
+  "copied.people.one": "1 personne n'est plus à l'école.",
+  "copied.people.other": "{n} personnes ne sont plus à l'école.",
+  "person.title": "Rapports annuels",
+  "person.finished": "terminé le {date}"
 }

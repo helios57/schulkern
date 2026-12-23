@@ -26,6 +26,7 @@ import {
   SaveYearReportExtraFieldRequest,
   SaveYearReportFieldRequest,
   SaveYearReportNoteRequest,
+  StudentYearReport,
   YearReport,
   YearReportChanged,
   YearReportFeedbackMark,
@@ -235,6 +236,7 @@ export class LearningApi {
     siteId: string;
     start: YearReportStart;
     language: string;
+    copyFrom: string;
   }): Promise<string> {
     const method = this.templatesOf.methods.createYearReportTemplate;
     const answer = await this.once('create', request, (idempotencyKey) =>
@@ -473,6 +475,11 @@ export class LearningApi {
     return firstValueFrom(this.transport.request(this.reportsOf, method, { academicYearId }));
   }
 
+  /** The finished reports of a child, for her person page. */
+  async ofStudent(studentId: string): Promise<StudentYearReport[]> {
+    const method = this.reportsOf.methods.listStudentYearReports;
+    return (await firstValueFrom(this.transport.request(this.reportsOf, method, { studentId }))).reports;
+  }
   /** Gives a report to its second reader; `notes` tells one round from the next. */
   async handOn(studentId: string, academicYearId: string, notes: number): Promise<void> {
     const method = this.reportsOf.methods.handOnYearReport;

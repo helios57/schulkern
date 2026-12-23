@@ -127,6 +127,7 @@ export async function createTemplate(
       siteId: all.sites.find((s) => s.name === site)?.id ?? '',
       start,
       language,
+      copyFrom: '',
     }),
   );
   return made.templateId;

@@ -15,8 +15,8 @@ func TestReset_theDemoHasBegunYearReports(t *testing.T) {
 	pool := testfx.NewPool(t)
 	check := func() {
 		t.Helper()
-		if n := scalar[int](t, pool, `SELECT count(*) FROM year_report_templates t JOIN school_levels l USING (level_id) WHERE l.name = '`+seed.ReportLevel+`' AND t.site_id IS NULL AND t.opens_on < '2026-10-05'`); n != 1 {
-			t.Errorf("%d open templates of the level, want 1", n)
+		if n := scalar[int](t, pool, `SELECT count(*) FROM year_report_templates t JOIN school_levels l USING (level_id) WHERE l.name = '`+seed.ReportLevel+`' AND t.site_id IS NULL AND t.opens_on < '2026-10-05'`); n != 2 {
+			t.Errorf("%d open templates of the level, want this year's and last year's", n)
 		}
 		if n := scalar[int](t, pool, `SELECT count(*) FROM year_reports`); n != len(seed.DemoReports) {
 			t.Errorf("%d begun reports, want %d", n, len(seed.DemoReports))
@@ -27,6 +27,14 @@ func TestReset_theDemoHasBegunYearReports(t *testing.T) {
 		if n := scalar[int](t, pool, `SELECT count(*) FROM year_report_extras x JOIN year_reports r USING (report_id) JOIN year_report_templates t USING (template_id) JOIN school_levels l USING (level_id)
 			WHERE l.name = '`+seed.SubjectsLevel+`' AND t.title = '`+seed.SubjectsTitle+`' AND t.encloses_overview`); n != 1 {
 			t.Errorf("%d fields of one child in a report by subject, want 1", n)
+		}
+		// One report is with its reader, the persona Lukas Meier; his own of another child was read, with a note.
+		if got := scalar[string](t, pool, `SELECT string_agg(s.first_name || ' ' || r.state || ' ' || u.last_name || ' ' || (SELECT count(*) FROM year_report_notes n WHERE n.report_id = r.report_id), ', ' ORDER BY s.first_name)
+			FROM year_reports r JOIN students s USING (student_id) JOIN users u ON u.user_id = r.reader_user_id`); got != "Julia READING Meier 0, Mael READ Lang 1" {
+			t.Errorf("the second reading: %s", got)
+		}
+		if n := scalar[int](t, pool, `SELECT count(*) FROM year_report_stages WHERE used AND due_on > '2026-10-05'`); n != 11 {
+			t.Errorf("%d stages with a day, want 11", n)
 		}
 		want := 0
 		for _, r := range seed.DemoReports {

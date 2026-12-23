@@ -1,20 +1,28 @@
-import { Component, input } from '@angular/core';
+import { Component, input, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { afterEach, describe, expect, it } from 'vitest';
-import { YearReport, YearReportCoachee, YearReportReading } from '../../../gen/schulkern/learning/v1/year_report';
+import {
+  ListYearReportsResponse,
+  YearReport,
+  YearReportCoachee,
+  YearReportReading,
+} from '../../../gen/schulkern/learning/v1/year_report';
 import {
   SaveYearReportTimelineRequest,
   YearReportTemplate,
 } from '../../../gen/schulkern/learning/v1/year_report_template';
 import { I18n } from '../../core/i18n/i18n';
+import { SessionStore } from '../../core/rpc/session.store';
+import { Role } from '../../../gen/schulkern/core/v1/session';
 import { CoacheeList } from './coachee-list';
 import { Held } from './held';
 import { LearningApi } from './learning.api';
 import { Leaving } from './leave';
 import { PairsCard } from './pairs-card';
 import { ReadingPanel } from './reading-panel';
+import { YearReportsPage } from './reports.page';
 import { SectionNotes } from './section-notes';
 import { learningDictionary } from './learning.i18n';
 import { StagesForm } from './stages-form';
@@ -23,7 +31,7 @@ import { StagesForm } from './stages-form';
 // field, and a day that is out of order stays in its field with the reason.
 
 @Component({
-  imports: [CoacheeList, PairsCard, ReadingPanel, SectionNotes, StagesForm],
+  imports: [CoacheeList, PairsCard, ReadingPanel, SectionNotes, StagesForm, YearReportsPage],
   template: `
     @if (coachees(); as c) {
       <sk-yr-coachees [coachees]="c" />
@@ -36,6 +44,9 @@ import { StagesForm } from './stages-form';
     @if (pairs(); as p) {
       <sk-yr-pairs [held]="p" [template]="p.value()!" />
     }
+    @if (overview()) {
+      <sk-yr-reports-page />
+    }
     @if (held(); as h) {
       <sk-yr-stages [held]="h" [template]="h.value()!" />
     }
@@ -46,6 +57,7 @@ class Host {
   readonly held = input<Held<YearReportTemplate>>();
   readonly pairs = input<Held<YearReportTemplate>>();
   readonly report = input<Held<YearReport>>();
+  readonly overview = input(false);
 }
 
 async function render(api: object, inputs: Record<string, unknown>) {
@@ -53,6 +65,7 @@ async function render(api: object, inputs: Record<string, unknown>) {
     providers: [
       provideRouter([]),
       { provide: LearningApi, useValue: api },
+      { provide: SessionStore, useValue: { view: signal(Role.ROLE_SCHOOL_ADMIN) } },
       { provide: Leaving, useValue: { mayLeave: () => Promise.resolve(true) } },
     ],
   });
@@ -326,5 +339,54 @@ describe('who reads the reports of a coach', () => {
     expect(sent).toEqual([{ templateId: 't1', coachUserId: 'daniel', readerUserId: 'petra', seenUserId: '' }]);
     expect(page.at('yr.pairs.error')).toBeDefined();
     expect(first!.value).toBe('');
+  });
+});
+
+describe('the overview by stage', () => {
+  it('counts the stages, keeps who left apart, and says who has no coach', async () => {
+    const row = (studentId: string, more: object) => ({
+      studentId,
+      name: studentId,
+      templateId: 't',
+      canOpen: true,
+      ...more,
+    });
+    const list = ListYearReportsResponse.fromPartial({
+      academicYearId: 'y1',
+      yearName: '2026/27',
+      templates: [
+        {
+          templateId: 't',
+          levelName: 'Mittelstufe',
+          stages: [
+            { stage: 1, used: false },
+            { stage: 2, used: true, name: 'Schreiben', dueOn: { year: 2027, month: 6, day: 14 } },
+            { stage: 3, used: true },
+            { stage: 4, used: true },
+          ],
+        },
+      ],
+      reports: [
+        row('Julia', { stage: 2, overdue: true, missing: ['Ziele', 'Kochen (Ruth Ammann)'], readerName: 'Petra Lang' }),
+        row('Laura', { stage: 2, noCoach: true }),
+        row('Emma', { stage: 4, finished: true }),
+        row('Marco', { leftOn: { year: 2027, month: 5, day: 14 }, coachName: 'Daniel Ryser' }),
+      ],
+    });
+    const none = signal(0);
+    const page = await render(
+      { list: () => Promise.resolve(list), changes: none, reports: none, modules: none, opened: '' },
+      { overview: true },
+    );
+    expect(page.all('yr.stage').map((x) => x.textContent.replace(/\s+/g, ' ').trim())).toEqual([
+      'Schreiben2bis 14.06.2027',
+      'Gegenlesen0',
+      'Fertig1',
+    ]);
+    expect(page.all('yr.row.name').map((x) => x.textContent)).toEqual(['Julia', 'Laura', 'Emma']);
+    expect(page.all('yr.row.missing')[0]!.textContent.trim()).toBe('Ziele, Kochen (Ruth Ammann)');
+    expect(page.at('yr.noCoach')!.textContent).toContain('Laura');
+    expect(page.at('yr.gone.row')!.textContent).toContain('bis 14.05.2027 · Coach Daniel Ryser');
+    expect(page.at('yr.gone.open')!.textContent).toContain('Bericht trotzdem schreiben');
   });
 });

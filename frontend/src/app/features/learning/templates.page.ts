@@ -45,6 +45,8 @@ export class YearReportTemplatesPage {
   protected readonly level = signal('');
   protected readonly site = signal('');
   protected readonly start = signal(YearReportStart.YEAR_REPORT_START_SENTENCES);
+  /** The template that is copied instead of a starting one. */
+  protected readonly copyFrom = signal('');
   protected readonly language = signal('');
   protected readonly saving = signal(false);
   protected readonly error = signal<'' | 'taken' | 'save'>('');
@@ -87,9 +89,24 @@ export class YearReportTemplatesPage {
     this.level.set('');
     this.site.set('');
     this.start.set(d.starts[0] ?? YearReportStart.YEAR_REPORT_START_SENTENCES);
+    this.copyFrom.set('');
     this.language.set(d.languages[0] ?? 'de-CH');
     this.error.set('');
     this.creating.set(true);
+  }
+
+  protected startWith(start: YearReportStart): void {
+    this.copyFrom.set('');
+    this.start.set(start);
+  }
+
+  /** A copy is proposed for the level and the site of the template it comes from. */
+  protected copy(t: YearReportTemplateRow): void {
+    this.copyFrom.set(t.templateId);
+    if (!this.level() && !this.site()) {
+      this.level.set(t.levelId);
+      this.site.set(t.siteId);
+    }
   }
 
   protected async create(): Promise<void> {
@@ -102,6 +119,7 @@ export class YearReportTemplatesPage {
         siteId: this.site(),
         start: this.start(),
         language: this.language(),
+        copyFrom: this.copyFrom(),
       });
       await this.router.navigate(['/year-reports/templates', id]);
     } catch (error) {

@@ -49,6 +49,24 @@
       <sk-yr-sentences [held]="held()" [template]="template()" [block]="b" />
     }
     @case (standard) {
+      @if (b.checkText) {
+        <div class="sk-banner" role="status" data-e2e="yr.panel.check">
+          <sk-icon name="alert" />
+          <div class="sk-grow sk-min0 sk-vstack sk-vstack--tight">
+            <p class="sk-m0">
+              <span class="sk-strong">{{
+                template().copiedFromYear
+                  ? i18n.t('learning.block.check.year', { year: template().copiedFromYear })
+                  : i18n.t('learning.block.check')
+              }}</span>
+              {{ i18n.t('learning.block.check.help') }}
+            </p>
+            <button skButton class="sk-self-start" (click)="confirmText()" data-e2e="yr.panel.confirm">
+              <sk-icon name="check" />{{ i18n.t('learning.act.confirm') }}
+            </button>
+          </div>
+        </div>
+      }
       <sk-yr-text
         #text
         [label]="i18n.t('learning.block.text')"

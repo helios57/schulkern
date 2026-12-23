@@ -486,6 +486,10 @@ export interface YearReportTemplateRow {
   students: number;
   /** Its school year is over: it can be read and taken over, not changed. */
   past: boolean;
+  /** UUID of its level; empty for all levels. */
+  levelId: string;
+  /** UUID of its site; empty for all sites. */
+  siteId: string;
 }
 
 /** Asks for the templates; carries no fields. */
@@ -690,6 +694,8 @@ export interface YearReportTemplate {
   remindDays: number;
   /** The coaches of its children, by name, with who reads their reports. */
   pairs: YearReportPair[];
+  /** The school year of the template it was copied from; empty for a new one, and once that template is deleted. */
+  copiedFromYear: string;
 }
 
 /** Asks for one template. */
@@ -714,8 +720,13 @@ export interface CreateYearReportTemplateRequest {
   siteId: string;
   /** What it starts from. */
   start: YearReportStart;
-  /** The language of its texts and reports. */
+  /** The language of its texts and reports; a copy keeps the one it has. */
   language: string;
+  /**
+   * Instead of `start`: UUID of a template of this or an earlier school year. Everything but its days is copied; its standard texts stay out of
+   * the reports until they are confirmed, and its text suggestions are drafts.
+   */
+  copyFrom: string;
 }
 
 /** The new template. */
@@ -1614,6 +1625,8 @@ function createBaseYearReportTemplateRow(): YearReportTemplateRow {
     sections: 0,
     students: 0,
     past: false,
+    levelId: "",
+    siteId: "",
   };
 }
 
@@ -1645,6 +1658,12 @@ export const YearReportTemplateRow: MessageFns<YearReportTemplateRow> = {
     }
     if (message.past !== false) {
       writer.uint32(72).bool(message.past);
+    }
+    if (message.levelId !== "") {
+      writer.uint32(82).string(message.levelId);
+    }
+    if (message.siteId !== "") {
+      writer.uint32(90).string(message.siteId);
     }
     return writer;
   },
@@ -1734,6 +1753,22 @@ export const YearReportTemplateRow: MessageFns<YearReportTemplateRow> = {
             message.past = reader.bool();
             continue;
           }
+          case 10: {
+            if (tag !== 82) {
+              break;
+            }
+
+            message.levelId = reader.string();
+            continue;
+          }
+          case 11: {
+            if (tag !== 90) {
+              break;
+            }
+
+            message.siteId = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1773,6 +1808,16 @@ export const YearReportTemplateRow: MessageFns<YearReportTemplateRow> = {
       sections: isSet(object.sections) ? globalThis.Number(object.sections) : 0,
       students: isSet(object.students) ? globalThis.Number(object.students) : 0,
       past: isSet(object.past) ? globalThis.Boolean(object.past) : false,
+      levelId: isSet(object.levelId)
+        ? globalThis.String(object.levelId)
+        : isSet(object.level_id)
+        ? globalThis.String(object.level_id)
+        : "",
+      siteId: isSet(object.siteId)
+        ? globalThis.String(object.siteId)
+        : isSet(object.site_id)
+        ? globalThis.String(object.site_id)
+        : "",
     };
   },
 
@@ -1805,6 +1850,12 @@ export const YearReportTemplateRow: MessageFns<YearReportTemplateRow> = {
     if (message.past !== false) {
       obj.past = message.past;
     }
+    if (message.levelId !== "") {
+      obj.levelId = message.levelId;
+    }
+    if (message.siteId !== "") {
+      obj.siteId = message.siteId;
+    }
     return obj;
   },
 
@@ -1822,6 +1873,8 @@ export const YearReportTemplateRow: MessageFns<YearReportTemplateRow> = {
     message.sections = object.sections ?? 0;
     message.students = object.students ?? 0;
     message.past = object.past ?? false;
+    message.levelId = object.levelId ?? "";
+    message.siteId = object.siteId ?? "";
     return message;
   },
 };
@@ -3225,6 +3278,7 @@ function createBaseYearReportTemplate(): YearReportTemplate {
     stages: [],
     remindDays: 0,
     pairs: [],
+    copiedFromYear: "",
   };
 }
 
@@ -3331,6 +3385,9 @@ export const YearReportTemplate: MessageFns<YearReportTemplate> = {
     }
     for (const v of message.pairs) {
       YearReportPair.encode(v!, writer.uint32(258).fork()).join();
+    }
+    if (message.copiedFromYear !== "") {
+      writer.uint32(266).string(message.copiedFromYear);
     }
     return writer;
   },
@@ -3604,6 +3661,14 @@ export const YearReportTemplate: MessageFns<YearReportTemplate> = {
             message.pairs.push(YearReportPair.decode(reader, reader.uint32()));
             continue;
           }
+          case 33: {
+            if (tag !== 266) {
+              break;
+            }
+
+            message.copiedFromYear = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3742,6 +3807,11 @@ export const YearReportTemplate: MessageFns<YearReportTemplate> = {
       pairs: globalThis.Array.isArray(object?.pairs)
         ? object.pairs.map((e: any) => YearReportPair.fromJSON(e))
         : [],
+      copiedFromYear: isSet(object.copiedFromYear)
+        ? globalThis.String(object.copiedFromYear)
+        : isSet(object.copied_from_year)
+        ? globalThis.String(object.copied_from_year)
+        : "",
     };
   },
 
@@ -3843,6 +3913,9 @@ export const YearReportTemplate: MessageFns<YearReportTemplate> = {
     if (message.pairs?.length) {
       obj.pairs = message.pairs.map((e) => YearReportPair.toJSON(e));
     }
+    if (message.copiedFromYear !== "") {
+      obj.copiedFromYear = message.copiedFromYear;
+    }
     return obj;
   },
 
@@ -3891,6 +3964,7 @@ export const YearReportTemplate: MessageFns<YearReportTemplate> = {
     message.stages = object.stages?.map((e) => YearReportTimelineStage.fromPartial(e)) || [];
     message.remindDays = object.remindDays ?? 0;
     message.pairs = object.pairs?.map((e) => YearReportPair.fromPartial(e)) || [];
+    message.copiedFromYear = object.copiedFromYear ?? "";
     return message;
   },
 };
@@ -4038,7 +4112,7 @@ export const GetYearReportTemplateResponse: MessageFns<GetYearReportTemplateResp
 };
 
 function createBaseCreateYearReportTemplateRequest(): CreateYearReportTemplateRequest {
-  return { idempotencyKey: "", levelId: "", siteId: "", start: 0, language: "" };
+  return { idempotencyKey: "", levelId: "", siteId: "", start: 0, language: "", copyFrom: "" };
 }
 
 export const CreateYearReportTemplateRequest: MessageFns<CreateYearReportTemplateRequest> = {
@@ -4057,6 +4131,9 @@ export const CreateYearReportTemplateRequest: MessageFns<CreateYearReportTemplat
     }
     if (message.language !== "") {
       writer.uint32(42).string(message.language);
+    }
+    if (message.copyFrom !== "") {
+      writer.uint32(50).string(message.copyFrom);
     }
     return writer;
   },
@@ -4114,6 +4191,14 @@ export const CreateYearReportTemplateRequest: MessageFns<CreateYearReportTemplat
             message.language = reader.string();
             continue;
           }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.copyFrom = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4145,6 +4230,11 @@ export const CreateYearReportTemplateRequest: MessageFns<CreateYearReportTemplat
         : "",
       start: isSet(object.start) ? yearReportStartFromJSON(object.start) : 0,
       language: isSet(object.language) ? globalThis.String(object.language) : "",
+      copyFrom: isSet(object.copyFrom)
+        ? globalThis.String(object.copyFrom)
+        : isSet(object.copy_from)
+        ? globalThis.String(object.copy_from)
+        : "",
     };
   },
 
@@ -4165,6 +4255,9 @@ export const CreateYearReportTemplateRequest: MessageFns<CreateYearReportTemplat
     if (message.language !== "") {
       obj.language = message.language;
     }
+    if (message.copyFrom !== "") {
+      obj.copyFrom = message.copyFrom;
+    }
     return obj;
   },
 
@@ -4178,6 +4271,7 @@ export const CreateYearReportTemplateRequest: MessageFns<CreateYearReportTemplat
     message.siteId = object.siteId ?? "";
     message.start = object.start ?? 0;
     message.language = object.language ?? "";
+    message.copyFrom = object.copyFrom ?? "";
     return message;
   },
 };

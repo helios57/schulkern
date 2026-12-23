@@ -242,6 +242,10 @@ message YearReportTemplateRow {
   int32 students = 8;
   // Its school year is over: it can be read and taken over, not changed.
   bool past = 9;
+  // UUID of its level; empty for all levels.
+  string level_id = 10;
+  // UUID of its site; empty for all sites.
+  string site_id = 11;
 }
 
 // Asks for the templates; carries no fields.
@@ -439,6 +443,8 @@ message YearReportTemplate {
   int32 remind_days = 31;
   // The coaches of its children, by name, with who reads their reports.
   repeated YearReportPair pairs = 32;
+  // The school year of the template it was copied from; empty for a new one, and once that template is deleted.
+  string copied_from_year = 33;
 }
 
 // Asks for one template.
@@ -463,8 +469,11 @@ message CreateYearReportTemplateRequest {
   string site_id = 3;
   // What it starts from.
   YearReportStart start = 4;
-  // The language of its texts and reports.
+  // The language of its texts and reports; a copy keeps the one it has.
   string language = 5;
+  // Instead of `start`: UUID of a template of this or an earlier school year. Everything but its days is copied; its standard texts stay out of
+  // the reports until they are confirmed, and its text suggestions are drafts.
+  string copy_from = 6;
 }
 
 // The new template.

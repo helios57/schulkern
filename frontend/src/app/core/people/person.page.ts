@@ -44,6 +44,7 @@ import {
 } from './labels';
 import { StepUpCancelled } from '../auth/step-up';
 import { HealthSlot } from './health-slot';
+import { ReportSlot } from './report-slot';
 import { PeopleApi } from './people.api';
 import { CURRICULA, SEXES, addressLine, countryName, formatPhone, languageName, phoneKey } from './contact';
 import { CoachRole } from './coach-role';
@@ -72,6 +73,7 @@ import { StudentLevelPanel } from './student-level';
     CoachRole,
     ContactPersons,
     HealthSlot,
+    ReportSlot,
     StaffExitPanel,
     StaffRoles,
     StaffRecoveryPanel,

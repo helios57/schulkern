@@ -75,6 +75,11 @@
       </div>
       <sk-yr-template-read [template]="t" />
     } @else {
+      @if (toCheck(t) + gone(t) > 0) {
+        <div class="sk-row sk-row--info" role="status" data-e2e="yr.template.copied">
+          <sk-icon name="info" /><span>{{ copiedText(t) }}</span>
+        </div>
+      }
       <nav class="sk-tabs" [attr.aria-label]="i18n.t('learning.tabs')">
         @for (x of tabs; track x.id) {
           <button
@@ -200,6 +205,11 @@
                           @if (rests(t, b)) {
                             <span skChip data-e2e="yr.block.rests"
                               ><sk-icon name="info" />{{ i18n.t('learning.block.rests') }}</span
+                            >
+                          }
+                          @if (b.checkText) {
+                            <span skChip tone="warn" data-e2e="yr.block.check"
+                              ><sk-icon name="alert" />{{ i18n.t('learning.block.check') }}</span
                             >
                           }
                           @if (isEmpty(b)) {

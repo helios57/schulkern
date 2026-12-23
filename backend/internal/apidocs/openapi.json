@@ -25581,12 +25581,16 @@
       "schulkern.learning.v1.CreateYearReportTemplateRequest": {
         "description": "Makes a template of the current school year.",
         "properties": {
+          "copyFrom": {
+            "description": "Instead of `start`: UUID of a template of this or an earlier school year. Everything but its days is copied; its standard texts stay out of the reports until they are confirmed, and its text suggestions are drafts.",
+            "type": "string"
+          },
           "idempotencyKey": {
             "description": "UUID chosen by the client; a repeated request gets the first answer.",
             "type": "string"
           },
           "language": {
-            "description": "The language of its texts and reports.",
+            "description": "The language of its texts and reports; a copy keeps the one it has.",
             "type": "string"
           },
           "levelId": {
@@ -26034,6 +26038,29 @@
           "yearName": {
             "description": "Its name.",
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.learning.v1.ListStudentYearReportsRequest": {
+        "description": "Asks for the finished reports of a child.",
+        "properties": {
+          "studentId": {
+            "description": "UUID of the child.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.learning.v1.ListStudentYearReportsResponse": {
+        "description": "The finished reports of a child.",
+        "properties": {
+          "reports": {
+            "description": "The reports.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.learning.v1.StudentYearReport"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -27189,6 +27216,28 @@
       "schulkern.learning.v1.SetFirstNameFormResponse": {
         "description": "Empty answer: the tick is saved.",
         "properties": {},
+        "type": "object"
+      },
+      "schulkern.learning.v1.StudentYearReport": {
+        "description": "A finished report of a child.",
+        "properties": {
+          "academicYearId": {
+            "description": "UUID of the school year.",
+            "type": "string"
+          },
+          "finishedOn": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day its last version was finished."
+          },
+          "title": {
+            "description": "The title of the report.",
+            "type": "string"
+          },
+          "yearName": {
+            "description": "The name of the school year.",
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "schulkern.learning.v1.SwitchYearReportTemplateRequest": {
@@ -28722,6 +28771,10 @@
             "description": "UUID of its school year.",
             "type": "string"
           },
+          "copiedFromYear": {
+            "description": "The school year of the template it was copied from; empty for a new one, and once that template is deleted.",
+            "type": "string"
+          },
           "enclosesOverview": {
             "description": "The overview of the modules is enclosed.",
             "type": "boolean"
@@ -28893,6 +28946,10 @@
             "description": "The language of the reports.",
             "type": "string"
           },
+          "levelId": {
+            "description": "UUID of its level; empty for all levels.",
+            "type": "string"
+          },
           "levelName": {
             "description": "The name of its level; empty for all levels.",
             "type": "string"
@@ -28905,6 +28962,10 @@
             "description": "How many sections it has.",
             "format": "int32",
             "type": "integer"
+          },
+          "siteId": {
+            "description": "UUID of its site; empty for all sites.",
+            "type": "string"
           },
           "siteName": {
             "description": "The name of its site; empty for all sites.",
@@ -60422,6 +60483,77 @@
         "x-schulkern-warnings": []
       }
     },
+    "/api/v1/schulkern.learning.v1.YearReportService/ListStudentYearReports": {
+      "post": {
+        "description": "Lists the finished reports of a child, the last school year first, for her person page: every teacher and the office, never for staff about their own child. PERMISSION_DENIED \"year_report\".\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Year report, a draft\" of PROFILES §3); a read-only key may call it. Only while the feature learning is on; otherwise UNIMPLEMENTED.",
+        "operationId": "YearReportService_ListStudentYearReports",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.learning.v1.ListStudentYearReportsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.learning.v1.ListStudentYearReportsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Lists the finished reports of a child, the last school year first, for her person page: every teacher and the office, never for staff about their own child.",
+        "tags": [
+          "YearReportService"
+        ],
+        "x-schulkern-action": "learning.year_report.list",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "learning",
+        "x-schulkern-profiles-row": "Year report, a draft",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "year_report"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "CARE_STAFF",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
     "/api/v1/schulkern.learning.v1.YearReportService/ListYearReports": {
       "post": {
         "description": "Lists the reports of the school year in which the caller may write something, or all of them for the office, with how much is written; whoever has only fields of her own gets how many of them. INVALID_ARGUMENT \"academic_year_id\".\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Year report, a draft\" of PROFILES §3); a read-only key may call it. Only while the feature learning is on; otherwise UNIMPLEMENTED.",
@@ -61878,7 +62010,8 @@
                 "levelId": "\u003cid from a List... answer\u003e",
                 "siteId": "\u003cid from a List... answer\u003e",
                 "start": "\u003cone of: YEAR_REPORT_START_SENTENCES, YEAR_REPORT_START_SUBJECTS, YEAR_REPORT_START_RUNNING_TEXT\u003e",
-                "language": "\u003clanguage: de-CH, fr-CH, it-CH or en\u003e"
+                "language": "\u003clanguage: de-CH, fr-CH, it-CH or en\u003e",
+                "copyFrom": "\u003ccopy from\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.learning.v1.CreateYearReportTemplateRequest"

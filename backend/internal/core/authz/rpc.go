@@ -404,6 +404,7 @@ var rpcRules = map[string]Action{
 	"/schulkern.learning.v1.YearReportService/RemoveYearReportExtraField":           ActionYearReportWrite,
 	"/schulkern.learning.v1.YearReportService/MarkYearReportFeedback":               ActionYearReportWrite,
 	"/schulkern.learning.v1.YearReportService/ListYearReports":                      ActionYearReportList,
+	"/schulkern.learning.v1.YearReportService/ListStudentYearReports":               ActionYearReportList,
 	"/schulkern.learning.v1.YearReportService/GetYearReport":                        ActionYearReportList,
 	"/schulkern.learning.v1.YearReportService/PreviewYearReport":                    ActionYearReportFinish,
 	"/schulkern.learning.v1.YearReportService/FinishYearReport":                     ActionYearReportFinish,

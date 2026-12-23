@@ -859,6 +859,30 @@ export interface PreviewYearReportRequest {
   academicYearId: string;
 }
 
+/** Asks for the finished reports of a child. */
+export interface ListStudentYearReportsRequest {
+  /** UUID of the child. */
+  studentId: string;
+}
+
+/** A finished report of a child. */
+export interface StudentYearReport {
+  /** UUID of the school year. */
+  academicYearId: string;
+  /** The name of the school year. */
+  yearName: string;
+  /** The title of the report. */
+  title: string;
+  /** The day its last version was finished. */
+  finishedOn: LocalDate | undefined;
+}
+
+/** The finished reports of a child. */
+export interface ListStudentYearReportsResponse {
+  /** The reports. */
+  reports: StudentYearReport[];
+}
+
 /** Hands a report on. */
 export interface HandOnYearReportRequest {
   /** UUID chosen by the client; a repeated request gets the first answer. */
@@ -7063,6 +7087,281 @@ export const PreviewYearReportRequest: MessageFns<PreviewYearReportRequest> = {
     const message = createBasePreviewYearReportRequest();
     message.studentId = object.studentId ?? "";
     message.academicYearId = object.academicYearId ?? "";
+    return message;
+  },
+};
+
+function createBaseListStudentYearReportsRequest(): ListStudentYearReportsRequest {
+  return { studentId: "" };
+}
+
+export const ListStudentYearReportsRequest: MessageFns<ListStudentYearReportsRequest> = {
+  encode(message: ListStudentYearReportsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.studentId !== "") {
+      writer.uint32(10).string(message.studentId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListStudentYearReportsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListStudentYearReportsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListStudentYearReportsRequest {
+    return {
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+    };
+  },
+
+  toJSON(message: ListStudentYearReportsRequest): unknown {
+    const obj: any = {};
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ListStudentYearReportsRequest>): ListStudentYearReportsRequest {
+    return ListStudentYearReportsRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ListStudentYearReportsRequest>): ListStudentYearReportsRequest {
+    const message = createBaseListStudentYearReportsRequest();
+    message.studentId = object.studentId ?? "";
+    return message;
+  },
+};
+
+function createBaseStudentYearReport(): StudentYearReport {
+  return { academicYearId: "", yearName: "", title: "", finishedOn: undefined };
+}
+
+export const StudentYearReport: MessageFns<StudentYearReport> = {
+  encode(message: StudentYearReport, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.academicYearId !== "") {
+      writer.uint32(10).string(message.academicYearId);
+    }
+    if (message.yearName !== "") {
+      writer.uint32(18).string(message.yearName);
+    }
+    if (message.title !== "") {
+      writer.uint32(26).string(message.title);
+    }
+    if (message.finishedOn !== undefined) {
+      LocalDate.encode(message.finishedOn, writer.uint32(34).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): StudentYearReport {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseStudentYearReport();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.academicYearId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.yearName = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.title = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.finishedOn = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): StudentYearReport {
+    return {
+      academicYearId: isSet(object.academicYearId)
+        ? globalThis.String(object.academicYearId)
+        : isSet(object.academic_year_id)
+        ? globalThis.String(object.academic_year_id)
+        : "",
+      yearName: isSet(object.yearName)
+        ? globalThis.String(object.yearName)
+        : isSet(object.year_name)
+        ? globalThis.String(object.year_name)
+        : "",
+      title: isSet(object.title) ? globalThis.String(object.title) : "",
+      finishedOn: isSet(object.finishedOn)
+        ? LocalDate.fromJSON(object.finishedOn)
+        : isSet(object.finished_on)
+        ? LocalDate.fromJSON(object.finished_on)
+        : undefined,
+    };
+  },
+
+  toJSON(message: StudentYearReport): unknown {
+    const obj: any = {};
+    if (message.academicYearId !== "") {
+      obj.academicYearId = message.academicYearId;
+    }
+    if (message.yearName !== "") {
+      obj.yearName = message.yearName;
+    }
+    if (message.title !== "") {
+      obj.title = message.title;
+    }
+    if (message.finishedOn !== undefined) {
+      obj.finishedOn = LocalDate.toJSON(message.finishedOn);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<StudentYearReport>): StudentYearReport {
+    return StudentYearReport.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<StudentYearReport>): StudentYearReport {
+    const message = createBaseStudentYearReport();
+    message.academicYearId = object.academicYearId ?? "";
+    message.yearName = object.yearName ?? "";
+    message.title = object.title ?? "";
+    message.finishedOn = (object.finishedOn !== undefined && object.finishedOn !== null)
+      ? LocalDate.fromPartial(object.finishedOn)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseListStudentYearReportsResponse(): ListStudentYearReportsResponse {
+  return { reports: [] };
+}
+
+export const ListStudentYearReportsResponse: MessageFns<ListStudentYearReportsResponse> = {
+  encode(message: ListStudentYearReportsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.reports) {
+      StudentYearReport.encode(v!, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListStudentYearReportsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListStudentYearReportsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.reports.push(StudentYearReport.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListStudentYearReportsResponse {
+    return {
+      reports: globalThis.Array.isArray(object?.reports)
+        ? object.reports.map((e: any) => StudentYearReport.fromJSON(e))
+        : [],
+    };
+  },
+
+  toJSON(message: ListStudentYearReportsResponse): unknown {
+    const obj: any = {};
+    if (message.reports?.length) {
+      obj.reports = message.reports.map((e) => StudentYearReport.toJSON(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ListStudentYearReportsResponse>): ListStudentYearReportsResponse {
+    return ListStudentYearReportsResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ListStudentYearReportsResponse>): ListStudentYearReportsResponse {
+    const message = createBaseListStudentYearReportsResponse();
+    message.reports = object.reports?.map((e) => StudentYearReport.fromPartial(e)) || [];
     return message;
   },
 };
@@ -13430,6 +13729,18 @@ export const YearReportServiceDefinition = {
       requestType: SwitchYearReportTemplateRequest as typeof SwitchYearReportTemplateRequest,
       requestStream: false,
       responseType: SwitchYearReportTemplateResponse as typeof SwitchYearReportTemplateResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Lists the finished reports of a child, the last school year first, for her person page: every teacher and the office, never for staff about their own
+     * child. PERMISSION_DENIED "year_report".
+     */
+    listStudentYearReports: {
+      name: "ListStudentYearReports",
+      requestType: ListStudentYearReportsRequest as typeof ListStudentYearReportsRequest,
+      requestStream: false,
+      responseType: ListStudentYearReportsResponse as typeof ListStudentYearReportsResponse,
       responseStream: false,
       options: {},
     },

@@ -37,6 +37,7 @@ const (
 	YearReportService_ListOpenFields_FullMethodName             = "/schulkern.learning.v1.YearReportService/ListOpenFields"
 	YearReportService_RemindYearReportField_FullMethodName      = "/schulkern.learning.v1.YearReportService/RemindYearReportField"
 	YearReportService_SwitchYearReportTemplate_FullMethodName   = "/schulkern.learning.v1.YearReportService/SwitchYearReportTemplate"
+	YearReportService_ListStudentYearReports_FullMethodName     = "/schulkern.learning.v1.YearReportService/ListStudentYearReports"
 	YearReportService_HandOnYearReport_FullMethodName           = "/schulkern.learning.v1.YearReportService/HandOnYearReport"
 	YearReportService_CloseYearReportReading_FullMethodName     = "/schulkern.learning.v1.YearReportService/CloseYearReportReading"
 	YearReportService_SaveYearReportNote_FullMethodName         = "/schulkern.learning.v1.YearReportService/SaveYearReportNote"
@@ -99,6 +100,9 @@ type YearReportServiceClient interface {
 	// the template is listed with the report and stands in its field again after the way back. The child's coach (and deputy) and the school admin;
 	// INVALID_ARGUMENT "template_id" for any other template; FAILED_PRECONDITION "finished", "correcting" or "reading" while somebody reads it.
 	SwitchYearReportTemplate(ctx context.Context, in *SwitchYearReportTemplateRequest, opts ...grpc.CallOption) (*SwitchYearReportTemplateResponse, error)
+	// Lists the finished reports of a child, the last school year first, for her person page: every teacher and the office, never for staff about their own
+	// child. PERMISSION_DENIED "year_report".
+	ListStudentYearReports(ctx context.Context, in *ListStudentYearReportsRequest, opts ...grpc.CallOption) (*ListStudentYearReportsResponse, error)
 	// Hands a report to the reader of its coach, who then reads and corrects it as a whole: the child's coach (and deputy) and the school admin.
 	// FAILED_PRECONDITION "no_reader", "reading" while somebody reads it already, "finished" or "correcting".
 	HandOnYearReport(ctx context.Context, in *HandOnYearReportRequest, opts ...grpc.CallOption) (*HandOnYearReportResponse, error)
@@ -274,6 +278,16 @@ func (c *yearReportServiceClient) SwitchYearReportTemplate(ctx context.Context, 
 	return out, nil
 }
 
+func (c *yearReportServiceClient) ListStudentYearReports(ctx context.Context, in *ListStudentYearReportsRequest, opts ...grpc.CallOption) (*ListStudentYearReportsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListStudentYearReportsResponse)
+	err := c.cc.Invoke(ctx, YearReportService_ListStudentYearReports_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *yearReportServiceClient) HandOnYearReport(ctx context.Context, in *HandOnYearReportRequest, opts ...grpc.CallOption) (*HandOnYearReportResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(HandOnYearReportResponse)
@@ -433,6 +447,9 @@ type YearReportServiceServer interface {
 	// the template is listed with the report and stands in its field again after the way back. The child's coach (and deputy) and the school admin;
 	// INVALID_ARGUMENT "template_id" for any other template; FAILED_PRECONDITION "finished", "correcting" or "reading" while somebody reads it.
 	SwitchYearReportTemplate(context.Context, *SwitchYearReportTemplateRequest) (*SwitchYearReportTemplateResponse, error)
+	// Lists the finished reports of a child, the last school year first, for her person page: every teacher and the office, never for staff about their own
+	// child. PERMISSION_DENIED "year_report".
+	ListStudentYearReports(context.Context, *ListStudentYearReportsRequest) (*ListStudentYearReportsResponse, error)
 	// Hands a report to the reader of its coach, who then reads and corrects it as a whole: the child's coach (and deputy) and the school admin.
 	// FAILED_PRECONDITION "no_reader", "reading" while somebody reads it already, "finished" or "correcting".
 	HandOnYearReport(context.Context, *HandOnYearReportRequest) (*HandOnYearReportResponse, error)
@@ -516,6 +533,9 @@ func (UnimplementedYearReportServiceServer) RemindYearReportField(context.Contex
 }
 func (UnimplementedYearReportServiceServer) SwitchYearReportTemplate(context.Context, *SwitchYearReportTemplateRequest) (*SwitchYearReportTemplateResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SwitchYearReportTemplate not implemented")
+}
+func (UnimplementedYearReportServiceServer) ListStudentYearReports(context.Context, *ListStudentYearReportsRequest) (*ListStudentYearReportsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListStudentYearReports not implemented")
 }
 func (UnimplementedYearReportServiceServer) HandOnYearReport(context.Context, *HandOnYearReportRequest) (*HandOnYearReportResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method HandOnYearReport not implemented")
@@ -805,6 +825,24 @@ func _YearReportService_SwitchYearReportTemplate_Handler(srv interface{}, ctx co
 	return interceptor(ctx, in, info, handler)
 }
 
+func _YearReportService_ListStudentYearReports_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListStudentYearReportsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(YearReportServiceServer).ListStudentYearReports(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: YearReportService_ListStudentYearReports_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(YearReportServiceServer).ListStudentYearReports(ctx, req.(*ListStudentYearReportsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _YearReportService_HandOnYearReport_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(HandOnYearReportRequest)
 	if err := dec(in); err != nil {
@@ -1061,6 +1099,10 @@ var YearReportService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SwitchYearReportTemplate",
 			Handler:    _YearReportService_SwitchYearReportTemplate_Handler,
+		},
+		{
+			MethodName: "ListStudentYearReports",
+			Handler:    _YearReportService_ListStudentYearReports_Handler,
 		},
 		{
 			MethodName: "HandOnYearReport",

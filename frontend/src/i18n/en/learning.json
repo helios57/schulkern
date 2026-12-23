@@ -523,5 +523,17 @@
   "pairs.none": "Nobody yet",
   "pairs.missing": "Without a second reader: {names}",
   "pairs.gone": "{name} is no longer here. Please choose somebody else.",
-  "pairs.empty": "No child of this template has a coach yet."
+  "pairs.empty": "No child of this template has a coach yet.",
+  "templates.copy": "Take over: {name}, {year}",
+  "templates.copy.text": "Everything but the days; please check the standard texts",
+  "block.check": "Please check",
+  "block.check.year": "From {year}, please check.",
+  "block.check.help": "The text stands in reports only once you save or confirm it.",
+  "copied.from": "Taken over from {year}, without the days.",
+  "copied.text.one": "1 standard text stands in reports only once you have checked it.",
+  "copied.text.other": "{n} standard texts stand in reports only once you have checked them.",
+  "copied.people.one": "1 person is no longer at the school.",
+  "copied.people.other": "{n} people are no longer at the school.",
+  "person.title": "Year reports",
+  "person.finished": "finished on {date}"
 }
