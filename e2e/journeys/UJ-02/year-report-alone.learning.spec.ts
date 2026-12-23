@@ -29,6 +29,7 @@ test('UJ-02 with the modules switched off their blocks rest in the template and 
     'Satz aus einer Liste',
     'Standardtext',
     'Freies Textfeld',
+    'Fliesstext',
   ]);
 
   await enter(page, server, mail, RYSER);

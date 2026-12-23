@@ -66,7 +66,7 @@ func (s *Reports) finishing(ctx context.Context, db pgx.Tx, p session.Principal,
 	case v.final:
 		return nil, errFinished
 	}
-	return v, nil
+	return v, s.enclose(ctx, db, now, v)
 }
 
 // PreviewYearReport makes the PDF the report would be, with *Entwurf* across every page, and says what is empty and who will read it.

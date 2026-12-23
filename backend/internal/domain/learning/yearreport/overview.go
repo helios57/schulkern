@@ -23,18 +23,19 @@ var (
 	}
 )
 
-// overview reads the table of a child for a template that encloses it; nil when it does not, while epochs is off, and on a level without
-// completion sheets.
-func (s base) overview(ctx context.Context, db Querier, now time.Time, y year, t *template, studentID string) (*learningv1.YearReportOverview, error) {
+// enclose reads the table for a report that is being written, when its template encloses it: for the page and for the finish, not for every saved
+// field. There is none while epochs is off and on a level without completion sheets.
+func (s base) enclose(ctx context.Context, db Querier, now time.Time, v *view) error {
 	texts := s.People.OfferingTexts()
-	if !t.encloses || texts == nil {
-		return nil, nil
+	if !v.template.encloses || texts == nil || v.final || v.child.report.correcting() {
+		return nil
 	}
-	o, err := texts.Overview(ctx, db, now, t.language, studentID, y.id)
+	o, err := texts.Overview(ctx, db, now, v.template.language, v.child.id, v.year.id)
 	if err != nil || o == nil {
-		return nil, err
+		return err
 	}
-	return overviewProto(o, t.language, y.name), nil
+	v.overview = overviewProto(o, v.template.language, v.year.name)
+	return nil
 }
 
 func overviewProto(o *people.YearOverview, lang i18n.Locale, year string) *learningv1.YearReportOverview {

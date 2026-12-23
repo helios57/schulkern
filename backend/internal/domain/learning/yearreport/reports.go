@@ -36,7 +36,7 @@ type view struct {
 	// final: the report is finished, there is no draft; readsFinished: she reads finished reports of this template.
 	final, readsFinished bool
 	chapters             []*chapter
-	// overview is the enclosure as it stands; only for whoever writes the whole report.
+	// overview is the enclosure as it stands, once somebody asked for it (enclose).
 	overview *learningv1.YearReportOverview
 }
 
@@ -103,11 +103,6 @@ func (s *Reports) open(ctx context.Context, db pgx.Tx, p session.Principal, now 
 	admins, err := schoolAdmins(ctx, db, now)
 	if err != nil {
 		return nil, err
-	}
-	if v.rights.whole && !v.child.report.correcting() {
-		if v.overview, err = s.overview(ctx, db, now, y, v.template, v.child.id); err != nil {
-			return nil, err
-		}
 	}
 	v.chapters = render(v.template, v.child, school.Name, admins)
 	return v, nil
@@ -272,6 +267,9 @@ func (s *Reports) GetYearReport(ctx context.Context, req *learningv1.GetYearRepo
 		if v.rights.whole {
 			done, total := progress(v.chapters, false)
 			r.Done, r.Total, r.CoachName, r.LevelName, r.SiteName = int32(done), int32(total), c.coach.name, t.level, t.site
+			if err := s.enclose(ctx, tx, now, v); err != nil {
+				return err
+			}
 			r.Overview = v.overview
 			if !v.final && !c.report.correcting() {
 				if r.Teachers, err = loadTeachers(ctx, tx); err != nil {
