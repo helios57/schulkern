@@ -2,6 +2,14 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-23: the coach list and the phone numbers of the parents (issues 394, 412 and 434)
+
+Under *Personen* the list *Mein Coach ist:* shows the children under their coach, for teachers, care staff and the office, and prints for the wall. The office changes a coach in the row of the child and can undo it for a minute; the notices leave after it. The school sets whether every teacher can be a coach or only a person with the role *Coach*; the child's page shows her former coaches (migration 0321).
+
+*Telefonnummern zum Abmachen* takes the place of the phone list of a class: parents release up to three numbers with a label for a child, and the parents of the level at the site and the team read them. The school sets whether a list is for a level or a class and how many numbers a child has. The office enters numbers for parents who agreed, and they hear of it. Nobody has agreed to this list with the old one, so everybody is asked anew (migration 0322).
+
+Fixed: a text for the whole epoch also holds in the week that had its own; the notice of a swap says when the new module still waits for a decision; the form of an offering names no hours for a module that does not count.
+
 ## 2026-12-22: feedback of the head of the partner school on enrolment and the week plan (issues 215, 423 and 425 to 432)
 
 Who enrols is set for each level: the student, her parents or only the coach; where only the coach enrols, the family hears once when the plan is confirmed and once per change after that. In the study time the student writes what she works on, for the epoch or for one week; it stands in the week plan and prints. The timetable of all offerings marks her own enrolments with a word and a sign, also for the parents and in the PDF. The *Modulform* is chosen at the offering, the module is only the template; with enrolments the form names who falls below the target hours.

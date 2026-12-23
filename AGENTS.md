@@ -15,7 +15,7 @@ Single source of truth for every coding agent (Claude Code loads it via [`CLAUDE
 
 ## 1. Numbers (Keep Current)
 
-279 requirements (243 MUST · 31 SHOULD · 5 COULD) · 15 personas · 19 journeys with 1144 steps · 29 ADRs. MIT license; the repository is public since 2026-12-08 (the partner school approved open-sourcing).
+281 requirements (245 MUST · 31 SHOULD · 5 COULD) · 15 personas · 19 journeys with 1150 steps · 29 ADRs. MIT license; the repository is public since 2026-12-08 (the partner school approved open-sourcing).
 
 ## 2. What to Read
 
@@ -120,6 +120,7 @@ Drop multi-tenant parts while porting (ADR-02); keep parameters and tests. Port 
 - **Payroll** ([ADR-28](docs/DECISIONS.md)): IBAN and AHV number sealed like the health tier with `AAD = user_id ":" field_name` (no `audit` schema; changes and downloads go to the admin audit trail); rates are yearly settings, never code; runs `DRAFT → APPROVED` (school admin, step-up), approved runs, payslips and files are immutable and fixed only by a correction run; a staff member sees only her own payslips; no amount in email, push or logs.
 - Never log tokens, bodies, names or reasons. Never put health or absence details in email, push, iCal, kitchen or bus payloads. Push texts never name a child.
 - A push goes only to a known push service and carries the topic of the email and a link, because it can arrive where nobody is signed in.
+- The phone numbers of the parents (`phone_entries`) are kept apart from the contact data; who reads which list is computed at every read (`phoneBook`), and other readers (another setting) end every release.
 - Consents of `comm`: `photo_consent` and `form_consent` are the one definition of what holds (a yes only for the current version of the text, one no is enough); `photo_hidden` is the one definition of a photo nobody gets, asked by the page and by the file's address; how far a photo goes (`photo_reach`) is computed whenever it is shown and stored nowhere.
 - Staff MFA is mandatory (paired devices excepted for their scope). For staff a passkey is a second factor like the authenticator app; for guardians and students it is one more way to sign in. After a recovery only its link opens the account until a new second factor is active (`users.recovering_since`), and an account under recovery counts as no active school admin (`auth.ActsSQL`). Sensitive actions require step-up (second factor ≤ 10 min old).
 

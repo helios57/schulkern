@@ -23,6 +23,8 @@ Die öffentliche Demo läuft auf **[schulkern.ch](https://schulkern.ch)**. Ein K
 - Das Sekretariat gibt den Kalender einer Lehrperson oder eines Kindes heraus, als Datei oder als Link zum Abonnieren.
 - **Halbtage:** Eltern sehen, welche Halbtage ihr Kind besucht, und fragen mit einer Vorschau eine Änderung an; die Schulleitung nimmt an oder lehnt mit Begründung ab, und beide Haushalte sehen es sofort. Die Schule legt die Regeln fest (Minimum pro Woche, Pflichthalbtage pro Stufe, Frist, Beginn mit einer Epoche); sie warnen und sperren nie.
 - **Telefonliste und Klassenliste:** Lehrpersonen und das Büro finden unter *Personen* die Kontaktpersonen jedes Kindes mit Rolle und Nummer, auch über die Nummer, die gerade anruft. Die Klassenliste zeigt die Kinder nach Stufe und Klasse mit ihrem Coach, auch für ein anderes Schuljahr. Beide lassen sich nach Standort und Stufe filtern und als PDF drucken. Die Rollen (zum Beispiel Mutter oder Grossvater) legt die Schule selbst fest.
+- **Mein Coach ist:** Unter *Personen* › *Coaches* stehen die Kinder unter ihrem Coach, auch für die Betreuung und als PDF zum Aufhängen. Das Büro wechselt den Coach direkt in der Zeile; eine Minute lang lässt sich das rückgängig machen, erst danach werden alle informiert. Die Schule stellt ein, ob jede Lehrperson Coach sein kann oder nur Personen mit der Rolle *Coach*.
+- **Telefonnummern zum Abmachen:** Eltern geben unter *Post* Nummern mit einer Bezeichnung frei, höchstens drei pro Kind, und ziehen sie jederzeit zurück. Die Eltern der gleichen Stufe am gleichen Standort und das Team sehen sie. Das Büro kann Nummern für Eltern eintragen, die zugestimmt haben; die Eltern erfahren es. Ob eine Liste für eine Stufe oder eine Klasse gilt und wie viele Nummern möglich sind, stellt die Schule ein. Freigaben für die frühere Klassenliste gelten nicht weiter.
 - **Schuljahr geändert:** Verschiebt die Schulleitung den ersten oder letzten Schultag, passen sich Einschreibungen, Halbtage und Mittagessen an.
 - **Ohne Netz:** Schon geöffnete Bereiche lassen sich weiter ansehen, und die Verbindung ist sofort wieder da, sobald das Gerät Netz hat. Abmelden geht auch ohne Netz.
 - Feedback mit Screenshot direkt aus der App.
@@ -113,7 +115,6 @@ Auf der Demo ist dieser Teil eingeschaltet.
 - **Kalender des Kindes:** als Liste, Woche und Monat, mit Halbtagen, Modulen, Mittagessen, Anlässen, Gesprächen und Ferien; die gleichen Einträge kommen in den abonnierten Kalender.
 - **Mitteilungen aufs Handy (Push):** jede Person schaltet sie pro Gerät ein; sie nennen nie einen Namen. Auf der Demo gibt es sie nicht.
 - **Elterngespräche:** Eltern buchen einen Termin, für Geschwister nacheinander, getrennte Eltern auf Wunsch der Schule je einen eigenen.
-- **Telefonliste der Klasse:** nur mit den Nummern, die Eltern selbst freigeben.
 - **Einwilligungen:** Eltern entscheiden, wer Fotos ihres Kindes sehen darf, und beantworten Einwilligungen zu Anlässen. Ein Nein genügt. Das Büro trägt Einwilligungen auf Papier ein.
 
 ### Gesundheit und Notfall (noch ausgeschaltet)
