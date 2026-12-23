@@ -101,11 +101,22 @@ func TestSetStudentClass(t *testing.T) {
 	}
 }
 
+// byGrade has two enrolments in the grid of the grade 9 and one in every other one.
+type byGrade struct{ *facts }
+
+func (byGrade) OwnGridEnrolments(ctx context.Context, tx people.Querier, now time.Time, student string) ([]string, error) {
+	var grade int
+	if err := tx.QueryRow(ctx, `SELECT grade FROM student_enrollments WHERE student_id = $1::uuid AND active_period @> $2::date`, student, now.Format(time.DateOnly)).Scan(&grade); err != nil {
+		return nil, err
+	}
+	return []string{"a", "b"}[:map[bool]int{true: 2, false: 1}[grade == 9]], nil
+}
+
 // A level set by hand stays, the hint counts what no longer lies in her grid, and a child the school entered itself needs no reason.
 func TestSetStudentClass_staysAndHint(t *testing.T) {
 	s := newSite(t)
-	hooks, f := &people.Hooks{}, &facts{}
-	hooks.AddPlans(f)
+	hooks := &people.Hooks{}
+	hooks.AddPlans(byGrade{&facts{}})
 	s.svc.WithHooks(hooks)
 	tim := s.student("Tim", "Aebi")
 	if _, err := s.setLevel(s.as("UP-09"), 1, tim, s.levelID("Kindergarten")); err != nil {
@@ -116,7 +127,7 @@ func TestSetStudentClass_staysAndHint(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if p := s.person(tim); p.GetLevel().GetName() != "Kindergarten" || !p.GetLevel().GetByHand() || p.GetGrade() != 4 || len(p.GetCorrections()) != 0 || out.GetOldGridEnrolments() != 0 {
+	if p := s.person(tim); p.GetLevel().GetName() != "Kindergarten" || !p.GetLevel().GetByHand() || p.GetGrade() != 4 || len(p.GetCorrections()) != 0 || out.GetOldGridEnrolments() != 1 {
 		t.Errorf("%v, %d", p, out.GetOldGridEnrolments())
 	}
 	if n := s.count(`SELECT count(*) FROM admin_audit_log WHERE action = 'PERSON_UPDATED' AND subject_id = $1::uuid AND field IN ('grade', 'class')`, tim); n != 2 {
