@@ -204,10 +204,18 @@ export class ReportField {
     this.focusOn('yr.field.edit');
   }
 
-  /** *Passt so*: the draft as it stands here is the text now; what was typed into it is saved instead. */
+  /** What stood in the box when the button was pressed: pressing it leaves the box, and a draft made anew meanwhile comes in then. */
+  private looked: string | undefined;
+
+  protected look(): void {
+    this.looked = this.draft()?.shown();
+  }
+
+  /** *Passt so*: exactly the draft that stands here is the text now; what was typed into it is saved instead. One she has not seen yet is only shown. */
   protected async confirm(): Promise<void> {
-    const text = fieldText(this.field());
-    if (!(await this.close())) return;
+    const text = this.looked ?? this.draft()?.shown() ?? fieldText(this.field());
+    this.looked = undefined;
+    if (!(await this.close()) || (this.draft()?.shown() ?? text) !== text) return;
     if (this.isDraft() && !(await this.act({ $case: 'text', text }))) return;
     this.focusOn('yr.field.text');
   }

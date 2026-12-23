@@ -22,8 +22,8 @@ var ErrTextStale = errors.New("the text was saved by somebody else")
 type OfferingTexts interface {
 	// OfYear reads for many students at once their modules of the school year, in the order of their first epoch.
 	OfYear(ctx context.Context, db Querier, now time.Time, yearID string, students []string) (map[string][]AttendedModule, error)
-	// TaughtIn are the modules a person teaches in the school year.
-	TaughtIn(ctx context.Context, db Querier, yearID, userID string) (map[string]bool, error)
+	// TaughtIn are the modules a person teaches in the school year; none for whoever is no teacher any more.
+	TaughtIn(ctx context.Context, db Querier, now time.Time, yearID, userID string) (map[string]bool, error)
 	// SavePersonal writes the year summary of a student in a module, SaveGeneral the description of a module for all students of the year; an
 	// empty text takes it back to the draft. Both check only the version (ErrTextStale) and answer the new one: the caller has checked who
 	// may write. Another last writer of a year summary is told.
@@ -84,7 +84,8 @@ type AttendedModule struct {
 // TextWriter is a teacher.
 type TextWriter struct {
 	ID, Name string
-	Active   bool
+	// Active: her account is active and she is a teacher on the day.
+	Active bool
 }
 
 // YearText is a text of a school year. Text is nil while nobody wrote or confirmed it; then Draft stands for it. At is when what stands there was

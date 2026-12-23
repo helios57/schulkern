@@ -270,4 +270,46 @@ describe('a text somebody is in', () => {
     expect(await f.settle()).toBe(true);
     expect(s.saved.version).toBe(1n);
   });
+
+  it('takes over a draft that is made anew under the same version while nothing is typed', async () => {
+    const s = server('Entwurf eins');
+    const f = s.field();
+    f.open(s.saved);
+    f.fill({ text: 'Entwurf zwei', version: 0n });
+    expect(f.text()).toBe('Entwurf zwei');
+    // While she is in the text it waits; a word of hers wins.
+    f.hold(true);
+    f.fill({ text: 'Entwurf drei', version: 0n });
+    expect(f.text()).toBe('Entwurf zwei');
+    expect(f.other()).toBeUndefined();
+    f.hold(false);
+    expect(f.text()).toBe('Entwurf drei');
+    f.hold(true);
+    f.fill({ text: 'Entwurf vier', version: 0n });
+    f.type('von Hand');
+    await tick();
+    f.hold(false);
+    expect(f.text()).toBe('von Hand');
+    // Emptied: the draft stands again under the version of the empty text.
+    f.type('');
+    await tick();
+    f.fill({ text: 'Entwurf fünf', version: s.saved.version });
+    expect(f.text()).toBe('Entwurf fünf');
+    f.fill({ text: 'älter', version: 0n });
+    expect(f.text()).toBe('Entwurf fünf');
+  });
+
+  it('leaves what is typed when a draft is made anew, and the spaces of a text that is the same', async () => {
+    const s = server('Entwurf');
+    const f = new DraftField(100, s.save, () => Promise.resolve(s.saved), Infinity);
+    f.open(s.saved);
+    f.type('Entwurf und mehr');
+    f.fill({ text: 'Entwurf neu', version: 0n });
+    expect(f.text()).toBe('Entwurf und mehr');
+    f.type('zwei  Wörter');
+    f.submit();
+    await tick();
+    f.fill({ text: 'zwei Wörter', version: 1n });
+    expect(f.text()).toBe('zwei  Wörter');
+  });
 });

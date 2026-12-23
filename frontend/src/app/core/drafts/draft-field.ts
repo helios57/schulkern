@@ -39,6 +39,8 @@ export class DraftField {
   private waiting = false;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private holding = false;
+  /** What stands there under the same version now, while somebody is in the text: a draft that is made anew. */
+  private late: SavedText | undefined;
   /** Takes back what waits to be sent. */
   private stop = new AbortController();
 
@@ -91,6 +93,7 @@ export class DraftField {
   }
 
   type(text: string): void {
+    this.late = undefined;
     this.text.set(text);
     this.stopTimer();
     if (this.tooLong() || this.other()) return;
@@ -116,7 +119,11 @@ export class DraftField {
   /** Somebody is in the text, or leaves it: what was offered to her and she did not touch is taken over then. */
   hold(on: boolean): void {
     this.holding = on;
-    if (!on && this.other() && !this.changed()) this.take();
+    if (on) return;
+    if (this.other() && !this.changed()) this.take();
+    const late = this.late;
+    this.late = undefined;
+    if (late) this.renew(late);
   }
 
   /** Saves what is typed and waits for the answer; false when something is not saved: a refusal, two people at once, a text too long. */
@@ -155,9 +162,16 @@ export class DraftField {
     if (this.autosave.pending && !this.autosave.running && !this.tooLong() && !this.other()) void this.autosave.flush();
   }
 
-  /** The server's text after a load. An answer that is not newer than this screen, such as one read before the last save, changes nothing. */
+  /**
+   * The server's text after a load. An answer that is older than this screen, such as one read before the last save, changes nothing. Under the
+   * same version only a draft can be another text: one that Schulkern makes and nobody saved, or that stands again after a text was emptied.
+   */
   fill(server: SavedText): void {
-    if (server.version <= this.version) return;
+    if (server.version < this.version) return;
+    if (server.version === this.version) {
+      this.renew(server);
+      return;
+    }
     const other = this.other();
     if (other) {
       if (server.version > other.version) this.other.set(server);
@@ -177,8 +191,18 @@ export class DraftField {
     this.open(server);
   }
 
+  /** Shows another draft of the same version while nobody types; whoever is in the text gets it when she leaves it. */
+  private renew(server: SavedText): void {
+    const same = (t: string) => t.replace(/\s+/g, ' ').trim();
+    if (server.version !== this.version || this.pending || this.changed() || this.other()) return;
+    if (same(server.text) === same(this.base())) this.late = undefined;
+    else if (this.holding) this.late = server;
+    else this.open(server);
+  }
+
   /** The text an editor opens with: the saved one, or what Schulkern made and nobody has edited yet (version 0). */
   open(server: SavedText): void {
+    this.late = undefined;
     this.version = server.version;
     this.base.set(server.text);
     this.text.set(server.text);

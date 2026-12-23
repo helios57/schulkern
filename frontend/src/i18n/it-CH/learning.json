@@ -433,5 +433,6 @@
   "extra.who.help": "Un docente trova il campo sotto «Ancora aperto».",
   "extra.edit": "Modificare titolo e persona",
   "extra.remove": "Rimuovere il campo",
-  "extra.remove.text": "In questo campo c'è già del testo. Andrà perso."
+  "extra.remove.text": "In questo campo c'è già del testo. Andrà perso.",
+  "modules.hasText": "In alcuni rapporti c'è già del testo. Appartiene a questi moduli, perciò la scelta non si può più cambiare. Per altri moduli: rimuovi questo elemento e aggiungine uno nuovo."
 }

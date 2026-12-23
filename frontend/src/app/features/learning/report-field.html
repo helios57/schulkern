@@ -163,6 +163,7 @@
         class="sk-btn--flush"
         [disabled]="busy() || tooLong() > 0"
         [attr.aria-label]="i18n.t('learning.act.of', { act: i18n.t('learning.act.confirm'), name: name() })"
+        (pointerdown)="look()"
         (click)="confirm()"
         data-e2e="yr.field.confirm"
       >

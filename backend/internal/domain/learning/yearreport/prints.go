@@ -6,6 +6,8 @@ import (
 	"errors"
 	"image"
 	"image/png"
+	"maps"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -16,6 +18,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/blob"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
+	"github.com/helios57/schulkern/backend/internal/core/people"
 	learningv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/learning/v1"
 	"github.com/helios57/schulkern/backend/internal/pdf"
 )
@@ -39,7 +42,8 @@ const (
 var EventPrint = string((&learningv1.YearReportPrintChanged{}).ProtoReflect().Descriptor().FullName())
 
 // toPrint selects the last versions of the finished reports of a filter: of the children of a class, or of the classes of a site, each
-// child in the class her report names (loadChildren): that of the day, not one she joins later. A report under correction is not among them.
+// child in the class her report names (loadChildren): that of the day, not one she joins later. A report under correction is not among them, nor that
+// of a child about whom who prints reads only as a guardian does (people.OwnChildren).
 const toPrint = `
 	WITH en AS (SELECT DISTINCT ON (se.student_id) se.student_id, c.class_id, c.name AS class_name, coalesce(c.site_id, (SELECT site_id FROM sites ORDER BY site_id LIMIT 1)) AS site_id
 	            FROM student_enrollments se JOIN classes c USING (class_id) WHERE c.academic_year_id = $1::uuid
@@ -48,11 +52,15 @@ const toPrint = `
 	SELECT r.report_id::text, r.row_version
 	FROM year_reports r JOIN en USING (student_id) JOIN students s USING (student_id)
 	WHERE r.academic_year_id = $1::uuid AND r.state = 'FINISHED' AND ($2 = '' OR en.site_id = NULLIF($2, '')::uuid) AND ($3 = '' OR en.class_id = NULLIF($3, '')::uuid)
-	  AND ($4 = '' OR r.template_id = NULLIF($4, '')::uuid)
+	  AND ($4 = '' OR r.template_id = NULLIF($4, '')::uuid) AND NOT r.student_id = ANY($6::uuid[])
 	ORDER BY en.class_name COLLATE "und-x-icu", s.last_name COLLATE "und-x-icu", s.first_name COLLATE "und-x-icu", s.student_id`
 
-func reportsToPrint(ctx context.Context, db Querier, today time.Time, year, site, class, template string) ([]string, error) {
-	rows, err := db.Query(ctx, toPrint, year, site, class, template, iso(today))
+func reportsToPrint(ctx context.Context, db Querier, today time.Time, by, year, site, class, template string) ([]string, error) {
+	own, err := people.OwnChildren(ctx, db, today, by)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := db.Query(ctx, toPrint, year, site, class, template, iso(today), slices.AppendSeq([]string{}, maps.Keys(own)))
 	if err != nil {
 		return nil, err
 	}
@@ -94,7 +102,7 @@ func (s *Reports) RequestYearReportPrint(ctx context.Context, req *learningv1.Re
 		if !errors.Is(err, pgx.ErrNoRows) {
 			return err
 		}
-		ids, err := reportsToPrint(ctx, tx, dayOf(now), req.GetAcademicYearId(), req.GetSiteId(), req.GetClassId(), req.GetTemplateId())
+		ids, err := reportsToPrint(ctx, tx, dayOf(now), p.UserID, req.GetAcademicYearId(), req.GetSiteId(), req.GetClassId(), req.GetTemplateId())
 		if err != nil {
 			return err
 		}
@@ -160,7 +168,7 @@ func (s *Reports) makePrint(ctx context.Context, id string) error {
 	if err != nil {
 		return err
 	}
-	ids, err := reportsToPrint(ctx, s.Pool, dayOf(now), year, site, class, template)
+	ids, err := reportsToPrint(ctx, s.Pool, dayOf(now), by, year, site, class, template)
 	if err != nil {
 		return err
 	}

@@ -19,17 +19,20 @@ import (
 
 // child is a student of a school year as her report sees her, on her reference day: today, or her last day in the year.
 type child struct {
-	id, first, last, sex  string
-	firstName             bool
-	birth, entered        *time.Time
-	grade                 int
-	classID, class        string
-	siteID                string
-	coach, classTeacher   person
-	leftOn                *time.Time
-	templateID            string
-	report                *report
+	id, first, last, sex string
+	firstName            bool
+	birth, entered       *time.Time
+	grade                int
+	classID, class       string
+	siteID               string
+	coach, classTeacher  person
+	leftOn               *time.Time
+	templateID           string
+	report               *report
+	// They are teachers on the day.
 	coachActive, ctActive bool
+	// kept are the members of the staff who read about her only as a guardian does (people.KeptFrom): they write nothing in her report.
+	kept map[string]bool
 	// modules are what she attended this year; placed says in which block each of them stands.
 	modules []people.AttendedModule
 	placed  map[string][]people.AttendedModule
@@ -88,8 +91,8 @@ func loadChildren(ctx context.Context, db Querier, today time.Time, y year, ids 
 		      AND (cardinality($4::uuid[]) = 0 OR se.student_id = ANY($4::uuid[]))
 		    ORDER BY se.student_id, lower(se.active_period) DESC)
 		SELECT s.student_id::text, s.first_name, s.last_name, coalesce(s.sex, ''), coalesce(s.report_first_name, false), s.birth_date, s.entered_on, en.grade, en.class_id::text, en.class_name,
-		       coalesce(en.site_id::text, ''), coalesce(en.coach::text, ''), coalesce(co.first_name || ' ' || co.last_name, ''), coalesce(co.status = 'ACTIVE', false),
-		       coalesce(en.class_teacher::text, ''), coalesce(ct.first_name || ' ' || ct.last_name, ''), coalesce(ct.status = 'ACTIVE', false), en.left_on,
+		       coalesce(en.site_id::text, ''), coalesce(en.coach::text, ''), coalesce(co.first_name || ' ' || co.last_name, ''), coalesce(co.status = 'ACTIVE' AND roles_at(co.user_id, co.roles, $2::date::timestamp AT TIME ZONE 'Europe/Zurich') & $6 <> 0, false),
+		       coalesce(en.class_teacher::text, ''), coalesce(ct.first_name || ' ' || ct.last_name, ''), coalesce(ct.status = 'ACTIVE' AND roles_at(ct.user_id, ct.roles, $2::date::timestamp AT TIME ZONE 'Europe/Zurich') & $6 <> 0, false), en.left_on,
 		       coalesce(r.template_id, t.template_id)::text, r.report_id::text, r.state, r.row_version, r.facts_changed_at, r.facts_seen_at
 		FROM en JOIN students s USING (student_id)
 		LEFT JOIN users co ON co.user_id = en.coach LEFT JOIN users ct ON ct.user_id = en.class_teacher
@@ -99,7 +102,7 @@ func loadChildren(ctx context.Context, db Querier, today time.Time, y year, ids 
 		    WHERE x.academic_year_id = $1::uuid AND (x.level_id IS NULL OR x.level_id = lv.level_id) AND (x.site_id IS NULL OR x.site_id = en.site_id)
 		    ORDER BY (x.level_id IS NOT NULL) DESC, (x.site_id IS NOT NULL) DESC LIMIT 1) t ON true
 		ORDER BY en.class_name COLLATE "und-x-icu", s.last_name COLLATE "und-x-icu", s.first_name COLLATE "und-x-icu", s.student_id`,
-		y.id, iso(today), iso(y.last), ids, iso(y.first))
+		y.id, iso(today), iso(y.last), ids, iso(y.first), int32(authz.RoleTeacher))
 	if err != nil {
 		return nil, err
 	}
@@ -124,8 +127,22 @@ func loadChildren(ctx context.Context, db Querier, today time.Time, y year, ids 
 		}
 		out = append(out, c)
 	}
-	if err := rows.Err(); err != nil || len(begun) == 0 {
-		return out, err
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	students := make([]string, len(out))
+	for i, c := range out {
+		students[i] = c.id
+	}
+	kept, err := people.KeptFrom(ctx, db, today, students)
+	if err != nil {
+		return nil, err
+	}
+	for _, c := range out {
+		c.kept = kept[c.id]
+	}
+	if len(begun) == 0 {
+		return out, nil
 	}
 	reports := make([]string, 0, len(begun))
 	for id := range begun {
@@ -265,7 +282,7 @@ func responsible(b *block, c *child, admins []person) []person {
 	case byPeople:
 		var out []person
 		for _, p := range b.people {
-			if p.active {
+			if p.active && !c.kept[p.id] {
 				out = append(out, p)
 			}
 		}
@@ -273,14 +290,19 @@ func responsible(b *block, c *child, admins []person) []person {
 			return out
 		}
 	case byClassTeacher:
-		if c.ctActive {
+		if c.ctActive && !c.kept[c.classTeacher.id] {
 			return []person{c.classTeacher}
 		}
 	}
-	if c.coach.id != "" && c.coachActive {
+	return c.answersFor(admins)
+}
+
+// answersFor is who answers for the whole report: the coach, without one who may write in it the school admin.
+func (c *child) answersFor(admins []person) []person {
+	if c.coach.id != "" && c.coachActive && !c.kept[c.coach.id] {
 		return []person{c.coach}
 	}
-	return admins
+	return slices.DeleteFunc(slices.Clone(admins), func(p person) bool { return c.kept[p.id] })
 }
 
 func (f *field) compute(t *template, fs facts) {
@@ -421,6 +443,9 @@ func (c caller) readsFinished(t *template) bool {
 
 // opens reports whether she opens the report of a child, as its draft or as what is finished of it. The page, its files and the list ask it.
 func (c caller) opens(t *template, k *child, r rights) bool {
+	if k.kept[c.id] {
+		return false
+	}
 	if k.report != nil && len(k.report.versions) > 0 && c.readsFinished(t) {
 		return true
 	}
@@ -438,6 +463,9 @@ func (r rights) reads(f *field) bool {
 // them. After the school year, and for a child who
 // left, only the coach of her last day and the school admin write on.
 func (c caller) rightsOn(t *template, k *child) rights {
+	if k.kept[c.id] {
+		return rights{} // about her own child she reads what she reads as a guardian
+	}
 	coach := k.coach.id != "" && c.coaches[k.coach.id]
 	if c.admin {
 		return rights{whole: true, coach: true}
@@ -448,11 +476,11 @@ func (c caller) rightsOn(t *template, k *child) rights {
 		for _, s := range t.live() {
 			for _, b := range s.blocks {
 				named := b.responsible == byPeople && slices.ContainsFunc(b.people, func(p person) bool { return p.active && p.id == c.id })
-				if !b.archived && (named || (b.responsible == byClassTeacher && k.classTeacher.id == c.id)) {
+				if !b.archived && (named || (b.responsible == byClassTeacher && k.ctActive && k.classTeacher.id == c.id)) {
 					r.own[fieldKey{block: b.id}] = true
 				}
 				for _, m := range k.placed[b.id] {
-					if b.archived || !slices.ContainsFunc(m.Teachers, func(w people.TextWriter) bool { return w.ID == c.id }) {
+					if b.archived || !slices.ContainsFunc(m.Teachers, func(w people.TextWriter) bool { return w.Active && w.ID == c.id }) {
 						continue
 					}
 					switch {

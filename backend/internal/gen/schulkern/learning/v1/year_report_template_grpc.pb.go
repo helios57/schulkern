@@ -73,7 +73,8 @@ type YearReportTemplateServiceClient interface {
 	SaveYearReportSection(ctx context.Context, in *SaveYearReportSectionRequest, opts ...grpc.CallOption) (*SaveYearReportSectionResponse, error)
 	// Adds a block at the end of its section or changes one; what is absent stays. INVALID_ARGUMENT "name" (1 to 80 characters), "heading"
 	// (at most 120), "kind", "begins_with", "max_length" (100 to 4000), "responsible", "people" (somebody who is neither a teacher nor
-	// care staff) or a text as above.
+	// care staff) or a text as above. FAILED_PRECONDITION "twice" when another block takes the same modules, "has_text:<reports>" for other
+	// modules of a block that holds a text in reports that are not finished: remove it and add a new one.
 	SaveYearReportBlock(ctx context.Context, in *SaveYearReportBlockRequest, opts ...grpc.CallOption) (*SaveYearReportBlockResponse, error)
 	// Moves a section, a block or a sentence one place up or down; at the end of its list it stays. ABORTED "stale" when somebody
 	// else changed the order since it was read.
@@ -302,7 +303,8 @@ type YearReportTemplateServiceServer interface {
 	SaveYearReportSection(context.Context, *SaveYearReportSectionRequest) (*SaveYearReportSectionResponse, error)
 	// Adds a block at the end of its section or changes one; what is absent stays. INVALID_ARGUMENT "name" (1 to 80 characters), "heading"
 	// (at most 120), "kind", "begins_with", "max_length" (100 to 4000), "responsible", "people" (somebody who is neither a teacher nor
-	// care staff) or a text as above.
+	// care staff) or a text as above. FAILED_PRECONDITION "twice" when another block takes the same modules, "has_text:<reports>" for other
+	// modules of a block that holds a text in reports that are not finished: remove it and add a new one.
 	SaveYearReportBlock(context.Context, *SaveYearReportBlockRequest) (*SaveYearReportBlockResponse, error)
 	// Moves a section, a block or a sentence one place up or down; at the end of its list it stays. ABORTED "stale" when somebody
 	// else changed the order since it was read.

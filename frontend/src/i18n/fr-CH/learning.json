@@ -433,5 +433,6 @@
   "extra.who.help": "Un membre du corps enseignant trouve le champ sous «Encore ouvert».",
   "extra.edit": "Modifier le titre et la personne",
   "extra.remove": "Supprimer le champ",
-  "extra.remove.text": "Ce champ contient déjà un texte. Il sera perdu."
+  "extra.remove.text": "Ce champ contient déjà un texte. Il sera perdu.",
+  "modules.hasText": "Des rapports contiennent déjà un texte ici. Il appartient à ces modules, le choix ne peut donc plus changer. Pour d'autres modules : supprime cet élément et ajoutes-en un nouveau."
 }

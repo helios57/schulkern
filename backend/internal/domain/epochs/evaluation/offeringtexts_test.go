@@ -13,6 +13,7 @@ import (
 	"google.golang.org/grpc/codes"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/evaluation"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/plans"
@@ -82,11 +83,11 @@ func TestOfferingTexts(t *testing.T) {
 	if out, err := (evaluation.OfferingTexts{}).OfYear(context.Background(), w.pool, w.clock.Now(), key(), []string{w.ben}); err != nil || len(out) != 0 {
 		t.Errorf("an unknown year: %v %v", out, err)
 	}
-	taught, err := evaluation.OfferingTexts{}.TaughtIn(context.Background(), w.pool, w.year, w.authorID)
+	taught, err := evaluation.OfferingTexts{}.TaughtIn(context.Background(), w.pool, w.clock.Now(), w.year, w.authorID)
 	if err != nil || !taught[w.module] {
 		t.Errorf("%v %v", taught, err)
 	}
-	if taught, _ = (evaluation.OfferingTexts{}).TaughtIn(context.Background(), w.pool, w.year, w.userID("Petra", "Lang")); taught[w.module] {
+	if taught, _ = (evaluation.OfferingTexts{}).TaughtIn(context.Background(), w.pool, w.clock.Now(), w.year, w.userID("Petra", "Lang")); taught[w.module] {
 		t.Error("Petra Lang teaches the theatre")
 	}
 }
@@ -230,5 +231,27 @@ func TestOfferingTexts_selfModules(t *testing.T) {
 	}
 	if o, err := (evaluation.OfferingTexts{}).Overview(context.Background(), w.pool, w.clock.Now(), "de-CH", w.ben, w.year); o != nil || err != nil {
 		t.Errorf("a table that nobody computes: %v %v", o, err)
+	}
+}
+
+// A teacher whose role has ended teaches nothing any more for the year report, also while she keeps another role and before the job took the bit.
+func TestOfferingTexts_formerTeacher(t *testing.T) {
+	w := newYear(t)
+	look := func() (active, taught bool) {
+		t.Helper()
+		m := w.attended(w.ben)[w.ben][0]
+		all, err := evaluation.OfferingTexts{}.TaughtIn(context.Background(), w.pool, w.clock.Now(), w.year, w.authorID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return m.Teachers[0].Active, all[w.module]
+	}
+	if active, taught := look(); !active || !taught {
+		t.Fatalf("active %v, taught %v", active, taught)
+	}
+	w.exec(`UPDATE users SET roles = roles | $2 WHERE user_id = $1::uuid`, w.authorID, int32(authz.RoleSecretary))
+	w.exec(`INSERT INTO role_terms (user_id, role, valid_until, given_at) VALUES ($1::uuid, $2, $3::date - 1, '2026-08-01')`, w.authorID, int32(authz.RoleTeacher), w.clock.Now().Format(time.DateOnly))
+	if active, taught := look(); active || taught {
+		t.Errorf("active %v, taught %v", active, taught)
 	}
 }

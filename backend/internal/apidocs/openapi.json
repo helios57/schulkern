@@ -60035,7 +60035,7 @@
     },
     "/api/v1/schulkern.learning.v1.YearReportService/SaveGeneralDescription": {
       "post": {
-        "description": "Saves the description of an offering, once for the reports of all children of the school year: whoever teaches the module that year, and the school admin. ABORTED \"stale\"; INVALID_ARGUMENT \"too_long:\u003cn\u003e:\u003climit\u003e\"; PERMISSION_DENIED \"offering\"; FAILED_PRECONDITION \"no_modules\" while the modules are switched off.\n\nRights: roles TEACHER, CARE_STAFF, SCHOOL_ADMIN (row \"Year report, a draft\" of PROFILES §3). Only while the feature learning is on; otherwise UNIMPLEMENTED.",
+        "description": "Saves the description of an offering, once for the reports of all children of the school year: whoever teaches the module that year, the school admin, and the coach whom ListOpenFields asks for it because no teacher of it is left. ABORTED \"stale\"; INVALID_ARGUMENT \"too_long:\u003cn\u003e:\u003climit\u003e\"; PERMISSION_DENIED \"offering\"; FAILED_PRECONDITION \"no_modules\" while the modules are switched off.\n\nRights: roles TEACHER, CARE_STAFF, SCHOOL_ADMIN (row \"Year report, a draft\" of PROFILES §3). Only while the feature learning is on; otherwise UNIMPLEMENTED.",
         "operationId": "YearReportService_SaveGeneralDescription",
         "parameters": [
           {
@@ -60092,7 +60092,7 @@
             "bearerKey": []
           }
         ],
-        "summary": "Saves the description of an offering, once for the reports of all children of the school year: whoever teaches the module that year, and the school admin.",
+        "summary": "Saves the description of an offering, once for the reports of all children of the school year: whoever teaches the module that year, the school admin, and the coach whom ListOpenFields asks for it because no teacher of it is left.",
         "tags": [
           "YearReportService"
         ],
@@ -61251,7 +61251,7 @@
     },
     "/api/v1/schulkern.learning.v1.YearReportTemplateService/SaveYearReportBlock": {
       "post": {
-        "description": "Adds a block at the end of its section or changes one; what is absent stays. INVALID_ARGUMENT \"name\" (1 to 80 characters), \"heading\" (at most 120), \"kind\", \"begins_with\", \"max_length\" (100 to 4000), \"responsible\", \"people\" (somebody who is neither a teacher nor care staff) or a text as above.\n\nRights: roles SCHOOL_ADMIN (row \"Year report: templates, sentence lists, text suggestions, people, reading pairs, timeline, guide\" of PROFILES §3). Only while the feature learning is on; otherwise UNIMPLEMENTED.",
+        "description": "Adds a block at the end of its section or changes one; what is absent stays. INVALID_ARGUMENT \"name\" (1 to 80 characters), \"heading\" (at most 120), \"kind\", \"begins_with\", \"max_length\" (100 to 4000), \"responsible\", \"people\" (somebody who is neither a teacher nor care staff) or a text as above. FAILED_PRECONDITION \"twice\" when another block takes the same modules, \"has_text:\u003creports\u003e\" for other modules of a block that holds a text in reports that are not finished: remove it and add a new one.\n\nRights: roles SCHOOL_ADMIN (row \"Year report: templates, sentence lists, text suggestions, people, reading pairs, timeline, guide\" of PROFILES §3). Only while the feature learning is on; otherwise UNIMPLEMENTED.",
         "operationId": "YearReportTemplateService_SaveYearReportBlock",
         "parameters": [
           {
@@ -61334,7 +61334,8 @@
         "x-schulkern-action": "learning.year_report.templates",
         "x-schulkern-browser-only": false,
         "x-schulkern-codes": [
-          "INVALID_ARGUMENT"
+          "INVALID_ARGUMENT",
+          "FAILED_PRECONDITION"
         ],
         "x-schulkern-command": true,
         "x-schulkern-feature": "learning",
@@ -61347,7 +61348,9 @@
           "begins_with",
           "max_length",
           "responsible",
-          "people"
+          "people",
+          "twice",
+          "has_text:\u003creports\u003e"
         ],
         "x-schulkern-roles": [
           "SCHOOL_ADMIN"

@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
+	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/modules"
@@ -166,7 +167,7 @@ func (OfferingTexts) OfYear(ctx context.Context, db people.Querier, now time.Tim
 		}
 		out[s] = list
 	}
-	if err := writtenTexts(ctx, tx, year, students, out); err != nil {
+	if err := writtenTexts(ctx, tx, now, year, students, out); err != nil {
 		return nil, err
 	}
 	return out, selfModules(ctx, tx, today, year, students, out)
@@ -183,7 +184,7 @@ func without(list []people.TextWriter, id string) []people.TextWriter {
 }
 
 // writtenTexts fills in what people wrote for the year, and the names of the teachers.
-func writtenTexts(ctx context.Context, tx people.Querier, year string, students []string, out map[string][]people.AttendedModule) error {
+func writtenTexts(ctx context.Context, tx people.Querier, now time.Time, year string, students []string, out map[string][]people.AttendedModule) error {
 	type key struct{ student, module string }
 	texts := map[key]people.YearText{}
 	rows, err := tx.Query(ctx, `
@@ -205,8 +206,8 @@ func writtenTexts(ctx context.Context, tx people.Querier, year string, students 
 	}
 	names := map[string]people.TextWriter{}
 	rows, err = tx.Query(ctx, `
-		SELECT DISTINCT u.user_id::text, u.first_name || ' ' || u.last_name, u.status = 'ACTIVE' FROM module_offering_teachers t JOIN users u USING (user_id)
-		JOIN module_offerings o USING (offering_id) JOIN epochs e USING (epoch_id) WHERE e.academic_year_id = $1::uuid`, year)
+		SELECT DISTINCT u.user_id::text, u.first_name || ' ' || u.last_name, u.status = 'ACTIVE' AND roles_at(u.user_id, u.roles, $2) & $3 <> 0 FROM module_offering_teachers t JOIN users u USING (user_id)
+		JOIN module_offerings o USING (offering_id) JOIN epochs e USING (epoch_id) WHERE e.academic_year_id = $1::uuid`, year, now, int32(authz.RoleTeacher))
 	if err != nil {
 		return err
 	}
@@ -242,10 +243,11 @@ func written(draft, saved people.YearText) people.YearText {
 	return saved
 }
 
-// TaughtIn are the modules a person teaches in the school year.
-func (OfferingTexts) TaughtIn(ctx context.Context, tx people.Querier, year, user string) (map[string]bool, error) {
-	rows, err := tx.Query(ctx, `SELECT DISTINCT o.module_id::text FROM module_offerings o JOIN epochs e USING (epoch_id) JOIN module_offering_teachers t USING (offering_id)
-		WHERE e.academic_year_id = $1::uuid AND t.user_id = $2::uuid AND o.status = 'RELEASED'`, year, user)
+// TaughtIn are the modules a person teaches in the school year; none for whoever is no teacher any more.
+func (OfferingTexts) TaughtIn(ctx context.Context, tx people.Querier, now time.Time, year, user string) (map[string]bool, error) {
+	rows, err := tx.Query(ctx, `SELECT DISTINCT o.module_id::text FROM module_offerings o JOIN epochs e USING (epoch_id) JOIN module_offering_teachers t USING (offering_id) JOIN users u USING (user_id)
+		WHERE e.academic_year_id = $1::uuid AND t.user_id = $2::uuid AND o.status = 'RELEASED' AND u.status = 'ACTIVE' AND roles_at(u.user_id, u.roles, $3) & $4 <> 0`,
+		year, user, now, int32(authz.RoleTeacher))
 	if err != nil {
 		return nil, err
 	}

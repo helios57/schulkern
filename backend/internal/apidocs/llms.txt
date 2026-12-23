@@ -516,7 +516,7 @@
 - /api/v1/schulkern.learning.v1.YearReportService/PreviewYearReport  [read only; roles TEACHER,SCHOOL_ADMIN]: Reads what finishing the report would make of it: the PDF as a draft, the checksum FinishYearReport asks for, what is still empty and who will read it from when.
 - /api/v1/schulkern.learning.v1.YearReportService/RemoveYearReportExtraField  [roles TEACHER,CARE_STAFF,SCHOOL_ADMIN]: Takes such a field out with its text.
 - /api/v1/schulkern.learning.v1.YearReportService/RequestYearReportPrint  [roles SECRETARY,SCHOOL_ADMIN]: Asks for all finished reports of a site, class or template in one PDF, which a job makes.
-- /api/v1/schulkern.learning.v1.YearReportService/SaveGeneralDescription  [roles TEACHER,CARE_STAFF,SCHOOL_ADMIN]: Saves the description of an offering, once for the reports of all children of the school year: whoever teaches the module that year, and the school admin.
+- /api/v1/schulkern.learning.v1.YearReportService/SaveGeneralDescription  [roles TEACHER,CARE_STAFF,SCHOOL_ADMIN]: Saves the description of an offering, once for the reports of all children of the school year: whoever teaches the module that year, the school admin, and the coach whom ListOpenFields asks for it because no teacher o...
 - /api/v1/schulkern.learning.v1.YearReportService/SaveYearReportExtraField  [roles TEACHER,CARE_STAFF,SCHOOL_ADMIN]: Adds a field with a title to the report of this child only, or renames it and gives it to somebody else.
 - /api/v1/schulkern.learning.v1.YearReportService/SaveYearReportField  [roles TEACHER,CARE_STAFF,SCHOOL_ADMIN]: Saves one field.
 - /api/v1/schulkern.learning.v1.YearReportService/SeeYearReportFacts  [roles TEACHER,CARE_STAFF,SCHOOL_ADMIN]: Clicks away the note that the child's name or form changed.

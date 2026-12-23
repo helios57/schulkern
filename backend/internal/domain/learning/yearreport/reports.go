@@ -36,6 +36,8 @@ type view struct {
 	// final: the report is finished, there is no draft; readsFinished: she reads finished reports of this template.
 	final, readsFinished bool
 	chapters             []*chapter
+	// school is the name of the school, for the texts of the fields that are listed.
+	school string
 	// overview is the enclosure as it stands, once somebody asked for it (enclose).
 	overview *learningv1.YearReportOverview
 }
@@ -65,7 +67,7 @@ func (s *Reports) open(ctx context.Context, db pgx.Tx, p session.Principal, now 
 		return nil, errDenied
 	}
 	v := &view{year: y, child: children[0]}
-	if v.template, err = loadTemplate(ctx, db, v.child.templateID); err != nil {
+	if v.template, err = loadTemplate(ctx, db, now, v.child.templateID); err != nil {
 		return nil, err
 	}
 	if v.template == nil {
@@ -80,7 +82,7 @@ func (s *Reports) open(ctx context.Context, db pgx.Tx, p session.Principal, now 
 	}
 	v.rights = who.rightsOn(v.template, v.child)
 	v.final = v.child.report.finished()
-	v.readsFinished = who.readsFinished(v.template)
+	v.readsFinished = who.readsFinished(v.template) && !v.child.kept[who.id]
 	switch {
 	case who.opens(v.template, v.child, v.rights):
 	case v.rights.early:
@@ -403,6 +405,10 @@ func (s *Reports) SaveYearReportField(ctx context.Context, req *learningv1.SaveY
 		if err != nil {
 			return err
 		}
+		// Which modules a block takes does not change while a text of it is saved (SaveYearReportBlock).
+		if _, err := tx.Exec(ctx, `SELECT 1 FROM year_report_templates WHERE template_id = $1::uuid FOR KEY SHARE`, v.template.id); err != nil {
+			return err
+		}
 		if v, err = s.open(ctx, tx, p, now, v.child.id, v.year.id); err != nil {
 			return err
 		}
@@ -431,10 +437,12 @@ func (s *Reports) SaveYearReportField(ctx context.Context, req *learningv1.SaveY
 				text = *next.text
 			}
 			m := f.modules[0]
-			_, err := s.People.OfferingTexts().SavePersonal(ctx, tx, now, p.UserID, v.child.id, m.ID, v.year.id, text, m.Personal.Version)
+			saved, err := s.People.OfferingTexts().SavePersonal(ctx, tx, now, p.UserID, v.child.id, m.ID, v.year.id, text, m.Personal.Version)
 			if errors.Is(err, people.ErrTextStale) {
 				return errStale
 			}
+			// Its version is the one of the summary and of the row in the report together; a text that is the same keeps it.
+			out.RowVersion = f.saved.version + saved - m.Personal.Version
 			if err != nil || next.omitted == f.saved.omitted {
 				return errors.Join(err, s.touched(ctx, tx, now, reportID, v))
 			}
@@ -626,7 +634,7 @@ func (s *Reports) ListYearReports(ctx context.Context, req *learningv1.ListYearR
 			return err
 		}
 		out.NoTemplate = false
-		templates, err := loadTemplates(ctx, tx, ids)
+		templates, err := loadTemplates(ctx, tx, now, ids)
 		if err != nil {
 			return err
 		}
@@ -653,7 +661,7 @@ func (s *Reports) ListYearReports(ctx context.Context, req *learningv1.ListYearR
 		scopes, sites, classes := map[string]*learningv1.YearReportScope{}, map[string]string{}, map[string]string{}
 		for _, c := range children {
 			t := templates[c.templateID]
-			if t == nil {
+			if t == nil || c.kept[who.id] {
 				continue
 			}
 			r := who.rightsOn(t, c)

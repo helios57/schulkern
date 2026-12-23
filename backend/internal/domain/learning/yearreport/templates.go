@@ -257,7 +257,7 @@ func (s *Templates) GetYearReportTemplate(ctx context.Context, req *learningv1.G
 	}
 	out := &learningv1.GetYearReportTemplateResponse{}
 	err := s.read(ctx, func(tx pgx.Tx, now time.Time) error {
-		t, err := loadTemplate(ctx, tx, req.GetTemplateId())
+		t, err := loadTemplate(ctx, tx, now, req.GetTemplateId())
 		if err != nil {
 			return err
 		}
@@ -481,7 +481,7 @@ func (s *Templates) edit(ctx context.Context, tx pgx.Tx, now time.Time, where, i
 	if err != nil {
 		return nil, err
 	}
-	t, err := loadTemplate(ctx, tx, template)
+	t, err := loadTemplate(ctx, tx, now, template)
 	if err != nil {
 		return nil, err
 	}
@@ -512,7 +512,7 @@ const (
 // changed writes the audit row of a change of a template (a section of the settings, field "year_report:<part>:<level · site>") and its live event. The texts of a template are the school's, never a child's.
 // former are people the change takes out: their open pages learn of it too.
 func (s *Templates) changed(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, templateID, part, before, after string, former ...person) error {
-	t, err := loadTemplate(ctx, tx, templateID)
+	t, err := loadTemplate(ctx, tx, now, templateID)
 	if err != nil {
 		return err
 	}
@@ -650,7 +650,7 @@ func (s *Templates) DeleteYearReportTemplate(ctx context.Context, req *learningv
 		if reports > 0 {
 			return status.Error(codes.FailedPrecondition, "reports:"+strconv.Itoa(reports))
 		}
-		t, err := loadTemplate(ctx, tx, req.GetTemplateId())
+		t, err := loadTemplate(ctx, tx, now, req.GetTemplateId())
 		if err != nil {
 			return err
 		}
@@ -804,6 +804,16 @@ func (s *Templates) SaveYearReportBlock(ctx context.Context, req *learningv1.Sav
 		}
 		if (next.kind != before.kind || next.modulesOf != before.modulesOf || next.subjectID != before.subjectID || next.showsFeedback != before.showsFeedback) && t.twice(b.id, next) {
 			return errTwice
+		}
+		if next.modulesOf != before.modulesOf || next.subjectID != before.subjectID {
+			// The texts are those of the modules it takes now: with other ones they would stand under another subject, before other teachers.
+			used, err := reportsWithText(ctx, tx, t.id)
+			if err != nil {
+				return err
+			}
+			if n := used[b.id]; n > 0 {
+				return status.Error(codes.FailedPrecondition, "has_text:"+strconv.Itoa(int(n)))
+			}
 		}
 		confirms := b.checkText && req.Text != nil
 		team, err := s.savePeople(ctx, tx, req.GetPeople(), b)
@@ -1018,7 +1028,7 @@ func (s *Templates) GetYearReportPeople(ctx context.Context, req *learningv1.Get
 	}
 	out := &learningv1.GetYearReportPeopleResponse{}
 	err := s.read(ctx, func(tx pgx.Tx, now time.Time) error {
-		t, err := loadTemplate(ctx, tx, req.GetTemplateId())
+		t, err := loadTemplate(ctx, tx, now, req.GetTemplateId())
 		if err != nil {
 			return err
 		}

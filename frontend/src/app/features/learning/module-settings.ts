@@ -45,7 +45,8 @@ const EVERY = 'every-subject';
         <select
           class="sk-input"
           id="yt-sub"
-          [disabled]="!template().modulesOn"
+          [disabled]="!template().modulesOn || block().reportsWithText > 0"
+          aria-describedby="yt-sub-h"
           (change)="choose($event)"
           data-e2e="yr.modules.which"
         >
@@ -57,6 +58,11 @@ const EVERY = 'every-subject';
           <option [value]="every" [selected]="chosen() === every">{{ i18n.t('learning.modules.every') }}</option>
           <option [value]="other" [selected]="chosen() === other">{{ i18n.t('learning.modules.otherLevel') }}</option>
         </select>
+        @if (block().reportsWithText > 0) {
+          <span class="sk-help" id="yt-sub-h" data-e2e="yr.modules.hasText">{{
+            i18n.t('learning.modules.hasText')
+          }}</span>
+        }
       </div>
     }
     <p class="sk-sm sk-m0">{{ i18n.t(help()) }}</p>
@@ -106,13 +112,14 @@ export class ModuleSettings {
     save: 'learning.failed.save',
     stale: 'learning.failed.stale',
     twice: 'learning.block.twice',
+    text: 'learning.modules.hasText',
   } as const;
 
   readonly held = input.required<Held<YearReportTemplate>>();
   readonly template = input.required<YearReportTemplate>();
   readonly block = input.required<YearReportBlock>();
 
-  protected readonly error = signal<'' | 'save' | 'stale' | 'twice'>('');
+  protected readonly error = signal<'' | 'save' | 'stale' | 'twice' | 'text'>('');
   protected readonly isModules = computed(
     () => this.block().kind === YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_MODULES,
   );
@@ -169,7 +176,15 @@ export class ModuleSettings {
     } catch (error) {
       console.warn('the modules of the block were not changed', error);
       const { code, message } = refusalOf(error);
-      this.error.set(code === GrpcStatus.ABORTED ? 'stale' : message === 'twice' ? 'twice' : 'save');
+      this.error.set(
+        code === GrpcStatus.ABORTED
+          ? 'stale'
+          : message === 'twice'
+            ? 'twice'
+            : message.startsWith('has_text:')
+              ? 'text'
+              : 'save',
+      );
       (event.target as HTMLSelectElement).value = this.chosen();
     }
   }

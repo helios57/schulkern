@@ -74,6 +74,7 @@ func TestListed_withoutATable(t *testing.T) {
 		_, out["guardians"] = people.ListGuardians(ctx, s.pool, today, mael)
 		_, out["not to"] = people.NotToEach(ctx, s.pool, people.On(today), mael)
 		_, out["own"] = people.OwnChildren(ctx, s.pool, today, s.user("Reto", "Wyss"))
+		_, out["kept"] = people.KeptFrom(ctx, s.pool, today, mael)
 		_, out["fill"] = people.FillMobile(ctx, s.pool, mael[0], "+41790004370", true)
 		return out
 	}
@@ -86,7 +87,23 @@ func TestListed_withoutATable(t *testing.T) {
 	if len(own) != 1 || !own[mael[0]] {
 		t.Errorf("Reto's children: %v", own)
 	}
-	for table, broken := range map[string][]string{"guardian_phones": {"guardians"}, "student_guardians": {"guardians", "own"}, "pickup_restrictions": {"not to", "own"}, "students": {"children", "fill"}} {
+	// The same question from the side of the children, also for whoever a pickup restriction names without being a guardian.
+	if _, err := s.pool.Exec(ctx, `INSERT INTO pickup_restrictions (student_id, person_name, user_id, reference, valid_period, recorded_at) VALUES ($1::uuid, 'L. M.', $2::uuid, 'KESB 1', '[2027-01-01,)', '2027-01-01')`,
+		mael[0], s.user("Lukas", "Meier")); err != nil {
+		t.Fatal(err)
+	}
+	kept, err := people.KeptFrom(ctx, s.pool, today, []string{mael[0], s.student("Julia", "Widmer")})
+	if err != nil || !kept[mael[0]][s.user("Reto", "Wyss")] || !kept[mael[0]][s.user("Lukas", "Meier")] || kept[mael[0]][s.user("Petra", "Lang")] || kept[s.student("Julia", "Widmer")][s.user("Reto", "Wyss")] {
+		t.Errorf("who reads about them as a guardian: %v %v", kept, err)
+	}
+	for child, users := range kept {
+		for user := range users {
+			if own, err := people.OwnChildren(ctx, s.pool, today, user); err != nil || !own[child] {
+				t.Errorf("%s is kept from %s, but no own child: %v", child, user, err)
+			}
+		}
+	}
+	for table, broken := range map[string][]string{"guardian_phones": {"guardians"}, "student_guardians": {"guardians", "own", "kept"}, "pickup_restrictions": {"not to", "own", "kept"}, "students": {"children", "fill"}} {
 		if _, err := s.pool.Exec(ctx, `ALTER TABLE `+table+` RENAME TO gone`); err != nil {
 			t.Fatal(err)
 		}

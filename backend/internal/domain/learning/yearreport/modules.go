@@ -143,7 +143,7 @@ func moduleFields(t *template, b *block, c *child, admins []person) []*field {
 	make1 := func(item, part string, of ...people.AttendedModule) *field {
 		f := &field{key: fieldKey{b.id, item, part}, block: b, modules: of}
 		f.aside = b.kind == kindRunning
-		if f.responsible = teachers(of...); len(f.responsible) == 0 {
+		if f.responsible = slices.DeleteFunc(teachers(of...), func(p person) bool { return c.kept[p.id] }); len(f.responsible) == 0 {
 			f.responsible = responsible(b, c, admins)
 		}
 		return f
@@ -399,7 +399,7 @@ func (f YearReportFields) TakesOver(ctx context.Context, db Querier, now time.Ti
 	if len(ids) == 0 {
 		return out, nil
 	}
-	templates, err := loadTemplates(ctx, db, ids)
+	templates, err := loadTemplates(ctx, db, now, ids)
 	if err != nil {
 		return nil, err
 	}

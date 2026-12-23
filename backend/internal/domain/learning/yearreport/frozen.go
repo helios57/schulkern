@@ -119,10 +119,7 @@ func (r *report) correcting() bool {
 
 // frozenChapters are the fields of a correction: those of the last version with their titles as they were, each a text of its own.
 func frozenChapters(c *child, base *learningv1.StoredYearReport, admins []person) []*chapter {
-	who := admins
-	if c.coach.id != "" && c.coachActive {
-		who = []person{c.coach}
-	}
+	who := c.answersFor(admins)
 	var out []*chapter
 	for _, s := range base.GetSections() {
 		ch := &chapter{id: s.GetSectionId(), title: s.GetTitle()}
@@ -193,10 +190,11 @@ func (v *view) freeze(s school) *learningv1.StoredYearReport {
 			x := &learningv1.StoredYearReportField{BlockId: b.id, ItemId: f.key.item, Part: f.key.part, Name: f.name(), Heading: b.heading, Text: plain(f.spans),
 				RunsOn: b.kind == kindSentence || b.runsOn || b.ofModules(), Omitted: f.state == omitted, MaxLength: int32(f.limit()),
 				Extra: b.kind == kindExtra || b.extra, Optional: f.optional() || b.kind == kindStandard || f.key.part == partOpening || f.state == empty, Open: f.state == open, Grouped: b.ofModules() || b.grouped}
+			// A corrected text keeps the heading it was finished with; the first of a block lost none.
 			if f.title != "" {
 				x.Heading = f.title // one subject among several is always named
 			}
-			if n := len(sec.Fields); x.Grouped && n > 0 && sec.Fields[n-1].GetBlockId() == b.id && (f.title == "" || sec.Fields[n-1].GetItemId() == f.key.item) {
+			if n := len(sec.Fields); b.kind != kindFrozen && x.Grouped && n > 0 && sec.Fields[n-1].GetBlockId() == b.id && (f.title == "" || sec.Fields[n-1].GetItemId() == f.key.item) {
 				x.Heading = "" // the heading of the block stands above its first module
 			}
 			sec.Fields = append(sec.Fields, x)

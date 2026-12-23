@@ -433,5 +433,6 @@
   "extra.who.help": "Eine Lehrperson findet das Feld unter «Noch offen».",
   "extra.edit": "Titel und Person ändern",
   "extra.remove": "Feld entfernen",
-  "extra.remove.text": "In diesem Feld steht schon Text. Er geht verloren."
+  "extra.remove.text": "In diesem Feld steht schon Text. Er geht verloren.",
+  "modules.hasText": "In Berichten steht hier schon Text. Er gehört zu diesen Modulen, darum lässt sich die Auswahl nicht mehr ändern. Für andere Module: diesen Baustein entfernen und einen neuen hinzufügen."
 }

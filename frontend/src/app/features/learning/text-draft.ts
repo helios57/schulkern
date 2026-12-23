@@ -272,6 +272,11 @@ export class TextDraft implements OnInit, Unsaved {
     this.type(insertAt(box, before + words + after));
   }
 
+  /** The text as it stands in the box. */
+  shown(): string {
+    return this.field.text();
+  }
+
   /** Back into the text, where the cursor was. */
   back(): void {
     this.box().nativeElement.focus();

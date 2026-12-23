@@ -310,7 +310,7 @@ func (s *Templates) CheckYearReportSentences(ctx context.Context, req *learningv
 		return nil, bad("block_id")
 	}
 	out := &learningv1.CheckYearReportSentencesResponse{}
-	err := s.read(ctx, func(tx pgx.Tx, _ time.Time) error {
+	err := s.read(ctx, func(tx pgx.Tx, now time.Time) error {
 		var id string
 		if err := tx.QueryRow(ctx, `SELECT coalesce((SELECT template_id::text FROM year_report_templates t WHERE `+byBlock+`), '')`, req.GetBlockId()).Scan(&id); err != nil {
 			return err
@@ -318,7 +318,7 @@ func (s *Templates) CheckYearReportSentences(ctx context.Context, req *learningv
 		if id == "" {
 			return status.Error(codes.NotFound, "block")
 		}
-		t, err := loadTemplate(ctx, tx, id)
+		t, err := loadTemplate(ctx, tx, now, id)
 		if err != nil {
 			return err
 		}

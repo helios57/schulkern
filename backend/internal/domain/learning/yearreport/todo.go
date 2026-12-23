@@ -16,6 +16,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/people"
+	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 	learningv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/learning/v1"
 )
@@ -44,70 +45,36 @@ func (s *Reports) ListOpenFields(ctx context.Context, req *learningv1.ListOpenFi
 		if err != nil {
 			return err
 		}
-		var ids []string
-		for _, c := range children {
-			if c.templateID != "" && !slices.Contains(ids, c.templateID) {
-				ids = append(ids, c.templateID)
-			}
-		}
-		if len(ids) == 0 {
-			return nil
-		}
-		templates, err := loadTemplates(ctx, tx, ids)
-		if err != nil {
-			return err
-		}
-		if err := s.attended(ctx, tx, now, y, templates, children); err != nil {
-			return err
-		}
-		school, err := settings.ReadSchool(ctx, tx)
-		if err != nil {
-			return err
-		}
 		groups := map[string]*learningv1.YearReportFieldGroup{}
 		opened := false
-		for _, c := range children {
-			t := templates[c.templateID]
-			if t == nil || (len(c.placed) == 0 && !c.hasExtras()) || today.After(t.yearLast) || c.leftOn != nil {
-				continue
-			}
-			v := &view{year: y, template: t, child: c}
-			lead := map[fieldKey]string{}
-			for _, ch := range render(t, c, school.Name, nil) {
-				for _, f := range ch.fields {
-					if f.key.part == partOpening {
-						lead[fieldKey{f.key.block, f.key.item, partText}] = plain(f.spans)
-					}
-					if (len(f.modules) == 0 && f.block.kind != kindExtra) || !slices.ContainsFunc(f.responsible, func(x person) bool { return x.id == p.UserID }) {
-						continue
-					}
-					if today.Before(t.opensOn) {
-						if at := dateProto(t.opensOn); out.OpensOn == nil || iso(t.opensOn) < iso(sawDay(out.OpensOn, today)) {
-							out.OpensOn = at
-						}
-						continue
-					}
-					opened = true
-					id, module := f.key.block+f.key.item, ""
-					if f.block.perModule() {
-						id, module = f.key.item, f.key.item
-					}
-					g := groups[id]
-					if g == nil {
-						g = &learningv1.YearReportFieldGroup{Title: f.name(), ModuleId: module, Guide: t.guide, Language: string(t.language)}
-						groups[id], out.Groups = g, append(out.Groups, g)
-					}
-					switch f.key.part {
-					case partGeneral:
-						if g.General == nil {
-							g.General = generalProto(f.modules[0].General)
-						}
-					case partText, partPersonal:
-						g.Children = append(g.Children, &learningv1.YearReportFieldChild{StudentId: c.id, Name: c.name(), ClassName: c.class, Lead: lead[fieldKey{f.key.block, f.key.item, partText}],
-							Field: v.fieldProto(f, school.Name, p.UserID)})
-					}
+		if err := s.fieldsOf(ctx, tx, now, y, children, p.UserID, func(v *view, f *field, lead string) {
+			t, c := v.template, v.child
+			if today.Before(t.opensOn) {
+				if out.OpensOn == nil || iso(t.opensOn) < iso(sawDay(out.OpensOn, today)) {
+					out.OpensOn = dateProto(t.opensOn)
 				}
+				return
 			}
+			opened = true
+			id, module := f.key.block+f.key.item, ""
+			if f.block.perModule() {
+				id, module = f.key.item, f.key.item
+			}
+			g := groups[id]
+			if g == nil {
+				g = &learningv1.YearReportFieldGroup{Title: f.name(), ModuleId: module, Guide: t.guide, Language: string(t.language)}
+				groups[id], out.Groups = g, append(out.Groups, g)
+			}
+			switch f.key.part {
+			case partGeneral:
+				if g.General == nil {
+					g.General = generalProto(f.modules[0].General)
+				}
+			case partText, partPersonal:
+				g.Children = append(g.Children, &learningv1.YearReportFieldChild{StudentId: c.id, Name: c.name(), ClassName: c.class, Lead: lead, Field: v.fieldProto(f, v.school, p.UserID)})
+			}
+		}); err != nil {
+			return err
 		}
 		if opened {
 			out.OpensOn = nil
@@ -119,6 +86,73 @@ func (s *Reports) ListOpenFields(ctx context.Context, req *learningv1.ListOpenFi
 		return nil, s.done("listing the open fields", err)
 	}
 	return out, nil
+}
+
+// fieldsOf goes through the fields of modules, and those of one child, that a person is responsible for in the reports that are written: what
+// *Noch offen* lists, and who may write a description. lead is the opening sentence of the field.
+func (s *Reports) fieldsOf(ctx context.Context, tx pgx.Tx, now time.Time, y year, children []*child, userID string, do func(v *view, f *field, lead string)) error {
+	today := dayOf(now)
+	var ids []string
+	for _, c := range children {
+		if c.templateID != "" && !slices.Contains(ids, c.templateID) {
+			ids = append(ids, c.templateID)
+		}
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	templates, err := loadTemplates(ctx, tx, now, ids)
+	if err != nil {
+		return err
+	}
+	if err := s.attended(ctx, tx, now, y, templates, children); err != nil {
+		return err
+	}
+	school, err := settings.ReadSchool(ctx, tx)
+	if err != nil {
+		return err
+	}
+	for _, c := range children {
+		t := templates[c.templateID]
+		if t == nil || (len(c.placed) == 0 && !c.hasExtras()) || today.After(t.yearLast) || c.leftOn != nil {
+			continue
+		}
+		v := &view{year: y, template: t, child: c, school: school.Name}
+		lead := map[fieldKey]string{}
+		for _, ch := range render(t, c, school.Name, nil) {
+			for _, f := range ch.fields {
+				at := fieldKey{f.key.block, f.key.item, partText}
+				if f.key.part == partOpening {
+					lead[at] = plain(f.spans)
+				}
+				if (len(f.modules) > 0 || f.block.kind == kindExtra) && slices.ContainsFunc(f.responsible, func(x person) bool { return x.id == userID }) {
+					do(v, f, lead[at])
+				}
+			}
+		}
+	}
+	return nil
+}
+
+// describes reports whether a person may write the description of a module: who teaches it, the school admin, and whoever *Noch offen* asks for it
+// because no teacher of it is left.
+func (s *Reports) describes(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, y year, moduleID string) (bool, error) {
+	if p.Roles.Has(authz.RoleSchoolAdmin) {
+		return true, nil
+	}
+	taught, err := s.People.OfferingTexts().TaughtIn(ctx, tx, now, y.id, p.UserID)
+	if err != nil || taught[moduleID] {
+		return err == nil, err
+	}
+	children, err := loadChildren(ctx, tx, dayOf(now), y, nil)
+	if err != nil {
+		return false, err
+	}
+	asked := false
+	err = s.fieldsOf(ctx, tx, now, y, children, p.UserID, func(v *view, f *field, _ string) {
+		asked = asked || (f.key.part == partGeneral && f.key.item == moduleID && !dayOf(now).Before(v.template.opensOn))
+	})
+	return asked, err
 }
 
 // hasExtras reports whether the report is written and has fields that stand only in it.
@@ -158,19 +192,17 @@ func (s *Reports) SaveGeneralDescription(ctx context.Context, req *learningv1.Sa
 		if texts == nil {
 			return status.Error(codes.FailedPrecondition, "no_modules")
 		}
-		if !p.Roles.Has(authz.RoleSchoolAdmin) {
-			taught, err := texts.TaughtIn(ctx, tx, req.GetAcademicYearId(), p.UserID)
-			if err != nil {
-				return err
-			}
-			if !taught[req.GetModuleId()] {
-				return status.Error(codes.PermissionDenied, "offering")
-			}
-		}
 		today := dayOf(now)
 		y, ok, err := yearOf(ctx, tx, req.GetAcademicYearId(), today)
 		if err != nil {
 			return err
+		}
+		if ok {
+			if may, err := s.describes(ctx, tx, now, p, y, req.GetModuleId()); err != nil {
+				return err
+			} else if !may {
+				return status.Error(codes.PermissionDenied, "offering")
+			}
 		}
 		if !ok || today.After(y.last) {
 			return status.Error(codes.FailedPrecondition, "year_over")
@@ -200,7 +232,7 @@ func (s *Reports) generalChanged(ctx context.Context, tx pgx.Tx, now time.Time, 
 		ids = append(ids, c.templateID)
 	}
 	slices.Sort(ids)
-	templates, err := loadTemplates(ctx, tx, slices.DeleteFunc(slices.Compact(ids), func(id string) bool { return id == "" }))
+	templates, err := loadTemplates(ctx, tx, now, slices.DeleteFunc(slices.Compact(ids), func(id string) bool { return id == "" }))
 	if err != nil {
 		return err
 	}

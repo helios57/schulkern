@@ -134,7 +134,7 @@ func TestFinish_together(t *testing.T) {
 }
 
 // A student with an own login is told and reads like her parents; a person of the family who also teaches reads in the view of the family what
-// the family reads, and nothing before its day.
+// the family reads, nothing before its day, and as a teacher nothing of her own child (people.OwnChildren).
 func TestFamily_ownLoginAndTwoRoles(t *testing.T) {
 	s := newSite(t)
 	s.template()
@@ -154,7 +154,7 @@ func TestFamily_ownLoginAndTwoRoles(t *testing.T) {
 		return err
 	}
 	want(t, get(corev1.Role_ROLE_GUARDIAN), codes.PermissionDenied, "year_report")
-	want(t, get(corev1.Role_ROLE_TEACHER), codes.OK, "")
+	want(t, get(corev1.Role_ROLE_TEACHER), codes.PermissionDenied, "year_report")
 	s.clock.Set(at(2027, time.June, 30))
 	s.runVisible()
 	want(t, get(corev1.Role_ROLE_GUARDIAN), codes.OK, "")

@@ -433,5 +433,6 @@
   "extra.who.help": "A teacher finds the field under “Still open”.",
   "extra.edit": "Change title and person",
   "extra.remove": "Remove the field",
-  "extra.remove.text": "This field holds a text already. It will be lost."
+  "extra.remove.text": "This field holds a text already. It will be lost.",
+  "modules.hasText": "Reports hold text here already. It belongs to these modules, so the choice cannot change any more. For other modules: remove this block and add a new one."
 }

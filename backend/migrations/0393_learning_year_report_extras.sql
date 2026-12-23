@@ -1,6 +1,7 @@
 -- 0393_learning_year_report_extras: a field that stands only in the report of one child (feature learning, slice 6B.6; REQ-CUST-ACAD-077;
 -- UJ-02.S97; YEAR-REPORT §4). Its text is a row of year_report_fields with extra_id in the place of block_id. The previous binary never writes
 -- extra_id, and its ON CONFLICT names the constraint, which keeps its name and what it held.
+-- After a rollback it cannot read a text with block_id NULL: the rows of year_report_extras are deleted first then.
 
 CREATE TABLE year_report_extras (
     extra_id            uuid        PRIMARY KEY DEFAULT uuidv7(),

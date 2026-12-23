@@ -57,12 +57,12 @@ func (l *lessons) Overview(context.Context, people.Querier, time.Time, i18n.Loca
 	return l.table, nil
 }
 
-func (l *lessons) TaughtIn(_ context.Context, _ people.Querier, _, userID string) (map[string]bool, error) {
+func (l *lessons) TaughtIn(_ context.Context, _ people.Querier, _ time.Time, _, userID string) (map[string]bool, error) {
 	out := map[string]bool{}
 	for _, list := range l.of {
 		for _, m := range list {
 			for _, w := range m.Teachers {
-				out[m.ID] = out[m.ID] || w.ID == userID
+				out[m.ID] = out[m.ID] || (w.ID == userID && w.Active)
 			}
 		}
 	}
@@ -72,6 +72,13 @@ func (l *lessons) TaughtIn(_ context.Context, _ people.Querier, _, userID string
 func set(t *people.YearText, text, by string, at time.Time, version int64) (int64, error) {
 	if t.Version != version {
 		return 0, people.ErrTextStale
+	}
+	was := ""
+	if t.Text != nil {
+		was = *t.Text
+	}
+	if version > 0 && was == text {
+		return version, nil // as the real ones: a text that is the same keeps its version
 	}
 	t.Version, t.Text, t.ByID, t.At = version+1, &text, by, at
 	if text == "" {

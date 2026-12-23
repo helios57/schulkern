@@ -50,7 +50,7 @@ const (
 //
 // Authorization (PROFILES §3): "Year report, a draft": the team of the template, the child's coach (and her deputy) and the school admin
 // read and write every field, whoever is responsible for a field only this one with the child's name and class. PERMISSION_DENIED
-// "year_report" for everyone else, also for the family and for a child without a template; FAILED_PRECONDITION "not_open" before the
+// "year_report" for everyone else, also for the family, for staff about their own child and for a child without a template; FAILED_PRECONDITION "not_open" before the
 // first day of the timeline for everyone but the school admin. An ID that is no UUID is INVALID_ARGUMENT with the name of the field.
 type YearReportServiceClient interface {
 	// Lists the reports of the school year in which the caller may write something, or all of them for the office, with how much is written;
@@ -84,8 +84,8 @@ type YearReportServiceClient interface {
 	// What the caller still has to write about her modules and offerings in the reports of the school year, by offering, by subject; also what
 	// she has written already. Whoever teaches nothing gets nothing. INVALID_ARGUMENT "academic_year_id" for one that is no UUID.
 	ListOpenFields(ctx context.Context, in *ListOpenFieldsRequest, opts ...grpc.CallOption) (*ListOpenFieldsResponse, error)
-	// Saves the description of an offering, once for the reports of all children of the school year: whoever teaches the module that year, and
-	// the school admin. ABORTED "stale"; INVALID_ARGUMENT "too_long:<n>:<limit>"; PERMISSION_DENIED "offering"; FAILED_PRECONDITION "no_modules" while
+	// Saves the description of an offering, once for the reports of all children of the school year: whoever teaches the module that year,
+	// the school admin, and the coach whom ListOpenFields asks for it because no teacher of it is left. ABORTED "stale"; INVALID_ARGUMENT "too_long:<n>:<limit>"; PERMISSION_DENIED "offering"; FAILED_PRECONDITION "no_modules" while
 	// the modules are switched off.
 	SaveGeneralDescription(ctx context.Context, in *SaveGeneralDescriptionRequest, opts ...grpc.CallOption) (*SaveGeneralDescriptionResponse, error)
 	// Adds a field with a title to the report of this child only, or renames it and gives it to somebody else. Whoever writes the whole report;
@@ -304,7 +304,7 @@ func (c *yearReportServiceClient) SeeYearReportFacts(ctx context.Context, in *Se
 //
 // Authorization (PROFILES §3): "Year report, a draft": the team of the template, the child's coach (and her deputy) and the school admin
 // read and write every field, whoever is responsible for a field only this one with the child's name and class. PERMISSION_DENIED
-// "year_report" for everyone else, also for the family and for a child without a template; FAILED_PRECONDITION "not_open" before the
+// "year_report" for everyone else, also for the family, for staff about their own child and for a child without a template; FAILED_PRECONDITION "not_open" before the
 // first day of the timeline for everyone but the school admin. An ID that is no UUID is INVALID_ARGUMENT with the name of the field.
 type YearReportServiceServer interface {
 	// Lists the reports of the school year in which the caller may write something, or all of them for the office, with how much is written;
@@ -338,8 +338,8 @@ type YearReportServiceServer interface {
 	// What the caller still has to write about her modules and offerings in the reports of the school year, by offering, by subject; also what
 	// she has written already. Whoever teaches nothing gets nothing. INVALID_ARGUMENT "academic_year_id" for one that is no UUID.
 	ListOpenFields(context.Context, *ListOpenFieldsRequest) (*ListOpenFieldsResponse, error)
-	// Saves the description of an offering, once for the reports of all children of the school year: whoever teaches the module that year, and
-	// the school admin. ABORTED "stale"; INVALID_ARGUMENT "too_long:<n>:<limit>"; PERMISSION_DENIED "offering"; FAILED_PRECONDITION "no_modules" while
+	// Saves the description of an offering, once for the reports of all children of the school year: whoever teaches the module that year,
+	// the school admin, and the coach whom ListOpenFields asks for it because no teacher of it is left. ABORTED "stale"; INVALID_ARGUMENT "too_long:<n>:<limit>"; PERMISSION_DENIED "offering"; FAILED_PRECONDITION "no_modules" while
 	// the modules are switched off.
 	SaveGeneralDescription(context.Context, *SaveGeneralDescriptionRequest) (*SaveGeneralDescriptionResponse, error)
 	// Adds a field with a title to the report of this child only, or renames it and gives it to somebody else. Whoever writes the whole report;

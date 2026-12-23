@@ -184,8 +184,12 @@ func (t *template) inTeam(userID string) bool {
 	return false
 }
 
-// personColumns are the columns of a person from users u.
-const personColumns = `u.user_id::text, u.first_name || ' ' || u.last_name, u.roles, u.status = 'ACTIVE'`
+// personColumns are the columns of a person from users u, for a choice of people; personNow has the roles she has at the instant $2, for whoever
+// writes.
+const (
+	personColumns = `u.user_id::text, u.first_name || ' ' || u.last_name, u.roles, u.status = 'ACTIVE'`
+	personNow     = `u.user_id::text, u.first_name || ' ' || u.last_name, roles_at(u.user_id, u.roles, $2::timestamptz), u.status = 'ACTIVE'`
+)
 
 func (p *person) from(roles int32, active bool) {
 	r := authz.Role(roles)
@@ -194,7 +198,7 @@ func (p *person) from(roles int32, active bool) {
 }
 
 // loadTemplates reads templates by ID, every part in its order, the archived ones last, also the sections.
-func loadTemplates(ctx context.Context, db Querier, ids []string) (map[string]*template, error) {
+func loadTemplates(ctx context.Context, db Querier, now time.Time, ids []string) (map[string]*template, error) {
 	out := map[string]*template{}
 	rows, err := db.Query(ctx, `
 		SELECT t.template_id::text, t.academic_year_id::text, y.name, lower(y.period), upper(y.period) - 1, coalesce(t.level_id::text, ''), coalesce(l.name, ''),
@@ -279,12 +283,12 @@ func loadTemplates(ctx context.Context, db Querier, ids []string) (map[string]*t
 		return nil, err
 	}
 	rows, err = db.Query(ctx, `
-		SELECT 'b', b.block_id::text, `+personColumns+`
+		SELECT 'b', b.block_id::text, `+personNow+`
 		FROM year_report_people p JOIN year_report_blocks b USING (block_id) JOIN year_report_sections s USING (section_id) JOIN users u ON u.user_id = p.user_id
 		WHERE s.template_id = ANY($1::uuid[])
 		UNION ALL
-		SELECT 't', m.template_id::text, `+personColumns+` FROM year_report_team m JOIN users u ON u.user_id = m.user_id WHERE m.template_id = ANY($1::uuid[])
-		ORDER BY 1, 2, 4, 3`, ids)
+		SELECT 't', m.template_id::text, `+personNow+` FROM year_report_team m JOIN users u ON u.user_id = m.user_id WHERE m.template_id = ANY($1::uuid[])
+		ORDER BY 1, 2, 4, 3`, ids, now)
 	if err != nil {
 		return nil, err
 	}
@@ -308,8 +312,8 @@ func loadTemplates(ctx context.Context, db Querier, ids []string) (map[string]*t
 var kinds = []string{kindSentence, kindStandard, kindFree, kindModules, kindOfferings, kindRunning, kindSelf}
 
 // loadTemplate reads one template; nil when there is none.
-func loadTemplate(ctx context.Context, db Querier, id string) (*template, error) {
-	all, err := loadTemplates(ctx, db, []string{id})
+func loadTemplate(ctx context.Context, db Querier, now time.Time, id string) (*template, error) {
+	all, err := loadTemplates(ctx, db, now, []string{id})
 	return all[id], err
 }
 

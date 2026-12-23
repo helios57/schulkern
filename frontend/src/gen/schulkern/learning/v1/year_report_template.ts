@@ -7545,7 +7545,8 @@ export const YearReportTemplateServiceDefinition = {
     /**
      * Adds a block at the end of its section or changes one; what is absent stays. INVALID_ARGUMENT "name" (1 to 80 characters), "heading"
      * (at most 120), "kind", "begins_with", "max_length" (100 to 4000), "responsible", "people" (somebody who is neither a teacher nor
-     * care staff) or a text as above.
+     * care staff) or a text as above. FAILED_PRECONDITION "twice" when another block takes the same modules, "has_text:<reports>" for other
+     * modules of a block that holds a text in reports that are not finished: remove it and add a new one.
      */
     saveYearReportBlock: {
       name: "SaveYearReportBlock",

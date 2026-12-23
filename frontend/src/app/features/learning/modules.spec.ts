@@ -106,6 +106,51 @@ describe('a field of modules', () => {
     expect(page.changes).toEqual([{ $case: 'text', text: 'Sie spielte mutig.' }]);
   });
 
+  it('shows the draft that is made anew and confirms no text she has not seen', async () => {
+    let shown = 'Alter Entwurf.';
+    const report = () =>
+      YearReport.fromPartial({
+        studentId: 'julia',
+        academicYearId: 'y1',
+        sections: [{ fields: [{ ...draft, spans: [{ text: shown }] }] }],
+      });
+    const held = new Held<YearReport>(() => Promise.resolve(report()));
+    await held.reload();
+    const changes: unknown[] = [];
+    const api = {
+      saveField: (r: SaveYearReportFieldRequest) => {
+        changes.push(r.change);
+        return Promise.resolve({ version: 1n, at: undefined });
+      },
+    };
+    const page = await render(ReportField, api, () => ({
+      held,
+      report: held.value(),
+      field: held.value()!.sections[0]!.fields[0]!,
+      personLink: '',
+    }));
+    const box = page.at<HTMLTextAreaElement>('yr.field.text')!;
+    box.focus();
+    box.dispatchEvent(new Event('focus'));
+    await page.settle();
+    shown = 'Neuer Entwurf.';
+    await held.reload();
+    await page.settle();
+    expect(box.value).toBe('Alter Entwurf.');
+    // Pressing the button leaves the box, and the new draft comes in: it is shown, not saved.
+    const confirm = page.at('yr.field.confirm')!;
+    confirm.dispatchEvent(new Event('pointerdown'));
+    box.dispatchEvent(new Event('blur'));
+    await page.settle();
+    confirm.click();
+    await page.settle();
+    expect(box.value).toBe('Neuer Entwurf.');
+    expect(changes).toEqual([]);
+    confirm.click();
+    await page.settle();
+    expect(changes).toEqual([{ $case: 'text', text: 'Neuer Entwurf.' }]);
+  });
+
   it('shows a draft that is too long whole and does not confirm it', async () => {
     const page = await field({ ...draft, spans: [{ text: 'a'.repeat(31) }] });
     expect(page.at('yr.field.tooLong')!.textContent).toContain('Zu lang: 31 von 30 Zeichen');
@@ -142,7 +187,7 @@ describe('a field of modules', () => {
 
 describe('the settings of a block of modules', () => {
   it('saves another subject with the sentences as they are, and goes back when it is refused', async () => {
-    let refuse = false;
+    let refuse = '';
     const saved: unknown[] = [];
     const template = YearReportTemplate.fromPartial({
       templateId: 't1',
@@ -172,7 +217,10 @@ describe('the settings of a block of modules', () => {
     await held.reload();
     const api = {
       saveBlock: (r: { moduleSettings: unknown }) => {
-        if (refuse) return Promise.reject(new GrpcError(GrpcStatus.ABORTED, 'stale'));
+        if (refuse)
+          return Promise.reject(
+            new GrpcError(refuse === 'stale' ? GrpcStatus.ABORTED : GrpcStatus.FAILED_PRECONDITION, refuse),
+          );
         saved.push(r.moduleSettings);
         return Promise.resolve({ version: 1n, at: undefined, blockId: 'b1' });
       },
@@ -197,10 +245,14 @@ describe('the settings of a block of modules', () => {
         openingMany: 'Viele.',
       },
     ]);
-    refuse = true;
+    refuse = 'stale';
     await pick('other-level');
     expect(which.value).toBe('deu');
     expect(page.at('yr.modules.error')).not.toBeNull();
+    refuse = 'has_text:2';
+    await pick('mat');
+    expect(which.value).toBe('deu');
+    expect(page.at('yr.modules.error')!.textContent).toContain('diesen Baustein entfernen und einen neuen hinzufügen');
   });
 });
 

@@ -168,16 +168,37 @@ func ListGuardians(ctx context.Context, db Querier, day time.Time, studentIDs []
 // OwnChildren are the children somebody of the staff reads about only as a guardian does, wherever a list shows them among others: those
 // she is linked to today, whatever her rights, and those a pickup restriction keeps from her (REQ-CUST-SAFE-012).
 func OwnChildren(ctx context.Context, db Querier, today time.Time, userID string) (map[string]bool, error) {
-	r, err := GuardianRelations(ctx, db, today, userID)
+	out := map[string]bool{}
+	return out, ownPairs(ctx, db, today, []string{userID}, nil, func(student, _ string) { out[student] = true })
+}
+
+// KeptFrom is the same question from the side of the children: for each of them the accounts to whom she is an own child.
+func KeptFrom(ctx context.Context, db Querier, today time.Time, students []string) (map[string]map[string]bool, error) {
+	out := map[string]map[string]bool{}
+	return out, ownPairs(ctx, db, today, nil, students, func(student, user string) {
+		if out[student] == nil {
+			out[student] = map[string]bool{}
+		}
+		out[student][user] = true
+	})
+}
+
+// ownPairs goes through the children and the accounts that are linked to them today, or kept from them by a pickup restriction that holds (as
+// pickup_restricted answers it); nil asks for every account, or for every child.
+func ownPairs(ctx context.Context, db Querier, today time.Time, users, students []string, do func(student, user string)) error {
+	rows, err := db.Query(ctx, `
+		SELECT x.student_id::text, x.user_id::text FROM (
+		    SELECT sg.student_id, g.user_id FROM student_guardians sg JOIN guardians g USING (guardian_id) WHERE sg.valid_period @> $1::date
+		    UNION SELECT r.student_id, r.user_id FROM pickup_restrictions r WHERE r.ended_at IS NULL AND r.valid_period @> $1::date
+		    UNION SELECT r.student_id, g.user_id FROM pickup_restrictions r JOIN guardians g USING (guardian_id) WHERE r.ended_at IS NULL AND r.valid_period @> $1::date) x
+		WHERE x.user_id IS NOT NULL AND ($2::uuid[] IS NULL OR x.user_id = ANY($2)) AND ($3::uuid[] IS NULL OR x.student_id = ANY($3))`,
+		today.Format(time.DateOnly), users, students)
 	if err != nil {
-		return nil, err
+		return fmt.Errorf("people: reading whose own children they are: %w", err)
 	}
-	out, err := RestrictedFor(ctx, db, On(today), userID)
-	if err != nil {
-		return nil, err
+	var student, user string
+	if _, err := pgx.ForEachRow(rows, []any{&student, &user}, func() error { do(student, user); return nil }); err != nil {
+		return fmt.Errorf("people: reading whose own children they are: %w", err)
 	}
-	for id := range r.Guardian {
-		out[id] = true
-	}
-	return out, nil
+	return nil
 }
