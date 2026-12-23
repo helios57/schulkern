@@ -277,8 +277,8 @@ func changed(ctx context.Context, tx pgx.Tx, now time.Time, studentID string, ve
 }
 
 // admins are the active accounts of the school admins.
-func admins(ctx context.Context, tx pgx.Tx) ([]string, error) {
-	rows, err := tx.Query(ctx, `SELECT user_id::text FROM users WHERE roles & $1 <> 0 AND status = 'ACTIVE' ORDER BY user_id`, int32(authz.RoleSchoolAdmin))
+func admins(ctx context.Context, tx pgx.Tx, now time.Time) ([]string, error) {
+	rows, err := tx.Query(ctx, `SELECT user_id::text FROM users WHERE roles_at(user_id, roles, $2) & $1 <> 0 AND status = 'ACTIVE' ORDER BY user_id`, int32(authz.RoleSchoolAdmin), now)
 	if err != nil {
 		return nil, err
 	}

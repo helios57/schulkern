@@ -30,10 +30,15 @@
                   [id]="`pd-role-admin-${role}`"
                   [attr.data-e2e]="`people.roles.adminOnly-${role}`"
                 >
-                  {{ i18n.t('people.roles.adminOnly') }}
+                  {{ i18n.t('people.roles.adminOnly', { role: label(admins) }) }}
                 </p>
               } @else if (days) {
-                <div class="sk-pe-flags">
+                <div
+                  class="sk-pe-flags"
+                  role="group"
+                  [attr.aria-label]="i18n.t('people.roles.days', { role: label(role) })"
+                  [attr.data-e2e]="`people.roles.days-${role}`"
+                >
                   <sk-field [label]="i18n.t('people.roles.from')">
                     <input
                       #from
@@ -73,6 +78,9 @@
       <p class="sk-help sk-m0">{{ i18n.t('people.roles.daysHelp') }}</p>
       @if (chosen.size === 0) {
         <p class="sk-error sk-m0" role="alert" data-e2e="people.roles.none">{{ i18n.t('people.error.roles') }}</p>
+      }
+      @if (allEnd()) {
+        <p class="sk-note sk-m0" role="note" data-e2e="people.roles.ends">{{ i18n.t('people.roles.ends') }}</p>
       }
       @if (leavesChildren()) {
         <p class="sk-note sk-m0" role="note" data-e2e="people.roles.keeps">{{ i18n.t('people.roles.keeps') }}</p>

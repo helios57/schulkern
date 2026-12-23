@@ -396,6 +396,7 @@ var topics = map[string]i18n.Key{
 	KindStudentCalendarRenewed: i18n.NoticeTopicCalendar,
 	KindRecoveryOwn:            i18n.NoticeTopicRecovery,
 	KindStaffExit:              i18n.NoticeTopicExitMail,
+	KindRoleDays:               i18n.NoticeTopicRoles,
 	KindStaffHandover:          i18n.NoticeTopicExitMail,
 }
 

@@ -113,6 +113,7 @@ var refusals = []struct {
 	{ErrNotChecked, codes.InvalidArgument, "checked"},
 	{ErrReason, codes.InvalidArgument, "reason"},
 	{ErrSelf, codes.FailedPrecondition, "self"},
+	{people.ErrLastAdmin, codes.FailedPrecondition, "last_admin"},
 	{ErrNotActive, codes.FailedPrecondition, "not_active"},
 	{ErrSoleAdmin, codes.FailedPrecondition, "sole_admin"},
 	{ErrNoApprover, codes.FailedPrecondition, "no_approver"},

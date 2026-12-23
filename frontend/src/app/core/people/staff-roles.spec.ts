@@ -94,6 +94,9 @@ describe('StaffRoles', () => {
     expect(text).toContain('role.later');
     await p.click('person.roles.edit');
     expect(p.at(`roles.from-${Role.ROLE_CARE_STAFF}`)!.value).toBe('01.02.2027');
+    const group = p.at(`roles.from-${Role.ROLE_CARE_STAFF}`)!.closest('[role=group]')!;
+    expect(group.getAttribute('aria-label')).toBe('roles.days{"role":"shell.role.CARE_STAFF"}');
+    expect(group.querySelectorAll('input')).toHaveLength(2);
     // Somebody else's change arrives live: what is typed stays, and the state sent is the one of the opening.
     await p.type(`roles.until-${Role.ROLE_CARE_STAFF}`, '30.04.2027');
     p.page.person.set(petra('TEACHER,SECRETARY', 'Lang-Muster'));
@@ -126,8 +129,11 @@ describe('StaffRoles', () => {
     await p.click('roles.save');
     expect(p.at('roles.problem')!.textContent).toBe('roles.error.until');
     expect(p.at('roles.keeps')).not.toBeNull();
+    // Both roles have a last day: the form says that the access ends with the last one.
+    expect(p.at('roles.ends')!.textContent).toBe('roles.ends');
     await p.type(`roles.until-${Role.ROLE_TEACHER}`, '');
     expect(p.at('roles.keeps')).toBeNull();
+    expect(p.at('roles.ends')).toBeNull();
     for (const [error, shown] of [
       [new GrpcError(GrpcStatus.FAILED_PRECONDITION, 'last_admin'), 'roles.error.lastAdmin'],
       [new GrpcError(GrpcStatus.INVALID_ARGUMENT, 'roles_gap'), 'roles.error.gap'],
@@ -161,7 +167,10 @@ describe('StaffRoles', () => {
     await p.fixture.whenStable();
     await p.click('person.roles.edit');
     const locked = [Role.ROLE_SCHOOL_ADMIN, Role.ROLE_FINANCE_ADMIN, Role.ROLE_DPO_AUDITOR];
-    for (const role of locked) expect(p.at(`roles.role-${role}`)!.disabled).toBe(true);
+    for (const role of locked) {
+      expect(p.at(`roles.role-${role}`)!.disabled).toBe(true);
+      expect(p.at(`roles.adminOnly-${role}`)!.textContent).toContain('{"role":"shell.role.SCHOOL_ADMIN"}');
+    }
     expect(p.at(`roles.role-${Role.ROLE_CARE_STAFF}`)!.disabled).toBe(false);
     await p.click(`roles.role-${Role.ROLE_TEACHER}`);
     await p.click(`roles.role-${Role.ROLE_CARE_STAFF}`);

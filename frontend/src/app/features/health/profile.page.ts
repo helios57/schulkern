@@ -18,7 +18,7 @@ import type { MyChild } from '../../../gen/schulkern/core/v1/family';
 import { Role } from '../../../gen/schulkern/core/v1/session';
 import type { GetHealthProfileResponse } from '../../../gen/schulkern/health/v1/health';
 import { zurichTime } from '../../core/format/zurich-time';
-import { I18n } from '../../core/i18n/i18n';
+import { I18n, I18nKey } from '../../core/i18n/i18n';
 import { checked, gradeLabel, value, zurichDay } from '../../core/people/labels';
 import { SessionStore } from '../../core/rpc/session.store';
 import { Unsaved } from '../../core/unsaved';
@@ -31,6 +31,12 @@ import { Icon } from '../../ui/icon';
 import { ContactsCard } from './contacts-card';
 import { ALLERGENS, MAX_HINT, MAX_NOTE, allergenName, allergyText, refusedWith, studentLine } from './health';
 import { Change, HealthApi } from './health.api';
+
+/** The readers that are a role: the school's own name of it stands there. */
+const OWN_NAMES: Readonly<Partial<Record<string, I18nKey>>> = {
+  office: 'shell.role.SECRETARY',
+  admin: 'shell.role.SCHOOL_ADMIN',
+};
 
 /** A row of the form: an allergen group (0 while none is chosen) and whether a reaction is life-threatening. */
 interface Row {
@@ -165,7 +171,7 @@ export class HealthProfilePage {
         'rest',
       ] as const
     ).map((who) => ({
-      who: this.i18n.t(`health.readers.${who}` as 'health.readers.class', { name }),
+      who: this.i18n.t(OWN_NAMES[who] ?? (`health.readers.${who}` as 'health.readers.class'), { name }),
       what: this.i18n.t(`health.readers.${who}.what` as 'health.readers.class.what', { name }),
     }));
   });

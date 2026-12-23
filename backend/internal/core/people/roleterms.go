@@ -41,8 +41,9 @@ func startOf(day time.Time) time.Time {
 	return time.Date(day.Year(), day.Month(), day.Day(), 0, 0, 0, 0, clock.Zurich)
 }
 
-// readTerms are the roles of a staff member: those of the mask, with the last day where one has it, and those that begin later.
-func readTerms(ctx context.Context, db Querier, userID string, mask authz.Role, today time.Time) ([]authz.RoleTerm, error) {
+// readTerms are the roles of a staff member as they are stored: those of the mask with the last day where one has it, and those with a first day whose bit
+// is not set, because they begin later or the job has not run yet. What holds on a day is holding.
+func readTerms(ctx context.Context, db Querier, userID string, mask authz.Role) ([]authz.RoleTerm, error) {
 	out := authz.Held(mask & authz.StaffRoles)
 	rows, err := db.Query(ctx, `SELECT role, valid_from, valid_until FROM role_terms WHERE user_id = $1::uuid ORDER BY role`, userID)
 	if err != nil {
@@ -59,8 +60,9 @@ func readTerms(ctx context.Context, db Querier, userID string, mask authz.Role, 
 			out[i].Until = t.Until
 			return nil
 		}
-		// A row of a role she does not have and that does not begin later says nothing any more: the previous binary took the role away.
-		if from != nil && from.After(today) {
+		// The first day goes when the role begins. A row without one, of a role she does not have, says nothing any more: the previous binary took the
+		// role away.
+		if from != nil {
 			t.From = *from
 			out = append(out, t)
 		}
@@ -69,6 +71,36 @@ func readTerms(ctx context.Context, db Querier, userID string, mask authz.Role, 
 		return nil, fmt.Errorf("people: reading the days of roles: %w", err)
 	}
 	return out, nil
+}
+
+// holding is what holds on a day, and what comes later, whether the job of the day has run or not: a role whose first day has come is one without a first
+// day, and one whose last day is over is gone.
+func holding(terms []authz.RoleTerm, day time.Time) []authz.RoleTerm {
+	out := make([]authz.RoleTerm, 0, len(terms))
+	for _, t := range terms {
+		if !t.Until.IsZero() && t.Until.Before(day) {
+			continue
+		}
+		if !t.From.After(day) {
+			t.From = time.Time{}
+		}
+		out = append(out, t)
+	}
+	return out
+}
+
+// lastDay is the last day of somebody whose every role ends; zero for one who stays or has none.
+func lastDay(terms []authz.RoleTerm) time.Time {
+	var last time.Time
+	for _, t := range terms {
+		if t.Until.IsZero() {
+			return time.Time{}
+		}
+		if t.Until.After(last) {
+			last = t.Until
+		}
+	}
+	return last
 }
 
 // cleanTerms checks the set of roles somebody asks for: each a role of the staff and named once, a first day that is not over (one of today is none), a
@@ -122,8 +154,8 @@ func adminOnly(terms []authz.RoleTerm) string {
 }
 
 // SetRoles gives a staff member the roles want, each from and until its day: the whole set, every staff role that is not in it goes; what she is besides
-// (a guardian) stays. seen is the state the form was opened with (authz.FormatTerms), "" for one that does not say: another state now is
-// settings.ErrStale. Nothing changes, and the change is nil, when she has exactly these already.
+// (a guardian) stays. seen is the state the form was opened with (authz.FormatTerms; "" for somebody without a role): another one now, also from a page
+// that does not say, is settings.ErrStale, so no role goes that the form did not show. Nothing changes, and the change is nil, when she has exactly these already.
 //
 // The school admin and the secretary may; a role of authz.AdminOnlyRoles, and somebody who has no role today, are the school admin's. Somebody who had left
 // is hired again: an account the exit locked opens as it was before, and a handover still open ends when she is a teacher again (also later, after another
@@ -144,6 +176,9 @@ func SetRoles(ctx context.Context, db TxDB, now time.Time, actor Actor, id strin
 	if userID == actor.UserID {
 		return nil, ErrOwnAccount
 	}
+	if err := HoldAdmins(ctx, db); err != nil {
+		return nil, err
+	}
 	// With the other one of each period as a deputy: all accounts are locked at once in one order, as a handover does.
 	var others []string
 	if !maskToday(want).Has(authz.RoleTeacher) {
@@ -155,16 +190,17 @@ func SetRoles(ctx context.Context, db TxDB, now time.Time, actor Actor, id strin
 	if err != nil {
 		return nil, err
 	}
-	have, err := readTerms(ctx, db, userID, locked.roles, today)
+	stored, err := readTerms(ctx, db, userID, locked.roles)
 	if err != nil {
 		return nil, err
 	}
+	have := holding(stored, today) // also what the job of today has not carried out yet
 	before, after := authz.FormatTerms(have), authz.FormatTerms(want)
-	if seen != "" && seen != before {
+	if seen != before {
 		return nil, settings.ErrStale
 	}
 	if !locked.actor.Has(authz.RoleSchoolAdmin) {
-		if locked.roles&authz.StaffRoles == 0 {
+		if maskToday(have) == 0 {
 			return nil, ErrNotAdmin
 		}
 		if adminOnly(have) != adminOnly(want) {
@@ -175,13 +211,11 @@ func SetRoles(ctx context.Context, db TxDB, now time.Time, actor Actor, id strin
 		return nil, nil
 	}
 	mask := locked.roles&^authz.StaffRoles | maskToday(want)
-	if locked.roles&authz.StaffRoles != 0 && mask&authz.StaffRoles == 0 {
+	if maskToday(have) != 0 && maskToday(want) == 0 {
 		return nil, invalid("roles_gap") // no role from today until the first one begins
 	}
-	if locked.status == "ACTIVE" && locked.roles.Has(authz.RoleSchoolAdmin) {
-		if err := keepAdminUntil(ctx, db, userID, today, want); err != nil {
-			return nil, err
-		}
+	if err := keepAdminWith(ctx, db, userID, today, want); err != nil {
+		return nil, err
 	}
 	if err := writeTerms(ctx, db, now, actor.UserID, userID, want); err != nil {
 		return nil, err
@@ -196,21 +230,18 @@ func SetRoles(ctx context.Context, db TxDB, now time.Time, actor Actor, id strin
 		SubjectKind: audit.KindStaff, SubjectID: id, Field: "roles", Before: before, After: after}); err != nil {
 		return nil, err
 	}
-	return change, mailRoles(ctx, db, now, actor.UserID, change, locked.roles, authz.TermRoles(want), mask == locked.roles)
-}
-
-// keepAdminUntil refuses a set of roles that would leave the school without an active school admin: at once when the role goes, or after its last day.
-func keepAdminUntil(ctx context.Context, db TxDB, userID string, today time.Time, want []authz.RoleTerm) error {
-	last := today.AddDate(0, 0, -1)
-	for _, t := range want {
-		if t.Role == authz.RoleSchoolAdmin && t.From.IsZero() {
-			if t.Until.IsZero() {
-				return nil
-			}
-			last = t.Until
+	// When her access ends, somebody has to see to what she holds: the school admins hear of a last day of every role, of another one and of none any more.
+	if was, is := lastDay(have), lastDay(want); !was.Equal(is) {
+		var name string
+		if err := db.QueryRow(ctx, `SELECT first_name || ' ' || last_name FROM users WHERE user_id = $1::uuid`, userID).Scan(&name); err != nil {
+			return nil, fmt.Errorf("people: reading an account: %w", err)
+		}
+		if err := TellAdmins(ctx, db, now, actor.UserID, notify.Notice{Kind: notify.KindRoleDays, RelatedID: userID,
+			Params: notify.Params{Subject: name, Before: dayOrNone(was), After: dayOrNone(is)}}, userID); err != nil {
+			return nil, err
 		}
 	}
-	return keepAnAdmin(ctx, db, userID, last)
+	return change, mailRoles(ctx, db, now, actor.UserID, change, maskToday(have), authz.TermRoles(want), maskToday(have) == maskToday(want))
 }
 
 // writeTerms replaces the days of a person's roles, and queues the job of each day.
@@ -247,6 +278,13 @@ func dayArg(day time.Time) *string {
 	}
 	s := day.Format(time.DateOnly)
 	return &s
+}
+
+func dayOrNone(day time.Time) string {
+	if day.IsZero() {
+		return ""
+	}
+	return day.Format(time.DateOnly)
 }
 
 func enqueueTerms(ctx context.Context, db TxDB, now, day time.Time) error {
@@ -311,24 +349,32 @@ func tellRoles(ctx context.Context, tx pgx.Tx, batch *notify.Batch, c *RoleChang
 	return err
 }
 
-// OnLastRole sets what ends the access of a person whose last role has ended: the exit of package staff, which hands over what she holds and keeps the last
-// school admin. givenBy is who set the day, lastDay the last day of the role.
-func (s *Service) OnLastRole(end func(ctx context.Context, tx pgx.Tx, now time.Time, userID, givenBy string, lastDay time.Time) error) *Service {
+// OnLastRole sets what ends the access of a person whose last role has ended, in the transaction of the end: the exit of package staff, which leaves only
+// the handover to its own job. givenBy is who set the day, lastDay the last day of the role; it returns the ended sessions.
+func (s *Service) OnLastRole(end func(ctx context.Context, tx pgx.Tx, now time.Time, userID, givenBy string, lastDay time.Time) ([]string, error)) *Service {
 	s.lastRole = end
 	return s
 }
 
-// runRoleTerms is the handler of JobRoleTerms: one transaction per person whose day has come. A second run finds nothing.
+// runRoleTerms is the handler of JobRoleTerms.
 func (s *Service) runRoleTerms(ctx context.Context, _ jobs.Job) error {
+	return jobs.Classify("database", s.ApplyRoleTerms(ctx))
+}
+
+// dueTerm is the condition on the rows of role_terms whose day has come on the day $1.
+const dueTerm = `(valid_from <= $1::date OR valid_until < $1::date)`
+
+// ApplyRoleTerms carries out every day that has come: one transaction per person, so one that fails holds up nobody else. A second run finds nothing. The
+// job of the day calls it, and the nightly maintenance for what a job left behind. The school admins are told once of a person for whom it failed.
+func (s *Service) ApplyRoleTerms(ctx context.Context) error {
 	now := s.clock.Now()
-	today := dayOf(now).Format(time.DateOnly)
-	rows, err := s.pool.Query(ctx, `SELECT DISTINCT user_id::text FROM role_terms WHERE valid_from <= $1::date OR valid_until < $1::date ORDER BY 1`, today)
+	rows, err := s.pool.Query(ctx, `SELECT DISTINCT user_id::text FROM role_terms WHERE `+dueTerm+` ORDER BY 1`, dayOf(now).Format(time.DateOnly))
 	if err != nil {
-		return jobs.Classify("database", err)
+		return fmt.Errorf("people: reading the days of roles: %w", err)
 	}
 	due, err := pgx.CollectRows(rows, pgx.RowTo[string])
 	if err != nil {
-		return jobs.Classify("database", err)
+		return fmt.Errorf("people: reading the days of roles: %w", err)
 	}
 	var failed error
 	for _, id := range due {
@@ -337,7 +383,10 @@ func (s *Service) runRoleTerms(ctx context.Context, _ jobs.Job) error {
 			change, err = s.applyTerms(ctx, tx, now, id)
 			return err
 		}); err != nil {
-			failed = err // the others go on; the job runs again for this one
+			failed = err
+			if told := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error { return tellTermsFailed(ctx, tx, now, id) }); told != nil {
+				s.log.Error("people: a day of a role that failed was not told", "class", "database")
+			}
 			continue
 		}
 		if change != nil {
@@ -346,13 +395,36 @@ func (s *Service) runRoleTerms(ctx context.Context, _ jobs.Job) error {
 		}
 	}
 	s.wake()
-	return jobs.Classify("database", failed)
+	return failed
 }
 
-// applyTerms carries out the days of one person's roles that have come. The last role of a person who works here goes with her access (OnLastRole); the
-// role of the only school admin who can act moves on by one day.
+// tellTermsFailed tells every school admin, once, that a role of a person did not begin or end on its day. What has ended opens nothing all the same
+// (roles_at); what should have begun does not hold yet.
+func tellTermsFailed(ctx context.Context, tx pgx.Tx, now time.Time, userID string) error {
+	var name string
+	var day time.Time
+	err := tx.QueryRow(ctx, `
+		WITH told AS (UPDATE role_terms SET told_at = $3 WHERE user_id = $2::uuid AND told_at IS NULL AND `+dueTerm+`
+		              RETURNING CASE WHEN valid_until < $1::date THEN valid_until + 1 ELSE valid_from END AS day)
+		SELECT u.first_name || ' ' || u.last_name, min(told.day) FROM told, users u WHERE u.user_id = $2::uuid GROUP BY u.user_id`,
+		dayOf(now).Format(time.DateOnly), userID, now).Scan(&name, &day)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("people: telling a day of a role that failed: %w", err)
+	}
+	return TellAdmins(ctx, tx, now, "", notify.Notice{Kind: notify.KindRoleDays, RelatedID: userID,
+		Params: notify.Params{Subject: name, After: dayOrNone(day), From: notify.RoleDaysFailed}}, userID)
+}
+
+// applyTerms carries out the days of one person's roles that have come. The last role of a person who works here takes her access with it, in this
+// transaction (OnLastRole); the role of the only school admin who can act moves on by one day.
 func (s *Service) applyTerms(ctx context.Context, tx pgx.Tx, now time.Time, userID string) (*RoleChange, error) {
 	today := dayOf(now)
+	if err := HoldAdmins(ctx, tx); err != nil {
+		return nil, err
+	}
 	others, err := DeputyAccounts(ctx, tx, userID, today)
 	if err != nil {
 		return nil, err
@@ -360,90 +432,81 @@ func (s *Service) applyTerms(ctx context.Context, tx pgx.Tx, now time.Time, user
 	if err := lockRows(ctx, tx, `SELECT 1 FROM users WHERE user_id = ANY($1::uuid[]) ORDER BY user_id FOR NO KEY UPDATE`, append(others, userID)); err != nil {
 		return nil, fmt.Errorf("people: locking accounts: %w", err)
 	}
-	var mask int32
-	var status string
-	err = tx.QueryRow(ctx, `SELECT roles, status FROM users WHERE user_id = $1::uuid`, userID).Scan(&mask, &status)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, nil // the account is gone, and its rows with it
-	}
-	if err != nil {
-		return nil, fmt.Errorf("people: reading an account: %w", err)
-	}
-	before := authz.Role(mask)
-	have, err := readTerms(ctx, tx, userID, before, time.Time{}) // with those that should have begun
-	if err != nil {
-		return nil, err
-	}
-	var giver string
-	var giverRoles int32
+	// Whoever set the first of the days that have come; no row: another run was here, a save changed the days, or the account is gone.
+	var giver, status string
+	var giverRoles, mask int32
 	err = tx.QueryRow(ctx, `
-		SELECT coalesce(t.given_by::text, ''), coalesce(u.roles, 0) FROM role_terms t LEFT JOIN users u ON u.user_id = t.given_by
-		WHERE t.user_id = $1::uuid AND (t.valid_from <= $2::date OR t.valid_until < $2::date) ORDER BY t.role LIMIT 1`,
-		userID, today.Format(time.DateOnly)).Scan(&giver, &giverRoles)
+		SELECT coalesce(t.given_by::text, ''), coalesce(g.roles, 0), u.roles, u.status
+		FROM role_terms t JOIN users u USING (user_id) LEFT JOIN users g ON g.user_id = t.given_by
+		WHERE t.user_id = $2::uuid AND `+dueTerm+` ORDER BY t.role LIMIT 1`, today.Format(time.DateOnly), userID).Scan(&giver, &giverRoles, &mask, &status)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, nil // changed meanwhile
+		return nil, nil
 	}
 	if err != nil {
 		return nil, fmt.Errorf("people: reading the days of roles: %w", err)
 	}
-	next := make([]authz.RoleTerm, 0, len(have))
-	var last time.Time
-	for _, t := range have {
-		if !t.From.After(today) {
-			t.From = time.Time{}
-		}
-		if !t.Until.IsZero() && t.Until.Before(today) {
-			if t.Until.After(last) {
-				last = t.Until
-			}
-			if t.Role != authz.RoleSchoolAdmin || status != "ACTIVE" || !before.Has(t.Role) {
-				continue
-			}
-			err := keepAnAdmin(ctx, tx, userID, today.AddDate(0, 0, -1))
-			if err == nil {
-				continue
-			}
-			if !errors.Is(err, ErrLastAdmin) {
-				return nil, err
-			}
-			t.Until = today // the only one who can act: one more day
-		}
-		next = append(next, t)
-	}
-	after := before&^authz.StaffRoles | maskToday(next)
-	if before&authz.StaffRoles != 0 && after&authz.StaffRoles == 0 {
-		// The exit does the rest: it ends the access with the roles as they are, so the days go first.
-		if _, err := tx.Exec(ctx, `DELETE FROM role_terms WHERE user_id = $1::uuid`, userID); err != nil {
-			return nil, fmt.Errorf("people: ending the last role: %w", err)
-		}
-		return nil, s.lastRole(ctx, tx, now, userID, giver, last)
-	}
-	if err := writeTerms(ctx, tx, now, giver, userID, next); err != nil {
+	before := authz.Role(mask)
+	stored, err := readTerms(ctx, tx, userID, before)
+	if err != nil {
 		return nil, err
 	}
-	actor := Actor{UserID: giver, Roles: authz.Role(giverRoles)}
-	change := &RoleChange{UserID: userID, Before: authz.FormatTerms(have), After: authz.FormatTerms(next)}
-	if change.Before == change.After && after == before {
-		return nil, nil
+	was := authz.FormatTerms(stored)
+	if err := s.keepLastAdmin(ctx, tx, now, userID, stored, status); err != nil {
+		return nil, err
 	}
-	if after != before {
-		if err := setMask(ctx, tx, now, actor, change, before, after); err != nil {
-			return nil, err
+	next := holding(stored, today)
+	after := before&^authz.StaffRoles | maskToday(next)
+	actor := Actor{UserID: giver, Roles: authz.Role(giverRoles)}
+	change := &RoleChange{UserID: userID, Before: was, After: authz.FormatTerms(next)}
+	for _, sql := range []string{
+		`DELETE FROM role_terms WHERE user_id = $2::uuid AND (valid_until < $1::date OR (valid_from <= $1::date AND valid_until IS NULL))`,
+		`UPDATE role_terms SET valid_from = NULL, told_at = NULL WHERE user_id = $2::uuid AND valid_from <= $1::date`,
+	} {
+		if _, err := tx.Exec(ctx, sql, today.Format(time.DateOnly), userID); err != nil {
+			return nil, fmt.Errorf("people: carrying out the days of roles: %w", err)
 		}
+	}
+	if err := tellRoles(ctx, tx, notify.NewBatch(giver, now).TellActor(), change); err != nil {
+		return nil, err
+	}
+	if err := mailRoles(ctx, tx, now, giver, change, before&authz.StaffRoles, authz.TermRoles(next), false); err != nil {
+		return nil, err
 	}
 	if err := audit.Append(ctx, tx, now, audit.Entry{ActorUserID: actor.UserID, ActorRoles: actor.Roles, Action: audit.RolesChanged,
 		SubjectKind: audit.KindStaff, SubjectID: userID, Field: "roles", Before: change.Before, After: change.After}); err != nil {
 		return nil, err
 	}
-	batch := notify.NewBatch(giver, now).TellActor()
-	if err := tellRoles(ctx, tx, batch, change); err != nil {
-		return nil, err
-	}
-	if err := mailRoles(ctx, tx, now, giver, change, before, authz.TermRoles(next), after == before); err != nil {
-		return nil, err
+	switch {
+	case before&authz.StaffRoles != 0 && after&authz.StaffRoles == 0:
+		if change.Sessions, err = s.lastRole(ctx, tx, now, userID, giver, lastDay(stored)); err != nil {
+			return nil, err
+		}
+	case after != before:
+		if err := setMask(ctx, tx, now, actor, change, before, after); err != nil {
+			return nil, err
+		}
 	}
 	if err := s.hooks.PeopleChanged(ctx, tx, now, userID); err != nil {
 		return nil, err
 	}
 	return change, changed(ctx, tx, now, userID)
+}
+
+// keepLastAdmin gives the only school admin who can act one more day when hers is over: the row and its entry of terms get today as the last day.
+func (s *Service) keepLastAdmin(ctx context.Context, tx pgx.Tx, now time.Time, userID string, terms []authz.RoleTerm, status string) error {
+	today := dayOf(now)
+	i := slices.IndexFunc(terms, func(t authz.RoleTerm) bool { return t.Role == authz.RoleSchoolAdmin && t.From.IsZero() })
+	if i < 0 || status != "ACTIVE" || terms[i].Until.IsZero() || !terms[i].Until.Before(today) {
+		return nil
+	}
+	err := keepAnAdmin(ctx, tx, userID, today)
+	if !errors.Is(err, ErrLastAdmin) {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `UPDATE role_terms SET valid_until = $1::date, told_at = NULL WHERE user_id = $2::uuid AND role = $3`,
+		today.Format(time.DateOnly), userID, int32(authz.RoleSchoolAdmin)); err != nil {
+		return fmt.Errorf("people: keeping the last school admin: %w", err)
+	}
+	terms[i].Until = today
+	return enqueueTerms(ctx, tx, now, today.AddDate(0, 0, 1))
 }

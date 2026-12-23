@@ -161,7 +161,7 @@ func TestAPI_aKeyActsWithThePersonsRightsOfTheMoment(t *testing.T) {
 		t.Fatalf("Andrea before: %+v", a)
 	}
 	unary(t, karin, "/schulkern.core.v1.MasterDataService/SetRoles", &corev1.SetRolesRequest{
-		IdempotencyKey: uuid.New().String(), Id: h.userID(seed.Andrea), Roles: []corev1.Role{corev1.Role_ROLE_TEACHER},
+		IdempotencyKey: uuid.New().String(), Id: h.userID(seed.Andrea), Roles: []corev1.Role{corev1.Role_ROLE_TEACHER}, Seen: "SECRETARY",
 	}, &corev1.SetRolesResponse{})
 	if a := h.api(andreaKey, "/schulkern.core.v1.MasterDataService/ListPeople", `{"kind":"PERSON_KIND_STAFF"}`); a.Status != http.StatusForbidden || a.Code != "PERMISSION_DENIED" {
 		t.Fatalf("Andrea after her role was taken: %+v", a)

@@ -258,9 +258,9 @@ func (s *Service) CreateAPIKey(ctx context.Context, userID, sessionID, key strin
 		var demo bool
 		var access string
 		err = tx.QueryRow(ctx, `
-			SELECT u.roles, coalesce((SELECT s.method = 'DEMO' FROM auth_sessions s WHERE s.session_id = NULLIF($2, '')::uuid), false),
+			SELECT roles_at(u.user_id, u.roles, $3), coalesce((SELECT s.method = 'DEMO' FROM auth_sessions s WHERE s.session_id = NULLIF($2, '')::uuid), false),
 			       coalesce((SELECT api_access FROM school_settings), 'off')
-			FROM users u WHERE u.user_id = $1::uuid AND u.status = 'ACTIVE'`, userID, sessionID).Scan(&roles, &demo, &access)
+			FROM users u WHERE u.user_id = $1::uuid AND u.status = 'ACTIVE'`, userID, sessionID, now).Scan(&roles, &demo, &access)
 		switch {
 		case errors.Is(err, pgx.ErrNoRows):
 			return ErrNoSession
@@ -509,7 +509,7 @@ func APIAccessNarrowed(ctx context.Context, tx pgx.Tx, actorUserID, before, afte
 		return nil
 	}
 	rows, err := tx.Query(ctx, `
-		SELECT DISTINCT k.user_id::text, k.roles, u.roles
+		SELECT DISTINCT k.user_id::text, k.roles, roles_at(u.user_id, u.roles, $1)
 		FROM api_keys k JOIN users u USING (user_id)
 		WHERE k.revoked_at IS NULL AND k.expires_at > $1 AND u.status = 'ACTIVE'`, now)
 	if err != nil {
@@ -676,7 +676,7 @@ func (s *Service) sendAPIKeyRevoked(ctx context.Context, job jobs.Job) error {
 
 // UserIdentity is the person of an active account as she is now (WhoAmI of a call with a key, which has no session).
 func (s *Service) UserIdentity(ctx context.Context, userID string) (Identity, error) {
-	id, err := scanIdentity(s.pool.QueryRow(ctx, `SELECT `+identityColumns+` FROM users u WHERE u.user_id = $1::uuid AND u.status = 'ACTIVE'`, userID))
+	id, err := scanIdentity(s.pool.QueryRow(ctx, `SELECT `+rolesAt(identityColumns, "$2")+` FROM users u WHERE u.user_id = $1::uuid AND u.status = 'ACTIVE'`, userID, s.clock.Now()))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Identity{}, ErrNoSession
 	}

@@ -199,7 +199,7 @@ func (s *Service) Sessions(ctx context.Context, userID, currentID string) (list 
 // need in this order and never go back; where a statement takes several rows of one kind, take them
 // in key order (people.lockActorAnd sorts user_ids):
 //
-//  1. the command's advisory lock (command),
+//  1. the command's advisory lock (command), then the one of the school admins (people.HoldAdmins),
 //  2. the address's auth_password_attempts row (FOR UPDATE), and the students rows of a roster commit, an
 //     invitation wave or a guardian link (key order, FOR NO KEY UPDATE): a student's row is also taken
 //     FOR KEY SHARE by the foreign key of every insert into student_guardians, guardian_link_history and

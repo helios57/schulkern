@@ -97,8 +97,8 @@ type oneSwap struct{}
 func asOneSwap(ctx context.Context) context.Context { return context.WithValue(ctx, oneSwap{}, true) }
 
 // officeOf are the people of the office: they hear in the place of a coach, when only a coach enrols a student who has none.
-func officeOf(ctx context.Context, tx pgx.Tx) ([]string, error) {
-	rows, err := tx.Query(ctx, `SELECT user_id::text FROM users WHERE roles & $1 <> 0 AND status = 'ACTIVE' ORDER BY user_id`, int32(authz.Office))
+func officeOf(ctx context.Context, tx pgx.Tx, now time.Time) ([]string, error) {
+	rows, err := tx.Query(ctx, `SELECT user_id::text FROM users WHERE roles_at(user_id, roles, $2) & $1 <> 0 AND status = 'ACTIVE' ORDER BY user_id`, int32(authz.Office), now)
 	if err != nil {
 		return nil, err
 	}

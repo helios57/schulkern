@@ -360,7 +360,7 @@ func (s *Service) answered(ctx context.Context, tx pgx.Tx, now time.Time, v surv
 	if err := tx.QueryRow(ctx, `SELECT count(*)::integer FROM survey_participation WHERE survey_id = $1::uuid`, v.id).Scan(&n); err != nil {
 		return err
 	}
-	rows, err := tx.Query(ctx, `SELECT 'user:' || user_id::text FROM users WHERE roles & $1 <> 0 AND status = 'ACTIVE' ORDER BY user_id`, int32(authz.RoleSchoolAdmin))
+	rows, err := tx.Query(ctx, `SELECT 'user:' || user_id::text FROM users WHERE roles_at(user_id, roles, $2) & $1 <> 0 AND status = 'ACTIVE' ORDER BY user_id`, int32(authz.RoleSchoolAdmin), now)
 	if err != nil {
 		return err
 	}

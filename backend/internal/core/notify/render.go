@@ -94,6 +94,7 @@ func NewRegistry() *Registry {
 	r.Register(KindRecoveryDecided, Renderer{Render: renderRecovery})
 	r.Register(KindRecoveryOwn, Renderer{Render: renderOwnRecovery})
 	r.Register(KindStaffExit, Renderer{Render: renderExit})
+	r.Register(KindRoleDays, Renderer{Render: renderRoleDays, View: authz.RoleSchoolAdmin})
 	r.Register(KindStaffHandover, Renderer{Render: renderHandover})
 	return r
 }

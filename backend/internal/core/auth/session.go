@@ -251,7 +251,11 @@ var sessionIdentityColumns = identityColumns + `, s.session_id::text, s.second_f
 // identityAt is sessionIdentityColumns with the roles as they hold at the instant of the query parameter: a role whose last day is over is not in it,
 // whether its end has been carried out yet or not (REQ-CUST-GOV-066). Every read that decides what somebody may do uses it.
 func identityAt(instant string) string {
-	return strings.Replace(sessionIdentityColumns, "u.roles", "roles_at(u.user_id, u.roles, "+instant+"::timestamptz)", 1)
+	return rolesAt(sessionIdentityColumns, instant)
+}
+
+func rolesAt(columns, instant string) string {
+	return strings.Replace(columns, "u.roles", "roles_at(u.user_id, u.roles, "+instant+"::timestamptz)", 1)
 }
 
 // scanSessionIdentity reads sessionIdentityColumns.

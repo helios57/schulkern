@@ -228,9 +228,9 @@ const notOver = ` WHERE upper(o.period) > $1::date`
 // delegatesGone tells every teacher whose stand-in cannot read any more (a locked or deleted account, no teacher any more), and the office,
 // once; a stand-in who can again is as before.
 func (s *Service) delegatesGone(ctx context.Context, tx pgx.Tx, now time.Time) error {
-	const can = `EXISTS (SELECT 1 FROM users x WHERE x.user_id = o.delegate_user_id AND x.status = 'ACTIVE' AND x.roles & $2 <> 0)`
+	const can = `EXISTS (SELECT 1 FROM users x WHERE x.user_id = o.delegate_user_id AND x.status = 'ACTIVE' AND roles_at(x.user_id, x.roles, $3) & $2 <> 0)`
 	today, teacher := iso(dayOf(now)), int32(authz.RoleTeacher)
-	if _, err := tx.Exec(ctx, `UPDATE out_of_office o SET gone_told_at = NULL`+notOver+` AND o.gone_told_at IS NOT NULL AND `+can, today, teacher); err != nil {
+	if _, err := tx.Exec(ctx, `UPDATE out_of_office o SET gone_told_at = NULL`+notOver+` AND o.gone_told_at IS NOT NULL AND `+can, today, teacher, now); err != nil {
 		return err
 	}
 	gone, err := column(ctx, tx, `UPDATE out_of_office o SET gone_told_at = $3`+notOver+` AND o.gone_told_at IS NULL AND NOT `+can+` RETURNING o.absence_id::text`, today, teacher, now)
@@ -241,7 +241,7 @@ func (s *Service) delegatesGone(ctx context.Context, tx pgx.Tx, now time.Time) e
 	if err != nil {
 		return err
 	}
-	office, err := holders(ctx, tx, authz.RoleSecretary)
+	office, err := holders(ctx, tx, now, authz.RoleSecretary)
 	if err != nil {
 		return err
 	}
@@ -275,7 +275,7 @@ func outOfOffice(ctx context.Context, tx pgx.Tx, p session.Principal, now time.T
 	}
 	for _, a := range list {
 		x := &commv1.Absence{Id: a.id, Version: a.version, FirstDay: wireDay(&a.first), LastDay: wireDay(&a.last), DelegateId: a.delegate, DelegateName: a.delegateName, Reply: a.reply}
-		can, err := activeTeachers(ctx, tx, []string{a.delegate}[:min(1, len(a.delegate))])
+		can, err := activeTeachers(ctx, tx, now, []string{a.delegate}[:min(1, len(a.delegate))])
 		if err != nil {
 			return err
 		}
@@ -325,7 +325,7 @@ func (a *absence) parse(ctx context.Context, tx pgx.Tx, now time.Time, in *commv
 		return invalid("delegate_id")
 	}
 	a.delegate = in.GetDelegateId()
-	can, err := activeTeachers(ctx, tx, []string{a.delegate})
+	can, err := activeTeachers(ctx, tx, now, []string{a.delegate})
 	if err != nil {
 		return err
 	}

@@ -156,8 +156,8 @@ func schoolQuiet(ctx context.Context, tx pgx.Tx, now time.Time, p session.Princi
 		return err
 	}
 	teachers, err := column(ctx, tx, `
-		SELECT user_id::text FROM users u WHERE u.status = 'ACTIVE' AND u.roles & $1 <> 0 AND NOT EXISTS (SELECT 1 FROM quiet_hours q WHERE q.user_id = u.user_id)
-		ORDER BY 1`, int32(authz.RoleTeacher))
+		SELECT user_id::text FROM users u WHERE u.status = 'ACTIVE' AND roles_at(u.user_id, u.roles, $2) & $1 <> 0 AND NOT EXISTS (SELECT 1 FROM quiet_hours q WHERE q.user_id = u.user_id)
+		ORDER BY 1`, int32(authz.RoleTeacher), now)
 	if err != nil {
 		return err
 	}

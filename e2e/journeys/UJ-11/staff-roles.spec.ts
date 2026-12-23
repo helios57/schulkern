@@ -120,6 +120,15 @@ test.describe('UJ-11 the roles of the staff', () => {
     await roles(office, `role-${Role.ROLE_CARE_STAFF}`).check();
     await roles(office, `from-${Role.ROLE_CARE_STAFF}`).fill('01.02.2027');
     await roles(office, `until-${Role.ROLE_CARE_STAFF}`).fill('31.03.2027');
+    await expect(office.getByRole('group', { name: 'Tage der Rolle Betreuung' }).getByRole('textbox')).toHaveCount(2);
+    // With a last day for every role the form says what it means.
+    await expect(roles(office, 'ends')).toHaveCount(0);
+    await roles(office, `until-${Role.ROLE_TEACHER}`).fill('28.02.2027');
+    await expect(roles(office, 'ends')).toHaveText(
+      'Jede Rolle hat einen letzten Tag. Danach endet der Zugang: Die Person wird abgemeldet und das Konto gesperrt.',
+    );
+    await roles(office, `until-${Role.ROLE_TEACHER}`).fill('');
+    await expect(roles(office, 'ends')).toHaveCount(0);
     await shot('UJ-11.S61', 'PersonDetail', office);
     await roles(office, 'save').click();
     await expect(held(office)).toHaveText(['Lehrperson', 'Betreuung']);
@@ -159,7 +168,7 @@ test.describe('UJ-11 the roles of the staff', () => {
     const locked = [Role.ROLE_SCHOOL_ADMIN, Role.ROLE_FINANCE_ADMIN, Role.ROLE_DPO_AUDITOR];
     for (const role of locked) {
       await expect(roles(page, `role-${role}`)).toBeDisabled();
-      await expect(roles(page, `adminOnly-${role}`)).toHaveText('Vergibt nur die Schulleitung.');
+      await expect(roles(page, `adminOnly-${role}`)).toHaveText('Vergibt nur, wer diese Rolle hat: Schulleitung.');
     }
     await expect(roles(page, `role-${Role.ROLE_CARE_STAFF}`)).toBeEnabled();
     await shot('UJ-11.E60', 'PersonDetail');
@@ -185,7 +194,7 @@ test.describe('UJ-11 the roles of the staff', () => {
           id: petraId,
           roles: [Role.ROLE_TEACHER, Role.ROLE_SCHOOL_ADMIN],
           terms: [],
-          seen: '',
+          seen: 'TEACHER',
         }),
       ).then(
         () => 'answered',

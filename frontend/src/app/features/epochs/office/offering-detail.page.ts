@@ -32,13 +32,10 @@ import { candidateText, rulesText, targetFull, targetText } from './enrolments';
  * moving a participant into another group or an offering of the same window (UJ-17.S37) and cancelling the
  * offering (UJ-17.S40, E18).
  */
-const ROLE_KEYS: Record<
-  string,
-  'epochs.od.wait.role.admin' | 'epochs.od.wait.role.coach' | 'epochs.od.wait.role.teacher'
-> = {
-  admin: 'epochs.od.wait.role.admin',
+const ROLE_KEYS: Record<string, 'shell.role.SCHOOL_ADMIN' | 'epochs.od.wait.role.coach' | 'shell.role.TEACHER'> = {
+  admin: 'shell.role.SCHOOL_ADMIN',
   coach: 'epochs.od.wait.role.coach',
-  teacher: 'epochs.od.wait.role.teacher',
+  teacher: 'shell.role.TEACHER',
 };
 
 @Component({
@@ -178,7 +175,7 @@ export class OfferingDetailPage {
   protected decidedBy(item: PendingEnrolment): string {
     const who = this.i18n.t('epochs.od.wait.by', {
       name: item.decidedByName,
-      role: this.i18n.t(ROLE_KEYS[item.decidedByRole] ?? 'epochs.od.wait.role.admin'),
+      role: this.i18n.t(ROLE_KEYS[item.decidedByRole] ?? 'shell.role.SCHOOL_ADMIN'),
       date: numericDate(item.decidedOn),
     });
     return item.decisionComment ? `${who}: «${item.decisionComment}»` : who;

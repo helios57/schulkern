@@ -6543,7 +6543,7 @@ type SetRolesRequest struct {
 	Roles []Role `protobuf:"varint,3,rep,packed,name=roles,proto3,enum=schulkern.core.v1.Role" json:"roles,omitempty"`
 	// The roles with a day. Together with `roles` at least one role, each named once.
 	Terms []*RoleTerm `protobuf:"bytes,4,rep,name=terms,proto3" json:"terms,omitempty"`
-	// The state the form was opened with (Person.roles_state); empty: the roles are set whatever they are now.
+	// The state the form was opened with (Person.roles_state). Anything else than the state of now is "stale", none at all too, except for somebody who has no role.
 	Seen          string `protobuf:"bytes,5,opt,name=seen,proto3" json:"seen,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

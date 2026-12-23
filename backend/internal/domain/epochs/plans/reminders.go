@@ -241,7 +241,7 @@ func (s *Service) planReminder(ctx context.Context, tx pgx.Tx, now time.Time, e 
 		return err
 	}
 	if len(alone) > 0 {
-		office, err := officeOf(ctx, tx)
+		office, err := officeOf(ctx, tx, now)
 		if err != nil {
 			return err
 		}

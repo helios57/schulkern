@@ -156,11 +156,11 @@ func (a account) office() bool {
 }
 
 // lockAccounts locks the accounts in the order of their IDs, as every command that changes one (the lock order of
-// auth.lockAccount), and returns them.
-func lockAccounts(ctx context.Context, tx pgx.Tx, ids ...string) (map[string]account, error) {
+// auth.lockAccount), and returns them with the roles they have at now (roles_at).
+func lockAccounts(ctx context.Context, tx pgx.Tx, now time.Time, ids ...string) (map[string]account, error) {
 	rows, err := tx.Query(ctx, `
-		SELECT user_id::text, first_name || ' ' || last_name, roles, status, `+auth.ActsSQL+` FROM users u
-		WHERE user_id = ANY($1::uuid[]) ORDER BY user_id FOR NO KEY UPDATE`, ids)
+		SELECT user_id::text, first_name || ' ' || last_name, roles_at(user_id, roles, $2), status, `+auth.ActsSQL+` FROM users u
+		WHERE user_id = ANY($1::uuid[]) ORDER BY user_id FOR NO KEY UPDATE`, ids, now)
 	if err != nil {
 		return nil, fmt.Errorf("staff: locking accounts: %w", err)
 	}
@@ -193,7 +193,7 @@ func OpenRecovery(ctx context.Context, tx pgx.Tx, now time.Time, actor people.Ac
 	if err != nil {
 		return Recovery{}, err
 	}
-	accounts, err := lockAccounts(ctx, tx, actor.UserID, userID)
+	accounts, err := lockAccounts(ctx, tx, now, actor.UserID, userID)
 	if err != nil {
 		return Recovery{}, err
 	}
@@ -208,7 +208,7 @@ func OpenRecovery(ctx context.Context, tx pgx.Tx, now time.Time, actor people.Ac
 	case person.status != string(auth.StatusActive):
 		return Recovery{}, ErrNotActive
 	}
-	admins, err := otherAdmins(ctx, tx, userID)
+	admins, err := otherAdmins(ctx, tx, now, userID)
 	if err != nil {
 		return Recovery{}, err
 	}
@@ -272,10 +272,10 @@ func readRecovery(ctx context.Context, db people.Querier, id string) (Recovery, 
 }
 
 // otherAdmins are the school admins who can act, but the person.
-func otherAdmins(ctx context.Context, db people.Querier, userID string) ([]string, error) {
+func otherAdmins(ctx context.Context, db people.Querier, now time.Time, userID string) ([]string, error) {
 	rows, err := db.Query(ctx, `
-		SELECT u.user_id::text FROM users u WHERE `+auth.ActsSQL+` AND u.roles & $2 <> 0 AND u.user_id <> $1::uuid ORDER BY u.user_id`,
-		userID, int32(authz.RoleSchoolAdmin))
+		SELECT u.user_id::text FROM users u WHERE `+auth.ActsSQL+` AND roles_at(u.user_id, u.roles, $3) & $2 <> 0 AND u.user_id <> $1::uuid ORDER BY u.user_id`,
+		userID, int32(authz.RoleSchoolAdmin), now)
 	if err != nil {
 		return nil, fmt.Errorf("staff: reading the school admins: %w", err)
 	}
@@ -301,7 +301,7 @@ func lockRecovery(ctx context.Context, tx pgx.Tx, now time.Time, actor people.Ac
 	if err != nil {
 		return Recovery{}, account{}, fmt.Errorf("staff: reading a recovery: %w", err)
 	}
-	accounts, err := lockAccounts(ctx, tx, actor.UserID, userID, openerID)
+	accounts, err := lockAccounts(ctx, tx, now, actor.UserID, userID, openerID)
 	if err != nil {
 		return Recovery{}, account{}, err
 	}

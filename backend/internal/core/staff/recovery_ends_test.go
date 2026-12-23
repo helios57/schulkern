@@ -31,7 +31,7 @@ func TestRecovery_closedWithTheAccountsItStandsOn(t *testing.T) {
 			return err
 		},
 		"the opener leaves the office": func(f *fixture, tx pgx.Tx, admin people.Actor, andrea, _ string) error {
-			_, err := people.SetRoles(ctx, tx, f.clock.Now(), admin, andrea, authz.Held(authz.RoleTeacher), "")
+			_, err := people.SetRoles(ctx, tx, f.clock.Now(), admin, andrea, authz.Held(authz.RoleTeacher), "SECRETARY")
 			return err
 		},
 		"the person is locked": func(f *fixture, tx pgx.Tx, admin people.Actor, _, lukas string) error {
@@ -92,7 +92,7 @@ func TestRecovery_staysWithAnotherOfficeRole(t *testing.T) {
 	}
 	admin := people.Actor{UserID: karinID.UserID, Roles: karinID.Roles}
 	if err := pgx.BeginFunc(ctx, f.pool, func(tx pgx.Tx) error {
-		if _, err := people.SetRoles(ctx, tx, f.clock.Now(), admin, andreaID.UserID, authz.Held(authz.RoleTeacher|authz.RoleSchoolAdmin), ""); err != nil {
+		if _, err := people.SetRoles(ctx, tx, f.clock.Now(), admin, andreaID.UserID, authz.Held(authz.RoleTeacher|authz.RoleSchoolAdmin), "SECRETARY"); err != nil {
 			return err
 		}
 		_, _, err := people.Lock(ctx, tx, f.clock.Now(), admin, f.id(t, seed.Thomas.Email))

@@ -521,7 +521,7 @@ func TestExit_hiredAgainWhileOpen(t *testing.T) {
 	f.clock.Set(endOfFriday.Add(time.Minute))
 	hire := func(n int, r corev1.Role) {
 		t.Helper()
-		if _, err := f.people.SetRoles(karin, &corev1.SetRolesRequest{IdempotencyKey: key(n), Id: lukas, Roles: []corev1.Role{r}}); err != nil {
+		if _, err := f.setRoles(karin, &corev1.SetRolesRequest{IdempotencyKey: key(n), Id: lukas, Roles: []corev1.Role{r}}); err != nil {
 			t.Fatal(err)
 		}
 	}

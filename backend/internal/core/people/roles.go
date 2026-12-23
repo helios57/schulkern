@@ -9,7 +9,6 @@ import (
 	"github.com/jackc/pgx/v5"
 	"google.golang.org/protobuf/encoding/protowire"
 
-	"github.com/helios57/schulkern/backend/internal/core/auth"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
@@ -40,9 +39,6 @@ type RoleChange struct {
 // ErrNotAdmin: the actor is no longer an active school admin (another admin changed or locked her
 // account while her command ran).
 var ErrNotAdmin = errors.New("people: the actor is no longer an active school admin")
-
-// ErrLastAdmin: the change would leave the school without an active school admin.
-var ErrLastAdmin = errors.New("people: no active school admin would be left")
 
 // lockedPair is what lockActorAnd found: the target's roles and status, and the roles the actor acts with (0 when her account is not active).
 type lockedPair struct {
@@ -97,24 +93,6 @@ func lockActorAnd(ctx context.Context, db TxDB, now time.Time, actorID, targetID
 	}
 	out.roles, out.status = authz.Role(target.roles), target.status
 	return out, nil
-}
-
-// keepAnAdmin refuses a change that takes the target out of the active school admins when no other
-// active school admin is left; one whose account waits for the new factor of a recovery does not count, she cannot act.
-//
-// last is the last day on which she is one (yesterday for a change that holds now): only an admin who stays longer counts.
-func keepAnAdmin(ctx context.Context, db TxDB, targetID string, last time.Time) error {
-	var others int
-	if err := db.QueryRow(ctx, `
-		SELECT count(*) FROM users u WHERE `+auth.ActsSQL+` AND u.roles & $2 <> 0 AND u.user_id <> $1::uuid
-		  AND NOT EXISTS (SELECT 1 FROM role_terms t WHERE t.user_id = u.user_id AND t.role = $2 AND t.valid_until <= $3::date)`,
-		targetID, int32(authz.RoleSchoolAdmin), dayArg(last)).Scan(&others); err != nil {
-		return fmt.Errorf("people: counting the school admins: %w", err)
-	}
-	if others == 0 {
-		return ErrLastAdmin
-	}
-	return nil
 }
 
 // The payload of JobRolesNotice in Protobuf wire format:
@@ -187,10 +165,10 @@ func decodeRolesNotice(payload []byte) (rolesNotice, error) {
 			payload = payload[size:]
 		}
 	}
-	if !isUUID(n.userID) || (n.before != 0 && !n.before.Valid()) || !n.after.Valid() {
+	if !isUUID(n.userID) || (n.before != 0 && !n.before.Valid()) || (!n.after.Valid() && (n.after != 0 || n.beforeText == "")) {
 		return n, errors.New("people: the job names no account or no roles")
 	}
-	if n.afterText == "" {
+	if n.beforeText == "" && n.afterText == "" {
 		n.beforeText, n.afterText = authz.FormatTerms(authz.Held(n.before)), authz.FormatTerms(authz.Held(n.after))
 	}
 	return n, nil
@@ -236,8 +214,11 @@ func (s *Service) sendRolesNotice(ctx context.Context, job jobs.Job) error {
 	params := map[string]string{"first_name": firstName, "school": school.Name, "actor": actor,
 		"before": notify.RolesText(l, names, n.beforeText), "after": notify.RolesText(l, names, n.afterText)}
 	body := i18n.MailRolesChangedBody
-	if n.planned {
+	switch {
+	case n.planned:
 		body = i18n.MailRolesPlannedBody
+	case n.afterText == "":
+		body = i18n.MailRolesEndedBody
 	}
 	return s.mailer.Send(ctx, notify.Message{To: []string{email}, Subject: i18n.T(l, i18n.MailRolesChangedSubject, params),
 		Text: i18n.T(l, body, params)})

@@ -746,3 +746,15 @@ func TestPush_withoutADatabase(t *testing.T) {
 		}
 	}
 }
+
+// A teacher whose role ended yesterday gets no push about a student any more, before the job of the day has run (roles_at).
+func TestPush_afterTheLastDayOfTheRole(t *testing.T) {
+	w := newWorld(t)
+	w.mirjam = w.one(`SELECT user_id::text FROM users WHERE email = 'lukas.meier@example.ch'`) // the reader of this world
+	d := w.subscribes(w.session())
+	w.tells(1)
+	w.count("while he teaches", d, 1)
+	w.exec(`INSERT INTO role_terms (user_id, role, valid_until, given_at) VALUES ($1::uuid, 4, '2027-01-10', $2)`, w.mirjam, w.clock.Now())
+	w.tells(1)
+	w.count("after his last day", d, 1)
+}

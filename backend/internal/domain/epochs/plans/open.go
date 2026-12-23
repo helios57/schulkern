@@ -132,9 +132,9 @@ func (s *Service) OpenJob(ctx context.Context, job jobs.Job) error {
 			SELECT x.coach::text FROM (SELECT `+catalog.CoachSQL("en.student_id", "$1::date")+` AS coach FROM student_enrollments en
 			    WHERE en.active_period @> $1::date AND student_enrolled_by(en.student_id, $1::date) = 'COACH') x WHERE x.coach IS NOT NULL
 			UNION
-			SELECT u.user_id::text FROM users u WHERE u.roles & $2 <> 0 AND u.status = 'ACTIVE' AND EXISTS (SELECT 1 FROM student_enrollments en
+			SELECT u.user_id::text FROM users u WHERE roles_at(u.user_id, u.roles, $3) & $2 <> 0 AND u.status = 'ACTIVE' AND EXISTS (SELECT 1 FROM student_enrollments en
 			    WHERE en.active_period @> $1::date AND student_enrolled_by(en.student_id, $1::date) = 'COACH' AND `+catalog.CoachSQL("en.student_id", "$1::date")+` IS NULL)
-			ORDER BY 1`, today, int32(authz.Office))
+			ORDER BY 1`, today, int32(authz.Office), now)
 		if err != nil {
 			return err
 		}

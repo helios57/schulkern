@@ -70,7 +70,8 @@ service StaffService {
   // INVALID_ARGUMENT "last_day" (none, over, or more than two years ahead), "successor" (none, the person herself, no
   // staff member, a locked account, or one who leaves by then), "message" (longer than 200 characters or more than one
   // line), "reason" (longer than 500 characters), "idempotency_key" (not a UUID, or already used for another command).
-  // FAILED_PRECONDITION "self" for the own account, "STEP_UP_REQUIRED" with a second factor older than 10 minutes, "demo"
+  // FAILED_PRECONDITION "self" for the own account, "last_admin" when a day would have no active school admin, by the exits and the
+  // days of the roles, "STEP_UP_REQUIRED" with a second factor older than 10 minutes, "demo"
   // for the account of a tester from a demo session. ABORTED "stale" when the exit was planned, changed or
   // lifted since version was read. NOT_FOUND "not found".
   rpc PlanStaffExit(PlanStaffExitRequest) returns (PlanStaffExitResponse);

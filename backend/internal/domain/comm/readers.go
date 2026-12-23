@@ -43,7 +43,7 @@ func (s *Service) seats(ctx context.Context, db querier, at time.Time, teacher, 
 	for i, r := range relations {
 		ids[i] = r.teacher
 	}
-	names, err := activeTeachers(ctx, db, ids)
+	names, err := activeTeachers(ctx, db, at, ids)
 	if err != nil {
 		return nil, err
 	}
@@ -57,7 +57,7 @@ func (s *Service) seats(ctx context.Context, db querier, at time.Time, teacher, 
 			deputies = append(deputies, a.delegate)
 		}
 	}
-	can, err := activeTeachers(ctx, db, deputies)
+	can, err := activeTeachers(ctx, db, at, deputies)
 	if err != nil {
 		return nil, err
 	}
@@ -96,12 +96,12 @@ func (s *Service) seats(ctx context.Context, db querier, at time.Time, teacher, 
 }
 
 // activeTeachers are the names of those of the accounts who are active and teachers.
-func activeTeachers(ctx context.Context, db querier, ids []string) (map[string]string, error) {
+func activeTeachers(ctx context.Context, db querier, now time.Time, ids []string) (map[string]string, error) {
 	out := map[string]string{}
 	if len(ids) == 0 {
 		return out, nil
 	}
-	rows, err := db.Query(ctx, `SELECT user_id::text, first_name || ' ' || last_name FROM users WHERE user_id = ANY($1::uuid[]) AND status = 'ACTIVE' AND roles & $2 <> 0`, ids, int32(authz.RoleTeacher))
+	rows, err := db.Query(ctx, `SELECT user_id::text, first_name || ' ' || last_name FROM users WHERE user_id = ANY($1::uuid[]) AND status = 'ACTIVE' AND roles_at(user_id, roles, $3) & $2 <> 0`, ids, int32(authz.RoleTeacher), now)
 	if err != nil {
 		return nil, err
 	}

@@ -97,8 +97,8 @@ func RecoverAdmin(ctx context.Context, tx pgx.Tx, now time.Time, address string)
 	// itself, four-eyes (UJ-11.S3), and the operator changes nothing.
 	var others int
 	if err := tx.QueryRow(ctx, `
-		SELECT count(*) FROM users u WHERE `+ActsSQL+` AND roles & $2 <> 0 AND user_id <> $1::uuid`,
-		userID, int32(authz.RoleSchoolAdmin)).Scan(&others); err != nil {
+		SELECT count(*) FROM users u WHERE `+ActsSQL+` AND roles_at(user_id, roles, $3) & $2 <> 0 AND user_id <> $1::uuid`,
+		userID, int32(authz.RoleSchoolAdmin), now).Scan(&others); err != nil {
 		return nil, fmt.Errorf("auth: counting the admins: %w", err)
 	}
 	if others > 0 {
@@ -240,7 +240,7 @@ func (s *Service) sendAdminRecovered(ctx context.Context, job jobs.Job) error {
 		return jobs.Classify("database", err)
 	}
 	rows, err := s.pool.Query(ctx, `
-		SELECT user_id::text FROM users WHERE roles & $1 <> 0 AND status = 'ACTIVE' ORDER BY user_id`, int32(authz.RoleDPOAuditor))
+		SELECT user_id::text FROM users WHERE roles_at(user_id, roles, $2) & $1 <> 0 AND status = 'ACTIVE' ORDER BY user_id`, int32(authz.RoleDPOAuditor), s.clock.Now())
 	if err != nil {
 		return jobs.Classify("database", err)
 	}

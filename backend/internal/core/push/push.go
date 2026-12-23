@@ -383,9 +383,9 @@ func (s *Service) send(ctx context.Context, job jobs.Job) error {
 	var user, locale string
 	var roles int32
 	err = s.Pool.QueryRow(ctx, `
-		SELECT p.endpoint, p.p256dh, p.auth, u.user_id::text, u.roles, u.preferred_locale
+		SELECT p.endpoint, p.p256dh, p.auth, u.user_id::text, roles_at(u.user_id, u.roles, $3), u.preferred_locale
 		FROM push_subscriptions p JOIN auth_sessions a USING (session_id) JOIN users u USING (user_id)
-		WHERE p.subscription_id = $1::uuid AND u.status = 'ACTIVE' AND p.refused_at IS NULL AND p.seen_at > $2`, subscription, s.forgotten()).Scan(&sub.Endpoint, &sub.P256dh, &sub.Auth, &user, &roles, &locale)
+		WHERE p.subscription_id = $1::uuid AND u.status = 'ACTIVE' AND p.refused_at IS NULL AND p.seen_at > $2`, subscription, s.forgotten(), now).Scan(&sub.Endpoint, &sub.P256dh, &sub.Auth, &user, &roles, &locale)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil
 	}

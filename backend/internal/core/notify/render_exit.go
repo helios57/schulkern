@@ -33,6 +33,29 @@ const (
 	CoachLeaves = "\x1fleaves"
 )
 
+// KindRoleDays tells the school admins of the days of somebody's roles (REQ-CUST-GOV-066; the related account is hers, Params.Subject her name): her last
+// role ends after the day Params.After ("": not any more), before that Params.Before. With RoleDaysFailed as Params.From a role did not begin or end on
+// the day Params.After.
+const (
+	KindRoleDays   = "core.role_days"
+	RoleDaysFailed = "\x1ffailed"
+)
+
+func renderRoleDays(l i18n.Locale, v View) Text {
+	p := v.Params
+	key := i18n.NoticeRoleDaysPlanned
+	switch {
+	case p.From == RoleDaysFailed:
+		key = i18n.NoticeRoleDaysFailed
+	case p.After == "":
+		key = i18n.NoticeRoleDaysLifted
+	case p.Before != "":
+		key = i18n.NoticeRoleDaysChanged
+	}
+	params := map[string]string{"name": p.Subject, "before": exitDay(p.Before), "day": exitDay(p.After)}
+	return Text{Topic: i18n.T(l, i18n.NoticeTopicRoleDays, params), Link: "/people/" + v.RelatedID, What: i18n.T(l, key, params)}
+}
+
 func renderExit(l i18n.Locale, v View) Text {
 	p := v.Params
 	own := v.RelatedID == v.Reader.UserID

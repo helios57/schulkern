@@ -42,7 +42,7 @@ func (s *Service) UseOverrides(reg *override.Registry) *Service {
 	reg.Register(override.Kind{
 		Name: KindCancelRequest, Owner: corev1.OwnerRole_OWNER_ROLE_SCHOOL_ADMIN, Requested: KindCancelRequested, Decided: KindCancelDecided,
 		Owners: func(ctx context.Context, db override.Querier, now time.Time, r override.Request) ([]string, error) {
-			rows, err := db.Query(ctx, `SELECT user_id::text FROM users WHERE roles & $1 <> 0 AND status = 'ACTIVE' ORDER BY user_id`, int32(authz.RoleSchoolAdmin))
+			rows, err := db.Query(ctx, `SELECT user_id::text FROM users WHERE roles_at(user_id, roles, $2) & $1 <> 0 AND status = 'ACTIVE' ORDER BY user_id`, int32(authz.RoleSchoolAdmin), now)
 			if err != nil {
 				return nil, err
 			}

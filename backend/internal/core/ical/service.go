@@ -422,9 +422,9 @@ func (s *Service) Fetch(ctx context.Context, file string) (body []byte, found bo
 	var userID, studentID, kindText, state string
 	var roles int32
 	err = s.pool.QueryRow(ctx, `
-		SELECT coalesce(f.user_id::text, ''), coalesce(f.student_id::text, ''), f.kind, coalesce(u.roles, 0), coalesce(u.status, '')
+		SELECT coalesce(f.user_id::text, ''), coalesce(f.student_id::text, ''), f.kind, coalesce(roles_at(u.user_id, u.roles, $2), 0), coalesce(u.status, '')
 		FROM ical_feeds f LEFT JOIN users u USING (user_id) WHERE f.token_hash = $1`,
-		hashOf(token)).Scan(&userID, &studentID, &kindText, &roles, &state)
+		hashOf(token), s.clock.Now()).Scan(&userID, &studentID, &kindText, &roles, &state)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, false, nil
 	}

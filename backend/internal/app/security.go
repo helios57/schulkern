@@ -125,7 +125,7 @@ func (s *security) checkLog(ctx context.Context, _ jobs.Job) error {
 
 // recipients are who has to know about an alarm: the operator, when the installation has an address, and every active data protection officer.
 func (s *security) recipients(ctx context.Context) ([]string, error) {
-	rows, err := s.pool.Query(ctx, `SELECT user_id::text FROM users WHERE roles & $1 <> 0 AND status = 'ACTIVE' ORDER BY user_id`, int32(authz.RoleDPOAuditor))
+	rows, err := s.pool.Query(ctx, `SELECT user_id::text FROM users WHERE roles_at(user_id, roles, $2) & $1 <> 0 AND status = 'ACTIVE' ORDER BY user_id`, int32(authz.RoleDPOAuditor), s.clock.Now())
 	if err != nil {
 		return nil, err
 	}

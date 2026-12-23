@@ -244,7 +244,12 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	}
 
 	// The nightly maintenance of every feature, on or off, and the alarms about sealed data and the access log (slice 6A.1).
-	guard := &security{pool: a.pool, clock: a.clock, log: a.log, ops: operatorMailer, mailer: mailer, operator: cfg.OperatorEmail, maintain: a.features.Maintain, wake: a.jobs.Wake,
+	// With it the days of the roles that a job of the day left behind (REQ-CUST-GOV-066); the runner starts when the people service is there.
+	var peopleService *people.Service
+	maintain := func(ctx context.Context, pool *pgxpool.Pool, now time.Time) error {
+		return errors.Join(a.features.Maintain(ctx, pool, now), peopleService.ApplyRoleTerms(ctx))
+	}
+	guard := &security{pool: a.pool, clock: a.clock, log: a.log, ops: operatorMailer, mailer: mailer, operator: cfg.OperatorEmail, maintain: maintain, wake: a.jobs.Wake,
 		logged: slices.Contains(a.features.Enabled(), accessLogFeature)}
 	guard.register(a.jobs)
 	if err := guard.start(ctx); err != nil {
@@ -330,7 +335,7 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 			httpapi.CloseSession(a.rpc, id)
 		}
 	}
-	peopleService := people.NewService(a.pool, a.clock, a.log, cfg.DemoMailDomain).Attach(mailer, a.jobs, endSessions).OnFactsChanged(func(userIDs []string) {
+	peopleService = people.NewService(a.pool, a.clock, a.log, cfg.DemoMailDomain).Attach(mailer, a.jobs, endSessions).OnFactsChanged(func(userIDs []string) {
 		eventService.FactsChanged(context.WithoutCancel(ctx), userIDs)
 	}).WithFieldKeys(cfg.FieldKeys).WithHooks(peopleHooks).WithRequests(func(ctx context.Context, db people.Querier, now time.Time) (int, *corev1.OldestRequest, error) {
 		return overrides.Summary(ctx, db, now)

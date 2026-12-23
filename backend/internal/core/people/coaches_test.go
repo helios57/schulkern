@@ -375,7 +375,7 @@ func TestGuardianAndRoleNotices(t *testing.T) {
 
 	// Petra Lang gets Sekretariat: a notice, and only the role change's own email.
 	petra := s.user("Petra", "Lang")
-	if _, err := s.svc.SetRoles(ctx, &corev1.SetRolesRequest{IdempotencyKey: key(6), Id: petra,
+	if _, err := s.setRoles(ctx, &corev1.SetRolesRequest{IdempotencyKey: key(6), Id: petra,
 		Roles: []corev1.Role{corev1.Role_ROLE_TEACHER, corev1.Role_ROLE_SECRETARY}}); err != nil {
 		t.Fatal(err)
 	}
@@ -480,7 +480,7 @@ func TestNotices_failTheChange(t *testing.T) {
 				return err
 			},
 			"SetRoles": func(n int) error {
-				_, err := s.svc.SetRoles(ctx, &corev1.SetRolesRequest{IdempotencyKey: key(n), Id: petra,
+				_, err := s.setRoles(ctx, &corev1.SetRolesRequest{IdempotencyKey: key(n), Id: petra,
 					Roles: []corev1.Role{corev1.Role_ROLE_TEACHER, corev1.Role_ROLE_SECRETARY}})
 				return err
 			},

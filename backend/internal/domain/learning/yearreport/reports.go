@@ -95,7 +95,7 @@ func (s *Reports) open(ctx context.Context, db pgx.Tx, p session.Principal, now 
 	if err != nil {
 		return nil, err
 	}
-	admins, err := schoolAdmins(ctx, db)
+	admins, err := schoolAdmins(ctx, db, now)
 	if err != nil {
 		return nil, err
 	}

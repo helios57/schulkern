@@ -14,9 +14,10 @@ import {
 import { Role } from '../../../gen/schulkern/core/v1/session';
 import { I18n } from '../../core/i18n/i18n';
 import { SessionStore } from '../../core/rpc/session.store';
+import { shellDictionary } from '../../core/shell/shell.i18n';
 import { commDictionary } from './comm.i18n';
 import { FileRefused, Files } from './files';
-import { laterText, parseQuiet, quietText } from './message-labels';
+import { laterText, parseQuiet, quietText, sideName } from './message-labels';
 import { MessagesApi } from './messages.api';
 import { MessagesPage } from './messages.page';
 import { NewMessagePage } from './new-message.page';
@@ -112,7 +113,20 @@ describe('messages', () => {
         { provide: PhoneApi, useValue: { changes: signal(0), list: () => Promise.resolve({ offered: false }) } },
       ],
     });
+    await TestBed.inject(I18n).register('shell', shellDictionary);
     await TestBed.inject(I18n).register('comm', commDictionary);
+  });
+
+  it("calls the office and finance by the school's own names of these roles", () => {
+    const i18n = TestBed.inject(I18n);
+    const both = () =>
+      [RecipientKind.RECIPIENT_KIND_OFFICE, RecipientKind.RECIPIENT_KIND_FINANCE].map((k) => sideName(i18n, k, ''));
+    expect(both()).toEqual(['Sekretariat', 'Finanzen']);
+    i18n.setRoleNames([
+      { role: 'SECRETARY', name: 'Empfang' },
+      { role: 'FINANCE_ADMIN', name: 'Kasse' },
+    ]);
+    expect(both()).toEqual(['Empfang', 'Kasse']);
   });
 
   it('keeps what is typed in its conversation, and shows no other one under an address', async () => {
@@ -451,6 +465,7 @@ describe('messages', () => {
   it('keeps the quiet hours somebody types while the page is read again, and tells an older tab', async () => {
     const f = TestBed.createComponent(QuietCard);
     // The card asks for the dictionary too; it is there when this one is.
+    await TestBed.inject(I18n).register('shell', shellDictionary);
     await TestBed.inject(I18n).register('comm', commDictionary);
     await settle(f);
     const school = { from: '17:30', until: '07:30', weekend: true };

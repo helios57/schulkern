@@ -40,6 +40,7 @@ const REFUSALS: Readonly<Record<string, I18nKey>> = {
   no_exit: 'people.exit.error.stale',
   stale: 'people.exit.error.stale',
   self: 'people.exit.error.self',
+  last_admin: 'people.exit.error.lastAdmin',
   no_handover: 'people.exit.error.stale',
   demo: 'people.exit.error.demo',
 };

@@ -97,6 +97,7 @@ export class StaffRoles {
 
   protected readonly all = STAFF_ROLES;
   protected readonly checked = checked;
+  protected readonly admins = Role.ROLE_SCHOOL_ADMIN;
   protected readonly name = computed(() => `${this.person().firstName} ${this.person().lastName}`);
   protected readonly draft = signal<ReadonlyMap<Role, TypedDays> | null>(null);
   protected readonly busy = signal(false);
@@ -112,6 +113,12 @@ export class StaffRoles {
     const days = this.draft()?.get(Role.ROLE_TEACHER);
     const ends = !days || days.until.trim() !== '';
     return ends && p.roles.includes(Role.ROLE_TEACHER) && (p.coachees > 0 || p.classTeacherOf.length > 0);
+  });
+
+  /** Every chosen role has a last day: her access ends after it. */
+  protected readonly allEnd = computed(() => {
+    const chosen = [...(this.draft()?.values() ?? [])];
+    return chosen.length > 0 && chosen.every((d) => d.until.trim() !== '');
   });
 
   constructor() {

@@ -127,6 +127,7 @@ test.describe('UJ-17 the audit trail', () => {
         idempotencyKey: crypto.randomUUID(),
         id: petraId,
         roles: [Role.ROLE_TEACHER, Role.ROLE_SECRETARY],
+        seen: 'TEACHER',
       });
       await server.clock.set('2026-10-19T09:02:00+02:00');
       await correct(asKarin, robinId, { lastName: `${robin.lastName}-Steiner` }, 'Doppelname laut Geburtsurkunde');

@@ -165,7 +165,7 @@ func canTakeOver(ctx context.Context, tx pgx.Tx, id string, a account, lastDay t
 }
 
 // checkPlan checks who leaves, when and who takes over. It locks the accounts of the actor, the leaver and those who take
-// over. The actor is a school admin who can act and never the leaver, so the school keeps one.
+// over. The actor is a school admin who can act and never the leaver.
 func (s *Service) checkPlan(ctx context.Context, tx pgx.Tx, now time.Time, actor people.Actor, in ExitPlan) (planner, error) {
 	if !isUUID(in.UserID) {
 		return planner{}, ErrNotFound
@@ -176,7 +176,10 @@ func (s *Service) checkPlan(ctx context.Context, tx pgx.Tx, now time.Time, actor
 			ids = append(ids, id)
 		}
 	}
-	accounts, err := lockAccounts(ctx, tx, ids...)
+	if err := people.HoldAdmins(ctx, tx); err != nil {
+		return planner{}, err
+	}
+	accounts, err := lockAccounts(ctx, tx, now, ids...)
 	if err != nil {
 		return planner{}, err
 	}
@@ -193,6 +196,9 @@ func (s *Service) checkPlan(ctx context.Context, tx pgx.Tx, now time.Time, actor
 	case in.SuccessorID == in.UserID:
 		return planner{}, ErrSuccessor
 	}
+	if err := keepsAdmin(ctx, tx, now, in); err != nil {
+		return planner{}, err
+	}
 	if err := canTakeOver(ctx, tx, in.SuccessorID, p.successor, in.LastDay); err != nil {
 		return planner{}, err
 	}
@@ -206,6 +212,25 @@ func (s *Service) checkPlan(ctx context.Context, tx pgx.Tx, now time.Time, actor
 	}
 	err = s.replaceSuccessor(ctx, tx, in, accounts[in.ReplacementID], &p)
 	return p, err
+}
+
+// keepsAdmin refuses a last day after which the school would have no active school admin, by the days of the roles and the other planned exits
+// (people.AdminSpans): people.ErrLastAdmin.
+func keepsAdmin(ctx context.Context, tx pgx.Tx, now time.Time, in ExitPlan) error {
+	spans, err := people.AdminSpans(ctx, tx)
+	if err != nil {
+		return err
+	}
+	i := slices.IndexFunc(spans, func(s people.AdminSpan) bool { return s.UserID == in.UserID })
+	if i < 0 {
+		return nil
+	}
+	d := now.In(clock.Zurich)
+	spans[i].Exit = in.LastDay
+	if !people.Covered(spans, time.Date(d.Year(), d.Month(), d.Day(), 0, 0, 0, 0, time.UTC)) {
+		return people.ErrLastAdmin
+	}
+	return nil
 }
 
 // replaceSuccessor finds the exits whose successor she is and whose day is hers or later: by then she would be gone.
@@ -370,7 +395,7 @@ func LiftExit(ctx context.Context, tx pgx.Tx, now time.Time, actor people.Actor,
 	if !isUUID(userID) {
 		return nil, ErrNotFound
 	}
-	accounts, err := lockAccounts(ctx, tx, actor.UserID, userID)
+	accounts, err := lockAccounts(ctx, tx, now, actor.UserID, userID)
 	if err != nil {
 		return nil, err
 	}

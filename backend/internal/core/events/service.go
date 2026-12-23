@@ -161,9 +161,14 @@ func (s *Service) ScopesOf(ctx context.Context, p session.Principal) []string {
 func (s *Service) FactsChanged(ctx context.Context, userIDs []string) int {
 	return s.hub.Revise(userIDs, func(o Owner) ([]string, bool) {
 		var roles int32
+		var now *time.Time // without a clock no day is over
+		if s.clock != nil {
+			at := s.clock.Now()
+			now = &at
+		}
 		err := s.pool.QueryRow(ctx, `
-			SELECT u.roles FROM auth_sessions a JOIN users u USING (user_id)
-			WHERE a.session_id = $1::uuid AND a.user_id = $2::uuid AND u.status = 'ACTIVE'`, o.SessionID, o.UserID).Scan(&roles)
+			SELECT roles_at(u.user_id, u.roles, $3::timestamptz) FROM auth_sessions a JOIN users u USING (user_id)
+			WHERE a.session_id = $1::uuid AND a.user_id = $2::uuid AND u.status = 'ACTIVE'`, o.SessionID, o.UserID, now).Scan(&roles)
 		if err != nil {
 			// No session any more, or the database cannot tell: the stream ends, and its client
 			// subscribes again if it still may.

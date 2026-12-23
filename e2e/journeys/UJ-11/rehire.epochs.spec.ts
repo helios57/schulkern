@@ -104,15 +104,18 @@ test.describe('UJ-11 after a staff member has left', () => {
     try {
       const ids = await planExit(office, lukas.name, miriam.name, FRIDAY);
       petraId = ids.id(PETRA.name);
-      await firstValueFrom(
-        office.transport.request(people, people.methods.setRoles, {
-          idempotencyKey: crypto.randomUUID(),
-          id: petraId,
-          roles: [Role.ROLE_TEACHER, Role.ROLE_SCHOOL_ADMIN],
-          terms: [],
-          seen: '',
-        }),
-      );
+      // Miriam stays as a school admin, so the two others may both leave on that day; then her account is locked.
+      for (const id of [petraId, ids.id(miriam.name)]) {
+        await firstValueFrom(
+          office.transport.request(people, people.methods.setRoles, {
+            idempotencyKey: crypto.randomUUID(),
+            id,
+            roles: [Role.ROLE_TEACHER, Role.ROLE_SCHOOL_ADMIN],
+            terms: [],
+            seen: 'TEACHER',
+          }),
+        );
+      }
       // The mail about her new role goes out before she asks for her link.
       await server.quiesce();
       await signIn(petra, server, mail, PETRA.email);

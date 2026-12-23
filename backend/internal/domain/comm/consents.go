@@ -442,7 +442,7 @@ func publicPhotos(ctx context.Context, tx pgx.Tx, now time.Time, students []stri
 	if err != nil || len(ended) == 0 {
 		return err
 	}
-	office, err := column(ctx, tx, `SELECT user_id::text FROM users WHERE status = 'ACTIVE' AND roles & $1 <> 0`, int32(authz.Office))
+	office, err := column(ctx, tx, `SELECT user_id::text FROM users WHERE status = 'ACTIVE' AND roles_at(user_id, roles, $2) & $1 <> 0`, int32(authz.Office), now)
 	if err != nil {
 		return err
 	}

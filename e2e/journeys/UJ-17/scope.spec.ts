@@ -100,6 +100,7 @@ test.describe('UJ-17 other roles are denied', () => {
             idempotencyKey: crypto.randomUUID(),
             id: petraId,
             roles: [Role.ROLE_TEACHER, Role.ROLE_SCHOOL_ADMIN],
+            seen: 'TEACHER',
           }),
         ),
       ).toBe(GrpcStatus.PERMISSION_DENIED);

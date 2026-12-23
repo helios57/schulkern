@@ -68,7 +68,7 @@ type Service struct {
 	// handovers reads the handovers of staff members who left that are still open (WithHandovers).
 	handovers func(ctx context.Context, db Querier) ([]*corev1.StaffHandover, error)
 	// lastRole ends the access of a person whose last role has ended (OnLastRole).
-	lastRole func(ctx context.Context, tx pgx.Tx, now time.Time, userID, givenBy string, lastDay time.Time) error
+	lastRole func(ctx context.Context, tx pgx.Tx, now time.Time, userID, givenBy string, lastDay time.Time) ([]string, error)
 }
 
 // WithHandovers sets the reader of the open handovers every school admin sees on her dashboard (slice 5C.3, UJ-11.S4).
@@ -270,10 +270,13 @@ func (s *Service) GetPerson(ctx context.Context, req *corev1.GetPersonRequest) (
 		out.EnteredOn = isoDate(p.ReportFacts.EnteredOn)
 	}
 	if p.Kind == KindStaff {
-		terms, err := readTerms(ctx, s.pool, p.ID, p.Roles, s.today())
+		terms, err := readTerms(ctx, s.pool, p.ID, p.Roles)
 		if err != nil {
 			return nil, s.internal("the days of a person's roles")
 		}
+		// What holds today, whether the job of the day has run or not.
+		terms = holding(terms, s.today())
+		out.Roles = session.Roles(p.Roles&^authz.StaffRoles | maskToday(terms))
 		out.RoleTerms, out.RolesState = termsProto(terms), authz.FormatTerms(terms)
 	}
 	own := map[string]bool{}

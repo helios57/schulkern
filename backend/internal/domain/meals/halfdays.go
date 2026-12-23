@@ -72,7 +72,7 @@ func (HalfDays) HalfDaysChanged(ctx context.Context, tx pgx.Tx, now time.Time, a
 	if err != nil {
 		return err
 	}
-	staff, err := office(ctx, tx)
+	staff, err := office(ctx, tx, now)
 	if err != nil {
 		return err
 	}

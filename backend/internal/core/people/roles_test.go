@@ -79,7 +79,7 @@ func TestSetRoles(t *testing.T) {
 	defer hub.Unsubscribe(lukasStream)
 
 	req := &corev1.SetRolesRequest{IdempotencyKey: key(1), Id: petra, Roles: []corev1.Role{corev1.Role_ROLE_TEACHER, corev1.Role_ROLE_SECRETARY}}
-	if _, err := s.svc.SetRoles(ctx, req); err != nil {
+	if _, err := s.setRoles(ctx, req); err != nil {
 		t.Fatal(err)
 	}
 	slices.Sort(ended)
@@ -119,11 +119,11 @@ func TestSetRoles(t *testing.T) {
 	}
 
 	// The same request again, and the same roles again: nothing more happens.
-	if _, err := s.svc.SetRoles(ctx, req); err != nil {
+	if _, err := s.setRoles(ctx, req); err != nil {
 		t.Fatal(err)
 	}
 	req.IdempotencyKey = key(2)
-	if _, err := s.svc.SetRoles(ctx, req); err != nil {
+	if _, err := s.setRoles(ctx, req); err != nil {
 		t.Fatal(err)
 	}
 	run()
@@ -136,7 +136,7 @@ func TestSetRoles(t *testing.T) {
 		int32(authz.RoleKitchenStaff)); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.svc.SetRoles(ctx, &corev1.SetRolesRequest{IdempotencyKey: key(3), Id: petra, Roles: []corev1.Role{corev1.Role_ROLE_SCHOOL_ADMIN}}); err != nil {
+	if _, err := s.setRoles(ctx, &corev1.SetRolesRequest{IdempotencyKey: key(3), Id: petra, Roles: []corev1.Role{corev1.Role_ROLE_SCHOOL_ADMIN}}); err != nil {
 		t.Fatal(err)
 	}
 	run()
@@ -170,7 +170,7 @@ func TestSetRoles(t *testing.T) {
 		"no session":  {bg, lukas, teacher, codes.Unauthenticated, ""},
 	} {
 		n++
-		_, err := s.svc.SetRoles(c.ctx, &corev1.SetRolesRequest{IdempotencyKey: key(n), Id: c.id, Roles: c.roles})
+		_, err := s.setRoles(c.ctx, &corev1.SetRolesRequest{IdempotencyKey: key(n), Id: c.id, Roles: c.roles})
 		if code(err) != c.want || (c.msg != "" && status.Convert(err).Message() != c.msg) {
 			t.Errorf("%s: %v", name, err)
 		}
@@ -239,7 +239,7 @@ func TestSetRoles_twoAdminsDemoteEachOtherAtOnce(t *testing.T) {
 				if lock {
 					_, errs[i] = s.svc.LockAccount(as(pair[0]), &corev1.LockAccountRequest{IdempotencyKey: key(i + 1), Id: pair[1]})
 				} else {
-					_, errs[i] = s.svc.SetRoles(as(pair[0]), &corev1.SetRolesRequest{IdempotencyKey: key(i + 1), Id: pair[1],
+					_, errs[i] = s.setRoles(as(pair[0]), &corev1.SetRolesRequest{IdempotencyKey: key(i + 1), Id: pair[1],
 						Roles: []corev1.Role{corev1.Role_ROLE_TEACHER}})
 				}
 			})
@@ -365,7 +365,7 @@ func TestSetRoles_stepUpWithTheSameKey(t *testing.T) {
 	petra := s.id(`SELECT user_id::text FROM users WHERE email = 'petra.lang@example.ch'`)
 	req := &corev1.SetRolesRequest{IdempotencyKey: key(1), Id: petra, Roles: []corev1.Role{corev1.Role_ROLE_TEACHER, corev1.Role_ROLE_SECRETARY}}
 	s.clock.Advance(25 * time.Minute)
-	_, err := s.svc.SetRoles(ctx, req)
+	_, err := s.setRoles(ctx, req)
 	if code(err) != codes.FailedPrecondition || status.Convert(err).Message() != auth.StepUpRequired {
 		t.Fatalf("a second factor 25 minutes old: %v", err)
 	}
@@ -379,21 +379,21 @@ func TestSetRoles_stepUpWithTheSameKey(t *testing.T) {
 	if _, err := s.pool.Exec(bg, `UPDATE auth_sessions SET second_factor_at = $2 WHERE session_id = $1::uuid`, p.SessionID, s.clock.Now()); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.svc.SetRoles(ctx, req); err != nil {
+	if _, err := s.setRoles(ctx, req); err != nil {
 		t.Fatalf("the same command after the step-up: %v", err)
 	}
 	if n := s.count(`SELECT count(*) FROM users WHERE user_id = $1::uuid AND roles & $2 <> 0`, petra, int32(authz.RoleSecretary)); n != 1 {
 		t.Fatal("the role was not granted")
 	}
 	s.clock.Advance(9 * time.Minute)
-	if _, err := s.svc.SetRoles(ctx, &corev1.SetRolesRequest{IdempotencyKey: key(2), Id: petra, Roles: []corev1.Role{corev1.Role_ROLE_TEACHER}}); err != nil {
+	if _, err := s.setRoles(ctx, &corev1.SetRolesRequest{IdempotencyKey: key(2), Id: petra, Roles: []corev1.Role{corev1.Role_ROLE_TEACHER}}); err != nil {
 		t.Fatalf("no further step-up for 10 minutes: %v", err)
 	}
 	// An ended session is no session.
 	if _, err := s.pool.Exec(bg, `DELETE FROM auth_sessions WHERE session_id = $1::uuid`, p.SessionID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.svc.SetRoles(ctx, &corev1.SetRolesRequest{IdempotencyKey: key(3), Id: petra, Roles: []corev1.Role{corev1.Role_ROLE_TEACHER}}); code(err) != codes.Unauthenticated {
+	if _, err := s.setRoles(ctx, &corev1.SetRolesRequest{IdempotencyKey: key(3), Id: petra, Roles: []corev1.Role{corev1.Role_ROLE_TEACHER}}); code(err) != codes.Unauthenticated {
 		t.Fatalf("an ended session: %v", err)
 	}
 }
@@ -454,7 +454,7 @@ func TestSetRoles_theActorsSessionEndingBeforeTheLockWritesNothing(t *testing.T)
 	}
 	done := make(chan error, 1)
 	go func() {
-		_, err := s.svc.SetRoles(ctx, &corev1.SetRolesRequest{IdempotencyKey: key(7), Id: petra,
+		_, err := s.setRoles(ctx, &corev1.SetRolesRequest{IdempotencyKey: key(7), Id: petra,
 			Roles: []corev1.Role{corev1.Role_ROLE_TEACHER, corev1.Role_ROLE_SECRETARY}})
 		done <- err
 	}()
@@ -476,4 +476,20 @@ func TestSetRoles_theActorsSessionEndingBeforeTheLockWritesNothing(t *testing.T)
 	if n := s.count(`SELECT count(*) FROM processed_commands`); n != 0 {
 		t.Fatalf("%d commands recorded", n)
 	}
+}
+
+// setRoles is SetRoles from a form opened just now: it says which roles it showed. A test of another state calls the service itself.
+func (s *site) setRoles(ctx context.Context, req *corev1.SetRolesRequest) (*corev1.SetRolesResponse, error) {
+	req.Seen = s.rolesState(req.GetId())
+	return s.svc.SetRoles(ctx, req)
+}
+
+// rolesState is what the form of a staff member shows now; "" for nobody of the staff.
+func (s *site) rolesState(id string) string {
+	reader := session.WithPrincipal(context.Background(), session.Principal{UserID: id, SessionID: "a reader", Roles: authz.RoleSchoolAdmin})
+	out, err := s.svc.GetPerson(reader, &corev1.GetPersonRequest{Id: id})
+	if err != nil {
+		return ""
+	}
+	return out.GetPerson().GetRolesState()
 }

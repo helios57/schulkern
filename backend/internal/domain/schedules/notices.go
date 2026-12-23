@@ -45,7 +45,7 @@ func notice(kind string, r request, before, after halfdays.Mask, message string)
 
 // tellRequested tells every school admin about a new request.
 func tellRequested(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, r request) error {
-	rows, err := tx.Query(ctx, `SELECT user_id::text FROM users WHERE roles & $1 <> 0 AND status = 'ACTIVE'`, int32(authz.RoleSchoolAdmin))
+	rows, err := tx.Query(ctx, `SELECT user_id::text FROM users WHERE roles_at(user_id, roles, $2) & $1 <> 0 AND status = 'ACTIVE'`, int32(authz.RoleSchoolAdmin), now)
 	if err != nil {
 		return err
 	}

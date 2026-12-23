@@ -313,6 +313,13 @@ func TestAPIKey_everyCallIsDecidedAnew(t *testing.T) {
 	if err != nil || who.Email != seed.Karin.Email || who.SessionID != "" {
 		t.Fatalf("UserIdentity: %+v %v", who, err)
 	}
+	// After the last day of a role the key's WhoAmI has it no more (roles_at).
+	if _, err := f.pool.Exec(ctx, `INSERT INTO role_terms (user_id, role, valid_until, given_at) VALUES ($1::uuid, 256, '2020-01-01', '2020-01-01')`, karin.id.UserID); err != nil {
+		t.Fatal(err)
+	}
+	if who, err = f.svc.UserIdentity(ctx, karin.id.UserID); err != nil || who.Roles != authz.RoleTeacher {
+		t.Fatalf("after the last day: %v %v", who.Roles, err)
+	}
 	if _, err := f.svc.UserIdentity(ctx, "0194a000-0000-7000-8000-0000000000ff"); !errors.Is(err, auth.ErrNoSession) {
 		t.Fatalf("an unknown account: %v", err)
 	}

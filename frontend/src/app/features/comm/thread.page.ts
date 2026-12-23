@@ -99,7 +99,7 @@ export class ThreadPage {
     if (!d) return '';
     const along = [
       ...d.readsAlong.map((r) => readerName(this.i18n, r)),
-      ...(d.withAdmin ? [this.i18n.t('comm.msg.admin')] : []),
+      ...(d.withAdmin ? [this.i18n.t('shell.role.SCHOOL_ADMIN')] : []),
     ];
     const [name, deputy] = [sideName(this.i18n, d.thread!.withKind, d.recipient?.name ?? ''), d.recipient?.deputy];
     const who = deputy ? this.i18n.t('comm.msg.with.deputy', { name, deputy }) : this.i18n.t('comm.msg.with', { name });

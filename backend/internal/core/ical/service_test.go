@@ -431,3 +431,22 @@ func TestFeed_aDemoVisitorHasNoLink(t *testing.T) {
 		t.Fatalf("the list without the sessions: %v", err)
 	}
 }
+
+// The link of a teacher whose role ended yesterday is dead, before the job of the day has run (roles_at).
+func TestFetch_afterTheLastDayOfTheRole(t *testing.T) {
+	s := newSite(t, true)
+	teacher := s.id(`SELECT user_id::text FROM users WHERE roles & $1 <> 0 ORDER BY user_id LIMIT 1`, int32(authz.RoleTeacher))
+	made, err := s.svc.CreateCalendarFeed(s.as(teacher), &accountv1.CreateCalendarFeedRequest{Kind: accountv1.CalendarKind_CALENDAR_KIND_TEACHER})
+	if err != nil {
+		t.Fatal(err)
+	}
+	today := s.clk.Now().Format(time.DateOnly)
+	s.exec(`INSERT INTO role_terms (user_id, role, valid_until, given_at) VALUES ($1::uuid, 4, $2::date, $3)`, teacher, today, s.clk.Now())
+	if _, found, err := s.svc.Fetch(context.Background(), fileOf(made.Path)); err != nil || !found {
+		t.Fatalf("on the last day: %t, %v", found, err)
+	}
+	s.exec(`UPDATE role_terms SET valid_until = valid_until - 1`)
+	if _, found, err := s.svc.Fetch(context.Background(), fileOf(made.Path)); err != nil || found {
+		t.Fatalf("after it: %t, %v", found, err)
+	}
+}

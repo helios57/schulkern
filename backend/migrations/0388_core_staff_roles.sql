@@ -11,6 +11,8 @@ CREATE TABLE role_terms (
     valid_until date,
     given_by    uuid        REFERENCES users (user_id) ON DELETE SET NULL,
     given_at    timestamptz NOT NULL,
+    -- The school admins were told that the day could not be carried out.
+    told_at     timestamptz,
     PRIMARY KEY (user_id, role),
     CHECK (valid_from IS NOT NULL OR valid_until IS NOT NULL),
     CHECK (valid_from <= valid_until)

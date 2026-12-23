@@ -205,8 +205,8 @@ type MasterDataServiceClient interface {
 	// sockets close with 1008), and again on the day a role begins or ends. She gets a notice and the email "Rollen geändert" in any case (before → after,
 	// who changed them), and one audit row holds before and after. INVALID_ARGUMENT "roles" without one, for one named twice or one that is not of the
 	// staff, "from" and "until" for a day that is over, more than five years ahead or before the first one, "roles_gap" when a day between the first and the
-	// last has no role; NOT_FOUND "not found" for anyone but a staff member; ABORTED "stale" for another state than `seen`; FAILED_PRECONDITION "self" for the
-	// caller's own roles, "last_admin" when the school would lose its last active school admin, "STEP_UP_REQUIRED" without a second factor not older than 10
+	// last has no role; NOT_FOUND "not found" for anyone but a staff member; ABORTED "stale" for another state than `seen` or none; FAILED_PRECONDITION "self" for the
+	// caller's own roles, "last_admin" when a day would have no active school admin, "STEP_UP_REQUIRED" without a second factor not older than 10
 	// minutes (nothing is written; send the same command again after the code); PERMISSION_DENIED "admin_role" when a secretary gives, takes or dates
 	// SCHOOL_ADMIN, FINANCE_ADMIN or DPO_AUDITOR, "not_admin" when a secretary hires somebody again, or the caller has lost her role. The same roles again
 	// change nothing. School admin and secretary.
@@ -734,8 +734,8 @@ type MasterDataServiceServer interface {
 	// sockets close with 1008), and again on the day a role begins or ends. She gets a notice and the email "Rollen geändert" in any case (before → after,
 	// who changed them), and one audit row holds before and after. INVALID_ARGUMENT "roles" without one, for one named twice or one that is not of the
 	// staff, "from" and "until" for a day that is over, more than five years ahead or before the first one, "roles_gap" when a day between the first and the
-	// last has no role; NOT_FOUND "not found" for anyone but a staff member; ABORTED "stale" for another state than `seen`; FAILED_PRECONDITION "self" for the
-	// caller's own roles, "last_admin" when the school would lose its last active school admin, "STEP_UP_REQUIRED" without a second factor not older than 10
+	// last has no role; NOT_FOUND "not found" for anyone but a staff member; ABORTED "stale" for another state than `seen` or none; FAILED_PRECONDITION "self" for the
+	// caller's own roles, "last_admin" when a day would have no active school admin, "STEP_UP_REQUIRED" without a second factor not older than 10
 	// minutes (nothing is written; send the same command again after the code); PERMISSION_DENIED "admin_role" when a secretary gives, takes or dates
 	// SCHOOL_ADMIN, FINANCE_ADMIN or DPO_AUDITOR, "not_admin" when a secretary hires somebody again, or the caller has lost her role. The same roles again
 	// change nothing. School admin and secretary.

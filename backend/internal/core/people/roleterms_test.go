@@ -28,6 +28,10 @@ var (
 	mar31 = &commonv1.LocalDate{Year: 2027, Month: 3, Day: 31}
 )
 
+func testDay(m, d int32) *commonv1.LocalDate {
+	return &commonv1.LocalDate{Year: 2027, Month: m, Day: d}
+}
+
 // UJ-11.S61 (Go): the secretary gives a second role from one day until another. Nothing changes before the first day; the job begins and ends it, and each
 // time her sessions end, she is told and the trail has a row.
 func TestSetRoles_fromAndUntilADay(t *testing.T) {
@@ -45,7 +49,7 @@ func TestSetRoles_fromAndUntilADay(t *testing.T) {
 	}
 	petra := s.user("Petra", "Lang")
 	session := openSession(t, s.pool, s.clock.Now(), petra)
-	if _, err := s.svc.SetRoles(s.as("UP-12"), &corev1.SetRolesRequest{IdempotencyKey: key(1), Id: petra, Seen: "TEACHER",
+	if _, err := s.setRoles(s.as("UP-12"), &corev1.SetRolesRequest{IdempotencyKey: key(1), Id: petra, Seen: "TEACHER",
 		Terms: []*corev1.RoleTerm{term(corev1.Role_ROLE_CARE_STAFF, feb1, mar31), term(corev1.Role_ROLE_TEACHER, nil, nil)}}); err != nil {
 		t.Fatal(err)
 	}
@@ -108,7 +112,7 @@ func TestRoleTerms_theWholePeriodWasMissed(t *testing.T) {
 	runner := jobs.NewRunner(s.pool, s.clock, quietLog())
 	s.svc.Attach(testfx.NewMailbox(t, s.clock), runner, nil)
 	petra := s.user("Petra", "Lang")
-	if _, err := s.svc.SetRoles(s.as("UP-09"), &corev1.SetRolesRequest{IdempotencyKey: key(1), Id: petra, Roles: []corev1.Role{corev1.Role_ROLE_TEACHER},
+	if _, err := s.setRoles(s.as("UP-09"), &corev1.SetRolesRequest{IdempotencyKey: key(1), Id: petra, Roles: []corev1.Role{corev1.Role_ROLE_TEACHER},
 		Terms: []*corev1.RoleTerm{term(corev1.Role_ROLE_FINANCE_ADMIN, feb1, mar31)}}); err != nil {
 		t.Fatal(err)
 	}
@@ -161,9 +165,12 @@ func TestSetRoles_refusals(t *testing.T) {
 		{"no last day", admin, petra, all(term(teacher, nil, nil), term(care, nil, day(2, 30))), "", codes.InvalidArgument, "until"},
 		{"ends before it begins", admin, petra, all(term(teacher, nil, nil), term(care, mar31, feb1)), "", codes.InvalidArgument, "until"},
 		{"a gap", admin, petra, all(term(teacher, nil, day(1, 30)), term(care, feb1, nil)), "", codes.InvalidArgument, "roles_gap"},
-		{"none today", admin, petra, all(term(care, feb1, nil)), "", codes.InvalidArgument, "roles_gap"},
+		{"none today", admin, petra, all(term(care, feb1, nil)), "TEACHER", codes.InvalidArgument, "roles_gap"},
 		{"another state", admin, petra, all(term(care, nil, nil)), "TEACHER,SECRETARY", codes.Aborted, "stale"},
 	} {
+		if c.seen == "" {
+			c.seen = s.rolesState(c.id)
+		}
 		_, err := s.svc.SetRoles(c.ctx, &corev1.SetRolesRequest{IdempotencyKey: key(20 + i), Id: c.id, Terms: c.terms, Seen: c.seen})
 		if code(err) != c.code || c.msg != "" && status.Convert(err).Message() != c.msg {
 			t.Errorf("%s: %v", c.name, err)
@@ -173,17 +180,17 @@ func TestSetRoles_refusals(t *testing.T) {
 		t.Fatalf("%d rows written", n-before)
 	}
 	// What the secretary may beside a role of the admins that stays: Karin gets another one.
-	if _, err := s.svc.SetRoles(office, &corev1.SetRolesRequest{IdempotencyKey: key(60), Id: karin,
+	if _, err := s.setRoles(office, &corev1.SetRolesRequest{IdempotencyKey: key(60), Id: karin,
 		Terms: all(term(boss, nil, nil), term(teacher, nil, nil), term(care, nil, day(1, 11)))}); err != nil {
 		t.Fatal(err)
 	}
 	admin = s.as("UP-09") // her roles changed, so she signed in again
 	// A role that follows without a gap, and the school admin hires again from a day on: until then the account stays closed.
-	if _, err := s.svc.SetRoles(admin, &corev1.SetRolesRequest{IdempotencyKey: key(61), Id: petra,
+	if _, err := s.setRoles(admin, &corev1.SetRolesRequest{IdempotencyKey: key(61), Id: petra,
 		Terms: all(term(teacher, nil, day(1, 31)), term(care, feb1, nil))}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.svc.SetRoles(admin, &corev1.SetRolesRequest{IdempotencyKey: key(62), Id: left, Terms: all(term(teacher, feb1, nil))}); err != nil {
+	if _, err := s.setRoles(admin, &corev1.SetRolesRequest{IdempotencyKey: key(62), Id: left, Terms: all(term(teacher, feb1, nil))}); err != nil {
 		t.Fatal(err)
 	}
 	if got := s.id(`SELECT status || roles FROM users WHERE user_id = $1::uuid`, left); got != "LOCKED0" {
@@ -196,7 +203,7 @@ func TestRoleTerms_everyFailedStatementStopsIt(t *testing.T) {
 	s := newSite(t)
 	petra := s.user("Petra", "Lang")
 	ctx := context.Background()
-	if _, err := s.svc.SetRoles(s.as("UP-09"), &corev1.SetRolesRequest{IdempotencyKey: key(1), Id: petra,
+	if _, err := s.setRoles(s.as("UP-09"), &corev1.SetRolesRequest{IdempotencyKey: key(1), Id: petra,
 		Terms: []*corev1.RoleTerm{term(corev1.Role_ROLE_TEACHER, nil, &commonv1.LocalDate{Year: 2027, Month: 1, Day: 31}), term(corev1.Role_ROLE_SCHOOL_ADMIN, feb1, nil)}}); err != nil {
 		t.Fatal(err)
 	}
@@ -204,7 +211,7 @@ func TestRoleTerms_everyFailedStatementStopsIt(t *testing.T) {
 	everyContactStatementFails(t, "the day", s.pool, func(tx *contactFailing) error { return s.svc.ApplyTerms(ctx, tx, at, petra) })
 	everyContactStatementFails(t, "the change", s.pool, func(tx *contactFailing) error {
 		_, err := people.SetRoles(ctx, tx, at, people.Actor{UserID: s.user("Karin", "Tobler"), Roles: authz.RoleSchoolAdmin}, petra,
-			[]authz.RoleTerm{{Role: authz.RoleSecretary, Until: at.AddDate(0, 1, 0).UTC().Truncate(24 * time.Hour)}, {Role: authz.RoleCareStaff}}, "")
+			[]authz.RoleTerm{{Role: authz.RoleSecretary, Until: at.AddDate(0, 1, 0).UTC().Truncate(24 * time.Hour)}, {Role: authz.RoleCareStaff}}, "SCHOOL_ADMIN")
 		return err
 	})
 	// Somebody whose account is gone, or whose days were changed since the job looked: nothing.

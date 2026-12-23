@@ -339,7 +339,7 @@ func TestSetRoles_endsTheDeputies(t *testing.T) {
 	x.deputy(x.petra, x.lukas, "[2027-02-01,2027-02-10)")
 	ctx := x.as("UP-09")
 	set := func(n int, roles ...corev1.Role) error {
-		_, err := x.svc.SetRoles(ctx, &corev1.SetRolesRequest{IdempotencyKey: key(n), Id: x.petra, Roles: roles})
+		_, err := x.setRoles(ctx, &corev1.SetRolesRequest{IdempotencyKey: key(n), Id: x.petra, Roles: roles})
 		return err
 	}
 	if err := set(1, corev1.Role_ROLE_TEACHER, corev1.Role_ROLE_SECRETARY); err != nil || x.count(`SELECT count(*) FROM coach_deputies WHERE upper(period) > '2027-01-11'`) != 2 {
@@ -361,7 +361,7 @@ func TestSetRoles_endsTheDeputies(t *testing.T) {
 	}
 	x.deputy(x.miriam, x.lukas, "[2027-01-12,2027-02-10)")
 	everyContactStatementFails(t, "a role that ends deputies", x.pool, func(tx *contactFailing) error {
-		_, err := people.SetRoles(context.Background(), tx, x.clock.Now(), x.plan.Actor, x.lukas, authz.Held(authz.RoleSecretary), "")
+		_, err := people.SetRoles(context.Background(), tx, x.clock.Now(), x.plan.Actor, x.lukas, authz.Held(authz.RoleSecretary), "TEACHER")
 		return err
 	})
 }
@@ -418,7 +418,7 @@ func TestHireAgain(t *testing.T) {
 	if _, err := x.svc.UnlockAccount(ctx, &corev1.UnlockAccountRequest{IdempotencyKey: key(3), Id: x.lukas}); status.Convert(err).Message() != "left" {
 		t.Fatalf("unlocked without a role: %v", err)
 	}
-	if _, err := x.svc.SetRoles(ctx, &corev1.SetRolesRequest{IdempotencyKey: key(4), Id: x.lukas, Roles: []corev1.Role{corev1.Role_ROLE_TEACHER}}); err != nil {
+	if _, err := x.setRoles(ctx, &corev1.SetRolesRequest{IdempotencyKey: key(4), Id: x.lukas, Roles: []corev1.Role{corev1.Role_ROLE_TEACHER}}); err != nil {
 		t.Fatal(err)
 	}
 	if got := x.id(`SELECT status || ':' || roles || ':' || coalesce(status_before_lock, '-') FROM users WHERE user_id = $1::uuid`, x.lukas); got != "ACTIVE:4:-" {
@@ -441,7 +441,7 @@ func TestHireAgain(t *testing.T) {
 	x.exec(`UPDATE users SET roles = roles | $2 WHERE user_id = $1::uuid`, x.petra, int32(authz.RoleGuardian))
 	x.leave(x.petra, "DONE")
 	x.exec(`UPDATE users SET status = 'LOCKED', status_before_lock = 'ACTIVE' WHERE user_id = $1::uuid`, x.petra)
-	if _, err := x.svc.SetRoles(ctx, &corev1.SetRolesRequest{IdempotencyKey: key(5), Id: x.petra, Roles: []corev1.Role{corev1.Role_ROLE_TEACHER}}); err != nil {
+	if _, err := x.setRoles(ctx, &corev1.SetRolesRequest{IdempotencyKey: key(5), Id: x.petra, Roles: []corev1.Role{corev1.Role_ROLE_TEACHER}}); err != nil {
 		t.Fatal(err)
 	}
 	if n := x.count(`SELECT count(*) FROM users WHERE user_id = $1::uuid AND status = 'LOCKED'`, x.petra); n != 1 {
@@ -616,7 +616,7 @@ func TestSetRoles_locksTheOtherSideOfAPeriodInOrder(t *testing.T) {
 	}
 	done := make(chan error, 1)
 	go func() {
-		_, err := x.svc.SetRoles(ctx, &corev1.SetRolesRequest{IdempotencyKey: key(1), Id: second, Roles: []corev1.Role{corev1.Role_ROLE_SECRETARY}})
+		_, err := x.setRoles(ctx, &corev1.SetRolesRequest{IdempotencyKey: key(1), Id: second, Roles: []corev1.Role{corev1.Role_ROLE_SECRETARY}})
 		done <- err
 	}()
 	testfx.Eventually(t, "the change of roles waits for the first account", func() bool {

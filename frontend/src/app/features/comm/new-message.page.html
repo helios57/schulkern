@@ -73,7 +73,7 @@
             [checked]="withAdmin()"
             (change)="set({ admin: checked($event) })"
             data-e2e="messages.form.admin"
-          />{{ i18n.t('comm.msg.admin.along') }}</label
+          />{{ i18n.t('comm.msg.admin.along', { role: i18n.t('shell.role.SCHOOL_ADMIN') }) }}</label
         >
       }
       <sk-field [label]="i18n.t('comm.msg.topic')" [error]="errors().topic">

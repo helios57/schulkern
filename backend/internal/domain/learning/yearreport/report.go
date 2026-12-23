@@ -384,9 +384,9 @@ func (c caller) rightsOn(t *template, k *child) rights {
 }
 
 // schoolAdmins are the active school admins: whoever writes what has no responsible person.
-func schoolAdmins(ctx context.Context, db Querier) ([]person, error) {
-	rows, err := db.Query(ctx, `SELECT user_id::text, first_name || ' ' || last_name FROM users WHERE roles & $1 <> 0 AND status = 'ACTIVE' ORDER BY last_name, first_name`,
-		int32(authz.RoleSchoolAdmin))
+func schoolAdmins(ctx context.Context, db Querier, now time.Time) ([]person, error) {
+	rows, err := db.Query(ctx, `SELECT user_id::text, first_name || ' ' || last_name FROM users WHERE roles_at(user_id, roles, $2) & $1 <> 0 AND status = 'ACTIVE' ORDER BY last_name, first_name`,
+		int32(authz.RoleSchoolAdmin), now)
 	if err != nil {
 		return nil, err
 	}

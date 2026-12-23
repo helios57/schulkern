@@ -260,7 +260,7 @@ test.describe('UJ-02 the decision on a request', () => {
           id: rows[0]!.id,
           roles: [Role.ROLE_SCHOOL_ADMIN],
           terms: [],
-          seen: '',
+          seen: 'TEACHER',
         }),
       );
     } finally {

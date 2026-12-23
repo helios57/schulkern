@@ -19,8 +19,19 @@ import (
 )
 
 func (f *fixture) roles(ctx context.Context, n int, id string, terms ...*corev1.RoleTerm) error {
-	_, err := f.people.SetRoles(ctx, &corev1.SetRolesRequest{IdempotencyKey: key(n), Id: id, Terms: terms})
+	_, err := f.setRoles(ctx, &corev1.SetRolesRequest{IdempotencyKey: key(n), Id: id, Terms: terms})
 	return err
+}
+
+// setRoles is SetRoles from a form opened just now: it says which roles it showed.
+func (f *fixture) setRoles(ctx context.Context, req *corev1.SetRolesRequest) (*corev1.SetRolesResponse, error) {
+	reader := session.WithPrincipal(context.Background(), session.Principal{UserID: req.GetId(), SessionID: "a reader", Roles: authz.RoleSchoolAdmin})
+	p, err := f.people.GetPerson(reader, &corev1.GetPersonRequest{Id: req.GetId()})
+	if err != nil {
+		return nil, err
+	}
+	req.Seen = p.GetPerson().GetRolesState()
+	return f.people.SetRoles(ctx, req)
 }
 
 func jan(day int32) *commonv1.LocalDate { return &commonv1.LocalDate{Year: 2027, Month: 1, Day: day} }
@@ -48,11 +59,14 @@ func TestRoleTerms_theLimits(t *testing.T) {
 			t.Fatalf("Karin until %v: %v", last, err)
 		}
 	}
+	// With a third one who stays, Karin gets her day.
+	miriam := f.id(t, "miriam.hofer@example.ch")
+	f.exec(t, `UPDATE users SET roles = roles | $2 WHERE user_id = $1::uuid`, miriam, int32(authz.RoleSchoolAdmin))
 	if err := f.roles(petraCtx, 4, karinID.UserID, &corev1.RoleTerm{Role: teacher}, &corev1.RoleTerm{Role: admin, Until: jan(13)}); err != nil {
-		t.Fatalf("Karin before Petra: %v", err)
+		t.Fatalf("Karin with Miriam: %v", err)
 	}
-	// Then Petra's account is locked by nobody but fate (a recovery): on Karin's day she is the only one who can act, so her day moves on by one, and she hears of it.
-	f.exec(t, `UPDATE users SET status = 'LOCKED' WHERE user_id = $1::uuid`, petra)
+	// Then the two others are locked: on Karin's day she is the only one who can act, so her day moves on by one, and she hears of it.
+	f.exec(t, `UPDATE users SET status = 'LOCKED' WHERE user_id IN ($1::uuid, $2::uuid)`, petra, miriam)
 	f.clock.Set(at(14, 0))
 	f.run(t)
 	until := func(id string) string {

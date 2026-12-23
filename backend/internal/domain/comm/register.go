@@ -215,11 +215,11 @@ func (s AnnouncementService) WithdrawRequest(ctx context.Context, req *commv1.Wi
 func (s *Service) lateKind() override.Kind {
 	return override.Kind{
 		Name: KindLate, Apart: true, Owner: corev1.OwnerRole_OWNER_ROLE_AUTHOR, Requested: KindLateAsked, Decided: KindLateDecided,
-		Owners: func(ctx context.Context, db override.Querier, _ time.Time, r override.Request) ([]string, error) {
+		Owners: func(ctx context.Context, db override.Querier, now time.Time, r override.Request) ([]string, error) {
 			// An author who left or no longer sends announcements decides nothing; the school admin always does.
 			return column(ctx, db, `
 				SELECT u.user_id::text FROM announcements a JOIN users u ON u.user_id = a.author_user_id
-				WHERE a.announcement_id = $1::uuid AND u.status = 'ACTIVE' AND u.roles & $2 <> 0`, r.TargetID, int32(authz.RoleTeacher|authz.Office))
+				WHERE a.announcement_id = $1::uuid AND u.status = 'ACTIVE' AND roles_at(u.user_id, u.roles, $3) & $2 <> 0`, r.TargetID, int32(authz.RoleTeacher|authz.Office), now)
 		},
 		Describe: func(ctx context.Context, db override.Querier, _ time.Time, r override.Request) (d override.Detail, err error) {
 			asked, err := asked(r)

@@ -375,7 +375,7 @@ func (s *Service) hearsResult(ctx context.Context, tx pgx.Tx, now time.Time, stu
 		return nil, err
 	}
 	if coach == "" {
-		return officeOf(ctx, tx)
+		return officeOf(ctx, tx, now)
 	}
 	return []string{coach}, nil
 }

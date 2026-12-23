@@ -273,3 +273,31 @@ func TestFactsChanged_aClassChangeFollowsOnAllStreams(t *testing.T) {
 		t.Fatalf("the guardian's fresh stream got %q first", got)
 	}
 }
+
+// A revision of the streams reads the roles of now (roles_at): the stream of a school admin whose last day was yesterday loses the office's scope, before the
+// job of the day has run.
+func TestFactsChanged_aRoleThatEnded(t *testing.T) {
+	ctx := context.Background()
+	pool := testfx.NewPool(t)
+	hub := events.NewHub()
+	clk := clocktest.NewFakeClock(testfx.FixtureStart())
+	svc := events.NewService(pool, hub).WithClock(clk)
+	var p session.Principal
+	if err := pool.QueryRow(ctx, `
+		INSERT INTO auth_sessions (user_id, session_hash, session_expires_at, refresh_hash, refresh_expires_at, generation, method, created_at, last_seen_at)
+		SELECT user_id, '\x01', '2099-01-01', '\x02', '2099-01-01', 1, 'MAGIC_LINK', $2, $2 FROM users WHERE email = $1
+		RETURNING session_id::text, user_id::text, (SELECT roles FROM users WHERE email = $1)`, seed.Karin.Email, clk.Now()).Scan(&p.SessionID, &p.UserID, &p.Roles); err != nil {
+		t.Fatal(err)
+	}
+	sub, _ := hub.SubscribeAs(events.Owner{UserID: p.UserID, SessionID: p.SessionID}, svc.ScopesOf(ctx, p))
+	if _, err := pool.Exec(ctx, `INSERT INTO role_terms (user_id, role, valid_until, given_at) VALUES ($1::uuid, 256, '2027-01-11', $2)`, p.UserID, clk.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if svc.FactsChanged(ctx, []string{p.UserID}); hub.Revoked(sub) {
+		t.Fatal("revoked on the last day")
+	}
+	clk.Set(testfx.FixtureStart().AddDate(0, 0, 1))
+	if svc.FactsChanged(ctx, []string{p.UserID}); !hub.Revoked(sub) {
+		t.Fatal("the stream keeps the office's scope")
+	}
+}

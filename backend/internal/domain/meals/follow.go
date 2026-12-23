@@ -95,8 +95,8 @@ func covers(stays []stay, at stay, day time.Time) bool {
 }
 
 // office are the accounts of the secretary and the school admin.
-func office(ctx context.Context, db querier) ([]string, error) {
-	rows, err := db.Query(ctx, `SELECT user_id::text FROM users WHERE roles & $1 <> 0 AND status = 'ACTIVE' ORDER BY user_id`, int32(authz.Office))
+func office(ctx context.Context, db querier, now time.Time) ([]string, error) {
+	rows, err := db.Query(ctx, `SELECT user_id::text FROM users WHERE roles_at(user_id, roles, $2) & $1 <> 0 AND status = 'ACTIVE' ORDER BY user_id`, int32(authz.Office), now)
 	if err != nil {
 		return nil, err
 	}
@@ -105,7 +105,7 @@ func office(ctx context.Context, db querier) ([]string, error) {
 
 // tellOffice tells the office that a child eats at another site from a day on, and which of her weekdays has no lunch there.
 func tellOffice(ctx context.Context, tx pgx.Tx, now time.Time, studentID string, r rules, s subscription) error {
-	staff, err := office(ctx, tx)
+	staff, err := office(ctx, tx, now)
 	if err != nil {
 		return err
 	}

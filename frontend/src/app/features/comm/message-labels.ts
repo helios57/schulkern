@@ -20,8 +20,8 @@ const PARTS: Readonly<Record<number, I18nKey>> = {
 };
 
 const PLACES: Readonly<Record<number, I18nKey>> = {
-  [RecipientKind.RECIPIENT_KIND_OFFICE]: 'comm.msg.office',
-  [RecipientKind.RECIPIENT_KIND_FINANCE]: 'comm.msg.finance',
+  [RecipientKind.RECIPIENT_KIND_OFFICE]: 'shell.role.SECRETARY',
+  [RecipientKind.RECIPIENT_KIND_FINANCE]: 'shell.role.FINANCE_ADMIN',
 };
 
 /** Why nobody would read another message, with the way forward. */

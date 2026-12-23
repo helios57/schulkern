@@ -90,7 +90,7 @@ func (s *Service) GetHealthProfile(ctx context.Context, req *healthv1.GetHealthP
 		if out.StudentReachable, err = reachable(ctx, tx, account); err != nil {
 			return err
 		}
-		if out.DpoNames, err = dpoNames(ctx, tx); err != nil {
+		if out.DpoNames, err = dpoNames(ctx, tx, s.clock.Now()); err != nil {
 			return err
 		}
 		return s.entry(ctx, tx, accesslog.Entry{At: now, Actor: p.UserID, Role: role, Action: accesslog.Read, Student: id, Purpose: purposeProfile},
@@ -106,8 +106,8 @@ func (s *Service) GetHealthProfile(ctx context.Context, req *healthv1.GetHealthP
 }
 
 // dpoNames are the names of the active data protection officers, who alone read the log.
-func dpoNames(ctx context.Context, db people.Querier) ([]string, error) {
-	rows, err := db.Query(ctx, `SELECT first_name || ' ' || last_name FROM users WHERE roles & $1 <> 0 AND status = 'ACTIVE' ORDER BY 1`, int32(authz.RoleDPOAuditor))
+func dpoNames(ctx context.Context, db people.Querier, now time.Time) ([]string, error) {
+	rows, err := db.Query(ctx, `SELECT first_name || ' ' || last_name FROM users WHERE roles_at(user_id, roles, $2) & $1 <> 0 AND status = 'ACTIVE' ORDER BY 1`, int32(authz.RoleDPOAuditor), now)
 	if err != nil {
 		return nil, err
 	}

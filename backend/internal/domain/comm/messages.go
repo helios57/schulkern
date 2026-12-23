@@ -462,10 +462,10 @@ func (o other) seats() []string {
 }
 
 // holders are the active accounts with one of the roles, or without one the school admins: somebody always answers.
-func holders(ctx context.Context, db querier, role authz.Role) ([]string, error) {
+func holders(ctx context.Context, db querier, now time.Time, role authz.Role) ([]string, error) {
 	return column(ctx, db, `
-		SELECT user_id::text FROM users u WHERE u.status = 'ACTIVE' AND u.roles & CASE
-			WHEN EXISTS (SELECT 1 FROM users x WHERE x.status = 'ACTIVE' AND x.roles & $1 <> 0) THEN $1 ELSE $2 END <> 0 ORDER BY 1`, int32(role), int32(authz.RoleSchoolAdmin))
+		SELECT user_id::text FROM users u WHERE u.status = 'ACTIVE' AND roles_at(u.user_id, u.roles, $3) & CASE
+			WHEN EXISTS (SELECT 1 FROM users x WHERE x.status = 'ACTIVE' AND roles_at(x.user_id, x.roles, $3) & $1 <> 0) THEN $1 ELSE $2 END <> 0 ORDER BY 1`, int32(role), int32(authz.RoleSchoolAdmin), now)
 }
 
 // otherSide finds whom the caller's next message in a conversation reaches, and when.
@@ -493,7 +493,7 @@ func (s *Service) otherSide(ctx context.Context, tx pgx.Tx, b inbox, t thread) (
 		}
 	}
 	if t.withAdmin {
-		admins, err := holders(ctx, tx, authz.RoleSchoolAdmin)
+		admins, err := holders(ctx, tx, b.now, authz.RoleSchoolAdmin)
 		if err != nil {
 			return o, err
 		}
@@ -526,7 +526,7 @@ func (s *Service) otherSide(ctx context.Context, tx pgx.Tx, b inbox, t thread) (
 		if t.kind == withFinance {
 			role = authz.RoleFinanceAdmin
 		}
-		list, err := holders(ctx, tx, role)
+		list, err := holders(ctx, tx, b.now, role)
 		if err != nil {
 			return o, err
 		}

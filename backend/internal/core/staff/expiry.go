@@ -60,7 +60,7 @@ func ExpireRecovery(ctx context.Context, tx pgx.Tx, now time.Time, id string) er
 	if err != nil {
 		return fmt.Errorf("staff: reading a recovery: %w", err)
 	}
-	accounts, err := lockAccounts(ctx, tx, r.UserID, r.OpenedBy)
+	accounts, err := lockAccounts(ctx, tx, now, r.UserID, r.OpenedBy)
 	if err != nil {
 		return err
 	}

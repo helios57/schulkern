@@ -39,7 +39,7 @@ const (
 
 // tellFlagOpened tells every school admin to talk to the parents.
 func tellFlagOpened(ctx context.Context, tx pgx.Tx, now time.Time, actor, studentID string) error {
-	who, err := admins(ctx, tx)
+	who, err := admins(ctx, tx, now)
 	if err != nil {
 		return err
 	}
@@ -114,7 +114,7 @@ func tellFlagClosed(ctx context.Context, tx pgx.Tx, now time.Time, actor, studen
 // tellEmergency tells every school admin that a card was opened, without the child, and the guardians with custody that it was their child's. Every
 // notice carries the key of the opening (related_id), so toldOf finds who really got one.
 func tellEmergency(ctx context.Context, tx pgx.Tx, now time.Time, actor, studentID, key string, custodians []people.Custodian) error {
-	who, err := admins(ctx, tx)
+	who, err := admins(ctx, tx, now)
 	if err != nil {
 		return err
 	}

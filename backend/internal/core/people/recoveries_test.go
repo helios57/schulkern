@@ -60,7 +60,7 @@ func TestRecoveries_closeWithTheAccount(t *testing.T) {
 		return err
 	})
 	everyContactStatementFails(t, "a role", s.pool, func(tx *contactFailing) error {
-		_, err := people.SetRoles(bg, tx, now, admin, andrea, authz.Held(authz.RoleTeacher), "")
+		_, err := people.SetRoles(bg, tx, now, admin, andrea, authz.Held(authz.RoleTeacher), "SECRETARY")
 		return err
 	})
 	if got := states(); !slices.Equal(got, []string{"OPEN", "OPEN"}) {
@@ -78,7 +78,7 @@ func TestRecoveries_closeWithTheAccount(t *testing.T) {
 	}
 	// Andrea leaves the office: Petra's closes too.
 	if err := pgx.BeginFunc(bg, s.pool, func(tx pgx.Tx) error {
-		_, err := people.SetRoles(bg, tx, now, admin, andrea, authz.Held(authz.RoleTeacher), "")
+		_, err := people.SetRoles(bg, tx, now, admin, andrea, authz.Held(authz.RoleTeacher), "SECRETARY")
 		return err
 	}); err != nil {
 		t.Fatal(err)
