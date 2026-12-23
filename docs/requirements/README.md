@@ -2,7 +2,7 @@
 
 **Customer requirements** (`REQ-CUST-*`) say what the school needs; **technical requirements** (`REQ-TECH-*`) say how the system behaves. Each is traced to personas, journey steps and tests in the [traceability matrix](../user-journeys/00-TRACEABILITY-MATRIX.md); trade-offs are in [DECISIONS.md](../DECISIONS.md).
 
-## Catalogue: 288 Requirements (252 MUST · 31 SHOULD · 5 COULD)
+## Catalogue: 292 Requirements (256 MUST · 31 SHOULD · 5 COULD)
 
 | Area | Prefix | File | # |
 | :--- | :--- | :--- | ---: |

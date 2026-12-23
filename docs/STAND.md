@@ -151,6 +151,14 @@ Auf der Demo ist dieser Teil eingeschaltet.
 
 Bitte auf der Demo nur erfundene Passwörter eintragen, sie ist öffentlich.
 
+## Termine des Schuljahres und offizielle Klasse
+
+Unter *Termine* stehen alle Termine des Schuljahres, mit Ferien und schulfreien Tagen. Die Schulleitung erfasst jeden Termin nur einmal und wählt, für welche Standorte und Stufen er gilt und ob er für Team und Eltern ist oder nur für das Team. Die Terminarten legt die Schule selber fest. Familien sehen die Termine ihrer Kinder, das Team die der Standorte und Stufen, an denen es arbeitet (bei der Person unter *Arbeitet an*; ist dort nichts eingetragen, sieht sie alle). Den Kalender kann man im Handy abonnieren.
+
+Wird ein Termin verschoben oder abgesagt, erhalten alle, für die er gilt, eine Mitteilung mit dem alten und dem neuen Datum. Für das nächste Schuljahr lassen sich alle Termine auf einmal kopieren, auf den gleichen Wochentag. Die Kopien sind Entwürfe, bis die Schulleitung sie freigibt. Unter *Brief mit den Terminen* haken Schulleitung und Sekretariat ab, welche Familie den Brief schon hat.
+
+Beim Kind sieht die Schulleitung neben der Klasse der Schule die offizielle Klasse laut Kanton, zum Beispiel «5H (offiziell 6H)». Niemand sonst sieht sie. Stichtag und Alter stehen in den Einstellungen unter *Einschulung laut Kanton*.
+
 ## Was als Nächstes kommt
 
 Die erste Testversion mit den Epochen ist damit vollständig, und die Demo hat die Grösse einer echten Schule: Vergangene Epochen haben bestätigte Pläne, Abschlüsse und Rückmeldungen. Als Nächstes kommen die Lernberichte und Förderangaben, danach die Absenzen mit dem Bus, die Löhne und die Rechnungen.

@@ -4,6 +4,7 @@ import (
 	"context"
 	"io"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 
@@ -12,6 +13,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/crypto"
 	"github.com/helios57/schulkern/backend/internal/domain/logins"
+	accountv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/account/v1"
 	loginsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/logins/v1"
 	"github.com/helios57/schulkern/backend/internal/seed"
 	"github.com/helios57/schulkern/backend/internal/testfx"
@@ -40,8 +42,15 @@ func TestLogins_offAndNeverThroughAKey(t *testing.T) {
 	off.stop()
 	on := startInstallation(t, pool, []string{logins.Name}, nil)
 	var list loginsv1.ListLoginsResponse
-	if code, msg := on.socket().Unary(loginsRPC+"ListLogins", &loginsv1.ListLoginsRequest{}, &list); code != 0 || len(list.Students) != 2 {
+	mirjam := on.socket()
+	if code, msg := mirjam.Unary(loginsRPC+"ListLogins", &loginsv1.ListLoginsRequest{}, &list); code != 0 || len(list.Students) != 2 {
 		t.Fatalf("Mirjam lists %d children: %d %s", len(list.Students), code, msg)
+	}
+	// Its notices have a topic of their own, so a person chooses how the email about them comes (REQ-CUST-COMM-011).
+	var prefs accountv1.GetNotificationPreferencesResponse
+	if code, msg := mirjam.Unary("/schulkern.account.v1.AccountService/GetNotificationPreferences", &accountv1.GetNotificationPreferencesRequest{}, &prefs); code != 0 ||
+		!slices.ContainsFunc(prefs.Topics, func(x *accountv1.NotificationTopic) bool { return x.Topic == logins.Name }) {
+		t.Errorf("the topics to choose a way for: %v, %d %s", prefs.Topics, code, msg)
 	}
 	secret := personalKey(t, pool, seed.Karin.Email)
 	for _, method := range []string{"ListLogins", "GetStudentLogins", "RevealLogin"} {

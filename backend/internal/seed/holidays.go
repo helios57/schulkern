@@ -55,6 +55,6 @@ func Easter(year int) time.Time {
 
 // writeCalendar stores the days and holidays of the school year yearID through the settings, as on
 // its first day (a demo reset in the summer writes the year that has just ended).
-func writeCalendar(ctx context.Context, db settings.DB, yearID string, from, to time.Time) error {
+func writeCalendar(ctx context.Context, db settings.Querier, yearID string, from, to time.Time) error {
 	return settings.SaveCalendar(ctx, db, from, settings.Calendar{YearID: yearID, First: from, Last: to.AddDate(0, 0, -1), Holidays: Holidays(from, to)})
 }

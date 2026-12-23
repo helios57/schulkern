@@ -350,6 +350,8 @@ export class Shell {
       this.planner() && this.modules() && { id: 'plan', link: '/plan', icon: 'calendar', label: 'shell.nav.modules' },
       this.documents() && { id: 'documents', link: '/documents', icon: 'file', label: 'shell.nav.documents' },
       this.post() && { id: 'post', link: '/post', icon: 'mail', label: 'shell.nav.post' },
+      // The dates of the school year: everybody has some.
+      { id: 'dates', link: '/dates', icon: 'calendar', label: 'shell.nav.dates' },
       this.logins() && {
         id: 'logins',
         link: this.dpo() ? '/logins/log' : '/logins',

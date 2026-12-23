@@ -1,0 +1,115 @@
+/* The dates of the school year (issue #447): boards Dates, DateForm, DateKinds and DateLetters. Semantic tokens only, no colour literals. Phone first: one
+   column, targets of 44 px. */
+
+.sk-dt-lead,
+.sk-dt-narrow {
+  max-width: 720px;
+}
+
+.sk-dt-narrow {
+  width: 100%;
+}
+
+.sk-dt-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 14px;
+}
+
+.sk-dt-filter {
+  flex: 1 1 280px;
+}
+
+.sk-dt-month {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 960px;
+}
+
+.sk-dt-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sk-dt-date {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+}
+
+.sk-dt-when,
+.sk-dt-what {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.sk-dt-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.sk-dt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 4px;
+  margin: 0 -12px -8px;
+}
+
+.sk-dt-kind {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 14px;
+}
+
+.sk-dt-set {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.sk-dt-set legend {
+  padding: 0;
+}
+
+.sk-dt-kind .sk-dt-actions {
+  margin-top: 0;
+}
+
+.sk-dt-site {
+  padding: 4px 0 4px 12px;
+  border-left: 2px solid var(--sk-border);
+}
+
+.sk-dt-levels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 18px;
+}
+
+@media (min-width: 700px) {
+  .sk-dt-date {
+    grid-template-columns: 210px minmax(0, 1fr);
+    gap: 8px 20px;
+  }
+
+  .sk-dt-actions,
+  .sk-dt-wide {
+    grid-column: 1 / -1;
+  }
+}

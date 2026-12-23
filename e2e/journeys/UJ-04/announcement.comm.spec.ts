@@ -135,11 +135,11 @@ test.describe('UJ-04 announcement with registration', () => {
     const entry = { location: 'Haupteingang Spielhausen', start: '20261006T083000', end: '20261006T153000' };
     const has = (summary: string) => [expect.objectContaining({ ...entry, summary })];
     // The holidays of the school stand there too.
-    const events = async (who: Page) =>
-      (await calendarOf(who, server, CalendarKind.CALENDAR_KIND_FAMILY)).filter((e) => e.start.includes('T'));
+    const events = async (who: Page, kind = CalendarKind.CALENDAR_KIND_FAMILY) =>
+      (await calendarOf(who, server, kind)).filter((e) => e.start.includes('T'));
     expect(await events(page)).toEqual(has(`${LEO.firstName}: ${EXCURSION}`));
     expect(await events(sandra)).toEqual(has(`${MAEL.firstName}: ${EXCURSION}`));
-    expect(await calendarOf(teacher, server, CalendarKind.CALENDAR_KIND_TEACHER)).toEqual(has(EXCURSION));
+    expect(await events(teacher, CalendarKind.CALENDAR_KIND_TEACHER)).toEqual(has(EXCURSION));
 
     // Nothing is to do any more: the arrow leads back to the open ones she came from, and there is none left.
     await page.getByTestId('comm.back').click();

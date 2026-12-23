@@ -60,7 +60,7 @@ test.describe('UJ-16 the teacher’s calendar', () => {
     const section = page.getByTestId('cal');
     await expect(section).toHaveAttribute('data-kind', 'teacher');
     await expect(page.getByTestId('cal.text')).toHaveText(
-      'Deine Angebote und die festen Blöcke (zum Beispiel Coaching) für alle Wochen der laufenden und der kommenden Epochen. Die Einträge zeigen nur Titel, Zeit und Raum.',
+      'Deine Angebote, die festen Blöcke (zum Beispiel Coaching) und die Termine und Ferien der Schule. Die Einträge zeigen nur Titel, Zeit und Ort.',
     );
     await expect(page.getByTestId('cal.download')).toHaveText('.ics herunterladen');
     await expect(page.getByTestId('cal.subscribe')).toHaveText('Kalender abonnieren');

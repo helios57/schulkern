@@ -1,0 +1,53 @@
+import type { LocalDate } from '../../../gen/schulkern/common/v1/types';
+import type { NamedPlace, SchoolDate, SchoolPlace } from '../../../gen/schulkern/core/v1/dates';
+import { I18n } from '../i18n/i18n';
+import { numericDate } from '../people/labels';
+
+type Words = Pick<I18n, 't' | 'locale'>;
+
+/** A day as a number to compare. */
+export const order = (d: LocalDate | undefined): number => (d ? d.year * 10_000 + d.month * 100 + d.day : 0);
+
+const asDate = (d: LocalDate) => new Date(Date.UTC(d.year, d.month - 1, d.day));
+
+/** "Do, 04.03.2027" or "Mo, 24.05. – Fr, 28.05.2027". */
+export function daysText(i18n: Words, d: Pick<SchoolDate, 'firstDay' | 'lastDay'>): string {
+  const [first, last] = [d.firstDay, d.lastDay ?? d.firstDay];
+  if (!first || !last) return '';
+  const short = new Intl.DateTimeFormat(i18n.locale(), { weekday: 'short', timeZone: 'UTC' });
+  const text = (x: LocalDate, year: boolean) =>
+    `${short.format(asDate(x)).replace(/\.$/, '')}, ${year ? numericDate(x) : numericDate(x).slice(0, 6)}`;
+  if (order(first) === order(last)) return text(first, true);
+  return `${text(first, first.year !== last.year)} – ${text(last, true)}`;
+}
+
+/** "19:00–21:00", "ab 18:00" or nothing. */
+export function timeText(i18n: Words, d: Pick<SchoolDate, 'startsAt' | 'endsAt'>): string {
+  if (!d.startsAt) return '';
+  return d.endsAt ? `${d.startsAt}–${d.endsAt}` : i18n.t('dates.from', { time: d.startsAt });
+}
+
+/** Sites and levels in words: "Lernwil: Mittelstufe, Oberstufe · Spielhausen"; a school with one site names the levels alone. */
+export function placesText(
+  i18n: Words,
+  places: readonly SchoolPlace[],
+  sites: readonly NamedPlace[],
+  levels: readonly NamedPlace[],
+): string {
+  const named = (ids: ReadonlySet<string>) => levels.filter((l) => ids.has(l.id)).map((l) => l.name);
+  const parts = [{ id: '', name: '' }, ...sites].flatMap((s) => {
+    const here = places.filter((p) => p.siteId === s.id);
+    if (here.length === 0) return [];
+    const of = here.some((p) => !p.levelId) ? [] : named(new Set(here.map((p) => p.levelId)));
+    const site = sites.length > 1 ? s.name : '';
+    if (of.length === 0) return [site || i18n.t('dates.where.all')];
+    return [site ? `${site}: ${of.join(', ')}` : of.join(', ')];
+  });
+  return parts.join(' · ') || i18n.t('dates.where.all');
+}
+
+/** Whether a date holds for the site and the level a list is narrowed to; an empty ID is all. */
+export function holdsFor(places: readonly SchoolPlace[], choice: SchoolPlace): boolean {
+  const same = (a: string, b: string) => !a || !b || a === b;
+  return places.length === 0 || places.some((p) => same(p.siteId, choice.siteId) && same(p.levelId, choice.levelId));
+}

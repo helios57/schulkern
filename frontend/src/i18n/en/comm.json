@@ -646,6 +646,7 @@
   "cal.kind.event": "Event",
   "cal.kind.conference": "Parent-teacher conference",
   "cal.kind.holiday": "Holidays",
+  "cal.kind.date": "Date",
   "msg.away.later.today": "{name} is away until {last}. {deputy} stands in and gets the message today at {time}.",
   "msg.away.later.tomorrow": "{name} is away until {last}. {deputy} stands in and gets the message tomorrow at {time}.",
   "msg.away.later.on": "{name} is away until {last}. {deputy} stands in and gets the message on {day}, at {time}.",

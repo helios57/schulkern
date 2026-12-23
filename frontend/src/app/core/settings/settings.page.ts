@@ -50,6 +50,7 @@ import { ClassesCard } from './classes-card';
 import { LanguagesCard } from './languages-card';
 import { RolesCard } from './roles-card';
 import { LevelsCard } from './levels-card';
+import { SchoolStartCard } from './school-start-card';
 import { SigninEffect } from './signin-effect';
 
 type Section = 'school' | 'calendar' | 'signIn' | 'rooms' | 'subjects' | 'sites';
@@ -121,6 +122,7 @@ interface ServerError {
     LanguagesCard,
     RolesCard,
     LevelsCard,
+    SchoolStartCard,
     SaveNote,
     SigninEffect,
   ],

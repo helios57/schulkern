@@ -34,6 +34,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/blob"
 	"github.com/helios57/schulkern/backend/internal/core/chores"
 	"github.com/helios57/schulkern/backend/internal/core/contacts"
+	"github.com/helios57/schulkern/backend/internal/core/dates"
 	"github.com/helios57/schulkern/backend/internal/core/duty"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/feature"
@@ -358,7 +359,8 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	usages := &settings.Usages{}
 	// A change of the time grids, the levels or the sites moves students to another grid: the streams of the
 	// students and their guardians follow (AuthzFactsChanged, slice 2D.10).
-	corev1.RegisterSettingsServiceServer(rpc, settingsrpc.NewService(a.pool, a.clock, a.log, cfg.DemoMailDomain).WithUsages(usages).OnAPIAccessChanged(a.api.AccessChanged).OnCoDecideGradeChanged(func(ctx context.Context, tx pgx.Tx, change settings.CoDecideGradeChanged) error {
+	var schoolDates *dates.Service
+	schoolSettings := settingsrpc.NewService(a.pool, a.clock, a.log, cfg.DemoMailDomain).WithUsages(usages).OnAPIAccessChanged(a.api.AccessChanged).OnCoDecideGradeChanged(func(ctx context.Context, tx pgx.Tx, change settings.CoDecideGradeChanged) error {
 		return a.features.Publish(ctx, tx, change)
 	}).OnYearMoved(func(ctx context.Context, tx pgx.Tx, now time.Time, actorID, yearID string, was, is settings.Calendar) error {
 		days := func(c settings.Calendar) people.Days { return people.Days{From: c.First, To: c.Last.AddDate(0, 0, 1)} }
@@ -384,7 +386,14 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 			return
 		}
 		eventService.FactsChanged(ctx, ids)
-	}))
+	}).OnDaysOffChanged(func(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, yearID string, before, after []settings.DayOff) error {
+		return schoolDates.DaysOffChanged(ctx, tx, now, p, yearID, before, after)
+	})
+	corev1.RegisterSettingsServiceServer(rpc, schoolSettings)
+	// The dates of the school year (issue #447): a holiday saved there or here is the same row, and a move tells the same people.
+	schoolDates = dates.NewService(a.pool, a.clock, a.log, schoolSettings, a.jobs.Wake)
+	corev1.RegisterSchoolDatesServiceServer(rpc, schoolDates)
+	dates.Register(notices, topics)
 	// The audit trail (slice 1B.3): the school admin and the DPO read it; nothing changes an entry.
 	corev1.RegisterGovernanceServiceServer(rpc, auditrpc.NewService(a.pool, a.log).WithKeys(sessions, a.clock))
 	// The chore lists (slice 1D.1): an assignment's notices mail through the job runner.
@@ -415,6 +424,7 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	// The calendar files and subscriptions (slice 2E.2): core's, filled by the sources of the enabled features.
 	calendar := &ical.Sources{}
 	calendar.Add(ical.Holidays{}) // the school's calendar is core's
+	calendar.Add(dates.CalendarSource{Clock: a.clock})
 	calendars := ical.NewService(a.pool, a.clock, a.log, calendar)
 	accountv1.RegisterCalendarServiceServer(rpc, calendars)
 	corev1.RegisterOfficeCalendarServiceServer(rpc, ical.NewOffice(calendars, a.jobs.Wake))

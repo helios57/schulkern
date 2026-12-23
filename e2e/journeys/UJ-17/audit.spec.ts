@@ -240,7 +240,7 @@ test.describe('UJ-17 the audit trail', () => {
     await signIn(page, server, mail, marc.email);
     // His menu holds Protokoll besides Start; no people, no settings.
     const menu = page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('link');
-    await expect(menu).toHaveText(['Start', 'Protokoll']);
+    await expect(menu).toHaveText(['Start', 'Termine', 'Protokoll']);
     await page.getByTestId('shell.nav.audit').click();
     await expect(page).toHaveURL('/audit');
     await expect(page.getByTestId('audit.count')).toHaveText('1 Eintrag');

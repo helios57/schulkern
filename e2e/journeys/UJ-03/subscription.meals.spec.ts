@@ -127,7 +127,7 @@ test.describe('UJ-03 the lunch alone', () => {
     await expect(entry).toContainText('Ausnahme');
     await expect(entry.getByTestId('audit.change')).toHaveText('Mahlzeit vom 12.11.2026 nicht verrechnet (−CHF 9.50)');
     await expect(entry.getByTestId('audit.reason')).toContainText(REASON);
-    await expect(page.locator('.sk-menu a')).toHaveText(['Start', /Mittag/]);
+    await expect(page.locator('.sk-menu a')).toHaveText(['Start', /Mittag/, 'Termine']);
   });
 
   test('Kulanz without a reason changes nothing, and only finance and the school admin give it @UJ-03.E16', async ({

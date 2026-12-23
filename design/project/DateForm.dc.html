@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Termin erfassen</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" lang="de-CH" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 1 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">1</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von {{who}}"><span class="sk-avatar" aria-hidden="true">{{ini}}</span></summary><div class="sk-account"><div class="sk-account-head"><strong>{{who}}</strong><span class="sk-xs sk-muted">{{roleName}}</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <sc-for list="{{menu}}" as="x" hint-placeholder-count="4"><a href="{{x.href}}" aria-current="{{x.cur}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{x.icon}}"/></svg><span class="sk-only-desk">{{x.label}}</span><span class="sk-only-phone">{{x.short}}</span></a></sc-for>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">{{ini}}</span><span><strong>{{who}}</strong><span class="sk-xs sk-muted">{{roleName}}</span></span></div>
+
+  <main class="sk-main">
+    <header class="sk-pagehead"><div style="display: flex; flex-direction: column; gap: 6px"><h1 class="sk-h1" style="margin: 0">Termine</h1><p class="sk-sm sk-muted" style="margin: 0; max-width: 720px">Alle Termine des Schuljahres. Eltern sehen die Termine der Standorte und Stufen ihrer Kinder.</p></div></header>
+    <form class="sk-card sk-form" style="max-width: 720px"><h2 class="sk-h2" style="margin: 0">{{heading}}</h2><div class="sk-field"><label class="sk-label" for="f-k">Terminart</label><select class="sk-input" id="f-k"><option>{{kind}}</option></select><div class="sk-help">{{what}}</div><sc-if value="{{bad}}" hint-placeholder-val="{{ false }}"><div class="sk-error" role="alert">Wähle eine Terminart.</div></sc-if></div><div class="sk-field"><label class="sk-label" for="f-t">Titel</label><input class="sk-input" id="f-t" type="text" value="{{title}}"></div><div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px 14px"><div class="sk-field"><label class="sk-label" for="f-a">Tag oder erster Tag</label><input class="sk-input" id="f-a" type="text" value="{{day}}"></div><div class="sk-field"><label class="sk-label" for="f-b">Letzter Tag (freiwillig)</label><input class="sk-input" id="f-b" type="text" value=""></div></div><sc-if value="{{bad}}" hint-placeholder-val="{{ false }}"><div class="sk-error" role="alert">Der Titel fehlt. Bitte als TT.MM.JJJJ eingeben.</div></sc-if><sc-if value="{{normal}}" hint-placeholder-val="{{ false }}"><div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px 14px"><div class="sk-field"><label class="sk-label" for="f-c">Von (freiwillig)</label><input class="sk-input" id="f-c" type="text" value="19:00"></div><div class="sk-field"><label class="sk-label" for="f-d">Bis (freiwillig)</label><input class="sk-input" id="f-d" type="text" value="21:00"></div></div><div class="sk-field"><label class="sk-label" for="f-e">Ort (freiwillig)</label><input class="sk-input" id="f-e" type="text" value="Aula"></div></sc-if><div class="sk-field"><label class="sk-label" for="f-n">Thema oder Bemerkung (freiwillig)</label><input class="sk-input" id="f-n" type="text" value=""></div><sc-if value="{{normal}}" hint-placeholder-val="{{ false }}"><fieldset style="display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; border: 0"><legend class="sk-label">Wo</legend><label class="sk-check"><input type="checkbox">Ganze Schule</label><div style="display: flex; flex-direction: column; gap: 8px; padding-left: 12px; border-left: 2px solid var(--sk-border)"><label class="sk-check"><input type="checkbox">Lernwil: alle Stufen</label><div style="display: flex; flex-wrap: wrap; gap: 10px 14px"><label class="sk-check"><input type="checkbox">Kindergarten</label><label class="sk-check"><input type="checkbox">Unterstufe</label><label class="sk-check"><input type="checkbox" checked>Mittelstufe</label><label class="sk-check"><input type="checkbox" checked>Oberstufe</label></div></div><div style="display: flex; flex-direction: column; gap: 8px; padding-left: 12px; border-left: 2px solid var(--sk-border)"><label class="sk-check"><input type="checkbox">Spielhausen: alle Stufen</label><div style="display: flex; flex-wrap: wrap; gap: 10px 14px"><label class="sk-check"><input type="checkbox">Kindergarten</label><label class="sk-check"><input type="checkbox">Unterstufe</label><label class="sk-check"><input type="checkbox" checked>Mittelstufe</label><label class="sk-check"><input type="checkbox">Oberstufe</label></div></div></fieldset></sc-if><sc-if value="{{bad}}" hint-placeholder-val="{{ false }}"><div class="sk-error" role="alert">Wähle mindestens einen Standort oder eine Stufe.</div></sc-if><sc-if value="{{normal}}" hint-placeholder-val="{{ false }}"><fieldset style="display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; border: 0"><legend class="sk-label">Für wen</legend><label class="sk-check"><input type="radio" name="w" checked>Team und Eltern</label><label class="sk-check"><input type="radio" name="w">Nur Team</label></fieldset></sc-if><sc-if value="{{off}}" hint-placeholder-val="{{ false }}"><p class="sk-note" style="margin: 0">Gilt für die ganze Schule und steht auch im Schuljahr in den Einstellungen: An diesen Tagen ist keine Schule, auch kein Mittagstisch und kein Coaching. Hat nur ein Standort frei, nimm eine andere Terminart.</p></sc-if><sc-if value="{{fresh}}" hint-placeholder-val="{{ false }}"><label class="sk-check"><input type="checkbox">Entwurf: nur Schulleitung und Sekretariat sehen ihn</label></sc-if><sc-if value="{{tells}}" hint-placeholder-val="{{ false }}"><p class="sk-help" style="margin: 0">Ändern sich Tag, Zeit oder Ort, erhalten alle, für die der Termin gilt, eine Mitteilung mit dem alten und dem neuen Datum.</p></sc-if><div class="sk-actions"><button type="button" class="sk-btn sk-btn--primary">Speichern</button><button type="button" class="sk-btn">Abbrechen</button></div><sc-if value="{{stale}}" hint-placeholder-val="{{ false }}"><div class="sk-save-note"><div class="sk-save-bad" role="alert"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><span>Nicht gespeichert: Inzwischen hat jemand anderes hier gespeichert. Die Eingaben stehen noch da.</span></div><button type="button" class="sk-btn">Neuen Stand laden</button></div></sc-if></form>
+
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Neuer Termin","options":["Neuer Termin","Etwas fehlt","Termin verschieben","Schulfreier Tag","Jemand anderes hat gespeichert"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1800}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {};
+  }
+  renderVals() {
+    const stand = this.props.stand ?? "Neuer Termin";
+    // the board state is a tweak; the buttons of the board move on from it
+    if (this._p !== stand) { this._p = stand; for (const k of Object.keys(this.state)) delete this.state[k]; }
+    const is = (...a) => a.indexOf(stand) >= 0;
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const PEOPLE = {"kt": {"who": "Karin Tobler", "ini": "KT", "roleName": "Schulleitung", "menu": [{"href": "Dashboard.dc.html", "icon": "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z", "label": "Übersicht", "short": "Übersicht"}, {"href": "People.dc.html", "icon": "M9 5a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7zM2.500 20c.800-3.500 3.300-5 6.500-5s5.700 1.500 6.500 5M16 6a3 3 0 0 1 0 6M18 15c2 .600 3.300 2.200 3.800 5", "label": "Personen", "short": "Personen"}, {"href": "Dates.dc.html", "icon": "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4", "label": "Termine", "short": "Termine"}, {"href": "SettingsSchool.dc.html", "icon": "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600l1.500 1.500M16.900 16.900l1.500 1.500M18.400 5.600l-1.500 1.500M7.100 16.900l-1.500 1.500", "label": "Einstellungen", "short": "Schule"}]}};
+    const me = PEOPLE[{"Neuer Termin": "kt", "Etwas fehlt": "kt", "Termin verschieben": "kt", "Schulfreier Tag": "kt", "Jemand anderes hat gespeichert": "kt"}[stand]];
+    const base = {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1800px',
+      who: me.who, ini: me.ini, roleName: me.roleName,
+      menu: me.menu.map((x) => Object.assign({ cur: x.label === 'Termine' ? 'page' : 'false' }, x))
+    };
+    return Object.assign(base, { heading: is('Neuer Termin', 'Etwas fehlt', 'Schulfreier Tag') ? 'Neuer Termin' : 'Termin bearbeiten', kind: is('Etwas fehlt') ? 'Bitte wählen' : is('Schulfreier Tag') ? 'schulfreier Tag' : 'Elternabend', what: is('Etwas fehlt') ? '' : is('Schulfreier Tag') ? 'Einzelne Tage ohne Schule für alle.' : 'Abend für die Eltern, mit oder ohne Thema.', title: is('Etwas fehlt') ? '' : is('Schulfreier Tag') ? 'Weiterbildung des Teams' : 'Elternabend Medienkonsum', day: is('Etwas fehlt') ? '' : is('Schulfreier Tag') ? '12.03.2027' : '18.02.2027', bad: is('Etwas fehlt'), off: is('Schulfreier Tag'), normal: !is('Schulfreier Tag'), fresh: is('Neuer Termin', 'Etwas fehlt'), tells: is('Termin verschieben', 'Jemand anderes hat gespeichert'), stale: is('Jemand anderes hat gespeichert') });
+  }
+}
+</script>
+</body>
+</html>

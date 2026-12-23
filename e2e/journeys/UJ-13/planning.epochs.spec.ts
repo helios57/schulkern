@@ -61,7 +61,7 @@ test.describe('UJ-13 epochs without other features', () => {
     const entries = await page
       .locator('[data-e2e^="shell.nav."]')
       .evaluateAll((els) => els.map((e) => e.getAttribute('data-e2e')));
-    expect(entries).toEqual(['shell.nav.start', 'shell.nav.plan']);
+    expect(entries).toEqual(['shell.nav.start', 'shell.nav.plan', 'shell.nav.dates']);
 
     // The coach has the notice, and the neutral email names no child.
     const lukas = await newPage();

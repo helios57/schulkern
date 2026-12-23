@@ -1737,7 +1737,7 @@ func (x *GetNotificationPreferencesRequest) GetLocale() string {
 // The topics of the enabled features.
 type GetNotificationPreferencesResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// In the order the features added them; empty while no feature with notices is on.
+	// The dates of the school first, then those of the features that are on, in the order they added them.
 	Topics        []*NotificationTopic `protobuf:"bytes,1,rep,name=topics,proto3" json:"topics,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

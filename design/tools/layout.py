@@ -76,6 +76,8 @@ SECTIONS = [
     ('Logins for external services', [
         ('Logins', 'Logins of the children'), ('LoginEntry', 'Logins: enter for a class'), ('LoginServices', 'Logins: the services of the school'), ('LoginLog', 'Logins: the log'),
         ('LoginSlipPdf', 'PDF: slip of a child (A4)')]),
+    ('Dates of the school year', [
+        ('Dates', 'Dates of the school year'), ('DateForm', 'Dates: add or move'), ('DateKinds', 'Dates: the kinds'), ('DateLetters', 'Dates: who has the letter')]),
     ('Lunch: subscriptions, kitchen, shared devices', [
         ('MealSubscription', 'Lunch subscription'), ('Kitchen', 'Kitchen view (tablet)'), ('MenuPlan', 'Weekly menu'), ('StaffMeals', 'Staff and guest meals'),
         ('MealImport', 'Import of the subscriptions (CSV)'), ('Devices', 'Shared devices'), ('DevicePairing', 'Pairing screen on the device')]),

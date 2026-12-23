@@ -2,7 +2,7 @@
 
 Every requirement maps to at least one journey step, every step appears in at least one row, and every step becomes exactly one test tagged `@UJ-xx.Sy`: a Playwright test (`e2e/uj-xx-*.spec.ts`) when the step names a screen with `(screens: …)` or is one of the raw-RPC denials named here (`UJ-07.E2`, `E7`, `UJ-09.E2`, `E6`, `E10`, `UJ-10.E1`, `UJ-11.E17`, `UJ-17.E31`, `UJ-18.E1`, `UJ-19.E5`, `E9`, `E10` and `E21`), otherwise a Go integration test on the real binary or a CI check (UJ-12 except S6, S7 and E30, every other raw-RPC denial, forged headers, scripts; UJ-12 also runs in the automated release rehearsal). A clause marked *(Go)* inside a Playwright step is asserted by a Go test with the same tag. No step asserts timing. The boards of UJ-19 are still to be drawn; its steps get their `(screens: …)` before their milestone starts. Every customer `MUST` has at least one happy-path step and one edge or denial step. Each journey's "Features" line says which features a step needs, which defines the feature-alone runs; its "Phone" line names the steps that run a second time at 390 px. A step names its design boards as `(screens: …)`; the table board → steps is in [design/README §6](../../design/README.md). The consistency checks are in [AGENTS.md §8](../../AGENTS.md).
 
-**288 requirements (252 MUST · 31 SHOULD · 5 COULD) · 19 journeys · 1188 steps · 15 personas**
+**292 requirements (256 MUST · 31 SHOULD · 5 COULD) · 19 journeys · 1202 steps · 15 personas**
 
 ## Journeys
 
@@ -146,6 +146,9 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-COMM-017` | MUST | Phone numbers of the parents, so the children can arrange to meet | `UP-01`, `UP-02` | `UJ-04.S12`, `UJ-04.S64`, `UJ-04.E11`, `UJ-04.E53`, `UJ-04.E61` |
 | `REQ-CUST-COMM-018` | MUST | Serial letters (*Serienbriefe*) | `UP-12`, `UP-09`, `UP-01`, `UP-14` | `UJ-19.S10`, `UJ-19.S11`, `UJ-19.S12`, `UJ-19.S13`, `UJ-19.E8`, `UJ-19.E9`, `UJ-19.E10`, `UJ-19.E11`, `UJ-19.E12`, `UJ-19.E19`, `UJ-19.E21`, `UJ-19.E24`, `UJ-19.S19`, `UJ-19.E26`, `UJ-19.E27` |
 | `REQ-CUST-COMM-019` | MUST | The phone numbers of the parents for the team | `UP-04`, `UP-09`, `UP-12` | `UJ-04.S64`, `UJ-04.E11` |
+| `REQ-CUST-COMM-020` | MUST | The dates of the school year, by site and level | `UP-09`, `UP-12`, `UP-04`, `UP-01`, `UP-03` | `UJ-17.S142`, `UJ-17.S143`, `UJ-17.S144`, `UJ-17.S146`, `UJ-17.E142`, `UJ-17.E143`, `UJ-17.E144` |
+| `REQ-CUST-COMM-021` | MUST | A date moves, is cancelled or goes into the next school year | `UP-09`, `UP-01`, `UP-04` | `UJ-17.S145`, `UJ-17.S146`, `UJ-17.S147`, `UJ-17.E143` |
+| `REQ-CUST-COMM-022` | MUST | Which family has the letter with the dates | `UP-12`, `UP-09` | `UJ-17.S148`, `UJ-17.E144` |
 | `REQ-CUST-FIN-001` | MUST | Family finance view | `UP-01`, `UP-02` | `UJ-05.S1`, `UJ-05.S2`, `UJ-05.S14`, `UJ-05.E4`, `UJ-05.S8`, `UJ-05.S9`, `UJ-05.S11`, `UJ-05.S17`, `UJ-05.S19`, `UJ-05.E11`, `UJ-05.E12`, `UJ-05.E6` |
 | `REQ-CUST-FIN-002` | MUST | Tariffs & split debtors | `UP-08`, `UP-02` | `UJ-05.S1`, `UJ-05.S15`, `UJ-03.S13`, `UJ-05.E6`, `UJ-05.E12`, `UJ-05.E19`, `UJ-05.S4`, `UJ-08.S5` |
 | `REQ-CUST-FIN-003` | MUST | Variable charges | `UP-08` | `UJ-05.S1`, `UJ-05.E8`, `UJ-05.S19`, `UJ-05.E20` |
@@ -210,6 +213,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-GOV-065` | MUST | Coach list with the change in the row and a printout for the wall | `UP-04`, `UP-07`, `UP-09`, `UP-12` | `UJ-17.S128`, `UJ-17.S129`, `UJ-17.E128`, `UJ-17.E129` |
 | `REQ-CUST-GOV-066` | MUST | The fixed roles: own names, several of them, from and until a day | `UP-09`, `UP-12`, `UP-04` | `UJ-01.S11`, `UJ-11.S60`, `UJ-11.S61`, `UJ-11.E60`, `UJ-11.E61`, `UJ-11.E62` |
 | `REQ-CUST-GOV-067` | MUST | Own roles of the school, narrowed area by area | `UP-09`, `UP-12`, `UP-07` | `UJ-11.S62`, `UJ-11.S63`, `UJ-11.S64`, `UJ-11.S65`, `UJ-11.E63`, `UJ-11.E64`, `UJ-11.E65` |
+| `REQ-CUST-GOV-068` | MUST | The official class of the canton, a hint for the school admin | `UP-09` | `UJ-17.S140`, `UJ-17.S141`, `UJ-17.E140`, `UJ-17.E141` |
 | `REQ-CUST-ADM-001` | MUST | Public inquiry form | `UP-13`, `UP-12` | `UJ-08.S1`, `UJ-08.E1` |
 | `REQ-CUST-ADM-002` | MUST | Pipeline & waitlist | `UP-12`, `UP-09` | `UJ-08.S2`, `UJ-08.S3`, `UJ-08.E3`, `UJ-08.S1`, `UJ-08.S7`, `UJ-08.S31`, `UJ-08.S32` |
 | `REQ-CUST-ADM-003` | MUST | Info events & trial days | `UP-13`, `UP-04`, `UP-12` | `UJ-08.S2`, `UJ-08.S6`, `UJ-08.E6`, `UJ-08.S30`, `UJ-08.E30`, `UJ-08.E31`, `UJ-08.S32` |

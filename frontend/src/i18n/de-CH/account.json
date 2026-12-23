@@ -214,7 +214,7 @@
   "calendar.title": "Kalender exportieren",
   "calendar.text.student": "Alles mit einem festen Tag für dich: deine bestätigten Module für alle Wochen der laufenden und der kommenden Epochen und was die Schule sonst einträgt. Die Einträge zeigen nur Titel, Zeit und Ort.",
   "calendar.text.family": "Familienkalender für {names} mit allem, was die Schule für deine Kinder einträgt. Jeder Eintrag beginnt mit dem Vornamen des Kindes und zeigt nur Titel, Zeit und Ort.",
-  "calendar.text.teacher": "Deine Angebote und die festen Blöcke (zum Beispiel Coaching) für alle Wochen der laufenden und der kommenden Epochen. Die Einträge zeigen nur Titel, Zeit und Raum.",
+  "calendar.text.teacher": "Deine Angebote, die festen Blöcke (zum Beispiel Coaching) und die Termine und Ferien der Schule. Die Einträge zeigen nur Titel, Zeit und Ort.",
   "calendar.left": "Du bist zurzeit nicht eingeschrieben. Ein Abo-Link zeigt darum nichts an.",
   "calendar.download": ".ics herunterladen",
   "calendar.download.help": "Einmalige Datei mit dem heutigen Stand. Sie aktualisiert sich nicht.",

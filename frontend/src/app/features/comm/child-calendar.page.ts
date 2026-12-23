@@ -43,6 +43,7 @@ const KINDS: Readonly<Record<string, { key: I18nKey; icon: IconName }>> = {
   event: { key: 'comm.cal.kind.event', icon: 'calendar' },
   conference: { key: 'comm.cal.kind.conference', icon: 'message' },
   holiday: { key: 'comm.cal.kind.holiday', icon: 'home' },
+  date: { key: 'comm.cal.kind.date', icon: 'calendar' },
 };
 
 /** An answer with the days and the view it is for. */

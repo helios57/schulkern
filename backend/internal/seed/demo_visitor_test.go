@@ -15,10 +15,16 @@ import (
 // visitorSettings are what a visitor of the demo changes in each table of settings, in this order.
 var visitorSettings = [][2]string{
 	{"school_settings", `UPDATE school_settings SET name = 'Schule der Besucher', short_name = 'Besucher', login_grade = 12, sign_in_google = true, sign_in_microsoft = true,
-		privacy_url = 'https://example.ch', co_decide_grade = 11, device_days = 7, device_person_minutes = 60, workload_bands = '{1,2,3,4,5,6}',
+		privacy_url = 'https://example.ch', co_decide_grade = 11, start_cutoff_month = 4, start_cutoff_day = 30, start_age = 5, device_days = 7, device_person_minutes = 60, workload_bands = '{1,2,3,4,5,6}',
 		theme = '\x0801', logo = '\x89', languages = '{fr-CH}', default_language = 'fr-CH'`},
 	{"academic_years", `UPDATE academic_years SET name = name || ' neu'`},
 	{"school_holidays", `UPDATE school_holidays SET name = 'Freier Tag'`},
+	{"date_kinds", `INSERT INTO date_kinds (name) VALUES ('Neue Terminart')`},
+	{"school_dates", `INSERT INTO school_dates (academic_year_id, kind_id, title, first_day, last_day) SELECT academic_year_id, kind_id, 'Termin der Besucher', '2026-11-02', '2026-11-02'
+		FROM academic_years, date_kinds WHERE NOT day_off LIMIT 1`},
+	{"school_date_places", `DELETE FROM school_date_places`},
+	{"staff_places", `DELETE FROM staff_places`},
+	{"date_letters", `DELETE FROM date_letters`},
 	{"sites", `INSERT INTO sites (name) VALUES ('Neuer Standort')`},
 	{"site_travel", `UPDATE site_travel SET minutes = 599`},
 	{"rooms", `INSERT INTO rooms (name) VALUES ('Neues Zimmer')`},

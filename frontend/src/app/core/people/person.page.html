@@ -133,6 +133,9 @@
             <sk-coach-role [person]="p" [admin]="admin()" data-e2e="people.person.coachRole" />
           }
         </sk-staff-roles>
+        @if (!left()) {
+          <sk-staff-places [userId]="p.id" [admin]="admin()" />
+        }
       }
 
       <section class="sk-card sk-vstack" aria-labelledby="pd-master" data-e2e="people.person.master">

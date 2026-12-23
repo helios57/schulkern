@@ -214,7 +214,7 @@
   "calendar.title": "Exporter le calendrier",
   "calendar.text.student": "Tout ce qui a une date fixe pour toi : tes modules confirmés pour toutes les semaines des époques en cours et à venir et ce que l’école inscrit d’autre. Les entrées n’indiquent que le titre, l’heure et le lieu.",
   "calendar.text.family": "Calendrier familial pour {names} avec tout ce que l’école inscrit pour tes enfants. Chaque entrée commence par le prénom de l’enfant et n’indique que le titre, l’heure et le lieu.",
-  "calendar.text.teacher": "Tes offres et les blocs fixes (par exemple Coaching) pour toutes les semaines des époques en cours et à venir. Les entrées n’indiquent que le titre, l’heure et la salle.",
+  "calendar.text.teacher": "Tes offres, les blocs fixes (par exemple le coaching) ainsi que les dates et les vacances de l'école. Les entrées montrent seulement le titre, l'heure et le lieu.",
   "calendar.left": "Tu n’es pas inscrit actuellement. Un lien d’abonnement ne montre donc rien.",
   "calendar.download": "Télécharger le .ics",
   "calendar.download.help": "Fichier unique avec l’état d’aujourd’hui. Il ne se met pas à jour.",

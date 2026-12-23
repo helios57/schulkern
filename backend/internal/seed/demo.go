@@ -112,7 +112,7 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 		}
 		if _, err := tx.Exec(ctx, `
 			UPDATE school_settings SET theme = NULL, logo = NULL, theme_version = theme_version + 1, privacy_url = NULL, languages = DEFAULT, default_language = DEFAULT, sign_in_microsoft = false, sign_in_google = false,
-			       login_grade = $1, workload_bands = DEFAULT, co_decide_grade = DEFAULT, device_days = DEFAULT, device_person_minutes = DEFAULT, version = version + 1`, settings.DefaultLoginGrade); err != nil {
+			       login_grade = $1, workload_bands = DEFAULT, co_decide_grade = DEFAULT, start_cutoff_month = DEFAULT, start_cutoff_day = DEFAULT, start_age = DEFAULT, device_days = DEFAULT, device_person_minutes = DEFAULT, version = version + 1`, settings.DefaultLoginGrade); err != nil {
 			return err
 		}
 		// A persona keeps its account (and so its sender's feedback): found in demo_personas, else,
@@ -233,6 +233,9 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 		if err := resetContactLists(ctx, tx); err != nil {
 			return err
 		}
+		if err := resetDates(ctx, tx); err != nil {
+			return err
+		}
 		// What a visitor set for the time after an epoch: the reminders and the evaluation of the levels (slices 2F.10, 2F.12).
 		for _, table := range []string{"completion_reminder_settings", "level_evaluations"} {
 			if _, err := tx.Exec(ctx, `DELETE FROM `+table); err != nil {
@@ -343,6 +346,9 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 		}
 		if err := writeDemoReports(ctx, tx, blobs, now, accounts); err != nil {
 			return fmt.Errorf("year reports: %w", err)
+		}
+		if err := writeDemoDates(ctx, tx, now); err != nil {
+			return fmt.Errorf("dates: %w", err)
 		}
 		// The trail was emptied above, so every row now is the seed's own.
 		if _, err := tx.Exec(ctx, `TRUNCATE admin_audit_log`); err != nil {

@@ -6,6 +6,7 @@ import { CURRICULA, PHONE_KINDS, SEXES, countryName, formatPhone, languageName }
 import { PALETTE_NAMES } from '../settings/palette';
 import { FIELD_KEYS, STATUS, flagKeys, gradeLabel, gradeNames, numericDate, zurichDateTime } from './labels';
 import { deputyDays } from './deputy-days';
+import { dateChange } from './date-audit';
 import { deviceChange } from './device-audit';
 import { loginServiceChange } from './login-audit';
 import { mealChange } from './meal-audit';
@@ -175,6 +176,8 @@ const ACTIONS: Readonly<Record<string, I18nKey>> = {
   SCHEDULE_CHANGED: 'people.trail.action.SCHEDULE_CHANGED',
   // The lunch (slice 3A.1).
   LOGIN_SERVICE_CHANGED: 'people.trail.action.LOGIN_SERVICE_CHANGED',
+  SCHOOL_DATE_CHANGED: 'people.trail.action.SCHOOL_DATE_CHANGED',
+  STAFF_PLACES_CHANGED: 'people.trail.action.STAFF_PLACES_CHANGED',
   DEVICE_PAIRED: 'people.trail.action.DEVICE_PAIRED',
   DEVICE_REVOKED: 'people.trail.action.DEVICE_REVOKED',
   DEVICE_EXPIRED: 'people.trail.action.DEVICE_EXPIRED',
@@ -257,6 +260,8 @@ export const ACTION_GROUPS: readonly ActionGroup[] = [
     actions: [
       'SETTINGS_CHANGED',
       'LOGIN_SERVICE_CHANGED',
+      'SCHOOL_DATE_CHANGED',
+      'STAFF_PLACES_CHANGED',
       'DEVICE_PAIRED',
       'DEVICE_REVOKED',
       'DEVICE_EXPIRED',
@@ -773,6 +778,13 @@ export class AuditText {
       const grade = (g: string) => gradeLabel(this.i18n, Number(g));
       return this.i18n.t('people.audit.coDecideGrade', { before: grade(entry.before), after: grade(entry.after) });
     }
+    if (entry.field === 'school_start') {
+      const rule = (text: string) => {
+        const [date = '', age = ''] = text.split('|');
+        return this.i18n.t('people.audit.schoolStart.rule', { date, age });
+      };
+      return this.i18n.t('people.audit.schoolStart', { before: rule(entry.before), after: rule(entry.after) });
+    }
     const list = LIST_ENTRIES[entry.field];
     if (list) {
       if (!entry.before) return this.i18n.t(list.added, { name: entry.after });
@@ -1223,6 +1235,7 @@ export class AuditText {
       mealChange(this.i18n, entry) ??
       deviceChange(this.i18n, entry) ??
       loginServiceChange(this.i18n, entry) ??
+      dateChange(this.i18n, entry) ??
       entry.action
     );
   }

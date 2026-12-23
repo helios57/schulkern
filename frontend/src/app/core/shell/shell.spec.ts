@@ -88,13 +88,18 @@ describe('Shell', () => {
     const entries = (el: HTMLElement) =>
       [...el.querySelectorAll<HTMLElement>('nav a')].map((a) => a.getAttribute('data-e2e'));
     const admin = await render([Role.ROLE_SCHOOL_ADMIN]);
-    expect(entries(admin.el)).toEqual(['shell.nav.overview', 'shell.nav.people', 'shell.nav.settings']);
+    expect(entries(admin.el)).toEqual([
+      'shell.nav.overview',
+      'shell.nav.people',
+      'shell.nav.dates',
+      'shell.nav.settings',
+    ]);
     TestBed.resetTestingModule();
     const secretary = await render([Role.ROLE_SECRETARY]);
-    expect(entries(secretary.el)).toEqual(['shell.nav.overview', 'shell.nav.people']);
+    expect(entries(secretary.el)).toEqual(['shell.nav.overview', 'shell.nav.people', 'shell.nav.dates']);
     TestBed.resetTestingModule();
     const teacher = await render([Role.ROLE_TEACHER]);
-    expect(entries(teacher.el)).toEqual(['shell.nav.start', 'shell.nav.lists']);
+    expect(entries(teacher.el)).toEqual(['shell.nav.start', 'shell.nav.lists', 'shell.nav.dates']);
   });
 
   it('gives a teacher the enrolments entry with the epochs feature, and a family no such entry (slice 2D.12)', async () => {
@@ -110,6 +115,7 @@ describe('Shell', () => {
       'shell.nav.coachees',
       'shell.nav.lists',
       'shell.nav.enrolments',
+      'shell.nav.dates',
     ]);
     expect(teacher.at('shell.nav.enrolments')!.getAttribute('href')).toBe('/modules/enrolments');
     TestBed.resetTestingModule();
@@ -128,9 +134,9 @@ describe('Shell', () => {
       [...root.querySelectorAll(':scope > a')].map((a) => a.getAttribute('data-e2e')!.replace('shell.nav.', ''));
     const nav = el.querySelector('nav')!;
     // Five entries fill the five places: no Mehr.
-    store.me.set({ ...mirjam, roles: [Role.ROLE_SECRETARY], features: ['epochs'] });
+    store.me.set({ ...mirjam, roles: [Role.ROLE_GUARDIAN], features: ['epochs', 'comm', 'meals'] });
     await fixture.whenStable();
-    expect(ids(nav)).toEqual(['overview', 'people', 'modules', 'exports', 'daysheet']);
+    expect(ids(nav)).toEqual(['start', 'meals', 'plan', 'post', 'dates']);
     expect(at('shell.more')).toBeNull();
 
     store.me.set({ ...mirjam, roles: [Role.ROLE_SCHOOL_ADMIN], features: ['epochs', 'meals'] });
@@ -138,7 +144,7 @@ describe('Shell', () => {
     expect(ids(nav)).toEqual(['overview', 'people', 'modules', 'meals']);
     const more = at('shell.more')!;
     expect(more.textContent!.trim()).toBe('Mehr');
-    expect(ids(at('shell.more.list')!)).toEqual(['exports', 'daysheet', 'settings']);
+    expect(ids(at('shell.more.list')!)).toEqual(['exports', 'daysheet', 'dates', 'settings']);
     // The full label in the panel, not the short one of the bar.
     expect(at('shell.nav.settings')!.textContent!.trim()).toBe('Einstellungen');
     expect(more.getAttribute('aria-expanded')).toBe('false');
@@ -171,23 +177,27 @@ describe('Shell', () => {
       );
     const features = [...new Set(Object.values(featureCatalog).map((entry) => entry.feature))];
     const views: [Role, string[], string[]][] = [
-      [Role.ROLE_GUARDIAN, ['start', 'meals', 'plan', 'documents'], ['post', 'logins']],
-      [Role.ROLE_STUDENT_OS, ['start', 'plan', 'documents', 'post', 'logins'], []],
+      [Role.ROLE_GUARDIAN, ['start', 'meals', 'plan', 'documents'], ['post', 'dates', 'logins']],
+      [Role.ROLE_STUDENT_OS, ['start', 'plan', 'documents', 'post'], ['dates', 'logins']],
       [
         Role.ROLE_TEACHER,
         ['start', 'emergency', 'modules', 'meals'],
-        ['daysheet', 'coachees', 'lists', 'enrolments', 'reports', 'post', 'logins'],
+        ['daysheet', 'coachees', 'lists', 'enrolments', 'reports', 'post', 'dates', 'logins'],
       ],
-      [Role.ROLE_SECRETARY, ['overview', 'people', 'modules', 'meals'], ['exports', 'daysheet', 'post', 'logins']],
+      [
+        Role.ROLE_SECRETARY,
+        ['overview', 'people', 'modules', 'meals'],
+        ['exports', 'daysheet', 'post', 'dates', 'logins'],
+      ],
       [
         Role.ROLE_SCHOOL_ADMIN,
         ['overview', 'people', 'modules', 'meals'],
-        ['exports', 'daysheet', 'post', 'logins', 'settings'],
+        ['exports', 'daysheet', 'post', 'dates', 'logins', 'settings'],
       ],
-      [Role.ROLE_KITCHEN_STAFF, ['kitchen', 'menu'], []],
-      [Role.ROLE_CARE_STAFF, ['start', 'lists', 'reports'], []],
-      [Role.ROLE_FINANCE_ADMIN, ['start', 'meals', 'exports', 'post'], []],
-      [Role.ROLE_DPO_AUDITOR, ['start', 'logins', 'access', 'audit'], []],
+      [Role.ROLE_KITCHEN_STAFF, ['kitchen', 'menu', 'dates'], []],
+      [Role.ROLE_CARE_STAFF, ['start', 'lists', 'reports', 'dates'], []],
+      [Role.ROLE_FINANCE_ADMIN, ['start', 'meals', 'exports', 'post', 'dates'], []],
+      [Role.ROLE_DPO_AUDITOR, ['start', 'dates', 'logins', 'access', 'audit'], []],
     ];
     for (const [role, bar, more] of views) {
       store.me.set({ ...mirjam, roles: [role], features });

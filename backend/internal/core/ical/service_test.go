@@ -161,7 +161,8 @@ func TestFeeds_everyPersonaHasOnlyHerOwnKinds(t *testing.T) {
 	if got := kindsOf(teacher); len(got) != 1 || got[0] != accountv1.CalendarKind_CALENDAR_KIND_TEACHER {
 		t.Errorf("teacher: %v", got)
 	}
-	if got := kindsOf(secretary); len(got) != 0 {
+	// Everyone who works at the school has its dates (REQ-CUST-COMM-020).
+	if got := kindsOf(secretary); len(got) != 1 || got[0] != accountv1.CalendarKind_CALENDAR_KIND_TEACHER {
 		t.Errorf("secretary: %v", got)
 	}
 
@@ -170,12 +171,12 @@ func TestFeeds_everyPersonaHasOnlyHerOwnKinds(t *testing.T) {
 		ctx  context.Context
 		kind accountv1.CalendarKind
 	}{
-		"student asks for the family's":  {student, accountv1.CalendarKind_CALENDAR_KIND_FAMILY},
-		"student asks for a teacher's":   {student, accountv1.CalendarKind_CALENDAR_KIND_TEACHER},
-		"guardian asks for the student":  {guardian, accountv1.CalendarKind_CALENDAR_KIND_STUDENT},
-		"guardian asks for a teacher's":  {guardian, accountv1.CalendarKind_CALENDAR_KIND_TEACHER},
-		"teacher asks for the family's":  {teacher, accountv1.CalendarKind_CALENDAR_KIND_FAMILY},
-		"secretary asks for a teacher's": {secretary, accountv1.CalendarKind_CALENDAR_KIND_TEACHER},
+		"student asks for the family's":   {student, accountv1.CalendarKind_CALENDAR_KIND_FAMILY},
+		"student asks for a teacher's":    {student, accountv1.CalendarKind_CALENDAR_KIND_TEACHER},
+		"guardian asks for the student":   {guardian, accountv1.CalendarKind_CALENDAR_KIND_STUDENT},
+		"guardian asks for a teacher's":   {guardian, accountv1.CalendarKind_CALENDAR_KIND_TEACHER},
+		"teacher asks for the family's":   {teacher, accountv1.CalendarKind_CALENDAR_KIND_FAMILY},
+		"secretary asks for the family's": {secretary, accountv1.CalendarKind_CALENDAR_KIND_FAMILY},
 	} {
 		if _, err := s.svc.ExportCalendar(c.ctx, &accountv1.ExportCalendarRequest{Kind: c.kind}); code(err) != codes.PermissionDenied {
 			t.Errorf("%s, file: %v", name, err)

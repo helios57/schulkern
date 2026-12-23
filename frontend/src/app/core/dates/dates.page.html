@@ -1,0 +1,210 @@
+<header class="sk-pagehead">
+  <div class="sk-vstack sk-vstack--tight">
+    <h1 class="sk-h1 sk-m0">{{ i18n.t('dates.title') }}</h1>
+    <p class="sk-sm sk-muted sk-m0 sk-dt-lead">
+      {{ i18n.t(family() ? 'dates.lead.family' : office() ? 'dates.lead.office' : 'dates.lead.team') }}
+    </p>
+  </div>
+  @if (editable() && !draft()) {
+    <button skButton variant="primary" (click)="add()" data-e2e="dates.add">
+      <sk-icon name="plus" />{{ i18n.t('dates.add') }}
+    </button>
+  }
+</header>
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="dates.failed">{{ i18n.t('dates.failed') }}</p>
+}
+@if (draft(); as d) {
+  <sk-date-form
+    [date]="d"
+    [state]="state()!"
+    (saved)="close(i18n.t('dates.savedOne', { title: $event.title }) + told($event.told))"
+    (cancelled)="close('')"
+    (again)="again()"
+  />
+}
+<sk-save-note
+  class="sk-dt-narrow"
+  okId="dates.saved"
+  badId="dates.notSaved"
+  [saved]="saved()"
+  [failed]="notSaved()"
+  [stale]="stale.is()"
+  (reload)="reload()"
+/>
+@if (state(); as s) {
+  @if (!s.yearId) {
+    <p class="sk-card sk-empty sk-dt-narrow" data-e2e="dates.noYear">{{ i18n.t('dates.noYear') }}</p>
+  } @else if (!draft()) {
+    <div class="sk-dt-tools">
+      @if (s.years.length > 1) {
+        <sk-field class="sk-place-pick" [label]="i18n.t('dates.year')">
+          <select skInput (change)="pickYear(value($event))" data-e2e="dates.year">
+            @for (y of s.years; track y.id) {
+              <option [value]="y.id" [selected]="y.id === s.yearId">{{ y.name }}</option>
+            }
+          </select>
+        </sk-field>
+      }
+      @if (!family()) {
+        <sk-place-filter
+          class="sk-dt-filter"
+          [sites]="s.sites"
+          [levels]="s.levels"
+          [pairs]="pairs()"
+          [choice]="choice()"
+          (picked)="narrowed($event)"
+        />
+      }
+    </div>
+    @if (office()) {
+      <div class="sk-actions" data-e2e="dates.office">
+        <a skButton [type]="null" routerLink="/dates/letters" data-e2e="dates.letters"
+          ><sk-icon name="mail" />{{ i18n.t('dates.letters.title') }}</a
+        >
+        @if (admin()) {
+          <a skButton [type]="null" routerLink="/dates/kinds" data-e2e="dates.kinds"
+            ><sk-icon name="settings" />{{ i18n.t('dates.kinds.title') }}</a
+          >
+          @if (s.hasNextYear) {
+            <button skButton [disabled]="busy()" (click)="copy()" data-e2e="dates.copyAll">
+              <sk-icon name="calendar" />{{ i18n.t('dates.copyAll') }}
+            </button>
+          }
+        }
+      </div>
+    }
+    @if (office() && drafts().length > 0) {
+      <div class="sk-banner sk-dt-narrow" role="note" data-e2e="dates.drafts">
+        <sk-icon name="lock" />
+        <div class="sk-grow sk-min0 sk-vstack sk-vstack--tight">
+          <p class="sk-m0">
+            {{ i18n.t(drafts().length === 1 ? 'dates.drafts.one' : 'dates.drafts.many', { n: drafts().length }) }}
+          </p>
+          @if (editable()) {
+            <button
+              skButton
+              class="sk-self-start"
+              [disabled]="busy()"
+              (click)="release(drafts())"
+              data-e2e="dates.releaseAll"
+            >
+              <sk-icon name="check" />{{ i18n.t('dates.releaseAll') }}
+            </button>
+          }
+        </div>
+      </div>
+    }
+    @if (overCount() > 0) {
+      <button skButton variant="ghost" class="sk-self-start" (click)="past.set(!past())" data-e2e="dates.past">
+        {{ past() ? i18n.t('dates.past.hide') : i18n.t('dates.past.show', { n: overCount() }) }}
+      </button>
+    }
+    @for (m of months(); track m.key) {
+      <section class="sk-dt-month" [attr.aria-labelledby]="`dt-m-${m.key}`" data-e2e="dates.month">
+        <h2 class="sk-h3 sk-m0" [id]="`dt-m-${m.key}`">{{ m.name }}</h2>
+        <ul class="sk-dt-list">
+          @for (d of m.dates; track d.id) {
+            <li class="sk-card sk-dt-date" [attr.data-id]="d.id" data-e2e="date">
+              <div class="sk-dt-when">
+                <span class="sk-strong sk-num" data-e2e="date.days">{{ days(d) }}</span>
+                @if (whenWhere(d); as text) {
+                  <span class="sk-sm sk-num" data-e2e="date.when">{{ text }}</span>
+                }
+              </div>
+              <div class="sk-dt-what">
+                <h3 class="sk-dt-title" data-e2e="date.title">{{ d.title }}</h3>
+                @if (d.note) {
+                  <p class="sk-sm sk-m0 sk-pre" data-e2e="date.note">{{ d.note }}</p>
+                }
+                @if (where(d); as text) {
+                  <p class="sk-sm sk-muted sk-m0" data-e2e="date.where">
+                    {{ family() ? i18n.t('dates.for', { names: text }) : text }}
+                  </p>
+                }
+                <div class="sk-cluster">
+                  <span skChip data-e2e="date.kind">{{ kindOf(d) }}</span>
+                  @if (d.teamOnly) {
+                    <span skChip tone="accent" data-e2e="date.team"
+                      ><sk-icon name="people" />{{ i18n.t('dates.teamOnly') }}</span
+                    >
+                  }
+                  @if (d.draft) {
+                    <span skChip tone="warn" data-e2e="date.draft"
+                      ><sk-icon name="edit" />{{ i18n.t('dates.draft') }}</span
+                    >
+                  }
+                </div>
+              </div>
+              @if (editable()) {
+                @if (removing()?.id === d.id) {
+                  <div
+                    class="sk-banner sk-dt-wide"
+                    role="alertdialog"
+                    [attr.aria-labelledby]="`dt-r-${d.id}`"
+                    data-e2e="date.removing"
+                  >
+                    <sk-icon name="alert" />
+                    <div class="sk-grow sk-min0 sk-vstack sk-vstack--tight">
+                      <p class="sk-m0" [id]="`dt-r-${d.id}`">
+                        {{ i18n.t(d.draft ? 'dates.remove.draft' : 'dates.remove.ask', { title: d.title }) }}
+                      </p>
+                      <div class="sk-actions">
+                        <button
+                          skButton
+                          variant="danger"
+                          [disabled]="busy()"
+                          (click)="remove(d)"
+                          data-e2e="date.remove.go"
+                        >
+                          {{ i18n.t(d.draft ? 'dates.remove' : 'dates.remove.go') }}
+                        </button>
+                        <button skButton (click)="ask(undefined)" data-e2e="date.remove.cancel">
+                          {{ i18n.t('dates.cancel') }}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                } @else {
+                  <div class="sk-dt-actions">
+                    <button skButton variant="ghost" (click)="open(d)" data-e2e="date.edit">
+                      <sk-icon name="edit" />{{ i18n.t('dates.edit') }}<span class="sk-vh">: {{ d.title }}</span>
+                    </button>
+                    @if (d.draft) {
+                      <button
+                        skButton
+                        variant="ghost"
+                        [disabled]="busy()"
+                        (click)="release([d])"
+                        data-e2e="date.release"
+                      >
+                        <sk-icon name="check" />{{ i18n.t('dates.release') }}<span class="sk-vh">: {{ d.title }}</span>
+                      </button>
+                    }
+                    @if (!d.dayOff) {
+                      <button skButton variant="ghost" (click)="another(d)" data-e2e="date.another">
+                        <sk-icon name="plus" />{{ i18n.t('dates.another') }}<span class="sk-vh">: {{ d.title }}</span>
+                      </button>
+                      @if (s.hasNextYear) {
+                        <button skButton variant="ghost" [disabled]="busy()" (click)="copy(d)" data-e2e="date.copy">
+                          <sk-icon name="calendar" />{{ i18n.t('dates.copyOne')
+                          }}<span class="sk-vh">: {{ d.title }}</span>
+                        </button>
+                      }
+                    }
+                    <button skButton variant="ghost" (click)="ask(d)" data-e2e="date.remove">
+                      <sk-icon name="trash" />{{ i18n.t('dates.remove') }}<span class="sk-vh">: {{ d.title }}</span>
+                    </button>
+                  </div>
+                }
+              }
+            </li>
+          }
+        </ul>
+      </section>
+    } @empty {
+      <p class="sk-card sk-empty sk-dt-narrow" data-e2e="dates.empty">{{ i18n.t('dates.empty') }}</p>
+    }
+    <sk-calendar-export [kind]="calendarKind()" />
+  }
+}

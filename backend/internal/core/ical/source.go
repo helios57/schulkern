@@ -44,7 +44,7 @@ func (q Asked) holds(e Event) bool {
 type Source interface {
 	// StudentEvents are the entries about the student.
 	StudentEvents(ctx context.Context, db DB, q Asked, studentID string) ([]Event, error)
-	// TeacherEvents are the entries of the teacher: what she teaches and the fixed blocks.
+	// TeacherEvents are the entries of a member of the staff: what she teaches, the fixed blocks and the dates of the school.
 	TeacherEvents(ctx context.Context, db DB, q Asked, userID string) ([]Event, error)
 	// Live are the types of the live events after which the entries can be other ones.
 	Live() []string

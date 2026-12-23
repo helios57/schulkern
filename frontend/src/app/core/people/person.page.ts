@@ -52,6 +52,7 @@ import { officeView } from './office';
 import { StaffRoles } from './staff-roles';
 import { ContactPersons } from './contact-persons';
 import { StaffApi } from './staff.api';
+import { StaffPlaces } from '../dates/staff-places';
 import { StaffExitPanel } from './staff-exit';
 import { StaffRecoveryPanel } from './staff-recovery';
 import { StudentLevelPanel } from './student-level';
@@ -75,6 +76,7 @@ import { StudentLevelPanel } from './student-level';
     HealthSlot,
     ReportSlot,
     StaffExitPanel,
+    StaffPlaces,
     StaffRoles,
     StaffRecoveryPanel,
     StudentLevelPanel,
@@ -376,7 +378,15 @@ export class PersonPage {
 
   protected grade(p: Person): string {
     const g = gradeText(p.grade);
-    return this.i18n.t(g.key, g.params);
+    const own = this.i18n.t(g.key, g.params);
+    // The official class of the canton, a hint for the school admin: nobody else gets it (REQ-CUST-GOV-068).
+    const official = p.officialGrade;
+    if (!official) return own;
+    // The same count beside the school's own word for the grade, so the two can be compared.
+    const grade = p.grade < 1 || p.grade > 11 || own.includes(`${p.grade}H`) ? own : `${own}, ${p.grade}H`;
+    if (official.grade === 0) return this.i18n.t('people.grade.officialFrom', { grade, year: official.entryYear });
+    if (official.grade > 11) return this.i18n.t('people.grade.officialDone', { grade });
+    return this.i18n.t('people.grade.official', { grade, n: official.grade });
   }
 
   protected birth(p: Person): string {

@@ -16,6 +16,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/feature"
 	"github.com/helios57/schulkern/backend/internal/core/sealed"
 	loginsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/logins/v1"
+	"github.com/helios57/schulkern/backend/internal/i18n"
 )
 
 // Name is the feature's name in SCHULKERN_FEATURES.
@@ -37,6 +38,9 @@ func Feature() feature.Feature {
 			r.Service(&loginsv1.LoginsService_ServiceDesc, s)
 			r.Service(&loginsv1.LoginServicesService_ServiceDesc, s.Services())
 			RegisterTopics()
+			if r.Topics != nil {
+				r.Topics.Register(Name, i18n.NoticeTopicLogins) // she chooses how the email about it comes (REQ-CUST-COMM-011)
+			}
 			if r.Notices != nil {
 				for kind, renderer := range Renderers() {
 					r.Notices.Register(kind, renderer)

@@ -354,7 +354,7 @@ export interface GetNotificationPreferencesRequest {
 
 /** The topics of the enabled features. */
 export interface GetNotificationPreferencesResponse {
-  /** In the order the features added them; empty while no feature with notices is on. */
+  /** The dates of the school first, then those of the features that are on, in the order they added them. */
   topics: NotificationTopic[];
 }
 

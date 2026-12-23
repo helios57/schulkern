@@ -370,6 +370,18 @@ message SchoolSettings {
   int32 co_decide_grade = 40;
   // The school's own names of the roles of the staff (slice 9B.9); a role without an entry has its built-in name.
   repeated RoleName role_names = 41;
+  // The rule by which a child enters the first school year of the canton (REQ-CUST-GOV-068).
+  SchoolStart school_start = 42;
+}
+
+// The rule by which a child enters 1H: whoever has reached the age on the cut-off day enters in August of that year. It only computes a hint for the school admin.
+message SchoolStart {
+  // The month of the cut-off day, 1–12.
+  int32 month = 1;
+  // The day of the month, 1–31.
+  int32 day = 2;
+  // The age on that day, 3–7.
+  int32 age = 3;
 }
 
 // The school's own name of a role: plain text, the same in every language.
@@ -510,6 +522,9 @@ message SaveSchoolSettingsRequest {
     // changes. INVALID_ARGUMENT "role_name:<ROLE>" (no role of the staff, named twice, or a control character), "role_name_long:<ROLE>" (over 40
     // characters), "role_name_taken:<ROLE>:<OTHER>" (the name of another role, its own or a built-in one in any language).
     RoleNameList role_names = 41;
+    // The rule by which a child enters 1H of the canton (REQ-CUST-GOV-068; UJ-17.S141): one audit row; live; nobody gets a notice, and no class
+    // changes. INVALID_ARGUMENT "school_start" for a day that not every year has or an age outside 3 to 7.
+    SchoolStart school_start = 42;
   }
 }
 

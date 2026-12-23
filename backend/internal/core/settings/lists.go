@@ -532,7 +532,8 @@ func SaveSites(ctx context.Context, tx Querier, sites []Site, classes, rooms []A
 		if err := tx.QueryRow(ctx, `
 			SELECT EXISTS (SELECT 1 FROM classes WHERE coalesce(site_id, `+defaultSite+`) = $1::uuid)
 			    OR EXISTS (SELECT 1 FROM rooms WHERE coalesce(site_id, `+defaultSite+`) = $1::uuid)
-			    OR EXISTS (SELECT 1 FROM time_grids WHERE site_id = $1::uuid)`,
+			    OR EXISTS (SELECT 1 FROM time_grids WHERE site_id = $1::uuid)
+			    OR EXISTS (SELECT 1 FROM staff_places WHERE site_id = $1::uuid)`,
 			id).Scan(&used); err != nil {
 			return nil, fmt.Errorf("settings: checking a site: %w", err)
 		}

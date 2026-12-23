@@ -246,7 +246,9 @@ test.describe('UJ-17 the office: people and dashboard', () => {
     await expect(page.getByTestId('people.person.firstName')).toHaveText(nora.firstName);
     await expect(page.getByTestId('people.person.lastName')).toHaveText(nora.lastName);
     await expect(page.getByTestId('people.person.birthDate')).toHaveText(swissDay(nora.birthDate));
-    await expect(page.getByTestId('people.person.grade')).toHaveText(gradeLabel(nora.grade));
+    await expect(page.getByTestId('people.person.grade')).toHaveText(
+      `${gradeLabel(nora.grade)}, ${nora.grade}H (offiziell ${nora.grade + 1}H)`,
+    );
     await expect(page.getByTestId('people.person.class')).toHaveText(
       `${nora.class} · Klassenlehrperson ${nora.classTeacher}`,
     );

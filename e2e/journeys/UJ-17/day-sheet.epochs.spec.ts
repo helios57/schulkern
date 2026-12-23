@@ -23,6 +23,7 @@ import {
 import { ELIN, TIM } from '../../fixtures/decide';
 import { bytesOf, downloadOf, trialIn } from '../../fixtures/exports';
 import { signIn, signInByLink, simonEmail, useSession } from '../../fixtures/login';
+import { openEntry } from '../../fixtures/nav';
 import { enrolAll, noraAccepts } from '../../fixtures/planner';
 import { rawRpc } from '../../fixtures/rpc';
 import { seed } from '../../fixtures/seed';
@@ -88,7 +89,7 @@ test.describe('UJ-17 Blockzeiten', () => {
 
     // UP-12 opens Blockzeiten, chooses Epoch 2 and the date: five windows, the 55 students, no mark yet, no field for a reason.
     await andrea.goto('/');
-    await andrea.getByTestId('shell.nav.daysheet').click();
+    await openEntry(andrea, 'daysheet');
     await expect(andrea.getByTestId('ds.title')).toHaveText('Blockzeiten');
     await andrea.getByTestId('ds.epoch').selectOption({ label: 'Epoche 2' });
     await andrea.getByTestId('ds.date').fill('2026-11-02');

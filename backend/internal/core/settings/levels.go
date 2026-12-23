@@ -229,6 +229,14 @@ func SaveLevels(ctx context.Context, tx Querier, levels []Level) ([]Change, erro
 		if keptSet[l.ID] {
 			continue
 		}
+		// Somebody works there: she would see other dates without the level (staff_places).
+		var works bool
+		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM staff_places WHERE level_id = $1::uuid)`, l.ID).Scan(&works); err != nil {
+			return nil, fmt.Errorf("settings: removing levels: %w", err)
+		}
+		if works {
+			return nil, invalid("level_used:" + l.Name)
+		}
 		if _, err := tx.Exec(ctx, `DELETE FROM school_levels WHERE level_id = $1::uuid`, l.ID); namedElsewhere(err) {
 			return nil, invalid("level_used:" + l.Name)
 		} else if err != nil {

@@ -214,7 +214,7 @@
   "calendar.title": "Esporta il calendario",
   "calendar.text.student": "Tutto ciò che ha una data fissa per te: i tuoi moduli confermati per tutte le settimane delle epoche in corso e future e ciò che la scuola inserisce d’altro. Le voci mostrano solo titolo, ora e luogo.",
   "calendar.text.family": "Calendario della famiglia per {names} con tutto ciò che la scuola inserisce per i tuoi figli. Ogni voce inizia con il nome del figlio e mostra solo titolo, ora e luogo.",
-  "calendar.text.teacher": "Le tue offerte e i blocchi fissi (per esempio Coaching) per tutte le settimane delle epoche in corso e future. Le voci mostrano solo titolo, ora e aula.",
+  "calendar.text.teacher": "Le tue offerte, i blocchi fissi (per esempio il coaching) e le date e vacanze della scuola. Le voci mostrano solo titolo, ora e luogo.",
   "calendar.left": "Al momento non risulti iscritto. Un link di abbonamento quindi non mostra nulla.",
   "calendar.download": "Scarica il .ics",
   "calendar.download.help": "File unico con lo stato di oggi. Non si aggiorna.",

@@ -172,6 +172,8 @@ type All struct {
 	Languages Languages
 	// Reach is whom a switch-off reaches; nil but for the school admin (ReadReach).
 	Reach *Reach
+	// Start is the rule by which a child enters the first school year of the canton (REQ-CUST-GOV-068).
+	Start SchoolStart
 }
 
 // ErrNotInitialised means the installation has no school yet (before `schulkern init`).
@@ -183,9 +185,11 @@ var ErrNotInitialised = errors.New("settings: the installation is not initialise
 func Read(ctx context.Context, db Querier, today time.Time) (All, error) {
 	var a All
 	err := db.QueryRow(ctx, `
-		SELECT name, short_name, coalesce(privacy_url, ''), sign_in_microsoft, sign_in_google, login_grade, version, api_access, co_decide_grade
+		SELECT name, short_name, coalesce(privacy_url, ''), sign_in_microsoft, sign_in_google, login_grade, version, api_access, co_decide_grade,
+		       start_cutoff_month, start_cutoff_day, start_age
 		FROM school_settings`).Scan(&a.School.Name, &a.School.ShortName, &a.School.PrivacyURL,
-		&a.SignIn.Microsoft, &a.SignIn.Google, &a.SignIn.LoginGrade, &a.Version, &a.APIAccess, &a.CoDecideGrade)
+		&a.SignIn.Microsoft, &a.SignIn.Google, &a.SignIn.LoginGrade, &a.Version, &a.APIAccess, &a.CoDecideGrade,
+		&a.Start.Month, &a.Start.Day, &a.Start.Age)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return All{}, ErrNotInitialised
 	}
@@ -420,12 +424,12 @@ func YearDays(ctx context.Context, tx DB, yearID string) (Calendar, error) {
 	return c, nil
 }
 
-// SaveCalendar writes the school year c.YearID, or a new one when it is "", and replaces its
-// holidays (CleanCalendar first). A year that has ended (or no longer exists) is never changed: its
+// SaveCalendar writes the school year c.YearID, or a new one when it is "", and its whole list of
+// holidays (CleanCalendar first; a holiday that stays keeps its row, saveHolidays). A year that has ended (or no longer exists) is never changed: its
 // classes and enrolments stay with it, so ErrStale, and the form reloads and offers the next year. A
 // year that would overlap another is refused on first_day, and a last school day before today on
 // last_day: the year would end at once and could then be neither edited nor entered again.
-func SaveCalendar(ctx context.Context, tx DB, today time.Time, c Calendar) error {
+func SaveCalendar(ctx context.Context, tx Querier, today time.Time, c Calendar) error {
 	c, err := CleanCalendar(c)
 	if err != nil {
 		return err
@@ -492,17 +496,7 @@ func SaveCalendar(ctx context.Context, tx DB, today time.Time, c Calendar) error
 	if err != nil {
 		return fmt.Errorf("settings: writing the school year: %w", err)
 	}
-	if _, err := tx.Exec(ctx, `DELETE FROM school_holidays WHERE academic_year_id = $1::uuid`, id); err != nil {
-		return fmt.Errorf("settings: writing the holidays: %w", err)
-	}
-	for _, h := range c.Holidays {
-		if _, err := tx.Exec(ctx, `
-			INSERT INTO school_holidays (academic_year_id, name, first_day, last_day) VALUES ($1::uuid, $2, $3::date, $4::date)`,
-			id, h.Name, h.First.Format(time.DateOnly), h.Last.Format(time.DateOnly)); err != nil {
-			return fmt.Errorf("settings: writing the holidays: %w", err)
-		}
-	}
-	return nil
+	return saveHolidays(ctx, tx, id, c.Holidays)
 }
 
 // SaveAPIAccess writes who may use personal API keys: "off", "staff" or "all" (slice 1D.20).

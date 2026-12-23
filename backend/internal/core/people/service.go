@@ -334,6 +334,14 @@ func (s *Service) GetPerson(ctx context.Context, req *corev1.GetPersonRequest) (
 		st.AHV = ahv
 		out.Statistics = statisticsProto(st)
 		out.ReportFirstName = p.ReportFacts.FirstName
+		// The official class is a hint for the school admin alone: nobody else gets it, also not the secretary (REQ-CUST-GOV-068).
+		if pr.Roles.Has(authz.RoleSchoolAdmin) && p.BirthDate != nil {
+			start, err := settings.ReadSchoolStart(ctx, s.pool)
+			if err != nil {
+				return nil, s.internal("the start of school")
+			}
+			out.OfficialGrade = &corev1.OfficialGrade{Grade: int32(start.Grade(*p.BirthDate, settings.YearOf(s.today()))), EntryYear: int32(start.EntryYear(*p.BirthDate))}
+		}
 		found, err := corrections(ctx, s.pool, p)
 		if err != nil {
 			return nil, s.internal("the corrections")

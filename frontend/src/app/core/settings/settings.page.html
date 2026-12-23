@@ -164,6 +164,15 @@
             </button>
           }
         </div>
+        <a
+          skButton
+          variant="ghost"
+          [type]="null"
+          class="sk-btn--flush sk-self-start"
+          routerLink="/dates"
+          data-e2e="settings.allDates"
+          ><sk-icon name="calendar" />{{ i18n.t('settings.calendar.dates') }}</a
+        >
         @if (editing() === 'calendar') {
           <form class="sk-form" novalidate (submit)="$event.preventDefault(); save('calendar')">
             @if (creatingNext()) {
@@ -883,6 +892,9 @@
 
       <!-- Stufen und Klassenstufen-Bezeichnungen (slice 1D.16) -->
       <sk-levels-card />
+
+      <!-- The cut-off day and the age of the canton (REQ-CUST-GOV-068). -->
+      <sk-school-start-card />
 
       <!-- Wochenstunden pro Stufe (slice 2D.25): the panel of the feature epochs, only while it is on -->
       @if (bandsPanel(); as panel) {

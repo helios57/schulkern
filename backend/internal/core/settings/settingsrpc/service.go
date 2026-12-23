@@ -53,6 +53,8 @@ const (
 	SectionAPIAccess = "api_access"
 	// SectionCoDecideGrade is the grade from which a student decides about her health data herself (slice 6A.1).
 	SectionCoDecideGrade = "co_decide_grade"
+	// SectionSchoolStart is the rule by which a child enters 1H of the canton (REQ-CUST-GOV-068).
+	SectionSchoolStart = "school_start"
 	// SectionLanguages is the languages the school offers (slice 5A.3).
 	SectionLanguages = "languages"
 )
@@ -73,6 +75,8 @@ type Service struct {
 	gridsChanged func(ctx context.Context)
 	// yearMoved lets the enrolments follow a school year whose days changed, in the transaction of the change (OnYearMoved).
 	yearMoved func(ctx context.Context, tx pgx.Tx, now time.Time, actorID, yearID string, was, is settings.Calendar) error
+	// daysOffChanged tells everyone when the holidays or days off of a school year are other ones (OnDaysOffChanged).
+	daysOffChanged func(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, yearID string, before, after []settings.DayOff) error
 	// coDecideChanged tells the enabled features in the transaction of the change (OnCoDecideGradeChanged).
 	coDecideChanged func(ctx context.Context, tx pgx.Tx, change settings.CoDecideGradeChanged) error
 	// apiAccessChanged runs after a save of the API access (OnAPIAccessChanged).
@@ -324,6 +328,35 @@ func (s *Service) OnYearMoved(f func(ctx context.Context, tx pgx.Tx, now time.Ti
 	return s
 }
 
+// OnDaysOffChanged sets what runs in the transaction that saves the calendar of a school year, with its days off before and after; it returns the service.
+func (s *Service) OnDaysOffChanged(f func(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, yearID string, before, after []settings.DayOff) error) *Service {
+	s.daysOffChanged = f
+	return s
+}
+
+func (s *Service) daysOff(ctx context.Context, tx pgx.Tx, yearID string) ([]settings.DayOff, error) {
+	if s.daysOffChanged == nil || yearID == "" {
+		return nil, nil
+	}
+	return settings.ReadDaysOff(ctx, tx, yearID)
+}
+
+// ChangeCalendar runs a change of the holidays and days off that comes from another page than the settings (package dates) like a save of the
+// section: under the lock of the settings, audited and live for every open page.
+func (s *Service) ChangeCalendar(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, apply func() error) error {
+	var version int64
+	if err := tx.QueryRow(ctx, `SELECT version FROM school_settings FOR UPDATE`).Scan(&version); err != nil {
+		return err
+	}
+	today := s.today()
+	changes, err := compared(SectionCalendar, func(context.Context, pgx.Tx, time.Time, time.Time) error { return apply() })(ctx, tx, now, today)
+	if err != nil {
+		return err
+	}
+	_, err = s.publish(ctx, tx, p, now, today, changes)
+	return err
+}
+
 // OnCoDecideGradeChanged sets what runs in the transaction that changes the co-deciding grade; it returns the service.
 func (s *Service) OnCoDecideGradeChanged(f func(ctx context.Context, tx pgx.Tx, change settings.CoDecideGradeChanged) error) *Service {
 	s.coDecideChanged = f
@@ -427,58 +460,9 @@ func (s *Service) commit(ctx context.Context, p session.Principal, key, method s
 		if err != nil {
 			return err
 		}
-		after, err := settings.Read(ctx, tx, today)
-		if err == nil {
-			err = s.usages.Fill(ctx, tx, &after, s.clock.Now())
-		}
-		if err == nil {
-			after.Reach, err = settings.ReadReach(ctx, tx)
-		}
+		after, err := s.publish(ctx, tx, p, now, today, changes)
 		if err != nil {
 			return err
-		}
-		if len(changes) > 0 {
-			if after.Version, err = settings.Bump(ctx, tx, now); err != nil {
-				return err
-			}
-			for _, c := range changes {
-				if err := audit.Append(ctx, tx, now, audit.Entry{
-					ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.SettingsChanged, SubjectKind: audit.KindSchool,
-					SubjectID: audit.SchoolID, Field: c.Field, Before: c.Before, After: c.After, Reason: c.Reason, Override: c.Override,
-				}); err != nil {
-					return err
-				}
-			}
-			// The event reaches the whole school: the usage counts are for the school admin only
-			// (GetSchoolSettings), so they leave it out.
-			shared := after
-			shared.Reach = nil
-			shared.Windows = append([]settings.TimeWindow(nil), after.Windows...)
-			for i := range shared.Windows {
-				w := &shared.Windows[i]
-				w.InUse, w.Uses, w.OpenUses, w.Enrolments = false, 0, 0, 0
-			}
-			shared.Grids = append(shared.Grids[:0:0], after.Grids...)
-			for i := range shared.Grids {
-				shared.Grids[i].InUse, shared.Grids[i].Uses = false, 0
-			}
-			shared.Rooms = append(shared.Rooms[:0:0], after.Rooms...)
-			for i := range shared.Rooms {
-				shared.Rooms[i].InUse, shared.Rooms[i].Uses = false, 0
-			}
-			shared.Subjects = append(shared.Subjects[:0:0], after.Subjects...)
-			for i := range shared.Subjects {
-				shared.Subjects[i].InUse, shared.Subjects[i].Uses = false, 0
-			}
-			payload, err := proto.Marshal(&corev1.SchoolSettingsChanged{Settings: Proto(shared)})
-			if err != nil {
-				return err
-			}
-			if err := events.Append(ctx, tx, now, events.New{
-				Scopes: []string{events.ScopeSchool}, Type: EventType, EntityID: audit.SchoolID, RowVersion: after.Version, Payload: payload,
-			}); err != nil {
-				return err
-			}
 		}
 		fill(Proto(after), timestamppb.New(now))
 		response, err := proto.Marshal(out)
@@ -517,6 +501,64 @@ func (s *Service) commit(ctx context.Context, p session.Principal, key, method s
 		return status.Error(codes.FailedPrecondition, "not initialised")
 	}
 	return s.internal("saving")
+}
+
+// publish reads the settings after a change and, when it changed something, audits it, counts a version and tells every open page.
+func (s *Service) publish(ctx context.Context, tx pgx.Tx, p session.Principal, now, today time.Time, changes []settings.Change) (settings.All, error) {
+	after, err := settings.Read(ctx, tx, today)
+	if err == nil {
+		err = s.usages.Fill(ctx, tx, &after, s.clock.Now())
+	}
+	if err == nil {
+		after.Reach, err = settings.ReadReach(ctx, tx)
+	}
+	if err != nil {
+		return after, err
+	}
+	if len(changes) > 0 {
+		if after.Version, err = settings.Bump(ctx, tx, now); err != nil {
+			return after, err
+		}
+		for _, c := range changes {
+			if err := audit.Append(ctx, tx, now, audit.Entry{
+				ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.SettingsChanged, SubjectKind: audit.KindSchool,
+				SubjectID: audit.SchoolID, Field: c.Field, Before: c.Before, After: c.After, Reason: c.Reason, Override: c.Override,
+			}); err != nil {
+				return after, err
+			}
+		}
+		// The event reaches the whole school: the usage counts are for the school admin only
+		// (GetSchoolSettings), so they leave it out.
+		shared := after
+		shared.Reach = nil
+		shared.Windows = append([]settings.TimeWindow(nil), after.Windows...)
+		for i := range shared.Windows {
+			w := &shared.Windows[i]
+			w.InUse, w.Uses, w.OpenUses, w.Enrolments = false, 0, 0, 0
+		}
+		shared.Grids = append(shared.Grids[:0:0], after.Grids...)
+		for i := range shared.Grids {
+			shared.Grids[i].InUse, shared.Grids[i].Uses = false, 0
+		}
+		shared.Rooms = append(shared.Rooms[:0:0], after.Rooms...)
+		for i := range shared.Rooms {
+			shared.Rooms[i].InUse, shared.Rooms[i].Uses = false, 0
+		}
+		shared.Subjects = append(shared.Subjects[:0:0], after.Subjects...)
+		for i := range shared.Subjects {
+			shared.Subjects[i].InUse, shared.Subjects[i].Uses = false, 0
+		}
+		payload, err := proto.Marshal(&corev1.SchoolSettingsChanged{Settings: Proto(shared)})
+		if err != nil {
+			return after, err
+		}
+		if err := events.Append(ctx, tx, now, events.New{
+			Scopes: []string{events.ScopeSchool}, Type: EventType, EntityID: audit.SchoolID, RowVersion: after.Version, Payload: payload,
+		}); err != nil {
+			return after, err
+		}
+	}
+	return after, nil
 }
 
 // invalidArgument is INVALID_ARGUMENT with the field (and entry) the settings refused.
@@ -569,8 +611,22 @@ func (s *Service) section(req *corev1.SaveSchoolSettingsRequest, out *corev1.Sav
 			if err != nil {
 				return err
 			}
+			before, err := s.daysOff(ctx, tx, c.YearID)
+			if err != nil {
+				return err
+			}
 			if err := settings.SaveCalendar(ctx, tx, today, c); err != nil {
 				return err
+			}
+			if s.daysOffChanged != nil && c.YearID != "" {
+				after, err := s.daysOff(ctx, tx, c.YearID)
+				if err != nil {
+					return err
+				}
+				p, _ := session.PrincipalFrom(ctx) // SaveSchoolSettings asked for it
+				if err := s.daysOffChanged(ctx, tx, now, p, c.YearID, before, after); err != nil {
+					return err
+				}
 			}
 			if s.yearMoved == nil || c.YearID == "" || was.First.Equal(c.First) && was.Last.Equal(c.Last) {
 				return nil
@@ -637,6 +693,21 @@ func (s *Service) section(req *corev1.SaveSchoolSettingsRequest, out *corev1.Sav
 				}
 			}
 			return []settings.Change{{Field: SectionCoDecideGrade, Before: strconv.Itoa(before.CoDecideGrade), After: strconv.Itoa(grade)}}, nil
+		}, nil
+	case *corev1.SaveSchoolSettingsRequest_SchoolStart:
+		start := settings.SchoolStart{Month: int(sec.SchoolStart.GetMonth()), Day: int(sec.SchoolStart.GetDay()), Age: int(sec.SchoolStart.GetAge())}
+		if !start.Valid() {
+			return nil, status.Error(codes.InvalidArgument, SectionSchoolStart)
+		}
+		return func(ctx context.Context, tx pgx.Tx, now, today time.Time) ([]settings.Change, error) {
+			before, err := settings.Read(ctx, tx, today)
+			if err != nil || before.Start == start {
+				return nil, err
+			}
+			if err := settings.SaveSchoolStart(ctx, tx, now, start); err != nil {
+				return nil, err
+			}
+			return []settings.Change{{Field: SectionSchoolStart, Before: before.Start.String(), After: start.String()}}, nil
 		}, nil
 	case *corev1.SaveSchoolSettingsRequest_Rooms:
 		rooms := make([]settings.Room, 0, len(sec.Rooms.GetRooms()))
@@ -890,6 +961,7 @@ func Proto(a settings.All) *corev1.SchoolSettings {
 		CanCreateNextYear: a.CanCreateNext,
 		ApiAccess:         apiAccessProto(a.APIAccess),
 		CoDecideGrade:     int32(a.CoDecideGrade),
+		SchoolStart:       &corev1.SchoolStart{Month: int32(a.Start.Month), Day: int32(a.Start.Day), Age: int32(a.Start.Age)},
 	}
 	for _, l := range a.Languages.Offered {
 		out.Languages.Offered = append(out.Languages.Offered, string(l))

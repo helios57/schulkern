@@ -228,7 +228,7 @@ func (g Parent) Address(child Pupil) string {
 // writeRoster writes the roster in the caller's transaction. accounts maps the persona IDs to their
 // accounts, which exist already (Fill and Reset create them first).
 // domain moves every address to the public demo's mail domain ("" keeps the seed addresses).
-func writeRoster(ctx context.Context, db people.DB, now time.Time, accounts map[string]string, domain notify.MailDomain) error {
+func writeRoster(ctx context.Context, db people.TxDB, now time.Time, accounts map[string]string, domain notify.MailDomain) error {
 	from, to, name := SchoolYear(now)
 	imported := func(id string) *people.External {
 		return &people.External{Source: people.SourceRoster, ID: id, SyncedAt: now}

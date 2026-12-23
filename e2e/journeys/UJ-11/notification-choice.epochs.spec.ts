@@ -15,7 +15,8 @@ const TOPIC = 'Module und Einschreibung';
 
 /** The section *Benachrichtigungen* of the account page of the person of the page. */
 const section = (page: Page) => page.getByTestId('account.notify');
-const topic = (page: Page) => section(page).getByTestId('account.notify.topic');
+const topics = (page: Page) => section(page).getByTestId('account.notify.topic');
+const topic = (page: Page) => topics(page).filter({ hasText: TOPIC });
 
 /** Mirjam sets the choice of the one topic on her account page; returns when the confirmation reads it. */
 async function choose(page: Page, code: 'IMMEDIATE' | 'DAILY' | 'PORTAL', saved: string): Promise<void> {
@@ -36,10 +37,9 @@ test.describe('UJ-11 the choice how a topic is mailed', () => {
     const w = await coachWorld(server, mail, newPage, { mirjam: true });
     const mirjam = w.mirjam!;
 
-    // Only the topic of the enabled feature is listed, and the way it comes by default is *Sofort*.
+    // The topic of the core, the dates of the school, and the one of the enabled feature are listed, and the way it comes by default is *Sofort*.
     await mirjam.goto('/account');
-    await expect(topic(mirjam)).toHaveCount(1);
-    await expect(topic(mirjam).getByTestId('account.notify.topic.label')).toHaveText(TOPIC);
+    await expect(topics(mirjam).getByTestId('account.notify.topic.label')).toHaveText(['Termine der Schule', TOPIC]);
     await expect(topic(mirjam).getByTestId('account.notify.choice.IMMEDIATE')).toHaveAttribute('aria-pressed', 'true');
     await expect(topic(mirjam).getByTestId('account.notify.choice.PORTAL')).toHaveAttribute('aria-pressed', 'false');
     await shot('UJ-11.S10', 'Account', mirjam);

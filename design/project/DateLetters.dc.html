@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Brief mit den Terminen</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" lang="de-CH" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 1 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">1</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von {{who}}"><span class="sk-avatar" aria-hidden="true">{{ini}}</span></summary><div class="sk-account"><div class="sk-account-head"><strong>{{who}}</strong><span class="sk-xs sk-muted">{{roleName}}</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <sc-for list="{{menu}}" as="x" hint-placeholder-count="4"><a href="{{x.href}}" aria-current="{{x.cur}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{x.icon}}"/></svg><span class="sk-only-desk">{{x.label}}</span><span class="sk-only-phone">{{x.short}}</span></a></sc-for>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">{{ini}}</span><span><strong>{{who}}</strong><span class="sk-xs sk-muted">{{roleName}}</span></span></div>
+
+  <main class="sk-main">
+    <header class="sk-pagehead"><div style="display: flex; flex-direction: column; gap: 6px"><a href="Dates.dc.html" class="sk-btn sk-btn--ghost sk-btn--flush" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Termine</a><h1 class="sk-h1" style="margin: 0">Brief mit den Terminen</h1><p class="sk-sm sk-muted" style="margin: 0; max-width: 720px">Hak die Familien ab, die den Brief mit den Terminen des Schuljahres erhalten haben. Neue Familien stehen von selbst bei «Noch nicht erhalten».</p></div></header>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px 14px"><div class="sk-field" style="flex: 1 1 160px"><label class="sk-label" for="l-y">Schuljahr</label><select class="sk-input" id="l-y"><option>2026/27</option><option>2027/28</option></select></div><div class="sk-field"><label class="sk-label" for="l-d">Erhalten am</label><input class="sk-input" id="l-d" type="text" value="11.01.2027"></div></div>
+    <div class="sk-seg" role="group" aria-label="Welche Familien" style="flex-wrap: wrap"><button type="button" aria-pressed="{{openOn}}">Noch nicht erhalten (2)</button><button type="button" aria-pressed="{{doneOn}}">Erhalten (51)</button></div>
+<sc-if value="{{open}}" hint-placeholder-val="{{ false }}"><ul style="display: flex; flex-direction: column; gap: 8px; max-width: 720px; margin: 0; padding: 0; list-style: none"><li class="sk-card" style="display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center"><div style="flex: 1; min-width: 180px"><div><strong>Leo Keller</strong><span class="sk-muted"> · 3./4. Klasse</span></div><div><strong>Norah Keller</strong><span class="sk-muted"> · OS 7/8</span></div><div class="sk-sm sk-muted">Mirjam Keller</div></div><button type="button" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Erhalten</button></li><li class="sk-card" style="display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center"><div style="flex: 1; min-width: 180px"><div><strong>Max Lauber</strong><span class="sk-muted"> · Basisstufe</span></div><div class="sk-sm sk-muted">Adrian Lauber, Franziska Lauber</div></div><button type="button" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Erhalten</button></li></ul></sc-if><sc-if value="{{done}}" hint-placeholder-val="{{ false }}"><ul style="display: flex; flex-direction: column; gap: 8px; max-width: 720px; margin: 0; padding: 0; list-style: none"><li class="sk-card" style="display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center"><div style="flex: 1; min-width: 180px"><div><strong>Mael Wyss</strong><span class="sk-muted"> · 3./4. Klasse</span></div><div class="sk-sm sk-muted">Reto Wyss, Sandra Wyss</div><div class="sk-sm sk-num">Erhalten am 21.08.2026</div></div><button type="button" class="sk-btn sk-btn--ghost"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Zurücknehmen</button></li><li class="sk-card" style="display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center"><div style="flex: 1; min-width: 180px"><div><strong>Jonas Flury</strong><span class="sk-muted"> · OS 8/9</span></div><div class="sk-sm sk-muted">Cornelia Flury, Roger Flury</div><div class="sk-sm sk-num">Erhalten am 21.08.2026</div></div><button type="button" class="sk-btn sk-btn--ghost"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Zurücknehmen</button></li></ul></sc-if>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Noch nicht erhalten","options":["Noch nicht erhalten","Erhalten"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {};
+  }
+  renderVals() {
+    const stand = this.props.stand ?? "Noch nicht erhalten";
+    // the board state is a tweak; the buttons of the board move on from it
+    if (this._p !== stand) { this._p = stand; for (const k of Object.keys(this.state)) delete this.state[k]; }
+    const is = (...a) => a.indexOf(stand) >= 0;
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const PEOPLE = {"kt": {"who": "Karin Tobler", "ini": "KT", "roleName": "Schulleitung", "menu": [{"href": "Dashboard.dc.html", "icon": "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z", "label": "Übersicht", "short": "Übersicht"}, {"href": "People.dc.html", "icon": "M9 5a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7zM2.500 20c.800-3.500 3.300-5 6.500-5s5.700 1.500 6.500 5M16 6a3 3 0 0 1 0 6M18 15c2 .600 3.300 2.200 3.800 5", "label": "Personen", "short": "Personen"}, {"href": "Dates.dc.html", "icon": "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4", "label": "Termine", "short": "Termine"}, {"href": "SettingsSchool.dc.html", "icon": "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600l1.500 1.500M16.900 16.900l1.500 1.500M18.400 5.600l-1.500 1.500M7.100 16.900l-1.500 1.500", "label": "Einstellungen", "short": "Schule"}]}};
+    const me = PEOPLE[{"Noch nicht erhalten": "kt", "Erhalten": "kt"}[stand]];
+    const base = {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 900px',
+      who: me.who, ini: me.ini, roleName: me.roleName,
+      menu: me.menu.map((x) => Object.assign({ cur: x.label === 'Termine' ? 'page' : 'false' }, x))
+    };
+    return Object.assign(base, { open: is('Noch nicht erhalten'), done: is('Erhalten'), openOn: is('Noch nicht erhalten') ? 'true' : 'false', doneOn: is('Erhalten') ? 'true' : 'false' });
+  }
+}
+</script>
+</body>
+</html>

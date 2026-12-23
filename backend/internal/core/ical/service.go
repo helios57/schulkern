@@ -147,7 +147,7 @@ func (s *Service) scopeOf(ctx context.Context, today time.Time, userID string, r
 		})
 		return scope{ok: len(kids) > 0, children: kids}, err
 	case accountv1.CalendarKind_CALENDAR_KIND_TEACHER:
-		return scope{ok: roles.Has(authz.RoleTeacher)}, nil
+		return scope{ok: roles.Staff()}, nil // everyone who works at the school has its dates
 	}
 	return scope{}, nil
 }
@@ -168,23 +168,27 @@ func (s *Service) render(ctx context.Context, now time.Time, userID string, kind
 		}
 		events = got
 	case accountv1.CalendarKind_CALENDAR_KIND_FAMILY:
-		holidays := map[string]bool{}
+		// An entry that is the same for several children stands there once: without a name when it is for all of them.
+		shared := map[string][]string{}
 		for _, c := range sc.children {
 			got, err := s.sources.Child(ctx, s.pool, Asked{From: today, Today: today, Reader: userID}, c.id, l)
 			if err != nil {
 				return nil, 0, err
 			}
 			for _, e := range got {
-				if e.Kind == KindHoliday {
-					// The holidays are the same for all the children: they stand there once, without a name.
-					if !holidays[e.UID] {
-						holidays[e.UID] = true
+				if e.Shared {
+					if shared[e.UID] = append(shared[e.UID], c.first); len(shared[e.UID]) == 1 {
 						events = append(events, e)
 					}
 					continue
 				}
 				e.Summary = c.first + ": " + e.Summary
 				events = append(events, e)
+			}
+		}
+		for i, e := range events {
+			if e.Shared && len(shared[e.UID]) < len(sc.children) {
+				events[i].Summary = strings.Join(shared[e.UID], ", ") + ": " + e.Summary
 			}
 		}
 	case accountv1.CalendarKind_CALENDAR_KIND_TEACHER:

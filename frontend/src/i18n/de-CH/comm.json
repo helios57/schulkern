@@ -646,6 +646,7 @@
   "cal.kind.event": "Anlass",
   "cal.kind.conference": "Elterngespräch",
   "cal.kind.holiday": "Ferien",
+  "cal.kind.date": "Termin",
   "msg.away.later.today": "{name} ist bis {last} abwesend. {deputy} vertritt und erhält die Nachricht heute um {time}.",
   "msg.away.later.tomorrow": "{name} ist bis {last} abwesend. {deputy} vertritt und erhält die Nachricht morgen um {time}.",
   "msg.away.later.on": "{name} ist bis {last} abwesend. {deputy} vertritt und erhält die Nachricht am {day}, um {time}.",

@@ -57,6 +57,7 @@ async function personId(rpc: RawRpc, kind: PersonKind, name: string): Promise<st
 }
 
 export const childId = (rpc: RawRpc, name: string) => personId(rpc, PersonKind.PERSON_KIND_STUDENT, name);
+export const staffId = (rpc: RawRpc, name: string) => personId(rpc, PersonKind.PERSON_KIND_STAFF, name);
 export const guardianId = (rpc: RawRpc, name: string) => personId(rpc, PersonKind.PERSON_KIND_GUARDIAN, name);
 
 /** The addresses and the numbers of Mael's parents, as the office keeps them. */

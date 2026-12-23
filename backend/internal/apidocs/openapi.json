@@ -311,7 +311,7 @@
         "description": "The topics of the enabled features.",
         "properties": {
           "topics": {
-            "description": "In the order the features added them; empty while no feature with notices is on.",
+            "description": "The dates of the school first, then those of the features that are on, in the order they added them.",
             "items": {
               "$ref": "#/components/schemas/schulkern.account.v1.NotificationTopic"
             },
@@ -6247,6 +6247,44 @@
         },
         "type": "object"
       },
+      "schulkern.core.v1.CopySchoolDatesRequest": {
+        "description": "Asks to copy dates into the next school year.",
+        "properties": {
+          "dateId": {
+            "description": "One date of it; empty for all.",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "A UUID per form: a repeated click or a retry copies once.",
+            "type": "string"
+          },
+          "yearId": {
+            "description": "The school year to copy from.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.CopySchoolDatesResponse": {
+        "description": "The answer to a copy.",
+        "properties": {
+          "already": {
+            "description": "How many dates had a copy already.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "copied": {
+            "description": "How many drafts were made.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "nextYearId": {
+            "description": "The ID of the next school year.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.core.v1.CorrectEmailRequest": {
         "description": "Asks to correct an address the mail server refused.",
         "properties": {
@@ -6446,6 +6484,66 @@
           "id": {
             "description": "The ID of the new student.",
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.DateKind": {
+        "description": "A kind of dates.",
+        "properties": {
+          "dayOff": {
+            "description": "A date of this kind is a holiday or a day off for the whole school.",
+            "type": "boolean"
+          },
+          "description": {
+            "description": "What the kind is for, at most 300 characters.",
+            "type": "string"
+          },
+          "id": {
+            "description": "The ID; empty for a new kind.",
+            "type": "string"
+          },
+          "name": {
+            "description": "The name, at most 60 characters.",
+            "type": "string"
+          },
+          "retired": {
+            "description": "No longer offered; some dates still have it.",
+            "type": "boolean"
+          },
+          "rowVersion": {
+            "description": "Counts the changes: a save over another version is ABORTED \"stale\".",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.DatesYear": {
+        "description": "A school year.",
+        "properties": {
+          "firstDay": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The first school day."
+          },
+          "id": {
+            "description": "The ID.",
+            "type": "string"
+          },
+          "lastDay": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The last school day."
+          },
+          "name": {
+            "description": "The name, as \"2026/27\".",
+            "type": "string"
+          },
+          "over": {
+            "description": "It has ended: its dates are read only.",
+            "type": "boolean"
           }
         },
         "type": "object"
@@ -7321,6 +7419,43 @@
         },
         "type": "object"
       },
+      "schulkern.core.v1.GetStaffPlacesRequest": {
+        "description": "Asks where a member of the staff works.",
+        "properties": {
+          "userId": {
+            "description": "The ID of her account.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.GetStaffPlacesResponse": {
+        "description": "Where a member of the staff works.",
+        "properties": {
+          "levels": {
+            "description": "The levels of the school from the youngest.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.NamedPlace"
+            },
+            "type": "array"
+          },
+          "places": {
+            "description": "Her sites and levels; none: she sees every date.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.SchoolPlace"
+            },
+            "type": "array"
+          },
+          "sites": {
+            "description": "The sites of the school.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.NamedPlace"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.core.v1.GetStaffStandingRequest": {
         "description": "Asks what is under way for a staff member.",
         "properties": {
@@ -7707,6 +7842,52 @@
         },
         "type": "object"
       },
+      "schulkern.core.v1.LetterChild": {
+        "description": "A child of a family on the list.",
+        "properties": {
+          "className": {
+            "description": "The name of the class.",
+            "type": "string"
+          },
+          "id": {
+            "description": "The ID of the student.",
+            "type": "string"
+          },
+          "name": {
+            "description": "First and last name.",
+            "type": "string"
+          },
+          "receivedOn": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day it was noted for her; unset: not yet."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.LetterFamily": {
+        "description": "The children who share a guardian with custody or the academic view, and those guardians.",
+        "properties": {
+          "children": {
+            "description": "The children of the family at the school in the year, by first name.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.LetterChild"
+            },
+            "type": "array"
+          },
+          "guardians": {
+            "description": "The names of the guardians.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "receivedOn": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day the last of the children was ticked; unset while one of them is not: the family has not received the letter."
+          }
+        },
+        "type": "object"
+      },
       "schulkern.core.v1.Level": {
         "description": "A level of the school (*Stufe*): a name and the grades from to to, both included (the grades 0-12 of student_enrollments.grade). A student's level follows from her grade.",
         "properties": {
@@ -7936,6 +8117,40 @@
             "description": "The teachers, by last name: the possible coaches.",
             "items": {
               "$ref": "#/components/schemas/schulkern.core.v1.StaffRef"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.ListDateLettersRequest": {
+        "description": "Asks for the families of a school year.",
+        "properties": {
+          "yearId": {
+            "description": "The ID of the year; empty for the running one, in the summer the next one.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.ListDateLettersResponse": {
+        "description": "The families of a school year.",
+        "properties": {
+          "families": {
+            "description": "The families by last name.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.LetterFamily"
+            },
+            "type": "array"
+          },
+          "yearId": {
+            "description": "The ID of the year the list is of; empty while the school has none.",
+            "type": "string"
+          },
+          "years": {
+            "description": "The school years, the newest first.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.DatesYear"
             },
             "type": "array"
           }
@@ -8242,6 +8457,82 @@
         },
         "type": "object"
       },
+      "schulkern.core.v1.ListSchoolDatesRequest": {
+        "description": "Asks for the dates of a school year.",
+        "properties": {
+          "view": {
+            "description": "The capacity the caller asks in (AGENTS.md §5 Transport); unset: every one she has.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
+            "type": "string"
+          },
+          "yearId": {
+            "description": "The ID of the year; empty for the running one, in the summer the next one.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.ListSchoolDatesResponse": {
+        "description": "The dates of a school year.",
+        "properties": {
+          "dates": {
+            "description": "The dates by first day and time.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.SchoolDate"
+            },
+            "type": "array"
+          },
+          "hasNextYear": {
+            "description": "A school year follows the year, so its dates can be copied; for the school admin only.",
+            "type": "boolean"
+          },
+          "kinds": {
+            "description": "The kinds in the order of the school.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.DateKind"
+            },
+            "type": "array"
+          },
+          "levels": {
+            "description": "The levels from the youngest.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.NamedPlace"
+            },
+            "type": "array"
+          },
+          "sites": {
+            "description": "The sites; empty for a school without.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.NamedPlace"
+            },
+            "type": "array"
+          },
+          "yearId": {
+            "description": "The ID of the year the dates are of; empty while the school has none.",
+            "type": "string"
+          },
+          "years": {
+            "description": "The school years, the newest first.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.DatesYear"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.core.v1.ListScope": {
         "description": "What a list is narrowed to.",
         "properties": {
@@ -8413,6 +8704,20 @@
         },
         "type": "object"
       },
+      "schulkern.core.v1.NamedPlace": {
+        "description": "A site or a level by its name.",
+        "properties": {
+          "id": {
+            "description": "The ID.",
+            "type": "string"
+          },
+          "name": {
+            "description": "The name the school gave it.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.core.v1.NewGuardian": {
         "description": "A guardian to add together with a new student.",
         "properties": {
@@ -8427,6 +8732,22 @@
           "lastName": {
             "description": "The guardian's last name.",
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.OfficialGrade": {
+        "description": "The class a child would have by the canton's rule, a hint beside the class the school gave her.",
+        "properties": {
+          "entryYear": {
+            "description": "The year in whose August she enters 1H by the rule.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "grade": {
+            "description": "1 to 11 (1H to 11H); 0 before the first school year, 12 after the last.",
+            "format": "int32",
+            "type": "integer"
           }
         },
         "type": "object"
@@ -8773,6 +9094,10 @@
               "type": "string"
             },
             "type": "array"
+          },
+          "officialGrade": {
+            "$ref": "#/components/schemas/schulkern.core.v1.OfficialGrade",
+            "description": "Students with a birth date: the class the canton's rule gives her in the school year of her class. The school admin alone gets it; unset for everybody else."
           },
           "phones": {
             "description": "Guardians: the household's phone numbers.",
@@ -9146,6 +9471,38 @@
         },
         "type": "object"
       },
+      "schulkern.core.v1.ReleaseSchoolDatesRequest": {
+        "description": "Asks to release drafts.",
+        "properties": {
+          "dateIds": {
+            "description": "The IDs of the drafts the page showed; one that is gone or released already is left out.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "idempotencyKey": {
+            "description": "A UUID per form: a repeated click or a retry releases once.",
+            "type": "string"
+          },
+          "yearId": {
+            "description": "The school year.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.ReleaseSchoolDatesResponse": {
+        "description": "The answer to a release.",
+        "properties": {
+          "released": {
+            "description": "How many drafts were released.",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.core.v1.RemoveChoreRequest": {
         "description": "Asks to remove a chore from the active list.",
         "properties": {
@@ -9212,6 +9569,31 @@
         "properties": {},
         "type": "object"
       },
+      "schulkern.core.v1.RemoveDateKindRequest": {
+        "description": "Asks to remove a kind of dates.",
+        "properties": {
+          "id": {
+            "description": "The ID of the kind.",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "A UUID per form: a repeated click or a retry removes once.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.RemoveDateKindResponse": {
+        "description": "The answer to a removed kind.",
+        "properties": {
+          "kept": {
+            "description": "How many dates keep the kind, which is no longer offered; 0 when it is gone.",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.core.v1.RemoveEmergencyContactRequest": {
         "description": "Takes a contact off the list.",
         "properties": {
@@ -9244,6 +9626,39 @@
           "list": {
             "$ref": "#/components/schemas/schulkern.core.v1.EmergencyContacts",
             "description": "The list."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.RemoveSchoolDateRequest": {
+        "description": "Asks to remove a date.",
+        "properties": {
+          "id": {
+            "description": "The ID of the date.",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "A UUID per form: a repeated click or a retry removes once.",
+            "type": "string"
+          },
+          "rowVersion": {
+            "description": "The version the page shows.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.RemoveSchoolDateResponse": {
+        "description": "The answer to a removed date.",
+        "properties": {
+          "told": {
+            "description": "How many people got a notice.",
+            "format": "int32",
+            "type": "integer"
           }
         },
         "type": "object"
@@ -9737,6 +10152,30 @@
         "properties": {},
         "type": "object"
       },
+      "schulkern.core.v1.SaveDateKindRequest": {
+        "description": "Asks to add or change a kind of dates.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "A UUID per form: a repeated click or a retry saves once.",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/schulkern.core.v1.DateKind",
+            "description": "The kind."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.SaveDateKindResponse": {
+        "description": "The answer to a saved kind.",
+        "properties": {
+          "id": {
+            "description": "The ID of the kind.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.core.v1.SaveEmergencyContactRequest": {
         "description": "Adds or changes a contact.",
         "properties": {
@@ -9823,6 +10262,39 @@
         },
         "type": "object"
       },
+      "schulkern.core.v1.SaveSchoolDateRequest": {
+        "description": "Asks to add or change a date.",
+        "properties": {
+          "date": {
+            "$ref": "#/components/schemas/schulkern.core.v1.SchoolDate",
+            "description": "The date. day_off and children are not read."
+          },
+          "idempotencyKey": {
+            "description": "A UUID per form: a repeated click or a retry saves once.",
+            "type": "string"
+          },
+          "yearId": {
+            "description": "The school year of a new date; a date that exists stays in its year.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.SaveSchoolDateResponse": {
+        "description": "The answer to a saved date.",
+        "properties": {
+          "id": {
+            "description": "The ID of the date.",
+            "type": "string"
+          },
+          "told": {
+            "description": "How many people got a notice.",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.core.v1.SaveSchoolSettingsRequest": {
         "description": "Saves one section of the school settings; the section is the oneof.",
         "properties": {
@@ -9885,6 +10357,11 @@
             "description": "The school's name, short name and privacy notice. Part of the oneof group section: set at most one field of the group.",
             "x-schulkern-oneof": "section"
           },
+          "schoolStart": {
+            "$ref": "#/components/schemas/schulkern.core.v1.SchoolStart",
+            "description": "The rule by which a child enters 1H of the canton: one audit row; live; nobody gets a notice, and no class changes. INVALID_ARGUMENT \"school_start\" for a day that not every year has or an age outside 3 to 7. Part of the oneof group section: set at most one field of the group.",
+            "x-schulkern-oneof": "section"
+          },
           "signIn": {
             "$ref": "#/components/schemas/schulkern.core.v1.SignInSettings",
             "description": "The sign-in methods and the login grade. Part of the oneof group section: set at most one field of the group.",
@@ -9927,6 +10404,39 @@
             "type": "array"
           }
         },
+        "type": "object"
+      },
+      "schulkern.core.v1.SaveStaffPlacesRequest": {
+        "description": "Asks to save where a member of the staff works.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "A UUID per form: a repeated click or a retry saves once.",
+            "type": "string"
+          },
+          "opened": {
+            "description": "What the form was opened with; when something else is stored by now, nothing is saved.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.SchoolPlace"
+            },
+            "type": "array"
+          },
+          "places": {
+            "description": "Her sites and levels; none: she sees every date.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.SchoolPlace"
+            },
+            "type": "array"
+          },
+          "userId": {
+            "description": "The ID of her account.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.SaveStaffPlacesResponse": {
+        "description": "Empty answer: the places are saved and audited.",
+        "properties": {},
         "type": "object"
       },
       "schulkern.core.v1.SaveTimeGridRequest": {
@@ -10109,6 +10619,82 @@
         },
         "type": "object"
       },
+      "schulkern.core.v1.SchoolDate": {
+        "description": "A date of the school year.",
+        "properties": {
+          "children": {
+            "description": "For a guardian: the first names of her children it is for. The server sets them.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "dayOff": {
+            "description": "It is a holiday or a day off of the school's calendar. The server sets it.",
+            "type": "boolean"
+          },
+          "draft": {
+            "description": "Only the office sees it.",
+            "type": "boolean"
+          },
+          "endsAt": {
+            "description": "\"HH:MM\"; empty when the end is open.",
+            "type": "string"
+          },
+          "firstDay": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The first day."
+          },
+          "id": {
+            "description": "The ID; empty for a new date.",
+            "type": "string"
+          },
+          "kindId": {
+            "description": "The ID of its kind.",
+            "type": "string"
+          },
+          "lastDay": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The last day; the first one for a single day."
+          },
+          "note": {
+            "description": "The topic or a remark, at most 500 characters.",
+            "type": "string"
+          },
+          "place": {
+            "description": "Where it takes place, at most 100 characters.",
+            "type": "string"
+          },
+          "places": {
+            "description": "For which sites and levels it holds; none means the whole school. A day off holds for the whole school.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.SchoolPlace"
+            },
+            "type": "array"
+          },
+          "rowVersion": {
+            "description": "Counts the changes: a save over another version is ABORTED \"stale\".",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "startsAt": {
+            "description": "\"HH:MM\" in Europe/Zurich; empty for a whole day. A day off has no time.",
+            "type": "string"
+          },
+          "teamOnly": {
+            "description": "For the team alone; the families do not see it.",
+            "type": "boolean"
+          },
+          "title": {
+            "description": "The title, at most 100 characters.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.core.v1.SchoolIdentity": {
         "description": "The school as every page, email and printout names it.",
         "properties": {
@@ -10122,6 +10708,20 @@
           },
           "shortName": {
             "description": "In the header, on the login page, in emails and on printouts. Not empty, at most 40 characters.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.SchoolPlace": {
+        "description": "A site, a level, or a level at a site; an empty ID is every site or every level.",
+        "properties": {
+          "levelId": {
+            "description": "The ID of the level; empty for every level.",
+            "type": "string"
+          },
+          "siteId": {
+            "description": "The ID of the site; empty for every site.",
             "type": "string"
           }
         },
@@ -10197,6 +10797,10 @@
             "$ref": "#/components/schemas/schulkern.core.v1.SchoolIdentity",
             "description": "The name, short name and privacy notice of the school."
           },
+          "schoolStart": {
+            "$ref": "#/components/schemas/schulkern.core.v1.SchoolStart",
+            "description": "The rule by which a child enters the first school year of the canton."
+          },
           "signIn": {
             "$ref": "#/components/schemas/schulkern.core.v1.SignInSettings",
             "description": "The sign-in methods and the login grade."
@@ -10250,6 +10854,27 @@
               "$ref": "#/components/schemas/schulkern.core.v1.WorkloadBand"
             },
             "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.SchoolStart": {
+        "description": "The rule by which a child enters 1H: whoever has reached the age on the cut-off day enters in August of that year. It only computes a hint for the school admin.",
+        "properties": {
+          "age": {
+            "description": "The age on that day, 3–7.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "day": {
+            "description": "The day of the month, 1–31.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "month": {
+            "description": "The month of the cut-off day, 1–12.",
+            "format": "int32",
+            "type": "integer"
           }
         },
         "type": "object"
@@ -10392,6 +11017,36 @@
       },
       "schulkern.core.v1.SetCoachRoleResponse": {
         "description": "The role is changed.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.core.v1.SetDateLetterRequest": {
+        "description": "Asks to note that a family received the letter.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "A UUID per form: a repeated click or a retry saves once.",
+            "type": "string"
+          },
+          "receivedOn": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day, not after today; unset takes it back."
+          },
+          "studentIds": {
+            "description": "The children of the family.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "yearId": {
+            "description": "The school year of the letter.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.SetDateLetterResponse": {
+        "description": "Empty answer: the day is noted.",
         "properties": {},
         "type": "object"
       },
@@ -44199,6 +44854,965 @@
         "x-schulkern-warnings": []
       }
     },
+    "/api/v1/schulkern.core.v1.SchoolDatesService/CopySchoolDates": {
+      "post": {
+        "description": "Copies one date or every date of a school year into the next one, 52 weeks later on the same weekday, as drafts. Holidays and days off are not copied, nor what has a copy already. FAILED_PRECONDITION \"no_next_year\" while the next school year has no days; INVALID_ARGUMENT \"year_id\"; NOT_FOUND \"year\" or \"date\".\n\nRights: roles SCHOOL_ADMIN (row \"Dates of the school year\" of PROFILES §3).",
+        "operationId": "SchoolDatesService_CopySchoolDates",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "yearId": "\u003cid from a List... answer\u003e",
+                "dateId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.CopySchoolDatesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.CopySchoolDatesResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Copies one date or every date of a school year into the next one, 52 weeks later on the same weekday, as drafts.",
+        "tags": [
+          "SchoolDatesService"
+        ],
+        "x-schulkern-action": "dates.write",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "FAILED_PRECONDITION",
+          "INVALID_ARGUMENT",
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "Dates of the school year",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "no_next_year",
+          "year_id",
+          "year",
+          "date"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.SchoolDatesService/GetStaffPlaces": {
+      "post": {
+        "description": "Reads where a member of the staff works. NOT_FOUND \"person\" for anyone else.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Letter with the dates\" of PROFILES §3).",
+        "operationId": "SchoolDatesService_GetStaffPlaces",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "userId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.GetStaffPlacesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.GetStaffPlacesResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Reads where a member of the staff works.",
+        "tags": [
+          "SchoolDatesService"
+        ],
+        "x-schulkern-action": "dates.letters",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-profiles-row": "Letter with the dates",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "person"
+        ],
+        "x-schulkern-roles": [
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.SchoolDatesService/ListDateLetters": {
+      "post": {
+        "description": "Lists the families of a school year with the day each received the letter with the dates. INVALID_ARGUMENT \"year_id\"; NOT_FOUND \"year\".\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Letter with the dates\" of PROFILES §3).",
+        "operationId": "SchoolDatesService_ListDateLetters",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "yearId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.ListDateLettersRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.ListDateLettersResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Lists the families of a school year with the day each received the letter with the dates.",
+        "tags": [
+          "SchoolDatesService"
+        ],
+        "x-schulkern-action": "dates.letters",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-profiles-row": "Letter with the dates",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "year_id",
+          "year"
+        ],
+        "x-schulkern-roles": [
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.SchoolDatesService/ListSchoolDates": {
+      "post": {
+        "description": "Reads the dates of a school year in the order of time, those the caller may see. INVALID_ARGUMENT \"year_id\"; NOT_FOUND \"year\".\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, KITCHEN_STAFF, CARE_STAFF, BUS_DRIVER, FINANCE_ADMIN, SCHOOL_ADMIN, DPO_AUDITOR (row \"Dates of the school year\" of PROFILES §3).",
+        "operationId": "SchoolDatesService_ListSchoolDates",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "yearId": "\u003cid from a List... answer\u003e",
+                "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.ListSchoolDatesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.ListSchoolDatesResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Reads the dates of a school year in the order of time, those the caller may see.",
+        "tags": [
+          "SchoolDatesService"
+        ],
+        "x-schulkern-action": "dates.read",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-profiles-row": "Dates of the school year",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "year_id",
+          "year"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "STUDENT_OS",
+          "TEACHER",
+          "SECRETARY",
+          "KITCHEN_STAFF",
+          "CARE_STAFF",
+          "BUS_DRIVER",
+          "FINANCE_ADMIN",
+          "SCHOOL_ADMIN",
+          "DPO_AUDITOR"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.SchoolDatesService/ReleaseSchoolDates": {
+      "post": {
+        "description": "Releases drafts: from now on the families and the team see them. Nobody gets a notice. INVALID_ARGUMENT \"year_id\" or \"date_ids\".\n\nRights: roles SCHOOL_ADMIN (row \"Dates of the school year\" of PROFILES §3).",
+        "operationId": "SchoolDatesService_ReleaseSchoolDates",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "yearId": "\u003cid from a List... answer\u003e",
+                "dateIds": [
+                  "\u003cid from a List... answer\u003e"
+                ]
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.ReleaseSchoolDatesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.ReleaseSchoolDatesResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Releases drafts: from now on the families and the team see them.",
+        "tags": [
+          "SchoolDatesService"
+        ],
+        "x-schulkern-action": "dates.write",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "Dates of the school year",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "year_id",
+          "date_ids"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.SchoolDatesService/RemoveDateKind": {
+      "post": {
+        "description": "Removes a kind; one that dates have is no longer offered, and the dates keep it. FAILED_PRECONDITION \"last_day_off\" for the last kind of days off; NOT_FOUND \"kind\".\n\nRights: roles SCHOOL_ADMIN (row \"Dates of the school year\" of PROFILES §3).",
+        "operationId": "SchoolDatesService_RemoveDateKind",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "id": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.RemoveDateKindRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.RemoveDateKindResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Removes a kind; one that dates have is no longer offered, and the dates keep it.",
+        "tags": [
+          "SchoolDatesService"
+        ],
+        "x-schulkern-action": "dates.write",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "FAILED_PRECONDITION",
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "Dates of the school year",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "last_day_off",
+          "kind"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.SchoolDatesService/RemoveSchoolDate": {
+      "post": {
+        "description": "Removes a date; a released one that is not over tells everyone it was for that it is cancelled. FAILED_PRECONDITION \"year_over\"; ABORTED \"stale\"; NOT_FOUND \"date\".\n\nRights: roles SCHOOL_ADMIN (row \"Dates of the school year\" of PROFILES §3).",
+        "operationId": "SchoolDatesService_RemoveSchoolDate",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "id": "\u003cid from a List... answer\u003e",
+                "rowVersion": "\u003cnumber\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.RemoveSchoolDateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.RemoveSchoolDateResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Removes a date; a released one that is not over tells everyone it was for that it is cancelled.",
+        "tags": [
+          "SchoolDatesService"
+        ],
+        "x-schulkern-action": "dates.write",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "FAILED_PRECONDITION",
+          "ABORTED",
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "Dates of the school year",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "year_over",
+          "stale",
+          "date"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.SchoolDatesService/SaveDateKind": {
+      "post": {
+        "description": "Adds or changes a kind of dates. Whether it is a day off is chosen once. INVALID_ARGUMENT \"name\", \"description\" or \"day_off\"; ALREADY_EXISTS \"name\"; ABORTED \"stale\"; NOT_FOUND \"kind\".\n\nRights: roles SCHOOL_ADMIN (row \"Dates of the school year\" of PROFILES §3).",
+        "operationId": "SchoolDatesService_SaveDateKind",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "kind": {
+                  "id": "\u003cid from a List... answer\u003e",
+                  "rowVersion": "\u003cnumber\u003e",
+                  "name": "\u003cname\u003e",
+                  "description": "\u003cdescription\u003e",
+                  "dayOff": "\u003ctrue or false: ask the person\u003e",
+                  "retired": "\u003ctrue or false: ask the person\u003e"
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.SaveDateKindRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.SaveDateKindResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Adds or changes a kind of dates.",
+        "tags": [
+          "SchoolDatesService"
+        ],
+        "x-schulkern-action": "dates.write",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "ALREADY_EXISTS",
+          "ABORTED",
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "Dates of the school year",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "name",
+          "description",
+          "day_off",
+          "stale",
+          "kind"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.SchoolDatesService/SaveSchoolDate": {
+      "post": {
+        "description": "Adds or changes a date. A released date that is not over and gets another day, time or place tells everyone it is for the old and the new; whoever it is no longer for reads that it is cancelled for her. INVALID_ARGUMENT names the field: \"year_id\", \"kind_id\" (also a day off that is to become another date or the other way round), \"title\", \"first_day\", \"last_day\", \"starts_at\", \"ends_at\", \"place\", \"note\", \"places\"; FAILED_PRECONDITION \"year_over\" for a school year that has ended, \"released\" for a draft made of a released date, \"too_many\" over 100 days off or 500 other dates in a year; ABORTED \"stale\"; NOT_FOUND \"date\".\n\nRights: roles SCHOOL_ADMIN (row \"Dates of the school year\" of PROFILES §3).",
+        "operationId": "SchoolDatesService_SaveSchoolDate",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "yearId": "\u003cid from a List... answer\u003e",
+                "date": {
+                  "id": "\u003cid from a List... answer\u003e",
+                  "rowVersion": "\u003cnumber\u003e",
+                  "kindId": "\u003cid from a List... answer\u003e",
+                  "title": "\u003ctitle\u003e",
+                  "firstDay": {
+                    "year": "\u003cnumber\u003e",
+                    "month": "\u003cnumber\u003e",
+                    "day": "\u003cnumber\u003e"
+                  },
+                  "lastDay": {
+                    "year": "\u003cnumber\u003e",
+                    "month": "\u003cnumber\u003e",
+                    "day": "\u003cnumber\u003e"
+                  },
+                  "startsAt": "\u003cstarts at\u003e",
+                  "endsAt": "\u003cends at\u003e",
+                  "place": "\u003cplace\u003e",
+                  "note": "\u003cfree text from the person\u003e",
+                  "places": [
+                    {
+                      "siteId": "\u003cid from a List... answer\u003e",
+                      "levelId": "\u003cid from a List... answer\u003e"
+                    }
+                  ],
+                  "teamOnly": "\u003ctrue or false: ask the person\u003e",
+                  "draft": "\u003ctrue or false: ask the person\u003e",
+                  "dayOff": "\u003ctrue or false: ask the person\u003e",
+                  "children": [
+                    "\u003cchildren\u003e"
+                  ]
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.SaveSchoolDateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.SaveSchoolDateResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Adds or changes a date.",
+        "tags": [
+          "SchoolDatesService"
+        ],
+        "x-schulkern-action": "dates.write",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "FAILED_PRECONDITION",
+          "ABORTED",
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "Dates of the school year",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "year_id",
+          "kind_id",
+          "title",
+          "first_day",
+          "last_day",
+          "starts_at",
+          "ends_at",
+          "place",
+          "note",
+          "places",
+          "year_over",
+          "released",
+          "too_many",
+          "stale",
+          "date"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.SchoolDatesService/SaveStaffPlaces": {
+      "post": {
+        "description": "Saves where a member of the staff works; nothing means that she sees every date. INVALID_ARGUMENT \"places\"; NOT_FOUND \"person\"; ABORTED \"stale\".\n\nRights: roles SCHOOL_ADMIN (row \"Dates of the school year\" of PROFILES §3).",
+        "operationId": "SchoolDatesService_SaveStaffPlaces",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "userId": "\u003cid from a List... answer\u003e",
+                "places": [
+                  {
+                    "siteId": "\u003cid from a List... answer\u003e",
+                    "levelId": "\u003cid from a List... answer\u003e"
+                  }
+                ],
+                "opened": [
+                  {
+                    "siteId": "\u003cid from a List... answer\u003e",
+                    "levelId": "\u003cid from a List... answer\u003e"
+                  }
+                ]
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.SaveStaffPlacesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.SaveStaffPlacesResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Saves where a member of the staff works; nothing means that she sees every date.",
+        "tags": [
+          "SchoolDatesService"
+        ],
+        "x-schulkern-action": "dates.write",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND",
+          "ABORTED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "Dates of the school year",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "places",
+          "person",
+          "stale"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.SchoolDatesService/SetDateLetter": {
+      "post": {
+        "description": "Notes the day a family received the letter, or takes it back. Nobody is told. INVALID_ARGUMENT \"year_id\", \"student_ids\" or \"received_on\" (after today); NOT_FOUND \"year\" or \"student\".\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Letter with the dates\" of PROFILES §3).",
+        "operationId": "SchoolDatesService_SetDateLetter",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "yearId": "\u003cid from a List... answer\u003e",
+                "studentIds": [
+                  "\u003cid from a List... answer\u003e"
+                ],
+                "receivedOn": {
+                  "year": "\u003cnumber\u003e",
+                  "month": "\u003cnumber\u003e",
+                  "day": "\u003cnumber\u003e"
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.SetDateLetterRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.SetDateLetterResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Notes the day a family received the letter, or takes it back.",
+        "tags": [
+          "SchoolDatesService"
+        ],
+        "x-schulkern-action": "dates.letters",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "Letter with the dates",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "year_id",
+          "student_ids",
+          "received_on",
+          "year",
+          "student"
+        ],
+        "x-schulkern-roles": [
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
     "/api/v1/schulkern.core.v1.SessionService/WhoAmI": {
       "post": {
         "description": "The signed-in person, the roles, the enabled features, today on the server's clock and the personal appearance. UNAUTHENTICATED when the session has ended. A call with an API key answers for the key's person with the roles the key acts with.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, KITCHEN_STAFF, CARE_STAFF, BUS_DRIVER, FINANCE_ADMIN, SCHOOL_ADMIN, DPO_AUDITOR (row \"Own account and notifications\" of PROFILES §3); a read-only key may call it.",
@@ -68156,6 +69770,10 @@
     {
       "description": "The RPCs of schulkern.schedules.v1.ScheduleService.",
       "name": "ScheduleService"
+    },
+    {
+      "description": "The RPCs of schulkern.core.v1.SchoolDatesService.",
+      "name": "SchoolDatesService"
     },
     {
       "description": "The RPCs of schulkern.epochs.v1.SelfModuleService.",

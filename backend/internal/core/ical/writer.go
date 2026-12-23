@@ -30,6 +30,8 @@ type Event struct {
 	Title i18n.Key
 	// Kind is what the entry is, for the page (KindMeal …); the file does not hold it.
 	Kind string
+	// Shared: it is the same entry for every child it is for, so the calendar of a family shows it once.
+	Shared bool
 }
 
 // maxLine is the longest content line in octets without its line break (RFC 5545 §3.1).

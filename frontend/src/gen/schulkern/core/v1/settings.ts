@@ -415,6 +415,18 @@ export interface SchoolSettings {
   coDecideGrade: number;
   /** The school's own names of the roles of the staff (slice 9B.9); a role without an entry has its built-in name. */
   roleNames: RoleName[];
+  /** The rule by which a child enters the first school year of the canton (REQ-CUST-GOV-068). */
+  schoolStart: SchoolStart | undefined;
+}
+
+/** The rule by which a child enters 1H: whoever has reached the age on the cut-off day enters in August of that year. It only computes a hint for the school admin. */
+export interface SchoolStart {
+  /** The month of the cut-off day, 1–12. */
+  month: number;
+  /** The day of the month, 1–31. */
+  day: number;
+  /** The age on that day, 3–7. */
+  age: number;
 }
 
 /** The school's own name of a role: plain text, the same in every language. */
@@ -596,6 +608,12 @@ export interface SaveSchoolSettingsRequest {
      * characters), "role_name_taken:<ROLE>:<OTHER>" (the name of another role, its own or a built-in one in any language).
      */
     { $case: "roleNames"; roleNames: RoleNameList }
+    | //
+    /**
+     * The rule by which a child enters 1H of the canton (REQ-CUST-GOV-068; UJ-17.S141): one audit row; live; nobody gets a notice, and no class
+     * changes. INVALID_ARGUMENT "school_start" for a day that not every year has or an age outside 3 to 7.
+     */
+    { $case: "schoolStart"; schoolStart: SchoolStart }
     | undefined;
 }
 
@@ -2778,6 +2796,7 @@ function createBaseSchoolSettings(): SchoolSettings {
     reach: undefined,
     coDecideGrade: 0,
     roleNames: [],
+    schoolStart: undefined,
   };
 }
 
@@ -2845,6 +2864,9 @@ export const SchoolSettings: MessageFns<SchoolSettings> = {
     }
     for (const v of message.roleNames) {
       RoleName.encode(v!, writer.uint32(330).fork()).join();
+    }
+    if (message.schoolStart !== undefined) {
+      SchoolStart.encode(message.schoolStart, writer.uint32(338).fork()).join();
     }
     return writer;
   },
@@ -3022,6 +3044,14 @@ export const SchoolSettings: MessageFns<SchoolSettings> = {
             message.roleNames.push(RoleName.decode(reader, reader.uint32()));
             continue;
           }
+          case 42: {
+            if (tag !== 338) {
+              break;
+            }
+
+            message.schoolStart = SchoolStart.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3100,6 +3130,11 @@ export const SchoolSettings: MessageFns<SchoolSettings> = {
         : globalThis.Array.isArray(object?.role_names)
         ? object.role_names.map((e: any) => RoleName.fromJSON(e))
         : [],
+      schoolStart: isSet(object.schoolStart)
+        ? SchoolStart.fromJSON(object.schoolStart)
+        : isSet(object.school_start)
+        ? SchoolStart.fromJSON(object.school_start)
+        : undefined,
     };
   },
 
@@ -3165,6 +3200,9 @@ export const SchoolSettings: MessageFns<SchoolSettings> = {
     if (message.roleNames?.length) {
       obj.roleNames = message.roleNames.map((e) => RoleName.toJSON(e));
     }
+    if (message.schoolStart !== undefined) {
+      obj.schoolStart = SchoolStart.toJSON(message.schoolStart);
+    }
     return obj;
   },
 
@@ -3205,6 +3243,110 @@ export const SchoolSettings: MessageFns<SchoolSettings> = {
       : undefined;
     message.coDecideGrade = object.coDecideGrade ?? 0;
     message.roleNames = object.roleNames?.map((e) => RoleName.fromPartial(e)) || [];
+    message.schoolStart = (object.schoolStart !== undefined && object.schoolStart !== null)
+      ? SchoolStart.fromPartial(object.schoolStart)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseSchoolStart(): SchoolStart {
+  return { month: 0, day: 0, age: 0 };
+}
+
+export const SchoolStart: MessageFns<SchoolStart> = {
+  encode(message: SchoolStart, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.month !== 0) {
+      writer.uint32(8).int32(message.month);
+    }
+    if (message.day !== 0) {
+      writer.uint32(16).int32(message.day);
+    }
+    if (message.age !== 0) {
+      writer.uint32(24).int32(message.age);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SchoolStart {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSchoolStart();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.month = reader.int32();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.day = reader.int32();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.age = reader.int32();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SchoolStart {
+    return {
+      month: isSet(object.month) ? globalThis.Number(object.month) : 0,
+      day: isSet(object.day) ? globalThis.Number(object.day) : 0,
+      age: isSet(object.age) ? globalThis.Number(object.age) : 0,
+    };
+  },
+
+  toJSON(message: SchoolStart): unknown {
+    const obj: any = {};
+    if (message.month !== 0) {
+      obj.month = Math.round(message.month);
+    }
+    if (message.day !== 0) {
+      obj.day = Math.round(message.day);
+    }
+    if (message.age !== 0) {
+      obj.age = Math.round(message.age);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SchoolStart>): SchoolStart {
+    return SchoolStart.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SchoolStart>): SchoolStart {
+    const message = createBaseSchoolStart();
+    message.month = object.month ?? 0;
+    message.day = object.day ?? 0;
+    message.age = object.age ?? 0;
     return message;
   },
 };
@@ -4169,6 +4311,9 @@ export const SaveSchoolSettingsRequest: MessageFns<SaveSchoolSettingsRequest> = 
       case "roleNames":
         RoleNameList.encode(message.section.roleNames, writer.uint32(330).fork()).join();
         break;
+      case "schoolStart":
+        SchoolStart.encode(message.section.schoolStart, writer.uint32(338).fork()).join();
+        break;
     }
     return writer;
   },
@@ -4301,6 +4446,14 @@ export const SaveSchoolSettingsRequest: MessageFns<SaveSchoolSettingsRequest> = 
             message.section = { $case: "roleNames", roleNames: RoleNameList.decode(reader, reader.uint32()) };
             continue;
           }
+          case 42: {
+            if (tag !== 338) {
+              break;
+            }
+
+            message.section = { $case: "schoolStart", schoolStart: SchoolStart.decode(reader, reader.uint32()) };
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4359,6 +4512,10 @@ export const SaveSchoolSettingsRequest: MessageFns<SaveSchoolSettingsRequest> = 
         ? { $case: "roleNames", roleNames: RoleNameList.fromJSON(object.roleNames) }
         : isSet(object.role_names)
         ? { $case: "roleNames", roleNames: RoleNameList.fromJSON(object.role_names) }
+        : isSet(object.schoolStart)
+        ? { $case: "schoolStart", schoolStart: SchoolStart.fromJSON(object.schoolStart) }
+        : isSet(object.school_start)
+        ? { $case: "schoolStart", schoolStart: SchoolStart.fromJSON(object.school_start) }
         : undefined,
     };
   },
@@ -4395,6 +4552,8 @@ export const SaveSchoolSettingsRequest: MessageFns<SaveSchoolSettingsRequest> = 
       obj.coDecideGrade = Math.round(message.section.coDecideGrade);
     } else if (message.section?.$case === "roleNames") {
       obj.roleNames = RoleNameList.toJSON(message.section.roleNames);
+    } else if (message.section?.$case === "schoolStart") {
+      obj.schoolStart = SchoolStart.toJSON(message.section.schoolStart);
     }
     return obj;
   },
@@ -4481,6 +4640,12 @@ export const SaveSchoolSettingsRequest: MessageFns<SaveSchoolSettingsRequest> = 
       case "roleNames": {
         if (object.section?.roleNames !== undefined && object.section?.roleNames !== null) {
           message.section = { $case: "roleNames", roleNames: RoleNameList.fromPartial(object.section.roleNames) };
+        }
+        break;
+      }
+      case "schoolStart": {
+        if (object.section?.schoolStart !== undefined && object.section?.schoolStart !== null) {
+          message.section = { $case: "schoolStart", schoolStart: SchoolStart.fromPartial(object.section.schoolStart) };
         }
         break;
       }

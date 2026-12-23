@@ -99,6 +99,8 @@ Every RPC belongs to one row of [PROFILES §3](../user-profiles/PROFILES.md). Th
 | `MasterDataService.SetRoles` (the whole set of a staff member's roles, each with its days; `PERMISSION_DENIED` `admin_role`, `not_admin`; `FAILED_PRECONDITION` `self`, `last_admin`; `INVALID_ARGUMENT` `roles`, `from`, `until`, `roles_gap`; `ABORTED` `stale` for another state than the form was opened with) | Roles of a staff member |
 | `ContactListService.GetContactRoles`, `SaveContactRoles`, `GetRoleHolders`, `GetContactPersons`, `SetGuardianRole`, `ClearContactRole` | Roles of the contact persons |
 | `ContactListService.SaveContactListSettings` (school admin only) | Who sees which children on the telephone list and the class list |
+| `SchoolDatesService.ListSchoolDates` (everyone; the service gives each her dates, with `view`) and `SaveSchoolDate`, `RemoveSchoolDate`, `CopySchoolDates`, `ReleaseSchoolDates`, `SaveDateKind`, `RemoveDateKind`, `SaveStaffPlaces` (school admin only; `ABORTED` `stale`; `FAILED_PRECONDITION` `year_over`, `released`, `no_next_year`, `last_day_off`, `too_many`) | Dates of the school year |
+| `SchoolDatesService.ListDateLetters`, `SetDateLetter`, `GetStaffPlaces` (school admin and secretary) | Letter with the dates |
 | `MasterDataService.SaveClass`, `ArchiveClass`, `RestoreClass` (school admin only) | Classes in the settings; Klassen und Coaches |
 | `MasterDataService.SetStudentLevel` | A student's level by hand from a day of the school year on |
 | `MasterDataService.SetCoachDeputy` (coach, deputy, first and last day; with the ID of an existing one it changes it), `RemoveCoachDeputy` | Appoint a deputy for a coach for a date range |

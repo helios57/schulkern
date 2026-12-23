@@ -336,6 +336,12 @@ const (
 	// changed the login of a child stands in the feature's own log, never here.
 	LoginServiceChanged Action = "LOGIN_SERVICE_CHANGED"
 
+	// SchoolDateChanged: the school admin added, changed or removed a date of the school year or a kind of dates, copied the dates into the next year or
+	// released drafts (REQ-CUST-COMM-020 to -022; subject the school, field "date", "kind", "copy" or "release", before and after in words). A holiday is a
+	// change of the calendar, SettingsChanged. StaffPlacesChanged: where a member of the staff works (subject her account, field "places").
+	SchoolDateChanged  Action = "SCHOOL_DATE_CHANGED"
+	StaffPlacesChanged Action = "STAFF_PLACES_CHANGED"
+
 	// APICall: a command made with a personal API key whose service wrote no row of its own (slice 1D.20,
 	// REQ-TECH-SEC-014; subject the school, field the method, after the result code such as "OK" or
 	// "INVALID_ARGUMENT"; never a body, a name or a reason). The row's via_api_key names the key.

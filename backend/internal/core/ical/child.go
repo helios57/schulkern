@@ -25,6 +25,7 @@ const (
 	KindEvent      = "event"      // an event of the school
 	KindConference = "conference" // a conference with a teacher
 	KindHoliday    = "holiday"    // holidays and days off
+	KindDate       = "date"       // a date of the school year
 )
 
 // Child are the entries about a student, sorted by time, in the reader's language. Whoever reads the calendar of the student is decided before:
@@ -70,15 +71,17 @@ func (Holidays) StudentEvents(ctx context.Context, db DB, q Asked, _ string) ([]
 		return nil, err
 	}
 	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (e Event, err error) {
-		e.Kind, e.AllDay = KindHoliday, true
+		e.Kind, e.AllDay, e.Shared = KindHoliday, true, true
 		err = r.Scan(&e.Summary, &e.Start, &e.End)
 		e.UID = UID("holiday", e.Summary, e.Start.Format(time.DateOnly))
 		return e, err
 	})
 }
 
-// TeacherEvents are none: a teacher's calendar holds what she does.
-func (Holidays) TeacherEvents(context.Context, DB, Asked, string) ([]Event, error) { return nil, nil }
+// TeacherEvents are the same: the staff see the dates of the school, and the holidays are among them (REQ-CUST-COMM-020).
+func (h Holidays) TeacherEvents(ctx context.Context, db DB, q Asked, userID string) ([]Event, error) {
+	return h.StudentEvents(ctx, db, q, userID)
+}
 
 // Live: the school's calendar is a setting.
 func (Holidays) Live() []string {

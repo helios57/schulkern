@@ -178,7 +178,7 @@ func ParseParams(b []byte) (Params, error) {
 // Notice is one change as the people concerned are told about it.
 type Notice struct {
 	Kind string
-	// SubjectKind is SubjectStudent or SubjectAccount; SubjectID the student or the account.
+	// SubjectKind is SubjectStudent or SubjectAccount; SubjectID the student or the account, "" with SubjectAccount for each reader's own.
 	SubjectKind string
 	SubjectID   string
 	// RelatedID is the other record ("" for none): the child of a guardian's link.
@@ -235,7 +235,8 @@ func (b *Batch) Mark() func() {
 // is always written; the email follows the person's choice for the topic of the notice (CategoryOf): at once, in the summary
 // of 18:00 or not at all. A notice of core's topic CategoryPeople and a quiet one are never held back.
 func (b *Batch) Add(ctx context.Context, db DB, n Notice, recipients ...string) ([]string, error) {
-	if n.Kind == "" || (n.SubjectKind != SubjectStudent && n.SubjectKind != SubjectAccount) || !isUUID(n.SubjectID) {
+	own := n.SubjectKind == SubjectAccount && n.SubjectID == ""
+	if n.Kind == "" || (n.SubjectKind != SubjectStudent && n.SubjectKind != SubjectAccount) || !own && !isUUID(n.SubjectID) {
 		return nil, errors.New("notify: a notice needs a kind and a subject")
 	}
 	if n.RelatedID != "" && !isUUID(n.RelatedID) {
@@ -253,7 +254,7 @@ func (b *Batch) Add(ctx context.Context, db DB, n Notice, recipients ...string) 
 	category := CategoryOf(n.Kind)
 	rows, err := db.Query(ctx, `
 		INSERT INTO notifications (user_id, created_at, category, kind, subject_kind, subject_id, related_id, actor_user_id, payload, mail_state)
-		SELECT u.user_id, $2, $3, $4, $5, $6::uuid, NULLIF($7, '')::uuid, NULLIF($8, '')::uuid, $9,
+		SELECT u.user_id, $2, $3, $4, $5, coalesce(NULLIF($6, '')::uuid, u.user_id), NULLIF($7, '')::uuid, NULLIF($8, '')::uuid, $9,
 		       CASE WHEN $10::boolean THEN 'IMMEDIATE' ELSE coalesce(p.choice, 'IMMEDIATE') END
 		FROM users u LEFT JOIN notification_preferences p ON p.user_id = u.user_id AND p.category = $3
 		WHERE u.user_id = ANY($1::uuid[]) AND u.status <> 'NOT_INVITED' AND ($11::boolean OR u.user_id IS DISTINCT FROM NULLIF($8, '')::uuid)

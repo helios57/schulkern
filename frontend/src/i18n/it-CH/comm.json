@@ -646,6 +646,7 @@
   "cal.kind.event": "Evento",
   "cal.kind.conference": "Colloquio con i genitori",
   "cal.kind.holiday": "Vacanze",
+  "cal.kind.date": "Data",
   "msg.away.later.today": "{name} è assente fino al {last}. {deputy} sostituisce e riceverà il messaggio oggi alle {time}.",
   "msg.away.later.tomorrow": "{name} è assente fino al {last}. {deputy} sostituisce e riceverà il messaggio domani alle {time}.",
   "msg.away.later.on": "{name} è assente fino al {last}. {deputy} sostituisce e riceverà il messaggio {day}, alle {time}.",

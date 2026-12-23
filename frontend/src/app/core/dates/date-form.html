@@ -1,0 +1,167 @@
+@if (draft(); as d) {
+  <form
+    class="sk-card sk-form sk-dt-narrow"
+    novalidate
+    (submit)="$event.preventDefault(); save()"
+    aria-labelledby="dt-form"
+    data-e2e="date.form"
+  >
+    <h2 class="sk-h2 sk-m0" id="dt-form">{{ i18n.t(date().id ? 'dates.form.edit' : 'dates.add') }}</h2>
+    <sk-field [label]="i18n.t('dates.kind')" [help]="kind()?.description || undefined" [error]="texts().kindId">
+      <select skInput (change)="pickKind(value($event))" data-e2e="date.form.kind">
+        <option value="" [selected]="d.kindId === ''">{{ i18n.t('dates.kind.pick') }}</option>
+        @for (k of kinds(); track k.id) {
+          <option [value]="k.id" [selected]="k.id === d.kindId">{{ k.name }}</option>
+        }
+      </select>
+    </sk-field>
+    <sk-field [label]="i18n.t('dates.form.title')" [error]="texts().title">
+      <input
+        skInput
+        type="text"
+        autocomplete="off"
+        maxlength="100"
+        [value]="d.title"
+        (input)="set({ title: value($event) })"
+        data-e2e="date.form.title"
+      />
+    </sk-field>
+    <div class="sk-fieldrow">
+      <sk-field [label]="i18n.t('dates.form.from')" [error]="texts().from">
+        <input
+          skInput
+          skDate
+          class="sk-num"
+          type="text"
+          inputmode="numeric"
+          autocomplete="off"
+          [placeholder]="i18n.t('dates.form.day')"
+          [value]="d.from"
+          (input)="set({ from: value($event) })"
+          data-e2e="date.form.from"
+        />
+      </sk-field>
+      <sk-field [label]="i18n.t('dates.form.to')" [error]="texts().to">
+        <input
+          skInput
+          skDate
+          class="sk-num"
+          type="text"
+          inputmode="numeric"
+          autocomplete="off"
+          [placeholder]="i18n.t('dates.form.day')"
+          [value]="d.to"
+          (input)="set({ to: value($event) })"
+          data-e2e="date.form.to"
+        />
+      </sk-field>
+    </div>
+    @if (!dayOff()) {
+      <div class="sk-fieldrow">
+        <sk-field [label]="i18n.t('dates.form.start')" [error]="texts().startsAt">
+          <input
+            skInput
+            class="sk-num"
+            type="time"
+            [value]="d.startsAt"
+            (input)="set({ startsAt: value($event) })"
+            data-e2e="date.form.start"
+          />
+        </sk-field>
+        <sk-field [label]="i18n.t('dates.form.end')" [error]="texts().endsAt">
+          <input
+            skInput
+            class="sk-num"
+            type="time"
+            [value]="d.endsAt"
+            (input)="set({ endsAt: value($event) })"
+            data-e2e="date.form.end"
+          />
+        </sk-field>
+      </div>
+      <sk-field [label]="i18n.t('dates.form.place')">
+        <input
+          skInput
+          type="text"
+          autocomplete="off"
+          maxlength="100"
+          [value]="d.place"
+          (input)="set({ place: value($event) })"
+          data-e2e="date.form.place"
+        />
+      </sk-field>
+    }
+    <sk-field [label]="i18n.t('dates.form.note')">
+      <textarea
+        skInput
+        rows="2"
+        maxlength="500"
+        [value]="d.note"
+        (input)="set({ note: value($event) })"
+        data-e2e="date.form.note"
+      ></textarea>
+    </sk-field>
+    @if (dayOff()) {
+      <p class="sk-note sk-m0" data-e2e="date.form.dayOff">{{ i18n.t('dates.form.dayOff') }}</p>
+    } @else {
+      <sk-place-picker
+        [legend]="i18n.t('dates.where')"
+        [all]="i18n.t('dates.where.all')"
+        [sites]="state().sites"
+        [levels]="state().levels"
+        [places]="d.places"
+        [wrong]="!!errors().places"
+        (picked)="set({ places: $event })"
+      />
+      <fieldset class="sk-dt-set">
+        <legend class="sk-label">{{ i18n.t('dates.whom') }}</legend>
+        <label class="sk-check"
+          ><input
+            type="radio"
+            name="dt-whom"
+            [checked]="!d.teamOnly"
+            (change)="set({ teamOnly: false })"
+            data-e2e="date.form.everyone"
+          />{{ i18n.t('dates.whom.everyone') }}</label
+        >
+        <label class="sk-check"
+          ><input
+            type="radio"
+            name="dt-whom"
+            [checked]="d.teamOnly"
+            (change)="set({ teamOnly: true })"
+            data-e2e="date.form.team"
+          />{{ i18n.t('dates.teamOnly') }}</label
+        >
+      </fieldset>
+      @if (!tells()) {
+        <label class="sk-check"
+          ><input
+            type="checkbox"
+            [checked]="d.draft"
+            (change)="set({ draft: checked($event) })"
+            data-e2e="date.form.draft"
+          />{{ i18n.t('dates.form.draft') }}</label
+        >
+      }
+    }
+    @if (tells()) {
+      <p class="sk-help sk-m0" data-e2e="date.form.tells">{{ i18n.t('dates.form.tells') }}</p>
+    }
+    <div class="sk-actions">
+      <button skButton variant="primary" type="submit" [disabled]="busy()" data-e2e="date.form.save">
+        {{ i18n.t('dates.save') }}
+      </button>
+      <button skButton type="button" (click)="cancelled.emit()" data-e2e="date.form.cancel">
+        {{ i18n.t('dates.cancel') }}
+      </button>
+    </div>
+    <sk-save-note
+      okId="date.form.saved"
+      badId="date.form.refused"
+      [failed]="notSaved()"
+      [stale]="stale.is()"
+      (reload)="reload()"
+    />
+  </form>
+}

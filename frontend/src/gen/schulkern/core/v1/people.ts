@@ -757,6 +757,14 @@ export interface GetPersonResponse {
   plan: PlanStanding | undefined;
 }
 
+/** The class a child would have by the canton's rule, a hint beside the class the school gave her. */
+export interface OfficialGrade {
+  /** 1 to 11 (1H to 11H); 0 before the first school year, 12 after the last. */
+  grade: number;
+  /** The year in whose August she enters 1H by the rule. */
+  entryYear: number;
+}
+
 /** A person's page. */
 export interface Person {
   /** The ID of the person. */
@@ -851,6 +859,13 @@ export interface Person {
   reportFirstName: boolean;
   /** Students: her own mobile number in E.164, empty for none (REQ-CUST-GOV-049). */
   mobile: string;
+  /**
+   * Students with a birth date: the class the canton's rule gives her in the school year of her class (REQ-CUST-GOV-068). The school admin alone
+   * gets it; unset for everybody else.
+   */
+  officialGrade:
+    | OfficialGrade
+    | undefined;
   /** Whom the school does not hand the student over to today (REQ-CUST-SAFE-012), by name; empty for a reader whose own child she is. */
   notTo: string[];
   /** A staff member: she has the role coach. */
@@ -5458,6 +5473,95 @@ export const GetPersonResponse: MessageFns<GetPersonResponse> = {
   },
 };
 
+function createBaseOfficialGrade(): OfficialGrade {
+  return { grade: 0, entryYear: 0 };
+}
+
+export const OfficialGrade: MessageFns<OfficialGrade> = {
+  encode(message: OfficialGrade, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.grade !== 0) {
+      writer.uint32(8).int32(message.grade);
+    }
+    if (message.entryYear !== 0) {
+      writer.uint32(16).int32(message.entryYear);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): OfficialGrade {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseOfficialGrade();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.grade = reader.int32();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.entryYear = reader.int32();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): OfficialGrade {
+    return {
+      grade: isSet(object.grade) ? globalThis.Number(object.grade) : 0,
+      entryYear: isSet(object.entryYear)
+        ? globalThis.Number(object.entryYear)
+        : isSet(object.entry_year)
+        ? globalThis.Number(object.entry_year)
+        : 0,
+    };
+  },
+
+  toJSON(message: OfficialGrade): unknown {
+    const obj: any = {};
+    if (message.grade !== 0) {
+      obj.grade = Math.round(message.grade);
+    }
+    if (message.entryYear !== 0) {
+      obj.entryYear = Math.round(message.entryYear);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<OfficialGrade>): OfficialGrade {
+    return OfficialGrade.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<OfficialGrade>): OfficialGrade {
+    const message = createBaseOfficialGrade();
+    message.grade = object.grade ?? 0;
+    message.entryYear = object.entryYear ?? 0;
+    return message;
+  },
+};
+
 function createBasePerson(): Person {
   return {
     id: "",
@@ -5494,6 +5598,7 @@ function createBasePerson(): Person {
     enteredOn: undefined,
     reportFirstName: false,
     mobile: "",
+    officialGrade: undefined,
     notTo: [],
     coachRole: false,
     coachRoleRequired: false,
@@ -5610,6 +5715,9 @@ export const Person: MessageFns<Person> = {
     }
     if (message.mobile !== "") {
       writer.uint32(322).string(message.mobile);
+    }
+    if (message.officialGrade !== undefined) {
+      OfficialGrade.encode(message.officialGrade, writer.uint32(482).fork()).join();
     }
     for (const v of message.notTo) {
       writer.uint32(330).string(v!);
@@ -5927,6 +6035,14 @@ export const Person: MessageFns<Person> = {
             message.mobile = reader.string();
             continue;
           }
+          case 60: {
+            if (tag !== 482) {
+              break;
+            }
+
+            message.officialGrade = OfficialGrade.decode(reader, reader.uint32());
+            continue;
+          }
           case 41: {
             if (tag !== 330) {
               break;
@@ -6101,6 +6217,11 @@ export const Person: MessageFns<Person> = {
         ? globalThis.Boolean(object.report_first_name)
         : false,
       mobile: isSet(object.mobile) ? globalThis.String(object.mobile) : "",
+      officialGrade: isSet(object.officialGrade)
+        ? OfficialGrade.fromJSON(object.officialGrade)
+        : isSet(object.official_grade)
+        ? OfficialGrade.fromJSON(object.official_grade)
+        : undefined,
       notTo: globalThis.Array.isArray(object?.notTo)
         ? object.notTo.map((e: any) => globalThis.String(e))
         : globalThis.Array.isArray(object?.not_to)
@@ -6238,6 +6359,9 @@ export const Person: MessageFns<Person> = {
     if (message.mobile !== "") {
       obj.mobile = message.mobile;
     }
+    if (message.officialGrade !== undefined) {
+      obj.officialGrade = OfficialGrade.toJSON(message.officialGrade);
+    }
     if (message.notTo?.length) {
       obj.notTo = message.notTo;
     }
@@ -6310,6 +6434,9 @@ export const Person: MessageFns<Person> = {
       : undefined;
     message.reportFirstName = object.reportFirstName ?? false;
     message.mobile = object.mobile ?? "";
+    message.officialGrade = (object.officialGrade !== undefined && object.officialGrade !== null)
+      ? OfficialGrade.fromPartial(object.officialGrade)
+      : undefined;
     message.notTo = object.notTo?.map((e) => e) || [];
     message.coachRole = object.coachRole ?? false;
     message.coachRoleRequired = object.coachRoleRequired ?? false;

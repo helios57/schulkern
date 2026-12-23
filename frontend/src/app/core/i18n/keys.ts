@@ -4,6 +4,7 @@
 import type account from '../../../i18n/de-CH/account.json';
 import type auth from '../../../i18n/de-CH/auth.json';
 import type comm from '../../../i18n/de-CH/comm.json';
+import type dates from '../../../i18n/de-CH/dates.json';
 import type devices from '../../../i18n/de-CH/devices.json';
 import type epochs from '../../../i18n/de-CH/epochs.json';
 import type feedback from '../../../i18n/de-CH/feedback.json';
@@ -28,6 +29,7 @@ interface Dictionaries {
   account: typeof account;
   auth: typeof auth;
   comm: typeof comm;
+  dates: typeof dates;
   devices: typeof devices;
   epochs: typeof epochs;
   feedback: typeof feedback;

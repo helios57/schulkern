@@ -1,6 +1,7 @@
 import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
 import classesCss from '../../../styles/classes.css' with { loader: 'file' };
+import datesCss from '../../../styles/dates.css' with { loader: 'file' };
 import invitationsCss from '../../../styles/invitations.css' with { loader: 'file' };
 import peopleCss from '../../../styles/people.css' with { loader: 'file' };
 import rosterImportCss from '../../../styles/roster-import.css' with { loader: 'file' };
@@ -59,7 +60,12 @@ export const peopleRoutes: Routes = [
         resolve: { styles: () => loadStyles(invitationsCss) },
         loadComponent: () => import('./invitations.page').then((m) => m.InvitationsPage),
       },
-      { path: ':id', loadComponent: () => import('./person.page').then((m) => m.PersonPage) },
+      {
+        path: ':id',
+        // Where a member of the staff works (sk-staff-places).
+        resolve: { styles: () => loadStyles(datesCss) },
+        loadComponent: () => import('./person.page').then((m) => m.PersonPage),
+      },
       { path: ':id/edit', loadComponent: () => import('./person-edit.page').then((m) => m.PersonEditPage) },
       {
         path: ':id/guardians/:guardian',

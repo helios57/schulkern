@@ -571,6 +571,16 @@ const ActionContactLists Action = "contacts.lists"
 // ActionPeople, the office's.
 const ActionCoachList Action = "coaches.list"
 
+// ActionDatesRead is reading the dates of the school year (SchoolDatesService, REQ-CUST-COMM-020): the PROFILES §3 row "Dates of the school year", R everyone
+// signed in; the service gives the office all of them, the staff those of the places where they work, a family those of its children.
+const ActionDatesRead Action = "dates.read"
+
+// ActionDatesWrite is keeping the dates, their kinds and where the staff work: the same row, the school admin alone.
+const ActionDatesWrite Action = "dates.write"
+
+// ActionDateLetters is noting which family has received the letter with the dates and reading where somebody works: the row "Letter with the dates", the office.
+const ActionDateLetters Action = "dates.letters"
+
 // ActionContactRoles is keeping the roles of the contact persons and saying what a guardian is to a child: the row "Roles of the contact
 // persons", ✓ secretary and school admin.
 const ActionContactRoles Action = "contacts.roles"
@@ -639,11 +649,11 @@ func Allow(s Subject, action Action) bool {
 		return false
 	}
 	switch action {
-	case ActionOwnSession, ActionOwnFeedback, ActionSettingsRead, ActionMenuRead:
+	case ActionOwnSession, ActionOwnFeedback, ActionSettingsRead, ActionMenuRead, ActionDatesRead:
 		return true // every signed-in person, whatever the role; the data is the caller's own
-	case ActionPeople, ActionContactRoles, ActionRosterSync, ActionOthersCalendars, ActionStaffRecovery, ActionStaffRoles:
+	case ActionPeople, ActionContactRoles, ActionRosterSync, ActionOthersCalendars, ActionStaffRecovery, ActionStaffRoles, ActionDateLetters:
 		return s.Roles&Office != 0
-	case ActionStaffAndLinks, ActionSettings, ActionCatalogImport, ActionSurveys, ActionMealsSettings, ActionDevices, ActionYearReportTemplates, ActionLoginServices:
+	case ActionStaffAndLinks, ActionSettings, ActionCatalogImport, ActionSurveys, ActionMealsSettings, ActionDevices, ActionYearReportTemplates, ActionLoginServices, ActionDatesWrite:
 		return s.Roles.Has(RoleSchoolAdmin)
 	case ActionChoresRead:
 		return s.Roles&(RoleGuardian|RoleStudentOS|RoleTeacher|RoleCareStaff|Office) != 0

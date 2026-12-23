@@ -235,6 +235,20 @@
 - /api/v1/schulkern.core.v1.OverrideService/DecideOverrideRequest  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Approves or declines a request.
 - /api/v1/schulkern.core.v1.OverrideService/ListOverrideRequests  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The open requests the caller owns (the school admin: all), oldest first; with decided = true the decided ones of the last 30 days, newest first.
 
+### SchoolDatesService
+
+- /api/v1/schulkern.core.v1.SchoolDatesService/CopySchoolDates  [roles SCHOOL_ADMIN]: Copies one date or every date of a school year into the next one, 52 weeks later on the same weekday, as drafts.
+- /api/v1/schulkern.core.v1.SchoolDatesService/GetStaffPlaces  [roles SECRETARY,SCHOOL_ADMIN]: Reads where a member of the staff works.
+- /api/v1/schulkern.core.v1.SchoolDatesService/ListDateLetters  [roles SECRETARY,SCHOOL_ADMIN]: Lists the families of a school year with the day each received the letter with the dates.
+- /api/v1/schulkern.core.v1.SchoolDatesService/ListSchoolDates  [every role]: Reads the dates of a school year in the order of time, those the caller may see.
+- /api/v1/schulkern.core.v1.SchoolDatesService/ReleaseSchoolDates  [roles SCHOOL_ADMIN]: Releases drafts: from now on the families and the team see them.
+- /api/v1/schulkern.core.v1.SchoolDatesService/RemoveDateKind  [roles SCHOOL_ADMIN]: Removes a kind; one that dates have is no longer offered, and the dates keep it.
+- /api/v1/schulkern.core.v1.SchoolDatesService/RemoveSchoolDate  [roles SCHOOL_ADMIN]: Removes a date; a released one that is not over tells everyone it was for that it is cancelled.
+- /api/v1/schulkern.core.v1.SchoolDatesService/SaveDateKind  [roles SCHOOL_ADMIN]: Adds or changes a kind of dates.
+- /api/v1/schulkern.core.v1.SchoolDatesService/SaveSchoolDate  [roles SCHOOL_ADMIN]: Adds or changes a date.
+- /api/v1/schulkern.core.v1.SchoolDatesService/SaveStaffPlaces  [roles SCHOOL_ADMIN]: Saves where a member of the staff works; nothing means that she sees every date.
+- /api/v1/schulkern.core.v1.SchoolDatesService/SetDateLetter  [roles SECRETARY,SCHOOL_ADMIN]: Notes the day a family received the letter, or takes it back.
+
 ### SessionService
 
 - /api/v1/schulkern.core.v1.SessionService/WhoAmI  [read only; every role]: The signed-in person, the roles, the enabled features, today on the server's clock and the personal appearance.

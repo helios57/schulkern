@@ -384,7 +384,7 @@ test.describe('UJ-17 the levels and grade labels of the school', () => {
     await page.getByTestId('shell.nav.people').click();
     await page.getByTestId('people.list.search').fill(nora.lastName);
     await page.getByTestId('people.list.name').filter({ hasText: nora.name }).click();
-    await expect(page.getByTestId('people.person.grade')).toHaveText('8. Klasse');
+    await expect(page.getByTestId('people.person.grade')).toHaveText('8. Klasse, 10H (offiziell 11H)');
     await shot('UJ-17.S74', 'PersonDetail');
     await page.goto('/people/new');
     const picker = page.getByTestId('people.new.grade');
