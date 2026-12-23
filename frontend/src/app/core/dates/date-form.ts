@@ -130,7 +130,7 @@ export class DateForm {
       endsAt: d.endsAt,
       place: d.place,
       note: d.note,
-      places: d.places.length === 0 ? null : spread(d.places, sites),
+      places: spread(d.places, sites),
       teamOnly: d.teamOnly,
       draft: d.draft,
     });

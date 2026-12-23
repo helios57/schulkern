@@ -179,7 +179,16 @@ func (s *Service) RemoveCorrection(ctx context.Context, req *corev1.RemoveCorrec
 		return nil, err
 	}
 	out := &corev1.RemoveCorrectionResponse{}
+	var facts []string
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "RemoveCorrection", out, func(tx pgx.Tx, now time.Time) error {
+		if f := req.GetField(); f == FieldGrade || f == FieldClass {
+			c, err := uncorrected(ctx, tx, s.today(), req.GetId(), f)
+			if err != nil {
+				return err
+			}
+			facts, _, err = s.changeClass(ctx, tx, now, actorOf(p), req.GetId(), c)
+			return err
+		}
 		texts, err := ReportTexts(ctx, tx, req.GetId())
 		if err != nil {
 			return err
@@ -201,6 +210,10 @@ func (s *Service) RemoveCorrection(ctx context.Context, req *corev1.RemoveCorrec
 	})
 	if err != nil {
 		return nil, s.commandError(err, "removing a correction")
+	}
+	if len(facts) > 0 {
+		s.facts(facts...)
+		s.wake()
 	}
 	return out, nil
 }

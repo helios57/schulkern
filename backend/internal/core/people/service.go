@@ -342,7 +342,7 @@ func (s *Service) GetPerson(ctx context.Context, req *corev1.GetPersonRequest) (
 			}
 			out.OfficialGrade = &corev1.OfficialGrade{Grade: int32(start.Grade(*p.BirthDate, settings.YearOf(s.today()))), EntryYear: int32(start.EntryYear(*p.BirthDate))}
 		}
-		found, err := corrections(ctx, s.pool, p)
+		found, err := corrections(ctx, s.pool, s.today(), p)
 		if err != nil {
 			return nil, s.internal("the corrections")
 		}

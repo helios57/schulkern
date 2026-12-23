@@ -113,7 +113,7 @@ export class StaffPlaces {
 
   protected edit(): void {
     const s = this.state()!;
-    this.draft.set(s.places.length === 0 ? null : spread(s.places, s.sites));
+    this.draft.set(spread(s.places, s.sites));
     this.tried.set(false);
     this.saved.set(false);
     this.failed.set(false);

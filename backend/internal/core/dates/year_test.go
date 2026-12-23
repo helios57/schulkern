@@ -459,3 +459,89 @@ func TestEveryStatement(t *testing.T) {
 		cut.EveryStatement(t, s.pool, c.what, state, func() error { return c.do(once) })
 	}
 }
+
+// One save makes the year longer and moves its last holidays into the new days: the families hear of it, although their children's enrolments only follow now.
+func TestDaysOff_theYearMovesToo(t *testing.T) {
+	s := newSite(t)
+	in, err := s.settings.GetSchoolSettings(s.as(karin), &corev1.GetSchoolSettingsRequest{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := in.GetSettings().GetCalendar()
+	last := time.Date(int(c.LastDay.Year), time.Month(c.LastDay.Month), int(c.LastDay.Day), 0, 0, 0, 0, time.UTC)
+	summer := &corev1.Holiday{Name: "Sommerferien", FirstDay: day(last.AddDate(0, 0, 1).Format(time.DateOnly)), LastDay: day(last.AddDate(0, 0, 20).Format(time.DateOnly))}
+	save := func() {
+		t.Helper()
+		if in, err = s.settings.GetSchoolSettings(s.as(karin), &corev1.GetSchoolSettingsRequest{}); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := s.settings.SaveSchoolSettings(s.as(karin), &corev1.SaveSchoolSettingsRequest{IdempotencyKey: key(), ExpectedVersion: in.GetSettings().GetVersion(),
+			Section: &corev1.SaveSchoolSettingsRequest_Calendar{Calendar: c}}); err != nil {
+			t.Fatal(err)
+		}
+		if in, err = s.settings.GetSchoolSettings(s.as(karin), &corev1.GetSchoolSettingsRequest{}); err != nil {
+			t.Fatal(err)
+		}
+		c = in.GetSettings().GetCalendar()
+	}
+	c.Holidays = append(c.Holidays, summer)
+	save()
+	s.forget()
+	for _, h := range c.Holidays {
+		if h.Name == "Sommerferien" {
+			h.FirstDay = day(last.AddDate(0, 0, 8).Format(time.DateOnly))
+		}
+	}
+	c.LastDay = day(last.AddDate(0, 0, 7).Format(time.DateOnly))
+	save()
+	if got := s.told(dates.KindMoved); !has(got, mirjam) || !has(got, nora) || !has(got, sandra) || !has(got, lukas) {
+		t.Errorf("told: %s", got)
+	}
+}
+
+// A date of a year that is over holds no site and no level back: it keeps their names, is no longer for anybody, and copying the year leaves it out.
+func TestPlaces_ofAYearThatIsOver(t *testing.T) {
+	s := newSite(t)
+	remove := func() error {
+		in, err := s.settings.GetSchoolSettings(s.as(karin), &corev1.GetSchoolSettingsRequest{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		levels := in.GetSettings().GetLevels()
+		levels = slices.DeleteFunc(levels, func(l *corev1.Level) bool { return l.Id == s.primary })
+		_, err = s.settings.SaveSchoolSettings(s.as(karin), &corev1.SaveSchoolSettingsRequest{IdempotencyKey: key(), ExpectedVersion: in.GetSettings().GetVersion(),
+			Section: &corev1.SaveSchoolSettingsRequest_Levels{Levels: &corev1.LevelList{Levels: levels, GradeLabels: in.GetSettings().GetGradeLabels()}}})
+		return err
+	}
+	s.save(&corev1.SchoolDate{Title: "Lesenacht", KindId: s.evening, FirstDay: day("2027-03-04"), Places: at(s.spielhausen, s.primary)})
+	s.save(&corev1.SchoolDate{Title: "Lager", KindId: s.evening, FirstDay: day("2027-03-05"), Places: at(s.spielhausen, s.primary, s.lernwil, "")})
+	next := s.nextYear()
+	s.refused("the year still runs", remove(), codes.InvalidArgument, "level_used:Primarschule")
+	s.clock.Set(time.Date(2027, 8, 20, 8, 0, 0, 0, clock.Zurich))
+	if err := remove(); err != nil {
+		t.Fatal(err)
+	}
+	places := map[string]string{}
+	for _, d := range s.list(karin, s.year).GetDates() {
+		for _, p := range d.Places {
+			places[d.Title] += p.GetGone() + "|" + p.SiteId + ";"
+		}
+	}
+	if places["Lesenacht"] != "Spielhausen · Primarschule|;" || len(strings.Split(places["Lager"], ";")) != 3 || !strings.Contains(places["Lager"], "|"+s.lernwil) {
+		t.Errorf("the places: %v", places)
+	}
+	for _, d := range s.list(sandra, s.year).GetDates() {
+		if d.Title == "Lesenacht" {
+			t.Error("a family the date was not for sees it")
+		}
+	}
+	out, err := s.svc.CopySchoolDates(s.as(karin), &corev1.CopySchoolDatesRequest{IdempotencyKey: key(), YearId: s.year})
+	if err != nil || out.Copied != 1 {
+		t.Fatal(out, err)
+	}
+	for _, d := range s.list(karin, next).GetDates() {
+		if d.Title != "Lager" || len(d.Places) != 1 || d.Places[0].SiteId != s.lernwil {
+			t.Errorf("the copy: %v", d)
+		}
+	}
+}

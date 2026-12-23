@@ -35,6 +35,7 @@ import {
   FIELD_KEYS,
   STATUS,
   flagKeys,
+  gradeLabel,
   gradeText,
   languageKey,
   numericDate,
@@ -55,6 +56,7 @@ import { StaffApi } from './staff.api';
 import { StaffPlaces } from '../dates/staff-places';
 import { StaffExitPanel } from './staff-exit';
 import { StaffRecoveryPanel } from './staff-recovery';
+import { StudentClassPanel } from './student-class';
 import { StudentLevelPanel } from './student-level';
 
 /**
@@ -79,6 +81,7 @@ import { StudentLevelPanel } from './student-level';
     StaffPlaces,
     StaffRoles,
     StaffRecoveryPanel,
+    StudentClassPanel,
     StudentLevelPanel,
     BackLink,
   ],
@@ -160,7 +163,7 @@ export class PersonPage {
     source: this.id,
     computation: (_, before) => (before ? 0 : this.handedOver),
   });
-  /** A level changed or reset: the page loads again at once (the live event follows). */
+  /** A level or a class changed or reset: the page loads again at once (the live event follows). */
   protected levelSaved(): void {
     this.api.changes.update((n) => n + 1);
   }
@@ -290,6 +293,7 @@ export class PersonPage {
   /** A value as the page shows it: a date as dd.MM.yyyy, nothing as "keine". */
   protected shown(field: string, value: string): string {
     if (!value) return this.i18n.t('people.none');
+    if (field === 'grade') return gradeLabel(this.i18n, Number(value));
     if (field === 'birth_date') return value.split('-').reverse().join('.');
     return value;
   }

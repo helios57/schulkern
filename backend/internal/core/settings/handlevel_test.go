@@ -21,7 +21,7 @@ func TestHandLevel_gridClassesAndLevelInUse(t *testing.T) {
 	run := func(f func(pgx.Tx) error) error { return in(t, pool, f) }
 	day := time.Date(2027, 1, 11, 0, 0, 0, 0, time.UTC)
 	if err := run(func(tx pgx.Tx) error {
-		_, err := settings.SaveLevels(ctx, tx, []settings.Level{{Name: "Unterstufe", From: 1, To: 4}, {Name: "Mittelstufe", From: 5, To: 8}})
+		_, err := settings.SaveLevels(ctx, tx, testfx.FixtureStart(), []settings.Level{{Name: "Unterstufe", From: 1, To: 4}, {Name: "Mittelstufe", From: 5, To: 8}})
 		return err
 	}); err != nil {
 		t.Fatal(err)
@@ -98,7 +98,7 @@ func TestHandLevel_gridClassesAndLevelInUse(t *testing.T) {
 	}
 	// The level is in use while a row names it, also one of a past school year.
 	if err := run(func(tx pgx.Tx) error {
-		_, err := settings.SaveLevels(ctx, tx, []settings.Level{{ID: low, Name: "Unterstufe", From: 1, To: 4}})
+		_, err := settings.SaveLevels(ctx, tx, testfx.FixtureStart(), []settings.Level{{ID: low, Name: "Unterstufe", From: 1, To: 4}})
 		return err
 	}); !invalidAs(err, "level_in_use:Mittelstufe:1:1") {
 		t.Errorf("a level a grid and a student name: %v", err)
@@ -107,7 +107,7 @@ func TestHandLevel_gridClassesAndLevelInUse(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := run(func(tx pgx.Tx) error {
-		_, err := settings.SaveLevels(ctx, tx, []settings.Level{{ID: low, Name: "Unterstufe", From: 1, To: 4}})
+		_, err := settings.SaveLevels(ctx, tx, testfx.FixtureStart(), []settings.Level{{ID: low, Name: "Unterstufe", From: 1, To: 4}})
 		return err
 	}); !invalidAs(err, "level_in_use:Mittelstufe:0:1") {
 		t.Errorf("a level a student holds by hand: %v", err)
@@ -116,7 +116,7 @@ func TestHandLevel_gridClassesAndLevelInUse(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := run(func(tx pgx.Tx) error {
-		_, err := settings.SaveLevels(ctx, tx, []settings.Level{{ID: low, Name: "Unterstufe", From: 1, To: 4}})
+		_, err := settings.SaveLevels(ctx, tx, testfx.FixtureStart(), []settings.Level{{ID: low, Name: "Unterstufe", From: 1, To: 4}})
 		return err
 	}); err != nil {
 		t.Errorf("the level is free after the reset: %v", err)

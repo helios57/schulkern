@@ -157,6 +157,18 @@ func CleanGradeLabels(labels []GradeLabel) ([]GradeLabel, error) {
 	return out, nil
 }
 
+// GradeSubject is a grade as a notice keeps it, with the school's own label of today: "10" or "11:Abschlussklasse" (a comma in a label is written as a blank);
+// i18n.GradeName reads it.
+func GradeSubject(labels []GradeLabel, grade int) string {
+	out := strconv.Itoa(grade)
+	for _, l := range labels {
+		if l.Grade == grade {
+			out += ":" + strings.ReplaceAll(l.Label, ",", " ")
+		}
+	}
+	return out
+}
+
 // ReadLevels returns the levels in the order of their grades.
 func ReadLevels(ctx context.Context, db Reader) ([]Level, error) {
 	return collect[Level](ctx, db, "levels", `
@@ -200,7 +212,7 @@ func GradeLabelsJSON(labels []GradeLabel) string {
 // SaveLevels replaces the levels with the cleaned list: an entry with an ID is kept (and renamed or
 // resized), one without is new, a saved one missing from the list is removed. It returns the audit
 // change (none when nothing differs).
-func SaveLevels(ctx context.Context, tx Querier, levels []Level) ([]Change, error) {
+func SaveLevels(ctx context.Context, tx Querier, today time.Time, levels []Level) ([]Change, error) {
 	before, err := ReadLevels(ctx, tx)
 	if err != nil {
 		return nil, err
@@ -229,10 +241,9 @@ func SaveLevels(ctx context.Context, tx Querier, levels []Level) ([]Change, erro
 		if keptSet[l.ID] {
 			continue
 		}
-		// Somebody works there: she would see other dates without the level (staff_places).
-		var works bool
-		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM staff_places WHERE level_id = $1::uuid)`, l.ID).Scan(&works); err != nil {
-			return nil, fmt.Errorf("settings: removing levels: %w", err)
+		works, err := placeUsed(ctx, tx, today, "level_id", l.ID)
+		if err != nil {
+			return nil, err
 		}
 		if works {
 			return nil, invalid("level_used:" + l.Name)

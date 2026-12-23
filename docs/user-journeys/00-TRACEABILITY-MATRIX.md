@@ -2,7 +2,7 @@
 
 Every requirement maps to at least one journey step, every step appears in at least one row, and every step becomes exactly one test tagged `@UJ-xx.Sy`: a Playwright test (`e2e/uj-xx-*.spec.ts`) when the step names a screen with `(screens: …)` or is one of the raw-RPC denials named here (`UJ-07.E2`, `E7`, `UJ-09.E2`, `E6`, `E10`, `UJ-10.E1`, `UJ-11.E17`, `UJ-17.E31`, `UJ-18.E1`, `UJ-19.E5`, `E9`, `E10` and `E21`), otherwise a Go integration test on the real binary or a CI check (UJ-12 except S6, S7 and E30, every other raw-RPC denial, forged headers, scripts; UJ-12 also runs in the automated release rehearsal). A clause marked *(Go)* inside a Playwright step is asserted by a Go test with the same tag. No step asserts timing. The boards of UJ-19 are still to be drawn; its steps get their `(screens: …)` before their milestone starts. Every customer `MUST` has at least one happy-path step and one edge or denial step. Each journey's "Features" line says which features a step needs, which defines the feature-alone runs; its "Phone" line names the steps that run a second time at 390 px. A step names its design boards as `(screens: …)`; the table board → steps is in [design/README §6](../../design/README.md). The consistency checks are in [AGENTS.md §8](../../AGENTS.md).
 
-**292 requirements (256 MUST · 31 SHOULD · 5 COULD) · 19 journeys · 1202 steps · 15 personas**
+**293 requirements (257 MUST · 31 SHOULD · 5 COULD) · 19 journeys · 1204 steps · 15 personas**
 
 ## Journeys
 
@@ -214,6 +214,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-GOV-066` | MUST | The fixed roles: own names, several of them, from and until a day | `UP-09`, `UP-12`, `UP-04` | `UJ-01.S11`, `UJ-11.S60`, `UJ-11.S61`, `UJ-11.E60`, `UJ-11.E61`, `UJ-11.E62` |
 | `REQ-CUST-GOV-067` | MUST | Own roles of the school, narrowed area by area | `UP-09`, `UP-12`, `UP-07` | `UJ-11.S62`, `UJ-11.S63`, `UJ-11.S64`, `UJ-11.S65`, `UJ-11.E63`, `UJ-11.E64`, `UJ-11.E65` |
 | `REQ-CUST-GOV-068` | MUST | The official class of the canton, a hint for the school admin | `UP-09` | `UJ-17.S140`, `UJ-17.S141`, `UJ-17.E140`, `UJ-17.E141` |
+| `REQ-CUST-GOV-069` | MUST | The real class of a child by hand | `UP-09`, `UP-12` | `UJ-17.S149`, `UJ-17.E145` |
 | `REQ-CUST-ADM-001` | MUST | Public inquiry form | `UP-13`, `UP-12` | `UJ-08.S1`, `UJ-08.E1` |
 | `REQ-CUST-ADM-002` | MUST | Pipeline & waitlist | `UP-12`, `UP-09` | `UJ-08.S2`, `UJ-08.S3`, `UJ-08.E3`, `UJ-08.S1`, `UJ-08.S7`, `UJ-08.S31`, `UJ-08.S32` |
 | `REQ-CUST-ADM-003` | MUST | Info events & trial days | `UP-13`, `UP-04`, `UP-12` | `UJ-08.S2`, `UJ-08.S6`, `UJ-08.E6`, `UJ-08.S30`, `UJ-08.E30`, `UJ-08.E31`, `UJ-08.S32` |

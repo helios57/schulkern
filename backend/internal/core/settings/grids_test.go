@@ -42,10 +42,10 @@ func TestGrids_writeRefuseAndResolve(t *testing.T) {
 
 	var site, level string
 	if err := run(func(tx pgx.Tx) error {
-		if _, err := settings.SaveLevels(ctx, tx, []settings.Level{{Name: "Mittelstufe", From: 5, To: 8}}); err != nil {
+		if _, err := settings.SaveLevels(ctx, tx, testfx.FixtureStart(), []settings.Level{{Name: "Mittelstufe", From: 5, To: 8}}); err != nil {
 			return err
 		}
-		if _, err := settings.SaveSites(ctx, tx, []settings.Site{{Name: "Spielhausen"}, {Name: "Lernwil"}}, nil, nil); err != nil {
+		if _, err := settings.SaveSites(ctx, tx, testfx.FixtureStart(), []settings.Site{{Name: "Spielhausen"}, {Name: "Lernwil"}}, nil, nil); err != nil {
 			return err
 		}
 		return nil
@@ -143,12 +143,12 @@ func TestGrids_writeRefuseAndResolve(t *testing.T) {
 	}
 	// A site and a level a grid names stay.
 	if err := run(func(tx pgx.Tx) error {
-		_, err := settings.SaveSites(ctx, tx, []settings.Site{{ID: a.Sites[0].ID, Name: a.Sites[0].Name}}, nil, nil)
+		_, err := settings.SaveSites(ctx, tx, testfx.FixtureStart(), []settings.Site{{ID: a.Sites[0].ID, Name: a.Sites[0].Name}}, nil, nil)
 		return err
 	}); err != nil && !invalidAs(err, "site_in_use:Spielhausen") && !invalidAs(err, "site_in_use:Lernwil") {
 		t.Errorf("site in use: %v", err)
 	}
-	if err := run(func(tx pgx.Tx) error { _, err := settings.SaveLevels(ctx, tx, nil); return err }); !invalidAs(err, "level_in_use:Mittelstufe:1:0") {
+	if err := run(func(tx pgx.Tx) error { _, err := settings.SaveLevels(ctx, tx, testfx.FixtureStart(), nil); return err }); !invalidAs(err, "level_in_use:Mittelstufe:1:0") {
 		t.Errorf("level in use: %v", err)
 	}
 
@@ -205,7 +205,7 @@ func TestGrids_writeRefuseAndResolve(t *testing.T) {
 	if got := read(t, pool); len(got.Grids) != 1 || len(got.Windows) != was {
 		t.Errorf("after the removal: %d grids, %d windows", len(got.Grids), len(got.Windows))
 	}
-	if err := run(func(tx pgx.Tx) error { _, err := settings.SaveLevels(ctx, tx, nil); return err }); err != nil {
+	if err := run(func(tx pgx.Tx) error { _, err := settings.SaveLevels(ctx, tx, testfx.FixtureStart(), nil); return err }); err != nil {
 		t.Errorf("the level is free again: %v", err)
 	}
 }

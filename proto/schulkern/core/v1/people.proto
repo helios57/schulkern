@@ -124,7 +124,7 @@ service MasterDataService {
   // Through an API key the AHV number is neither read nor changed: the stored one stays, whatever the request says.
   rpc UpdateStudent(UpdateStudentRequest) returns (UpdateStudentResponse);
   // Removes the local correction of a field: the field takes the source value again. NOT_FOUND
-  // when the field has no correction, for a field other than first_name, last_name, birth_date or email, or for
+  // when the field has no correction, for a field other than first_name, last_name, birth_date, email, grade or class, or for
   // an unknown student (reason "not found").
   rpc RemoveCorrection(RemoveCorrectionRequest) returns (RemoveCorrectionResponse);
   // Links a guardian to a student with the given rights: a known email is linked, never
@@ -218,6 +218,34 @@ service MasterDataService {
   // admin" (a coach while `epochs` is off) and "not her coachee". One audit row; the family is told, and the coach when someone else
   // acted; her grid, and with it her live scopes, follow.
   rpc SetStudentLevel(SetStudentLevelRequest) returns (SetStudentLevelResponse);
+  // Changes the real grade and class of a student from today on (REQ-CUST-GOV-069, UJ-17.S149, E145): her enrolment of today ends yesterday and one with the
+  // new grade and class runs to its end, as after a roster sync, so her level, her time grid and a coach who is the class teacher follow; a level set by hand,
+  // her epoch plans and enrolments stay. For an imported student what differs from the source is a local correction that the sync keeps until the end of the
+  // school year. INVALID_ARGUMENT "grade" outside 0 to 12, "class_id" for no class of her school year, "reason" for a correction without a reason or with one
+  // over 500 characters; NOT_FOUND "not found" for a student not enrolled today; FAILED_PRECONDITION "same_class" when nothing would change and
+  // "class_archived". One audit row for the grade and one for the class, each when it changes; her family, she herself with a login, her coach and the class
+  // teachers, before and after, are told. Only the office.
+  rpc SetStudentClass(SetStudentClassRequest) returns (SetStudentClassResponse);
+}
+
+// Asks to change the real grade and class of a student.
+message SetStudentClassRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
+  string idempotency_key = 1;
+  // The ID of the student.
+  string student_id = 2;
+  // Her grade from today on: 0 playgroup, 1 to 11 HarmoS, 12 voluntary 10th year.
+  int32 grade = 3;
+  // The ID of her class from today on; it may be the one she is in.
+  string class_id = 4;
+  // Why it differs from the source; needed for an imported student unless she gets the values of the source again.
+  string reason = 5;
+}
+
+// What the office should look at after the change.
+message SetStudentClassResponse {
+  // Her enrolments in epochs that are not over that lay in her own time grid and no longer do: they stay, in the old grid. 0 while no feature plans epochs.
+  int32 old_grid_enrolments = 1;
 }
 
 // Asks to set a student's level by hand from a day of the current school year on, or to reset it to the level of her grade.
@@ -751,7 +779,7 @@ message Person {
 
 // A local correction of an imported field: the value here, the source's value and why.
 message Correction {
-  // first_name, last_name, birth_date or email.
+  // first_name, last_name, birth_date, email, grade or class.
   string field = 1;
   // The values as text ("" for none; a date as YYYY-MM-DD).
   string value = 2;

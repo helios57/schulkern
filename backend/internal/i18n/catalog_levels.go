@@ -4,6 +4,11 @@ package i18n
 const (
 	// NoticeTopicLevel is the topic of the neutral email of the notice.
 	NoticeTopicLevel Key = "notice.topic.level"
+	// NoticeTopicClass is the topic of a new class; NoticeClass takes {student}, {grade}, {class}, {old_grade} and {old_class}, NoticeClassOwn is the same
+	// for the student herself.
+	NoticeTopicClass Key = "notice.topic.class"
+	NoticeClass      Key = "notice.class"
+	NoticeClassOwn   Key = "notice.class_own"
 	// NoticeLevel takes {student}, {level} and {year}: the student is now in the level until the end of the school
 	// year; NoticeLevelOwn is the same for the student herself. NoticeLevelReset takes {student} and {level}: she is
 	// in the level of her grade again; NoticeLevelResetOwn is the same for herself.
@@ -30,6 +35,9 @@ func init() {
 var levelCatalogs = map[Locale]map[Key]string{
 	DeCH: {
 		NoticeTopicLevel:                      "Stufe",
+		NoticeTopicClass:                      "Klasse",
+		NoticeClass:                           "Neue Klasse von {student}: {grade} · {class} (bisher {old_grade} · {old_class})",
+		NoticeClassOwn:                        "Deine neue Klasse: {grade} · {class} (bisher {old_grade} · {old_class})",
 		NoticeLevel:                           "{student} hat jetzt die Stufe {level} (bis Ende Schuljahr {year}).",
 		NoticeLevelOwn:                        "Du hast jetzt die Stufe {level} (bis Ende Schuljahr {year}).",
 		NoticeLevelReset:                      "{student} hat wieder die Stufe {level}.",
@@ -45,6 +53,9 @@ var levelCatalogs = map[Locale]map[Key]string{
 	},
 	FrCH: {
 		NoticeTopicLevel:                      "Niveau",
+		NoticeTopicClass:                      "Classe",
+		NoticeClass:                           "Nouvelle classe de {student}: {grade} · {class} (jusqu'ici {old_grade} · {old_class})",
+		NoticeClassOwn:                        "Ta nouvelle classe: {grade} · {class} (jusqu'ici {old_grade} · {old_class})",
 		NoticeLevel:                           "{student} est maintenant au niveau {level} (jusqu'à la fin de l'année scolaire {year}).",
 		NoticeLevelOwn:                        "Tu es maintenant au niveau {level} (jusqu'à la fin de l'année scolaire {year}).",
 		NoticeLevelReset:                      "{student} est de nouveau au niveau {level}.",
@@ -60,6 +71,9 @@ var levelCatalogs = map[Locale]map[Key]string{
 	},
 	ItCH: {
 		NoticeTopicLevel:                      "Livello",
+		NoticeTopicClass:                      "Classe",
+		NoticeClass:                           "Nuova classe di {student}: {grade} · {class} (finora {old_grade} · {old_class})",
+		NoticeClassOwn:                        "La tua nuova classe: {grade} · {class} (finora {old_grade} · {old_class})",
 		NoticeLevel:                           "{student} è ora nel livello {level} (fino alla fine dell'anno scolastico {year}).",
 		NoticeLevelOwn:                        "Ora sei nel livello {level} (fino alla fine dell'anno scolastico {year}).",
 		NoticeLevelReset:                      "{student} è di nuovo nel livello {level}.",
@@ -75,6 +89,9 @@ var levelCatalogs = map[Locale]map[Key]string{
 	},
 	En: {
 		NoticeTopicLevel:                      "Level",
+		NoticeTopicClass:                      "Class",
+		NoticeClass:                           "New class of {student}: {grade} · {class} (before {old_grade} · {old_class})",
+		NoticeClassOwn:                        "Your new class: {grade} · {class} (before {old_grade} · {old_class})",
 		NoticeLevel:                           "{student} is now at level {level} (until the end of school year {year}).",
 		NoticeLevelOwn:                        "You are now at level {level} (until the end of school year {year}).",
 		NoticeLevelReset:                      "{student} is back at level {level}.",

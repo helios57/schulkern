@@ -14,6 +14,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 	"unicode"
 	"unicode/utf8"
 
@@ -440,7 +441,7 @@ func siteJSON(name, site string) string {
 // "site_unknown"). A class or room without a site belongs to the first site from then on. A site in use
 // cannot be removed (INVALID_ARGUMENT "site_in_use:<name>"). An unknown site, class or room ID means
 // the form is stale.
-func SaveSites(ctx context.Context, tx Querier, sites []Site, classes, rooms []Assignment) ([]Change, error) {
+func SaveSites(ctx context.Context, tx Querier, today time.Time, sites []Site, classes, rooms []Assignment) ([]Change, error) {
 	sites, err := CleanSites(sites)
 	if err != nil {
 		return nil, err
@@ -532,10 +533,14 @@ func SaveSites(ctx context.Context, tx Querier, sites []Site, classes, rooms []A
 		if err := tx.QueryRow(ctx, `
 			SELECT EXISTS (SELECT 1 FROM classes WHERE coalesce(site_id, `+defaultSite+`) = $1::uuid)
 			    OR EXISTS (SELECT 1 FROM rooms WHERE coalesce(site_id, `+defaultSite+`) = $1::uuid)
-			    OR EXISTS (SELECT 1 FROM time_grids WHERE site_id = $1::uuid)
-			    OR EXISTS (SELECT 1 FROM staff_places WHERE site_id = $1::uuid)`,
+			    OR EXISTS (SELECT 1 FROM time_grids WHERE site_id = $1::uuid)`,
 			id).Scan(&used); err != nil {
 			return nil, fmt.Errorf("settings: checking a site: %w", err)
+		}
+		if !used {
+			if used, err = placeUsed(ctx, tx, today, "site_id", id); err != nil {
+				return nil, err
+			}
 		}
 		if used {
 			return nil, invalid("site_in_use:" + saved[id])

@@ -90,6 +90,20 @@ export class PeopleApi {
     return firstValueFrom(this.transport.request(this.service, this.service.methods.listClasses, {}));
   }
 
+  /** The real grade and class of a student from today on (UJ-17.S149); returns how many of her enrolments stay in the old time grid. */
+  async setClass(studentId: string, grade: number, classId: string, reason: string): Promise<number> {
+    const answer = await firstValueFrom(
+      this.transport.request(this.service, this.service.methods.setStudentClass, {
+        idempotencyKey: crypto.randomUUID(),
+        studentId,
+        grade,
+        classId,
+        reason,
+      }),
+    );
+    return answer.oldGridEnrolments;
+  }
+
   /** Klassen und Coaches (slice 1A.8): the classes, the coaches and their coachees, of one site or all (''). */
   coaching(siteId: string): Promise<GetCoachingResponse> {
     return firstValueFrom(this.transport.request(this.service, this.service.methods.getCoaching, { siteId }));

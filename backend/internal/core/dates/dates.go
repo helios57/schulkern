@@ -52,11 +52,12 @@ func NewService(pool *pgxpool.Pool, c clock.Clock, log *slog.Logger, calendar Ca
 	return &Service{run: command.Runner{Feature: Category, Pool: pool, Clock: c, Log: log, Wake: wake}, calendar: calendar}
 }
 
-// Place is a site, a level, or a level at a site; an empty ID is every one.
-type Place struct{ Site, Level string }
+// Place is a site, a level, or a level at a site; an empty ID is every one. Gone is the name of one the school removed, at a date of a year that is over: it
+// meets nobody any more.
+type Place struct{ Site, Level, Gone string }
 
 func (p Place) meets(o Place) bool {
-	return (p.Site == "" || o.Site == "" || p.Site == o.Site) && (p.Level == "" || o.Level == "" || p.Level == o.Level)
+	return p.Gone == "" && (p.Site == "" || o.Site == "" || p.Site == o.Site) && (p.Level == "" || o.Level == "" || p.Level == o.Level)
 }
 
 // meet reports whether two lists of places have one in common; an empty list is every place.
@@ -129,16 +130,16 @@ func yearProto(y Year, today time.Time) *corev1.DatesYear {
 	return &corev1.DatesYear{Id: y.ID, Name: y.Name, Over: y.over(today), FirstDay: command.WireDay(y.First), LastDay: command.WireDay(y.Last)}
 }
 
-// placesOf is the SQL of the places of a date or a member of the staff, as parsePlaces reads them.
-func placesOf(table, where string) string {
-	return `ARRAY(SELECT coalesce(p.site_id::text, '') || '/' || coalesce(p.level_id::text, '') FROM ` + table + ` p WHERE ` + where + `)`
+// placesOf is the SQL of the places of a date or a member of the staff (who has none that is gone: NULL), as parsePlaces reads them.
+func placesOf(table, gone, where string) string {
+	return `ARRAY(SELECT concat(p.site_id, '/', p.level_id, '/', ` + gone + `) FROM ` + table + ` p WHERE ` + where + `)`
 }
 
 func parsePlaces(list []string) []Place {
 	var out []Place
 	for _, s := range list {
-		site, level, _ := strings.Cut(s, "/")
-		out = append(out, Place{site, level})
+		x := strings.SplitN(s, "/", 3)
+		out = append(out, Place{x[0], x[1], x[2]})
 	}
 	return sorted(out)
 }
@@ -146,7 +147,7 @@ func parsePlaces(list []string) []Place {
 // dateColumns are what every reader of school_dates d takes, for scanDate.
 var dateColumns = `d.date_id::text, d.academic_year_id::text, d.kind_id::text, d.title, d.first_day, d.last_day,
 	coalesce(to_char(d.starts_at, 'HH24:MI'), ''), coalesce(to_char(d.ends_at, 'HH24:MI'), ''), d.place, d.note, d.team_only, d.draft, d.row_version, ` +
-	placesOf("school_date_places", "p.date_id = d.date_id")
+	placesOf("school_date_places", "p.gone", "p.date_id = d.date_id")
 
 func scanDate(r pgx.CollectableRow) (d Date, err error) {
 	var places []string
@@ -184,6 +185,9 @@ func ofDayOff(yearID string, o settings.DayOff) Date {
 	return Date{ID: o.ID, YearID: yearID, KindID: o.KindID, Title: o.Name, First: o.First, Last: o.Last, Note: o.Note, Version: o.Version, DayOff: true}
 }
 
+// nowhere is no site of any school.
+const nowhere = "00000000-0000-0000-0000-000000000000"
+
 // pupils returns, for each date, the children it holds for: those of the school year who are at the school on one of its days, at one of its sites and on
 // one of its levels (the level a child has on the first of these days). A day before the first or after the last school day counts as that day. only
 // narrows it to some children; nil is all. It is the one answer to "whom does a date concern" for the page, the calendars and the notices.
@@ -194,6 +198,9 @@ func pupils(ctx context.Context, db command.Querier, yearID string, list []Date,
 	for i, d := range list {
 		at, first, last = append(at, int32(i)), append(first, command.ISO(d.First)), append(last, command.ISO(d.Last))
 		for _, p := range d.Places {
+			if p.Gone != "" {
+				p.Site = nowhere
+			}
 			placeOf, site, level = append(placeOf, int32(i)), append(site, p.Site), append(level, p.Level)
 		}
 	}
@@ -296,7 +303,7 @@ func visible(ctx context.Context, tx pgx.Tx, p session.Principal, today time.Tim
 // worksAt is where a member of the staff works; none is everywhere.
 func worksAt(ctx context.Context, db command.Querier, userID string) ([]Place, error) {
 	var list []string
-	if err := db.QueryRow(ctx, `SELECT `+placesOf("staff_places", "p.user_id = NULLIF($1, '')::uuid"), userID).Scan(&list); err != nil {
+	if err := db.QueryRow(ctx, `SELECT `+placesOf("staff_places", "NULL", "p.user_id = NULLIF($1, '')::uuid"), userID).Scan(&list); err != nil {
 		return nil, fmt.Errorf("dates: reading where she works: %w", err)
 	}
 	return parsePlaces(list), nil
@@ -319,10 +326,18 @@ const (
 	levelsSQL = `SELECT level_id::text, name FROM school_levels ORDER BY grade_from`
 )
 
+func placeProto(p Place) *corev1.SchoolPlace {
+	out := &corev1.SchoolPlace{SiteId: p.Site, LevelId: p.Level}
+	if p.Gone != "" {
+		out.Gone = &p.Gone
+	}
+	return out
+}
+
 func placesProto(list []Place) []*corev1.SchoolPlace {
 	var out []*corev1.SchoolPlace
 	for _, p := range list {
-		out = append(out, &corev1.SchoolPlace{SiteId: p.Site, LevelId: p.Level})
+		out = append(out, placeProto(p))
 	}
 	return out
 }

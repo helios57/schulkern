@@ -52,6 +52,9 @@ const (
 	// KindStudentLevel: a student's level set by hand or reset (slice 2D.15; subject the student; Before and After the level
 	// names, Params.Subject the school year it holds for, empty after a reset).
 	KindStudentLevel = "core.student_level"
+	// KindStudentClass: a student's grade and class changed by hand (REQ-CUST-GOV-069; subject the student; Before and After the class names, Params.Subject
+	// and Params.From the grades before and after as settings.GradeSubject writes them).
+	KindStudentClass = "core.student_class"
 	// KindAPIKeyRevoked: the school admin revoked a person's API key (slice 1D.20; the notice is about the reader's own
 	// account; Params.Subject the key's name). Its email is the revocation's own, so it has no neutral email.
 	KindAPIKeyRevoked = "core.api_key_revoked"
@@ -385,6 +388,7 @@ var topics = map[string]i18n.Key{
 	KindChoreAssigned:          i18n.NoticeTopicChores,
 	KindClassTeacherChanged:    i18n.NoticeTopicClassTeacher,
 	KindStudentLevel:           i18n.NoticeTopicLevel,
+	KindStudentClass:           i18n.NoticeTopicClass,
 	KindAPIAccessNarrowed:      i18n.NoticeTopicAPI,
 	KindAPIKeyRevoked:          i18n.NoticeTopicAPI,
 	KindProviderOff:            i18n.NoticeTopicOther,

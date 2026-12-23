@@ -268,13 +268,14 @@ func (s *snapshot) readCorrections(ctx context.Context, db people.TxDB, byID map
 		ids = append(ids, id)
 	}
 	// Under a lock only the rows of the run's students: nothing else of the table is held.
-	const read = `SELECT entity_id::text, field, coalesce(source_value, ''), reason FROM field_overrides WHERE entity = 'STUDENT'`
+	read := `SELECT o.entity_id::text, o.field, coalesce(o.source_value, ''), o.reason FROM field_overrides o WHERE o.entity = 'STUDENT' AND ` + people.ClassCorrectionHolds("$1")
+	day := s.today.Format(time.DateOnly)
 	var rows pgx.Rows
 	var err error
 	if lock != "" {
-		rows, err = db.Query(ctx, read+` AND entity_id = ANY($1::uuid[])`+lock, ids)
+		rows, err = db.Query(ctx, read+` AND o.entity_id = ANY($2::uuid[])`+lock, day, ids)
 	} else {
-		rows, err = db.Query(ctx, read)
+		rows, err = db.Query(ctx, read, day)
 	}
 	if err != nil {
 		return fmt.Errorf("adapters: reading corrections: %w", err)
@@ -857,15 +858,20 @@ func (r *rosterRun) knownStudent(in studentIn, st *student) error {
 			}
 		}
 	}
-	if in.grade != st.grade || in.className != st.className {
+	// A grade or class the office changed by hand stands, like any other correction (people.ChangeClass).
+	grade, className, err := r.keptClass(in, st)
+	if err != nil {
+		return err
+	}
+	if grade != st.grade || className != st.className {
 		changed = true
-		if in.grade != st.grade {
-			r.change(name, in.externalID, "grade", gradeText(st.grade), strconv.Itoa(in.grade), corev1.RosterResult_ROSTER_RESULT_APPLY, "")
+		if grade != st.grade {
+			r.change(name, in.externalID, "grade", gradeText(st.grade), strconv.Itoa(grade), corev1.RosterResult_ROSTER_RESULT_APPLY, "")
 		}
-		if in.className != st.className {
-			r.change(name, in.externalID, "class", r.shownClass(st.className), r.shownClass(in.className), corev1.RosterResult_ROSTER_RESULT_APPLY, "")
+		if className != st.className {
+			r.change(name, in.externalID, "class", r.shownClass(st.className), r.shownClass(className), corev1.RosterResult_ROSTER_RESULT_APPLY, "")
 		}
-		classID, err := r.classID(in.className)
+		classID, err := r.classID(className)
 		if err != nil {
 			return err
 		}
@@ -875,7 +881,7 @@ func (r *rosterRun) knownStudent(in studentIn, st *student) error {
 			if old := r.snap.classes[st.className]; old != nil && old.teacherID != "" {
 				r.factUsers = append(r.factUsers, old.teacherID)
 			}
-			if err := people.SetEnrolment(r.ctx, r.tx, r.snap.today, st.id, in.grade, classID); err != nil {
+			if err := people.SetEnrolment(r.ctx, r.tx, r.snap.today, st.id, grade, classID); err != nil {
 				return err
 			}
 		}
@@ -910,6 +916,36 @@ func (r *rosterRun) knownStudent(in studentIn, st *student) error {
 		}
 	}
 	return nil
+}
+
+// keptClass is the grade and the class the student has after the sync: the source's, and for each that the office corrected her own. The correction learns
+// what the source says now.
+func (r *rosterRun) keptClass(in studentIn, st *student) (grade int, className string, err error) {
+	grade, className = in.grade, in.className
+	for _, f := range []struct{ field, here, next, shownHere, shownNext string }{
+		{people.FieldGrade, strconv.Itoa(st.grade), strconv.Itoa(in.grade), gradeText(st.grade), strconv.Itoa(in.grade)},
+		{people.FieldClass, st.className, in.className, r.shownClass(st.className), r.shownClass(in.className)},
+	} {
+		corrected, ok := st.corrections[f.field]
+		if !ok {
+			continue
+		}
+		if f.field == people.FieldGrade {
+			grade = st.grade
+		} else {
+			className = st.className
+		}
+		if f.next != f.here {
+			r.report.OverridesKept++
+			r.change(st.name(), in.externalID, f.field, f.shownHere, f.shownNext, corev1.RosterResult_ROSTER_RESULT_KEEP_OVERRIDE, corrected[1])
+		}
+		if r.write && f.next != corrected[0] {
+			if _, err := people.KeepSource(r.ctx, r.tx, st.id, f.field, f.next); err != nil {
+				return 0, "", err
+			}
+		}
+	}
+	return grade, className, nil
 }
 
 // gradeText is a grade as the report stores it: the number, never a label (ADR-24; the pages add the

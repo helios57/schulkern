@@ -5,7 +5,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { provideNgGoRpc } from 'nggorpc';
 import { Role, WhoAmIResponse } from '../../../gen/schulkern/core/v1/session';
 import { SessionStore } from '../rpc/session.store';
-import { featureCatalog, featureRoutes, mealExportOn, withEnd } from './features';
+import { featureCatalog, featureRoutes, mealExportOn, startRoutes, withEnd } from './features';
 import { shellRoutes } from './shell.routes';
 
 /** WhoAmI as the server answers it for Mirjam (seed UP-01), with the given features. */
@@ -132,6 +132,45 @@ describe('feature routes', () => {
     expect(mealExportOn(['epochs', 'meals'])).toBe(true);
     expect(mealExportOn(['meals', 'finance'])).toBe(false);
     expect(mealExportOn(['epochs'])).toBe(false);
+  });
+
+  it('starts the kitchen on its list and leaves everyone else on the start page, each asked once', async () => {
+    for (const [role, url, page] of [
+      [Role.ROLE_KITCHEN_STAFF, '/kitchen', 'fixture.page'],
+      [Role.ROLE_GUARDIAN, '/', 'fallback.page'],
+    ] as const) {
+      TestBed.resetTestingModule();
+      let matched = 0;
+      TestBed.configureTestingModule({
+        providers: [
+          provideNgGoRpc(),
+          SessionStore,
+          provideRouter([
+            {
+              path: '',
+              canMatch: [() => ++matched > 0],
+              children: [
+                ...startRoutes(),
+                { path: '', component: FallbackPage, pathMatch: 'full' },
+                {
+                  path: 'kitchen',
+                  children: withEnd([
+                    { path: '', component: FixturePage, canMatch: [() => role === Role.ROLE_KITCHEN_STAFF] },
+                  ]),
+                },
+              ],
+            },
+          ]),
+        ],
+      });
+      TestBed.inject(SessionStore).me.set(whoAmI(['meals'], role));
+      const harness = await RouterTestingHarness.create();
+      await harness.navigateByUrl('/');
+      expect(TestBed.inject(Router).url).toBe(url);
+      expect(harness.routeNativeElement?.querySelector(`[data-e2e="${page}"]`)).not.toBeNull();
+      // Once for the address, and once more where it leads: the guard of the signed-in area asks the server each time.
+      expect(matched).toBe(url === '/' ? 1 : 2);
+    }
   });
 
   it('loads an enabled feature lazily, asking WhoAmI first on a deep link', async () => {

@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -129,33 +131,8 @@ func UpdateStudent(ctx context.Context, db TxDB, now time.Time, actor Actor, id 
 		}
 		entry := audit.Entry{ActorUserID: actor.UserID, ActorRoles: actor.Roles, SubjectKind: audit.KindStudent, SubjectID: id,
 			Field: f, Before: cur, After: next}
-		source, corrected := sources[f]
-		switch {
-		case !imported:
-			entry.Action = audit.PersonUpdated
-		case corrected && next == source:
-			// Back to the source's value: the correction is no longer needed.
-			if _, err := db.Exec(ctx, `DELETE FROM field_overrides WHERE entity = 'STUDENT' AND entity_id = $1::uuid AND field = $2`, id, f); err != nil {
-				return false, fmt.Errorf("people: removing a correction: %w", err)
-			}
-			entry.Action = audit.CorrectionRemoved
-		default:
-			reason := strings.TrimSpace(c.Reasons[f])
-			if reason == "" || len([]rune(reason)) > MaxReason {
-				return false, invalid("reason:" + f)
-			}
-			if !corrected {
-				source = cur
-			}
-			if _, err := db.Exec(ctx, `
-				INSERT INTO field_overrides (entity, entity_id, field, source_value, reason, created_by, created_at)
-				VALUES ('STUDENT', $1::uuid, $2, NULLIF($3, ''), $4, NULLIF($5, '')::uuid, $6)
-				ON CONFLICT (entity, entity_id, field) DO UPDATE
-				SET reason = EXCLUDED.reason, created_by = EXCLUDED.created_by, created_at = EXCLUDED.created_at`,
-				id, f, source, reason, actor.UserID, now); err != nil {
-				return false, fmt.Errorf("people: storing a correction: %w", err)
-			}
-			entry.Action, entry.Reason, entry.Override = audit.FieldCorrected, reason, true
+		if err := correct(ctx, db, now, &entry, imported, sources, cur, next, c.Reasons[f], "reason:"+f); err != nil {
+			return false, err
 		}
 		if err := setStudentField(ctx, db, id, f, next); err != nil {
 			return false, err
@@ -181,6 +158,41 @@ func UpdateStudent(ctx context.Context, db TxDB, now time.Time, actor Actor, id 
 		}
 	}
 	return changed, nil
+}
+
+// correct stores what a change of a field by hand (entry: the student, the field, the actor) means for its correction, and completes the entry: on a record
+// of the school's own nothing, back at the source's value the correction goes, else it is stored with its reason (ErrInvalid wrong without one). have and
+// next are the values as the source writes them, sources the corrections she has (overrides).
+func correct(ctx context.Context, db TxDB, now time.Time, entry *audit.Entry, imported bool, sources map[string]string, have, next, reason, wrong string) error {
+	source, corrected := sources[entry.Field]
+	switch {
+	case !imported:
+		entry.Action = audit.PersonUpdated
+	case corrected && next == source:
+		// Back to the source's value: the correction is no longer needed.
+		if _, err := db.Exec(ctx, `DELETE FROM field_overrides WHERE entity = 'STUDENT' AND entity_id = $1::uuid AND field = $2`, entry.SubjectID, entry.Field); err != nil {
+			return fmt.Errorf("people: removing a correction: %w", err)
+		}
+		entry.Action = audit.CorrectionRemoved
+	default:
+		reason = strings.TrimSpace(reason)
+		if reason == "" || len([]rune(reason)) > MaxReason {
+			return invalid(wrong)
+		}
+		if !corrected {
+			source = have
+		}
+		if _, err := db.Exec(ctx, `
+			INSERT INTO field_overrides (entity, entity_id, field, source_value, reason, created_by, created_at)
+			VALUES ('STUDENT', $1::uuid, $2, NULLIF($3, ''), $4, NULLIF($5, '')::uuid, $6)
+			ON CONFLICT (entity, entity_id, field) DO UPDATE
+			SET reason = EXCLUDED.reason, created_by = EXCLUDED.created_by, created_at = EXCLUDED.created_at`,
+			entry.SubjectID, entry.Field, source, reason, entry.ActorUserID, now); err != nil {
+			return fmt.Errorf("people: storing a correction: %w", err)
+		}
+		entry.Action, entry.Reason, entry.Override = audit.FieldCorrected, reason, true
+	}
+	return nil
 }
 
 // RemoveCorrection removes the local correction of a student's field: the field takes the
@@ -230,6 +242,14 @@ func WriteFromSource(ctx context.Context, db DB, id, field, value string) (kept 
 	if _, ok := studentColumns[field]; !ok {
 		return false, invalid("field")
 	}
+	if kept, err = KeepSource(ctx, db, id, field, value); kept || err != nil {
+		return kept, err
+	}
+	return false, setStudentField(ctx, db, id, field, value)
+}
+
+// KeepSource notes what the source holds for a field with a correction; kept is false without one.
+func KeepSource(ctx context.Context, db DB, id, field, value string) (kept bool, err error) {
 	// The student first, then her corrections (the order of UpdateStudent and RemoveCorrection).
 	if _, err := db.Exec(ctx, `SELECT 1 FROM students WHERE student_id = $1::uuid FOR NO KEY UPDATE`, id); err != nil {
 		return false, fmt.Errorf("people: writing a source value: %w", err)
@@ -240,10 +260,7 @@ func WriteFromSource(ctx context.Context, db DB, id, field, value string) (kept 
 	if err != nil {
 		return false, fmt.Errorf("people: writing a source value: %w", err)
 	}
-	if tag.RowsAffected() == 1 {
-		return true, nil
-	}
-	return false, setStudentField(ctx, db, id, field, value)
+	return tag.RowsAffected() == 1, nil
 }
 
 // setStudentField writes one field ("" is NULL; first and last name are never empty here).
@@ -285,11 +302,11 @@ func overrides(ctx context.Context, db Querier, entity audit.Kind, id string) (m
 }
 
 // corrections returns a student's corrections in the order of the form, with the values here.
-func corrections(ctx context.Context, db Querier, p Person) ([]Correction, error) {
+func corrections(ctx context.Context, db Querier, today time.Time, p Person) ([]Correction, error) {
 	rows, err := db.Query(ctx, `
 		SELECT o.field, coalesce(o.source_value, ''), o.reason, coalesce(u.first_name || ' ' || u.last_name, ''), o.created_at
 		FROM field_overrides o LEFT JOIN users u ON u.user_id = o.created_by
-		WHERE o.entity = 'STUDENT' AND o.entity_id = $1::uuid`, p.ID)
+		WHERE o.entity = 'STUDENT' AND o.entity_id = $1::uuid AND `+ClassCorrectionHolds("$2"), p.ID, today.Format(time.DateOnly))
 	if err != nil {
 		return nil, fmt.Errorf("people: reading corrections: %w", err)
 	}
@@ -305,9 +322,9 @@ func corrections(ctx context.Context, db Querier, p Person) ([]Correction, error
 	if p.BirthDate != nil {
 		birth = p.BirthDate.Format(time.DateOnly)
 	}
-	values := map[string]string{"first_name": p.FirstName, "last_name": p.LastName, "birth_date": birth, "email": p.Email}
+	values := map[string]string{"first_name": p.FirstName, "last_name": p.LastName, "birth_date": birth, "email": p.Email, FieldGrade: strconv.Itoa(p.Grade), FieldClass: p.ClassName}
 	var out []Correction
-	for _, f := range StudentFields {
+	for _, f := range append(slices.Clone(StudentFields), FieldGrade, FieldClass) {
 		for _, c := range found {
 			if c.Field == f {
 				c.Value = values[f]

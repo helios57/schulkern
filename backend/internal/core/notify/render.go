@@ -82,6 +82,7 @@ func NewRegistry() *Registry {
 	r.Register(KindChoreAssigned, Renderer{AboutStudent: true, Render: renderChore})
 	r.Register(KindClassTeacherChanged, Renderer{Render: renderClassTeacher, View: authz.RoleTeacher})
 	r.Register(KindStudentLevel, Renderer{AboutStudent: true, Render: renderLevel})
+	r.Register(KindStudentClass, Renderer{AboutStudent: true, Render: renderStudentClass})
 	r.Register(KindAPIKeyRevoked, Renderer{Render: renderAPIKeyRevoked})
 	r.Register(KindAPIAccessNarrowed, Renderer{Render: renderAPIAccess})
 	r.Register(KindCoachDeputy, Renderer{Render: renderDeputy, View: authz.RoleTeacher})
@@ -239,6 +240,23 @@ func renderLevel(l i18n.Locale, v View) Text {
 		key += i18n.NoticeLevelFrom
 	}
 	t.What = i18n.T(l, key, map[string]string{"student": name, "level": v.Params.After, "year": v.Params.Subject, "from": v.Params.From})
+	return t
+}
+
+// renderStudentClass: "Neue Klasse von Leo: 3. Klasse · 3./4. Klasse (bisher 2. Klasse · Basisstufe)"; the staff read the full name.
+func renderStudentClass(l i18n.Locale, v View) Text {
+	t := Text{Topic: i18n.T(l, i18n.NoticeTopicClass, nil), Link: v.studentLink()}
+	if v.Student == nil {
+		return t
+	}
+	key, name := i18n.NoticeClass, v.Student.Name()
+	if v.Student.Sight.Own {
+		key = i18n.NoticeClassOwn
+	} else if v.family() {
+		name = v.Student.FirstName
+	}
+	p := v.Params
+	t.What = i18n.T(l, key, map[string]string{"student": name, "grade": i18n.GradeName(l, p.From), "class": p.After, "old_grade": i18n.GradeName(l, p.Subject), "old_class": p.Before})
 	return t
 }
 

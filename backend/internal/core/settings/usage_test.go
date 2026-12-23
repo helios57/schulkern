@@ -279,7 +279,7 @@ func TestNamedElsewhere(t *testing.T) {
 		       '2027-05-03', '2027-01-11', '2027-01-11' FROM other`); err != nil {
 		t.Fatal(err)
 	}
-	if err := run(func(tx pgx.Tx) error { _, err := settings.SaveLevels(ctx, tx, nil); return err }); !invalidAs(err, "level_used:Primarschule") {
+	if err := run(func(tx pgx.Tx) error { _, err := settings.SaveLevels(ctx, tx, testfx.FixtureStart(), nil); return err }); !invalidAs(err, "level_used:Primarschule") {
 		t.Errorf("the level: %v", err)
 	}
 	var keep []settings.Site
@@ -288,7 +288,10 @@ func TestNamedElsewhere(t *testing.T) {
 			keep = append(keep, s)
 		}
 	}
-	if err := run(func(tx pgx.Tx) error { _, err := settings.SaveSites(ctx, tx, keep, nil, nil); return err }); !invalidAs(err, "site_in_use:Spielhausen") {
+	if err := run(func(tx pgx.Tx) error {
+		_, err := settings.SaveSites(ctx, tx, testfx.FixtureStart(), keep, nil, nil)
+		return err
+	}); !invalidAs(err, "site_in_use:Spielhausen") {
 		t.Errorf("the site: %v", err)
 	}
 }

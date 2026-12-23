@@ -18,6 +18,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/clock/clocktest"
 	"github.com/helios57/schulkern/backend/internal/core/dates"
+	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 	"github.com/helios57/schulkern/backend/internal/core/settings/settingsrpc"
@@ -69,6 +70,9 @@ func (s *site) with(pool *pgxpool.Pool) {
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	s.settings = settingsrpc.NewService(pool, s.clock, log, "").OnDaysOffChanged(func(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, year string, before, after []settings.DayOff) error {
 		return s.svc.DaysOffChanged(ctx, tx, now, p, year, before, after)
+	}).OnYearMoved(func(ctx context.Context, tx pgx.Tx, now time.Time, actor, year string, was, is settings.Calendar) error {
+		days := func(c settings.Calendar) people.Days { return people.Days{From: c.First, To: c.Last.AddDate(0, 0, 1)} }
+		return people.MoveYear(ctx, tx, people.YearMove{YearID: year, Was: days(was), Is: days(is), At: now, ActorID: actor})
 	})
 	s.svc = dates.NewService(pool, s.clock, log, s.settings, func() {})
 }

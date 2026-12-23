@@ -5,7 +5,10 @@ import (
 	"testing"
 
 	"github.com/jackc/pgx/v5"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
+	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 	"github.com/helios57/schulkern/backend/internal/testfx"
 )
@@ -37,11 +40,35 @@ func TestSaveSitesAndLevels_somebodyWorksThere(t *testing.T) {
 		}
 	}
 	for want, save := range map[string]func(tx pgx.Tx) error{
-		"site_in_use:West":        func(tx pgx.Tx) error { _, err := settings.SaveSites(ctx, tx, east, nil, nil); return err },
-		"level_used:Kindergarten": func(tx pgx.Tx) error { _, err := settings.SaveLevels(ctx, tx, others); return err },
+		"site_in_use:West": func(tx pgx.Tx) error {
+			_, err := settings.SaveSites(ctx, tx, testfx.FixtureStart(), east, nil, nil)
+			return err
+		},
+		"level_used:Kindergarten": func(tx pgx.Tx) error {
+			_, err := settings.SaveLevels(ctx, tx, testfx.FixtureStart(), others)
+			return err
+		},
 	} {
 		if err := pgx.BeginFunc(ctx, pool, save); !invalidAs(err, want) {
 			t.Errorf("%s: %v", want, err)
 		}
 	}
+	// Of the staff no longer, she holds nothing back.
+	if _, err := pool.Exec(ctx, `UPDATE users SET roles = $1 WHERE email = 'lukas.meier@example.ch'`, int32(authz.RoleGuardian)); err != nil {
+		t.Fatal(err)
+	}
+	broken, cut := testfx.Faulty(t, pool)
+	cut.EveryStatement(t, pool, "removing the site and the level", `SELECT concat((SELECT count(*) FROM sites), (SELECT count(*) FROM school_levels), (SELECT count(*) FROM staff_places))`, func() error {
+		err := pgx.BeginFunc(ctx, broken, func(tx pgx.Tx) error {
+			if _, err := settings.SaveLevels(ctx, tx, testfx.FixtureStart(), others); err != nil {
+				return err
+			}
+			_, err := settings.SaveSites(ctx, tx, testfx.FixtureStart(), east, nil, nil)
+			return err
+		})
+		if err != nil {
+			return status.Error(codes.Internal, err.Error())
+		}
+		return nil
+	})
 }

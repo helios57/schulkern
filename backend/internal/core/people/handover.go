@@ -450,6 +450,7 @@ func EndStaffAccess(ctx context.Context, tx pgx.Tx, now time.Time, actorUserID, 
 		`DELETE FROM ical_feeds WHERE user_id = $1::uuid AND kind = 'TEACHER'`,
 		`DELETE FROM auth_email_tokens WHERE user_id = $1::uuid`,
 		`DELETE FROM coach_roles WHERE user_id = $1::uuid`,
+		`DELETE FROM staff_places WHERE user_id = $1::uuid`,
 		`DELETE FROM role_terms WHERE user_id = $1::uuid`,
 	} {
 		if _, err := tx.Exec(ctx, sql, userID); err != nil {

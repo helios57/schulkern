@@ -49,6 +49,10 @@ func (s *Service) CopySchoolDates(ctx context.Context, req *corev1.CopySchoolDat
 		if req.GetDateId() != "" && len(all) == 0 {
 			return command.Missing("date")
 		}
+		// A date whose sites and levels are all gone was for nobody the school still has: it is not copied, and never becomes one for the whole school.
+		all = slices.DeleteFunc(all, func(d Date) bool {
+			return len(d.Places) > 0 && !slices.ContainsFunc(d.Places, func(p Place) bool { return p.Gone == "" })
+		})
 		for _, d := range all {
 			var made bool
 			if err := tx.QueryRow(ctx, `
@@ -56,7 +60,7 @@ func (s *Service) CopySchoolDates(ctx context.Context, req *corev1.CopySchoolDat
 					INSERT INTO school_dates (academic_year_id, kind_id, title, first_day, last_day, starts_at, ends_at, place, note, team_only, draft, copied_from)
 					SELECT $2::uuid, kind_id, title, first_day + $3::int, last_day + $3::int, starts_at, ends_at, place, note, team_only, true, date_id FROM school_dates WHERE date_id = $1::uuid
 					ON CONFLICT (copied_from) DO NOTHING RETURNING date_id),
-				places AS (INSERT INTO school_date_places (date_id, site_id, level_id) SELECT made.date_id, p.site_id, p.level_id FROM made, school_date_places p WHERE p.date_id = $1::uuid)
+				places AS (INSERT INTO school_date_places (date_id, site_id, level_id) SELECT made.date_id, p.site_id, p.level_id FROM made, school_date_places p WHERE p.date_id = $1::uuid AND p.gone IS NULL)
 				SELECT EXISTS (SELECT 1 FROM made)`, d.ID, to.ID, oneYear).Scan(&made); err != nil {
 				return err
 			}

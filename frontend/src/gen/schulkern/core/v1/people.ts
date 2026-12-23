@@ -310,6 +310,26 @@ export function invitationGroupToJSON(object: InvitationGroup): string {
   }
 }
 
+/** Asks to change the real grade and class of a student. */
+export interface SetStudentClassRequest {
+  /** A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice. */
+  idempotencyKey: string;
+  /** The ID of the student. */
+  studentId: string;
+  /** Her grade from today on: 0 playgroup, 1 to 11 HarmoS, 12 voluntary 10th year. */
+  grade: number;
+  /** The ID of her class from today on; it may be the one she is in. */
+  classId: string;
+  /** Why it differs from the source; needed for an imported student unless she gets the values of the source again. */
+  reason: string;
+}
+
+/** What the office should look at after the change. */
+export interface SetStudentClassResponse {
+  /** Her enrolments in epochs that are not over that lay in her own time grid and no longer do: they stay, in the old grid. 0 while no feature plans epochs. */
+  oldGridEnrolments: number;
+}
+
 /** Asks to set a student's level by hand from a day of the current school year on, or to reset it to the level of her grade. */
 export interface SetStudentLevelRequest {
   /** A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice. */
@@ -882,7 +902,7 @@ export interface Person {
 
 /** A local correction of an imported field: the value here, the source's value and why. */
 export interface Correction {
-  /** first_name, last_name, birth_date or email. */
+  /** first_name, last_name, birth_date, email, grade or class. */
   field: string;
   /** The values as text ("" for none; a date as YYYY-MM-DD). */
   value: string;
@@ -1696,6 +1716,224 @@ export interface CorrectEmailRequest {
 /** Empty answer: the address was corrected and the person can be invited again. */
 export interface CorrectEmailResponse {
 }
+
+function createBaseSetStudentClassRequest(): SetStudentClassRequest {
+  return { idempotencyKey: "", studentId: "", grade: 0, classId: "", reason: "" };
+}
+
+export const SetStudentClassRequest: MessageFns<SetStudentClassRequest> = {
+  encode(message: SetStudentClassRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.studentId !== "") {
+      writer.uint32(18).string(message.studentId);
+    }
+    if (message.grade !== 0) {
+      writer.uint32(24).int32(message.grade);
+    }
+    if (message.classId !== "") {
+      writer.uint32(34).string(message.classId);
+    }
+    if (message.reason !== "") {
+      writer.uint32(42).string(message.reason);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SetStudentClassRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSetStudentClassRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.grade = reader.int32();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.classId = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.reason = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SetStudentClassRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+      grade: isSet(object.grade) ? globalThis.Number(object.grade) : 0,
+      classId: isSet(object.classId)
+        ? globalThis.String(object.classId)
+        : isSet(object.class_id)
+        ? globalThis.String(object.class_id)
+        : "",
+      reason: isSet(object.reason) ? globalThis.String(object.reason) : "",
+    };
+  },
+
+  toJSON(message: SetStudentClassRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    if (message.grade !== 0) {
+      obj.grade = Math.round(message.grade);
+    }
+    if (message.classId !== "") {
+      obj.classId = message.classId;
+    }
+    if (message.reason !== "") {
+      obj.reason = message.reason;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SetStudentClassRequest>): SetStudentClassRequest {
+    return SetStudentClassRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SetStudentClassRequest>): SetStudentClassRequest {
+    const message = createBaseSetStudentClassRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.studentId = object.studentId ?? "";
+    message.grade = object.grade ?? 0;
+    message.classId = object.classId ?? "";
+    message.reason = object.reason ?? "";
+    return message;
+  },
+};
+
+function createBaseSetStudentClassResponse(): SetStudentClassResponse {
+  return { oldGridEnrolments: 0 };
+}
+
+export const SetStudentClassResponse: MessageFns<SetStudentClassResponse> = {
+  encode(message: SetStudentClassResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.oldGridEnrolments !== 0) {
+      writer.uint32(8).int32(message.oldGridEnrolments);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SetStudentClassResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSetStudentClassResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.oldGridEnrolments = reader.int32();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SetStudentClassResponse {
+    return {
+      oldGridEnrolments: isSet(object.oldGridEnrolments)
+        ? globalThis.Number(object.oldGridEnrolments)
+        : isSet(object.old_grid_enrolments)
+        ? globalThis.Number(object.old_grid_enrolments)
+        : 0,
+    };
+  },
+
+  toJSON(message: SetStudentClassResponse): unknown {
+    const obj: any = {};
+    if (message.oldGridEnrolments !== 0) {
+      obj.oldGridEnrolments = Math.round(message.oldGridEnrolments);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SetStudentClassResponse>): SetStudentClassResponse {
+    return SetStudentClassResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SetStudentClassResponse>): SetStudentClassResponse {
+    const message = createBaseSetStudentClassResponse();
+    message.oldGridEnrolments = object.oldGridEnrolments ?? 0;
+    return message;
+  },
+};
 
 function createBaseSetStudentLevelRequest(): SetStudentLevelRequest {
   return { idempotencyKey: "", studentId: "", levelId: "", fromDay: undefined, preview: false };
@@ -14747,7 +14985,7 @@ export const MasterDataServiceDefinition = {
     },
     /**
      * Removes the local correction of a field: the field takes the source value again. NOT_FOUND
-     * when the field has no correction, for a field other than first_name, last_name, birth_date or email, or for
+     * when the field has no correction, for a field other than first_name, last_name, birth_date, email, grade or class, or for
      * an unknown student (reason "not found").
      */
     removeCorrection: {
@@ -14963,6 +15201,23 @@ export const MasterDataServiceDefinition = {
       requestType: SetStudentLevelRequest as typeof SetStudentLevelRequest,
       requestStream: false,
       responseType: SetStudentLevelResponse as typeof SetStudentLevelResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Changes the real grade and class of a student from today on (REQ-CUST-GOV-069, UJ-17.S149, E145): her enrolment of today ends yesterday and one with the
+     * new grade and class runs to its end, as after a roster sync, so her level, her time grid and a coach who is the class teacher follow; a level set by hand,
+     * her epoch plans and enrolments stay. For an imported student what differs from the source is a local correction that the sync keeps until the end of the
+     * school year. INVALID_ARGUMENT "grade" outside 0 to 12, "class_id" for no class of her school year, "reason" for a correction without a reason or with one
+     * over 500 characters; NOT_FOUND "not found" for a student not enrolled today; FAILED_PRECONDITION "same_class" when nothing would change and
+     * "class_archived". One audit row for the grade and one for the class, each when it changes; her family, she herself with a login, her coach and the class
+     * teachers, before and after, are told. Only the office.
+     */
+    setStudentClass: {
+      name: "SetStudentClass",
+      requestType: SetStudentClassRequest as typeof SetStudentClassRequest,
+      requestStream: false,
+      responseType: SetStudentClassResponse as typeof SetStudentClassResponse,
       responseStream: false,
       options: {},
     },

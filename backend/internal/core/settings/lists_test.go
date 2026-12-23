@@ -150,7 +150,7 @@ func TestSites_placeMoveAndRemove(t *testing.T) {
 	ctx := context.Background()
 	pool := testfx.NewPool(t)
 	if err := in(t, pool, func(tx pgx.Tx) error {
-		_, err := settings.SaveSites(ctx, tx, []settings.Site{{Name: "Nord"}, {Name: "Ost"}}, nil, nil)
+		_, err := settings.SaveSites(ctx, tx, testfx.FixtureStart(), []settings.Site{{Name: "Nord"}, {Name: "Ost"}}, nil, nil)
 		return err
 	}); err != nil {
 		t.Fatal(err)
@@ -174,7 +174,7 @@ func TestSites_placeMoveAndRemove(t *testing.T) {
 	room := a.Rooms[0]
 	var changes []settings.Change
 	err := in(t, pool, func(tx pgx.Tx) (err error) {
-		changes, err = settings.SaveSites(ctx, tx, a.Sites, nil, []settings.Assignment{{ID: room.ID, SiteID: ost.ID}, {ID: a.Rooms[1].ID, SiteID: nord.ID}})
+		changes, err = settings.SaveSites(ctx, tx, testfx.FixtureStart(), a.Sites, nil, []settings.Assignment{{ID: room.ID, SiteID: ost.ID}, {ID: a.Rooms[1].ID, SiteID: nord.ID}})
 		return err
 	})
 	if err != nil || len(changes) != 1 || changes[0].Field != "room_site" {
@@ -182,23 +182,26 @@ func TestSites_placeMoveAndRemove(t *testing.T) {
 	}
 	// A swap of two names collides in the table; a removed site that is in use is refused.
 	swap := []settings.Site{{ID: nord.ID, Name: ost.Name}, {ID: ost.ID, Name: nord.Name}}
-	if err := in(t, pool, func(tx pgx.Tx) error { _, err := settings.SaveSites(ctx, tx, swap, nil, nil); return err }); !invalidAs(err, "site_duplicate:Ost") {
+	if err := in(t, pool, func(tx pgx.Tx) error {
+		_, err := settings.SaveSites(ctx, tx, testfx.FixtureStart(), swap, nil, nil)
+		return err
+	}); !invalidAs(err, "site_duplicate:Ost") {
 		t.Fatalf("swap: %v", err)
 	}
 	if err := in(t, pool, func(tx pgx.Tx) error {
-		_, err := settings.SaveSites(ctx, tx, []settings.Site{nord}, nil, nil)
+		_, err := settings.SaveSites(ctx, tx, testfx.FixtureStart(), []settings.Site{nord}, nil, nil)
 		return err
 	}); !invalidAs(err, "site_in_use:Ost") {
 		t.Fatalf("in use: %v", err)
 	}
 	if err := in(t, pool, func(tx pgx.Tx) error {
-		_, err := settings.SaveSites(ctx, tx, []settings.Site{{ID: "00000000-0000-4000-8000-000000000001", Name: "X"}}, nil, nil)
+		_, err := settings.SaveSites(ctx, tx, testfx.FixtureStart(), []settings.Site{{ID: "00000000-0000-4000-8000-000000000001", Name: "X"}}, nil, nil)
 		return err
 	}); !errors.Is(err, settings.ErrStale) {
 		t.Fatalf("unknown id: %v", err)
 	}
 	if err := in(t, pool, func(tx pgx.Tx) error {
-		_, err := settings.SaveSites(ctx, tx, make([]settings.Site, 201), nil, nil)
+		_, err := settings.SaveSites(ctx, tx, testfx.FixtureStart(), make([]settings.Site, 201), nil, nil)
 		return err
 	}); !invalidAs(err, "sites") {
 		t.Fatalf("too many: %v", err)
@@ -271,7 +274,7 @@ func TestLists_databaseErrors(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := in(t, pool, func(tx pgx.Tx) error {
-		_, err := settings.SaveSites(ctx, tx, []settings.Site{{Name: "Nord"}, {Name: "Ost"}, {Name: "Süd"}}, nil, nil)
+		_, err := settings.SaveSites(ctx, tx, testfx.FixtureStart(), []settings.Site{{Name: "Nord"}, {Name: "Ost"}, {Name: "Süd"}}, nil, nil)
 		return err
 	}); err != nil {
 		t.Fatal(err)
@@ -304,16 +307,19 @@ func TestLists_databaseErrors(t *testing.T) {
 			return err
 		}},
 		{"sites", "INSERT", func(tx pgx.Tx) error {
-			_, err := settings.SaveSites(ctx, tx, append(sites, settings.Site{Name: "West"}), nil, nil)
+			_, err := settings.SaveSites(ctx, tx, testfx.FixtureStart(), append(sites, settings.Site{Name: "West"}), nil, nil)
 			return err
 		}},
 		{"sites", "UPDATE", func(tx pgx.Tx) error {
-			_, err := settings.SaveSites(ctx, tx, []settings.Site{{ID: sites[0].ID, Name: "Anders"}, sites[1], sites[2]}, nil, nil)
+			_, err := settings.SaveSites(ctx, tx, testfx.FixtureStart(), []settings.Site{{ID: sites[0].ID, Name: "Anders"}, sites[1], sites[2]}, nil, nil)
 			return err
 		}},
-		{"sites", "DELETE", func(tx pgx.Tx) error { _, err := settings.SaveSites(ctx, tx, sites[:2], nil, nil); return err }},
+		{"sites", "DELETE", func(tx pgx.Tx) error {
+			_, err := settings.SaveSites(ctx, tx, testfx.FixtureStart(), sites[:2], nil, nil)
+			return err
+		}},
 		{"classes", "UPDATE", func(tx pgx.Tx) error {
-			_, err := settings.SaveSites(ctx, tx, sites, []settings.Assignment{{ID: basis, SiteID: sites[1].ID}}, nil)
+			_, err := settings.SaveSites(ctx, tx, testfx.FixtureStart(), sites, []settings.Assignment{{ID: basis, SiteID: sites[1].ID}}, nil)
 			return err
 		}},
 		{"time_windows", "DELETE", func(tx pgx.Tx) error {
@@ -388,7 +394,7 @@ func TestSites_firstSiteUsedByClassesWithoutOne(t *testing.T) {
 		t.Fatalf("sites %+v: the first is used by the classes without a site", a.Sites)
 	}
 	err := in(t, pool, func(tx pgx.Tx) error {
-		_, err := settings.SaveSites(ctx, tx, []settings.Site{{ID: second, Name: "Ost"}}, nil, nil)
+		_, err := settings.SaveSites(ctx, tx, testfx.FixtureStart(), []settings.Site{{ID: second, Name: "Ost"}}, nil, nil)
 		return err
 	})
 	if !invalidAs(err, "site_in_use:Nord") {

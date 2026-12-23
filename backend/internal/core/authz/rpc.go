@@ -63,6 +63,8 @@ var rpcRules = map[string]Action{
 	// "contact changes", PROFILES §3); the statistics travel with UpdateStudent.
 	"/schulkern.core.v1.MasterDataService/UpdateGuardianContact": ActionPeople,
 	"/schulkern.core.v1.MasterDataService/ExportClassList":       ActionPeople,
+	// A student's real grade and class (REQ-CUST-GOV-069): the office, like her other master data.
+	"/schulkern.core.v1.MasterDataService/SetStudentClass": ActionPeople,
 	// A student's level by hand (slice 2D.15): her coach and the school admin; the service decides whose coachee.
 	"/schulkern.core.v1.MasterDataService/SetStudentLevel": ActionStudentLevel,
 	// A guardian's own children on the start page: the caller's own links only (empty for others).

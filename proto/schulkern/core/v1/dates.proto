@@ -52,6 +52,8 @@ message SchoolPlace {
   string site_id = 1;
   // The ID of the level; empty for every level.
   string level_id = 2;
+  // The name of a site or level the school removed since, at a date of a school year that is over; the IDs are empty then. Ignored in requests.
+  optional string gone = 3;
 }
 
 // A site or a level by its name.

@@ -36,18 +36,22 @@ export function placesText(
 ): string {
   const named = (ids: ReadonlySet<string>) => levels.filter((l) => ids.has(l.id)).map((l) => l.name);
   const parts = [{ id: '', name: '' }, ...sites].flatMap((s) => {
-    const here = places.filter((p) => p.siteId === s.id);
+    const here = places.filter((p) => !p.gone && p.siteId === s.id);
     if (here.length === 0) return [];
     const of = here.some((p) => !p.levelId) ? [] : named(new Set(here.map((p) => p.levelId)));
     const site = sites.length > 1 ? s.name : '';
     if (of.length === 0) return [site || i18n.t('dates.where.all')];
     return [site ? `${site}: ${of.join(', ')}` : of.join(', ')];
   });
-  return parts.join(' · ') || i18n.t('dates.where.all');
+  return [...parts, ...places.flatMap((p) => p.gone ?? [])].join(' · ') || i18n.t('dates.where.all');
 }
 
 /** Whether a date holds for the site and the level a list is narrowed to; an empty ID is all. */
 export function holdsFor(places: readonly SchoolPlace[], choice: SchoolPlace): boolean {
   const same = (a: string, b: string) => !a || !b || a === b;
-  return places.length === 0 || places.some((p) => same(p.siteId, choice.siteId) && same(p.levelId, choice.levelId));
+  if (!choice.siteId && !choice.levelId) return true;
+  return (
+    places.length === 0 ||
+    places.some((p) => !p.gone && same(p.siteId, choice.siteId) && same(p.levelId, choice.levelId))
+  );
 }

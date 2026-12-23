@@ -157,7 +157,7 @@ Unter *Termine* stehen alle Termine des Schuljahres, mit Ferien und schulfreien 
 
 Wird ein Termin verschoben oder abgesagt, erhalten alle, für die er gilt, eine Mitteilung mit dem alten und dem neuen Datum. Für das nächste Schuljahr lassen sich alle Termine auf einmal kopieren, auf den gleichen Wochentag. Die Kopien sind Entwürfe, bis die Schulleitung sie freigibt. Unter *Brief mit den Terminen* haken Schulleitung und Sekretariat ab, welche Familie den Brief schon hat.
 
-Beim Kind sieht die Schulleitung neben der Klasse der Schule die offizielle Klasse laut Kanton, zum Beispiel «5H (offiziell 6H)». Niemand sonst sieht sie. Stichtag und Alter stehen in den Einstellungen unter *Einschulung laut Kanton*.
+Beim Kind sieht die Schulleitung neben der Klasse der Schule die offizielle Klasse laut Kanton, zum Beispiel «5H (offiziell 6H)». Niemand sonst sieht sie. Die tatsächliche Klasse ändern Schulleitung und Sekretariat mit *Klasse ändern*; Familie, Coach und Klassenlehrpersonen erhalten eine Mitteilung, und der nächste Import lässt sie stehen. Stichtag und Alter stehen in den Einstellungen unter *Einschulung laut Kanton*.
 
 ## Was als Nächstes kommt
 

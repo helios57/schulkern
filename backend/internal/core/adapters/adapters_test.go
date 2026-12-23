@@ -7,6 +7,7 @@ import (
 	"io"
 	"log/slog"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -1364,5 +1365,52 @@ func sameNumbers(t *testing.T, dry, done *corev1.SyncRun) {
 			c.GetAfter() != d.GetAfter() || c.GetResult() != d.GetResult() {
 			t.Fatalf("change %d: %v, commit %v", i, c, d)
 		}
+	}
+}
+
+// REQ-CUST-GOV-069: the grade and class the office gave a student by hand survive the sync, each on its own; the correction learns what the source says, and
+// in the next school year the source gives her class again.
+func TestRoster_keepsTheClassByHand(t *testing.T) {
+	s := newSite(t)
+	ctx, bg := s.as("UP-09"), context.Background()
+	students, staff := seed.RosterFiles()
+	nora := s.str(`SELECT student_id::text FROM students WHERE external_id = 'S-1042'`)
+	class := s.str(`SELECT class_id::text FROM classes WHERE name = '3./4. Klasse'`)
+	karin := people.Actor{UserID: s.str(`SELECT user_id::text FROM users WHERE email = $1`, seed.Karin.Email), Roles: seed.Karin.Roles}
+	grade := s.num(`SELECT grade FROM student_enrollments WHERE student_id = $1::uuid`, nora)
+	if err := pgx.BeginFunc(bg, s.pool, func(tx pgx.Tx) error {
+		batch := notify.NewBatch(karin.UserID, s.clock.Now())
+		if _, err := people.ChangeClass(bg, tx, s.clock.Now(), testfx.FixtureStart(), karin, nora, people.ClassChange{Grade: grade, ClassID: class, Reason: "Probe"}, batch); err != nil {
+			return err
+		}
+		return batch.Close(bg, tx)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	where := func() string {
+		return s.str(`SELECT e.grade || ' ' || c.name || coalesce(' ' || (SELECT source_value FROM field_overrides WHERE entity_id = e.student_id AND field = 'class'), '') FROM student_enrollments e JOIN classes c USING (class_id)
+			WHERE e.student_id = $1::uuid AND e.active_period @> $2::date`, nora, s.clock.Now().Format(time.DateOnly))
+	}
+	run := s.apply(ctx, s.dryRun(ctx, students, staff).GetId())
+	if c := change(run, "Norah Keller", "class"); c.GetResult() != corev1.RosterResult_ROSTER_RESULT_KEEP_OVERRIDE || c.GetNote() != "Probe" || where() != strconv.Itoa(grade)+" 3./4. Klasse OS 8/9" {
+		t.Fatalf("%v, %s", c, where())
+	}
+	// The source has another grade and class: the grade is applied, the class is only noted.
+	moved := []byte(replaceField(replaceField(string(students), "S-1042", 4, strconv.Itoa(grade+1)), "S-1042", 5, "5./6. Klasse"))
+	s.apply(ctx, s.dryRun(ctx, moved, staff).GetId())
+	if where() != strconv.Itoa(grade+1)+" 3./4. Klasse 5./6. Klasse" {
+		t.Fatal(where())
+	}
+	// The next school year has its own classes: what the office chose in the old one no longer holds.
+	for _, sql := range []string{`INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-07-08)')`} {
+		if _, err := s.pool.Exec(bg, sql); err != nil {
+			t.Fatal(err)
+		}
+	}
+	s.clock.Set(time.Date(2027, 8, 20, 8, 0, 0, 0, time.UTC))
+	ctx = s.as("UP-09")
+	s.apply(ctx, s.dryRun(ctx, students, staff).GetId())
+	if got := where(); !strings.HasPrefix(got, strconv.Itoa(grade)+" OS 8/9") {
+		t.Fatalf("in the next year: %s", got)
 	}
 }

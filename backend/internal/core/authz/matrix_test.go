@@ -92,6 +92,8 @@ var matrix = map[string]map[string]bool{
 	// Local corrections (slice 1A.2): the office.
 	"/schulkern.core.v1.MasterDataService/UpdateStudent":    office,
 	"/schulkern.core.v1.MasterDataService/RemoveCorrection": office,
+	// The real grade and class (UJ-17.E145): UP-09 and UP-12; UP-04, her coach, UP-01 and she herself are refused.
+	"/schulkern.core.v1.MasterDataService/SetStudentClass": office,
 	// Guardian links and flags, account locks (slice 1A.2): the school admin.
 	"/schulkern.core.v1.MasterDataService/LinkGuardian":     schoolAdmin,
 	"/schulkern.core.v1.MasterDataService/SetGuardianFlags": schoolAdmin,

@@ -10767,7 +10767,7 @@
    "name": "RemoveCorrection",
    "path": "/api/v1/schulkern.core.v1.MasterDataService/RemoveCorrection",
    "summary": "Removes the local correction of a field: the field takes the source value again.",
-   "description": "Removes the local correction of a field: the field takes the source value again. NOT_FOUND when the field has no correction, for a field other than first_name, last_name, birth_date or email, or for an unknown student (reason \"not found\").",
+   "description": "Removes the local correction of a field: the field takes the source value again. NOT_FOUND when the field has no correction, for a field other than first_name, last_name, birth_date, email, grade or class, or for an unknown student (reason \"not found\").",
    "command": true,
    "template": true,
    "notes": [],
@@ -11551,6 +11551,101 @@
     "seen": "\u003cseen\u003e"
    },
    "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"id\":\"\u003cid from a List... answer\u003e\",\"roles\":[\"\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e\"],\"terms\":[{\"role\":\"\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e\",\"from\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"until\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"}}],\"seen\":\"\u003cseen\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/SetRoles"
+  },
+  {
+   "service": "MasterDataService",
+   "package": "schulkern.core.v1",
+   "name": "SetStudentClass",
+   "path": "/api/v1/schulkern.core.v1.MasterDataService/SetStudentClass",
+   "summary": "Changes the real grade and class of a student from today on: her enrolment of today ends yesterday and one with the new grade and class runs to its end, as after a roster sync, so her level, her time grid and a coach who is the class teacher follow; a level set by hand, her epoch plans and enrolments stay.",
+   "description": "Changes the real grade and class of a student from today on: her enrolment of today ends yesterday and one with the new grade and class runs to its end, as after a roster sync, so her level, her time grid and a coach who is the class teacher follow; a level set by hand, her epoch plans and enrolments stay. For an imported student what differs from the source is a local correction that the sync keeps until the end of the school year. INVALID_ARGUMENT \"grade\" outside 0 to 12, \"class_id\" for no class of her school year, \"reason\" for a correction without a reason or with one over 500 characters; NOT_FOUND \"not found\" for a student not enrolled today; FAILED_PRECONDITION \"same_class\" when nothing would change and \"class_archived\". One audit row for the grade and one for the class, each when it changes; her family, she herself with a login, her coach and the class teachers, before and after, are told. Only the office.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "people.office",
+    "row": "People list, manual entry, local corrections",
+    "roles": [
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "NOT_FOUND",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "grade",
+    "class_id",
+    "reason",
+    "same_class",
+    "class_archived"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SetStudentClassRequest",
+    "fullName": "schulkern.core.v1.SetStudentClassRequest",
+    "description": "Asks to change the real grade and class of a student.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice."
+     },
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "The ID of the student."
+     },
+     {
+      "name": "grade",
+      "json": "grade",
+      "type": "int32",
+      "description": "Her grade from today on: 0 playgroup, 1 to 11 HarmoS, 12 voluntary 10th year."
+     },
+     {
+      "name": "class_id",
+      "json": "classId",
+      "type": "string",
+      "description": "The ID of her class from today on; it may be the one she is in."
+     },
+     {
+      "name": "reason",
+      "json": "reason",
+      "type": "string",
+      "description": "Why it differs from the source; needed for an imported student unless she gets the values of the source again."
+     }
+    ]
+   },
+   "response": {
+    "name": "SetStudentClassResponse",
+    "fullName": "schulkern.core.v1.SetStudentClassResponse",
+    "description": "What the office should look at after the change.",
+    "fields": [
+     {
+      "name": "old_grid_enrolments",
+      "json": "oldGridEnrolments",
+      "type": "int32",
+      "description": "Her enrolments in epochs that are not over that lay in her own time grid and no longer do: they stay, in the old grid. 0 while no feature plans epochs."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "studentId": "\u003cid from a List... answer\u003e",
+    "grade": "\u003cnumber\u003e",
+    "classId": "\u003cid from a List... answer\u003e",
+    "reason": "\u003cfree text from the person\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"grade\":\"\u003cnumber\u003e\",\"classId\":\"\u003cid from a List... answer\u003e\",\"reason\":\"\u003cfree text from the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/SetStudentClass"
   },
   {
    "service": "MasterDataService",
@@ -13397,7 +13492,8 @@
      "places": [
       {
        "siteId": "\u003cid from a List... answer\u003e",
-       "levelId": "\u003cid from a List... answer\u003e"
+       "levelId": "\u003cid from a List... answer\u003e",
+       "gone": "\u003cgone\u003e"
       }
      ],
      "teamOnly": "\u003ctrue or false: ask the person\u003e",
@@ -13408,7 +13504,7 @@
      ]
     }
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"yearId\":\"\u003cid from a List... answer\u003e\",\"date\":{\"id\":\"\u003cid from a List... answer\u003e\",\"rowVersion\":\"\u003cnumber\u003e\",\"kindId\":\"\u003cid from a List... answer\u003e\",\"title\":\"\u003ctitle\u003e\",\"firstDay\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"lastDay\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"startsAt\":\"\u003cstarts at\u003e\",\"endsAt\":\"\u003cends at\u003e\",\"place\":\"\u003cplace\u003e\",\"note\":\"\u003cfree text from the person\u003e\",\"places\":[{\"siteId\":\"\u003cid from a List... answer\u003e\",\"levelId\":\"\u003cid from a List... answer\u003e\"}],\"teamOnly\":\"\u003ctrue or false: ask the person\u003e\",\"draft\":\"\u003ctrue or false: ask the person\u003e\",\"dayOff\":\"\u003ctrue or false: ask the person\u003e\",\"children\":[\"\u003cchildren\u003e\"]}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.SchoolDatesService/SaveSchoolDate"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"yearId\":\"\u003cid from a List... answer\u003e\",\"date\":{\"id\":\"\u003cid from a List... answer\u003e\",\"rowVersion\":\"\u003cnumber\u003e\",\"kindId\":\"\u003cid from a List... answer\u003e\",\"title\":\"\u003ctitle\u003e\",\"firstDay\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"lastDay\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"startsAt\":\"\u003cstarts at\u003e\",\"endsAt\":\"\u003cends at\u003e\",\"place\":\"\u003cplace\u003e\",\"note\":\"\u003cfree text from the person\u003e\",\"places\":[{\"siteId\":\"\u003cid from a List... answer\u003e\",\"levelId\":\"\u003cid from a List... answer\u003e\",\"gone\":\"\u003cgone\u003e\"}],\"teamOnly\":\"\u003ctrue or false: ask the person\u003e\",\"draft\":\"\u003ctrue or false: ask the person\u003e\",\"dayOff\":\"\u003ctrue or false: ask the person\u003e\",\"children\":[\"\u003cchildren\u003e\"]}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.SchoolDatesService/SaveSchoolDate"
   },
   {
    "service": "SchoolDatesService",
@@ -13486,17 +13582,19 @@
     "places": [
      {
       "siteId": "\u003cid from a List... answer\u003e",
-      "levelId": "\u003cid from a List... answer\u003e"
+      "levelId": "\u003cid from a List... answer\u003e",
+      "gone": "\u003cgone\u003e"
      }
     ],
     "opened": [
      {
       "siteId": "\u003cid from a List... answer\u003e",
-      "levelId": "\u003cid from a List... answer\u003e"
+      "levelId": "\u003cid from a List... answer\u003e",
+      "gone": "\u003cgone\u003e"
      }
     ]
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"userId\":\"\u003cid from a List... answer\u003e\",\"places\":[{\"siteId\":\"\u003cid from a List... answer\u003e\",\"levelId\":\"\u003cid from a List... answer\u003e\"}],\"opened\":[{\"siteId\":\"\u003cid from a List... answer\u003e\",\"levelId\":\"\u003cid from a List... answer\u003e\"}]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.SchoolDatesService/SaveStaffPlaces"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"userId\":\"\u003cid from a List... answer\u003e\",\"places\":[{\"siteId\":\"\u003cid from a List... answer\u003e\",\"levelId\":\"\u003cid from a List... answer\u003e\",\"gone\":\"\u003cgone\u003e\"}],\"opened\":[{\"siteId\":\"\u003cid from a List... answer\u003e\",\"levelId\":\"\u003cid from a List... answer\u003e\",\"gone\":\"\u003cgone\u003e\"}]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.SchoolDatesService/SaveStaffPlaces"
   },
   {
    "service": "SchoolDatesService",

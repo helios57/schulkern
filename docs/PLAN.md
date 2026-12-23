@@ -10,7 +10,7 @@ Update this section in every push ([AGENTS §9](../AGENTS.md) *Docs first*, [CLA
 | **Milestone** | 1D, 3A, 6B, 8A, 9B |
 | **Accepted build** | `v0.1.9` (`914af62`, milestone 0) |
 | **Finished slices** | K1–K10, 1A.1–1A.10, 1B.1–1B.3, 1C.1–1C.4, 1D.1, 1D.15, 1D.16, 1D.17, 1D.18, 1D.19, 1D.20, 1D.21, 1D.22, 1D.23, 1D.24, 1D.25, 2A.1, 2A.2, 2A.3, 2A.4, 2A.5, 2A.6, 2A.7, 2A.8, 2A.9, 2A.10, 2A.11, 2A.12, 2B.1, 2B.2, 2B.3, 2B.4, 2B.5, 2B.6, 2B.7, 2B.8, 2B.9, 2C.1, 2C.2, 2C.3, 2C.4, 2C.5, 2C.9, 2C.10, 2D.1, 2D.2, 2D.3, 2D.4, 2D.5, 2D.6, 2D.7, 2D.8, 2D.9, 2D.10, 2D.11, 2D.12, 2D.13, 2D.15, 2D.16, 2D.17, 2D.18, 2D.19, 2D.20, 2D.21, 2D.22, 2D.23, 2D.24, 2D.25, 2D.26, 2E.1, 2E.2, 2E.3, 2E.4, 2E.5, 2E.5a, 2E.6, 2E.7, 2E.8, 2E.9, 2E.10, 2F.1, 2F.2, 2F.3, 2F.4, 2F.5, 2F.6, 2F.7, 2F.8, 2F.9, 2F.9a, 2F.9b, 2F.9c, 2F.9d, 2F.9e, 2F.9f, 2F.9g, 2F.9h, 2F.9i, 2F.10, 2F.11, 2F.12, 2F.13, 2F.14, 2F.15, 2F.16, 2F.17, 2F.18, 2F.19, 2F.20, 2F.21, 2F.22, 2F.23, 2F.24, 2F.25, 2F.26, 2F.27, 2F.28, 2F.29, 2G.1, 2G.2, 2G.3, 2G.4, 2G.5, 2G.6, 2H.1, 2H.2, 2H.3, 3A.1, 3A.2, 3A.3, 3A.5, 3A.6, 3A.7, 5A.1, 5A.2, 5A.3, 5A.4, 5B.1, 5B.2, 5B.3, 5C.1, 5C.2, 5C.3, 5C.4, 6A.1, 6A.2, 6A.3, 6A.4, 6B.2, 6B.3, 6B.4, 6B.5, 6B.6, 6B.7, 6B.8, 6B.9, 8A.1, 8A.2, 8A.3, 8A.4, 8A.5, 8A.6, 8A.7, 8A.8, 8A.10, 9B.5, 9B.6, 9B.7, 9B.8, 9B.9, 9B.12, 9B.13, 9B.14 |
-| **Steps green** | 619 of 663 in phases 0–2, 19 of phase 3, 52 of phase 5, 65 of phase 6, 39 of phase 8 and 61 of phase 9: the steps of the slices under *Finished slices*, as `ci/steps.mjs check` counts them |
+| **Steps green** | 619 of 663 in phases 0–2, 19 of phase 3, 52 of phase 5, 65 of phase 6, 39 of phase 8 and 63 of phase 9: the steps of the slices under *Finished slices*, as `ci/steps.mjs check` counts them |
 | **Last green commit** | `1114dacfe` (`main`), full gates green in CI |
 | **Build on the test instance** | the newest green `main` image: the hosting project rolls the demo and test instance forward by itself ([CLAUDE.md](../CLAUDE.md) rule 13) |
 | **Order of phases 3–10** | owner, 2026-12-08: Phase 3 is `finance` and `meals`, directly after milestone 2G, because the partner school wants to drop its old databases and licences soon; Phase 4 is the small `payroll` feature, so the school can also drop its old staff database ([ADR-28](DECISIONS.md)); Phases 5–10 follow in the order listed below ([ADR-24](DECISIONS.md)) |
@@ -53,7 +53,7 @@ flowchart LR
     P0["0 skeleton<br/>K1–K10"] --> P1["1 core<br/>1A · 1B · 1C · 1D"] --> P2["2 epochs<br/>2A–2H<br/>first test version"] --> P3["3 finance<br/>and meals"] --> P4["4 payroll"] --> P510["5–10 features<br/>in the owner's order"] --> P11["11 v1.0"]
 ```
 
-Phases 0–2 hold 663 steps (34 · 151 · 478) in 161 slices, Phase 3 holds 76 in 26 slices (§6a) and phases 4–11 hold 457 in 106 slices (§6b); six steps are in no phase. Phase 2 is accepted at the exit of milestone 2G (owner, 2026-12-12); the first slice of Phase 3 (finance and meals) follows that roll-out.
+Phases 0–2 hold 663 steps (34 · 151 · 478) in 161 slices, Phase 3 holds 76 in 26 slices (§6a) and phases 4–11 hold 459 in 106 slices (§6b); six steps are in no phase. Phase 2 is accepted at the exit of milestone 2G (owner, 2026-12-12); the first slice of Phase 3 (finance and meals) follows that roll-out.
 
 ## 1. How We Build
 
@@ -780,7 +780,7 @@ Milestone issue: [#234](https://github.com/helios57/schulkern/issues/234) (its s
 | **9B.10** Own roles, area by area, enforced everywhere | Story, acceptance criteria, tests and definition of done: [#438](https://github.com/helios57/schulkern/issues/438); [ADR-30](DECISIONS.md) | `UJ-11.S62`, `S63`, `E63` (`go`), `E64` (`go`) | — | — | — | 9B.7, 9B.9 |
 | **9B.11** Own roles in use: change, archive, who has which, a class teacher with a narrowed role | Story, acceptance criteria, tests and definition of done: [#439](https://github.com/helios57/schulkern/issues/439) | `UJ-11.S64`, `S65`, `E65` | — | — | — | 9B.7, 9B.10 |
 | **9B.12** Logins of the children for external services (`logins`) | Story, acceptance criteria, tests and definition of done: [#453](https://github.com/helios57/schulkern/issues/453) | `UJ-17.S130`, `S131`, `S132`, `S133`, `S134`, `S135`, `S136`, `S137`, `S138`, `S139`, `E130`, `E131` (`go`), `E132`, `E133`, `E134`, `E135` (`go`), `E136` (`go`), `E137` (`go`), `E138`, `E139` | — | — | — | 6A.1, 6A.3, 9B.5 |
-| **9B.13** The official class of the canton beside the school's own | Story, acceptance criteria, tests and definition of done: [#455](https://github.com/helios57/schulkern/issues/455) | `UJ-17.S140`, `S141`, `E140`, `E141` (`go`) | — | — | — | 1A.1, 1B.1 |
+| **9B.13** The official class of the canton beside the school's own | Story, acceptance criteria, tests and definition of done: [#455](https://github.com/helios57/schulkern/issues/455) | `UJ-17.S140`, `S141`, `S149`, `E140`, `E141` (`go`), `E145` | — | — | — | 1A.1, 1B.1 |
 | **9B.14** The dates of the school year by site and level | Story, acceptance criteria, tests and definition of done: [#456](https://github.com/helios57/schulkern/issues/456) | `UJ-17.S142`, `S143`, `S144`, `S145`, `S146`, `S147`, `S148`, `E142` (`go`), `E143` (`go`), `E144` | — | — | — | 1B.1, 1D.16, 2E.2, 8A.7, 9B.5 |
 
 ### Milestone 10A: Privacy Rights, Retention, Microsoft 365 (14 Steps)
@@ -1094,7 +1094,7 @@ Kind is `playwright` unless listed here as `go`: `UJ-01.E2`–`E5`; `UJ-02.E2`, 
 | 9B.10 | UJ-11.S62, UJ-11.S63, UJ-11.E63, UJ-11.E64 |
 | 9B.11 | UJ-11.S64, UJ-11.S65, UJ-11.E65 |
 | 9B.12 | UJ-17.S130, UJ-17.S131, UJ-17.S132, UJ-17.S133, UJ-17.S134, UJ-17.S135, UJ-17.S136, UJ-17.S137, UJ-17.S138, UJ-17.S139, UJ-17.E130, UJ-17.E131, UJ-17.E132, UJ-17.E133, UJ-17.E134, UJ-17.E135, UJ-17.E136, UJ-17.E137, UJ-17.E138, UJ-17.E139 |
-| 9B.13 | UJ-17.S140, UJ-17.S141, UJ-17.E140, UJ-17.E141 |
+| 9B.13 | UJ-17.S140, UJ-17.S141, UJ-17.S149, UJ-17.E140, UJ-17.E141, UJ-17.E145 |
 | 9B.14 | UJ-17.S142, UJ-17.S143, UJ-17.S144, UJ-17.S145, UJ-17.S146, UJ-17.S147, UJ-17.S148, UJ-17.E142, UJ-17.E143, UJ-17.E144 |
 | 10A.1 | UJ-06.S2, UJ-06.E9, UJ-06.E4, UJ-10.E4, UJ-06.S42 |
 | 10A.2 | UJ-06.S3, UJ-06.E6, UJ-06.E8, UJ-06.E27 |

@@ -101,7 +101,7 @@ func (t *teller) add(ctx context.Context, tx pgx.Tx, kind string, params notify.
 func (t *teller) concerned(ctx context.Context, tx pgx.Tx, d Date) (map[string]bool, error) {
 	out := map[string]bool{}
 	rows, err := tx.Query(ctx, `
-		SELECT u.user_id::text, r.bits & $2 <> 0, `+placesOf("staff_places", "p.user_id = u.user_id")+`
+		SELECT u.user_id::text, r.bits & $2 <> 0, `+placesOf("staff_places", "NULL", "p.user_id = u.user_id")+`
 		FROM users u CROSS JOIN LATERAL (SELECT roles_at(u.user_id, u.roles, $3) AS bits) r WHERE r.bits & $1 <> 0`, int32(authz.StaffRoles), int32(authz.Office), t.now)
 	if err != nil {
 		return nil, fmt.Errorf("dates: reading the staff: %w", err)

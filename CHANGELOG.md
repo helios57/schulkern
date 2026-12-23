@@ -6,7 +6,7 @@ The one document that keeps history besides the commit messages and the making-o
 
 Everybody has *Termine* in the menu. The school admin enters each date once, with a kind of the school's own list, the sites and levels it holds for and whether it is for team and parents or the team alone. Families see the dates of their children, the staff those of the places where they work, in Schulkern and in the subscription on the phone, which now everyone of the staff has. Holidays and days off are among them and still stand in the settings: it is one entry (migration 0398 keeps those that exist). A date or a holiday that moves or is cancelled tells everyone it is for, with the old and the new day. All dates of a school year go into the next one on the same weekday, as drafts until they are released. The office ticks which family has received the letter with the dates.
 
-The school admin sees beside a child's class the official one of the canton, computed from the birth date by a cut-off day and an age of the settings (migration 0397). Nobody else gets it, and it changes nothing.
+The school admin sees beside a child's class the official one of the canton, computed from the birth date by a cut-off day and an age of the settings (migration 0397). Nobody else gets it, and it changes nothing. The school admin and the secretary change the real grade and class on the child's page; everyone concerned is told, and the next imports keep it until the end of the school year.
 
 The notices about the children's logins have a topic of their own among the choices for emails.
 

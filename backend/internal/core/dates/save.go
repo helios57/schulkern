@@ -92,7 +92,7 @@ func readPlaces(list []*corev1.SchoolPlace) ([]Place, error) {
 	}
 	var out []Place
 	for _, x := range list {
-		p := Place{strings.ToLower(x.GetSiteId()), strings.ToLower(x.GetLevelId())}
+		p := Place{Site: strings.ToLower(x.GetSiteId()), Level: strings.ToLower(x.GetLevelId())}
 		if p == (Place{}) || p.Site != "" && !command.IsUUID(p.Site) || p.Level != "" && !command.IsUUID(p.Level) {
 			return nil, command.Invalid("places")
 		}

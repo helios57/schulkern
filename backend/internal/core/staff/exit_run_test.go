@@ -57,6 +57,8 @@ func TestExit_theAccessEndsThoughTheHandoverFails(t *testing.T) {
 	_, lukasID, tokens := f.signIn(t, seed.Lukas.Email)
 	lukas, miriam := lukasID.UserID, f.id(t, "miriam.hofer@example.ch")
 	held := f.count(t, coachees, lukas)
+	// Where he works goes with his roles, also when the handover fails: he holds no level back, and hired again he starts with nothing entered.
+	f.exec(t, `INSERT INTO staff_places (user_id, level_id) SELECT $1::uuid, level_id FROM school_levels`, lukas)
 	if _, _, err := f.plan(karin, 1, &corev1.PlanStaffExitRequest{UserId: lukas, SuccessorUserId: petra}); err != nil {
 		t.Fatal(err)
 	}
@@ -65,6 +67,9 @@ func TestExit_theAccessEndsThoughTheHandoverFails(t *testing.T) {
 	f.run(t)
 	if got := f.account(t, lukas); got != "LOCKED:0" {
 		t.Fatalf("his account: %s", got)
+	}
+	if n := f.count(t, `SELECT count(*) FROM staff_places`); n != 0 {
+		t.Errorf("he still works at %d places", n)
 	}
 	if _, _, err := f.auth.Refresh(context.Background(), tokens.Refresh); err == nil || !slices.Contains(f.ended, lukasID.SessionID) {
 		t.Fatal("his session goes on")

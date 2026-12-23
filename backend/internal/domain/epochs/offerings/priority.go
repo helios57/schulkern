@@ -114,12 +114,7 @@ func GradeSubjects(ctx context.Context, db querier, grades []int32) (string, err
 	}
 	out := make([]string, len(grades))
 	for i, g := range grades {
-		out[i] = strconv.Itoa(int(g))
-		for _, l := range labels {
-			if l.Grade == int(g) {
-				out[i] += ":" + strings.ReplaceAll(l.Label, ",", " ")
-			}
-		}
+		out[i] = settings.GradeSubject(labels, int(g))
 	}
 	return strings.Join(out, ","), nil
 }
@@ -128,28 +123,7 @@ func GradeSubjects(ctx context.Context, db querier, grades []int32) (string, err
 func GradeNames(l i18n.Locale, subjects string) string {
 	list := strings.Split(subjects, ",")
 	for i, s := range list {
-		list[i] = gradeName(l, s)
+		list[i] = i18n.GradeName(l, s)
 	}
 	return strings.Join(list, ", ")
-}
-
-// gradeName is one grade of GradeSubjects: the school's own label, else the built-in name.
-func gradeName(l i18n.Locale, subject string) string {
-	num, own, _ := strings.Cut(subject, ":")
-	if own != "" {
-		return own
-	}
-	g, _ := strconv.Atoi(num)
-	n := map[string]string{"n": strconv.Itoa(g - 2)}
-	switch {
-	case g == 0:
-		return i18n.T(l, i18n.GradeNamePlaygroup, nil)
-	case g <= 2:
-		return i18n.T(l, i18n.GradeNameKindergarten, nil)
-	case g <= 8:
-		return i18n.T(l, i18n.GradeNamePrimary, n)
-	case g <= 11:
-		return i18n.T(l, i18n.GradeNameOS, n)
-	}
-	return i18n.T(l, i18n.GradeNameTenth, nil)
 }

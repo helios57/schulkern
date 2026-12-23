@@ -54,6 +54,7 @@ const (
 	MasterDataService_UpdateGuardianContact_FullMethodName = "/schulkern.core.v1.MasterDataService/UpdateGuardianContact"
 	MasterDataService_ExportClassList_FullMethodName       = "/schulkern.core.v1.MasterDataService/ExportClassList"
 	MasterDataService_SetStudentLevel_FullMethodName       = "/schulkern.core.v1.MasterDataService/SetStudentLevel"
+	MasterDataService_SetStudentClass_FullMethodName       = "/schulkern.core.v1.MasterDataService/SetStudentClass"
 )
 
 // MasterDataServiceClient is the client API for MasterDataService service.
@@ -171,7 +172,7 @@ type MasterDataServiceClient interface {
 	// Through an API key the AHV number is neither read nor changed: the stored one stays, whatever the request says.
 	UpdateStudent(ctx context.Context, in *UpdateStudentRequest, opts ...grpc.CallOption) (*UpdateStudentResponse, error)
 	// Removes the local correction of a field: the field takes the source value again. NOT_FOUND
-	// when the field has no correction, for a field other than first_name, last_name, birth_date or email, or for
+	// when the field has no correction, for a field other than first_name, last_name, birth_date, email, grade or class, or for
 	// an unknown student (reason "not found").
 	RemoveCorrection(ctx context.Context, in *RemoveCorrectionRequest, opts ...grpc.CallOption) (*RemoveCorrectionResponse, error)
 	// Links a guardian to a student with the given rights: a known email is linked, never
@@ -265,6 +266,14 @@ type MasterDataServiceClient interface {
 	// admin" (a coach while `epochs` is off) and "not her coachee". One audit row; the family is told, and the coach when someone else
 	// acted; her grid, and with it her live scopes, follow.
 	SetStudentLevel(ctx context.Context, in *SetStudentLevelRequest, opts ...grpc.CallOption) (*SetStudentLevelResponse, error)
+	// Changes the real grade and class of a student from today on (REQ-CUST-GOV-069, UJ-17.S149, E145): her enrolment of today ends yesterday and one with the
+	// new grade and class runs to its end, as after a roster sync, so her level, her time grid and a coach who is the class teacher follow; a level set by hand,
+	// her epoch plans and enrolments stay. For an imported student what differs from the source is a local correction that the sync keeps until the end of the
+	// school year. INVALID_ARGUMENT "grade" outside 0 to 12, "class_id" for no class of her school year, "reason" for a correction without a reason or with one
+	// over 500 characters; NOT_FOUND "not found" for a student not enrolled today; FAILED_PRECONDITION "same_class" when nothing would change and
+	// "class_archived". One audit row for the grade and one for the class, each when it changes; her family, she herself with a login, her coach and the class
+	// teachers, before and after, are told. Only the office.
+	SetStudentClass(ctx context.Context, in *SetStudentClassRequest, opts ...grpc.CallOption) (*SetStudentClassResponse, error)
 }
 
 type masterDataServiceClient struct {
@@ -585,6 +594,16 @@ func (c *masterDataServiceClient) SetStudentLevel(ctx context.Context, in *SetSt
 	return out, nil
 }
 
+func (c *masterDataServiceClient) SetStudentClass(ctx context.Context, in *SetStudentClassRequest, opts ...grpc.CallOption) (*SetStudentClassResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SetStudentClassResponse)
+	err := c.cc.Invoke(ctx, MasterDataService_SetStudentClass_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // MasterDataServiceServer is the server API for MasterDataService service.
 // All implementations must embed UnimplementedMasterDataServiceServer
 // for forward compatibility.
@@ -700,7 +719,7 @@ type MasterDataServiceServer interface {
 	// Through an API key the AHV number is neither read nor changed: the stored one stays, whatever the request says.
 	UpdateStudent(context.Context, *UpdateStudentRequest) (*UpdateStudentResponse, error)
 	// Removes the local correction of a field: the field takes the source value again. NOT_FOUND
-	// when the field has no correction, for a field other than first_name, last_name, birth_date or email, or for
+	// when the field has no correction, for a field other than first_name, last_name, birth_date, email, grade or class, or for
 	// an unknown student (reason "not found").
 	RemoveCorrection(context.Context, *RemoveCorrectionRequest) (*RemoveCorrectionResponse, error)
 	// Links a guardian to a student with the given rights: a known email is linked, never
@@ -794,6 +813,14 @@ type MasterDataServiceServer interface {
 	// admin" (a coach while `epochs` is off) and "not her coachee". One audit row; the family is told, and the coach when someone else
 	// acted; her grid, and with it her live scopes, follow.
 	SetStudentLevel(context.Context, *SetStudentLevelRequest) (*SetStudentLevelResponse, error)
+	// Changes the real grade and class of a student from today on (REQ-CUST-GOV-069, UJ-17.S149, E145): her enrolment of today ends yesterday and one with the
+	// new grade and class runs to its end, as after a roster sync, so her level, her time grid and a coach who is the class teacher follow; a level set by hand,
+	// her epoch plans and enrolments stay. For an imported student what differs from the source is a local correction that the sync keeps until the end of the
+	// school year. INVALID_ARGUMENT "grade" outside 0 to 12, "class_id" for no class of her school year, "reason" for a correction without a reason or with one
+	// over 500 characters; NOT_FOUND "not found" for a student not enrolled today; FAILED_PRECONDITION "same_class" when nothing would change and
+	// "class_archived". One audit row for the grade and one for the class, each when it changes; her family, she herself with a login, her coach and the class
+	// teachers, before and after, are told. Only the office.
+	SetStudentClass(context.Context, *SetStudentClassRequest) (*SetStudentClassResponse, error)
 	mustEmbedUnimplementedMasterDataServiceServer()
 }
 
@@ -896,6 +923,9 @@ func (UnimplementedMasterDataServiceServer) ExportClassList(context.Context, *Ex
 }
 func (UnimplementedMasterDataServiceServer) SetStudentLevel(context.Context, *SetStudentLevelRequest) (*SetStudentLevelResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SetStudentLevel not implemented")
+}
+func (UnimplementedMasterDataServiceServer) SetStudentClass(context.Context, *SetStudentClassRequest) (*SetStudentClassResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SetStudentClass not implemented")
 }
 func (UnimplementedMasterDataServiceServer) mustEmbedUnimplementedMasterDataServiceServer() {}
 func (UnimplementedMasterDataServiceServer) testEmbeddedByValue()                           {}
@@ -1476,6 +1506,24 @@ func _MasterDataService_SetStudentLevel_Handler(srv interface{}, ctx context.Con
 	return interceptor(ctx, in, info, handler)
 }
 
+func _MasterDataService_SetStudentClass_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SetStudentClassRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MasterDataServiceServer).SetStudentClass(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MasterDataService_SetStudentClass_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MasterDataServiceServer).SetStudentClass(ctx, req.(*SetStudentClassRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // MasterDataService_ServiceDesc is the grpc.ServiceDesc for MasterDataService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -1606,6 +1654,10 @@ var MasterDataService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SetStudentLevel",
 			Handler:    _MasterDataService_SetStudentLevel_Handler,
+		},
+		{
+			MethodName: "SetStudentClass",
+			Handler:    _MasterDataService_SetStudentClass_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

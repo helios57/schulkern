@@ -748,6 +748,7 @@ export class AuditText {
     // The trail says of the tick only that it changed (REQ-CUST-GOV-046).
     if (field === 'report_first_name') return this.i18n.t('people.stats.ahvChanged');
     if (field === 'mobile') return formatPhone(text);
+    if (field === 'grade') return gradeLabel(this.i18n, Number(text));
     return field === 'birth_date' || field === 'entered_on' ? text.split('-').reverse().join('.') : text;
   }
 

@@ -170,14 +170,26 @@
               }
             </dd>
             <dt>{{ i18n.t('people.field.grade') }}</dt>
-            <dd data-e2e="people.person.grade">{{ grade(p) }}</dd>
+            <dd>
+              <span data-e2e="people.person.grade">{{ grade(p) }}</span>
+              @if (correction(p, 'grade')) {
+                <span skChip tone="warn" class="sk-pd-override" data-e2e="people.person.override.grade"
+                  ><sk-icon name="alert" />{{ i18n.t('people.audit.override') }}</span
+                >
+              }
+            </dd>
             <dt>{{ i18n.t('people.field.class') }}</dt>
-            <dd data-e2e="people.person.class">
-              {{
+            <dd>
+              <span data-e2e="people.person.class">{{
                 p.classTeacherName
                   ? i18n.t('people.person.classWithTeacher', { class: p.className, teacher: p.classTeacherName })
                   : p.className
-              }}
+              }}</span>
+              @if (correction(p, 'class')) {
+                <span skChip tone="warn" class="sk-pd-override" data-e2e="people.person.override.class"
+                  ><sk-icon name="alert" />{{ i18n.t('people.audit.override') }}</span
+                >
+              }
             </dd>
             <dt>{{ i18n.t('people.field.coach') }}</dt>
             <dd>
@@ -266,6 +278,9 @@
           <dt>{{ i18n.t('people.field.source') }}</dt>
           <dd data-e2e="people.person.sourceText">{{ source(p) }}</dd>
         </dl>
+        @if (student() && p.className) {
+          <sk-student-class [person]="p" (changed)="levelSaved()" />
+        }
         @if (student() && p.level) {
           <sk-student-level
             [studentId]="p.id"

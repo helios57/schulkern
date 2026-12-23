@@ -70,6 +70,20 @@ describe('the boxes of the sites and levels', () => {
   it('shows a level of every site at each of them, and in a school with one site the level alone', () => {
     expect(spread([at('', 'm'), at('s')], sites)).toEqual([at('l', 'm'), at('s', 'm'), at('s')]);
     expect(spread([at('l', 'm')], [sites[0]!])).toEqual([at('', 'm')]);
+    expect(spread([], sites)).toBeNull();
+  });
+
+  it('takes the date of a site for one of the whole school once no other site is left', () => {
+    expect(spread([at('l')], [sites[0]!])).toBeNull();
+    expect(spread([at('l'), at('l', 'm')], [sites[0]!])).toBeNull();
+  });
+
+  it('names a place that is gone, shows it to nobody who narrows the list, and has no box for it', () => {
+    const gone = { siteId: '', levelId: '', gone: 'Lernwil · Basisstufe' };
+    expect(placesText(i18n, [gone], sites, levels)).toBe('Lernwil · Basisstufe');
+    expect(holdsFor([gone], at('l'))).toBe(false);
+    expect(holdsFor([gone], at(''))).toBe(true);
+    expect(spread([gone], sites)).toEqual([]);
   });
 });
 

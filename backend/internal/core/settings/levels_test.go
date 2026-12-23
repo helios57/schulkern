@@ -92,7 +92,10 @@ func TestSaveLevels_andGradeLabels(t *testing.T) {
 
 	var changes []settings.Change
 	two := []settings.Level{{Name: "Unterstufe", From: 1, To: 4}, {Name: "Mittelstufe", From: 5, To: 8}}
-	if err := run(func(tx pgx.Tx) (err error) { changes, err = settings.SaveLevels(ctx, tx, two); return }); err != nil {
+	if err := run(func(tx pgx.Tx) (err error) {
+		changes, err = settings.SaveLevels(ctx, tx, testfx.FixtureStart(), two)
+		return
+	}); err != nil {
 		t.Fatal(err)
 	}
 	if len(changes) != 1 || changes[0].Field != "levels" {
@@ -104,7 +107,10 @@ func TestSaveLevels_andGradeLabels(t *testing.T) {
 	}
 	// Rename and resize one, drop the other, add a new one.
 	next := []settings.Level{{ID: saved[1].ID, Name: "Mittelstufe 2", From: 5, To: 9}, {Name: "Oberstufe", From: 10, To: 12}}
-	if err := run(func(tx pgx.Tx) (err error) { changes, err = settings.SaveLevels(ctx, tx, next); return }); err != nil {
+	if err := run(func(tx pgx.Tx) (err error) {
+		changes, err = settings.SaveLevels(ctx, tx, testfx.FixtureStart(), next)
+		return
+	}); err != nil {
 		t.Fatal(err)
 	}
 	if len(changes) != 1 || !strings.Contains(changes[0].After, "Oberstufe") || strings.Contains(changes[0].After, "Unterstufe") {
@@ -115,14 +121,17 @@ func TestSaveLevels_andGradeLabels(t *testing.T) {
 		t.Errorf("after: %v", now)
 	}
 	// The same list again changes nothing.
-	if err := run(func(tx pgx.Tx) (err error) { changes, err = settings.SaveLevels(ctx, tx, now); return }); err != nil || changes != nil {
+	if err := run(func(tx pgx.Tx) (err error) {
+		changes, err = settings.SaveLevels(ctx, tx, testfx.FixtureStart(), now)
+		return
+	}); err != nil || changes != nil {
 		t.Errorf("unchanged: %v %v", changes, err)
 	}
 	for want, list := range map[string][]settings.Level{
 		"level_unknown:0": {{ID: "00000000-0000-0000-0000-000000000000", Name: "X", From: 1, To: 2}},
 		"level_unknown:1": {{ID: now[0].ID, Name: "A", From: 1, To: 2}, {ID: now[0].ID, Name: "B", From: 3, To: 4}},
 	} {
-		if err := run(func(tx pgx.Tx) error { _, err := settings.SaveLevels(ctx, tx, list); return err }); !invalidAs(err, want) {
+		if err := run(func(tx pgx.Tx) error { _, err := settings.SaveLevels(ctx, tx, testfx.FixtureStart(), list); return err }); !invalidAs(err, want) {
 			t.Errorf("%s: %v", want, err)
 		}
 	}

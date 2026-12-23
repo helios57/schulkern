@@ -330,50 +330,15 @@ func applyRun(ctx context.Context, tx pgx.Tx, id string, actor Actor, domain not
 	if err := commitRun(ctx, tx, id, run.report, run.issues, actor.UserID, now); err != nil {
 		return nil, err
 	}
-	// A new class or class teacher may change a student's coach: the trail has it, and the features follow, as after a move.
-	if err := people.AuditCoaches(ctx, tx, now, today, people.Actor(actor), coaches); err != nil {
-		return nil, err
-	}
-	if err := hooks.CoachesChanged(ctx, tx, now, today, people.Actor(actor), coaches); err != nil {
-		return nil, err
-	}
-	// So do the texts about a student whose name or days the files changed (REQ-CUST-GOV-046).
-	if err := hooks.ReportTextsChanged(ctx, tx, now, texts); err != nil {
-		return nil, err
-	}
 	// The office's pages and the families' start pages follow live; nobody is told personally.
-	for _, student := range run.changedStudents {
-		if err := people.AnnounceStudentChanged(ctx, tx, now, today, student); err != nil {
-			return nil, err
-		}
-	}
-	moved, err := people.MovedSince(ctx, tx, today, coaches)
+	facts, err = hooks.EnrolmentsChanged(ctx, tx, now, today, people.Actor(actor), coaches, texts, run.changedStudents)
 	if err != nil {
-		return nil, err
-	}
-	if err := hooks.PeopleChanged(ctx, tx, now, append(moved, run.changedStudents...)...); err != nil {
 		return nil, err
 	}
 	if err := people.AnnounceChanged(ctx, tx, now, id); err != nil {
 		return nil, err
 	}
-	// A changed student's account, guardians, class teachers and coach may now see more or less
-	// (AuthzFactsChanged, REALTIME-AND-TRANSPORT §3); so may the old and new class teacher of a class.
-	rows, err := tx.Query(ctx, `
-		SELECT DISTINCT u::text FROM students s
-		LEFT JOIN student_enrollments e ON e.student_id = s.student_id
-		LEFT JOIN classes c ON c.class_id = e.class_id
-		LEFT JOIN student_guardians sg ON sg.student_id = s.student_id
-		LEFT JOIN guardians g ON g.guardian_id = sg.guardian_id
-		CROSS JOIN LATERAL unnest(ARRAY[s.user_id, c.class_teacher_user_id, e.coach_user_id, g.user_id]) AS u
-		WHERE s.student_id = ANY($1::uuid[]) AND u IS NOT NULL`, run.changedStudents)
-	if err != nil {
-		return nil, err
-	}
-	facts, err = pgx.CollectRows(rows, pgx.RowTo[string])
-	if err != nil {
-		return nil, err
-	}
+	// The old class teacher of a class or a student sees less, too.
 	for _, u := range run.factUsers {
 		if u != "" && !slices.Contains(facts, u) {
 			facts = append(facts, u)

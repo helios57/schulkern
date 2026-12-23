@@ -99,6 +99,9 @@ export const FIELD_KEYS: Readonly<Record<string, I18nKey>> = {
   email: 'people.field.email',
   // A student's own number (REQ-CUST-GOV-049).
   mobile: 'people.field.mobile',
+  // Her real grade and class (REQ-CUST-GOV-069).
+  grade: 'people.field.grade',
+  class: 'people.field.class',
   locale: 'people.field.language',
   // What a text about the child needs (slice 6B.2, REQ-CUST-GOV-046).
   report_first_name: 'people.report.firstName',

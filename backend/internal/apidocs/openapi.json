@@ -6320,7 +6320,7 @@
             "type": "string"
           },
           "field": {
-            "description": "first_name, last_name, birth_date or email.",
+            "description": "first_name, last_name, birth_date, email, grade or class.",
             "type": "string"
           },
           "reason": {
@@ -10716,6 +10716,10 @@
       "schulkern.core.v1.SchoolPlace": {
         "description": "A site, a level, or a level at a site; an empty ID is every site or every level.",
         "properties": {
+          "gone": {
+            "description": "The name of a site or level the school removed since, at a date of a school year that is over; the IDs are empty then. Ignored in requests.",
+            "type": "string"
+          },
           "levelId": {
             "description": "The ID of the level; empty for every level.",
             "type": "string"
@@ -11192,6 +11196,44 @@
       "schulkern.core.v1.SetRolesResponse": {
         "description": "Empty answer: the roles were saved.",
         "properties": {},
+        "type": "object"
+      },
+      "schulkern.core.v1.SetStudentClassRequest": {
+        "description": "Asks to change the real grade and class of a student.",
+        "properties": {
+          "classId": {
+            "description": "The ID of her class from today on; it may be the one she is in.",
+            "type": "string"
+          },
+          "grade": {
+            "description": "Her grade from today on: 0 playgroup, 1 to 11 HarmoS, 12 voluntary 10th year.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "idempotencyKey": {
+            "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.",
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why it differs from the source; needed for an imported student unless she gets the values of the source again.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The ID of the student.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.SetStudentClassResponse": {
+        "description": "What the office should look at after the change.",
+        "properties": {
+          "oldGridEnrolments": {
+            "description": "Her enrolments in epochs that are not over that lay in her own time grid and no longer do: they stay, in the old grid. 0 while no feature plans epochs.",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
         "type": "object"
       },
       "schulkern.core.v1.SetStudentLevelRequest": {
@@ -43044,7 +43086,7 @@
     },
     "/api/v1/schulkern.core.v1.MasterDataService/RemoveCorrection": {
       "post": {
-        "description": "Removes the local correction of a field: the field takes the source value again. NOT_FOUND when the field has no correction, for a field other than first_name, last_name, birth_date or email, or for an unknown student (reason \"not found\").\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"People list, manual entry, local corrections\" of PROFILES §3).",
+        "description": "Removes the local correction of a field: the field takes the source value again. NOT_FOUND when the field has no correction, for a field other than first_name, last_name, birth_date, email, grade or class, or for an unknown student (reason \"not found\").\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"People list, manual entry, local corrections\" of PROFILES §3).",
         "operationId": "MasterDataService_RemoveCorrection",
         "parameters": [
           {
@@ -43844,6 +43886,95 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": true,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.MasterDataService/SetStudentClass": {
+      "post": {
+        "description": "Changes the real grade and class of a student from today on: her enrolment of today ends yesterday and one with the new grade and class runs to its end, as after a roster sync, so her level, her time grid and a coach who is the class teacher follow; a level set by hand, her epoch plans and enrolments stay. For an imported student what differs from the source is a local correction that the sync keeps until the end of the school year. INVALID_ARGUMENT \"grade\" outside 0 to 12, \"class_id\" for no class of her school year, \"reason\" for a correction without a reason or with one over 500 characters; NOT_FOUND \"not found\" for a student not enrolled today; FAILED_PRECONDITION \"same_class\" when nothing would change and \"class_archived\". One audit row for the grade and one for the class, each when it changes; her family, she herself with a login, her coach and the class teachers, before and after, are told. Only the office.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"People list, manual entry, local corrections\" of PROFILES §3).",
+        "operationId": "MasterDataService_SetStudentClass",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "\u003cid from a List... answer\u003e",
+                "grade": "\u003cnumber\u003e",
+                "classId": "\u003cid from a List... answer\u003e",
+                "reason": "\u003cfree text from the person\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.SetStudentClassRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.SetStudentClassResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Changes the real grade and class of a student from today on: her enrolment of today ends yesterday and one with the new grade and class runs to its end, as after a roster sync, so her level, her time grid and a coach who is the class teacher follow; a level set by hand, her epoch plans and enrolments stay.",
+        "tags": [
+          "MasterDataService"
+        ],
+        "x-schulkern-action": "people.office",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "People list, manual entry, local corrections",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "grade",
+          "class_id",
+          "reason",
+          "same_class",
+          "class_archived"
+        ],
+        "x-schulkern-roles": [
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
         "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
@@ -45540,7 +45671,8 @@
                   "places": [
                     {
                       "siteId": "\u003cid from a List... answer\u003e",
-                      "levelId": "\u003cid from a List... answer\u003e"
+                      "levelId": "\u003cid from a List... answer\u003e",
+                      "gone": "\u003cgone\u003e"
                     }
                   ],
                   "teamOnly": "\u003ctrue or false: ask the person\u003e",
@@ -45649,13 +45781,15 @@
                 "places": [
                   {
                     "siteId": "\u003cid from a List... answer\u003e",
-                    "levelId": "\u003cid from a List... answer\u003e"
+                    "levelId": "\u003cid from a List... answer\u003e",
+                    "gone": "\u003cgone\u003e"
                   }
                 ],
                 "opened": [
                   {
                     "siteId": "\u003cid from a List... answer\u003e",
-                    "levelId": "\u003cid from a List... answer\u003e"
+                    "levelId": "\u003cid from a List... answer\u003e",
+                    "gone": "\u003cgone\u003e"
                   }
                 ]
               },

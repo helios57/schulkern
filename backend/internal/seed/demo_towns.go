@@ -46,7 +46,7 @@ func (y *year) towns(ctx context.Context) (string, error) {
 	for _, name := range GridSites {
 		sites = append(sites, settings.Site{Name: name})
 	}
-	if _, err := settings.SaveSites(ctx, y.tx, sites, nil, nil); err != nil {
+	if _, err := settings.SaveSites(ctx, y.tx, y.now, sites, nil, nil); err != nil {
 		return "", fmt.Errorf("sites: %w", err)
 	}
 	classIDs, err := y.ids(`SELECT name, class_id::text FROM classes`)
@@ -65,7 +65,7 @@ func (y *year) towns(ctx context.Context) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if _, err := settings.SaveSites(ctx, y.tx, saved, moved, nil); err != nil {
+	if _, err := settings.SaveSites(ctx, y.tx, y.now, saved, moved, nil); err != nil {
 		return "", fmt.Errorf("classes of the second town: %w", err)
 	}
 	id, _, err := settings.SaveGrid(ctx, y.tx, settings.Grid{Name: TownGridName, SiteID: siteIDs[GridSites[1]]})
@@ -102,7 +102,7 @@ func (y *year) blocks(ctx context.Context, siteIDs map[string]string) error {
 		levels = append(levels, settings.Level{ID: byName[l.Name], Name: l.Name, From: l.From, To: l.To})
 	}
 	// A level of the default list that the demo drops goes with the save; one the demo keeps by name keeps its ID.
-	if _, err := settings.SaveLevels(ctx, y.tx, levels); err != nil {
+	if _, err := settings.SaveLevels(ctx, y.tx, y.now, levels); err != nil {
 		return fmt.Errorf("levels: %w", err)
 	}
 	saved, err := settings.ReadLevels(ctx, y.tx)

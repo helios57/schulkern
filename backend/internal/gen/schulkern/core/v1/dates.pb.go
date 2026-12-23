@@ -31,7 +31,9 @@ type SchoolPlace struct {
 	// The ID of the site; empty for every site.
 	SiteId string `protobuf:"bytes,1,opt,name=site_id,json=siteId,proto3" json:"site_id,omitempty"`
 	// The ID of the level; empty for every level.
-	LevelId       string `protobuf:"bytes,2,opt,name=level_id,json=levelId,proto3" json:"level_id,omitempty"`
+	LevelId string `protobuf:"bytes,2,opt,name=level_id,json=levelId,proto3" json:"level_id,omitempty"`
+	// The name of a site or level the school removed since, at a date of a school year that is over; the IDs are empty then. Ignored in requests.
+	Gone          *string `protobuf:"bytes,3,opt,name=gone,proto3,oneof" json:"gone,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -76,6 +78,13 @@ func (x *SchoolPlace) GetSiteId() string {
 func (x *SchoolPlace) GetLevelId() string {
 	if x != nil {
 		return x.LevelId
+	}
+	return ""
+}
+
+func (x *SchoolPlace) GetGone() string {
+	if x != nil && x.Gone != nil {
+		return *x.Gone
 	}
 	return ""
 }
@@ -1922,10 +1931,12 @@ var File_schulkern_core_v1_dates_proto protoreflect.FileDescriptor
 
 const file_schulkern_core_v1_dates_proto_rawDesc = "" +
 	"\n" +
-	"\x1dschulkern/core/v1/dates.proto\x12\x11schulkern.core.v1\x1a\x1fschulkern/common/v1/types.proto\x1a\x1fschulkern/core/v1/session.proto\"A\n" +
+	"\x1dschulkern/core/v1/dates.proto\x12\x11schulkern.core.v1\x1a\x1fschulkern/common/v1/types.proto\x1a\x1fschulkern/core/v1/session.proto\"c\n" +
 	"\vSchoolPlace\x12\x17\n" +
 	"\asite_id\x18\x01 \x01(\tR\x06siteId\x12\x19\n" +
-	"\blevel_id\x18\x02 \x01(\tR\alevelId\"0\n" +
+	"\blevel_id\x18\x02 \x01(\tR\alevelId\x12\x17\n" +
+	"\x04gone\x18\x03 \x01(\tH\x00R\x04gone\x88\x01\x01B\a\n" +
+	"\x05_gone\"0\n" +
 	"\n" +
 	"NamedPlace\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
@@ -2173,6 +2184,7 @@ func file_schulkern_core_v1_dates_proto_init() {
 		return
 	}
 	file_schulkern_core_v1_session_proto_init()
+	file_schulkern_core_v1_dates_proto_msgTypes[0].OneofWrappers = []any{}
 	file_schulkern_core_v1_dates_proto_msgTypes[5].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{

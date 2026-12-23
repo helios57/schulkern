@@ -162,7 +162,13 @@ export function startRoutes(): Routes {
       canMatch: [featureOn('epochs'), familyStart],
       loadChildren: () => import('../../features/epochs/plan/week.routes').then((m) => m.weekStartRoutes),
     },
-    // The kitchen starts on its list (slice 3A.1).
-    { path: '', pathMatch: 'full', canMatch: [featureOn('meals'), kitchenStart], redirectTo: 'kitchen' },
+    // The kitchen starts on its list (slice 3A.1). The router does not ask the guards of a route that redirects, so the redirect stands below the route
+    // with the guards: anyone else would go to /kitchen and back to / until the router gives up.
+    {
+      path: '',
+      pathMatch: 'full',
+      canMatch: [featureOn('meals'), kitchenStart],
+      children: [{ path: '', pathMatch: 'full', redirectTo: '/kitchen' }],
+    },
   ];
 }

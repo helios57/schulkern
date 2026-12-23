@@ -46,7 +46,7 @@ func TestSaveTravel_setChangeRemoveAndUnknown(t *testing.T) {
 		return changes, err
 	}
 	if err := in(t, pool, func(tx pgx.Tx) error {
-		_, err := settings.SaveSites(ctx, tx, []settings.Site{{Name: "Nord"}, {Name: "Ost"}, {Name: "Süd"}}, nil, nil)
+		_, err := settings.SaveSites(ctx, tx, testfx.FixtureStart(), []settings.Site{{Name: "Nord"}, {Name: "Ost"}, {Name: "Süd"}}, nil, nil)
 		return err
 	}); err != nil {
 		t.Fatal(err)
@@ -78,7 +78,7 @@ func TestSaveTravel_setChangeRemoveAndUnknown(t *testing.T) {
 	}
 	// A pair goes with its site.
 	if err := in(t, pool, func(tx pgx.Tx) error {
-		_, err := settings.SaveSites(ctx, tx, []settings.Site{{ID: a, Name: "Nord"}, {ID: b, Name: "Ost"}}, nil, nil)
+		_, err := settings.SaveSites(ctx, tx, testfx.FixtureStart(), []settings.Site{{ID: a, Name: "Nord"}, {ID: b, Name: "Ost"}}, nil, nil)
 		return err
 	}); err != nil {
 		t.Fatal(err)

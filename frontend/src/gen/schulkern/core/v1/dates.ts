@@ -24,6 +24,8 @@ export interface SchoolPlace {
   siteId: string;
   /** The ID of the level; empty for every level. */
   levelId: string;
+  /** The name of a site or level the school removed since, at a date of a school year that is over; the IDs are empty then. Ignored in requests. */
+  gone?: string | undefined;
 }
 
 /** A site or a level by its name. */
@@ -319,7 +321,7 @@ export interface SchoolDatesChanged {
 }
 
 function createBaseSchoolPlace(): SchoolPlace {
-  return { siteId: "", levelId: "" };
+  return { siteId: "", levelId: "", gone: undefined };
 }
 
 export const SchoolPlace: MessageFns<SchoolPlace> = {
@@ -329,6 +331,9 @@ export const SchoolPlace: MessageFns<SchoolPlace> = {
     }
     if (message.levelId !== "") {
       writer.uint32(18).string(message.levelId);
+    }
+    if (message.gone !== undefined) {
+      writer.uint32(26).string(message.gone);
     }
     return writer;
   },
@@ -362,6 +367,14 @@ export const SchoolPlace: MessageFns<SchoolPlace> = {
             message.levelId = reader.string();
             continue;
           }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.gone = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -386,6 +399,7 @@ export const SchoolPlace: MessageFns<SchoolPlace> = {
         : isSet(object.level_id)
         ? globalThis.String(object.level_id)
         : "",
+      gone: isSet(object.gone) ? globalThis.String(object.gone) : undefined,
     };
   },
 
@@ -397,6 +411,9 @@ export const SchoolPlace: MessageFns<SchoolPlace> = {
     if (message.levelId !== "") {
       obj.levelId = message.levelId;
     }
+    if (message.gone !== undefined) {
+      obj.gone = message.gone;
+    }
     return obj;
   },
 
@@ -407,6 +424,7 @@ export const SchoolPlace: MessageFns<SchoolPlace> = {
     const message = createBaseSchoolPlace();
     message.siteId = object.siteId ?? "";
     message.levelId = object.levelId ?? "";
+    message.gone = object.gone ?? undefined;
     return message;
   },
 };

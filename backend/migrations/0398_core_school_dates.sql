@@ -52,18 +52,21 @@ CREATE INDEX school_dates_kind_idx ON school_dates (kind_id);
 CREATE UNIQUE INDEX school_dates_copied_key ON school_dates (copied_from);
 COMMENT ON TABLE school_dates IS 'retention: NONE (no personal data)';
 
--- Where a date holds: a site, a level, or a level at a site. A site or level that a date names is in use and cannot be removed.
+-- Where a date holds: a site, a level, or a level at a site. A site or level that a date names is in use and cannot be removed; a date of a school year that
+-- is over does not hold it back and keeps its name alone (gone).
 CREATE TABLE school_date_places (
     date_id  uuid NOT NULL REFERENCES school_dates (date_id) ON DELETE CASCADE,
     site_id  uuid REFERENCES sites (site_id),
     level_id uuid REFERENCES school_levels (level_id),
-    CHECK (site_id IS NOT NULL OR level_id IS NOT NULL),
-    UNIQUE NULLS NOT DISTINCT (date_id, site_id, level_id)
+    gone     text,
+    CHECK (CASE WHEN gone IS NULL THEN site_id IS NOT NULL OR level_id IS NOT NULL ELSE site_id IS NULL AND level_id IS NULL END)
 );
+CREATE UNIQUE INDEX school_date_places_key ON school_date_places (date_id, site_id, level_id) NULLS NOT DISTINCT WHERE gone IS NULL;
+CREATE INDEX school_date_places_gone_idx ON school_date_places (date_id) WHERE gone IS NOT NULL;
 COMMENT ON TABLE school_date_places IS 'retention: NONE (no personal data)';
 
--- Where a member of the staff works; without a row she sees every date. The settings keep a site or a level that somebody works at; the cascade is for the
--- reset of a demo by the previous binary, which knows nothing of this table.
+-- Where a member of the staff works; without a row she sees every date. The settings keep a site or a level that somebody of today's staff works at; her exit
+-- removes her rows, and the cascade those of an account without a role of the staff.
 CREATE TABLE staff_places (
     user_id  uuid NOT NULL REFERENCES users (user_id) ON DELETE CASCADE,
     site_id  uuid REFERENCES sites (site_id) ON DELETE CASCADE,

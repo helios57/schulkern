@@ -618,21 +618,21 @@ func (s *Service) section(req *corev1.SaveSchoolSettingsRequest, out *corev1.Sav
 			if err := settings.SaveCalendar(ctx, tx, today, c); err != nil {
 				return err
 			}
-			if s.daysOffChanged != nil && c.YearID != "" {
-				after, err := s.daysOff(ctx, tx, c.YearID)
-				if err != nil {
-					return err
-				}
-				p, _ := session.PrincipalFrom(ctx) // SaveSchoolSettings asked for it
-				if err := s.daysOffChanged(ctx, tx, now, p, c.YearID, before, after); err != nil {
+			p, _ := session.PrincipalFrom(ctx) // SaveSchoolSettings asked for it
+			if s.yearMoved != nil && c.YearID != "" && !(was.First.Equal(c.First) && was.Last.Equal(c.Last)) {
+				if err := s.yearMoved(ctx, tx, now, p.UserID, c.YearID, was, c); err != nil {
 					return err
 				}
 			}
-			if s.yearMoved == nil || c.YearID == "" || was.First.Equal(c.First) && was.Last.Equal(c.Last) {
+			if s.daysOffChanged == nil || c.YearID == "" {
 				return nil
 			}
-			p, _ := session.PrincipalFrom(ctx) // SaveSchoolSettings asked for it
-			return s.yearMoved(ctx, tx, now, p.UserID, c.YearID, was, c)
+			// After the enrolments followed the year: whom a holiday concerns is asked of the new days.
+			after, err := s.daysOff(ctx, tx, c.YearID)
+			if err != nil {
+				return err
+			}
+			return s.daysOffChanged(ctx, tx, now, p, c.YearID, before, after)
 		}), nil
 	case *corev1.SaveSchoolSettingsRequest_SignIn:
 		in := settings.SignIn{Microsoft: sec.SignIn.GetMicrosoft(), Google: sec.SignIn.GetGoogle(), LoginGrade: int(sec.SignIn.GetLoginGrade())}
@@ -787,8 +787,8 @@ func (s *Service) section(req *corev1.SaveSchoolSettingsRequest, out *corev1.Sav
 		if _, err := settings.CleanTravel(travel); err != nil {
 			return nil, invalidArgument(err)
 		}
-		return func(ctx context.Context, tx pgx.Tx, _, _ time.Time) ([]settings.Change, error) {
-			changes, err := settings.SaveSites(ctx, tx, sites, classes, rooms)
+		return func(ctx context.Context, tx pgx.Tx, _, today time.Time) ([]settings.Change, error) {
+			changes, err := settings.SaveSites(ctx, tx, today, sites, classes, rooms)
 			if err != nil {
 				return nil, err
 			}
@@ -828,7 +828,7 @@ func (s *Service) section(req *corev1.SaveSchoolSettingsRequest, out *corev1.Sav
 			return nil, invalidArgument(err)
 		}
 		return func(ctx context.Context, tx pgx.Tx, _, today time.Time) ([]settings.Change, error) {
-			changes, err := settings.SaveLevels(ctx, tx, clean)
+			changes, err := settings.SaveLevels(ctx, tx, today, clean)
 			if err != nil {
 				return nil, err
 			}
