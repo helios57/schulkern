@@ -49,7 +49,7 @@
 
 ### `UJ-17.S9` — Add a Staff Member
 1. **Action:** `UP-09` adds *Nadia Röthlisberger* (`nadia.roethlisberger@example.ch`) with the role *Sekretariat* under *Person hinzufügen*, *Mitarbeitende* (screens: `People`, `PersonEdit`, `PersonDetail`).
-2. **Expected:** Listed under *Mitarbeitende* with source *Manuell*, role *Sekretariat*, second factor *Noch nicht eingerichtet* and status *Noch nicht eingeladen*. Only the school admin adds staff. Her person page shows the three roles with *Zugewiesen* / *Nicht zugewiesen*. She gets her invitation only with a wave, and sets up the second factor at her first sign-in (`UJ-01.S3`).
+2. **Expected:** Listed under *Mitarbeitende* with source *Manuell*, role *Sekretariat*, second factor *Noch nicht eingerichtet* and status *Noch nicht eingeladen*. Only the school admin adds staff. Every role of the staff can be chosen (`REQ-CUST-GOV-066`). Her person page lists her roles. She gets her invitation only with a wave, and sets up the second factor at her first sign-in (`UJ-01.S3`).
 
 ### `UJ-17.S10` — Unlock a Locked Account
 1. **Action:** The account of student Robin Portmann (OS 9) is locked (*Konto sperren*, as in `UJ-01.S4`). He requests a sign-in link; then `UP-09` unlocks the account (screens: `PersonDetail`, `People`, `LoginSent`).

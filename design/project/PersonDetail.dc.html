@@ -418,6 +418,7 @@ a{color:inherit}
                   <span style="flex: 1 1 150px; min-width: 0">
                     <span class="sk-strong" style="display: block">{{r.label}}</span>
                     <span class="sk-xs sk-muted" style="display: block">{{r.sub}}</span>
+                    <sc-if value="{{r.days}}" hint-placeholder-val="{{ false }}"><span class="sk-xs" style="display: block">{{r.days}}</span></sc-if>
                   </span>
                   <sc-if value="{{r.on}}" hint-placeholder-val="{{ true }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Zugewiesen</span></sc-if>
                   <sc-if value="{{r.off}}" hint-placeholder-val="{{ false }}"><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg>Nicht zugewiesen</span></sc-if>
@@ -426,6 +427,20 @@ a{color:inherit}
             </ul>
             <p class="sk-help" style="margin: 0">Rollen ändern verlangt eine frische Bestätigung mit dem zweiten Faktor und wird protokolliert.</p>
             <sc-if value="{{isAdmin}}" hint-placeholder-val="{{ false }}"><div><a class="sk-btn" href="#rollen">Rollen bearbeiten</a></div></sc-if>
+            <sc-if value="{{rolesForm}}" hint-placeholder-val="{{ false }}">
+              <form class="sk-vstack" aria-label="Rollen bearbeiten" id="rollen" style="display: flex; flex-direction: column; gap: 10px">
+                <div><label class="sk-check"><input type="checkbox" checked>Lehrperson</label><div style="display: flex; flex-wrap: wrap; gap: 8px"><div class="sk-field" style="flex: 1 1 130px"><label class="sk-label" for="pd-r-Lehrperson-f">ab (freiwillig)</label><input class="sk-input" id="pd-r-Lehrperson-f" value=""></div><div class="sk-field" style="flex: 1 1 130px"><label class="sk-label" for="pd-r-Lehrperson-u">bis und mit (freiwillig)</label><input class="sk-input" id="pd-r-Lehrperson-u" value=""></div></div></div>
+                <div><label class="sk-check"><input type="checkbox">Sekretariat</label></div>
+                <div><label class="sk-check"><input type="checkbox" checked>Betreuung</label><div style="display: flex; flex-wrap: wrap; gap: 8px"><div class="sk-field" style="flex: 1 1 130px"><label class="sk-label" for="pd-r-Betreuung-f">ab (freiwillig)</label><input class="sk-input" id="pd-r-Betreuung-f" value="01.02.2027"></div><div class="sk-field" style="flex: 1 1 130px"><label class="sk-label" for="pd-r-Betreuung-u">bis und mit (freiwillig)</label><input class="sk-input" id="pd-r-Betreuung-u" value="31.03.2027"></div></div></div>
+                <div><label class="sk-check"><input type="checkbox">Küche</label></div>
+                <div><label class="sk-check"><input type="checkbox">Busfahrdienst</label></div>
+                <div><label class="sk-check"><input type="checkbox" disabled>Finanzen</label><span class="sk-help">Vergibt nur die Schulleitung.</span></div>
+                <div><label class="sk-check"><input type="checkbox" disabled>Schulleitung</label><span class="sk-help">Vergibt nur die Schulleitung.</span></div>
+                <div><label class="sk-check"><input type="checkbox" disabled>Datenschutz</label><span class="sk-help">Vergibt nur die Schulleitung.</span></div>
+                <div class="sk-notice-line" role="note"><span>Lukas Meier wird informiert. An einem Tag, an dem sich seine Rollen ändern, meldet er sich neu an.</span></div>
+                <div class="sk-actions"><button type="button" class="sk-btn">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary">Speichern</button></div>
+              </form>
+            </sc-if>
           </section>
 
           <section class="sk-card" aria-labelledby="pd-smaster" style="display: flex; flex-direction: column; gap: 8px">
@@ -484,7 +499,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"module":{"editor":"enum","default":"mit Modulen","options":["mit Modulen","ohne Module"],"section":"Board state"},"beispiel":{"editor":"enum","default":"Schülerin","options":["Schülerin","Lehrperson","Sekretariat","Lehrperson liest Schülerin","Abholverbot","Klassenstufe wechseln","Klassenstufe gewechselt"],"section":"Board state"},"vorgang":{"editor":"enum","default":"Keiner","options":["Keiner","Wiederherstellung eröffnen","Wiederherstellung offen","Wiederherstellung bewilligen","Selbst eröffnet","Wiederherstellung bewilligt","Wiederherstellung abgelehnt","Austritt planen","Nachfolge ohne Lehrrolle","Selbst Nachfolge","Austritt geplant","Zugang nicht beendet","Übergabe offen","Ausgetreten"],"section":"Board state"},"bereiche":{"editor":"enum","default":"Nur Kern und Module","options":["Nur Kern und Module","Mit Berichten und Notfallkarte"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1420}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"module":{"editor":"enum","default":"mit Modulen","options":["mit Modulen","ohne Module"],"section":"Board state"},"beispiel":{"editor":"enum","default":"Schülerin","options":["Schülerin","Lehrperson","Sekretariat","Lehrperson liest Schülerin","Abholverbot","Klassenstufe wechseln","Klassenstufe gewechselt"],"section":"Board state"},"vorgang":{"editor":"enum","default":"Keiner","options":["Keiner","Wiederherstellung eröffnen","Wiederherstellung offen","Wiederherstellung bewilligen","Selbst eröffnet","Wiederherstellung bewilligt","Wiederherstellung abgelehnt","Rollen bearbeiten","Austritt planen","Nachfolge ohne Lehrrolle","Selbst Nachfolge","Austritt geplant","Zugang nicht beendet","Übergabe offen","Ausgetreten"],"section":"Board state"},"bereiche":{"editor":"enum","default":"Nur Kern und Module","options":["Nur Kern und Module","Mit Berichten und Notfallkarte"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1420}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -503,7 +518,7 @@ class Component extends DCLogic {
     const to = (f) => () => this.setState({ flow: f, checkErr: false, declineErr: false });
     const isAdmin = !at('Wiederherstellung eröffnen', 'Wiederherstellung offen');
     const kv = (k, v) => ({ k: k, v: v });
-    const role = (label, sub, on) => ({ label: label, sub: sub, on: on, off: !on });
+    const role = (label, sub, on, days) => ({ label: label, sub: sub, on: on && !days, off: !on, days: days });
     const people = {
       student: { name: 'Nora Keller', kind: 'Schülerin', status: 'active', source: 'import' },
       read: { name: 'Nora Keller', kind: 'Schülerin', status: 'none', source: 'none' },
@@ -511,8 +526,7 @@ class Component extends DCLogic {
         name: 'Lukas Meier', kind: 'Mitarbeiter', status: 'active', source: 'import',
         roles: [
           role('Lehrperson', 'Coach von 10 · Klassenlehrperson 3./4. Klasse', true),
-          role('Sekretariat', 'Stammdaten, Import, Einschreiben in Vertretung', false),
-          role('Schuladministration', 'Alle Einstellungen, Rollen und Protokoll', false),
+          role('Betreuung', 'Tagesliste, Abholen, Kinder der Betreuung', true, 'ab 01.02.2027 bis 31.03.2027'),
           role('Coach', 'Kann als Coach gewählt werden, solange die Rolle zugewiesen ist', true)
         ],
         staffKv: [
@@ -528,9 +542,7 @@ class Component extends DCLogic {
       office: {
         name: 'Nadia Röthlisberger', kind: 'Mitarbeiterin', status: 'invited', source: 'manual',
         roles: [
-          role('Lehrperson', 'Kann Coach und Klassenlehrperson sein', false),
-          role('Sekretariat', 'Stammdaten, Import, Einschreiben in Vertretung', true),
-          role('Schuladministration', 'Alle Einstellungen, Rollen und Protokoll', false)
+          role('Sekretariat', 'Stammdaten, Import, Einschreiben in Vertretung', true)
         ],
         staffKv: [
           kv('E-Mail', 'nadia.roethlisberger@example.ch'), kv('Sprache', 'Deutsch'), kv('Externe ID', 'keine'),
@@ -560,7 +572,7 @@ class Component extends DCLogic {
       areas: this.props.bereiche === 'Mit Berichten und Notfallkarte', idle: st.flow === 'Keiner' || at('Wiederherstellung abgelehnt'),
       rForm: at('Wiederherstellung eröffnen'), rPending: at('Wiederherstellung offen'), rApprove: at('Wiederherstellung bewilligen', 'Selbst eröffnet'), rSelf: at('Selbst eröffnet'), rOther: at('Wiederherstellung bewilligen'), rGranted: at('Wiederherstellung bewilligt'), rDeclined: at('Wiederherstellung abgelehnt'),
       rWaiting: at('Wiederherstellung offen', 'Wiederherstellung bewilligen', 'Selbst eröffnet'), opener: at('Selbst eröffnet') ? 'Karin Tobler' : 'Andrea Brunner',
-      xForm: at('Austritt planen', 'Nachfolge ohne Lehrrolle', 'Selbst Nachfolge'), xWarn: st.succ === 'Andrea Brunner', xSelf: at('Selbst Nachfolge'), xPlanned: at('Austritt geplant', 'Zugang nicht beendet'), xAccess: at('Zugang nicht beendet'), xOpen: at('Übergabe offen'), xDone: at('Ausgetreten'), xGone: at('Ausgetreten', 'Übergabe offen'), xLabel: st.succ === 'Andrea Brunner' ? 'Trotzdem planen' : 'Austritt planen',
+      rolesForm: at('Rollen bearbeiten'), xForm: at('Austritt planen', 'Nachfolge ohne Lehrrolle', 'Selbst Nachfolge'), xWarn: st.succ === 'Andrea Brunner', xSelf: at('Selbst Nachfolge'), xPlanned: at('Austritt geplant', 'Zugang nicht beendet'), xAccess: at('Zugang nicht beendet'), xOpen: at('Übergabe offen'), xDone: at('Ausgetreten'), xGone: at('Ausgetreten', 'Übergabe offen'), xLabel: st.succ === 'Andrea Brunner' ? 'Trotzdem planen' : 'Austritt planen',
       succ: st.succ, setSucc: (e) => this.setState({ succ: e.target.value }), checked: !!st.checked, setChecked: () => this.setState({ checked: !st.checked, checkErr: false }), checkErr: !!st.checkErr, declineErr: !!st.declineErr,
       cancel: to('Keiner'), rStart: to('Wiederherstellung eröffnen'), rOpen: () => (st.checked ? this.setState({ flow: 'Wiederherstellung offen' }) : this.setState({ checkErr: true })), rGrant: to('Wiederherstellung bewilligt'), rDecline: () => this.setState({ declineErr: true }),
       xStart: to('Austritt planen'), xSave: to('Austritt geplant'), xChange: to('Austritt planen'),

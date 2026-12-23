@@ -2,7 +2,7 @@
 
 Binding decisions and the facts behind them (verified December 2026). To change one, edit it in place with the new facts and date; keep no superseded copy. Format: **Facts** (sources) → **Decision** → **Consequences**.
 
-Sections: Platform (01–06, 09, 24) · Security & Privacy (07, 08, 10, 18, 19, 21, 29) · Swiss Domain (14–17, 22, 28) · Product Behaviour (12, 13, 23, 26, 27) · Quality & Operations (11, 20, 25).
+Sections: Platform (01–06, 09, 24) · Security & Privacy (07, 08, 10, 18, 19, 21, 29, 30) · Swiss Domain (14–17, 22, 28) · Product Behaviour (12, 13, 23, 26, 27) · Quality & Operations (11, 20, 25).
 
 ---
 
@@ -111,6 +111,18 @@ Sections: Platform (01–06, 09, 24) · Security & Privacy (07, 08, 10, 18, 19, 
   - No new dependency.
 - **Alternatives:** an own REST interface (a second code path whose rights could drift from the UI's); one MCP tool per RPC (more than 100 tools, too many for a model to choose from); an MCP SDK (a new dependency for a small JSON-RPC protocol).
 - **Consequences:** the authorization matrix test also runs through `/api/v1`; every RPC carries the flag *read* or is a command for *read only* keys (`internal/core/authz`); a key is one more credential: a lock of the account, *Alle Sitzungen abmelden* and the operator's `recover-admin` revoke every key of the person, while a new password ends the sessions only (deliberately: the person keeps her tools); sealed fields (health tier, payroll, the AHV number) never leave through a key; the processing register names the tool provider a school allows; the documentation of the RPCs (slice 1D.21) becomes part of the contract.
+
+### ADR-30 · Own roles narrow a fixed role inside `authz`
+- **Facts:**
+  - The head of the partner school (2026-12-22, [#424](https://github.com/helios57/schulkern/issues/424)) wants the fixed roles with their checked rights to stay, names of her own for them, and further roles that start from a fixed one and are narrowed area by area (*ja*, *nur lesen*, *nein*), never wider. Several roles add up. The school admin defines, the school admin and the secretary give; *Schulleitung*, *Finanzen* and *Datenschutz* only the school admin. Roles hold from and until a day; every change is audited and told.
+  - `internal/core/authz` decides every RPC by one rule per action; about 150 places in the features and 70 SQL statements also read the role bits (`users.roles`), for whose data it is or who is told. Every RPC already carries the mark *reads* or is a command (for keys that only read, ADR-29), held by a test.
+- **Decision:**
+  - **Fixed roles stay bits of `users.roles`, the roles of today.** The days live beside them (`role_terms`), a job of the day carries them into the bits, and every door that reads who somebody is (session, ticket, API key) takes away what has ended, whether the job ran or not.
+  - **An own role is a grant `{fixed role, area → yes | read | no}`, no bit.** `users.roles` never holds the fixed role behind it, so every statement that knows only the bits, and the previous binary, gives such a person less, never more. `Allow` asks, for each grant of a person by itself, first the rule of the fixed role and then the answer of the action's area: never more than the fixed role is so by construction and stays so when a rule changes. *Nur lesen* lets through the RPCs marked as reads.
+  - **One call acts only with the roles that allow it.** The transport hands a service the principal with the bits of those grants that allow this RPC, so an own role *wie Schulleitung* for the lunch does not make a teacher's call on modules one of the school admin. A feature asks `Principal.Subject()` and knows no own role.
+  - **One grid of areas** in `authz` maps every action to exactly one area, or names it as personal (own account, own meal) or of the families; a test fails on an action without one. Notices, streams and lists of recipients ask the same function with the area.
+- **Alternatives:** a free matrix of rights per role (the wish as first written: more than 100 answers that nobody checks, and a school could open health data by mistake); a policy engine (AGENTS §4); own roles as further bits (every statement that reads bits would have to learn them, and forgetting one opens something).
+- **Consequences:** the authorization matrix also runs with an own role of each fixed role; whoever adds an action names its area; a relationship (class teacher, coach, deputy) is narrowed with the role it needs. The school year in preparation ([#401](https://github.com/helios57/schulkern/issues/401)) will give roles from the first day of school and tell them with its release; `role_terms` holds what it needs.
 
 ## Swiss Domain
 

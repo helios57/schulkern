@@ -92,12 +92,13 @@ Every RPC belongs to one row of [PROFILES §3](../user-profiles/PROFILES.md). Th
 | `ContactListService.GetCoachList`, `ExportCoachListPdf` (streams in pieces, for the browser only: no API key) | Coach list |
 | `MasterDataService.MoveCoachees` with `undoable` (one student: the change can be undone for a minute, the notices leave after it) and `UndoCoachMove` (`FAILED_PRECONDITION` `moved_again`, `undo_over`) | People list, manual entry, local corrections, coach assignment, invitation waves |
 | `MasterDataService.SaveCoachSettings` (school admin only, step-up), `SetCoachRole` (school admin only; `INVALID_ARGUMENT` `roles` for somebody who is no teacher) | Who can be a coach |
+| `MasterDataService.SetRoles` (the whole set of a staff member's roles, each with its days; `PERMISSION_DENIED` `admin_role`, `not_admin`; `FAILED_PRECONDITION` `self`, `last_admin`; `INVALID_ARGUMENT` `roles`, `from`, `until`, `roles_gap`; `ABORTED` `stale` for another state than the form was opened with) | Roles of a staff member |
 | `ContactListService.GetContactRoles`, `SaveContactRoles`, `GetRoleHolders`, `GetContactPersons`, `SetGuardianRole`, `ClearContactRole` | Roles of the contact persons |
 | `ContactListService.SaveContactListSettings` (school admin only) | Who sees which children on the telephone list and the class list |
 | `MasterDataService.SaveClass`, `ArchiveClass`, `RestoreClass` (school admin only) | Classes in the settings; Klassen und Coaches |
 | `MasterDataService.SetStudentLevel` | A student's level by hand from a day of the school year on |
 | `MasterDataService.SetCoachDeputy` (coach, deputy, first and last day; with the ID of an existing one it changes it), `RemoveCoachDeputy` | Appoint a deputy for a coach for a date range |
-| `MasterDataService` (guardian links and flags, roles, lock and unlock); `StaffService` (own file `staff.proto`: `GetStaffStanding`, `OpenStaffRecovery`, `ApproveStaffRecovery`, `DeclineStaffRecovery`, `WithdrawStaffRecovery`, `PreviewStaffExit`, `PlanStaffExit`, `LiftStaffExit`, `CompleteStaffHandover`) | Roles, staff lifecycle, guardian links and flags, account locks |
+| `MasterDataService` (guardian links and flags, lock and unlock); `StaffService` (own file `staff.proto`: `GetStaffStanding`, `OpenStaffRecovery`, `ApproveStaffRecovery`, `DeclineStaffRecovery`, `WithdrawStaffRecovery`, `PreviewStaffExit`, `PlanStaffExit`, `LiftStaffExit`, `CompleteStaffHandover`) | Roles, staff lifecycle, guardian links and flags, account locks |
 | `AdapterService` (roster upload, sync runs, enrolments export) | Roster import/sync, exports, pupil lists |
 | `AdapterService` (import kind `catalog`) | Move, cancel an offering with enrolments, import the catalog |
 | `AdapterService` (calendar links of other people) | Calendar links of other people |
