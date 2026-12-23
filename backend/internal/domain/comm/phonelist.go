@@ -178,6 +178,11 @@ func (s PhoneListService) holdPupil(ctx context.Context, tx pgx.Tx, p session.Pr
 	if err := people.LockStudents(ctx, tx, []string{student}); err != nil {
 		return false, err
 	}
+	// Her rights stay until this commits: whoever changes them holds the same row before the entries are looked at (PeopleChanged). The student comes first
+	// in every change that locks both.
+	if _, err := tx.Exec(ctx, `SELECT 1 FROM guardians WHERE user_id = $1::uuid FOR SHARE`, p.UserID); err != nil {
+		return false, err
+	}
 	may, asOffice, err := keepsNumbers(ctx, tx, p, dayOf(now), []string{student})
 	if err != nil {
 		return false, err

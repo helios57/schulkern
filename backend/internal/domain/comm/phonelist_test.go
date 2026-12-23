@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -15,6 +16,7 @@ import (
 	commv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/comm/v1"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	"github.com/helios57/schulkern/backend/internal/pdf/pdftest"
+	"github.com/helios57/schulkern/backend/internal/testfx"
 )
 
 // *Telefonnummern zum Abmachen* (slice 9B.8; REQ-CUST-COMM-017, -019; UJ-04.S12, S64, E11, E53, E61).
@@ -629,4 +631,58 @@ func TestPhoneNumbers_confirmsWhatSheRead(t *testing.T) {
 	}
 	s.want("no ID", confirm(mirjam, []*commv1.ReadPhoneEntry{{Id: "x"}}), codes.InvalidArgument, "entries")
 	s.want("too many", confirm(mirjam, make([]*commv1.ReadPhoneEntry, 101)), codes.InvalidArgument, "entries")
+}
+
+// REQ-CUST-COMM-017 (Go): custody that ends while the guardian releases a number leaves no entry of hers, whichever of the two comes first.
+func TestPhoneNumbers_custodyEndsAtTheSameMoment(t *testing.T) {
+	for name, c := range map[string]struct {
+		hold      string // where the first one stands still
+		saveFirst bool
+	}{
+		"the entry first":   {`BEFORE INSERT ON phone_entries FOR EACH ROW`, true},
+		"the custody first": {`BEFORE INSERT ON phone_entry_log FOR EACH ROW`, false}, // her other entry has just ended
+	} {
+		t.Run(name, func(t *testing.T) {
+			s := newSite(t)
+			mael := s.student("Mael", "Wyss")
+			s.mustEnter(sandra, mael, "Mami", sandraCell)
+			mother, admin, link := s.as(sandra), s.as(karin), s.guardian(sandra)
+			var entered, changed error
+			var wg sync.WaitGroup
+			defer wg.Wait()
+			release := testfx.Hold(t, s.pool, c.hold)
+			defer release()
+			save := func() {
+				_, entered = s.phones.SavePhoneEntry(mother, &commv1.SavePhoneEntryRequest{IdempotencyKey: key(), StudentId: mael, Label: "Büro", Number: "+41440002211",
+					TextVersion: 2, Per: byLevel})
+			}
+			end := func() {
+				_, changed = s.people.SetGuardianFlags(admin, &corev1.SetGuardianFlagsRequest{IdempotencyKey: key(), StudentId: mael, GuardianId: link,
+					Flags: &corev1.GuardianFlags{AcademicView: true}})
+			}
+			first, second := end, save
+			if c.saveFirst {
+				first, second = save, end
+			}
+			wg.Go(first)
+			testfx.Eventually(t, "the first one stands still", testfx.Waiting(t, s.pool, 1))
+			var over atomic.Bool
+			wg.Go(func() { second(); over.Store(true) })
+			waits := testfx.Waiting(t, s.pool, 2)
+			testfx.Eventually(t, "the second one waits or is through", func() bool { return over.Load() || waits() })
+			release()
+			wg.Wait()
+			if changed != nil {
+				t.Fatalf("the change of the rights: %v", changed)
+			}
+			if c.saveFirst && entered != nil {
+				t.Errorf("the entry before it: %v", entered)
+			} else if !c.saveFirst {
+				s.want("the entry after it", entered, codes.PermissionDenied, "student")
+			}
+			if n := s.count("phone_entries"); n != 0 {
+				t.Errorf("%d entries of a guardian without custody", n)
+			}
+		})
+	}
 }

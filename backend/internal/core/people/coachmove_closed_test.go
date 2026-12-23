@@ -15,11 +15,11 @@ import (
 // What happens to a change that can still be undone when something else changes the coach, and what a child's page says of the coaches before
 // (REQ-CUST-GOV-065).
 
-// The undo of the second change leaves the first one with its own message, and says that it is still to be told.
+// The undo of the second change leaves the first one with its own message and the person who made it, and says that it is still to be told.
 func TestMoveCoach_undoKeepsTheEarlierMessage(t *testing.T) {
 	s := newRowSite(t)
 	s.move(s.office, s.miriam, "Ab heute bei Miriam.")
-	last := s.move(s.office, s.petra, "ein Versehen")
+	last := s.move(s.admin, s.petra, "ein Versehen") // Karin's
 	undo := func(move, coach string) bool {
 		t.Helper()
 		got, err := s.svc.UndoCoachMove(s.office, &corev1.UndoCoachMoveRequest{IdempotencyKey: newKey(), StudentId: s.leo, MoveId: move, CoachUserId: coach})
@@ -34,6 +34,10 @@ func TestMoveCoach_undoKeepsTheEarlierMessage(t *testing.T) {
 	s.later(2 * people.CoachUndo)
 	if got := s.told(); !slices.Equal(got, []string{"Lukas Meier → Miriam Hofer: Ab heute bei Miriam."}) {
 		t.Errorf("told: %v", got)
+	}
+	andrea := s.user("Andrea", "Brunner")
+	if n := s.count(`SELECT count(*) FROM notifications WHERE kind = $1 AND actor_user_id IS DISTINCT FROM $2::uuid`, notify.KindCoachChanged, andrea); n != 0 {
+		t.Errorf("%d notices do not name Andrea, who made the change that stands", n)
 	}
 	if only := s.move(s.office, s.petra, ""); undo(only.MoveId, s.petra) {
 		t.Error("nothing is left to tell")

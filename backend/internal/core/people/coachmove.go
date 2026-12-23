@@ -61,8 +61,8 @@ type openMove struct {
 	id       string
 	before   coachRef
 	own, set string
-	// message goes with the notices; wasMessage is that of the change before the last one, for its undo.
-	message, wasMessage, actor string
+	// message goes with the notices, actor made the change; wasMessage and wasActor are those of the change before the last one, for its undo.
+	message, actor, wasMessage, wasActor string
 	// coaches are everybody who was the student's coach since before: she leaves them for good only when the change is closed.
 	coaches []string
 	due     time.Time
@@ -73,9 +73,9 @@ func readMove(ctx context.Context, db TxDB, studentID string) (*openMove, error)
 	var m openMove
 	err := db.QueryRow(ctx, `
 		SELECT move_id::text, coalesce(before_id::text, ''), before_name, coalesce(own_id::text, ''), set_id::text, message, was_message,
-		       coalesce(moved_by::text, ''), coaches::text[], due_at
+		       coalesce(moved_by::text, ''), coalesce(was_by::text, ''), coaches::text[], due_at
 		FROM coach_moves WHERE student_id = $1::uuid FOR UPDATE`, studentID).
-		Scan(&m.id, &m.before.id, &m.before.name, &m.own, &m.set, &m.message, &m.wasMessage, &m.actor, &m.coaches, &m.due)
+		Scan(&m.id, &m.before.id, &m.before.name, &m.own, &m.set, &m.message, &m.wasMessage, &m.actor, &m.wasActor, &m.coaches, &m.due)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -100,9 +100,9 @@ func takeMove(ctx context.Context, db TxDB, studentID string) (*openMove, error)
 // keepMove stores the change and plans its notices. The student has no other open change (takeMove).
 func keepMove(ctx context.Context, db TxDB, now time.Time, studentID string, m openMove) error {
 	if _, err := db.Exec(ctx, `
-		INSERT INTO coach_moves (student_id, move_id, before_id, before_name, own_id, set_id, message, was_message, coaches, moved_by, due_at)
-		VALUES ($1::uuid, $2::uuid, NULLIF($3, '')::uuid, $4, NULLIF($5, '')::uuid, $6::uuid, $7, $8, $9::uuid[], NULLIF($10, '')::uuid, $11)`,
-		studentID, m.id, m.before.id, m.before.name, m.own, m.set, m.message, m.wasMessage, m.coaches, m.actor, m.due); err != nil {
+		INSERT INTO coach_moves (student_id, move_id, before_id, before_name, own_id, set_id, message, was_message, was_by, coaches, moved_by, due_at)
+		VALUES ($1::uuid, $2::uuid, NULLIF($3, '')::uuid, $4, NULLIF($5, '')::uuid, $6::uuid, $7, $8, NULLIF($9, '')::uuid, $10::uuid[], NULLIF($11, '')::uuid, $12)`,
+		studentID, m.id, m.before.id, m.before.name, m.own, m.set, m.message, m.wasMessage, m.wasActor, m.coaches, m.actor, m.due); err != nil {
 		return fmt.Errorf("people: keeping a change of a coach: %w", err)
 	}
 	payload := protowire.AppendString(protowire.AppendTag(nil, 1, protowire.BytesType), studentID)
@@ -126,7 +126,7 @@ func MoveCoach(ctx context.Context, db TxDB, now, today time.Time, actor Actor, 
 		}
 		if open != nil {
 			// The people concerned know of no other coach than the first one.
-			next.before, next.wasMessage, next.coaches = open.before, open.message, open.coaches
+			next.before, next.wasMessage, next.wasActor, next.coaches = open.before, open.message, open.actor, open.coaches
 		}
 		next.coaches = nonEmpty(append(next.coaches, m.coachID)...)
 		return keepMove(ctx, db, now, m.studentID, next)
@@ -152,7 +152,7 @@ func coachOf(ctx context.Context, db TxDB, today time.Time, studentID string) (u
 
 // UndoMoveCoach restores the coach as she was before the change with the ID: ErrMovedAgain when the student has got another coach since (set is the one
 // the change gave her), ErrUndoOver when the time is over. What an earlier change of the same minute left untold is told a minute from now, with its own
-// message: the move is then still open.
+// message and as the change of the person who made it: the move is then still open.
 func UndoMoveCoach(ctx context.Context, db TxDB, now, today time.Time, actor Actor, studentID, moveID, set string) (Move, error) {
 	if !isUUID(studentID) || !isUUID(moveID) || !isUUID(set) {
 		return Move{}, invalid("move_id")
@@ -192,7 +192,9 @@ func UndoMoveCoach(ctx context.Context, db TxDB, now, today time.Time, actor Act
 	}
 	open := again.id != m.before.id && again.id != ""
 	if open {
-		m.id, m.set, m.message, m.wasMessage, m.due = uuid.NewV7().String(), again.id, m.wasMessage, "", now.Add(CoachUndo)
+		// It is the earlier change again: its message, and the person who made it.
+		m.message, m.actor, m.wasMessage, m.wasActor = m.wasMessage, m.wasActor, "", ""
+		m.id, m.set, m.due = uuid.NewV7().String(), again.id, now.Add(CoachUndo)
 		m.coaches = append(m.coaches, is.id)
 		if err := keepMove(ctx, db, now, studentID, *m); err != nil {
 			return Move{}, err
