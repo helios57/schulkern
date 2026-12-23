@@ -254,9 +254,10 @@ func (t *template) stageFor(f *field, c *child, admins []person) int {
 	return stageWriting
 }
 
-// answers reports whether the caller answers for the report of a child: as her coach or the coach's deputy, or as a school admin without a coach.
+// answers reports whether the caller answers for the report of a child: as her coach or the coach's deputy, or as a school admin without a coach;
+// never about her own child.
 func (c caller) answers(k *child, admins []person) bool {
-	return slices.ContainsFunc(k.answersFor(admins), func(p person) bool { return p.id == c.id || c.coaches[p.id] })
+	return !k.kept[c.id] && slices.ContainsFunc(k.answersFor(admins), func(p person) bool { return p.id == c.id || c.coaches[p.id] })
 }
 
 // coachee is the line of a child for whoever answers for her report.

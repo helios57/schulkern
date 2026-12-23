@@ -23,7 +23,7 @@ const LESSONS: readonly Lesson[] = [
   },
 ];
 
-test('UJ-02 a teacher writes her fields of the year reports in one place, and the numbers fall live @UJ-02.S87', async ({
+test('UJ-02 a teacher writes her fields of the year reports in one place, and the numbers fall live @UJ-02.S87 @phone', async ({
   page,
   server,
   mail,

@@ -187,6 +187,15 @@ func TestOwnChild(t *testing.T) {
 	}
 	want(t, s.save("Lukas Meier", s.julia, f, write("x")), codes.PermissionDenied, "year_report")
 
+	// Also as the deputy of the child's coach, and as the one who reads her reports as the second.
+	s.exec(`INSERT INTO coach_deputies (coach_user_id, deputy_user_id, period, set_at) VALUES ($1::uuid, $2::uuid, '[2027-06-01,2027-07-01)', '2027-06-01')`, s.user(coach), s.user("Lukas Meier"))
+	if own := s.open("Lukas Meier"); len(own.Coachees) == 0 || slices.ContainsFunc(own.Coachees, func(c *learningv1.YearReportCoachee) bool { return c.StudentId == s.julia }) {
+		t.Errorf("the coachees of a deputy whose own child is one of them: %v", own.Coachees)
+	}
+	want(t, s.pair(s.text(`SELECT template_id::text FROM year_report_templates`), coach, "Lukas Meier", ""), codes.OK, "")
+	want(t, s.handOn(coach, s.julia), codes.FailedPrecondition, "no_reader")
+	s.exec(`DELETE FROM year_report_readers`)
+
 	// The team, the school admin and the lists; and a person whom a pickup restriction names.
 	link(admin, s.julia)
 	s.exec(`INSERT INTO pickup_restrictions (student_id, person_name, user_id, reference, valid_period, recorded_at) VALUES ($1::uuid, 'P. Lang', $2::uuid, 'KESB 1', '[2027-01-01,)', '2027-01-01')`,

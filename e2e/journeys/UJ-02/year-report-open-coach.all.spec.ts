@@ -9,7 +9,7 @@ const LESSONS: readonly Lesson[] = [
   { title: 'Deutsch: Erzählen', subject: 'Deutsch', teacher: 'Petra Lang', epochs: [2], students: ['Julia Widmer'] },
 ];
 
-test('UJ-02 the coach sees what is missing from whom, reminds once and writes her own parts @UJ-02.S89', async ({
+test('UJ-02 the coach sees what is missing from whom, reminds once and writes her own parts @UJ-02.S89 @phone', async ({
   page,
   server,
   mail,

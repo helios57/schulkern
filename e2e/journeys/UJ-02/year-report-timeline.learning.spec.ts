@@ -14,7 +14,7 @@ import {
 // UJ-02.S90 (slice 6B.8, feature learning, boards YearReportTemplate, Notifications; REQ-CUST-ACAD-073, -074): the school admin sets the days of the year,
 // who reads whose reports, and the guide; on the day the reports open each person with something open is told once.
 
-test('UJ-02 the days of the stages, the reading pairs and the guide, and one notice when the reports open @UJ-02.S90', async ({
+test('UJ-02 the days of the stages, the reading pairs and the guide, and one notice when the reports open @UJ-02.S90 @phone', async ({
   page,
   server,
   mail,

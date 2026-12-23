@@ -20,7 +20,7 @@ import {
 
 const OBSERVED = 'Beobachtungen aus dem Schulalltag';
 
-test('UJ-02 care staff write what they observed, and whole reports once they are in the team @UJ-02.S88', async ({
+test('UJ-02 care staff write what they observed, and whole reports once they are in the team @UJ-02.S88 @phone', async ({
   page,
   server,
   mail,

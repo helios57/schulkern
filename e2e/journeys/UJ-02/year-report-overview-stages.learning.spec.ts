@@ -17,7 +17,7 @@ import {
 // UJ-02.S92 (slice 6B.8, feature learning, boards Dashboard, YearReports, YearReport; REQ-CUST-ACAD-073): how many reports are in which stage, with whom,
 // and what is missing.
 
-test('UJ-02 the overview counts the reports by stage and says what is missing from whom @UJ-02.S92', async ({
+test('UJ-02 the overview counts the reports by stage and says what is missing from whom @UJ-02.S92 @phone', async ({
   page,
   server,
   mail,

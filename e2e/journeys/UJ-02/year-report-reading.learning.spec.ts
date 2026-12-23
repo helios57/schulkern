@@ -56,7 +56,7 @@ async function noteAt(page: Page) {
   return note;
 }
 
-test('UJ-02 a second person reads the report: corrected in the text, a note beside it, and the coach decides @UJ-02.S91', async ({
+test('UJ-02 a second person reads the report: corrected in the text, a note beside it, and the coach decides @UJ-02.S91 @phone', async ({
   page,
   server,
   mail,
