@@ -137,11 +137,14 @@ Auf der Demo ist dieser Teil eingeschaltet.
 - **Bericht als Fliesstext:** Eine Stufe kann ihre Berichte auch als einen einzigen Text schreiben. Daneben stehen die Textvorschläge der Schule, die sich mit einem Klick einfügen lassen, und die Rückmeldungen der Angebote; der Coach hakt ab, was er eingebaut hat.
 - **Bericht nach Fächern:** Für jedes Fach, in dem ein Kind Module besucht hat, entsteht von selbst ein Feld. Dazu kommen die Selbstmodule, eigene Felder für ein einzelnes Kind und die Modulübersicht des Jahres als letzte Seite.
 - **Fertigstellen und lesen:** Der Coach prüft die Vorschau und stellt den Bericht fertig; danach ändert ihn nichts mehr, eine Korrektur ist eine neue Version. Die Eltern lesen ihn ab dem Tag, den die Schule festlegt, unter *Dokumente*, auch als PDF. Das Büro druckt alle fertigen Berichte eines Standorts auf einmal.
-- Es folgen der Fahrplan mit dem Gegenlesen, die Übersicht, was noch fehlt, und die Übernahme ins nächste Schuljahr.
+- **Noch offen und Fahrplan:** Jede Person findet unter *Berichte*, *Noch offen*, was sie noch schreiben muss, auch die Betreuung. Der Coach sieht pro Kind, was fehlt und von wem, und kann einmal am Tag erinnern. Die Schulleitung setzt die Fristen der vier Etappen; wer noch etwas offen hat, wird vor der Frist einmal erinnert.
+- **Gegenlesen:** Der Coach gibt den Bericht einer zweiten Person. Sie korrigiert kleine Fehler direkt und schreibt Grösseres als Bemerkung, die nie im Bericht steht; der Coach entscheidet.
+- **Übersicht:** Die Schulleitung sieht, wie viele Berichte in welcher Etappe sind, was fehlt und welches Kind keinen Coach hat.
+- **Nächstes Schuljahr:** Die Vorlage lässt sich vom letzten Jahr übernehmen. Ihre Standardtexte stehen erst in den Berichten, wenn die Schulleitung sie geprüft hat.
 
 ## Was als Nächstes kommt
 
-Die erste Testversion mit den Epochen ist damit vollständig, und die Demo hat die Grösse einer echten Schule: Vergangene Epochen haben bestätigte Pläne, Abschlüsse und Rückmeldungen. Als Nächstes kommen die weiteren Teile des Jahresberichts, danach die Absenzen mit dem Bus, die Löhne und die Rechnungen.
+Die erste Testversion mit den Epochen ist damit vollständig, und die Demo hat die Grösse einer echten Schule: Vergangene Epochen haben bestätigte Pläne, Abschlüsse und Rückmeldungen. Als Nächstes kommen die Lernberichte und Förderangaben, danach die Absenzen mit dem Bus, die Löhne und die Rechnungen.
 
 ### Weitere Funktionen der Grundlagen
 
@@ -158,7 +161,7 @@ Diese kleineren Funktionen werden nach Absprache eingeschoben:
 1. **Phase 3, Rechnungen und Verpflegung:** Schulgeld mit Aufteilung auf mehrere Zahlende, QR-Rechnungen, Abgleich mit dem Bankkonto, Mahnungen, Gutschriften, Bescheinigung der Betreuungskosten; vom Mittagstisch noch der Menüplan mit den Essen für Mitarbeitende und Gäste. Abos, einzelne Tage und das Küchentablet sind gebaut.
 2. **Phase 4, Lohn:** Ansätze pro Jahr, monatlicher Lohnlauf mit Freigabe, Lohnabrechnungen als PDF, Zahlungsdatei für die Bank, Quellensteuer-Liste, Lohnausweise und AHV-Jahresliste.
 3. **Phase 5, weitere Anmeldung:** Klassenliste jede Nacht automatisch von einer Adresse der Schule abholen statt hochladen.
-4. **Phase 6, Absenzen, Bus, Betreuung und Berichte:** die weiteren Teile des Jahresberichts, Förderangaben, eine Absenz meldet das Kind in einem Schritt auch bei Küche, Bus und Betreuung ab; Stellvertretungen bei Krankheit.
+4. **Phase 6, Absenzen, Bus, Betreuung und Berichte:** Lernberichte, Förderangaben, eine Absenz meldet das Kind in einem Schritt auch bei Küche, Bus und Betreuung ab; Stellvertretungen bei Krankheit.
 5. **Phase 7, Sicherheit:** Anwesenheitskontrolle, Alarm wenn ein Kind fehlt, spätes Kommen und frühes Abholen, Urlaubsgesuche, Notfallmeldung, Evakuation mit Zählung, Ausflugsmodus, Abholberechtigungen.
 6. **Phase 8, Kommunikation:** es fehlen noch die Helferdienste.
 7. **Phase 9, Aufnahme und Austritt:** Anfragen, Schnuppertage, Warteliste und digitale Anmeldung neuer Kinder; Adress- und Sorgerechtsänderungen; Austritt während des Jahres.

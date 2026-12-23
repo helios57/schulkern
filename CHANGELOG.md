@@ -2,6 +2,16 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-23: what is still open, the second reading and the next school year (issues 380, 381 and 382, wishes 374, 375 and 376)
+
+*Noch offen* has everything a person writes in the reports, also for the care staff a template names, and a line on the start page of a teacher leads there. A coach sees for each child what is missing and from whom, and reminds once a day. The school sets the days of the four stages, may name them and switch two of them off; on the day the reports open and some days before a stage ends whoever still has something open gets one notice. When a child changes the level, her begun report keeps its template until the coach changes it, and no text is lost.
+
+For each coach the school chooses who reads the reports as the second. That person corrects in the text and writes notes beside it, which the coach ticks off; they never stand in the report. The overview counts the reports by stage and says who has no coach.
+
+A template can be taken over from the year before: everything but the days, with its standard texts to check and its suggestions as drafts. Reports are finished over the summer by the coach of the last school day, and every teacher finds the finished reports of a child on her person page. A finished report that takes back the words of a year summary no longer accepts words typed before.
+
+The demo has the days of the stages, a report to read as the second, one that was read with a note, and the template of last year.
+
 ## 2026-12-23: the year report by subject, self modules and the module overview (issue 379, wish 375)
 
 A report can have a field for each subject the student had modules in, without anybody setting it up; its teachers write in it, and what is written stays when her last module of the subject goes. The self modules are suggested as a sentence. A coach adds a field to one report and gives it to a teacher. The table of the yearly evaluation is the last page of the report and stays as it was on the day it was finished (migration 0393).
