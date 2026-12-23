@@ -7,6 +7,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/i18n"
 )
 
@@ -27,6 +28,9 @@ const (
 	slotTitle
 	slotBirth
 	slotEntryMonth
+	// The two stand only in the opening sentence of modules.
+	slotModules
+	slotDuration
 	slots
 )
 
@@ -51,22 +55,22 @@ type language struct {
 
 var languages = map[i18n.Locale]language{
 	i18n.DeCH: {
-		names:     [slots]string{"Vorname", "Name", "sie/er", "Eintrittsdatum", "Schule", "Schuljahr", "Anrede", "Geburtsdatum", "Eintritt Monat Jahr"},
+		names:     [slots]string{"Vorname", "Name", "sie/er", "Eintrittsdatum", "Schule", "Schuljahr", "Anrede", "Geburtsdatum", "Eintritt Monat Jahr", "Module", "Dauer"},
 		firstWord: "Vorname", she: "sie", he: "er", ms: "Frau", mr: "Herr", dot: ".", firstDay: "1.", three: "{ihre/seine/die}", schoolYear: "Schuljahr",
 		months: [12]string{"Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"},
 	},
 	i18n.FrCH: {
-		names:     [slots]string{"Prénom", "Nom", "elle/il", "Date d'entrée", "École", "Année scolaire", "Civilité", "Date de naissance", "Mois d'entrée"},
+		names:     [slots]string{"Prénom", "Nom", "elle/il", "Date d'entrée", "École", "Année scolaire", "Civilité", "Date de naissance", "Mois d'entrée", "Modules", "Durée"},
 		firstWord: "Prénom", she: "elle", he: "il", ms: "Madame", mr: "Monsieur", firstDay: "1er", three: "{encouragée/encouragé/encouragé·e}", schoolYear: "Année scolaire",
 		months: [12]string{"janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"},
 	},
 	i18n.ItCH: {
-		names:     [slots]string{"Nome", "Cognome", "lei/lui", "Data d'entrata", "Scuola", "Anno scolastico", "Titolo", "Data di nascita", "Mese d'entrata"},
+		names:     [slots]string{"Nome", "Cognome", "lei/lui", "Data d'entrata", "Scuola", "Anno scolastico", "Titolo", "Data di nascita", "Mese d'entrata", "Moduli", "Durata"},
 		firstWord: "Nome", she: "lei", he: "lui", ms: "Signora", mr: "Signor", firstDay: "1°", three: "{nata/nato/nato·a}", schoolYear: "Anno scolastico",
 		months: [12]string{"gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"},
 	},
 	i18n.En: {
-		names:     [slots]string{"First name", "Last name", "she/he", "Start date", "School", "School year", "Title", "Date of birth", "Start month"},
+		names:     [slots]string{"First name", "Last name", "she/he", "Start date", "School", "School year", "Title", "Date of birth", "Start month", "Modules", "Duration"},
 		firstWord: "First name", she: "she", he: "he", ms: "Ms", mr: "Mr", firstDay: "1", three: "{her/his/their}", schoolYear: "School year",
 		months: [12]string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 	},
@@ -100,6 +104,8 @@ type facts struct {
 	form           form
 	school, year   string
 	birth, entered *time.Time
+	// modules are those an opening sentence speaks of.
+	modules []people.AttendedModule
 }
 
 // span is a stretch of a filled text: words as they were written, or filled in.
@@ -248,6 +254,29 @@ func checkText(lang i18n.Locale, text string, most int, mayBeEmpty bool) error {
 		return textError{"too_long"}
 	}
 	_, err := parse(lang, text)
+	if err != nil {
+		return err
+	}
+	return onlyInOpenings(lang, text)
+}
+
+// onlyInOpenings refuses the modules and their duration where nobody knows of which modules it speaks.
+func onlyInOpenings(lang i18n.Locale, text string) error {
+	l := languages[lang]
+	for _, s := range []slot{slotModules, slotDuration} {
+		if name := "{" + l.names[s] + "}"; strings.Contains(text, name) {
+			return textError{"opening_only:" + name}
+		}
+	}
+	return nil
+}
+
+// checkOpening checks the opening sentence of modules; an empty one leaves it out.
+func checkOpening(lang i18n.Locale, text string) error {
+	if utf8.RuneCountInString(text) > maxSentence {
+		return textError{"too_long"}
+	}
+	_, err := parse(lang, text)
 	return err
 }
 
@@ -314,6 +343,10 @@ func fill(lang i18n.Locale, text string, f facts) ([]span, missing) {
 			add(f.school, true)
 		case slotYear:
 			add(f.year, true)
+		case slotModules:
+			add(spells[lang].named(f.modules), true)
+		case slotDuration:
+			add(spells[lang].duration(f.modules), true)
 		case slotBirth:
 			if f.birth == nil {
 				miss.birth = true

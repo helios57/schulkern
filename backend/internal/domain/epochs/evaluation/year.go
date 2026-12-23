@@ -39,6 +39,8 @@ type summaryFacts struct {
 	// from is the first day it can be written: that of the year's last epoch.
 	from time.Time
 	mode string
+	// taken: the summary has its field in the year report, and is written only there.
+	taken bool
 	// writes: the caller teaches an offering of the module in the year, is the student's coach (or her deputy) or the school admin.
 	writes bool
 }
@@ -50,7 +52,7 @@ func (f summaryFacts) open(today time.Time) bool {
 
 // summaryOf reads the facts of a student's summary of a module in a school year; NOT_FOUND "summary" for a module or a year that does
 // not exist and for a module the student did not attend that year.
-func summaryOf(ctx context.Context, db catalog.DB, p session.Principal, now time.Time, student, module, year string) (summaryFacts, error) {
+func (s *Service) summaryOf(ctx context.Context, db catalog.DB, p session.Principal, now time.Time, student, module, year string) (summaryFacts, error) {
 	f := summaryFacts{student: student, module: module, year: year}
 	y, ok, err := catalog.YearByID(ctx, db, year)
 	if err != nil {
@@ -93,9 +95,16 @@ func summaryOf(ctx context.Context, db catalog.DB, p session.Principal, now time
 			f.from = e.First
 		}
 	}
-	f.mode, err = yearMode(ctx, db, now, y, f.from, student)
+	if f.mode, err = yearMode(ctx, db, now, y, f.from, student); err != nil {
+		return f, err
+	}
+	taken, err := s.people.TakesOver(ctx, db, now, year, []string{student})
+	f.taken = taken[student][module]
 	return f, err
 }
+
+// has reports whether the student has a year summary: her level prints it, or her year report has a field for it.
+func (f summaryFacts) has() bool { return f.mode == ModeYearReport || f.taken }
 
 // yearMode is the evaluation that decides on the year summary of a student: that of the last epoch of the year and the days after it, for
 // one who left before that of her last level in the year.
@@ -108,8 +117,8 @@ func yearMode(ctx context.Context, db catalog.DB, now time.Time, y catalog.Year,
 // summaryProto reads the summary as the screens show it.
 func summaryProto(ctx context.Context, db catalog.DB, p session.Principal, now time.Time, f summaryFacts) (*epochsv1.YearSummary, error) {
 	out := &epochsv1.YearSummary{StudentId: f.student, ModuleId: f.module, AcademicYearId: f.year, Title: f.title,
-		LastDay: catalog.DateProto(f.yearDays.Last), CanEdit: f.writes && f.open(catalog.Day(now))}
-	if !f.from.IsZero() {
+		LastDay: catalog.DateProto(f.yearDays.Last), CanEdit: f.writes && f.open(catalog.Day(now)) && !f.taken, InYearReport: f.writes && f.taken}
+	if !f.from.IsZero() && !f.taken {
 		out.FirstDay = catalog.DateProto(f.from)
 	}
 	err := db.QueryRow(ctx, `
@@ -158,11 +167,11 @@ func (s *Service) GetYearSummary(ctx context.Context, req *epochsv1.GetYearSumma
 	if err != nil {
 		return nil, s.done("reading the offering", err)
 	}
-	f, err := summaryOf(ctx, s.pool, p, now, req.GetStudentId(), o.module, o.epoch.YearID)
+	f, err := s.summaryOf(ctx, s.pool, p, now, req.GetStudentId(), o.module, o.epoch.YearID)
 	if err != nil {
 		return nil, s.done("reading the year summary", err)
 	}
-	if f.mode != ModeYearReport {
+	if !f.has() {
 		return nil, status.Error(codes.FailedPrecondition, "no_year_summary")
 	}
 	out, err := summaryProto(ctx, s.pool, p, now, f)
@@ -173,7 +182,7 @@ func (s *Service) GetYearSummary(ctx context.Context, req *epochsv1.GetYearSumma
 }
 
 // summariesOf reads the written summaries of a student in the school year of an epoch, by title; none unless her level prints them.
-func summariesOf(ctx context.Context, db catalog.DB, p session.Principal, now time.Time, student, year string) ([]*epochsv1.YearSummary, error) {
+func (s *Service) summariesOf(ctx context.Context, db catalog.DB, p session.Principal, now time.Time, student, year string) ([]*epochsv1.YearSummary, error) {
 	rows, err := db.Query(ctx, `SELECT ys.module_id::text FROM year_summaries ys JOIN modules m ON m.module_id = ys.module_id
 		WHERE ys.student_id = $1::uuid AND ys.academic_year_id = $2::uuid AND ys.text <> '' ORDER BY m.title COLLATE "und-x-icu", ys.module_id`, student, year)
 	if err != nil {
@@ -185,15 +194,15 @@ func summariesOf(ctx context.Context, db catalog.DB, p session.Principal, now ti
 	}
 	var out []*epochsv1.YearSummary
 	for _, m := range modules {
-		f, err := summaryOf(ctx, db, p, now, student, m, year)
+		f, err := s.summaryOf(ctx, db, p, now, student, m, year)
 		if status.Code(err) == codes.NotFound {
 			continue // she does not attend the module any more
 		}
 		if err != nil {
 			return nil, err
 		}
-		if f.mode != ModeYearReport {
-			return nil, nil
+		if !f.has() {
+			continue
 		}
 		y, err := summaryProto(ctx, db, p, now, f)
 		if err != nil {
@@ -224,34 +233,30 @@ func (s *Service) SaveYearSummary(ctx context.Context, req *epochsv1.SaveYearSum
 	}
 	out := &epochsv1.SaveYearSummaryResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "SaveYearSummary", out, func(tx pgx.Tx, now time.Time) error {
-		f, err := summaryOf(ctx, tx, p, now, req.GetStudentId(), req.GetModuleId(), req.GetAcademicYearId())
+		f, err := s.summaryOf(ctx, tx, p, now, req.GetStudentId(), req.GetModuleId(), req.GetAcademicYearId())
 		if err != nil {
 			return err
 		}
 		switch {
 		case !f.writes:
 			return status.Error(codes.PermissionDenied, "summary")
+		case f.taken:
+			return status.Error(codes.FailedPrecondition, "in_year_report")
 		case f.mode != ModeYearReport:
 			return status.Error(codes.FailedPrecondition, "no_year_summary")
 		case !f.open(catalog.Day(now)):
 			return status.Error(codes.FailedPrecondition, "summary_closed")
 		}
 		// The teacher and the coach write one after the other, so each is told of what the other changed.
-		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('summary:' || $1 || $2 || $3))`, f.student, f.module, f.year); err != nil {
-			return err
-		}
-		var was, last string
-		var version int64
-		err = tx.QueryRow(ctx, `SELECT text, coalesce(updated_by::text, ''), row_version FROM year_summaries
-			WHERE student_id = $1::uuid AND module_id = $2::uuid AND academic_year_id = $3::uuid`, f.student, f.module, f.year).Scan(&was, &last, &version)
-		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		was, last, version, err := lockSummary(ctx, tx, f)
+		if err != nil {
 			return err
 		}
 		if was != text {
 			if req.GetRowVersion() != version {
 				return status.Error(codes.Aborted, "stale")
 			}
-			if err := s.writeSummary(ctx, tx, p, now, f, text, last); err != nil {
+			if err := writeSummary(ctx, tx, p.UserID, now, f, text, last); err != nil {
 				return err
 			}
 		}
@@ -264,29 +269,42 @@ func (s *Service) SaveYearSummary(ctx context.Context, req *epochsv1.SaveYearSum
 	return out, nil
 }
 
+// lockSummary reads a summary with its last writer and its version, for whoever is about to write it.
+func lockSummary(ctx context.Context, tx pgx.Tx, f summaryFacts) (text, last string, version int64, err error) {
+	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('summary:' || $1 || $2 || $3))`, f.student, f.module, f.year); err != nil {
+		return "", "", 0, err
+	}
+	err = tx.QueryRow(ctx, `SELECT text, coalesce(updated_by::text, ''), row_version FROM year_summaries
+		WHERE student_id = $1::uuid AND module_id = $2::uuid AND academic_year_id = $3::uuid`, f.student, f.module, f.year).Scan(&text, &last, &version)
+	if errors.Is(err, pgx.ErrNoRows) {
+		err = nil
+	}
+	return text, last, version, err
+}
+
 // writeSummary writes the text, tells its last writer when another person changed it, and sends the live event. The family is never told.
-func (s *Service) writeSummary(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, f summaryFacts, text, last string) error {
+func writeSummary(ctx context.Context, tx pgx.Tx, by string, now time.Time, f summaryFacts, text, last string) error {
 	if _, err := tx.Exec(ctx, `
 		INSERT INTO year_summaries (student_id, module_id, academic_year_id, text, written_by, updated_by, updated_at)
 		VALUES ($1::uuid, $2::uuid, $3::uuid, $4, $5::uuid, $5::uuid, $6)
 		ON CONFLICT (student_id, module_id, academic_year_id) DO UPDATE SET text = EXCLUDED.text, updated_by = EXCLUDED.updated_by,
-		       updated_at = EXCLUDED.updated_at, row_version = year_summaries.row_version + 1`, f.student, f.module, f.year, text, p.UserID, now); err != nil {
+		       updated_at = EXCLUDED.updated_at, row_version = year_summaries.row_version + 1`, f.student, f.module, f.year, text, by, now); err != nil {
 		return err
 	}
-	if last != "" && last != p.UserID {
-		var by, offering string
+	if last != "" && last != by {
+		var name, offering string
 		// The link of a teacher leads to her latest offering of the module, that of a coach to the plan of the coachee.
 		if err := tx.QueryRow(ctx, `
 			SELECT (SELECT first_name || ' ' || last_name FROM users WHERE user_id = $1::uuid),
 			       coalesce((SELECT o.offering_id::text FROM module_offerings o JOIN epochs e ON e.epoch_id = o.epoch_id
 			                 JOIN module_offering_teachers t ON t.offering_id = o.offering_id AND t.user_id = $2::uuid
 			                 WHERE o.module_id = $3::uuid AND e.academic_year_id = $4::uuid AND o.status = 'RELEASED'
-			                 ORDER BY e.number DESC, o.offering_id LIMIT 1), '')`, p.UserID, last, f.module, f.year).Scan(&by, &offering); err != nil {
+			                 ORDER BY e.number DESC, o.offering_id LIMIT 1), '')`, by, last, f.module, f.year).Scan(&name, &offering); err != nil {
 			return err
 		}
-		b := notify.NewBatch(p.UserID, now)
+		b := notify.NewBatch(by, now)
 		if _, err := b.Add(ctx, tx, notify.Notice{Kind: KindYearSummaryChanged, SubjectKind: notify.SubjectStudent, SubjectID: f.student, RelatedID: offering,
-			Params: notify.Params{Before: f.title, Subject: by}}, last); err != nil {
+			Params: notify.Params{Before: f.title, Subject: name}}, last); err != nil {
 			return err
 		}
 		if err := b.Close(ctx, tx); err != nil {

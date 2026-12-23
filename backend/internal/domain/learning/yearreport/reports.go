@@ -69,6 +69,9 @@ func (s *Reports) open(ctx context.Context, db pgx.Tx, p session.Principal, now 
 	if v.template == nil {
 		return nil, errStale // deleted since the child was read, a moment ago
 	}
+	if err := s.attended(ctx, db, now, y, map[string]*template{v.template.id: v.template}, children); err != nil {
+		return nil, err
+	}
 	who, err := callerOf(ctx, db, p, today)
 	if err != nil {
 		return nil, err
@@ -109,14 +112,27 @@ var stateProto = map[state]learningv1.YearReportFieldState{
 	written:   learningv1.YearReportFieldState_YEAR_REPORT_FIELD_STATE_WRITTEN,
 	omitted:   learningv1.YearReportFieldState_YEAR_REPORT_FIELD_STATE_OMITTED,
 	empty:     learningv1.YearReportFieldState_YEAR_REPORT_FIELD_STATE_EMPTY,
+	draft:     learningv1.YearReportFieldState_YEAR_REPORT_FIELD_STATE_DRAFT,
+}
+
+var partProto = map[string]learningv1.YearReportFieldPart{
+	partText:     learningv1.YearReportFieldPart_YEAR_REPORT_FIELD_PART_UNSPECIFIED,
+	partOpening:  learningv1.YearReportFieldPart_YEAR_REPORT_FIELD_PART_OPENING,
+	partGeneral:  learningv1.YearReportFieldPart_YEAR_REPORT_FIELD_PART_GENERAL,
+	partPersonal: learningv1.YearReportFieldPart_YEAR_REPORT_FIELD_PART_PERSONAL,
+}
+
+// keyFrom is the key a request names.
+func keyFrom(k *learningv1.YearReportFieldKey) fieldKey {
+	return fieldKey{block: k.GetBlockId(), item: k.GetItemId(), part: stored(partProto, k.GetPart())}
 }
 
 func (k fieldKey) proto() *learningv1.YearReportFieldKey {
-	return &learningv1.YearReportFieldKey{BlockId: k.block}
+	return &learningv1.YearReportFieldKey{BlockId: k.block, ItemId: k.item, Part: partProto[k.part]}
 }
 
 func (v *view) fieldProto(f *field, school, callerID string) *learningv1.YearReportField {
-	out := &learningv1.YearReportField{Key: f.key.proto(), Kind: kindProto[f.block.kind], Name: f.block.name, Heading: f.block.heading, State: stateProto[f.state],
+	out := &learningv1.YearReportField{Key: f.key.proto(), Kind: kindProto[f.block.kind], Name: f.name(), Heading: f.block.heading, State: stateProto[f.state],
 		Adapted: f.adapted, Optional: f.block.optional, MaxLength: int32(f.block.limit()), SentenceId: f.saved.sentence, UpdatedByName: f.saved.by, RowVersion: f.saved.version}
 	if f.block.kind == kindFrozen {
 		// A text of a correction stands for itself: it is no list to choose from, and nobody has to write it.
@@ -131,7 +147,10 @@ func (v *view) fieldProto(f *field, school, callerID string) *learningv1.YearRep
 	if f.missing.entered {
 		out.Missing = append(out.Missing, learningv1.YearReportFact_YEAR_REPORT_FACT_ENTERED_ON)
 	}
-	if f.block.kind != kindStandard {
+	if f.fresh != "" {
+		out.Suggestion = &learningv1.YearReportSuggestion{Text: f.fresh}
+	}
+	if f.block.kind != kindStandard && (f.key.part != partOpening || f.state == open) {
 		for _, p := range f.responsible {
 			out.Responsible = append(out.Responsible, p.name)
 			out.Mine = out.Mine || p.id == callerID
@@ -149,6 +168,9 @@ func (v *view) fieldProto(f *field, school, callerID string) *learningv1.YearRep
 			// A sentence that waits for a fact is shown with the gap: choosing it leaves the field open until the fact is there.
 			spans, _ := fill(v.template.language, beginsWith(v.template.language, f.block.begins, x.text), fs)
 			out.Choices = append(out.Choices, &learningv1.YearReportChoice{SentenceId: x.id, Text: plain(spans)})
+			if x.id == f.suggested.id {
+				out.Suggestion = &learningv1.YearReportSuggestion{Text: plain(spans), SentenceId: x.id, Because: f.because}
+			}
 		}
 	}
 	return out
@@ -254,14 +276,14 @@ func (v *view) find(k fieldKey) *field {
 
 // change is what a save does with a field.
 type change struct {
-	sentence string
-	text     *string
-	omitted  bool
+	sentence   string
+	text, auto *string
+	omitted    bool
 }
 
 // changeOf reads what a request wants of a field; what it does not name stays as it is.
 func changeOf(req *learningv1.SaveYearReportFieldRequest, f *field) (change, error) {
-	next := change{sentence: f.saved.sentence, text: f.saved.text, omitted: f.saved.omitted}
+	next := change{sentence: f.saved.sentence, text: f.saved.text, auto: f.saved.auto, omitted: f.saved.omitted}
 	switch x := req.GetChange().(type) {
 	case *learningv1.SaveYearReportFieldRequest_SentenceId:
 		s, ok := f.block.sentence(x.SentenceId)
@@ -275,8 +297,11 @@ func changeOf(req *learningv1.SaveYearReportFieldRequest, f *field) (change, err
 			return next, bad("too_long:" + strconv.Itoa(n) + ":" + strconv.Itoa(f.block.limit()))
 		}
 		next.text, next.omitted = &text, false
+		if f.key.part == partOpening {
+			next.auto = &f.auto
+		}
 	case *learningv1.SaveYearReportFieldRequest_Reset_:
-		next.text = nil
+		next.text, next.auto = nil, nil
 	case *learningv1.SaveYearReportFieldRequest_Omit:
 		next.omitted = x.Omit
 	default:
@@ -308,7 +333,7 @@ func (s *Reports) SaveYearReportField(ctx context.Context, req *learningv1.SaveY
 		if err != nil {
 			return err
 		}
-		k := fieldKey{block: req.GetKey().GetBlockId()}
+		k := keyFrom(req.GetKey())
 		if v.rights.none() {
 			return errDenied
 		}
@@ -356,12 +381,29 @@ func (s *Reports) SaveYearReportField(ctx context.Context, req *learningv1.SaveY
 			return err
 		}
 		out.RowVersion, out.SavedAt = f.saved.version+1, stamp(now)
+		if f.summary() && !sameText(next.text, f.saved.text) {
+			// The personal sentences are the year summary: written there, so there is one text wherever it is read.
+			text := ""
+			if next.text != nil {
+				text = *next.text
+			}
+			m := f.modules[0]
+			_, err := s.People.OfferingTexts().SavePersonal(ctx, tx, now, p.UserID, v.child.id, m.ID, v.year.id, text, m.Personal.Version)
+			if errors.Is(err, people.ErrTextStale) {
+				return errStale
+			}
+			if err != nil || next.omitted == f.saved.omitted {
+				return errors.Join(err, s.touched(ctx, tx, now, reportID, v))
+			}
+			next.text = nil
+			out.RowVersion++
+		}
 		if _, err := tx.Exec(ctx, `
-			INSERT INTO year_report_fields (report_id, block_id, sentence_id, text, omitted, written_by, updated_by, updated_at)
-			VALUES ($1::uuid, $2::uuid, NULLIF($3, '')::uuid, $4, $5, $6::uuid, $6::uuid, $7)
-			ON CONFLICT ON CONSTRAINT year_report_fields_once DO UPDATE SET sentence_id = EXCLUDED.sentence_id, text = EXCLUDED.text, omitted = EXCLUDED.omitted,
+			INSERT INTO year_report_fields (report_id, block_id, sentence_id, text, omitted, written_by, updated_by, updated_at, item_id, part, auto_text)
+			VALUES ($1::uuid, $2::uuid, NULLIF($3, '')::uuid, $4, $5, $6::uuid, $6::uuid, $7, NULLIF($8, '')::uuid, $9, $10)
+			ON CONFLICT ON CONSTRAINT year_report_fields_once DO UPDATE SET sentence_id = EXCLUDED.sentence_id, text = EXCLUDED.text, auto_text = EXCLUDED.auto_text, omitted = EXCLUDED.omitted,
 			       updated_by = EXCLUDED.updated_by, updated_at = EXCLUDED.updated_at, row_version = year_report_fields.row_version + 1`,
-			reportID, k.block, next.sentence, next.text, next.omitted, p.UserID, now); err != nil {
+			reportID, k.block, next.sentence, next.text, next.omitted, p.UserID, now, k.item, k.part, next.auto); err != nil {
 			return err
 		}
 		return s.touched(ctx, tx, now, reportID, v)
@@ -547,6 +589,9 @@ func (s *Reports) ListYearReports(ctx context.Context, req *learningv1.ListYearR
 		}
 		children, err := loadChildren(ctx, tx, today, y, nil)
 		if err != nil {
+			return err
+		}
+		if err := s.attended(ctx, tx, now, y, templates, children); err != nil {
 			return err
 		}
 		school, err := settings.ReadSchool(ctx, tx)

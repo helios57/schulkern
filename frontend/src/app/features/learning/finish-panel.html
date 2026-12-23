@@ -29,7 +29,7 @@
           <p class="sk-strong sk-m0">{{ i18n.t('learning.finish.gaps') }}</p>
           <ul class="sk-sm sk-yr-read" data-e2e="yr.finish.gaps">
             @for (g of p.gaps; track $index) {
-              <li>{{ i18n.t('learning.finish.empty', { name: gap(g) }) }}</li>
+              <li>{{ i18n.t(g.draft ? 'learning.finish.draft' : 'learning.finish.empty', { name: gap(g) }) }}</li>
             }
           </ul>
         </div>

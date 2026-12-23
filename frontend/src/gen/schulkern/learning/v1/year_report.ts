@@ -41,6 +41,8 @@ export enum YearReportFieldState {
   YEAR_REPORT_FIELD_STATE_OMITTED = 4,
   /** YEAR_REPORT_FIELD_STATE_EMPTY - Empty and nobody has to write it: an optional field, or a text the school has not written yet. */
   YEAR_REPORT_FIELD_STATE_EMPTY = 5,
+  /** YEAR_REPORT_FIELD_STATE_DRAFT - Entwurf prüfen*: put together from what was written in the epochs; somebody confirms or changes it, else finishing needs a reason. */
+  YEAR_REPORT_FIELD_STATE_DRAFT = 6,
   UNRECOGNIZED = -1,
 }
 
@@ -64,6 +66,9 @@ export function yearReportFieldStateFromJSON(object: any): YearReportFieldState 
     case 5:
     case "YEAR_REPORT_FIELD_STATE_EMPTY":
       return YearReportFieldState.YEAR_REPORT_FIELD_STATE_EMPTY;
+    case 6:
+    case "YEAR_REPORT_FIELD_STATE_DRAFT":
+      return YearReportFieldState.YEAR_REPORT_FIELD_STATE_DRAFT;
     case -1:
     case "UNRECOGNIZED":
     default:
@@ -85,7 +90,59 @@ export function yearReportFieldStateToJSON(object: YearReportFieldState): string
       return "YEAR_REPORT_FIELD_STATE_OMITTED";
     case YearReportFieldState.YEAR_REPORT_FIELD_STATE_EMPTY:
       return "YEAR_REPORT_FIELD_STATE_EMPTY";
+    case YearReportFieldState.YEAR_REPORT_FIELD_STATE_DRAFT:
+      return "YEAR_REPORT_FIELD_STATE_DRAFT";
     case YearReportFieldState.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
+/** Which part of a block with modules a field is. */
+export enum YearReportFieldPart {
+  /** YEAR_REPORT_FIELD_PART_UNSPECIFIED - The only field of its block, or the text for the modules of a subject. */
+  YEAR_REPORT_FIELD_PART_UNSPECIFIED = 0,
+  /** YEAR_REPORT_FIELD_PART_OPENING - The opening sentence, made from the enrolments. */
+  YEAR_REPORT_FIELD_PART_OPENING = 1,
+  /** YEAR_REPORT_FIELD_PART_GENERAL - The description of an offering; what is saved here stands in the report of this child only. */
+  YEAR_REPORT_FIELD_PART_GENERAL = 2,
+  /** YEAR_REPORT_FIELD_PART_PERSONAL - The personal sentences about the child in an offering. */
+  YEAR_REPORT_FIELD_PART_PERSONAL = 3,
+  UNRECOGNIZED = -1,
+}
+
+export function yearReportFieldPartFromJSON(object: any): YearReportFieldPart {
+  switch (object) {
+    case 0:
+    case "YEAR_REPORT_FIELD_PART_UNSPECIFIED":
+      return YearReportFieldPart.YEAR_REPORT_FIELD_PART_UNSPECIFIED;
+    case 1:
+    case "YEAR_REPORT_FIELD_PART_OPENING":
+      return YearReportFieldPart.YEAR_REPORT_FIELD_PART_OPENING;
+    case 2:
+    case "YEAR_REPORT_FIELD_PART_GENERAL":
+      return YearReportFieldPart.YEAR_REPORT_FIELD_PART_GENERAL;
+    case 3:
+    case "YEAR_REPORT_FIELD_PART_PERSONAL":
+      return YearReportFieldPart.YEAR_REPORT_FIELD_PART_PERSONAL;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return YearReportFieldPart.UNRECOGNIZED;
+  }
+}
+
+export function yearReportFieldPartToJSON(object: YearReportFieldPart): string {
+  switch (object) {
+    case YearReportFieldPart.YEAR_REPORT_FIELD_PART_UNSPECIFIED:
+      return "YEAR_REPORT_FIELD_PART_UNSPECIFIED";
+    case YearReportFieldPart.YEAR_REPORT_FIELD_PART_OPENING:
+      return "YEAR_REPORT_FIELD_PART_OPENING";
+    case YearReportFieldPart.YEAR_REPORT_FIELD_PART_GENERAL:
+      return "YEAR_REPORT_FIELD_PART_GENERAL";
+    case YearReportFieldPart.YEAR_REPORT_FIELD_PART_PERSONAL:
+      return "YEAR_REPORT_FIELD_PART_PERSONAL";
+    case YearReportFieldPart.UNRECOGNIZED:
     default:
       return "UNRECOGNIZED";
   }
@@ -184,6 +241,16 @@ export function yearReportPrintStateToJSON(object: YearReportPrintState): string
   }
 }
 
+/** Something Schulkern proposes; nothing of it stands in the report before somebody takes it. */
+export interface YearReportSuggestion {
+  /** The whole text for this child. */
+  text: string;
+  /** The sentence of the list it is; empty for a new opening sentence. */
+  sentenceId: string;
+  /** The title of the module the sentence is suggested for. */
+  because: string;
+}
+
 /** A stretch of a text: words as they were written, or what Schulkern put in for a placeholder. */
 export interface YearReportSpan {
   /** The words. */
@@ -204,6 +271,10 @@ export interface YearReportChoice {
 export interface YearReportFieldKey {
   /** UUID of the block. */
   blockId: string;
+  /** UUID of the module, for a block that has fields for each; empty else. */
+  itemId: string;
+  /** Which part. */
+  part: YearReportFieldPart;
 }
 
 /** A field of a report as it stands. */
@@ -246,6 +317,8 @@ export interface YearReportField {
     | undefined;
   /** Counts its changes; 0 when nobody saved it yet. */
   rowVersion: bigint;
+  /** A proposal beside it; absent for none. */
+  suggestion: YearReportSuggestion | undefined;
 }
 
 /** A section of a report. */
@@ -570,6 +643,8 @@ export interface YearReportGap {
   name: string;
   /** Who has to write it. */
   responsible: string[];
+  /** There is a draft, which is printed as it stands, but nobody confirmed it. */
+  draft: boolean;
 }
 
 /** What finishing a report would make of it. */
@@ -805,6 +880,8 @@ export interface StoredYearReportField {
   itemId: string;
   /** Which part of it: TEXT, OPENING, GENERAL or PERSONAL. */
   part: string;
+  /** It is a part of a module: the parts of one module are one paragraph. */
+  grouped: boolean;
 }
 
 /** A section of a finished report. Stored, never sent. */
@@ -842,6 +919,203 @@ export interface StoredYearReport {
   /** The sections. */
   sections: StoredYearReportSection[];
 }
+
+/** Asks for the caller's fields. */
+export interface ListOpenFieldsRequest {
+  /** The school year; empty for the current one. */
+  academicYearId: string;
+}
+
+/** The caller's fields of a school year. */
+export interface ListOpenFieldsResponse {
+  /** UUID of the school year. */
+  academicYearId: string;
+  /** Its name. */
+  yearName: string;
+  /** One for each offering, and one for the text of each subject, in the order of their names. */
+  groups: YearReportFieldGroup[];
+  /** The reports open on this day, while it lies ahead; absent once one is open. */
+  opensOn: LocalDate | undefined;
+}
+
+/** The fields of one offering, or of the modules of one subject. */
+export interface YearReportFieldGroup {
+  /** What it is called: the title of the module, or the name of the block. */
+  title: string;
+  /** An offering: UUID of its module; empty for the text of a subject. */
+  moduleId: string;
+  /** An offering: its description for all children. */
+  general:
+    | YearReportGeneral
+    | undefined;
+  /** The children, by class and name. */
+  children: YearReportFieldChild[];
+  /** The guide of the school. */
+  guide: string;
+  /** The language of the reports. */
+  language: string;
+}
+
+/** The description of an offering for a school year. */
+export interface YearReportGeneral {
+  /** The text; the description of the latest epoch while nobody wrote one for the year. */
+  text: string;
+  /** Nobody wrote one for the year. */
+  draft: boolean;
+  /** Who saved it last; empty when nobody did. */
+  updatedByName: string;
+  /** When it was saved last. */
+  updatedAt:
+    | Date
+    | undefined;
+  /** Counts its changes; 0 when nobody saved it yet. */
+  rowVersion: bigint;
+}
+
+/** The field of a child. */
+export interface YearReportFieldChild {
+  /** UUID of the child. */
+  studentId: string;
+  /** Her first and last name. */
+  name: string;
+  /** Her class. */
+  className: string;
+  /** The opening sentence that stands before it. */
+  lead: string;
+  /** The field. */
+  field:
+    | YearReportField
+    | undefined;
+  /** Her report is finished: the field is only to read. */
+  finished: boolean;
+}
+
+/** Saves the description of an offering. */
+export interface SaveGeneralDescriptionRequest {
+  /** UUID chosen by the client; a repeated request gets the first answer. */
+  idempotencyKey: string;
+  /** UUID of the module. */
+  moduleId: string;
+  /** UUID of the school year. */
+  academicYearId: string;
+  /** The version the caller read; 0 for none. */
+  rowVersion: bigint;
+  /** The text; empty takes it back to that of the latest epoch. */
+  text: string;
+}
+
+/** The description that was saved. */
+export interface SaveGeneralDescriptionResponse {
+  /** The version after the save. */
+  rowVersion: bigint;
+  /** When it was saved. */
+  savedAt: Date | undefined;
+}
+
+function createBaseYearReportSuggestion(): YearReportSuggestion {
+  return { text: "", sentenceId: "", because: "" };
+}
+
+export const YearReportSuggestion: MessageFns<YearReportSuggestion> = {
+  encode(message: YearReportSuggestion, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.text !== "") {
+      writer.uint32(10).string(message.text);
+    }
+    if (message.sentenceId !== "") {
+      writer.uint32(18).string(message.sentenceId);
+    }
+    if (message.because !== "") {
+      writer.uint32(26).string(message.because);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): YearReportSuggestion {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseYearReportSuggestion();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.text = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.sentenceId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.because = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): YearReportSuggestion {
+    return {
+      text: isSet(object.text) ? globalThis.String(object.text) : "",
+      sentenceId: isSet(object.sentenceId)
+        ? globalThis.String(object.sentenceId)
+        : isSet(object.sentence_id)
+        ? globalThis.String(object.sentence_id)
+        : "",
+      because: isSet(object.because) ? globalThis.String(object.because) : "",
+    };
+  },
+
+  toJSON(message: YearReportSuggestion): unknown {
+    const obj: any = {};
+    if (message.text !== "") {
+      obj.text = message.text;
+    }
+    if (message.sentenceId !== "") {
+      obj.sentenceId = message.sentenceId;
+    }
+    if (message.because !== "") {
+      obj.because = message.because;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<YearReportSuggestion>): YearReportSuggestion {
+    return YearReportSuggestion.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<YearReportSuggestion>): YearReportSuggestion {
+    const message = createBaseYearReportSuggestion();
+    message.text = object.text ?? "";
+    message.sentenceId = object.sentenceId ?? "";
+    message.because = object.because ?? "";
+    return message;
+  },
+};
 
 function createBaseYearReportSpan(): YearReportSpan {
   return { text: "", filled: false };
@@ -1018,13 +1292,19 @@ export const YearReportChoice: MessageFns<YearReportChoice> = {
 };
 
 function createBaseYearReportFieldKey(): YearReportFieldKey {
-  return { blockId: "" };
+  return { blockId: "", itemId: "", part: 0 };
 }
 
 export const YearReportFieldKey: MessageFns<YearReportFieldKey> = {
   encode(message: YearReportFieldKey, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.blockId !== "") {
       writer.uint32(10).string(message.blockId);
+    }
+    if (message.itemId !== "") {
+      writer.uint32(18).string(message.itemId);
+    }
+    if (message.part !== 0) {
+      writer.uint32(24).int32(message.part);
     }
     return writer;
   },
@@ -1050,6 +1330,22 @@ export const YearReportFieldKey: MessageFns<YearReportFieldKey> = {
             message.blockId = reader.string();
             continue;
           }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.itemId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.part = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1069,6 +1365,12 @@ export const YearReportFieldKey: MessageFns<YearReportFieldKey> = {
         : isSet(object.block_id)
         ? globalThis.String(object.block_id)
         : "",
+      itemId: isSet(object.itemId)
+        ? globalThis.String(object.itemId)
+        : isSet(object.item_id)
+        ? globalThis.String(object.item_id)
+        : "",
+      part: isSet(object.part) ? yearReportFieldPartFromJSON(object.part) : 0,
     };
   },
 
@@ -1076,6 +1378,12 @@ export const YearReportFieldKey: MessageFns<YearReportFieldKey> = {
     const obj: any = {};
     if (message.blockId !== "") {
       obj.blockId = message.blockId;
+    }
+    if (message.itemId !== "") {
+      obj.itemId = message.itemId;
+    }
+    if (message.part !== 0) {
+      obj.part = yearReportFieldPartToJSON(message.part);
     }
     return obj;
   },
@@ -1086,6 +1394,8 @@ export const YearReportFieldKey: MessageFns<YearReportFieldKey> = {
   fromPartial(object: DeepPartial<YearReportFieldKey>): YearReportFieldKey {
     const message = createBaseYearReportFieldKey();
     message.blockId = object.blockId ?? "";
+    message.itemId = object.itemId ?? "";
+    message.part = object.part ?? 0;
     return message;
   },
 };
@@ -1109,6 +1419,7 @@ function createBaseYearReportField(): YearReportField {
     updatedByName: "",
     updatedAt: undefined,
     rowVersion: 0n,
+    suggestion: undefined,
   };
 }
 
@@ -1171,6 +1482,9 @@ export const YearReportField: MessageFns<YearReportField> = {
         throw new globalThis.Error("value provided for field message.rowVersion of type int64 too large");
       }
       writer.uint32(136).int64(message.rowVersion);
+    }
+    if (message.suggestion !== undefined) {
+      YearReportSuggestion.encode(message.suggestion, writer.uint32(146).fork()).join();
     }
     return writer;
   },
@@ -1334,6 +1648,14 @@ export const YearReportField: MessageFns<YearReportField> = {
             message.rowVersion = reader.int64() as bigint;
             continue;
           }
+          case 18: {
+            if (tag !== 146) {
+              break;
+            }
+
+            message.suggestion = YearReportSuggestion.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1391,6 +1713,7 @@ export const YearReportField: MessageFns<YearReportField> = {
         : isSet(object.row_version)
         ? BigInt(object.row_version)
         : 0n,
+      suggestion: isSet(object.suggestion) ? YearReportSuggestion.fromJSON(object.suggestion) : undefined,
     };
   },
 
@@ -1447,6 +1770,9 @@ export const YearReportField: MessageFns<YearReportField> = {
     if (message.rowVersion !== 0n) {
       obj.rowVersion = message.rowVersion.toString();
     }
+    if (message.suggestion !== undefined) {
+      obj.suggestion = YearReportSuggestion.toJSON(message.suggestion);
+    }
     return obj;
   },
 
@@ -1476,6 +1802,9 @@ export const YearReportField: MessageFns<YearReportField> = {
     message.rowVersion = (object.rowVersion !== undefined && object.rowVersion !== null)
       ? BigInt(object.rowVersion)
       : 0n;
+    message.suggestion = (object.suggestion !== undefined && object.suggestion !== null)
+      ? YearReportSuggestion.fromPartial(object.suggestion)
+      : undefined;
     return message;
   },
 };
@@ -4612,7 +4941,7 @@ export const PreviewYearReportRequest: MessageFns<PreviewYearReportRequest> = {
 };
 
 function createBaseYearReportGap(): YearReportGap {
-  return { name: "", responsible: [] };
+  return { name: "", responsible: [], draft: false };
 }
 
 export const YearReportGap: MessageFns<YearReportGap> = {
@@ -4622,6 +4951,9 @@ export const YearReportGap: MessageFns<YearReportGap> = {
     }
     for (const v of message.responsible) {
       writer.uint32(18).string(v!);
+    }
+    if (message.draft !== false) {
+      writer.uint32(24).bool(message.draft);
     }
     return writer;
   },
@@ -4655,6 +4987,14 @@ export const YearReportGap: MessageFns<YearReportGap> = {
             message.responsible.push(reader.string());
             continue;
           }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.draft = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4673,6 +5013,7 @@ export const YearReportGap: MessageFns<YearReportGap> = {
       responsible: globalThis.Array.isArray(object?.responsible)
         ? object.responsible.map((e: any) => globalThis.String(e))
         : [],
+      draft: isSet(object.draft) ? globalThis.Boolean(object.draft) : false,
     };
   },
 
@@ -4684,6 +5025,9 @@ export const YearReportGap: MessageFns<YearReportGap> = {
     if (message.responsible?.length) {
       obj.responsible = message.responsible;
     }
+    if (message.draft !== false) {
+      obj.draft = message.draft;
+    }
     return obj;
   },
 
@@ -4694,6 +5038,7 @@ export const YearReportGap: MessageFns<YearReportGap> = {
     const message = createBaseYearReportGap();
     message.name = object.name ?? "";
     message.responsible = object.responsible?.map((e) => e) || [];
+    message.draft = object.draft ?? false;
     return message;
   },
 };
@@ -6906,6 +7251,7 @@ function createBaseStoredYearReportField(): StoredYearReportField {
     open: false,
     itemId: "",
     part: "",
+    grouped: false,
   };
 }
 
@@ -6943,6 +7289,9 @@ export const StoredYearReportField: MessageFns<StoredYearReportField> = {
     }
     if (message.part !== "") {
       writer.uint32(90).string(message.part);
+    }
+    if (message.grouped !== false) {
+      writer.uint32(96).bool(message.grouped);
     }
     return writer;
   },
@@ -7048,6 +7397,14 @@ export const StoredYearReportField: MessageFns<StoredYearReportField> = {
             message.part = reader.string();
             continue;
           }
+          case 12: {
+            if (tag !== 96) {
+              break;
+            }
+
+            message.grouped = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -7089,6 +7446,7 @@ export const StoredYearReportField: MessageFns<StoredYearReportField> = {
         ? globalThis.String(object.item_id)
         : "",
       part: isSet(object.part) ? globalThis.String(object.part) : "",
+      grouped: isSet(object.grouped) ? globalThis.Boolean(object.grouped) : false,
     };
   },
 
@@ -7127,6 +7485,9 @@ export const StoredYearReportField: MessageFns<StoredYearReportField> = {
     if (message.part !== "") {
       obj.part = message.part;
     }
+    if (message.grouped !== false) {
+      obj.grouped = message.grouped;
+    }
     return obj;
   },
 
@@ -7146,6 +7507,7 @@ export const StoredYearReportField: MessageFns<StoredYearReportField> = {
     message.open = object.open ?? false;
     message.itemId = object.itemId ?? "";
     message.part = object.part ?? "";
+    message.grouped = object.grouped ?? false;
     return message;
   },
 };
@@ -7524,6 +7886,930 @@ export const StoredYearReport: MessageFns<StoredYearReport> = {
   },
 };
 
+function createBaseListOpenFieldsRequest(): ListOpenFieldsRequest {
+  return { academicYearId: "" };
+}
+
+export const ListOpenFieldsRequest: MessageFns<ListOpenFieldsRequest> = {
+  encode(message: ListOpenFieldsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.academicYearId !== "") {
+      writer.uint32(10).string(message.academicYearId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListOpenFieldsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListOpenFieldsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.academicYearId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListOpenFieldsRequest {
+    return {
+      academicYearId: isSet(object.academicYearId)
+        ? globalThis.String(object.academicYearId)
+        : isSet(object.academic_year_id)
+        ? globalThis.String(object.academic_year_id)
+        : "",
+    };
+  },
+
+  toJSON(message: ListOpenFieldsRequest): unknown {
+    const obj: any = {};
+    if (message.academicYearId !== "") {
+      obj.academicYearId = message.academicYearId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ListOpenFieldsRequest>): ListOpenFieldsRequest {
+    return ListOpenFieldsRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ListOpenFieldsRequest>): ListOpenFieldsRequest {
+    const message = createBaseListOpenFieldsRequest();
+    message.academicYearId = object.academicYearId ?? "";
+    return message;
+  },
+};
+
+function createBaseListOpenFieldsResponse(): ListOpenFieldsResponse {
+  return { academicYearId: "", yearName: "", groups: [], opensOn: undefined };
+}
+
+export const ListOpenFieldsResponse: MessageFns<ListOpenFieldsResponse> = {
+  encode(message: ListOpenFieldsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.academicYearId !== "") {
+      writer.uint32(10).string(message.academicYearId);
+    }
+    if (message.yearName !== "") {
+      writer.uint32(18).string(message.yearName);
+    }
+    for (const v of message.groups) {
+      YearReportFieldGroup.encode(v!, writer.uint32(26).fork()).join();
+    }
+    if (message.opensOn !== undefined) {
+      LocalDate.encode(message.opensOn, writer.uint32(34).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListOpenFieldsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListOpenFieldsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.academicYearId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.yearName = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.groups.push(YearReportFieldGroup.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.opensOn = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListOpenFieldsResponse {
+    return {
+      academicYearId: isSet(object.academicYearId)
+        ? globalThis.String(object.academicYearId)
+        : isSet(object.academic_year_id)
+        ? globalThis.String(object.academic_year_id)
+        : "",
+      yearName: isSet(object.yearName)
+        ? globalThis.String(object.yearName)
+        : isSet(object.year_name)
+        ? globalThis.String(object.year_name)
+        : "",
+      groups: globalThis.Array.isArray(object?.groups)
+        ? object.groups.map((e: any) => YearReportFieldGroup.fromJSON(e))
+        : [],
+      opensOn: isSet(object.opensOn)
+        ? LocalDate.fromJSON(object.opensOn)
+        : isSet(object.opens_on)
+        ? LocalDate.fromJSON(object.opens_on)
+        : undefined,
+    };
+  },
+
+  toJSON(message: ListOpenFieldsResponse): unknown {
+    const obj: any = {};
+    if (message.academicYearId !== "") {
+      obj.academicYearId = message.academicYearId;
+    }
+    if (message.yearName !== "") {
+      obj.yearName = message.yearName;
+    }
+    if (message.groups?.length) {
+      obj.groups = message.groups.map((e) => YearReportFieldGroup.toJSON(e));
+    }
+    if (message.opensOn !== undefined) {
+      obj.opensOn = LocalDate.toJSON(message.opensOn);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ListOpenFieldsResponse>): ListOpenFieldsResponse {
+    return ListOpenFieldsResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ListOpenFieldsResponse>): ListOpenFieldsResponse {
+    const message = createBaseListOpenFieldsResponse();
+    message.academicYearId = object.academicYearId ?? "";
+    message.yearName = object.yearName ?? "";
+    message.groups = object.groups?.map((e) => YearReportFieldGroup.fromPartial(e)) || [];
+    message.opensOn = (object.opensOn !== undefined && object.opensOn !== null)
+      ? LocalDate.fromPartial(object.opensOn)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseYearReportFieldGroup(): YearReportFieldGroup {
+  return { title: "", moduleId: "", general: undefined, children: [], guide: "", language: "" };
+}
+
+export const YearReportFieldGroup: MessageFns<YearReportFieldGroup> = {
+  encode(message: YearReportFieldGroup, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.title !== "") {
+      writer.uint32(10).string(message.title);
+    }
+    if (message.moduleId !== "") {
+      writer.uint32(18).string(message.moduleId);
+    }
+    if (message.general !== undefined) {
+      YearReportGeneral.encode(message.general, writer.uint32(26).fork()).join();
+    }
+    for (const v of message.children) {
+      YearReportFieldChild.encode(v!, writer.uint32(34).fork()).join();
+    }
+    if (message.guide !== "") {
+      writer.uint32(42).string(message.guide);
+    }
+    if (message.language !== "") {
+      writer.uint32(50).string(message.language);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): YearReportFieldGroup {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseYearReportFieldGroup();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.title = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.moduleId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.general = YearReportGeneral.decode(reader, reader.uint32());
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.children.push(YearReportFieldChild.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.guide = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.language = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): YearReportFieldGroup {
+    return {
+      title: isSet(object.title) ? globalThis.String(object.title) : "",
+      moduleId: isSet(object.moduleId)
+        ? globalThis.String(object.moduleId)
+        : isSet(object.module_id)
+        ? globalThis.String(object.module_id)
+        : "",
+      general: isSet(object.general) ? YearReportGeneral.fromJSON(object.general) : undefined,
+      children: globalThis.Array.isArray(object?.children)
+        ? object.children.map((e: any) => YearReportFieldChild.fromJSON(e))
+        : [],
+      guide: isSet(object.guide) ? globalThis.String(object.guide) : "",
+      language: isSet(object.language) ? globalThis.String(object.language) : "",
+    };
+  },
+
+  toJSON(message: YearReportFieldGroup): unknown {
+    const obj: any = {};
+    if (message.title !== "") {
+      obj.title = message.title;
+    }
+    if (message.moduleId !== "") {
+      obj.moduleId = message.moduleId;
+    }
+    if (message.general !== undefined) {
+      obj.general = YearReportGeneral.toJSON(message.general);
+    }
+    if (message.children?.length) {
+      obj.children = message.children.map((e) => YearReportFieldChild.toJSON(e));
+    }
+    if (message.guide !== "") {
+      obj.guide = message.guide;
+    }
+    if (message.language !== "") {
+      obj.language = message.language;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<YearReportFieldGroup>): YearReportFieldGroup {
+    return YearReportFieldGroup.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<YearReportFieldGroup>): YearReportFieldGroup {
+    const message = createBaseYearReportFieldGroup();
+    message.title = object.title ?? "";
+    message.moduleId = object.moduleId ?? "";
+    message.general = (object.general !== undefined && object.general !== null)
+      ? YearReportGeneral.fromPartial(object.general)
+      : undefined;
+    message.children = object.children?.map((e) => YearReportFieldChild.fromPartial(e)) || [];
+    message.guide = object.guide ?? "";
+    message.language = object.language ?? "";
+    return message;
+  },
+};
+
+function createBaseYearReportGeneral(): YearReportGeneral {
+  return { text: "", draft: false, updatedByName: "", updatedAt: undefined, rowVersion: 0n };
+}
+
+export const YearReportGeneral: MessageFns<YearReportGeneral> = {
+  encode(message: YearReportGeneral, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.text !== "") {
+      writer.uint32(10).string(message.text);
+    }
+    if (message.draft !== false) {
+      writer.uint32(16).bool(message.draft);
+    }
+    if (message.updatedByName !== "") {
+      writer.uint32(26).string(message.updatedByName);
+    }
+    if (message.updatedAt !== undefined) {
+      Timestamp.encode(toTimestamp(message.updatedAt), writer.uint32(34).fork()).join();
+    }
+    if (message.rowVersion !== 0n) {
+      if (BigInt.asIntN(64, message.rowVersion) !== message.rowVersion) {
+        throw new globalThis.Error("value provided for field message.rowVersion of type int64 too large");
+      }
+      writer.uint32(40).int64(message.rowVersion);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): YearReportGeneral {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseYearReportGeneral();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.text = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.draft = reader.bool();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.updatedByName = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.updatedAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.rowVersion = reader.int64() as bigint;
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): YearReportGeneral {
+    return {
+      text: isSet(object.text) ? globalThis.String(object.text) : "",
+      draft: isSet(object.draft) ? globalThis.Boolean(object.draft) : false,
+      updatedByName: isSet(object.updatedByName)
+        ? globalThis.String(object.updatedByName)
+        : isSet(object.updated_by_name)
+        ? globalThis.String(object.updated_by_name)
+        : "",
+      updatedAt: isSet(object.updatedAt)
+        ? fromJsonTimestamp(object.updatedAt)
+        : isSet(object.updated_at)
+        ? fromJsonTimestamp(object.updated_at)
+        : undefined,
+      rowVersion: isSet(object.rowVersion)
+        ? BigInt(object.rowVersion)
+        : isSet(object.row_version)
+        ? BigInt(object.row_version)
+        : 0n,
+    };
+  },
+
+  toJSON(message: YearReportGeneral): unknown {
+    const obj: any = {};
+    if (message.text !== "") {
+      obj.text = message.text;
+    }
+    if (message.draft !== false) {
+      obj.draft = message.draft;
+    }
+    if (message.updatedByName !== "") {
+      obj.updatedByName = message.updatedByName;
+    }
+    if (message.updatedAt !== undefined) {
+      obj.updatedAt = message.updatedAt.toISOString();
+    }
+    if (message.rowVersion !== 0n) {
+      obj.rowVersion = message.rowVersion.toString();
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<YearReportGeneral>): YearReportGeneral {
+    return YearReportGeneral.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<YearReportGeneral>): YearReportGeneral {
+    const message = createBaseYearReportGeneral();
+    message.text = object.text ?? "";
+    message.draft = object.draft ?? false;
+    message.updatedByName = object.updatedByName ?? "";
+    message.updatedAt = object.updatedAt ?? undefined;
+    message.rowVersion = (object.rowVersion !== undefined && object.rowVersion !== null)
+      ? BigInt(object.rowVersion)
+      : 0n;
+    return message;
+  },
+};
+
+function createBaseYearReportFieldChild(): YearReportFieldChild {
+  return { studentId: "", name: "", className: "", lead: "", field: undefined, finished: false };
+}
+
+export const YearReportFieldChild: MessageFns<YearReportFieldChild> = {
+  encode(message: YearReportFieldChild, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.studentId !== "") {
+      writer.uint32(10).string(message.studentId);
+    }
+    if (message.name !== "") {
+      writer.uint32(18).string(message.name);
+    }
+    if (message.className !== "") {
+      writer.uint32(26).string(message.className);
+    }
+    if (message.lead !== "") {
+      writer.uint32(34).string(message.lead);
+    }
+    if (message.field !== undefined) {
+      YearReportField.encode(message.field, writer.uint32(42).fork()).join();
+    }
+    if (message.finished !== false) {
+      writer.uint32(48).bool(message.finished);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): YearReportFieldChild {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseYearReportFieldChild();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.className = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.lead = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.field = YearReportField.decode(reader, reader.uint32());
+            continue;
+          }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.finished = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): YearReportFieldChild {
+    return {
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+      className: isSet(object.className)
+        ? globalThis.String(object.className)
+        : isSet(object.class_name)
+        ? globalThis.String(object.class_name)
+        : "",
+      lead: isSet(object.lead) ? globalThis.String(object.lead) : "",
+      field: isSet(object.field) ? YearReportField.fromJSON(object.field) : undefined,
+      finished: isSet(object.finished) ? globalThis.Boolean(object.finished) : false,
+    };
+  },
+
+  toJSON(message: YearReportFieldChild): unknown {
+    const obj: any = {};
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    if (message.className !== "") {
+      obj.className = message.className;
+    }
+    if (message.lead !== "") {
+      obj.lead = message.lead;
+    }
+    if (message.field !== undefined) {
+      obj.field = YearReportField.toJSON(message.field);
+    }
+    if (message.finished !== false) {
+      obj.finished = message.finished;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<YearReportFieldChild>): YearReportFieldChild {
+    return YearReportFieldChild.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<YearReportFieldChild>): YearReportFieldChild {
+    const message = createBaseYearReportFieldChild();
+    message.studentId = object.studentId ?? "";
+    message.name = object.name ?? "";
+    message.className = object.className ?? "";
+    message.lead = object.lead ?? "";
+    message.field = (object.field !== undefined && object.field !== null)
+      ? YearReportField.fromPartial(object.field)
+      : undefined;
+    message.finished = object.finished ?? false;
+    return message;
+  },
+};
+
+function createBaseSaveGeneralDescriptionRequest(): SaveGeneralDescriptionRequest {
+  return { idempotencyKey: "", moduleId: "", academicYearId: "", rowVersion: 0n, text: "" };
+}
+
+export const SaveGeneralDescriptionRequest: MessageFns<SaveGeneralDescriptionRequest> = {
+  encode(message: SaveGeneralDescriptionRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.moduleId !== "") {
+      writer.uint32(18).string(message.moduleId);
+    }
+    if (message.academicYearId !== "") {
+      writer.uint32(26).string(message.academicYearId);
+    }
+    if (message.rowVersion !== 0n) {
+      if (BigInt.asIntN(64, message.rowVersion) !== message.rowVersion) {
+        throw new globalThis.Error("value provided for field message.rowVersion of type int64 too large");
+      }
+      writer.uint32(32).int64(message.rowVersion);
+    }
+    if (message.text !== "") {
+      writer.uint32(42).string(message.text);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SaveGeneralDescriptionRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSaveGeneralDescriptionRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.moduleId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.academicYearId = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.rowVersion = reader.int64() as bigint;
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.text = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SaveGeneralDescriptionRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      moduleId: isSet(object.moduleId)
+        ? globalThis.String(object.moduleId)
+        : isSet(object.module_id)
+        ? globalThis.String(object.module_id)
+        : "",
+      academicYearId: isSet(object.academicYearId)
+        ? globalThis.String(object.academicYearId)
+        : isSet(object.academic_year_id)
+        ? globalThis.String(object.academic_year_id)
+        : "",
+      rowVersion: isSet(object.rowVersion)
+        ? BigInt(object.rowVersion)
+        : isSet(object.row_version)
+        ? BigInt(object.row_version)
+        : 0n,
+      text: isSet(object.text) ? globalThis.String(object.text) : "",
+    };
+  },
+
+  toJSON(message: SaveGeneralDescriptionRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.moduleId !== "") {
+      obj.moduleId = message.moduleId;
+    }
+    if (message.academicYearId !== "") {
+      obj.academicYearId = message.academicYearId;
+    }
+    if (message.rowVersion !== 0n) {
+      obj.rowVersion = message.rowVersion.toString();
+    }
+    if (message.text !== "") {
+      obj.text = message.text;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SaveGeneralDescriptionRequest>): SaveGeneralDescriptionRequest {
+    return SaveGeneralDescriptionRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SaveGeneralDescriptionRequest>): SaveGeneralDescriptionRequest {
+    const message = createBaseSaveGeneralDescriptionRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.moduleId = object.moduleId ?? "";
+    message.academicYearId = object.academicYearId ?? "";
+    message.rowVersion = (object.rowVersion !== undefined && object.rowVersion !== null)
+      ? BigInt(object.rowVersion)
+      : 0n;
+    message.text = object.text ?? "";
+    return message;
+  },
+};
+
+function createBaseSaveGeneralDescriptionResponse(): SaveGeneralDescriptionResponse {
+  return { rowVersion: 0n, savedAt: undefined };
+}
+
+export const SaveGeneralDescriptionResponse: MessageFns<SaveGeneralDescriptionResponse> = {
+  encode(message: SaveGeneralDescriptionResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.rowVersion !== 0n) {
+      if (BigInt.asIntN(64, message.rowVersion) !== message.rowVersion) {
+        throw new globalThis.Error("value provided for field message.rowVersion of type int64 too large");
+      }
+      writer.uint32(8).int64(message.rowVersion);
+    }
+    if (message.savedAt !== undefined) {
+      Timestamp.encode(toTimestamp(message.savedAt), writer.uint32(18).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SaveGeneralDescriptionResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSaveGeneralDescriptionResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.rowVersion = reader.int64() as bigint;
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.savedAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SaveGeneralDescriptionResponse {
+    return {
+      rowVersion: isSet(object.rowVersion)
+        ? BigInt(object.rowVersion)
+        : isSet(object.row_version)
+        ? BigInt(object.row_version)
+        : 0n,
+      savedAt: isSet(object.savedAt)
+        ? fromJsonTimestamp(object.savedAt)
+        : isSet(object.saved_at)
+        ? fromJsonTimestamp(object.saved_at)
+        : undefined,
+    };
+  },
+
+  toJSON(message: SaveGeneralDescriptionResponse): unknown {
+    const obj: any = {};
+    if (message.rowVersion !== 0n) {
+      obj.rowVersion = message.rowVersion.toString();
+    }
+    if (message.savedAt !== undefined) {
+      obj.savedAt = message.savedAt.toISOString();
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SaveGeneralDescriptionResponse>): SaveGeneralDescriptionResponse {
+    return SaveGeneralDescriptionResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SaveGeneralDescriptionResponse>): SaveGeneralDescriptionResponse {
+    const message = createBaseSaveGeneralDescriptionResponse();
+    message.rowVersion = (object.rowVersion !== undefined && object.rowVersion !== null)
+      ? BigInt(object.rowVersion)
+      : 0n;
+    message.savedAt = object.savedAt ?? undefined;
+    return message;
+  },
+};
+
 /**
  * Authorization (PROFILES §3): "Year report, a draft": the team of the template, the child's coach (and her deputy) and the school admin
  * read and write every field, whoever is responsible for a field only this one with the child's name and class. PERMISSION_DENIED
@@ -7642,6 +8928,31 @@ export const YearReportServiceDefinition = {
       requestType: GetYearReportPrintFileRequest as typeof GetYearReportPrintFileRequest,
       requestStream: false,
       responseType: GetYearReportPrintFileResponse as typeof GetYearReportPrintFileResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * What the caller still has to write about her modules and offerings in the reports of the school year, by offering, by subject; also what
+     * she has written already. Whoever teaches nothing gets nothing. INVALID_ARGUMENT "academic_year_id" for one that is no UUID.
+     */
+    listOpenFields: {
+      name: "ListOpenFields",
+      requestType: ListOpenFieldsRequest as typeof ListOpenFieldsRequest,
+      requestStream: false,
+      responseType: ListOpenFieldsResponse as typeof ListOpenFieldsResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Saves the description of an offering, once for the reports of all children of the school year: whoever teaches the module that year, and
+     * the school admin. ABORTED "stale"; INVALID_ARGUMENT "too_long:<n>:<limit>"; PERMISSION_DENIED "offering"; FAILED_PRECONDITION "no_modules" while
+     * the modules are switched off.
+     */
+    saveGeneralDescription: {
+      name: "SaveGeneralDescription",
+      requestType: SaveGeneralDescriptionRequest as typeof SaveGeneralDescriptionRequest,
+      requestStream: false,
+      responseType: SaveGeneralDescriptionResponse as typeof SaveGeneralDescriptionResponse,
       responseStream: false,
       options: {},
     },

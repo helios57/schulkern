@@ -270,6 +270,8 @@ export interface FeedbackRow {
   mode: LevelEvaluationMode;
   /** The version of the sentences, 0 while none were saved. */
   rowVersion: bigint;
+  /** Her year summary has its field in her year report, whatever the level's evaluation is. */
+  inYearReport: boolean;
 }
 
 /** The feedback of an offering in its epoch. */
@@ -428,6 +430,11 @@ export interface YearSummary {
   epochs: EpochFeedback[];
   /** The version of the text, 0 while none was saved. */
   rowVersion: bigint;
+  /**
+   * It has its field in the student's year report, and the caller writes it there; can_edit is false then. The text may be longer than
+   * 1000 characters.
+   */
+  inYearReport: boolean;
 }
 
 /** Asks for the year summary of a participant of an offering. */
@@ -2366,6 +2373,7 @@ function createBaseFeedbackRow(): FeedbackRow {
     writtenByName: "",
     mode: 0,
     rowVersion: 0n,
+    inYearReport: false,
   };
 }
 
@@ -2397,6 +2405,9 @@ export const FeedbackRow: MessageFns<FeedbackRow> = {
         throw new globalThis.Error("value provided for field message.rowVersion of type int64 too large");
       }
       writer.uint32(64).int64(message.rowVersion);
+    }
+    if (message.inYearReport !== false) {
+      writer.uint32(72).bool(message.inYearReport);
     }
     return writer;
   },
@@ -2478,6 +2489,14 @@ export const FeedbackRow: MessageFns<FeedbackRow> = {
             message.rowVersion = reader.int64() as bigint;
             continue;
           }
+          case 9: {
+            if (tag !== 72) {
+              break;
+            }
+
+            message.inYearReport = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2520,6 +2539,11 @@ export const FeedbackRow: MessageFns<FeedbackRow> = {
         : isSet(object.row_version)
         ? BigInt(object.row_version)
         : 0n,
+      inYearReport: isSet(object.inYearReport)
+        ? globalThis.Boolean(object.inYearReport)
+        : isSet(object.in_year_report)
+        ? globalThis.Boolean(object.in_year_report)
+        : false,
     };
   },
 
@@ -2549,6 +2573,9 @@ export const FeedbackRow: MessageFns<FeedbackRow> = {
     if (message.rowVersion !== 0n) {
       obj.rowVersion = message.rowVersion.toString();
     }
+    if (message.inYearReport !== false) {
+      obj.inYearReport = message.inYearReport;
+    }
     return obj;
   },
 
@@ -2567,6 +2594,7 @@ export const FeedbackRow: MessageFns<FeedbackRow> = {
     message.rowVersion = (object.rowVersion !== undefined && object.rowVersion !== null)
       ? BigInt(object.rowVersion)
       : 0n;
+    message.inYearReport = object.inYearReport ?? false;
     return message;
   },
 };
@@ -3880,6 +3908,7 @@ function createBaseYearSummary(): YearSummary {
     lastDay: undefined,
     epochs: [],
     rowVersion: 0n,
+    inYearReport: false,
   };
 }
 
@@ -3929,6 +3958,9 @@ export const YearSummary: MessageFns<YearSummary> = {
         throw new globalThis.Error("value provided for field message.rowVersion of type int64 too large");
       }
       writer.uint32(112).int64(message.rowVersion);
+    }
+    if (message.inYearReport !== false) {
+      writer.uint32(120).bool(message.inYearReport);
     }
     return writer;
   },
@@ -4058,6 +4090,14 @@ export const YearSummary: MessageFns<YearSummary> = {
             message.rowVersion = reader.int64() as bigint;
             continue;
           }
+          case 15: {
+            if (tag !== 120) {
+              break;
+            }
+
+            message.inYearReport = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4124,6 +4164,11 @@ export const YearSummary: MessageFns<YearSummary> = {
         : isSet(object.row_version)
         ? BigInt(object.row_version)
         : 0n,
+      inYearReport: isSet(object.inYearReport)
+        ? globalThis.Boolean(object.inYearReport)
+        : isSet(object.in_year_report)
+        ? globalThis.Boolean(object.in_year_report)
+        : false,
     };
   },
 
@@ -4171,6 +4216,9 @@ export const YearSummary: MessageFns<YearSummary> = {
     if (message.rowVersion !== 0n) {
       obj.rowVersion = message.rowVersion.toString();
     }
+    if (message.inYearReport !== false) {
+      obj.inYearReport = message.inYearReport;
+    }
     return obj;
   },
 
@@ -4199,6 +4247,7 @@ export const YearSummary: MessageFns<YearSummary> = {
     message.rowVersion = (object.rowVersion !== undefined && object.rowVersion !== null)
       ? BigInt(object.rowVersion)
       : 0n;
+    message.inYearReport = object.inYearReport ?? false;
     return message;
   },
 };
@@ -4847,7 +4896,8 @@ export const EvaluationServiceDefinition = {
      * person changes the text, its last writer is told in the same transaction; the family never is. Errors: INVALID_ARGUMENT
      * "idempotency_key", "student_id", "module_id", "academic_year_id" or "text" (more than 1000 characters after trimming spaces);
      * NOT_FOUND "summary"; PERMISSION_DENIED "summary" for another teacher and "permission denied" for every other role;
-     * FAILED_PRECONDITION "no_year_summary" and "summary_closed" outside its time; ABORTED "stale" when another person saved a different
+     * FAILED_PRECONDITION "no_year_summary", "summary_closed" outside its time and "in_year_report" for one that has its field in the
+     * student's year report (feature learning) and is written there; ABORTED "stale" when another person saved a different
      * text since the caller read it.
      */
     saveYearSummary: {

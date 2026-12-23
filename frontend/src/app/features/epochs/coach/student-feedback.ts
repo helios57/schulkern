@@ -9,6 +9,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { GetStudentFeedbackResponse, YearSummary } from '../../../../gen/schulkern/epochs/v1/evaluation';
 import { I18n } from '../../../core/i18n/i18n';
 import { value } from '../../../core/people/labels';
@@ -29,7 +30,7 @@ import { Typing } from '../teacher/typing';
  */
 @Component({
   selector: 'sk-student-feedback',
-  imports: [Button, EffectLine, Field, Icon, Input],
+  imports: [Button, EffectLine, Field, Icon, Input, RouterLink],
   providers: [EvaluationApi],
   templateUrl: './student-feedback.html',
   changeDetection: ChangeDetectionStrategy.OnPush,

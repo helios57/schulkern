@@ -91,7 +91,7 @@ func childrenOf(ctx context.Context, db catalog.DB, now time.Time, f offeringFac
 }
 
 // feedbackOf is the answer of GetOfferingFeedback and SaveOfferingFeedback.
-func feedbackOf(ctx context.Context, db catalog.DB, now time.Time, p session.Principal, f offeringFacts) (*epochsv1.OfferingFeedback, error) {
+func (s *Service) feedbackOf(ctx context.Context, db catalog.DB, now time.Time, p session.Principal, f offeringFacts) (*epochsv1.OfferingFeedback, error) {
 	out := &epochsv1.OfferingFeedback{OfferingId: f.id, Title: f.title, Epoch: catalog.EpochProto(f.epoch, now),
 		CanWrite: f.teaches || p.Roles.Has(authz.RoleSchoolAdmin)}
 	err := db.QueryRow(ctx, `SELECT f.general_text, coalesce(u.first_name || ' ' || u.last_name, ''), f.row_version
@@ -100,6 +100,14 @@ func feedbackOf(ctx context.Context, db catalog.DB, now time.Time, p session.Pri
 		return nil, err
 	}
 	list, modes, err := evaluated(ctx, db, now, f)
+	if err != nil {
+		return nil, err
+	}
+	ids := make([]string, len(list))
+	for i, c := range list {
+		ids[i] = c.student
+	}
+	taken, err := s.people.TakesOver(ctx, db, now, f.epoch.YearID, ids)
 	if err != nil {
 		return nil, err
 	}
@@ -112,7 +120,7 @@ func feedbackOf(ctx context.Context, db catalog.DB, now time.Time, p session.Pri
 			out.Written++
 		}
 		out.Rows = append(out.Rows, &epochsv1.FeedbackRow{StudentId: c.student, Name: c.first + " " + c.last, FirstName: c.first, ClassName: c.class,
-			Text: c.text, WrittenByName: c.by, Mode: modeProto(modes.Of(c.student)), RowVersion: c.version})
+			Text: c.text, WrittenByName: c.by, Mode: modeProto(modes.Of(c.student)), RowVersion: c.version, InYearReport: taken[c.student][f.module]})
 	}
 	return out, nil
 }
@@ -147,7 +155,7 @@ func (s *Service) GetOfferingFeedback(ctx context.Context, req *epochsv1.GetOffe
 	if err != nil {
 		return nil, s.done("reading the offering", err)
 	}
-	out, err := feedbackOf(ctx, s.pool, s.clock.Now(), p, f)
+	out, err := s.feedbackOf(ctx, s.pool, s.clock.Now(), p, f)
 	if err != nil {
 		return nil, s.done("reading the feedback", err)
 	}
@@ -259,7 +267,7 @@ func (s *Service) SaveOfferingFeedback(ctx context.Context, req *epochsv1.SaveOf
 				return err
 			}
 		}
-		out.Feedback, err = feedbackOf(ctx, tx, now, p, f)
+		out.Feedback, err = s.feedbackOf(ctx, tx, now, p, f)
 		return err
 	})
 	if err != nil {
@@ -306,7 +314,7 @@ func (s *Service) GetStudentFeedback(ctx context.Context, req *epochsv1.GetStude
 	if out.Offerings, err = studentFeedback(ctx, s.pool, req.GetStudentId(), e.ID); err != nil {
 		return nil, s.done("reading the feedback of a student", err)
 	}
-	if out.Summaries, err = summariesOf(ctx, s.pool, p, now, req.GetStudentId(), e.YearID); err != nil {
+	if out.Summaries, err = s.summariesOf(ctx, s.pool, p, now, req.GetStudentId(), e.YearID); err != nil {
 		return nil, s.done("reading the year summaries of a student", err)
 	}
 	return out, nil

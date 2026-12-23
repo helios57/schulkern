@@ -26,8 +26,13 @@ import (
 // stateFinished is the state of a report whose last version stands; a report under correction is a draft again.
 const stateFinished = "FINISHED"
 
-// partText is the part of a field that is the only one of its block.
-const partText = "TEXT"
+// partOf is the part of a stored field.
+func partOf(part string) string {
+	if part == "" {
+		return partText
+	}
+	return part
+}
 
 // kindFrozen is the kind of a field of a correction: the text as it was finished, whatever it was made from.
 const kindFrozen = "FROZEN"
@@ -122,8 +127,8 @@ func frozenChapters(c *child, base *learningv1.StoredYearReport, admins []person
 	for _, s := range base.GetSections() {
 		ch := &chapter{id: s.GetSectionId(), title: s.GetTitle()}
 		for _, x := range s.GetFields() {
-			f := &field{key: fieldKey{block: x.GetBlockId()}, responsible: who,
-				block: &block{id: x.GetBlockId(), kind: kindFrozen, name: x.GetName(), heading: x.GetHeading(), maxLength: int(x.GetMaxLength()), optional: x.GetOptional() && !x.GetOpen(), runsOn: x.GetRunsOn()}}
+			f := &field{key: fieldKey{x.GetBlockId(), x.GetItemId(), partOf(x.GetPart())}, responsible: who,
+				block: &block{id: x.GetBlockId(), kind: kindFrozen, name: x.GetName(), heading: x.GetHeading(), maxLength: int(x.GetMaxLength()), optional: x.GetOptional() && !x.GetOpen(), runsOn: x.GetRunsOn(), grouped: x.GetGrouped()}}
 			f.saved = c.report.fields[f.key]
 			f.compute(nil, facts{})
 			ch.fields = append(ch.fields, f)
@@ -178,8 +183,13 @@ func (v *view) freeze(s school) *learningv1.StoredYearReport {
 		sec := &learningv1.StoredYearReportSection{SectionId: ch.id, Title: ch.title}
 		for _, f := range ch.fields {
 			b := f.block
-			sec.Fields = append(sec.Fields, &learningv1.StoredYearReportField{BlockId: b.id, Name: b.name, Heading: b.heading, Text: plain(f.spans), RunsOn: b.kind == kindSentence || b.runsOn,
-				Omitted: f.state == omitted, MaxLength: int32(b.limit()), Optional: b.optional || b.kind == kindStandard, Open: f.state == open, Part: partText})
+			x := &learningv1.StoredYearReportField{BlockId: b.id, ItemId: f.key.item, Part: f.key.part, Name: f.name(), Heading: b.heading, Text: plain(f.spans),
+				RunsOn: b.kind == kindSentence || b.runsOn || b.ofModules(), Omitted: f.state == omitted, MaxLength: int32(b.limit()),
+				Optional: b.optional || b.kind == kindStandard || f.key.part == partOpening || f.state == empty, Open: f.state == open, Grouped: b.ofModules() || b.grouped}
+			if n := len(sec.Fields); x.Grouped && n > 0 && sec.Fields[n-1].GetBlockId() == b.id {
+				x.Heading = "" // the heading of the block stands above its first module
+			}
+			sec.Fields = append(sec.Fields, x)
 		}
 		out.Sections = append(out.Sections, sec)
 	}
@@ -202,23 +212,40 @@ func readText(content *learningv1.StoredYearReport) []*learningv1.YearReportText
 	var out []*learningv1.YearReportTextSection
 	for _, s := range content.GetSections() {
 		sec := &learningv1.YearReportTextSection{Title: s.GetTitle()}
-		running := false
+		var before *learningv1.StoredYearReportField // the one printed last
+		heading := map[string]string{}               // of a block whose first part is empty
 		for _, f := range s.GetFields() {
+			h := f.GetHeading()
 			if f.GetText() == "" {
+				if f.GetGrouped() && h != "" {
+					heading[f.GetBlockId()] = h
+				}
 				continue
 			}
-			if n := len(sec.Paragraphs); f.GetRunsOn() && running && f.GetHeading() == "" {
+			if h == "" {
+				h = heading[f.GetBlockId()]
+			}
+			delete(heading, f.GetBlockId())
+			if n := len(sec.Paragraphs); h == "" && continues(before, f) {
 				sec.Paragraphs[n-1].Text += " " + f.GetText()
 			} else {
-				sec.Paragraphs = append(sec.Paragraphs, &learningv1.YearReportParagraph{Heading: f.GetHeading(), Text: f.GetText()})
+				sec.Paragraphs = append(sec.Paragraphs, &learningv1.YearReportParagraph{Heading: h, Text: f.GetText()})
 			}
-			running = f.GetRunsOn()
+			before = f
 		}
 		if len(sec.Paragraphs) > 0 {
 			out = append(out, sec)
 		}
 	}
 	return out
+}
+
+// continues reports whether a text goes on in the paragraph of the one before it: the sentences of lists, and the parts of one module.
+func continues(before, f *learningv1.StoredYearReportField) bool {
+	if before == nil || !before.GetRunsOn() || !f.GetRunsOn() || before.GetGrouped() != f.GetGrouped() {
+		return false
+	}
+	return !f.GetGrouped() || (before.GetBlockId() == f.GetBlockId() && before.GetItemId() == f.GetItemId())
 }
 
 // earlierRead is the version before n that a family could read last: what a corrected report says it replaces. A version that was taken back

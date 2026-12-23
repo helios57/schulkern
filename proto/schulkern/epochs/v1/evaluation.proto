@@ -74,7 +74,8 @@ service EvaluationService {
   // person changes the text, its last writer is told in the same transaction; the family never is. Errors: INVALID_ARGUMENT
   // "idempotency_key", "student_id", "module_id", "academic_year_id" or "text" (more than 1000 characters after trimming spaces);
   // NOT_FOUND "summary"; PERMISSION_DENIED "summary" for another teacher and "permission denied" for every other role;
-  // FAILED_PRECONDITION "no_year_summary" and "summary_closed" outside its time; ABORTED "stale" when another person saved a different
+  // FAILED_PRECONDITION "no_year_summary", "summary_closed" outside its time and "in_year_report" for one that has its field in the
+  // student's year report (feature learning) and is written there; ABORTED "stale" when another person saved a different
   // text since the caller read it.
   rpc SaveYearSummary(SaveYearSummaryRequest) returns (SaveYearSummaryResponse);
 }
@@ -274,6 +275,8 @@ message FeedbackRow {
   LevelEvaluationMode mode = 7;
   // The version of the sentences, 0 while none were saved.
   int64 row_version = 8;
+  // Her year summary has its field in her year report, whatever the level's evaluation is.
+  bool in_year_report = 9;
 }
 
 // The feedback of an offering in its epoch.
@@ -424,6 +427,9 @@ message YearSummary {
   repeated EpochFeedback epochs = 13;
   // The version of the text, 0 while none was saved.
   int64 row_version = 14;
+  // It has its field in the student's year report, and the caller writes it there; can_edit is false then. The text may be longer than
+  // 1000 characters.
+  bool in_year_report = 15;
 }
 
 // Asks for the year summary of a participant of an offering.

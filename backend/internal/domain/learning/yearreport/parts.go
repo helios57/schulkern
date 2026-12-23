@@ -4,6 +4,7 @@ import (
 	"context"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -257,6 +258,18 @@ func (b *block) count() (n int) {
 	return n
 }
 
+// words is a sentence with its conditions as the audit trail shows it.
+func (x sentence) words() string {
+	out := x.text
+	if x.otherLevel {
+		out += " · OTHER_LEVEL"
+	}
+	if x.fromGrade != nil {
+		out += " · FROM_GRADE " + strconv.Itoa(*x.fromGrade)
+	}
+	return out
+}
+
 // listOf is the block that holds a sentence, also an archived one; nil for none.
 func (t *template) listOf(sentenceID string) *block {
 	for _, s := range t.sections {
@@ -406,15 +419,31 @@ func (s *Templates) SaveYearReportSentence(ctx context.Context, req *learningv1.
 		switch {
 		case was.version != req.GetRowVersion():
 			return errStale
-		case was.text == text:
+		}
+		otherLevel, fromGrade := was.otherLevel, was.fromGrade
+		if req.SuggestOtherLevel != nil {
+			otherLevel = req.GetSuggestOtherLevel()
+		}
+		if req.SuggestFromGrade != nil {
+			switch g := int(req.GetSuggestFromGrade()); {
+			case g < -1 || g > 12:
+				return bad("suggest_from_grade")
+			case g == -1:
+				fromGrade = nil
+			default:
+				fromGrade = &g
+			}
+		}
+		before, after := in.name+": "+was.words(), in.name+": "+sentence{text: text, otherLevel: otherLevel, fromGrade: fromGrade}.words()
+		if before == after {
 			return nil
 		}
 		out.RowVersion++
-		if _, err := tx.Exec(ctx, `UPDATE year_report_sentences SET text = $2, updated_by = $3::uuid, updated_at = $4, row_version = row_version + 1 WHERE sentence_id = $1::uuid`,
-			was.id, text, p.UserID, now); err != nil {
+		if _, err := tx.Exec(ctx, `UPDATE year_report_sentences SET text = $2, updated_by = $3::uuid, updated_at = $4, suggest_other_level = $5, suggest_from_grade = $6, row_version = row_version + 1
+			WHERE sentence_id = $1::uuid`, was.id, text, p.UserID, now, otherLevel, fromGrade); err != nil {
 			return err
 		}
-		return s.changed(ctx, tx, now, p, t.id, "sentence", in.name+": "+was.text, in.name+": "+text)
+		return s.changed(ctx, tx, now, p, t.id, "sentence", before, after)
 	})
 	if isUnique(err) {
 		return nil, status.Error(codes.AlreadyExists, "sentence")

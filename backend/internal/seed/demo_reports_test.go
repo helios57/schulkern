@@ -25,7 +25,8 @@ func TestReset_theDemoHasBegunYearReports(t *testing.T) {
 		for _, r := range seed.DemoReports {
 			want += len(r.Sentences) + len(r.Texts)
 		}
-		if n := scalar[int](t, pool, `SELECT count(*) FROM year_report_fields`); n != want {
+		// Beside them the finished report has the drafts of the modules, confirmed as they are.
+		if n := scalar[int](t, pool, `SELECT count(*) FROM year_report_fields f JOIN year_report_blocks b USING (block_id) WHERE b.kind IN ('SENTENCE', 'FREE_TEXT')`); n != want {
 			t.Errorf("%d written fields, want %d", n, want)
 		}
 		// The finished one is read by the family of the persona Mirjam Keller, from the day of the reset on.

@@ -74,7 +74,7 @@ func sheetOf(p pupil, s *spec, e catalog.Epoch) *epochsv1.CompletionEntry {
 func (y *year) finish(e catalog.Epoch, specs []*spec, groups map[*spec][]pupil) error {
 	at := y.at(catalog.StartOf(e.Last, 0).Add(15 * time.Hour))
 	sheets := completions.NewServiceOn(y.tx, at, y.log)
-	feedbacks := evaluation.NewServiceOn(y.tx, at, y.log, plans.PlanFor)
+	feedbacks := evaluation.NewServiceOn(y.tx, at, y.log, plans.PlanFor, nil)
 	for _, s := range specs {
 		if s.study || len(groups[s]) == 0 {
 			continue
@@ -122,6 +122,6 @@ func (y *year) tellFamilies(e catalog.Epoch) error {
 	if !ok || due.After(y.now) {
 		return nil
 	}
-	run := evaluation.NewServiceOn(y.tx, y.at(due), y.log, plans.PlanFor).Jobs()[catalog.JobCompletionNotice]
+	run := evaluation.NewServiceOn(y.tx, y.at(due), y.log, plans.PlanFor, nil).Jobs()[catalog.JobCompletionNotice]
 	return run(y.ctx, jobs.Job{Feature: "epochs", Kind: catalog.JobCompletionNotice, Payload: catalog.CompletionPayload(e.ID, due)})
 }

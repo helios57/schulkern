@@ -60,22 +60,19 @@ Placeholders stand in braces and are written in the language of the template:
 
 ## 3. Texts from Modules and Offerings
 
-`learning` never imports `epochs`. Core declares `people.OfferingTexts` (slice 6B.4, in the place of `CompletionComments`); `epochs/evaluation` implements it, and the default while `epochs` is off gives nothing.
+`learning` never imports `epochs`. Core declares `people.OfferingTexts`; `epochs/evaluation` implements it, and the default while `epochs` is off gives nothing.
 
 ```go
 // OfferingTexts gives the year report what the students attended in a school year and what was written about it.
 type OfferingTexts interface {
-	// Available is false while epochs is off: the template editor then offers no MODULES and OFFERINGS block.
-	Available() bool
-	// OfYear is one query for all the students: per student her modules and approved self modules of the year in the order of their
-	// first epoch.
-	OfYear(ctx context.Context, tx pgx.Tx, now time.Time, yearID string, students []string) (map[string][]AttendedModule, error)
+	// OfYear reads for many students at once their modules of the year, in the order of their first epoch.
+	OfYear(ctx context.Context, db Querier, now time.Time, yearID string, students []string) (map[string][]AttendedModule, error)
+	// TaughtIn are the modules a person teaches in the school year.
+	TaughtIn(ctx context.Context, db Querier, yearID, userID string) (map[string]bool, error)
 	// SavePersonal writes the year summary of an offering, SaveGeneral the general description of the year; both check only the
-	// version, the caller has checked who may write. ABORTED "stale".
-	SavePersonal(ctx context.Context, tx pgx.Tx, by, studentID, moduleID, yearID, text string, version int64) error
-	SaveGeneral(ctx context.Context, tx pgx.Tx, by, moduleID, yearID, text string, version int64) error
-	// Overview is the table of the yearly evaluation (REQ-CUST-ACAD-019) as plain rows; ok is false for a level without completion sheets.
-	Overview(ctx context.Context, tx pgx.Tx, now time.Time, studentID, yearID string) (t YearOverview, ok bool, err error)
+	// version (ErrTextStale), the caller has checked who may write. An empty text takes it back to the draft.
+	SavePersonal(ctx context.Context, tx pgx.Tx, now time.Time, by, studentID, moduleID, yearID, text string, version int64) (int64, error)
+	SaveGeneral(ctx context.Context, tx pgx.Tx, now time.Time, by, moduleID, yearID, text string, version int64) (int64, error)
 }
 ```
 
@@ -89,17 +86,17 @@ An `AttendedModule` holds: module ID, title, subject, the numbers of the epochs 
 
 | Evaluation of the level (`REQ-CUST-ACAD-051`) | Personal text in the report | Who changes it |
 | :--- | :--- | :--- |
-| *Rückmeldung*, with or without *im Jahresbericht* | The year summary (`REQ-CUST-ACAD-052`): the one row in `epochs`, written in the report or under *Noch offen*. Once a template takes the text over there is no second editor: *Jahreszusammenfassung* in the tab *Rückmeldung* and in *Coachees* shows the text and leads to its field (*Im Bericht schreiben*). The draft is made of the personal sentences of the epochs. Once a level has a template with `OFFERINGS` or `RUNNING_TEXT`, its children have year summaries, whichever of the two is set: the template decides what becomes of them | Whoever may write the field; when another person changes it, its last writer is told |
+| *Rückmeldung*, with or without *im Jahresbericht* | The year summary (`REQ-CUST-ACAD-052`): the one row in `epochs`, written in the report or under *Noch offen*. Once a template takes the text over there is no second editor: *Jahreszusammenfassung* in the tab *Rückmeldung* and in *Coachees* shows the text and leads to its field (*Im Bericht schreiben*). The draft is made of the personal sentences of the epochs. A child whose template has `OFFERINGS` or `RUNNING_TEXT` has year summaries, whichever of the two is set: the template decides what becomes of them | Whoever may write the field; when another person changes it, its last writer is told |
 | *Abschlussblatt* | The comments of the completion sheets. The family knows them, so in `OFFERINGS` they are not a draft and never open | The teacher on the sheet; in the report the text is adapted for this report only |
 
-- **Text of a `MODULES` field:** one text per subject and student, a field of the report. All teachers of the listed modules write in it. Its draft is made of the texts of these modules (the year summaries, else the sentences of the epochs, or the comments of the sheets).
+- **Text of a `MODULES` field:** one text per subject and student, a field of the report. All teachers of the listed modules write in it. When she leaves the last of these modules, a written text stays, without an opening sentence. Its draft is made of the texts of these modules (the year summaries, else the sentences of the epochs, or the comments of the sheets).
 - **How long a text may be:** every part of a report holds at most **4000 characters**, whatever its kind (an edited sentence, standard text or opening sentence, the text of a subject, the general description, the personal text of an offering), a running text up to the 12000 the school allows. For a `FREE_TEXT`, `SELF_MODULES` or `RUNNING_TEXT` block the school sets a smaller limit. 4000 hold the longest draft of an offering (400 characters in each epoch). A draft is **never cut**: when the texts of several modules together are longer, the field shows all of it with *Zu lang: 4210 von 4000 Zeichen*, *Passt so* is refused next to it, and it stays open until somebody shortens it; a coach who finishes anyway prints it whole. A typed text over the limit is not saved and stays in the field. When the school lowers a limit, longer saved texts stay and only the next save must keep it.
 - **`SELF_MODULES`:** the opening sentence is a suggestion the coach takes, changes or leaves out; the free text is hers, *freiwillig*. Without a self module there is only the text.
-- **General description** (`OFFERINGS`): one text per module and school year for all children. It begins as the general part of the feedback of the latest epoch that has one and is written once by a teacher of the module; adapted for one child it is a text of her report.
+- **General description** (`OFFERINGS`): one text per module and school year for all children. It begins as the general part of the feedback of the latest epoch that has one, which a teacher wrote for families' eyes already, so it is open only while there is none at all; a teacher of the module writes it once under *Noch offen*; adapted for one child it is a text of her report.
 - A feedback reaches a family only as part of a finished report that is visible to them (§6), never by itself. The tab *Rückmeldung* says so under its fields: *"Die Familie liest das nicht. Am Jahresende ist es der Entwurf für den Jahresbericht."*
 - **`epochs` switched off:** the editor offers the sentence, the standard text, the free text and the running text (without feedback beside it), no enclosure. The other blocks of a template stay stored, marked *Ruht, solange «Module» ausgeschaltet ist*; they are in no report and open for nobody.
-- For the link of the tab *Rückmeldung* `epochs` asks a second core interface, `people.YearReportFields` (`TakesOver(tx, year, students)`: whose year summary a report template takes over), implemented by `learning`, default: nobody. `SaveYearSummary` then answers `FAILED_PRECONDITION` `in_year_report`.
-- `epochs` emits the core fact `OfferingTextsChanged` (school year, student IDs, no text) in the transaction of every change of an enrolment, feedback, summary or comment; `learning` turns it into live events of the open drafts.
+- For the link of the tab *Rückmeldung* `epochs` asks a second core interface, `people.YearReportFields` (`TakesOver(db, year, students)`: for each student the modules whose summary has its own field in her report), implemented by `learning`, default: nobody. These are the modules among her offerings; the summary of a module that stands in the text of a subject is only the draft of that text and is written in the tab as before. `SaveYearSummary` then answers `FAILED_PRECONDITION` `in_year_report`.
+- An open report follows the live events of `epochs` (a plan, a feedback, a summary or a completion sheet changed; IDs only, to every teacher and the office) in the browser and reads itself again; `learning` needs no event of its own for them.
 
 ### 3a. The Enclosure *Modulübersicht*
 

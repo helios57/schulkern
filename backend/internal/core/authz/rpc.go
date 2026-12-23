@@ -402,6 +402,8 @@ var rpcRules = map[string]Action{
 	"/schulkern.learning.v1.YearReportService/RequestYearReportPrint":           ActionYearReportPrint,
 	"/schulkern.learning.v1.YearReportService/GetYearReportPrintFile":           ActionYearReportPrint,
 	"/schulkern.learning.v1.YearReportService/SaveYearReportField":              ActionYearReportWrite,
+	"/schulkern.learning.v1.YearReportService/ListOpenFields":                   ActionYearReportWrite,
+	"/schulkern.learning.v1.YearReportService/SaveGeneralDescription":           ActionYearReportWrite,
 	"/schulkern.learning.v1.YearReportService/SetFirstNameForm":                 ActionFirstNameForm,
 	"/schulkern.learning.v1.YearReportService/SeeYearReportFacts":               ActionYearReportWrite,
 	// The reports of a student (slice 2G.1): the family, every teacher and the school admin; the service decides whose.

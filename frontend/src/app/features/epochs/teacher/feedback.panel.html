@@ -54,7 +54,7 @@
       } @else {
         <p class="sk-sm sk-pre sk-m0" data-e2e="fb.row.read">{{ r.row.text || i18n.t('epochs.fb.none') }}</p>
       }
-      @if (r.row.mode === yearReport) {
+      @if (r.row.mode === yearReport || r.row.inYearReport) {
         <button
           skButton
           variant="ghost"

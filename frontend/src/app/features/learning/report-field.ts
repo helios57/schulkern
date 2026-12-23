@@ -17,6 +17,7 @@ import {
   YearReport,
   YearReportFact,
   YearReportField,
+  YearReportFieldPart,
   YearReportFieldState,
 } from '../../../gen/schulkern/learning/v1/year_report';
 import { YearReportBlockKind } from '../../../gen/schulkern/learning/v1/year_report_template';
@@ -27,7 +28,7 @@ import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
 import type { Held } from './held';
-import { fieldText, sameKey } from './labels';
+import { fieldName, fieldText, sameKey } from './labels';
 import { LearningApi, Saved, refusalOf } from './learning.api';
 import { Leaving } from './leave';
 import { TextDraft } from './text-draft';
@@ -37,6 +38,9 @@ const FAILED = {
   stale: 'learning.failed.stale',
   away: 'learning.failed.away',
 } as const;
+
+/** What a field needs of whoever holds its report: the page of one child, or the list of a teacher's children. */
+export type FieldHolder = Pick<Held<YearReport>, 'save' | 'act' | 'reload'>;
 
 /**
  * One field of a report (board YearReport; slice 6B.2; REQ-CUST-ACAD-071; UJ-02.S82, S83, E80, E95): it reads as it will be printed, with the words
@@ -63,7 +67,7 @@ export class ReportField {
   protected readonly entered = YearReportFact.YEAR_REPORT_FACT_ENTERED_ON;
 
   /** The report the page holds; every action takes its version from there when its turn comes. */
-  readonly held = input.required<Held<YearReport>>();
+  readonly held = input.required<FieldHolder>();
   readonly report = input.required<YearReport>();
   readonly field = input.required<YearReportField>();
   /** Where the person page of the child is for the reader; empty for whoever has none. */
@@ -86,9 +90,27 @@ export class ReportField {
   protected readonly isSentence = computed(
     () => this.field().kind === YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_SENTENCE,
   );
-  protected readonly isFree = computed(
-    () => this.field().kind === YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_FREE_TEXT,
+  /** What somebody writes from the start: a free text, the text of a subject, the personal sentences of an offering. */
+  protected readonly isFree = computed(() => {
+    const f = this.field();
+    const part = f.key?.part ?? YearReportFieldPart.YEAR_REPORT_FIELD_PART_UNSPECIFIED;
+    return (
+      f.kind === YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_FREE_TEXT ||
+      part === YearReportFieldPart.YEAR_REPORT_FIELD_PART_PERSONAL ||
+      (f.kind === YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_MODULES &&
+        part === YearReportFieldPart.YEAR_REPORT_FIELD_PART_UNSPECIFIED)
+    );
+  });
+  protected readonly name = computed(() => fieldName(this.i18n, this.field()));
+  /** Put together from the epochs, and nobody looked at it yet. */
+  protected readonly isDraft = computed(
+    () => this.field().state === YearReportFieldState.YEAR_REPORT_FIELD_STATE_DRAFT,
   );
+  /** A draft is never cut: how many characters it has, when these are too many to confirm it. */
+  protected readonly tooLong = computed(() => {
+    const n = [...fieldText(this.field())].length;
+    return this.isDraft() && n > this.field().maxLength ? n : 0;
+  });
   protected readonly omitted = computed(
     () => this.field().state === YearReportFieldState.YEAR_REPORT_FIELD_STATE_OMITTED,
   );
@@ -172,6 +194,24 @@ export class ReportField {
     this.editing.set(false);
     this.engaged.set(false);
     this.focusOn('yr.field.edit');
+  }
+
+  /** *Passt so*: the draft as it stands here is the text now; what was typed into it is saved instead. */
+  protected async confirm(): Promise<void> {
+    const text = fieldText(this.field());
+    if (!(await this.close())) return;
+    if (this.isDraft() && !(await this.act({ $case: 'text', text }))) return;
+    this.focusOn('yr.field.text');
+  }
+
+  /** Takes what is suggested: a sentence of the list, or the opening sentence of today. */
+  protected async take(): Promise<void> {
+    const s = this.field().suggestion;
+    if (!s || !(await this.close())) return;
+    const done = await this.act(
+      s.sentenceId ? { $case: 'sentenceId', sentenceId: s.sentenceId } : { $case: 'reset', reset: true },
+    );
+    if (done) this.focusOn('yr.field.edit');
   }
 
   /** Leaving a field out keeps its text for later, so it is saved first. */

@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"log/slog"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -18,6 +19,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/evaluation"
 	"github.com/helios57/schulkern/backend/internal/domain/learning/yearreport"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	learningv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/learning/v1"
@@ -29,6 +31,9 @@ const ReportLevel = "Mittelstufe"
 
 // reportSince is how many days before the reset the demo's reports opened, so every visitor can write in them at once.
 const reportSince = 14
+
+// reportSubject is the subject whose modules have a text of their own in the demo's reports; the others stand among the offerings.
+const reportSubject = "Deutsch"
 
 // reportWeeks is the text of the school for the special weeks.
 const reportWeeks = "Im Juni verbrachte {Vorname} mit der ganzen Schule eine Projektwoche zum Thema Wasser."
@@ -80,7 +85,10 @@ func writeDemoReports(ctx context.Context, tx pgx.Tx, blobs *blob.Store, now tim
 	if err != nil {
 		return err
 	}
-	deps := yearreport.Deps{Pool: tx, Clock: y.at(now), Log: y.log, Blobs: blobs}
+	// The offerings of the demo and what was written about them (feature epochs).
+	hooks := &people.Hooks{}
+	hooks.SetOfferingTexts(evaluation.OfferingTexts{})
+	deps := yearreport.Deps{Pool: tx, Clock: y.at(now), Log: y.log, Blobs: blobs, People: hooks}
 	if err := y.reportTemplate(yearreport.NewTemplates(deps)); err != nil {
 		return fmt.Errorf("the template: %w", err)
 	}
@@ -95,7 +103,7 @@ func writeDemoReports(ctx context.Context, tx pgx.Tx, blobs *blob.Store, now tim
 			}
 		}
 	}
-	if _, err := tx.Exec(ctx, `DELETE FROM domain_events WHERE type LIKE 'schulkern.learning.%' AND created_at = ANY($1::timestamptz[])`, y.instants); err != nil {
+	if _, err := tx.Exec(ctx, `DELETE FROM domain_events WHERE (type LIKE 'schulkern.learning.%' OR type LIKE 'schulkern.epochs.%') AND created_at = ANY($1::timestamptz[])`, y.instants); err != nil {
 		return err
 	}
 	_, err = tx.Exec(ctx, `DELETE FROM processed_commands WHERE idempotency_key = ANY($1::uuid[])`, y.keys)
@@ -148,6 +156,9 @@ func (y *year) reportTemplate(svc *yearreport.Templates) error {
 	if err != nil {
 		return err
 	}
+	if err := y.reportModules(svc, got.GetTemplate()); err != nil {
+		return err
+	}
 	for _, s := range got.GetTemplate().GetSections() {
 		for _, b := range s.GetBlocks() {
 			if b.GetKind() != learningv1.YearReportBlockKind_YEAR_REPORT_BLOCK_KIND_STANDARD_TEXT || b.GetText() != "" {
@@ -166,6 +177,37 @@ func (y *year) reportTemplate(svc *yearreport.Templates) error {
 	_, err = svc.SaveYearReportTeam(admin, &learningv1.SaveYearReportTeamRequest{IdempotencyKey: y.key(), TemplateId: made.GetTemplateId(),
 		RowVersion: got.GetTemplate().GetRowVersion(), Teachers: true, UserIds: team})
 	return err
+}
+
+// reportModules adds the block of a subject, and lets the sentence about modules of another level be suggested.
+func (y *year) reportModules(svc *yearreport.Templates, t *learningv1.YearReportTemplate) error {
+	admin := y.as(y.admin)
+	subject := slices.IndexFunc(t.GetSubjects(), func(s *learningv1.YearReportOption) bool { return s.GetName() == reportSubject })
+	if subject < 0 {
+		return fmt.Errorf("the subject %s is missing", reportSubject)
+	}
+	for _, s := range t.GetSections() {
+		for i, b := range s.GetBlocks() {
+			if b.GetName() == "Gruppencoaching" && i == 0 {
+				name := reportSubject
+				if _, err := svc.SaveYearReportBlock(admin, &learningv1.SaveYearReportBlockRequest{IdempotencyKey: y.key(), SectionId: s.GetSectionId(),
+					Kind: learningv1.YearReportBlockKind_YEAR_REPORT_BLOCK_KIND_MODULES, Name: &name,
+					ModuleSettings: &learningv1.YearReportModuleSettings{Modules: learningv1.YearReportModules_YEAR_REPORT_MODULES_SUBJECT, SubjectId: t.GetSubjects()[subject].GetId(),
+						OpeningOne: "{Vorname} war {Dauer} im Modul {Module}.", OpeningMany: "{Vorname} war in diesen Modulen: {Module}."}}); err != nil {
+					return err
+				}
+			}
+			if b.GetName() != "Planen" {
+				continue
+			}
+			x, yes := b.GetSentences()[2], true
+			if _, err := svc.SaveYearReportSentence(admin, &learningv1.SaveYearReportSentenceRequest{IdempotencyKey: y.key(), SentenceId: x.GetSentenceId(), RowVersion: x.GetRowVersion(),
+				Text: x.GetText(), SuggestOtherLevel: &yes}); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 // finishReport finishes a report as its coach. Its family has been told and reads it; nothing of that is left in the lists of
@@ -232,7 +274,8 @@ func (y *year) report(svc *yearreport.Reports, r DemoReport, studentID string) e
 	if err != nil {
 		return err
 	}
-	wrote := 0
+	// more are the drafts from the epochs that the finished report takes as they are, and the offerings nobody wrote about.
+	wrote, more := 0, 0
 	for _, s := range got.GetReport().GetSections() {
 		for _, f := range s.GetFields() {
 			req := &learningv1.SaveYearReportFieldRequest{IdempotencyKey: y.key(), StudentId: studentID, AcademicYearId: got.GetReport().GetAcademicYearId(),
@@ -241,6 +284,10 @@ func (y *year) report(svc *yearreport.Reports, r DemoReport, studentID string) e
 				req.Change = &learningv1.SaveYearReportFieldRequest_SentenceId{SentenceId: f.GetChoices()[n-1].GetSentenceId()}
 			} else if text := r.Texts[f.GetName()]; text != "" {
 				req.Change = &learningv1.SaveYearReportFieldRequest_Text{Text: text}
+			} else if r.Finished && f.GetState() == learningv1.YearReportFieldState_YEAR_REPORT_FIELD_STATE_DRAFT {
+				req.Change, more = &learningv1.SaveYearReportFieldRequest_Text{Text: spoken(f)}, more+1
+			} else if r.Finished && f.GetState() == learningv1.YearReportFieldState_YEAR_REPORT_FIELD_STATE_OPEN {
+				req.Change, more = &learningv1.SaveYearReportFieldRequest_Omit{Omit: true}, more+1
 			} else {
 				continue
 			}
@@ -250,8 +297,17 @@ func (y *year) report(svc *yearreport.Reports, r DemoReport, studentID string) e
 			wrote++
 		}
 	}
-	if want := len(r.Sentences) + len(r.Texts); wrote != want {
+	if want := len(r.Sentences) + len(r.Texts) + more; wrote != want {
 		return fmt.Errorf("%d of %d fields written", wrote, want)
 	}
 	return nil
+}
+
+// spoken is the text of a field.
+func spoken(f *learningv1.YearReportField) string {
+	var b strings.Builder
+	for _, s := range f.GetSpans() {
+		b.WriteString(s.GetText())
+	}
+	return b.String()
 }

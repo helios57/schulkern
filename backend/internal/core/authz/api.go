@@ -228,6 +228,7 @@ var reads = map[string]bool{
 	"/schulkern.learning.v1.YearReportTemplateService/CheckYearReportSentences": true,
 	"/schulkern.learning.v1.YearReportTemplateService/GetYearReportPeople":      true,
 	"/schulkern.learning.v1.YearReportService/ListYearReports":                  true,
+	"/schulkern.learning.v1.YearReportService/ListOpenFields":                   true,
 	"/schulkern.learning.v1.YearReportService/GetYearReport":                    true,
 	"/schulkern.learning.v1.YearReportService/PreviewYearReport":                true,
 	"/schulkern.learning.v1.YearReportService/GetYearReportFile":                true,

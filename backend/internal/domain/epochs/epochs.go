@@ -102,9 +102,13 @@ func Feature() feature.Feature {
 			r.Service(&epochsv1.ReflectionCatalogService_ServiceDesc, completions.NewQuestionService(completed))
 			completions.RegisterTopics()
 			// What follows the completions of an epoch: the reminders, the one notice, *Eltern benachrichtigen* (slice 2F.10).
-			evaluationSvc := evaluation.NewService(r.Pool, r.Clock, r.Log, plans.PlanFor)
+			evaluationSvc := evaluation.NewService(r.Pool, r.Clock, r.Log, plans.PlanFor, r.People)
 			r.Service(&epochsv1.EvaluationService_ServiceDesc, evaluationSvc)
 			evaluation.RegisterTopics()
+			// What the year report reads of the modules, and the way back for a summary written there (slice 6B.4).
+			if r.People != nil {
+				r.People.SetOfferingTexts(evaluation.OfferingTexts{})
+			}
 			for kind, handler := range evaluationSvc.Jobs() {
 				r.Job(kind, handler)
 			}

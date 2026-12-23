@@ -1,0 +1,111 @@
+<header class="sk-pagehead">
+  <div>
+    <h1 class="sk-h1" data-e2e="yo.title">{{ i18n.t('learning.reports') }}</h1>
+    @if (data(); as d) {
+      <p class="sk-sm sk-muted sk-m0">{{ i18n.t('learning.year', { year: d.yearName }) }}</p>
+    }
+  </div>
+  @if (shown()?.guide) {
+    <div class="sk-actions">
+      <button
+        skButton
+        [attr.aria-expanded]="guide()"
+        aria-controls="yo-guide"
+        (click)="guide.set(!guide())"
+        data-e2e="yo.guide"
+      >
+        <sk-icon name="info" />{{ i18n.t('learning.guide') }}
+      </button>
+    </div>
+  }
+</header>
+<sk-yr-tabs />
+<sk-yr-leave />
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="yo.failed">
+    <sk-icon name="alert" />{{ i18n.t(data() ? 'learning.failed.offline' : 'learning.failed.load') }}
+  </p>
+}
+@if (guide() && shown(); as g) {
+  <section class="sk-card sk-yr-narrow" id="yo-guide" [attr.aria-label]="i18n.t('learning.guide')">
+    <p class="sk-m0 sk-pre">{{ g.guide }}</p>
+  </section>
+}
+
+@if (data(); as d) {
+  @if (shown(); as g) {
+    @if (d.groups.length > 1) {
+      <nav class="sk-yr-chips" [attr.aria-label]="i18n.t('learning.open.groups')">
+        @for (x of d.groups; track idOf(x)) {
+          <a
+            skButton
+            [variant]="idOf(x) === idOf(g) ? 'soft' : 'ghost'"
+            [attr.aria-current]="idOf(x) === idOf(g) ? 'true' : null"
+            routerLink="/year-reports/open"
+            [queryParams]="{ group: idOf(x) }"
+            data-e2e="yo.group"
+            >{{ x.title }} ·
+            {{ left(x) === 0 ? i18n.t('learning.open.done') : i18n.t('learning.openParts', { n: left(x) }) }}</a
+          >
+        }
+      </nav>
+    }
+    <!-- Each group has fields of its own: another one never gets the words of this one. -->
+    @for (one of [g]; track idOf(one)) {
+      <div class="sk-vstack sk-yr-wider">
+        @if (one.general) {
+          <section class="sk-card sk-vstack" aria-labelledby="yo-t-gen" data-e2e="yo.general">
+            <h2 class="sk-h3 sk-m0" id="yo-t-gen">{{ i18n.t('learning.general.of', { name: one.title }) }}</h2>
+            <p class="sk-help sk-m0">{{ i18n.t('learning.general.help') }}</p>
+            <sk-yr-text
+              [label]="i18n.t('learning.part.general')"
+              [hiddenLabel]="true"
+              [lines]="4"
+              [max]="4000"
+              [counted]="true"
+              [saved]="generalText(one)"
+              [save]="generalSaver(one)"
+              [latest]="generalLatest(one)"
+              e2e="yo.general.text"
+            />
+            @if (generalBy(one)) {
+              <span class="sk-xs sk-muted" data-e2e="yo.general.by">{{ generalBy(one) }}</span>
+            }
+          </section>
+        }
+        <section class="sk-card sk-vstack" aria-labelledby="yo-t-kids">
+          <div class="sk-cluster">
+            <h2 class="sk-h3 sk-m0 sk-grow" id="yo-t-kids" data-e2e="yo.group.title">
+              {{ one.moduleId ? i18n.t('learning.part.personal') : one.title }}
+            </h2>
+            <span skChip class="sk-num" role="status" data-e2e="yo.left">{{
+              left(one) === 0 ? i18n.t('learning.open.done') : i18n.t('learning.openParts', { n: left(one) })
+            }}</span>
+          </div>
+          @for (c of one.children; track c.studentId) {
+            <article class="sk-yr-kid" [attr.aria-label]="c.name" [attr.data-name]="c.name" data-e2e="yo.child">
+              <h3 class="sk-sm sk-strong sk-m0">
+                <span data-e2e="yo.child.name">{{ c.name }}</span>
+                <span class="sk-xs sk-muted">{{ c.className }}</span>
+              </h3>
+              @if (c.lead) {
+                <p class="sk-yr-example sk-m0" [attr.lang]="one.language" data-e2e="yo.child.lead">{{ c.lead }}</p>
+              }
+              <sk-yr-field [held]="holderOf(one, c)" [report]="reportOf(one, c)" [field]="c.field!" personLink="" />
+            </article>
+          }
+        </section>
+      </div>
+    }
+  } @else {
+    <div class="sk-card sk-empty sk-yr-narrow" data-e2e="yo.none">
+      @if (d.opensOn) {
+        <span class="sk-strong">{{ i18n.t('learning.open.notYet', { date: opensOn() }) }}</span>
+        <span>{{ i18n.t('learning.open.notYet.more') }}</span>
+      } @else {
+        <span class="sk-strong">{{ i18n.t('learning.open.none') }}</span>
+        <span>{{ i18n.t('learning.open.none.more') }}</span>
+      }
+    </div>
+  }
+}

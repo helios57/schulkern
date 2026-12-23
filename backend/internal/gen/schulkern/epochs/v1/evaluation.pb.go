@@ -1235,7 +1235,9 @@ type FeedbackRow struct {
 	// The evaluation of the student's level: FEEDBACK or FEEDBACK_YEAR_REPORT.
 	Mode LevelEvaluationMode `protobuf:"varint,7,opt,name=mode,proto3,enum=schulkern.epochs.v1.LevelEvaluationMode" json:"mode,omitempty"`
 	// The version of the sentences, 0 while none were saved.
-	RowVersion    int64 `protobuf:"varint,8,opt,name=row_version,json=rowVersion,proto3" json:"row_version,omitempty"`
+	RowVersion int64 `protobuf:"varint,8,opt,name=row_version,json=rowVersion,proto3" json:"row_version,omitempty"`
+	// Her year summary has its field in her year report, whatever the level's evaluation is.
+	InYearReport  bool `protobuf:"varint,9,opt,name=in_year_report,json=inYearReport,proto3" json:"in_year_report,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1324,6 +1326,13 @@ func (x *FeedbackRow) GetRowVersion() int64 {
 		return x.RowVersion
 	}
 	return 0
+}
+
+func (x *FeedbackRow) GetInYearReport() bool {
+	if x != nil {
+		return x.InYearReport
+	}
+	return false
 }
 
 // The feedback of an offering in its epoch.
@@ -2096,7 +2105,10 @@ type YearSummary struct {
 	// The feedback of the epochs she attended the module in that have started, in their order.
 	Epochs []*EpochFeedback `protobuf:"bytes,13,rep,name=epochs,proto3" json:"epochs,omitempty"`
 	// The version of the text, 0 while none was saved.
-	RowVersion    int64 `protobuf:"varint,14,opt,name=row_version,json=rowVersion,proto3" json:"row_version,omitempty"`
+	RowVersion int64 `protobuf:"varint,14,opt,name=row_version,json=rowVersion,proto3" json:"row_version,omitempty"`
+	// It has its field in the student's year report, and the caller writes it there; can_edit is false then. The text may be longer than
+	// 1000 characters.
+	InYearReport  bool `protobuf:"varint,15,opt,name=in_year_report,json=inYearReport,proto3" json:"in_year_report,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2227,6 +2239,13 @@ func (x *YearSummary) GetRowVersion() int64 {
 		return x.RowVersion
 	}
 	return 0
+}
+
+func (x *YearSummary) GetInYearReport() bool {
+	if x != nil {
+		return x.InYearReport
+	}
+	return false
 }
 
 // Asks for the year summary of a participant of an offering.
@@ -2591,7 +2610,7 @@ const file_schulkern_epochs_v1_evaluation_proto_rawDesc = "" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\";\n" +
 	"\x17GetMyEvaluationResponse\x12 \n" +
-	"\vcompletions\x18\x01 \x01(\bR\vcompletions\"\x99\x02\n" +
+	"\vcompletions\x18\x01 \x01(\bR\vcompletions\"\xbf\x02\n" +
 	"\vFeedbackRow\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x12\n" +
@@ -2604,7 +2623,8 @@ const file_schulkern_epochs_v1_evaluation_proto_rawDesc = "" +
 	"\x0fwritten_by_name\x18\x06 \x01(\tR\rwrittenByName\x12<\n" +
 	"\x04mode\x18\a \x01(\x0e2(.schulkern.epochs.v1.LevelEvaluationModeR\x04mode\x12\x1f\n" +
 	"\vrow_version\x18\b \x01(\x03R\n" +
-	"rowVersion\"\xfb\x02\n" +
+	"rowVersion\x12$\n" +
+	"\x0ein_year_report\x18\t \x01(\bR\finYearReport\"\xfb\x02\n" +
 	"\x10OfferingFeedback\x12\x1f\n" +
 	"\voffering_id\x18\x01 \x01(\tR\n" +
 	"offeringId\x12\x14\n" +
@@ -2664,7 +2684,7 @@ const file_schulkern_epochs_v1_evaluation_proto_rawDesc = "" +
 	"\fgeneral_text\x18\x03 \x01(\tR\vgeneralText\x12\x12\n" +
 	"\x04text\x18\x04 \x01(\tR\x04text\x12\x1f\n" +
 	"\voffering_id\x18\x05 \x01(\tR\n" +
-	"offeringId\"\x91\x04\n" +
+	"offeringId\"\xb7\x04\n" +
 	"\vYearSummary\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x1b\n" +
@@ -2682,7 +2702,8 @@ const file_schulkern_epochs_v1_evaluation_proto_rawDesc = "" +
 	"\blast_day\x18\f \x01(\v2\x1e.schulkern.common.v1.LocalDateR\alastDay\x12:\n" +
 	"\x06epochs\x18\r \x03(\v2\".schulkern.epochs.v1.EpochFeedbackR\x06epochs\x12\x1f\n" +
 	"\vrow_version\x18\x0e \x01(\x03R\n" +
-	"rowVersion\"W\n" +
+	"rowVersion\x12$\n" +
+	"\x0ein_year_report\x18\x0f \x01(\bR\finYearReport\"W\n" +
 	"\x15GetYearSummaryRequest\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x1f\n" +

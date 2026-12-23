@@ -47,6 +47,8 @@ func Feature() feature.Feature {
 			// A changed name, form or day of a child reaches the open reports (REQ-CUST-GOV-046).
 			if r.People != nil {
 				r.People.AddReportFollower(yearreport.FactsChanged)
+				// A year summary that has its field in a report is written there (REQ-CUST-ACAD-052).
+				r.People.SetYearReportFields(yearreport.YearReportFields{Reports: reports})
 			}
 			return nil
 		},

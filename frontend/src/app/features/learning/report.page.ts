@@ -25,7 +25,7 @@ import { BackLink } from '../../core/back-link';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
-import { isOpen, sameKey, untick } from './labels';
+import { fieldName, isOpen, keyText, sameKey, untick } from './labels';
 import { LearningApi, refusalOf } from './learning.api';
 import { Held } from './held';
 import { FinishPanel } from './finish-panel';
@@ -65,6 +65,7 @@ export class YearReportPage {
   protected readonly report = this.held.value;
   protected readonly failed = signal<'' | 'load' | 'denied' | 'closed'>('');
   protected readonly guide = signal(false);
+  protected readonly keyText = keyText;
   /** There is nothing to write: the finished text stands there, also for whoever may not write in an open correction. */
   protected readonly reading = computed(() => {
     const r = this.report();
@@ -110,6 +111,7 @@ export class YearReportPage {
     });
     effect(() => {
       this.api.changes();
+      this.api.modules();
       moves();
       this.studentId();
       this.year();
@@ -160,7 +162,11 @@ export class YearReportPage {
   }
 
   protected idOf(f: YearReportField): string {
-    return `yr-${f.key?.blockId ?? ''}`;
+    return `yr-${keyText(f.key)}`;
+  }
+
+  protected nameOf(f: YearReportField): string {
+    return fieldName(this.i18n, f);
   }
 
   /** Goes to the first text the coach should check. */

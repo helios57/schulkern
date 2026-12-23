@@ -703,6 +703,8 @@
   "ys.failed.save": "The year summary could not be saved. Please try again.",
   "ys.edit": "Edit",
   "ys.edit.of": "Edit the year summary of {title}",
+  "ys.inReport": "Write in the report",
+  "ys.inReport.of": "Write in the report: {title}",
   "ys.edit.label": "Text for the year report",
   "ys.edit.help": "At most 1000 characters.",
   "ys.tells": "{name} will be told (portal and neutral email).",

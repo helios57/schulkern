@@ -21,7 +21,7 @@ import { saveFile } from '../../core/save-file';
 import { Button } from '../../ui/button';
 import { Icon } from '../../ui/icon';
 import type { Held } from './held';
-import { namesText } from './labels';
+import { fieldName, keyText, namesText } from './labels';
 import { LearningApi, refusalOf } from './learning.api';
 import { Leaving } from './leave';
 
@@ -145,7 +145,7 @@ export class FinishPanel {
 
   private saw(p: PreviewYearReportResponse): void {
     this.seen = p.contentSha256;
-    this.seenFields = new Map(this.fields().map((f) => [f.key?.blockId ?? '', f.rowVersion]));
+    this.seenFields = new Map(this.fields().map((f) => [keyText(f.key), f.rowVersion]));
   }
 
   private fields(): YearReportField[] {
@@ -160,16 +160,14 @@ export class FinishPanel {
     const last = this.fields()
       .filter(
         (f) =>
-          f.updatedAt &&
-          this.seenFields.has(f.key?.blockId ?? '') &&
-          this.seenFields.get(f.key?.blockId ?? '') !== f.rowVersion,
+          f.updatedAt && this.seenFields.has(keyText(f.key)) && this.seenFields.get(keyText(f.key)) !== f.rowVersion,
       )
       .sort((a, b) => b.updatedAt!.getTime() - a.updatedAt!.getTime())[0];
     this.changed.set(
       last?.updatedByName
         ? this.i18n.t('learning.finish.changed', {
             name: last.updatedByName,
-            field: last.name,
+            field: fieldName(this.i18n, last),
             time: zurichTime(last.updatedAt!.toISOString()),
           })
         : this.i18n.t('learning.finish.stale'),

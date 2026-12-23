@@ -475,15 +475,16 @@ func checkNoRepetition(t *testing.T, pool *pgxpool.Pool) {
 }
 
 // checkSummaries: from the first day of the last epoch on, when a school can write them, each child whose level prints the year summary
-// has one; before it there is none.
+// has one; before it there is none. The summaries of a child whose year report is finished were confirmed there.
 func checkSummaries(t *testing.T, pool *pgxpool.Pool, now, from time.Time) {
 	t.Helper()
+	const unreported = ` AND NOT EXISTS (SELECT 1 FROM year_reports r WHERE r.student_id = se.student_id AND r.state = 'FINISHED')`
 	want := 0
 	if !catalog.Day(now).Before(from) {
 		want = one[int](t, pool, `SELECT count(*) FROM student_enrollments se JOIN school_levels l ON se.grade BETWEEN l.grade_from AND l.grade_to
-			JOIN level_evaluations ev ON ev.level_id = l.level_id WHERE ev.mode = 'FEEDBACK_YEAR_REPORT'`)
+			JOIN level_evaluations ev ON ev.level_id = l.level_id WHERE ev.mode = 'FEEDBACK_YEAR_REPORT'`+unreported)
 	}
-	if n := one[int](t, pool, `SELECT count(*) FROM year_summaries WHERE length(text) > 50`); n != want {
+	if n := one[int](t, pool, `SELECT count(*) FROM year_summaries se WHERE length(text) > 50`+unreported); n != want {
 		t.Errorf("%d year summaries, want %d", n, want)
 	}
 }

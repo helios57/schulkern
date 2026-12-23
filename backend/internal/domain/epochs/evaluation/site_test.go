@@ -48,7 +48,7 @@ func newSite(t *testing.T) *site {
 	p, off := plans.NewService(pool, clk, log), offerings.NewService(pool, clk, log)
 	off.Places = p
 	off.UseOverrides(p.Overrides())
-	s := &site{t: t, pool: pool, clock: clk, svc: evaluation.NewService(pool, clk, log, plans.PlanFor), sheets: completions.NewService(pool, clk, log), plans: p, off: off}
+	s := &site{t: t, pool: pool, clock: clk, svc: evaluation.NewService(pool, clk, log, plans.PlanFor, nil), sheets: completions.NewService(pool, clk, log), plans: p, off: off}
 	s.exec(`DELETE FROM background_jobs`)
 	s.runner = s.newRunner()
 	return s

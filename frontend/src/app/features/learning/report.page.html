@@ -129,7 +129,7 @@
                 }
                 <sk-icon name="chevron" />
               </summary>
-              @for (f of s.fields; track f.key?.blockId) {
+              @for (f of s.fields; track keyText(f.key)) {
                 <sk-yr-field
                   [id]="idOf(f)"
                   tabindex="-1"
@@ -138,7 +138,7 @@
                   [field]="f"
                   [personLink]="personLink()"
                   data-e2e="yr.field"
-                  [attr.data-name]="f.name"
+                  [attr.data-name]="nameOf(f)"
                 />
               }
             </details>

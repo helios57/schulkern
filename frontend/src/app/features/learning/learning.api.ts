@@ -15,6 +15,7 @@ import {
 import {
   FinishYearReportRequest,
   GetFinishedYearReportResponse,
+  ListOpenFieldsResponse,
   ListMyYearReportsResponse,
   ListYearReportsResponse,
   PreviewYearReportResponse,
@@ -36,6 +37,13 @@ import { SETTINGS_CHANGED } from '../../core/rpc/session.store';
 const REPORT = 'schulkern.learning.v1.YearReportChanged';
 const TEMPLATE = 'schulkern.learning.v1.YearReportTemplateChanged';
 const PRINT = 'schulkern.learning.v1.YearReportPrintChanged';
+/** What changes the modules of a child and the texts about them, from the feature that has them; it is off when none of these comes. */
+const MODULES = [
+  'schulkern.epochs.v1.PlanChanged',
+  'schulkern.epochs.v1.OfferingFeedbackChanged',
+  'schulkern.epochs.v1.YearSummaryChanged',
+  'schulkern.epochs.v1.CompletionsChanged',
+];
 
 /** What the server answered instead of doing what was asked. */
 export interface Refusal {
@@ -60,6 +68,12 @@ const savedOf = (a: { rowVersion: bigint; savedAt: Date | undefined }): Saved =>
 
 /** What a request without its key looks like: `Keys` adds it. */
 type Unkeyed<T> = Omit<T, 'idempotencyKey'>;
+
+/** When a sentence is suggested: for a module of another level, for one from a grade on. */
+export interface SuggestWhen {
+  readonly otherLevel: boolean;
+  readonly fromGrade: number | undefined;
+}
 
 /** A child whose reports the caller reads. */
 export interface ReaderOf {
@@ -127,6 +141,8 @@ export class LearningApi {
   private session = new AbortController();
   readonly changes = signal(0);
   readonly reports = signal(0);
+  /** Moves when an enrolment or a text about a module changed: the opening sentences and the drafts may be others now. */
+  readonly modules = signal(0);
   /** The child whose report was opened last: the list goes back to her row. */
   opened = '';
   /** A text that could not be saved while the socket was away is sent when this moves (DraftField.resume). */
@@ -141,6 +157,7 @@ export class LearningApi {
       this.events?.of(REPORT).subscribe(() => this.reports.update((n) => n + 1)),
       // The last print is part of the list.
       this.events?.of(PRINT).subscribe(() => this.reports.update((n) => n + 1)),
+      ...MODULES.map((type) => this.events?.of(type).subscribe(() => this.modules.update((n) => n + 1))),
     ];
     const view = inject(DOCUMENT).defaultView;
     const look = () => this.online.set(view?.navigator.onLine !== false);
@@ -274,6 +291,7 @@ export class LearningApi {
       mayBeEmpty: undefined,
       responsible: undefined,
       people: undefined,
+      moduleSettings: undefined,
       ...change,
     };
     return this.once(
@@ -330,9 +348,22 @@ export class LearningApi {
     return answer.added;
   }
 
-  async saveSentence(sentenceId: string, text: string, rowVersion: bigint, stop?: AbortSignal): Promise<Saved> {
+  /** Saves a sentence, with the conditions of its suggestion. */
+  async saveSentence(
+    sentenceId: string,
+    text: string,
+    rowVersion: bigint,
+    when: SuggestWhen,
+    stop?: AbortSignal,
+  ): Promise<Saved> {
     const method = this.templatesOf.methods.saveYearReportSentence;
-    const request = { sentenceId, text, rowVersion };
+    const request = {
+      sentenceId,
+      text,
+      rowVersion,
+      suggestOtherLevel: when.otherLevel,
+      suggestFromGrade: when.fromGrade ?? -1,
+    };
     const answer = await this.once(
       'sentence',
       request,
@@ -381,6 +412,27 @@ export class LearningApi {
       (idempotencyKey) => this.transport.request(this.reportsOf, method, { ...request, idempotencyKey }),
       stop,
     ).then(savedOf);
+  }
+
+  /** The caller's own fields about modules and offerings. */
+  openFields(academicYearId = ''): Promise<ListOpenFieldsResponse> {
+    const method = this.reportsOf.methods.listOpenFields;
+    return firstValueFrom(this.transport.request(this.reportsOf, method, { academicYearId }));
+  }
+
+  /** Saves the description of an offering for all children. */
+  async saveGeneral(
+    request: { moduleId: string; academicYearId: string; rowVersion: bigint; text: string },
+    stop?: AbortSignal,
+  ): Promise<Saved> {
+    const method = this.reportsOf.methods.saveGeneralDescription;
+    const answer = await this.once(
+      `general ${request.moduleId}`,
+      request,
+      (idempotencyKey) => this.transport.request(this.reportsOf, method, { idempotencyKey, ...request }),
+      stop,
+    );
+    return savedOf(answer);
   }
 
   /** The report as it would be finished now: the PDF with *Entwurf*, what is empty, who will read it. */

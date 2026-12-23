@@ -703,6 +703,8 @@
   "ys.failed.save": "La synthèse annuelle n’a pas pu être enregistrée. Veuillez réessayer.",
   "ys.edit": "Modifier",
   "ys.edit.of": "Modifier la synthèse annuelle de {title}",
+  "ys.inReport": "Écrire dans le rapport",
+  "ys.inReport.of": "Écrire dans le rapport : {title}",
   "ys.edit.label": "Texte pour le rapport annuel",
   "ys.edit.help": "1000 caractères au plus.",
   "ys.tells": "{name} sera informé (portail et e-mail neutre).",

@@ -471,6 +471,8 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.learning.v1.YearReportService/RequestYearReportPrint": office,
 	"/schulkern.learning.v1.YearReportService/GetYearReportPrintFile": office,
 	"/schulkern.learning.v1.YearReportService/SaveYearReportField":    yearReportWriters,
+	"/schulkern.learning.v1.YearReportService/ListOpenFields":         yearReportWriters,
+	"/schulkern.learning.v1.YearReportService/SaveGeneralDescription": yearReportWriters,
 	"/schulkern.learning.v1.YearReportService/SetFirstNameForm":       personReaders,
 	"/schulkern.learning.v1.YearReportService/SeeYearReportFacts":     yearReportWriters,
 	// The surveys (slice 2H.1): kept by the school admin, answered by the families, read by teachers (own) and the school admin.

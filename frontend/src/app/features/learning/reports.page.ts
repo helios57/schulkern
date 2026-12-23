@@ -29,6 +29,7 @@ import { scopeText } from './labels';
 import { LearningApi } from './learning.api';
 import { queryParam } from './params';
 import { PrintCard } from './print-card';
+import { ReportTabs } from './report-tabs';
 
 /**
  * *Berichte* of the team and *Jahresberichte* of the office (board YearReports; slice 6B.2; UJ-02.S82): the reports of the school year with how
@@ -36,7 +37,7 @@ import { PrintCard } from './print-card';
  */
 @Component({
   selector: 'sk-yr-reports-page',
-  imports: [Button, Chip, Icon, PrintCard, RouterLink, BackLink],
+  imports: [BackLink, Button, Chip, Icon, PrintCard, ReportTabs, RouterLink],
   templateUrl: './reports.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -83,6 +84,7 @@ export class YearReportsPage {
     effect(() => {
       this.api.changes();
       this.api.reports();
+      this.api.modules();
       this.session.view();
       this.year();
       untracked(() => void this.load());

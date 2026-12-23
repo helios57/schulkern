@@ -30,7 +30,16 @@ import { Icon } from '../../ui/icon';
 import { ArticleSection, YearReportArticle } from './article';
 import { BlockPanel } from './block-panel';
 import { Held } from './held';
-import { KIND_KEYS, blockMeta, languageName, liveBlocks, liveSections, paragraphs, scopeText } from './labels';
+import {
+  KIND_KEYS,
+  blockMeta,
+  languageName,
+  liveBlocks,
+  liveSections,
+  ofModules,
+  paragraphs,
+  scopeText,
+} from './labels';
 import { LearningApi, Saved, refusalOf } from './learning.api';
 import { LeaveAsk, Leaving } from './leave';
 import { queryParam, routeParam } from './params';
@@ -87,7 +96,7 @@ export class YearReportTemplatePage {
   protected readonly live = liveBlocks;
   protected readonly section = YearReportPart.YEAR_REPORT_PART_SECTION;
   protected readonly blockPart = YearReportPart.YEAR_REPORT_PART_BLOCK;
-  protected readonly kinds = Object.entries(KIND_KEYS).map(([kind, key]) => ({ kind: Number(kind), key: key! }));
+  private readonly kinds = Object.entries(KIND_KEYS).map(([kind, key]) => ({ kind: Number(kind), key: key! }));
   protected readonly tabs: readonly { id: Tab; key: I18nKey }[] = [
     { id: 'structure', key: 'learning.tab.structure' },
     { id: 'people', key: 'learning.tab.people' },
@@ -176,6 +185,16 @@ export class YearReportTemplatePage {
 
   protected isEmpty(b: YearReportBlock): boolean {
     return b.kind === YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_STANDARD_TEXT && !b.text;
+  }
+
+  /** A block of modules while the modules are switched off: it keeps its settings and is in no report. */
+  protected rests(t: YearReportTemplate, b: YearReportBlock): boolean {
+    return ofModules(b) && !t.modulesOn;
+  }
+
+  /** What can be added: blocks of modules only while there are modules. */
+  protected kindsOf(t: YearReportTemplate): readonly { kind: YearReportBlockKind; key: I18nKey }[] {
+    return this.kinds.filter((k) => t.modulesOn || !ofModules(k));
   }
 
   /** The report of a made-up child: the first sentence of every list, the standard texts, and where somebody writes. */

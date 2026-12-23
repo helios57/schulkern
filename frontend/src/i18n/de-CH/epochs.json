@@ -703,6 +703,8 @@
   "ys.failed.save": "Die Jahreszusammenfassung liess sich nicht speichern. Bitte noch einmal versuchen.",
   "ys.edit": "Bearbeiten",
   "ys.edit.of": "Jahreszusammenfassung von {title} bearbeiten",
+  "ys.inReport": "Im Bericht schreiben",
+  "ys.inReport.of": "Im Bericht schreiben: {title}",
   "ys.edit.label": "Text für den Jahresbericht",
   "ys.edit.help": "Höchstens 1000 Zeichen.",
   "ys.tells": "{name} wird informiert (Portal und neutrale E-Mail).",

@@ -52,6 +52,11 @@ export const learningRoutes: Routes = [
         ],
       },
       {
+        path: 'open',
+        canDeactivate: [leaveLearning],
+        loadComponent: () => import('./open.page').then((m) => m.OpenFieldsPage),
+      },
+      {
         path: ':studentId',
         canDeactivate: [afterLoading(leaveLearning)],
         runGuardsAndResolvers: 'paramsOrQueryParamsChange',

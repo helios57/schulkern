@@ -28,6 +28,7 @@ import { Icon } from '../../ui/icon';
 import type { Held } from './held';
 import { BEGINS, KIND_KEYS, RESPONSIBLES } from './labels';
 import { LearningApi, Saved, refusalOf } from './learning.api';
+import { ModuleSettings } from './module-settings';
 import { PeoplePick, Pick as PickPeople } from './people-pick';
 import { Placeholders } from './placeholders';
 import { SentenceList } from './sentence-list';
@@ -45,7 +46,7 @@ type Change = Pick<
  */
 @Component({
   selector: 'sk-yr-block',
-  imports: [Button, Icon, PeoplePick, Placeholders, SentenceList, TextDraft],
+  imports: [Button, Icon, ModuleSettings, PeoplePick, Placeholders, SentenceList, TextDraft],
   templateUrl: './block-panel.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -61,6 +62,8 @@ export class BlockPanel {
   protected readonly sentence = YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_SENTENCE;
   protected readonly standard = YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_STANDARD_TEXT;
   protected readonly free = YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_FREE_TEXT;
+  protected readonly modules = YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_MODULES;
+  protected readonly offerings = YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_OFFERINGS;
 
   /** The template the page holds: every choice is made on what the last one left. */
   readonly held = input.required<Held<YearReportTemplate>>();

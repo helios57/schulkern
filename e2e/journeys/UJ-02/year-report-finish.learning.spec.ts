@@ -257,7 +257,7 @@ test.describe('UJ-02 a finished year report', () => {
           idempotencyKey: crypto.randomUUID(),
           studentId: w.julia,
           academicYearId: r.academicYearId,
-          key: { blockId: block.blockId },
+          key: { blockId: block.blockId, itemId: '', part: 0 },
           rowVersion: 1n,
           change: { $case: 'text', text: 'x' },
         }),

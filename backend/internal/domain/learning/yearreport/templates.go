@@ -139,9 +139,11 @@ func personProto(p person) *learningv1.YearReportPerson {
 
 var (
 	kindProto = map[string]learningv1.YearReportBlockKind{
-		kindSentence: learningv1.YearReportBlockKind_YEAR_REPORT_BLOCK_KIND_SENTENCE,
-		kindStandard: learningv1.YearReportBlockKind_YEAR_REPORT_BLOCK_KIND_STANDARD_TEXT,
-		kindFree:     learningv1.YearReportBlockKind_YEAR_REPORT_BLOCK_KIND_FREE_TEXT,
+		kindSentence:  learningv1.YearReportBlockKind_YEAR_REPORT_BLOCK_KIND_SENTENCE,
+		kindStandard:  learningv1.YearReportBlockKind_YEAR_REPORT_BLOCK_KIND_STANDARD_TEXT,
+		kindFree:      learningv1.YearReportBlockKind_YEAR_REPORT_BLOCK_KIND_FREE_TEXT,
+		kindModules:   learningv1.YearReportBlockKind_YEAR_REPORT_BLOCK_KIND_MODULES,
+		kindOfferings: learningv1.YearReportBlockKind_YEAR_REPORT_BLOCK_KIND_OFFERINGS,
 	}
 	beginProto = map[string]learningv1.YearReportBegin{
 		beginFirstName: learningv1.YearReportBegin_YEAR_REPORT_BEGIN_FIRST_NAME,
@@ -152,6 +154,11 @@ var (
 		byCoach:        learningv1.YearReportResponsible_YEAR_REPORT_RESPONSIBLE_COACH,
 		byClassTeacher: learningv1.YearReportResponsible_YEAR_REPORT_RESPONSIBLE_CLASS_TEACHER,
 		byPeople:       learningv1.YearReportResponsible_YEAR_REPORT_RESPONSIBLE_PEOPLE,
+		byTeachers:     learningv1.YearReportResponsible_YEAR_REPORT_RESPONSIBLE_TEACHERS,
+	}
+	modulesProto = map[string]learningv1.YearReportModules{
+		ofSubject:    learningv1.YearReportModules_YEAR_REPORT_MODULES_SUBJECT,
+		ofOtherLevel: learningv1.YearReportModules_YEAR_REPORT_MODULES_OTHER_LEVEL,
 	}
 )
 
@@ -193,8 +200,10 @@ func templateProto(t *template, school string, past bool, used map[string]int32,
 		Language: string(t.language), Guide: t.guide, EnclosesOverview: t.encloses, OpensOn: dateProto(t.opensOn), TeamTeachers: t.teamTeachers, TeamCare: t.teamCare,
 		VisibleFrom: dateProtoOrNil(t.visibleFrom), Past: past, Reports: begun, ThreeForms: l.three, RowVersion: t.version, OrderVersion: t.order, UpdatedByName: t.by,
 		YearLine: l.schoolYear + " " + t.yearName, ExampleTitle: t.title + " " + mia.first + " " + mia.last}
-	for _, n := range l.names {
-		out.Placeholders = append(out.Placeholders, "{"+n+"}")
+	for s, n := range l.names {
+		if out.OpeningPlaceholders = append(out.OpeningPlaceholders, "{"+n+"}"); slot(s) < slotModules {
+			out.Placeholders = append(out.Placeholders, "{"+n+"}")
+		}
 	}
 	for _, p := range t.team {
 		out.Team = append(out.Team, personProto(p))
@@ -208,11 +217,20 @@ func templateProto(t *template, school string, past bool, used map[string]int32,
 			if b.kind == kindStandard {
 				bp.Example, bp.OtherExamples = filled(t, b.text, mia), others(t, b.text, mia)
 			}
+			if b.ofModules() {
+				one, two := mia, mia
+				one.modules, two.modules = exampleModules(t, 1), exampleModules(t, 2)
+				bp.ModuleSettings = &learningv1.YearReportModuleSettings{Modules: modulesProto[b.modulesOf], SubjectId: b.subjectID, OpeningOne: b.openingOne, OpeningMany: b.openingMany}
+				if bp.Example = filled(t, b.openingOne, one); b.kind == kindModules {
+					bp.ExampleMany = filled(t, b.openingMany, two)
+				}
+			}
 			for _, p := range b.people {
 				bp.People = append(bp.People, personProto(p))
 			}
 			for _, x := range b.sentences {
 				bp.Sentences = append(bp.Sentences, &learningv1.YearReportSentence{SentenceId: x.id, Text: x.text, Archived: x.archived, RowVersion: x.version, UpdatedByName: x.by,
+					SuggestOtherLevel: x.otherLevel, SuggestFromGrade: grade(x.fromGrade),
 					Example: filled(t, beginsWith(t.language, b.begins, x.text), mia), OtherExamples: others(t, beginsWith(t.language, b.begins, x.text), mia)})
 			}
 			sp.Blocks = append(sp.Blocks, bp)
@@ -253,6 +271,11 @@ func (s *Templates) GetYearReportTemplate(ctx context.Context, req *learningv1.G
 			return err
 		}
 		out.Template = templateProto(t, school.Name, past, used, begun)
+		out.Template.ModulesOn = s.People.OfferingTexts() != nil
+		out.Template.Subjects, err = options(tx.Query(ctx, `SELECT subject_id::text, name FROM subjects ORDER BY name COLLATE "und-x-icu"`))
+		if err != nil {
+			return err
+		}
 		return nil
 	})
 	if err != nil {
@@ -365,7 +388,7 @@ func (s *Templates) insert(ctx context.Context, tx pgx.Tx, now time.Time, p sess
 		}
 		for j, b := range sec.blocks {
 			block, err := insertBlock(ctx, tx, now, p, section, j+1, blockRow{kind: b.kind, name: b.name.in(lang), heading: b.heading.in(lang), begins: b.begins, text: b.text.in(lang),
-				maxLength: b.maxLength, optional: b.optional, responsible: b.responsible})
+				maxLength: b.maxLength, optional: b.optional, responsible: b.responsible, modulesOf: b.modulesOf, openingOne: b.openingOne.in(lang), openingMany: b.openingMany.in(lang)})
 			if err != nil {
 				return "", err
 			}
@@ -384,14 +407,24 @@ type blockRow struct {
 	kind, name, heading, begins, text, responsible string
 	maxLength                                      int
 	optional                                       bool
+	modulesOf, subjectID, openingOne, openingMany  string
+}
+
+// row is what a block stores.
+func (b *block) row() blockRow {
+	return blockRow{kind: b.kind, name: b.name, heading: b.heading, begins: b.begins, text: b.text, responsible: b.responsible, maxLength: b.maxLength, optional: b.optional,
+		modulesOf: b.modulesOf, subjectID: b.subjectID, openingOne: b.openingOne, openingMany: b.openingMany}
 }
 
 func insertBlock(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, section string, position int, b blockRow) (string, error) {
 	var id string
 	err := tx.QueryRow(ctx, `
-		INSERT INTO year_report_blocks (section_id, position, kind, name, heading, begins_with, text, max_length, optional, responsible, updated_by, updated_at)
-		VALUES ($1::uuid, $2, $3, $4, $5, NULLIF($6, ''), CASE WHEN $3 = 'STANDARD_TEXT' THEN $7::text END, NULLIF($8, 0), $9, NULLIF($10, ''), $11::uuid, $12)
-		RETURNING block_id::text`, section, position, b.kind, b.name, b.heading, b.begins, b.text, b.maxLength, b.optional, b.responsible, p.UserID, now).Scan(&id)
+		INSERT INTO year_report_blocks (section_id, position, kind, name, heading, begins_with, text, max_length, optional, responsible, updated_by, updated_at,
+		       modules_of, subject_id, opening_one, opening_many)
+		VALUES ($1::uuid, $2, $3, $4, $5, NULLIF($6, ''), CASE WHEN $3 = 'STANDARD_TEXT' THEN $7::text END, NULLIF($8, 0), $9, NULLIF($10, ''), $11::uuid, $12,
+		       NULLIF($13, ''), NULLIF($14, '')::uuid, CASE WHEN $3 IN ('MODULES', 'OFFERINGS') THEN $15::text END, CASE WHEN $3 IN ('MODULES', 'OFFERINGS') THEN $16::text END)
+		RETURNING block_id::text`, section, position, b.kind, b.name, b.heading, b.begins, b.text, b.maxLength, b.optional, b.responsible, p.UserID, now,
+		b.modulesOf, b.subjectID, b.openingOne, b.openingMany).Scan(&id)
 	return id, err
 }
 
@@ -731,11 +764,10 @@ func (s *Templates) SaveYearReportBlock(ctx context.Context, req *learningv1.Sav
 		if b.version != req.GetRowVersion() {
 			return errStale
 		}
-		next := blockRow{kind: b.kind, name: b.name, heading: b.heading, begins: b.begins, text: b.text, responsible: b.responsible, maxLength: b.maxLength, optional: b.optional}
+		before, next := b.row(), b.row()
 		if err := next.apply(t.language, req); err != nil {
 			return err
 		}
-		before := blockRow{kind: b.kind, name: b.name, heading: b.heading, begins: b.begins, text: b.text, responsible: b.responsible, maxLength: b.maxLength, optional: b.optional}
 		confirms := b.checkText && req.Text != nil
 		team, err := s.savePeople(ctx, tx, req.GetPeople(), b)
 		if err != nil {
@@ -747,8 +779,11 @@ func (s *Templates) SaveYearReportBlock(ctx context.Context, req *learningv1.Sav
 		out.RowVersion++
 		if _, err := tx.Exec(ctx, `
 			UPDATE year_report_blocks SET name = $2, heading = $3, begins_with = NULLIF($4, ''), text = CASE WHEN kind = 'STANDARD_TEXT' THEN $5::text END, check_text = check_text AND NOT $6,
-			       max_length = NULLIF($7, 0), optional = $8, responsible = NULLIF($9, ''), updated_by = $10::uuid, updated_at = $11, row_version = row_version + 1
-			WHERE block_id = $1::uuid`, b.id, next.name, next.heading, next.begins, next.text, confirms, next.maxLength, next.optional, next.responsible, p.UserID, now); err != nil {
+			       max_length = NULLIF($7, 0), optional = $8, responsible = NULLIF($9, ''), updated_by = $10::uuid, updated_at = $11, row_version = row_version + 1,
+			       modules_of = NULLIF($12, ''), subject_id = NULLIF($13, '')::uuid, opening_one = CASE WHEN kind IN ('MODULES', 'OFFERINGS') THEN $14::text END,
+			       opening_many = CASE WHEN kind IN ('MODULES', 'OFFERINGS') THEN $15::text END
+			WHERE block_id = $1::uuid`, b.id, next.name, next.heading, next.begins, next.text, confirms, next.maxLength, next.optional, next.responsible, p.UserID, now,
+			next.modulesOf, next.subjectID, next.openingOne, next.openingMany); err != nil {
 			return err
 		}
 		was, is := before.words(), next.words()
@@ -766,7 +801,7 @@ func (s *Templates) SaveYearReportBlock(ctx context.Context, req *learningv1.Sav
 // words is a block as the audit trail shows it.
 func (b blockRow) words() string {
 	parts := []string{b.name}
-	for _, x := range []string{b.heading, b.begins, b.text, b.responsible} {
+	for _, x := range []string{b.heading, b.begins, b.text, b.responsible, b.modulesOf, b.openingOne, b.openingMany} {
 		if x != "" {
 			parts = append(parts, x)
 		}
@@ -817,9 +852,31 @@ func (b *blockRow) apply(lang i18n.Locale, req *learningv1.SaveYearReportBlockRe
 		}
 	}
 	if req.Responsible != nil {
-		if b.responsible = stored(responsibleProto, req.GetResponsible()); b.responsible == "" || b.kind == kindStandard {
+		if b.responsible = stored(responsibleProto, req.GetResponsible()); b.responsible == "" || b.kind == kindStandard || b.responsible == byTeachers || b.kind == kindModules || b.kind == kindOfferings {
 			return bad("responsible")
 		}
+	}
+	if x := req.GetModuleSettings(); x != nil {
+		if b.kind != kindModules && b.kind != kindOfferings {
+			return bad("kind")
+		}
+		b.openingOne, b.openingMany = strings.TrimSpace(x.GetOpeningOne()), strings.TrimSpace(x.GetOpeningMany())
+		if b.kind == kindOfferings {
+			b.openingMany = b.openingOne
+		} else {
+			b.modulesOf, b.subjectID = stored(modulesProto, x.GetModules()), ""
+			if b.modulesOf == ofSubject {
+				b.subjectID = x.GetSubjectId()
+			}
+		}
+		for _, text := range []string{b.openingOne, b.openingMany} {
+			if err := checkOpening(lang, text); err != nil {
+				return err
+			}
+		}
+	}
+	if (b.kind == kindModules && b.modulesOf == "") || (b.modulesOf == ofSubject && !isUUID(b.subjectID)) {
+		return bad("modules")
 	}
 	return nil
 }
@@ -859,6 +916,15 @@ func (s *Templates) addBlock(ctx context.Context, tx pgx.Tx, now time.Time, p se
 	case kindStandard:
 	case kindFree:
 		row.responsible, row.maxLength = byCoach, defaultLength
+	case kindModules, kindOfferings:
+		if s.People.OfferingTexts() == nil {
+			return status.Error(codes.FailedPrecondition, "no_modules")
+		}
+		row.responsible = byTeachers
+		if row.openingOne, row.openingMany = textModule.in(t.language), textModules.in(t.language); row.kind == kindOfferings {
+			row.openingOne = textOffering.in(t.language)
+			row.openingMany = row.openingOne
+		}
 	default:
 		return bad("kind")
 	}

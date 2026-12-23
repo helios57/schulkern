@@ -180,6 +180,11 @@
                             <span class="sk-strong sk-block" data-e2e="yr.block.name">{{ b.name }}</span>
                             <span class="sk-sm sk-muted">{{ meta(b) }}</span>
                           </span>
+                          @if (rests(t, b)) {
+                            <span skChip data-e2e="yr.block.rests"
+                              ><sk-icon name="info" />{{ i18n.t('learning.block.rests') }}</span
+                            >
+                          }
                           @if (isEmpty(b)) {
                             <span skChip tone="warn" data-e2e="yr.block.empty"
                               ><sk-icon name="alert" />{{ i18n.t('learning.block.empty') }}</span
@@ -226,7 +231,7 @@
                           (change)="newKind.set(+value($event))"
                           data-e2e="yr.block.new.kind"
                         >
-                          @for (k of kinds; track k.kind) {
+                          @for (k of kindsOf(t); track k.kind) {
                             <option [value]="k.kind" [selected]="k.kind === newKind()">{{ i18n.t(k.key) }}</option>
                           }
                         </select>

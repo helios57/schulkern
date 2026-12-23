@@ -68,6 +68,12 @@
         </div>
       }
     }
+    @case (modules) {
+      <sk-yr-modules [held]="held()" [template]="template()" [block]="b" />
+    }
+    @case (offerings) {
+      <sk-yr-modules [held]="held()" [template]="template()" [block]="b" />
+    }
     @case (free) {
       <div class="sk-field">
         <label class="sk-label" for="yt-max">{{ i18n.t('learning.block.length') }}</label>
@@ -103,7 +109,7 @@
     [latest]="latestHeading"
     e2e="yr.panel.heading"
   />
-  @if (b.kind !== standard) {
+  @if (b.kind !== standard && b.kind !== modules && b.kind !== offerings) {
     <div class="sk-field">
       <label class="sk-label" for="yt-who">{{ i18n.t('learning.responsible') }}</label>
       <select class="sk-input" id="yt-who" (change)="setResponsible($event)" data-e2e="yr.panel.responsible">

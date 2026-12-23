@@ -98,6 +98,31 @@
               e2e="yr.sentence.edit"
             />
             <sk-yr-placeholders [template]="template()" (put)="put($event)" />
+            @if (template().modulesOn) {
+              <fieldset class="sk-yr-set sk-vstack sk-vstack--tight">
+                <legend class="sk-label">{{ i18n.t('learning.suggest.title') }}</legend>
+                <label class="sk-check">
+                  <input
+                    type="checkbox"
+                    [checked]="when().otherLevel"
+                    (change)="when.set({ otherLevel: checked($event), fromGrade: when().fromGrade })"
+                    data-e2e="yr.sentence.otherLevel"
+                  /><span>{{ i18n.t('learning.suggest.otherLevel') }}</span>
+                </label>
+                <div class="sk-field">
+                  <label class="sk-label" for="yt-from">{{ i18n.t('learning.suggest.fromGrade') }}</label>
+                  <select class="sk-input" id="yt-from" (change)="setGrade($event)" data-e2e="yr.sentence.fromGrade">
+                    <option value="" [selected]="when().fromGrade === undefined">
+                      {{ i18n.t('learning.suggest.noGrade') }}
+                    </option>
+                    @for (g of grades; track g) {
+                      <option [value]="g" [selected]="g === when().fromGrade">{{ gradeName(g) }}</option>
+                    }
+                  </select>
+                </div>
+                <p class="sk-help sk-m0">{{ i18n.t('learning.suggest.help') }}</p>
+              </fieldset>
+            }
             <div class="sk-actions">
               <button skButton (click)="close()" data-e2e="yr.sentence.close">
                 {{ i18n.t('learning.close') }}
@@ -111,6 +136,9 @@
           <span class="sk-grow sk-min0">
             <span class="sk-block" data-e2e="yr.sentence.text">{{ s.text }}</span>
             <span class="sk-xs sk-muted sk-block" data-e2e="yr.sentence.example">{{ s.example }}</span>
+            @if (conditions(s); as text) {
+              <span class="sk-xs sk-block" data-e2e="yr.sentence.when">{{ text }}</span>
+            }
             @for (x of s.otherExamples; track $index) {
               <span class="sk-xs sk-muted sk-block" data-e2e="yr.sentence.example.other">{{ x }}</span>
             }

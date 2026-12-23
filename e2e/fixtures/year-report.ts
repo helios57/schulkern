@@ -159,6 +159,7 @@ export async function middleTemplate(rpc: RawRpc): Promise<string> {
       kind: 0,
       rowVersion: weeks.rowVersion,
       people: undefined,
+      moduleSettings: undefined,
       text: 'Im Juni verbrachte {Vorname} mit der ganzen Schule eine Projektwoche zum Thema Wasser.',
     }),
   );
@@ -240,6 +241,7 @@ export async function changeTemplate(rpc: RawRpc, templateId: string): Promise<v
       kind: 0,
       rowVersion: weeks.rowVersion,
       people: undefined,
+      moduleSettings: undefined,
       text: 'Im Juni war {Vorname} im Lager.',
     }),
   );

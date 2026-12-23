@@ -374,7 +374,9 @@ func SaveSubjects(ctx context.Context, tx Querier, subjects []Subject, uses Uses
 		if uses.Subjects[id] > 0 {
 			return nil, invalid("subject_in_use:" + saved[id].Name)
 		}
-		if _, err := tx.Exec(ctx, `DELETE FROM subjects WHERE subject_id = $1::uuid`, id); err != nil {
+		if _, err := tx.Exec(ctx, `DELETE FROM subjects WHERE subject_id = $1::uuid`, id); namedElsewhere(err) {
+			return nil, invalid("subject_in_use:" + saved[id].Name) // a template of the year report names it
+		} else if err != nil {
 			return nil, fmt.Errorf("settings: removing a subject: %w", err)
 		}
 		changes = append(changes, Change{Field: "subject", Before: label(saved[id])})

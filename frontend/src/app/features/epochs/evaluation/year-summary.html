@@ -36,7 +36,14 @@
         }
       } @else {
         <p class="sk-sm sk-pre sk-m0" data-e2e="ys.read">{{ d.text || i18n.t('epochs.fb.none') }}</p>
-        <p class="sk-xs sk-muted sk-m0" data-e2e="ys.time">{{ time() }}</p>
+        @if (time()) {
+          <p class="sk-xs sk-muted sk-m0" data-e2e="ys.time">{{ time() }}</p>
+        }
+        @if (d.inYearReport) {
+          <a skButton class="sk-self-start" [routerLink]="['/year-reports', d.studentId]" data-e2e="ys.report">{{
+            i18n.t('epochs.ys.inReport')
+          }}</a>
+        }
       }
       @if (by()) {
         <span class="sk-xs sk-muted" data-e2e="ys.by">{{ by() }}</span>

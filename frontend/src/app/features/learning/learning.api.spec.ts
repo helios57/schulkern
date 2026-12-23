@@ -47,7 +47,8 @@ beforeEach(() => {
   api = TestBed.inject(LearningApi);
 });
 
-const save = (text: string, stop?: AbortSignal) => api.saveSentence('s1', text, 1n, stop);
+const save = (text: string, stop?: AbortSignal) =>
+  api.saveSentence('s1', text, 1n, { otherLevel: false, fromGrade: undefined }, stop);
 
 describe('a command', () => {
   it('fails at once without a connection, and is not sent later', async () => {

@@ -703,6 +703,8 @@
   "ys.failed.save": "Non è stato possibile salvare la sintesi annuale. Riprovare.",
   "ys.edit": "Modifica",
   "ys.edit.of": "Modifica la sintesi annuale di {title}",
+  "ys.inReport": "Scrivi nel rapporto",
+  "ys.inReport.of": "Scrivi nel rapporto: {title}",
   "ys.edit.label": "Testo per il rapporto annuale",
   "ys.edit.help": "Al massimo 1000 caratteri.",
   "ys.tells": "{name} sarà informato (portale ed e-mail neutra).",

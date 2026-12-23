@@ -21,13 +21,13 @@ import {
 } from '../../../gen/schulkern/learning/v1/year_report_template';
 import { SavedText } from '../../core/drafts/draft-field';
 import { I18n } from '../../core/i18n/i18n';
-import { value } from '../../core/people/labels';
+import { checked, gradeText, value } from '../../core/people/labels';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
 import type { Held } from './held';
 import { lineProblem } from './labels';
-import { LearningApi, refusalOf } from './learning.api';
+import { LearningApi, type SuggestWhen, refusalOf } from './learning.api';
 import { Leaving } from './leave';
 import { Placeholders } from './placeholders';
 import { TextDraft, insertAt } from './text-draft';
@@ -80,7 +80,11 @@ export class SentenceList {
     const place = this.leaving.add({
       settle: () => Promise.resolve(!this.dirty()),
       dirty: () => this.dirty(),
-      discard: () => this.stopAdding(),
+      discard: () => {
+        if (this.adding()) this.stopAdding();
+        const s = this.current();
+        if (s) this.when.set({ otherLevel: s.suggestOtherLevel, fromGrade: s.suggestFromGrade });
+      },
       enter: () => this.area()?.nativeElement.focus(),
     });
     inject(DestroyRef).onDestroy(() => place.done());
@@ -88,7 +92,43 @@ export class SentenceList {
 
   /** Words are written that no button saved yet. */
   private dirty(): boolean {
-    return !!this.adding() && !!this.pasted().trim();
+    return (!!this.adding() && !!this.pasted().trim()) || this.otherWhen();
+  }
+
+  /** The conditions of the sentence that is being changed, as they stand on the page. */
+  protected readonly when = signal<SuggestWhen>({ otherLevel: false, fromGrade: undefined });
+  protected readonly checked = checked;
+  protected readonly grades = Array.from({ length: 13 }, (_, g) => g);
+
+  protected gradeName(g: number): string {
+    const t = gradeText(g);
+    return `${g} · ${this.i18n.t(t.key, t.params)}`;
+  }
+
+  protected setGrade(event: Event): void {
+    const g = value(event);
+    this.when.update((w) => ({ ...w, fromGrade: g === '' ? undefined : Number(g) }));
+  }
+
+  /** "Vorschlag bei einem Modul einer anderen Stufe oder ab 8 · 6. Klasse"; empty for a sentence that is never suggested. */
+  protected conditions(s: YearReportSentence): string {
+    const parts = [
+      ...(s.suggestOtherLevel ? [this.i18n.t('learning.suggest.when.otherLevel')] : []),
+      ...(s.suggestFromGrade !== undefined
+        ? [this.i18n.t('learning.suggest.when.fromGrade', { grade: this.gradeName(s.suggestFromGrade) })]
+        : []),
+    ];
+    return parts.length > 0 ? this.i18n.t('learning.suggest.when', { when: parts.join(', ') }) : '';
+  }
+
+  private current(): YearReportSentence | undefined {
+    return this.block().sentences.find((s) => s.sentenceId === this.editing());
+  }
+
+  /** The conditions differ from the saved ones. */
+  private otherWhen(): boolean {
+    const [s, w] = [this.current(), this.when()];
+    return s !== undefined && (s.suggestOtherLevel !== w.otherLevel || s.suggestFromGrade !== w.fromGrade);
   }
 
   protected textOf(s: YearReportSentence): SavedText {
@@ -97,7 +137,7 @@ export class SentenceList {
 
   protected readonly saveSentence = (text: string, version: bigint, stop: AbortSignal) => {
     const id = this.editing();
-    return this.held().save(() => this.api.saveSentence(id, text, version, stop), stop);
+    return this.held().save(() => this.api.saveSentence(id, text, version, this.when(), stop), stop);
   };
 
   protected readonly latestSentence = async (): Promise<SavedText> => {
@@ -108,6 +148,7 @@ export class SentenceList {
 
   protected async edit(s: YearReportSentence): Promise<void> {
     if (!(await this.leaving.mayLeave())) return;
+    this.when.set({ otherLevel: s.suggestOtherLevel, fromGrade: s.suggestFromGrade });
     this.editing.set(s.sentenceId);
     afterNextRender(() => this.editor()?.enter(), { injector: this.injector });
   }
@@ -120,8 +161,24 @@ export class SentenceList {
     this.focusOn(id, 'open');
   }
 
-  protected submit(): void {
-    this.editor()?.submit();
+  /** The text and its conditions are one save. */
+  protected async submit(): Promise<void> {
+    const s = this.current();
+    if (this.editor()?.dirty() || !s || !this.otherWhen()) {
+      this.editor()?.submit();
+      return;
+    }
+    this.error.set('');
+    try {
+      await this.held().act((t) => {
+        const now = t.sections.flatMap((x) => x.blocks).flatMap((b) => b.sentences);
+        const { text, rowVersion } = now.find((x) => x.sentenceId === s.sentenceId) ?? s;
+        return this.api.saveSentence(s.sentenceId, text, rowVersion, this.when());
+      });
+    } catch (error) {
+      console.warn('the conditions were not saved', error);
+      this.error.set(this.i18n.t('learning.failed.save'));
+    }
   }
 
   protected put(words: string): void {

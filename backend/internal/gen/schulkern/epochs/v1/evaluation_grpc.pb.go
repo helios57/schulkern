@@ -104,7 +104,8 @@ type EvaluationServiceClient interface {
 	// person changes the text, its last writer is told in the same transaction; the family never is. Errors: INVALID_ARGUMENT
 	// "idempotency_key", "student_id", "module_id", "academic_year_id" or "text" (more than 1000 characters after trimming spaces);
 	// NOT_FOUND "summary"; PERMISSION_DENIED "summary" for another teacher and "permission denied" for every other role;
-	// FAILED_PRECONDITION "no_year_summary" and "summary_closed" outside its time; ABORTED "stale" when another person saved a different
+	// FAILED_PRECONDITION "no_year_summary", "summary_closed" outside its time and "in_year_report" for one that has its field in the
+	// student's year report (feature learning) and is written there; ABORTED "stale" when another person saved a different
 	// text since the caller read it.
 	SaveYearSummary(ctx context.Context, in *SaveYearSummaryRequest, opts ...grpc.CallOption) (*SaveYearSummaryResponse, error)
 }
@@ -301,7 +302,8 @@ type EvaluationServiceServer interface {
 	// person changes the text, its last writer is told in the same transaction; the family never is. Errors: INVALID_ARGUMENT
 	// "idempotency_key", "student_id", "module_id", "academic_year_id" or "text" (more than 1000 characters after trimming spaces);
 	// NOT_FOUND "summary"; PERMISSION_DENIED "summary" for another teacher and "permission denied" for every other role;
-	// FAILED_PRECONDITION "no_year_summary" and "summary_closed" outside its time; ABORTED "stale" when another person saved a different
+	// FAILED_PRECONDITION "no_year_summary", "summary_closed" outside its time and "in_year_report" for one that has its field in the
+	// student's year report (feature learning) and is written there; ABORTED "stale" when another person saved a different
 	// text since the caller read it.
 	SaveYearSummary(context.Context, *SaveYearSummaryRequest) (*SaveYearSummaryResponse, error)
 	mustEmbedUnimplementedEvaluationServiceServer()

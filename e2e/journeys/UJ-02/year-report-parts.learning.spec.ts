@@ -122,6 +122,7 @@ test.describe('UJ-02 the parts of a template', () => {
           kind: 0,
           rowVersion: b.rowVersion,
           people: { userIds: [people.people.find((p) => p.name === 'Claudia Schmid')!.userId] },
+          moduleSettings: undefined,
         }),
       );
     });

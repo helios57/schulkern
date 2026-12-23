@@ -31,6 +31,10 @@ export enum YearReportBlockKind {
   YEAR_REPORT_BLOCK_KIND_STANDARD_TEXT = 2,
   /** YEAR_REPORT_BLOCK_KIND_FREE_TEXT - Freies Textfeld*: what the responsible person writes. */
   YEAR_REPORT_BLOCK_KIND_FREE_TEXT = 3,
+  /** YEAR_REPORT_BLOCK_KIND_MODULES - Rückmeldungen der Module*: an opening sentence that names the modules, then one text of all their teachers. */
+  YEAR_REPORT_BLOCK_KIND_MODULES = 4,
+  /** YEAR_REPORT_BLOCK_KIND_OFFERINGS - Rückmeldungen aller Angebote*: for each an opening sentence, its description and the personal sentences. */
+  YEAR_REPORT_BLOCK_KIND_OFFERINGS = 5,
   UNRECOGNIZED = -1,
 }
 
@@ -48,6 +52,12 @@ export function yearReportBlockKindFromJSON(object: any): YearReportBlockKind {
     case 3:
     case "YEAR_REPORT_BLOCK_KIND_FREE_TEXT":
       return YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_FREE_TEXT;
+    case 4:
+    case "YEAR_REPORT_BLOCK_KIND_MODULES":
+      return YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_MODULES;
+    case 5:
+    case "YEAR_REPORT_BLOCK_KIND_OFFERINGS":
+      return YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_OFFERINGS;
     case -1:
     case "UNRECOGNIZED":
     default:
@@ -65,7 +75,54 @@ export function yearReportBlockKindToJSON(object: YearReportBlockKind): string {
       return "YEAR_REPORT_BLOCK_KIND_STANDARD_TEXT";
     case YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_FREE_TEXT:
       return "YEAR_REPORT_BLOCK_KIND_FREE_TEXT";
+    case YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_MODULES:
+      return "YEAR_REPORT_BLOCK_KIND_MODULES";
+    case YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_OFFERINGS:
+      return "YEAR_REPORT_BLOCK_KIND_OFFERINGS";
     case YearReportBlockKind.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
+/** Which modules a MODULES block takes. */
+export enum YearReportModules {
+  /** YEAR_REPORT_MODULES_UNSPECIFIED - Never sent. */
+  YEAR_REPORT_MODULES_UNSPECIFIED = 0,
+  /** YEAR_REPORT_MODULES_SUBJECT - Those of one subject. */
+  YEAR_REPORT_MODULES_SUBJECT = 1,
+  /** YEAR_REPORT_MODULES_OTHER_LEVEL - Those of a grid of another level than the child has. */
+  YEAR_REPORT_MODULES_OTHER_LEVEL = 2,
+  UNRECOGNIZED = -1,
+}
+
+export function yearReportModulesFromJSON(object: any): YearReportModules {
+  switch (object) {
+    case 0:
+    case "YEAR_REPORT_MODULES_UNSPECIFIED":
+      return YearReportModules.YEAR_REPORT_MODULES_UNSPECIFIED;
+    case 1:
+    case "YEAR_REPORT_MODULES_SUBJECT":
+      return YearReportModules.YEAR_REPORT_MODULES_SUBJECT;
+    case 2:
+    case "YEAR_REPORT_MODULES_OTHER_LEVEL":
+      return YearReportModules.YEAR_REPORT_MODULES_OTHER_LEVEL;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return YearReportModules.UNRECOGNIZED;
+  }
+}
+
+export function yearReportModulesToJSON(object: YearReportModules): string {
+  switch (object) {
+    case YearReportModules.YEAR_REPORT_MODULES_UNSPECIFIED:
+      return "YEAR_REPORT_MODULES_UNSPECIFIED";
+    case YearReportModules.YEAR_REPORT_MODULES_SUBJECT:
+      return "YEAR_REPORT_MODULES_SUBJECT";
+    case YearReportModules.YEAR_REPORT_MODULES_OTHER_LEVEL:
+      return "YEAR_REPORT_MODULES_OTHER_LEVEL";
+    case YearReportModules.UNRECOGNIZED:
     default:
       return "UNRECOGNIZED";
   }
@@ -131,6 +188,8 @@ export enum YearReportResponsible {
   YEAR_REPORT_RESPONSIBLE_CLASS_TEACHER = 2,
   /** YEAR_REPORT_RESPONSIBLE_PEOPLE - The people the block names. */
   YEAR_REPORT_RESPONSIBLE_PEOPLE = 3,
+  /** YEAR_REPORT_RESPONSIBLE_TEACHERS - The teachers of the modules: always so for MODULES and OFFERINGS. */
+  YEAR_REPORT_RESPONSIBLE_TEACHERS = 4,
   UNRECOGNIZED = -1,
 }
 
@@ -148,6 +207,9 @@ export function yearReportResponsibleFromJSON(object: any): YearReportResponsibl
     case 3:
     case "YEAR_REPORT_RESPONSIBLE_PEOPLE":
       return YearReportResponsible.YEAR_REPORT_RESPONSIBLE_PEOPLE;
+    case 4:
+    case "YEAR_REPORT_RESPONSIBLE_TEACHERS":
+      return YearReportResponsible.YEAR_REPORT_RESPONSIBLE_TEACHERS;
     case -1:
     case "UNRECOGNIZED":
     default:
@@ -165,6 +227,8 @@ export function yearReportResponsibleToJSON(object: YearReportResponsible): stri
       return "YEAR_REPORT_RESPONSIBLE_CLASS_TEACHER";
     case YearReportResponsible.YEAR_REPORT_RESPONSIBLE_PEOPLE:
       return "YEAR_REPORT_RESPONSIBLE_PEOPLE";
+    case YearReportResponsible.YEAR_REPORT_RESPONSIBLE_TEACHERS:
+      return "YEAR_REPORT_RESPONSIBLE_TEACHERS";
     case YearReportResponsible.UNRECOGNIZED:
     default:
       return "UNRECOGNIZED";
@@ -264,6 +328,18 @@ export function yearReportPartToJSON(object: YearReportPart): string {
   }
 }
 
+/** What an opening sentence and the modules of a MODULES or OFFERINGS block are. */
+export interface YearReportModuleSettings {
+  /** MODULES: which modules. */
+  modules: YearReportModules;
+  /** SUBJECT: UUID of the subject. */
+  subjectId: string;
+  /** The opening sentence for a child with one module; OFFERINGS has only this one. Empty for none. */
+  openingOne: string;
+  /** MODULES: the opening sentence for several modules. */
+  openingMany: string;
+}
+
 /** A person as the pages name her. */
 export interface YearReportPerson {
   /** UUID of the account. */
@@ -344,6 +420,10 @@ export interface YearReportSentence {
   rowVersion: bigint;
   /** Who changed it last; empty when the account no longer exists. */
   updatedByName: string;
+  /** It is suggested to a child who attended a module of another level. */
+  suggestOtherLevel: boolean;
+  /** It is suggested to a child who attended a module whose grade rule begins at this grade or later; absent for no such condition. */
+  suggestFromGrade?: number | undefined;
 }
 
 /** A block of a section. */
@@ -384,6 +464,12 @@ export interface YearReportBlock {
   rowVersion: bigint;
   /** Who changed it last; empty when the account no longer exists. */
   updatedByName: string;
+  /** MODULES and OFFERINGS: which modules, and the opening sentences. `example` is the sentence for one module, `example_many` for several. */
+  moduleSettings:
+    | YearReportModuleSettings
+    | undefined;
+  /** MODULES: the opening sentence of a made-up child with two modules. */
+  exampleMany: string;
 }
 
 /** A section of a template. */
@@ -456,6 +542,12 @@ export interface YearReportTemplate {
     | undefined;
   /** How many reports were begun with it; it can be deleted while there are none. */
   reports: number;
+  /** The modules are switched on: blocks with modules can be added; else those that are there rest. */
+  modulesOn: boolean;
+  /** The subjects of the school, for a block of a subject. */
+  subjects: YearReportOption[];
+  /** The placeholders of an opening sentence, with their braces. */
+  openingPlaceholders: string[];
 }
 
 /** Asks for one template. */
@@ -606,7 +698,11 @@ export interface SaveYearReportBlockRequest {
     | YearReportResponsible
     | undefined;
   /** The people of PEOPLE. */
-  people: YearReportPeopleList | undefined;
+  people:
+    | YearReportPeopleList
+    | undefined;
+  /** MODULES and OFFERINGS: all of it at once. */
+  moduleSettings: YearReportModuleSettings | undefined;
 }
 
 /** The block that was saved. */
@@ -729,6 +825,12 @@ export interface SaveYearReportSentenceRequest {
   text: string;
   /** The version the caller read. */
   rowVersion: bigint;
+  /** Suggest it to a child who attended a module of another level; absent leaves it. */
+  suggestOtherLevel?:
+    | boolean
+    | undefined;
+  /** Suggest it for modules from this grade on (0 to 12), -1 for no such condition; absent leaves it. */
+  suggestFromGrade?: number | undefined;
 }
 
 /** The sentence that was saved. */
@@ -794,6 +896,135 @@ export interface DeleteYearReportTemplateRequest {
 /** Empty answer: the template is gone. */
 export interface DeleteYearReportTemplateResponse {
 }
+
+function createBaseYearReportModuleSettings(): YearReportModuleSettings {
+  return { modules: 0, subjectId: "", openingOne: "", openingMany: "" };
+}
+
+export const YearReportModuleSettings: MessageFns<YearReportModuleSettings> = {
+  encode(message: YearReportModuleSettings, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.modules !== 0) {
+      writer.uint32(8).int32(message.modules);
+    }
+    if (message.subjectId !== "") {
+      writer.uint32(18).string(message.subjectId);
+    }
+    if (message.openingOne !== "") {
+      writer.uint32(26).string(message.openingOne);
+    }
+    if (message.openingMany !== "") {
+      writer.uint32(34).string(message.openingMany);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): YearReportModuleSettings {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseYearReportModuleSettings();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.modules = reader.int32() as any;
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.subjectId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.openingOne = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.openingMany = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): YearReportModuleSettings {
+    return {
+      modules: isSet(object.modules) ? yearReportModulesFromJSON(object.modules) : 0,
+      subjectId: isSet(object.subjectId)
+        ? globalThis.String(object.subjectId)
+        : isSet(object.subject_id)
+        ? globalThis.String(object.subject_id)
+        : "",
+      openingOne: isSet(object.openingOne)
+        ? globalThis.String(object.openingOne)
+        : isSet(object.opening_one)
+        ? globalThis.String(object.opening_one)
+        : "",
+      openingMany: isSet(object.openingMany)
+        ? globalThis.String(object.openingMany)
+        : isSet(object.opening_many)
+        ? globalThis.String(object.opening_many)
+        : "",
+    };
+  },
+
+  toJSON(message: YearReportModuleSettings): unknown {
+    const obj: any = {};
+    if (message.modules !== 0) {
+      obj.modules = yearReportModulesToJSON(message.modules);
+    }
+    if (message.subjectId !== "") {
+      obj.subjectId = message.subjectId;
+    }
+    if (message.openingOne !== "") {
+      obj.openingOne = message.openingOne;
+    }
+    if (message.openingMany !== "") {
+      obj.openingMany = message.openingMany;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<YearReportModuleSettings>): YearReportModuleSettings {
+    return YearReportModuleSettings.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<YearReportModuleSettings>): YearReportModuleSettings {
+    const message = createBaseYearReportModuleSettings();
+    message.modules = object.modules ?? 0;
+    message.subjectId = object.subjectId ?? "";
+    message.openingOne = object.openingOne ?? "";
+    message.openingMany = object.openingMany ?? "";
+    return message;
+  },
+};
 
 function createBaseYearReportPerson(): YearReportPerson {
   return { userId: "", name: "", teacher: false, care: false, active: false };
@@ -1474,6 +1705,8 @@ function createBaseYearReportSentence(): YearReportSentence {
     archived: false,
     rowVersion: 0n,
     updatedByName: "",
+    suggestOtherLevel: false,
+    suggestFromGrade: undefined,
   };
 }
 
@@ -1502,6 +1735,12 @@ export const YearReportSentence: MessageFns<YearReportSentence> = {
     }
     if (message.updatedByName !== "") {
       writer.uint32(50).string(message.updatedByName);
+    }
+    if (message.suggestOtherLevel !== false) {
+      writer.uint32(64).bool(message.suggestOtherLevel);
+    }
+    if (message.suggestFromGrade !== undefined) {
+      writer.uint32(72).int32(message.suggestFromGrade);
     }
     return writer;
   },
@@ -1575,6 +1814,22 @@ export const YearReportSentence: MessageFns<YearReportSentence> = {
             message.updatedByName = reader.string();
             continue;
           }
+          case 8: {
+            if (tag !== 64) {
+              break;
+            }
+
+            message.suggestOtherLevel = reader.bool();
+            continue;
+          }
+          case 9: {
+            if (tag !== 72) {
+              break;
+            }
+
+            message.suggestFromGrade = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1612,6 +1867,16 @@ export const YearReportSentence: MessageFns<YearReportSentence> = {
         : isSet(object.updated_by_name)
         ? globalThis.String(object.updated_by_name)
         : "",
+      suggestOtherLevel: isSet(object.suggestOtherLevel)
+        ? globalThis.Boolean(object.suggestOtherLevel)
+        : isSet(object.suggest_other_level)
+        ? globalThis.Boolean(object.suggest_other_level)
+        : false,
+      suggestFromGrade: isSet(object.suggestFromGrade)
+        ? globalThis.Number(object.suggestFromGrade)
+        : isSet(object.suggest_from_grade)
+        ? globalThis.Number(object.suggest_from_grade)
+        : undefined,
     };
   },
 
@@ -1638,6 +1903,12 @@ export const YearReportSentence: MessageFns<YearReportSentence> = {
     if (message.updatedByName !== "") {
       obj.updatedByName = message.updatedByName;
     }
+    if (message.suggestOtherLevel !== false) {
+      obj.suggestOtherLevel = message.suggestOtherLevel;
+    }
+    if (message.suggestFromGrade !== undefined) {
+      obj.suggestFromGrade = Math.round(message.suggestFromGrade);
+    }
     return obj;
   },
 
@@ -1655,6 +1926,8 @@ export const YearReportSentence: MessageFns<YearReportSentence> = {
       ? BigInt(object.rowVersion)
       : 0n;
     message.updatedByName = object.updatedByName ?? "";
+    message.suggestOtherLevel = object.suggestOtherLevel ?? false;
+    message.suggestFromGrade = object.suggestFromGrade ?? undefined;
     return message;
   },
 };
@@ -1679,6 +1952,8 @@ function createBaseYearReportBlock(): YearReportBlock {
     reportsWithText: 0,
     rowVersion: 0n,
     updatedByName: "",
+    moduleSettings: undefined,
+    exampleMany: "",
   };
 }
 
@@ -1740,6 +2015,12 @@ export const YearReportBlock: MessageFns<YearReportBlock> = {
     }
     if (message.updatedByName !== "") {
       writer.uint32(138).string(message.updatedByName);
+    }
+    if (message.moduleSettings !== undefined) {
+      YearReportModuleSettings.encode(message.moduleSettings, writer.uint32(154).fork()).join();
+    }
+    if (message.exampleMany !== "") {
+      writer.uint32(162).string(message.exampleMany);
     }
     return writer;
   },
@@ -1901,6 +2182,22 @@ export const YearReportBlock: MessageFns<YearReportBlock> = {
             message.updatedByName = reader.string();
             continue;
           }
+          case 19: {
+            if (tag !== 154) {
+              break;
+            }
+
+            message.moduleSettings = YearReportModuleSettings.decode(reader, reader.uint32());
+            continue;
+          }
+          case 20: {
+            if (tag !== 162) {
+              break;
+            }
+
+            message.exampleMany = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1969,6 +2266,16 @@ export const YearReportBlock: MessageFns<YearReportBlock> = {
         : isSet(object.updated_by_name)
         ? globalThis.String(object.updated_by_name)
         : "",
+      moduleSettings: isSet(object.moduleSettings)
+        ? YearReportModuleSettings.fromJSON(object.moduleSettings)
+        : isSet(object.module_settings)
+        ? YearReportModuleSettings.fromJSON(object.module_settings)
+        : undefined,
+      exampleMany: isSet(object.exampleMany)
+        ? globalThis.String(object.exampleMany)
+        : isSet(object.example_many)
+        ? globalThis.String(object.example_many)
+        : "",
     };
   },
 
@@ -2028,6 +2335,12 @@ export const YearReportBlock: MessageFns<YearReportBlock> = {
     if (message.updatedByName !== "") {
       obj.updatedByName = message.updatedByName;
     }
+    if (message.moduleSettings !== undefined) {
+      obj.moduleSettings = YearReportModuleSettings.toJSON(message.moduleSettings);
+    }
+    if (message.exampleMany !== "") {
+      obj.exampleMany = message.exampleMany;
+    }
     return obj;
   },
 
@@ -2056,6 +2369,10 @@ export const YearReportBlock: MessageFns<YearReportBlock> = {
       ? BigInt(object.rowVersion)
       : 0n;
     message.updatedByName = object.updatedByName ?? "";
+    message.moduleSettings = (object.moduleSettings !== undefined && object.moduleSettings !== null)
+      ? YearReportModuleSettings.fromPartial(object.moduleSettings)
+      : undefined;
+    message.exampleMany = object.exampleMany ?? "";
     return message;
   },
 };
@@ -2254,6 +2571,9 @@ function createBaseYearReportTemplate(): YearReportTemplate {
     exampleTitle: "",
     visibleFrom: undefined,
     reports: 0,
+    modulesOn: false,
+    subjects: [],
+    openingPlaceholders: [],
   };
 }
 
@@ -2336,6 +2656,15 @@ export const YearReportTemplate: MessageFns<YearReportTemplate> = {
     }
     if (message.reports !== 0) {
       writer.uint32(192).int32(message.reports);
+    }
+    if (message.modulesOn !== false) {
+      writer.uint32(200).bool(message.modulesOn);
+    }
+    for (const v of message.subjects) {
+      YearReportOption.encode(v!, writer.uint32(210).fork()).join();
+    }
+    for (const v of message.openingPlaceholders) {
+      writer.uint32(218).string(v!);
     }
     return writer;
   },
@@ -2545,6 +2874,30 @@ export const YearReportTemplate: MessageFns<YearReportTemplate> = {
             message.reports = reader.int32();
             continue;
           }
+          case 25: {
+            if (tag !== 200) {
+              break;
+            }
+
+            message.modulesOn = reader.bool();
+            continue;
+          }
+          case 26: {
+            if (tag !== 210) {
+              break;
+            }
+
+            message.subjects.push(YearReportOption.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 27: {
+            if (tag !== 218) {
+              break;
+            }
+
+            message.openingPlaceholders.push(reader.string());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2653,6 +3006,19 @@ export const YearReportTemplate: MessageFns<YearReportTemplate> = {
         ? LocalDate.fromJSON(object.visible_from)
         : undefined,
       reports: isSet(object.reports) ? globalThis.Number(object.reports) : 0,
+      modulesOn: isSet(object.modulesOn)
+        ? globalThis.Boolean(object.modulesOn)
+        : isSet(object.modules_on)
+        ? globalThis.Boolean(object.modules_on)
+        : false,
+      subjects: globalThis.Array.isArray(object?.subjects)
+        ? object.subjects.map((e: any) => YearReportOption.fromJSON(e))
+        : [],
+      openingPlaceholders: globalThis.Array.isArray(object?.openingPlaceholders)
+        ? object.openingPlaceholders.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.opening_placeholders)
+        ? object.opening_placeholders.map((e: any) => globalThis.String(e))
+        : [],
     };
   },
 
@@ -2730,6 +3096,15 @@ export const YearReportTemplate: MessageFns<YearReportTemplate> = {
     if (message.reports !== 0) {
       obj.reports = Math.round(message.reports);
     }
+    if (message.modulesOn !== false) {
+      obj.modulesOn = message.modulesOn;
+    }
+    if (message.subjects?.length) {
+      obj.subjects = message.subjects.map((e) => YearReportOption.toJSON(e));
+    }
+    if (message.openingPlaceholders?.length) {
+      obj.openingPlaceholders = message.openingPlaceholders;
+    }
     return obj;
   },
 
@@ -2770,6 +3145,9 @@ export const YearReportTemplate: MessageFns<YearReportTemplate> = {
       ? LocalDate.fromPartial(object.visibleFrom)
       : undefined;
     message.reports = object.reports ?? 0;
+    message.modulesOn = object.modulesOn ?? false;
+    message.subjects = object.subjects?.map((e) => YearReportOption.fromPartial(e)) || [];
+    message.openingPlaceholders = object.openingPlaceholders?.map((e) => e) || [];
     return message;
   },
 };
@@ -3880,6 +4258,7 @@ function createBaseSaveYearReportBlockRequest(): SaveYearReportBlockRequest {
     mayBeEmpty: undefined,
     responsible: undefined,
     people: undefined,
+    moduleSettings: undefined,
   };
 }
 
@@ -3926,6 +4305,9 @@ export const SaveYearReportBlockRequest: MessageFns<SaveYearReportBlockRequest> 
     }
     if (message.people !== undefined) {
       YearReportPeopleList.encode(message.people, writer.uint32(106).fork()).join();
+    }
+    if (message.moduleSettings !== undefined) {
+      YearReportModuleSettings.encode(message.moduleSettings, writer.uint32(114).fork()).join();
     }
     return writer;
   },
@@ -4047,6 +4429,14 @@ export const SaveYearReportBlockRequest: MessageFns<SaveYearReportBlockRequest> 
             message.people = YearReportPeopleList.decode(reader, reader.uint32());
             continue;
           }
+          case 14: {
+            if (tag !== 114) {
+              break;
+            }
+
+            message.moduleSettings = YearReportModuleSettings.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4102,6 +4492,11 @@ export const SaveYearReportBlockRequest: MessageFns<SaveYearReportBlockRequest> 
         : undefined,
       responsible: isSet(object.responsible) ? yearReportResponsibleFromJSON(object.responsible) : undefined,
       people: isSet(object.people) ? YearReportPeopleList.fromJSON(object.people) : undefined,
+      moduleSettings: isSet(object.moduleSettings)
+        ? YearReportModuleSettings.fromJSON(object.moduleSettings)
+        : isSet(object.module_settings)
+        ? YearReportModuleSettings.fromJSON(object.module_settings)
+        : undefined,
     };
   },
 
@@ -4146,6 +4541,9 @@ export const SaveYearReportBlockRequest: MessageFns<SaveYearReportBlockRequest> 
     if (message.people !== undefined) {
       obj.people = YearReportPeopleList.toJSON(message.people);
     }
+    if (message.moduleSettings !== undefined) {
+      obj.moduleSettings = YearReportModuleSettings.toJSON(message.moduleSettings);
+    }
     return obj;
   },
 
@@ -4170,6 +4568,9 @@ export const SaveYearReportBlockRequest: MessageFns<SaveYearReportBlockRequest> 
     message.responsible = object.responsible ?? undefined;
     message.people = (object.people !== undefined && object.people !== null)
       ? YearReportPeopleList.fromPartial(object.people)
+      : undefined;
+    message.moduleSettings = (object.moduleSettings !== undefined && object.moduleSettings !== null)
+      ? YearReportModuleSettings.fromPartial(object.moduleSettings)
       : undefined;
     return message;
   },
@@ -5383,7 +5784,14 @@ export const AddYearReportSentencesResponse: MessageFns<AddYearReportSentencesRe
 };
 
 function createBaseSaveYearReportSentenceRequest(): SaveYearReportSentenceRequest {
-  return { idempotencyKey: "", sentenceId: "", text: "", rowVersion: 0n };
+  return {
+    idempotencyKey: "",
+    sentenceId: "",
+    text: "",
+    rowVersion: 0n,
+    suggestOtherLevel: undefined,
+    suggestFromGrade: undefined,
+  };
 }
 
 export const SaveYearReportSentenceRequest: MessageFns<SaveYearReportSentenceRequest> = {
@@ -5402,6 +5810,12 @@ export const SaveYearReportSentenceRequest: MessageFns<SaveYearReportSentenceReq
         throw new globalThis.Error("value provided for field message.rowVersion of type int64 too large");
       }
       writer.uint32(32).int64(message.rowVersion);
+    }
+    if (message.suggestOtherLevel !== undefined) {
+      writer.uint32(40).bool(message.suggestOtherLevel);
+    }
+    if (message.suggestFromGrade !== undefined) {
+      writer.uint32(48).int32(message.suggestFromGrade);
     }
     return writer;
   },
@@ -5451,6 +5865,22 @@ export const SaveYearReportSentenceRequest: MessageFns<SaveYearReportSentenceReq
             message.rowVersion = reader.int64() as bigint;
             continue;
           }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.suggestOtherLevel = reader.bool();
+            continue;
+          }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.suggestFromGrade = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -5481,6 +5911,16 @@ export const SaveYearReportSentenceRequest: MessageFns<SaveYearReportSentenceReq
         : isSet(object.row_version)
         ? BigInt(object.row_version)
         : 0n,
+      suggestOtherLevel: isSet(object.suggestOtherLevel)
+        ? globalThis.Boolean(object.suggestOtherLevel)
+        : isSet(object.suggest_other_level)
+        ? globalThis.Boolean(object.suggest_other_level)
+        : undefined,
+      suggestFromGrade: isSet(object.suggestFromGrade)
+        ? globalThis.Number(object.suggestFromGrade)
+        : isSet(object.suggest_from_grade)
+        ? globalThis.Number(object.suggest_from_grade)
+        : undefined,
     };
   },
 
@@ -5498,6 +5938,12 @@ export const SaveYearReportSentenceRequest: MessageFns<SaveYearReportSentenceReq
     if (message.rowVersion !== 0n) {
       obj.rowVersion = message.rowVersion.toString();
     }
+    if (message.suggestOtherLevel !== undefined) {
+      obj.suggestOtherLevel = message.suggestOtherLevel;
+    }
+    if (message.suggestFromGrade !== undefined) {
+      obj.suggestFromGrade = Math.round(message.suggestFromGrade);
+    }
     return obj;
   },
 
@@ -5512,6 +5958,8 @@ export const SaveYearReportSentenceRequest: MessageFns<SaveYearReportSentenceReq
     message.rowVersion = (object.rowVersion !== undefined && object.rowVersion !== null)
       ? BigInt(object.rowVersion)
       : 0n;
+    message.suggestOtherLevel = object.suggestOtherLevel ?? undefined;
+    message.suggestFromGrade = object.suggestFromGrade ?? undefined;
     return message;
   },
 };

@@ -46,6 +46,13 @@ service YearReportService {
   rpc RequestYearReportPrint(RequestYearReportPrintRequest) returns (RequestYearReportPrintResponse);
   // Reads a part of a print that is ready. Only for who asked for it: NOT_FOUND "print" for everyone else and once it is deleted.
   rpc GetYearReportPrintFile(GetYearReportPrintFileRequest) returns (GetYearReportPrintFileResponse);
+  // What the caller still has to write about her modules and offerings in the reports of the school year, by offering, by subject; also what
+  // she has written already. Whoever teaches nothing gets nothing. INVALID_ARGUMENT "academic_year_id" for one that is no UUID.
+  rpc ListOpenFields(ListOpenFieldsRequest) returns (ListOpenFieldsResponse);
+  // Saves the description of an offering, once for the reports of all children of the school year: whoever teaches the module that year, and
+  // the school admin. ABORTED "stale"; INVALID_ARGUMENT "too_long:<n>:<limit>"; PERMISSION_DENIED "offering"; FAILED_PRECONDITION "no_modules" while
+  // the modules are switched off.
+  rpc SaveGeneralDescription(SaveGeneralDescriptionRequest) returns (SaveGeneralDescriptionResponse);
   // Saves one field. INVALID_ARGUMENT "field" (none of the report), "sentence" or "too_long:<characters>:<most>"; ABORTED "stale" when
   // somebody else saved it since: nothing is overwritten.
   rpc SaveYearReportField(SaveYearReportFieldRequest) returns (SaveYearReportFieldResponse);
@@ -71,6 +78,30 @@ enum YearReportFieldState {
   YEAR_REPORT_FIELD_STATE_OMITTED = 4;
   // Empty and nobody has to write it: an optional field, or a text the school has not written yet.
   YEAR_REPORT_FIELD_STATE_EMPTY = 5;
+  // *Entwurf prüfen*: put together from what was written in the epochs; somebody confirms or changes it, else finishing needs a reason.
+  YEAR_REPORT_FIELD_STATE_DRAFT = 6;
+}
+
+// Which part of a block with modules a field is.
+enum YearReportFieldPart {
+  // The only field of its block, or the text for the modules of a subject.
+  YEAR_REPORT_FIELD_PART_UNSPECIFIED = 0;
+  // The opening sentence, made from the enrolments.
+  YEAR_REPORT_FIELD_PART_OPENING = 1;
+  // The description of an offering; what is saved here stands in the report of this child only.
+  YEAR_REPORT_FIELD_PART_GENERAL = 2;
+  // The personal sentences about the child in an offering.
+  YEAR_REPORT_FIELD_PART_PERSONAL = 3;
+}
+
+// Something Schulkern proposes; nothing of it stands in the report before somebody takes it.
+message YearReportSuggestion {
+  // The whole text for this child.
+  string text = 1;
+  // The sentence of the list it is; empty for a new opening sentence.
+  string sentence_id = 2;
+  // The title of the module the sentence is suggested for.
+  string because = 3;
 }
 
 // A fact of the child that a text needs and that nobody entered.
@@ -103,6 +134,10 @@ message YearReportChoice {
 message YearReportFieldKey {
   // UUID of the block.
   string block_id = 1;
+  // UUID of the module, for a block that has fields for each; empty else.
+  string item_id = 2;
+  // Which part.
+  YearReportFieldPart part = 3;
 }
 
 // A field of a report as it stands.
@@ -141,6 +176,8 @@ message YearReportField {
   google.protobuf.Timestamp updated_at = 16;
   // Counts its changes; 0 when nobody saved it yet.
   int64 row_version = 17;
+  // A proposal beside it; absent for none.
+  YearReportSuggestion suggestion = 18;
 }
 
 // A section of a report.
@@ -441,6 +478,8 @@ message YearReportGap {
   string name = 1;
   // Who has to write it.
   repeated string responsible = 2;
+  // There is a draft, which is printed as it stands, but nobody confirmed it.
+  bool draft = 3;
 }
 
 // What finishing a report would make of it.
@@ -680,6 +719,8 @@ message StoredYearReportField {
   string item_id = 10;
   // Which part of it: TEXT, OPENING, GENERAL or PERSONAL.
   string part = 11;
+  // It is a part of a module: the parts of one module are one paragraph.
+  bool grouped = 12;
 }
 
 // A section of a finished report. Stored, never sent.
@@ -716,4 +757,90 @@ message StoredYearReport {
   string logo_sha256 = 10;
   // The sections.
   repeated StoredYearReportSection sections = 11;
+}
+
+// Asks for the caller's fields.
+message ListOpenFieldsRequest {
+  // The school year; empty for the current one.
+  string academic_year_id = 1;
+}
+
+// The caller's fields of a school year.
+message ListOpenFieldsResponse {
+  // UUID of the school year.
+  string academic_year_id = 1;
+  // Its name.
+  string year_name = 2;
+  // One for each offering, and one for the text of each subject, in the order of their names.
+  repeated YearReportFieldGroup groups = 3;
+  // The reports open on this day, while it lies ahead; absent once one is open.
+  schulkern.common.v1.LocalDate opens_on = 4;
+}
+
+// The fields of one offering, or of the modules of one subject.
+message YearReportFieldGroup {
+  // What it is called: the title of the module, or the name of the block.
+  string title = 1;
+  // An offering: UUID of its module; empty for the text of a subject.
+  string module_id = 2;
+  // An offering: its description for all children.
+  YearReportGeneral general = 3;
+  // The children, by class and name.
+  repeated YearReportFieldChild children = 4;
+  // The guide of the school.
+  string guide = 5;
+  // The language of the reports.
+  string language = 6;
+}
+
+// The description of an offering for a school year.
+message YearReportGeneral {
+  // The text; the description of the latest epoch while nobody wrote one for the year.
+  string text = 1;
+  // Nobody wrote one for the year.
+  bool draft = 2;
+  // Who saved it last; empty when nobody did.
+  string updated_by_name = 3;
+  // When it was saved last.
+  google.protobuf.Timestamp updated_at = 4;
+  // Counts its changes; 0 when nobody saved it yet.
+  int64 row_version = 5;
+}
+
+// The field of a child.
+message YearReportFieldChild {
+  // UUID of the child.
+  string student_id = 1;
+  // Her first and last name.
+  string name = 2;
+  // Her class.
+  string class_name = 3;
+  // The opening sentence that stands before it.
+  string lead = 4;
+  // The field.
+  YearReportField field = 5;
+  // Her report is finished: the field is only to read.
+  bool finished = 6;
+}
+
+// Saves the description of an offering.
+message SaveGeneralDescriptionRequest {
+  // UUID chosen by the client; a repeated request gets the first answer.
+  string idempotency_key = 1;
+  // UUID of the module.
+  string module_id = 2;
+  // UUID of the school year.
+  string academic_year_id = 3;
+  // The version the caller read; 0 for none.
+  int64 row_version = 4;
+  // The text; empty takes it back to that of the latest epoch.
+  string text = 5;
+}
+
+// The description that was saved.
+message SaveGeneralDescriptionResponse {
+  // The version after the save.
+  int64 row_version = 1;
+  // When it was saved.
+  google.protobuf.Timestamp saved_at = 2;
 }

@@ -1,10 +1,15 @@
 @let f = field();
 <div class="sk-yr-fieldhead">
-  <h3 class="sk-sm sk-strong sk-m0 sk-grow" data-e2e="yr.field.name">{{ f.name }}</h3>
+  <h3 class="sk-sm sk-strong sk-m0 sk-grow" data-e2e="yr.field.name">{{ name() }}</h3>
   @switch (f.state) {
     @case (state.YEAR_REPORT_FIELD_STATE_OPEN) {
       <span skChip tone="warn" data-e2e="yr.field.state"
         ><sk-icon name="alert" />{{ i18n.t('learning.state.open') }}</span
+      >
+    }
+    @case (state.YEAR_REPORT_FIELD_STATE_DRAFT) {
+      <span skChip tone="warn" data-e2e="yr.field.state"
+        ><sk-icon name="edit" />{{ i18n.t('learning.state.draft') }}</span
       >
     }
     @case (state.YEAR_REPORT_FIELD_STATE_AUTOMATIC) {
@@ -50,7 +55,7 @@
 
 @if (writing()) {
   <sk-yr-text
-    [label]="f.name"
+    [label]="name()"
     [hiddenLabel]="true"
     [lines]="isFree() ? 5 : 4"
     [max]="f.maxLength"
@@ -66,7 +71,7 @@
   @if (f.adapted) {
     <p class="sk-help sk-m0">{{ i18n.t('learning.field.replaces') }}</p>
   }
-  <div role="radiogroup" class="sk-vstack sk-vstack--tight" [attr.aria-label]="f.name">
+  <div role="radiogroup" class="sk-vstack sk-vstack--tight" [attr.aria-label]="name()">
     @for (c of f.choices; track c.sentenceId) {
       <button
         type="button"
@@ -93,6 +98,35 @@
   </p>
 }
 
+@if (tooLong(); as n) {
+  <p class="sk-error sk-m0" data-e2e="yr.field.tooLong">
+    <sk-icon name="alert" /><span>{{ i18n.t('learning.draft.long', { n, max: f.maxLength }) }}</span>
+  </p>
+}
+@if (!omitted() && f.suggestion; as s) {
+  <div class="sk-row sk-row--info sk-yr-suggest" data-e2e="yr.field.suggestion">
+    <span class="sk-grow sk-min0">
+      <span class="sk-strong sk-block">{{
+        i18n.t(s.sentenceId ? 'learning.suggestion' : 'learning.suggestion.opening')
+      }}</span>
+      <span [attr.lang]="report().language">{{ s.text }}</span>
+      @if (s.because) {
+        <span class="sk-xs sk-block">{{ i18n.t('learning.suggestion.because', { module: s.because }) }}</span>
+      }
+    </span>
+    <button
+      skButton
+      [variant]="s.sentenceId ? 'primary' : 'default'"
+      [disabled]="busy()"
+      [attr.aria-label]="i18n.t('learning.act.of', { act: i18n.t('learning.act.take'), name: name() })"
+      (click)="take()"
+      data-e2e="yr.field.take"
+    >
+      {{ i18n.t('learning.act.take') }}
+    </button>
+  </div>
+}
+
 <div class="sk-yr-acts">
   @if (omitted()) {
     <button
@@ -100,19 +134,32 @@
       variant="ghost"
       class="sk-btn--flush"
       [disabled]="busy()"
-      [attr.aria-label]="i18n.t('learning.act.of', { act: i18n.t('learning.act.takeBack'), name: f.name })"
+      [attr.aria-label]="i18n.t('learning.act.of', { act: i18n.t('learning.act.takeBack'), name: name() })"
       (click)="omit(false)"
       data-e2e="yr.field.takeBack"
     >
       {{ i18n.t('learning.act.takeBack') }}
     </button>
   } @else {
+    @if (isDraft()) {
+      <button
+        skButton
+        variant="ghost"
+        class="sk-btn--flush"
+        [disabled]="busy() || tooLong() > 0"
+        [attr.aria-label]="i18n.t('learning.act.of', { act: i18n.t('learning.act.confirm'), name: name() })"
+        (click)="confirm()"
+        data-e2e="yr.field.confirm"
+      >
+        {{ i18n.t('learning.act.confirm') }}
+      </button>
+    }
     @if (isSentence() && f.spans.length > 0) {
       <button
         skButton
         variant="ghost"
         class="sk-btn--flush"
-        [attr.aria-label]="i18n.t('learning.act.of', { act: i18n.t('learning.act.other'), name: f.name })"
+        [attr.aria-label]="i18n.t('learning.act.of', { act: i18n.t('learning.act.other'), name: name() })"
         (click)="other()"
         data-e2e="yr.field.other"
       >
@@ -124,7 +171,7 @@
         skButton
         variant="ghost"
         class="sk-btn--flush"
-        [attr.aria-label]="i18n.t('learning.act.of', { act: i18n.t('learning.act.edit'), name: f.name })"
+        [attr.aria-label]="i18n.t('learning.act.of', { act: i18n.t('learning.act.edit'), name: name() })"
         (click)="edit()"
         data-e2e="yr.field.edit"
       >
@@ -136,7 +183,7 @@
         skButton
         variant="ghost"
         class="sk-btn--flush"
-        [attr.aria-label]="i18n.t('learning.act.of', { act: i18n.t('learning.act.done'), name: f.name })"
+        [attr.aria-label]="i18n.t('learning.act.of', { act: i18n.t('learning.act.done'), name: name() })"
         (click)="done()"
         data-e2e="yr.field.done"
       >
@@ -152,7 +199,7 @@
         [attr.aria-label]="
           i18n.t('learning.act.of', {
             act: i18n.t(isSentence() ? 'learning.act.resetSentence' : 'learning.act.reset'),
-            name: f.name,
+            name: name(),
           })
         "
         (click)="reset()"
@@ -166,7 +213,7 @@
       variant="ghost"
       class="sk-btn--flush"
       [disabled]="busy()"
-      [attr.aria-label]="i18n.t('learning.act.of', { act: i18n.t('learning.act.omit'), name: f.name })"
+      [attr.aria-label]="i18n.t('learning.act.of', { act: i18n.t('learning.act.omit'), name: name() })"
       (click)="omit(true)"
       data-e2e="yr.field.omit"
     >

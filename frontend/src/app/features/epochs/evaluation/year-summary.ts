@@ -9,9 +9,11 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { YearSummary } from '../../../../gen/schulkern/epochs/v1/evaluation';
 import { I18n } from '../../../core/i18n/i18n';
 import { value } from '../../../core/people/labels';
+import { Button } from '../../../ui/button';
 import { EffectLine } from '../../../ui/effect-line';
 import { Field, Input } from '../../../ui/field';
 import { DraftConflict } from '../teacher/draft-conflict';
@@ -29,7 +31,7 @@ export const MAX_SUMMARY = 1000;
  */
 @Component({
   selector: 'sk-year-summary',
-  imports: [DraftConflict, EffectLine, Field, Input],
+  imports: [Button, DraftConflict, EffectLine, Field, Input, RouterLink],
   templateUrl: './year-summary.html',
   host: { class: 'sk-ys' },
   changeDetection: ChangeDetectionStrategy.OnPush,

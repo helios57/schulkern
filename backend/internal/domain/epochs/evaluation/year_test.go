@@ -8,12 +8,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jackc/pgx/v5"
 	"google.golang.org/grpc/codes"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
-	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/evaluation"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
@@ -233,48 +231,6 @@ func TestYearSummaryOfAChildWhoLeft(t *testing.T) {
 		if r, err := w.svc.GetStudentFeedback(w.outsider, &epochsv1.GetStudentFeedbackRequest{StudentId: w.ben, EpochId: w.epoch(2)}); err != nil || len(r.Summaries) != 1 {
 			t.Errorf("%s, in the plan: %v %v", on.Format(time.DateOnly), r, err)
 		}
-	}
-}
-
-// What the *Jahresbericht* prints by the evaluation of the level: the comments of the sheets, the year summaries, or nothing.
-func TestCompletionComments(t *testing.T) {
-	w := newYear(t)
-	if _, err := w.sheets.RecordCompletions(w.author, &epochsv1.RecordCompletionsRequest{IdempotencyKey: key(), OfferingId: w.offering,
-		Entries: []*epochsv1.CompletionEntry{{StudentId: w.olivia, Status: done, Comment: "Olivia spielt sicher."}}}); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := w.save(w.author, w.ben, "Ben war mutig."); err != nil {
-		t.Fatal(err)
-	}
-	general := "Allgemein."
-	if _, err := w.write(w.author, w.offering, &general, says1(w.ben, "Persönlich.")); err != nil {
-		t.Fatal(err)
-	}
-	comments := func(c people.CompletionComments, student, year string) (out []people.CompletionComment) {
-		t.Helper()
-		if err := pgx.BeginFunc(context.Background(), w.pool, func(tx pgx.Tx) (err error) {
-			out, err = c.CommentsOf(context.Background(), tx, w.clock.Now(), student, year)
-			return err
-		}); err != nil {
-			t.Fatal(err)
-		}
-		return out
-	}
-	if got := comments(evaluation.Comments{}, w.olivia, w.year); len(got) != 1 || got[0] != (people.CompletionComment{Epoch: 2, Module: "Theater", Text: "Olivia spielt sicher."}) {
-		t.Errorf("sheets: %v", got)
-	}
-	if got := comments(evaluation.Comments{}, w.ben, w.year); len(got) != 1 || got[0] != (people.CompletionComment{Module: "Theater", Text: "Ben war mutig."}) {
-		t.Errorf("im Jahresbericht: %v", got)
-	}
-	w.evaluate(w.ben, feedback)
-	if got := comments(evaluation.Comments{}, w.ben, w.year); len(got) != 0 {
-		t.Errorf("Rückmeldung alone: %v", got)
-	}
-	if got := comments(evaluation.Comments{}, w.ben, key()); len(got) != 0 {
-		t.Errorf("an unknown year: %v", got)
-	}
-	if got := comments(people.NoCompletionComments{}, w.olivia, w.year); len(got) != 0 {
-		t.Errorf("the default: %v", got)
 	}
 }
 

@@ -12,6 +12,7 @@ import {
 import {
   FamilyYearReport,
   YearReportField,
+  YearReportFieldPart,
   YearReportFieldState,
   YearReportVersion,
 } from '../../../gen/schulkern/learning/v1/year_report';
@@ -34,6 +35,8 @@ export const KIND_KEYS: Readonly<Partial<Record<YearReportBlockKind, I18nKey>>> 
   [YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_SENTENCE]: 'learning.kind.sentence',
   [YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_STANDARD_TEXT]: 'learning.kind.standard',
   [YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_FREE_TEXT]: 'learning.kind.free',
+  [YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_MODULES]: 'learning.kind.modules',
+  [YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_OFFERINGS]: 'learning.kind.offerings',
 };
 
 export const BEGINS: readonly { value: YearReportBegin; key: I18nKey }[] = [
@@ -85,6 +88,8 @@ export function lineProblem(i18n: I18n, problem: string): string {
     case 'first_word':
       // "first_word:{ihre/seine/Vornames}:Vorname:{ihre/seine/die}": the word, and a form that works.
       return i18n.t('learning.problem.firstWord', { word: nearest, sample });
+    case 'opening_only':
+      return i18n.t('learning.problem.openingOnly', { found });
     case 'brace':
       return i18n.t('learning.problem.brace');
     case 'empty':
@@ -112,7 +117,8 @@ export function blockMeta(i18n: I18n, b: YearReportBlock): string {
     const n = b.sentences.filter((s) => !s.archived).length;
     parts.push(i18n.t(n === 1 ? 'learning.sentences.one' : 'learning.sentences.other', { n }));
   }
-  if (b.responsible === YearReportResponsible.YEAR_REPORT_RESPONSIBLE_PEOPLE)
+  if (ofModules(b)) parts.push(i18n.t('learning.by.teachers'));
+  else if (b.responsible === YearReportResponsible.YEAR_REPORT_RESPONSIBLE_PEOPLE)
     parts.push(b.people.map((p) => p.name).join(', ') || i18n.t('learning.by.nobody'));
   else {
     const by = RESPONSIBLES.find((r) => r.value === b.responsible);
@@ -127,14 +133,42 @@ export function fieldText(f: YearReportField): string {
   return f.spans.map((s) => s.text).join('');
 }
 
-/** Whether somebody still has to do something about a field. */
+/** Whether somebody still has to do something about a field: write it, or look at its draft. */
 export function isOpen(f: YearReportField): boolean {
-  return f.state === YearReportFieldState.YEAR_REPORT_FIELD_STATE_OPEN;
+  return (
+    f.state === YearReportFieldState.YEAR_REPORT_FIELD_STATE_OPEN ||
+    f.state === YearReportFieldState.YEAR_REPORT_FIELD_STATE_DRAFT
+  );
+}
+
+/** A block of modules: it rests while the modules are switched off. */
+export function ofModules(b: { kind: YearReportBlockKind }): boolean {
+  return (
+    b.kind === YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_MODULES ||
+    b.kind === YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_OFFERINGS
+  );
+}
+
+const PARTS: Readonly<Partial<Record<YearReportFieldPart, I18nKey>>> = {
+  [YearReportFieldPart.YEAR_REPORT_FIELD_PART_OPENING]: 'learning.part.opening',
+  [YearReportFieldPart.YEAR_REPORT_FIELD_PART_GENERAL]: 'learning.part.general',
+  [YearReportFieldPart.YEAR_REPORT_FIELD_PART_PERSONAL]: 'learning.part.personal',
+};
+
+/** "Theater Mittelstufe: Allgemeine Beschreibung"; a field that is the only one of its block has just the name. */
+export function fieldName(i18n: I18n, f: YearReportField): string {
+  const part = PARTS[f.key?.part ?? YearReportFieldPart.YEAR_REPORT_FIELD_PART_UNSPECIFIED];
+  return part ? i18n.t('learning.part.of', { name: f.name, part: i18n.t(part) }) : f.name;
+}
+
+/** The key of a field as text, for lists and element ids. */
+export function keyText(k: YearReportField['key']): string {
+  return [k?.blockId, k?.itemId, k?.part || ''].filter((x) => x).join('-');
 }
 
 /** Whether two keys name the same field. */
 export function sameKey(a: YearReportField['key'], b: YearReportField['key']): boolean {
-  return a?.blockId === b?.blockId;
+  return keyText(a) === keyText(b);
 }
 
 /** A paragraph of a report as it is printed. */

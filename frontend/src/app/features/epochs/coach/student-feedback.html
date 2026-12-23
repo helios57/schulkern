@@ -71,6 +71,16 @@
           } @else {
             <p class="sk-sm sk-pre sk-m0" data-e2e="coach.summary.text">{{ y.text }}</p>
             <span class="sk-xs sk-muted" data-e2e="coach.summary.by">{{ by(y) }}</span>
+            @if (y.inYearReport) {
+              <a
+                skButton
+                class="sk-self-start"
+                [routerLink]="['/year-reports', y.studentId]"
+                [attr.aria-label]="i18n.t('epochs.ys.inReport.of', { title: y.title })"
+                data-e2e="coach.summary.report"
+                >{{ i18n.t('epochs.ys.inReport') }}</a
+              >
+            }
             @if (y.canEdit) {
               <button
                 skButton

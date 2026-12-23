@@ -50,6 +50,8 @@ type Hooks struct {
 	contacts   []ContactObserver
 	reports    []ReportFollower
 	duties     []Duties
+	texts      OfferingTexts
+	fields     YearReportFields
 }
 
 // ContactObserver hears, in the transaction of the change, what a feature that shows the numbers of guardians to each other has to follow

@@ -34,6 +34,8 @@ const (
 	YearReportService_GetFinishedYearReport_FullMethodName  = "/schulkern.learning.v1.YearReportService/GetFinishedYearReport"
 	YearReportService_RequestYearReportPrint_FullMethodName = "/schulkern.learning.v1.YearReportService/RequestYearReportPrint"
 	YearReportService_GetYearReportPrintFile_FullMethodName = "/schulkern.learning.v1.YearReportService/GetYearReportPrintFile"
+	YearReportService_ListOpenFields_FullMethodName         = "/schulkern.learning.v1.YearReportService/ListOpenFields"
+	YearReportService_SaveGeneralDescription_FullMethodName = "/schulkern.learning.v1.YearReportService/SaveGeneralDescription"
 	YearReportService_SaveYearReportField_FullMethodName    = "/schulkern.learning.v1.YearReportService/SaveYearReportField"
 	YearReportService_SetFirstNameForm_FullMethodName       = "/schulkern.learning.v1.YearReportService/SetFirstNameForm"
 	YearReportService_SeeYearReportFacts_FullMethodName     = "/schulkern.learning.v1.YearReportService/SeeYearReportFacts"
@@ -76,6 +78,13 @@ type YearReportServiceClient interface {
 	RequestYearReportPrint(ctx context.Context, in *RequestYearReportPrintRequest, opts ...grpc.CallOption) (*RequestYearReportPrintResponse, error)
 	// Reads a part of a print that is ready. Only for who asked for it: NOT_FOUND "print" for everyone else and once it is deleted.
 	GetYearReportPrintFile(ctx context.Context, in *GetYearReportPrintFileRequest, opts ...grpc.CallOption) (*GetYearReportPrintFileResponse, error)
+	// What the caller still has to write about her modules and offerings in the reports of the school year, by offering, by subject; also what
+	// she has written already. Whoever teaches nothing gets nothing. INVALID_ARGUMENT "academic_year_id" for one that is no UUID.
+	ListOpenFields(ctx context.Context, in *ListOpenFieldsRequest, opts ...grpc.CallOption) (*ListOpenFieldsResponse, error)
+	// Saves the description of an offering, once for the reports of all children of the school year: whoever teaches the module that year, and
+	// the school admin. ABORTED "stale"; INVALID_ARGUMENT "too_long:<n>:<limit>"; PERMISSION_DENIED "offering"; FAILED_PRECONDITION "no_modules" while
+	// the modules are switched off.
+	SaveGeneralDescription(ctx context.Context, in *SaveGeneralDescriptionRequest, opts ...grpc.CallOption) (*SaveGeneralDescriptionResponse, error)
 	// Saves one field. INVALID_ARGUMENT "field" (none of the report), "sentence" or "too_long:<characters>:<most>"; ABORTED "stale" when
 	// somebody else saved it since: nothing is overwritten.
 	SaveYearReportField(ctx context.Context, in *SaveYearReportFieldRequest, opts ...grpc.CallOption) (*SaveYearReportFieldResponse, error)
@@ -195,6 +204,26 @@ func (c *yearReportServiceClient) GetYearReportPrintFile(ctx context.Context, in
 	return out, nil
 }
 
+func (c *yearReportServiceClient) ListOpenFields(ctx context.Context, in *ListOpenFieldsRequest, opts ...grpc.CallOption) (*ListOpenFieldsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListOpenFieldsResponse)
+	err := c.cc.Invoke(ctx, YearReportService_ListOpenFields_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *yearReportServiceClient) SaveGeneralDescription(ctx context.Context, in *SaveGeneralDescriptionRequest, opts ...grpc.CallOption) (*SaveGeneralDescriptionResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SaveGeneralDescriptionResponse)
+	err := c.cc.Invoke(ctx, YearReportService_SaveGeneralDescription_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *yearReportServiceClient) SaveYearReportField(ctx context.Context, in *SaveYearReportFieldRequest, opts ...grpc.CallOption) (*SaveYearReportFieldResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(SaveYearReportFieldResponse)
@@ -262,6 +291,13 @@ type YearReportServiceServer interface {
 	RequestYearReportPrint(context.Context, *RequestYearReportPrintRequest) (*RequestYearReportPrintResponse, error)
 	// Reads a part of a print that is ready. Only for who asked for it: NOT_FOUND "print" for everyone else and once it is deleted.
 	GetYearReportPrintFile(context.Context, *GetYearReportPrintFileRequest) (*GetYearReportPrintFileResponse, error)
+	// What the caller still has to write about her modules and offerings in the reports of the school year, by offering, by subject; also what
+	// she has written already. Whoever teaches nothing gets nothing. INVALID_ARGUMENT "academic_year_id" for one that is no UUID.
+	ListOpenFields(context.Context, *ListOpenFieldsRequest) (*ListOpenFieldsResponse, error)
+	// Saves the description of an offering, once for the reports of all children of the school year: whoever teaches the module that year, and
+	// the school admin. ABORTED "stale"; INVALID_ARGUMENT "too_long:<n>:<limit>"; PERMISSION_DENIED "offering"; FAILED_PRECONDITION "no_modules" while
+	// the modules are switched off.
+	SaveGeneralDescription(context.Context, *SaveGeneralDescriptionRequest) (*SaveGeneralDescriptionResponse, error)
 	// Saves one field. INVALID_ARGUMENT "field" (none of the report), "sentence" or "too_long:<characters>:<most>"; ABORTED "stale" when
 	// somebody else saved it since: nothing is overwritten.
 	SaveYearReportField(context.Context, *SaveYearReportFieldRequest) (*SaveYearReportFieldResponse, error)
@@ -310,6 +346,12 @@ func (UnimplementedYearReportServiceServer) RequestYearReportPrint(context.Conte
 }
 func (UnimplementedYearReportServiceServer) GetYearReportPrintFile(context.Context, *GetYearReportPrintFileRequest) (*GetYearReportPrintFileResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetYearReportPrintFile not implemented")
+}
+func (UnimplementedYearReportServiceServer) ListOpenFields(context.Context, *ListOpenFieldsRequest) (*ListOpenFieldsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListOpenFields not implemented")
+}
+func (UnimplementedYearReportServiceServer) SaveGeneralDescription(context.Context, *SaveGeneralDescriptionRequest) (*SaveGeneralDescriptionResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SaveGeneralDescription not implemented")
 }
 func (UnimplementedYearReportServiceServer) SaveYearReportField(context.Context, *SaveYearReportFieldRequest) (*SaveYearReportFieldResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SaveYearReportField not implemented")
@@ -521,6 +563,42 @@ func _YearReportService_GetYearReportPrintFile_Handler(srv interface{}, ctx cont
 	return interceptor(ctx, in, info, handler)
 }
 
+func _YearReportService_ListOpenFields_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListOpenFieldsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(YearReportServiceServer).ListOpenFields(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: YearReportService_ListOpenFields_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(YearReportServiceServer).ListOpenFields(ctx, req.(*ListOpenFieldsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _YearReportService_SaveGeneralDescription_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SaveGeneralDescriptionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(YearReportServiceServer).SaveGeneralDescription(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: YearReportService_SaveGeneralDescription_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(YearReportServiceServer).SaveGeneralDescription(ctx, req.(*SaveGeneralDescriptionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _YearReportService_SaveYearReportField_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(SaveYearReportFieldRequest)
 	if err := dec(in); err != nil {
@@ -621,6 +699,14 @@ var YearReportService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetYearReportPrintFile",
 			Handler:    _YearReportService_GetYearReportPrintFile_Handler,
+		},
+		{
+			MethodName: "ListOpenFields",
+			Handler:    _YearReportService_ListOpenFields_Handler,
+		},
+		{
+			MethodName: "SaveGeneralDescription",
+			Handler:    _YearReportService_SaveGeneralDescription_Handler,
 		},
 		{
 			MethodName: "SaveYearReportField",

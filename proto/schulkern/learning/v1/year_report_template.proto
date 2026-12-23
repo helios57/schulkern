@@ -76,6 +76,32 @@ enum YearReportBlockKind {
   YEAR_REPORT_BLOCK_KIND_STANDARD_TEXT = 2;
   // *Freies Textfeld*: what the responsible person writes.
   YEAR_REPORT_BLOCK_KIND_FREE_TEXT = 3;
+  // *Rückmeldungen der Module*: an opening sentence that names the modules, then one text of all their teachers.
+  YEAR_REPORT_BLOCK_KIND_MODULES = 4;
+  // *Rückmeldungen aller Angebote*: for each an opening sentence, its description and the personal sentences.
+  YEAR_REPORT_BLOCK_KIND_OFFERINGS = 5;
+}
+
+// Which modules a MODULES block takes.
+enum YearReportModules {
+  // Never sent.
+  YEAR_REPORT_MODULES_UNSPECIFIED = 0;
+  // Those of one subject.
+  YEAR_REPORT_MODULES_SUBJECT = 1;
+  // Those of a grid of another level than the child has.
+  YEAR_REPORT_MODULES_OTHER_LEVEL = 2;
+}
+
+// What an opening sentence and the modules of a MODULES or OFFERINGS block are.
+message YearReportModuleSettings {
+  // MODULES: which modules.
+  YearReportModules modules = 1;
+  // SUBJECT: UUID of the subject.
+  string subject_id = 2;
+  // The opening sentence for a child with one module; OFFERINGS has only this one. Empty for none.
+  string opening_one = 3;
+  // MODULES: the opening sentence for several modules.
+  string opening_many = 4;
 }
 
 // How a sentence of a list begins.
@@ -100,6 +126,8 @@ enum YearReportResponsible {
   YEAR_REPORT_RESPONSIBLE_CLASS_TEACHER = 2;
   // The people the block names.
   YEAR_REPORT_RESPONSIBLE_PEOPLE = 3;
+  // The teachers of the modules: always so for MODULES and OFFERINGS.
+  YEAR_REPORT_RESPONSIBLE_TEACHERS = 4;
 }
 
 // A starting template: neutral texts in four languages that the school changes.
@@ -203,6 +231,10 @@ message YearReportSentence {
   int64 row_version = 5;
   // Who changed it last; empty when the account no longer exists.
   string updated_by_name = 6;
+  // It is suggested to a child who attended a module of another level.
+  bool suggest_other_level = 8;
+  // It is suggested to a child who attended a module whose grade rule begins at this grade or later; absent for no such condition.
+  optional int32 suggest_from_grade = 9;
 }
 
 // A block of a section.
@@ -243,6 +275,10 @@ message YearReportBlock {
   int64 row_version = 16;
   // Who changed it last; empty when the account no longer exists.
   string updated_by_name = 17;
+  // MODULES and OFFERINGS: which modules, and the opening sentences. `example` is the sentence for one module, `example_many` for several.
+  YearReportModuleSettings module_settings = 19;
+  // MODULES: the opening sentence of a made-up child with two modules.
+  string example_many = 20;
 }
 
 // A section of a template.
@@ -311,6 +347,12 @@ message YearReportTemplate {
   schulkern.common.v1.LocalDate visible_from = 23;
   // How many reports were begun with it; it can be deleted while there are none.
   int32 reports = 24;
+  // The modules are switched on: blocks with modules can be added; else those that are there rest.
+  bool modules_on = 25;
+  // The subjects of the school, for a block of a subject.
+  repeated YearReportOption subjects = 26;
+  // The placeholders of an opening sentence, with their braces.
+  repeated string opening_placeholders = 27;
 }
 
 // Asks for one template.
@@ -438,6 +480,8 @@ message SaveYearReportBlockRequest {
   optional YearReportResponsible responsible = 12;
   // The people of PEOPLE.
   YearReportPeopleList people = 13;
+  // MODULES and OFFERINGS: all of it at once.
+  YearReportModuleSettings module_settings = 14;
 }
 
 // The block that was saved.
@@ -558,6 +602,10 @@ message SaveYearReportSentenceRequest {
   string text = 3;
   // The version the caller read.
   int64 row_version = 4;
+  // Suggest it to a child who attended a module of another level; absent leaves it.
+  optional bool suggest_other_level = 5;
+  // Suggest it for modules from this grade on (0 to 12), -1 for no such condition; absent leaves it.
+  optional int32 suggest_from_grade = 6;
 }
 
 // The sentence that was saved.

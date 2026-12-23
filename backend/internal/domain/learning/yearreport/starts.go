@@ -22,6 +22,8 @@ type startBlock struct {
 	maxLength                 int
 	optional                  bool
 	sentences                 []texts
+	modulesOf                 string
+	openingOne, openingMany   texts
 }
 
 type startSection struct {
@@ -58,6 +60,8 @@ var (
 	nameGroup        = texts{"Gruppencoaching", "Coaching de groupe", "Coaching di gruppo", "Group coaching"}
 	nameMore         = texts{"Weitere Rückmeldungen", "Autres retours", "Altri riscontri", "Further feedback"}
 	nameDaily        = texts{"Beobachtungen aus dem Schulalltag", "Observations du quotidien scolaire", "Osservazioni dalla vita scolastica", "Observations from daily school life"}
+
+	nameOffers = texts{"Rückmeldungen aller Angebote", "Retours de toutes les offres", "Riscontri di tutte le offerte", "Feedback of all offerings"}
 
 	titleLearning = texts{"Lernen und Arbeiten", "Apprendre et travailler", "Imparare e lavorare", "Learning and working"}
 	titleModules  = texts{"Rückmeldungen aus den Modulen", "Retours des modules", "Riscontri dai moduli", "Feedback from the modules"}
@@ -96,7 +100,7 @@ var starts = map[learningv1.YearReportStart]start{
 			standard(nameSchoolText, textDailyLife),
 			free(nameDaily, byPeople, defaultLength, false),
 		}},
-		{title: titleOffers},
+		{title: titleOffers, blocks: []startBlock{{kind: kindOfferings, responsible: byTeachers, name: nameOffers, openingOne: textOffering, openingMany: textOffering}}},
 		{title: titleEnd, blocks: []startBlock{
 			standard(nameClosing, textClosing),
 			free(nameOwnClosing, byCoach, defaultLength, true),
@@ -112,6 +116,30 @@ var starts = map[learningv1.YearReportStart]start{
 
 // startOrder lists them as the page offers them.
 var startOrder = []learningv1.YearReportStart{learningv1.YearReportStart_YEAR_REPORT_START_SENTENCES, learningv1.YearReportStart_YEAR_REPORT_START_SUBJECTS}
+
+// The opening sentences a new block of modules begins with, and the modules of the examples.
+var (
+	textModule = texts{
+		"{Vorname} war {Dauer} im Modul {Module}.",
+		"{Prénom} a suivi {Durée} le module {Modules}.",
+		"{Nome} ha frequentato {Durata} il modulo {Moduli}.",
+		"{First name} attended the module {Modules} {Duration}.",
+	}
+	textModules = texts{
+		"{Vorname} war in diesen Modulen: {Module}.",
+		"{Prénom} a suivi ces modules : {Modules}.",
+		"{Nome} ha frequentato questi moduli: {Moduli}.",
+		"{First name} attended these modules: {Modules}.",
+	}
+	textOffering = texts{
+		"{Vorname} machte {Dauer} beim Angebot {Module} mit.",
+		"{Prénom} a participé {Durée} à l'offre {Modules}.",
+		"{Nome} ha partecipato {Durata} all'offerta {Moduli}.",
+		"{First name} took part in {Modules} {Duration}.",
+	}
+	textExampleOne = texts{"Bruchrechnen", "Fractions", "Frazioni", "Fractions"}
+	textExampleTwo = texts{"Geometrie", "Géométrie", "Geometria", "Geometry"}
+)
 
 // The texts of the starting templates, in the order de-CH, fr-CH, it-CH, en (YEAR-REPORT §8).
 var (

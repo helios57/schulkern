@@ -13,7 +13,7 @@ let nextId = 0;
     <div class="sk-field">
       <span class="sk-label" [id]="id">{{ i18n.t('learning.placeholders') }}</span>
       <div role="group" class="sk-yr-chips" [attr.aria-labelledby]="id">
-        @for (p of template().placeholders; track p) {
+        @for (p of opening() ? template().openingPlaceholders : template().placeholders; track p) {
           <button skButton type="button" (click)="put.emit(p)" data-e2e="yr.placeholder">{{ p }}</button>
         }
       </div>
@@ -26,5 +26,7 @@ export class Placeholders {
   protected readonly i18n = inject(I18n);
   protected readonly id = `yt-ph-${nextId++}`;
   readonly template = input.required<YearReportTemplate>();
+  /** For the opening sentence of modules: also the modules and how long. */
+  readonly opening = input(false);
   readonly put = output<string>();
 }

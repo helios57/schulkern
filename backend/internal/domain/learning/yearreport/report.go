@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 )
 
@@ -28,6 +29,9 @@ type child struct {
 	templateID            string
 	report                *report
 	coachActive, ctActive bool
+	// modules are what she attended this year; placed says in which block each of them stands.
+	modules []people.AttendedModule
+	placed  map[string][]people.AttendedModule
 }
 
 func (c *child) name() string { return c.first + " " + c.last }
@@ -45,16 +49,18 @@ type report struct {
 	versions      []version
 }
 
-// fieldKey names a field of a report.
-type fieldKey struct{ block string }
+// fieldKey names a field of a report: the block, the module of a field that a block has several of, and which part of it.
+type fieldKey struct{ block, item, part string }
 
 // stored1 is a saved field. A nil text is automatic: from the template or the chosen sentence.
 type stored1 struct {
 	sentence, by string
 	text         *string
-	omitted      bool
-	at           time.Time
-	version      int64
+	// auto is what an opening sentence would have been when somebody edited it.
+	auto    *string
+	omitted bool
+	at      time.Time
+	version int64
 }
 
 // loadChildren reads the students of a school year with the template of each: that of her begun report, else the most specific one of
@@ -118,7 +124,7 @@ func loadChildren(ctx context.Context, db Querier, today time.Time, y year, ids 
 		reports = append(reports, id)
 	}
 	rows, err = db.Query(ctx, `
-		SELECT f.report_id::text, f.block_id::text, coalesce(f.sentence_id::text, ''), f.text, f.omitted, coalesce(u.first_name || ' ' || u.last_name, ''), f.updated_at, f.row_version
+		SELECT f.report_id::text, f.block_id::text, coalesce(f.item_id::text, ''), f.part, coalesce(f.sentence_id::text, ''), f.text, f.auto_text, f.omitted, coalesce(u.first_name || ' ' || u.last_name, ''), f.updated_at, f.row_version
 		FROM year_report_fields f LEFT JOIN users u ON u.user_id = f.updated_by WHERE f.report_id = ANY($1::uuid[])`, reports)
 	if err != nil {
 		return nil, err
@@ -126,7 +132,7 @@ func loadChildren(ctx context.Context, db Querier, today time.Time, y year, ids 
 	var in string
 	var k fieldKey
 	var f stored1
-	if _, err = pgx.ForEachRow(rows, []any{&in, &k.block, &f.sentence, &f.text, &f.omitted, &f.by, &f.at, &f.version}, func() error {
+	if _, err = pgx.ForEachRow(rows, []any{&in, &k.block, &k.item, &k.part, &f.sentence, &f.text, &f.auto, &f.omitted, &f.by, &f.at, &f.version}, func() error {
 		begun[in].fields[k] = f
 		return nil
 	}); err != nil {
@@ -148,6 +154,8 @@ const (
 	written
 	omitted
 	empty
+	// draft: Schulkern put it together from what was written in the epochs, and nobody confirmed it.
+	draft
 )
 
 // field is one field of a report as it stands.
@@ -160,10 +168,21 @@ type field struct {
 	adapted     bool
 	missing     missing
 	responsible []person
+	// modules are those the field speaks of.
+	modules []people.AttendedModule
+	// auto is the opening sentence of today's enrolments, fresh the same when an edited one is older; suggested is the sentence of a list
+	// that the modules call for, because of the module named.
+	auto, fresh, because string
+	suggested            sentence
 }
 
+// waits reports whether somebody still has to do something about the field.
+func (f *field) waits() bool { return f.state == open || f.state == draft }
+
 // counts reports whether the field is one of the parts a report has: an optional one is not, nor a text the school has not written.
-func (f *field) counts() bool { return !f.block.optional && f.state != empty }
+func (f *field) counts() bool {
+	return !f.block.optional && f.state != empty && (f.key.part != partOpening || f.state == open)
+}
 
 type chapter struct {
 	id, title string
@@ -184,13 +203,20 @@ func render(t *template, c *child, school string, admins []person) []*chapter {
 			if b.archived {
 				continue
 			}
-			f := &field{key: fieldKey{block: b.id}, block: b}
-			if c.report != nil {
-				f.saved = c.report.fields[f.key]
+			fields := []*field{{key: fieldKey{b.id, "", partText}, block: b, responsible: responsible(b, c, admins)}}
+			if b.ofModules() {
+				fields = moduleFields(b, c, admins)
 			}
-			f.responsible = responsible(b, c, admins)
-			f.compute(t, fs)
-			ch.fields = append(ch.fields, f)
+			for _, f := range fields {
+				if c.report != nil {
+					f.saved = c.report.fields[f.key]
+				}
+				f.compute(t, fs)
+				if b.kind == kindSentence && f.state == open && f.saved.sentence == "" {
+					f.suggested, f.because, _ = b.suggest(c.modules)
+				}
+				ch.fields = append(ch.fields, f)
+			}
 		}
 		out = append(out, ch)
 	}
@@ -224,6 +250,13 @@ func responsible(b *block, c *child, admins []person) []person {
 
 func (f *field) compute(t *template, fs facts) {
 	b := f.block
+	if b.ofModules() {
+		f.computeModules(t.language, fs)
+		if f.saved.omitted {
+			f.state, f.spans, f.missing = omitted, nil, missing{}
+		}
+		return
+	}
 	auto := ""
 	switch b.kind {
 	case kindStandard:
@@ -273,7 +306,7 @@ func progress(chapters []*chapter) (done, total int) {
 				continue
 			}
 			total++
-			if f.state != open {
+			if !f.waits() {
 				done++
 			}
 		}
@@ -313,8 +346,8 @@ func callerOf(ctx context.Context, db Querier, p session.Principal, today time.T
 type rights struct {
 	// whole: every field; coach: she acts as the child's coach, or is the school admin.
 	whole, coach bool
-	// own are the blocks she is responsible for.
-	own map[string]bool
+	// own are the blocks she is responsible for, or in one of them the modules she teaches (with item).
+	own map[fieldKey]bool
 	// early: she could, but the reports are not open yet.
 	early bool
 }
@@ -351,7 +384,9 @@ func (c caller) opens(t *template, k *child, r rights) bool {
 
 func (r rights) none() bool { return !r.whole && len(r.own) == 0 }
 
-func (r rights) reads(f *field) bool { return r.whole || r.own[f.key.block] }
+func (r rights) reads(f *field) bool {
+	return r.whole || r.own[fieldKey{block: f.key.block}] || r.own[fieldKey{block: f.key.block, item: f.key.item}]
+}
 
 // rightsOn decides who reads and writes a draft (PROFILES §3, *Year report, a draft*). Writers see the reports from the day the template opens
 // them. After the school year, and for a child who
@@ -361,14 +396,24 @@ func (c caller) rightsOn(t *template, k *child) rights {
 	if c.admin {
 		return rights{whole: true, coach: true}
 	}
-	r := rights{whole: coach, coach: coach, own: map[string]bool{}}
+	r := rights{whole: coach, coach: coach, own: map[fieldKey]bool{}}
 	if !c.today.After(t.yearLast) && k.leftOn == nil {
 		r.whole = r.whole || t.inTeam(c.id)
 		for _, s := range t.live() {
 			for _, b := range s.blocks {
 				named := b.responsible == byPeople && slices.ContainsFunc(b.people, func(p person) bool { return p.active && p.id == c.id })
 				if !b.archived && (named || (b.responsible == byClassTeacher && k.classTeacher.id == c.id)) {
-					r.own[b.id] = true
+					r.own[fieldKey{block: b.id}] = true
+				}
+				for _, m := range k.placed[b.id] {
+					if b.archived || !slices.ContainsFunc(m.Teachers, func(w people.TextWriter) bool { return w.ID == c.id }) {
+						continue
+					}
+					if b.kind == kindOfferings {
+						r.own[fieldKey{block: b.id, item: m.ID}] = true
+					} else {
+						r.own[fieldKey{block: b.id}] = true
+					}
 				}
 			}
 		}

@@ -17,9 +17,17 @@ import (
 
 // The kinds of blocks as they are stored.
 const (
-	kindSentence = "SENTENCE"
-	kindStandard = "STANDARD_TEXT"
-	kindFree     = "FREE_TEXT"
+	kindSentence  = "SENTENCE"
+	kindStandard  = "STANDARD_TEXT"
+	kindFree      = "FREE_TEXT"
+	kindModules   = "MODULES"
+	kindOfferings = "OFFERINGS"
+)
+
+// Which modules a MODULES block takes.
+const (
+	ofSubject    = "SUBJECT"
+	ofOtherLevel = "OTHER_LEVEL"
 )
 
 // How a sentence of a list begins.
@@ -34,6 +42,7 @@ const (
 	byCoach        = "COACH"
 	byClassTeacher = "CLASS_TEACHER"
 	byPeople       = "PEOPLE"
+	byTeachers     = "TEACHERS"
 )
 
 // The limits of the parts (DATA-MODEL *Year Report*).
@@ -66,6 +75,9 @@ type sentence struct {
 	by       string
 	archived bool
 	version  int64
+	// The sentence is suggested to a child who attended a module of another level, or one whose grade rule begins at the grade or later.
+	otherLevel bool
+	fromGrade  *int
 }
 
 type block struct {
@@ -78,6 +90,11 @@ type block struct {
 	version   int64
 	people    []person
 	sentences []sentence
+	// MODULES: which modules, and the subject of SUBJECT; MODULES and OFFERINGS: the opening sentence for one module and for several.
+	modulesOf, subjectID, subject string
+	openingOne, openingMany       string
+	// grouped: in a correction, a part of a module: those of one module are one paragraph.
+	grouped bool
 }
 
 // sentence is one of the list, also an archived one.
@@ -210,8 +227,10 @@ func loadTemplates(ctx context.Context, db Querier, ids []string) (map[string]*t
 	rows, err = db.Query(ctx, `
 		SELECT b.block_id::text, b.section_id::text, b.kind, b.name, b.heading, coalesce(b.begins_with, ''), coalesce(b.text, ''), b.check_text,
 		       coalesce(b.max_length, 0), b.optional, coalesce(b.responsible, ''), b.archived_at IS NOT NULL, b.row_version,
-		       coalesce(u.first_name || ' ' || u.last_name, '')
+		       coalesce(u.first_name || ' ' || u.last_name, ''), coalesce(b.modules_of, ''), coalesce(b.subject_id::text, ''), coalesce(su.name, ''),
+		       coalesce(b.opening_one, ''), coalesce(b.opening_many, '')
 		FROM year_report_blocks b JOIN year_report_sections s USING (section_id) LEFT JOIN users u ON u.user_id = b.updated_by
+		LEFT JOIN subjects su ON su.subject_id = b.subject_id
 		WHERE s.template_id = ANY($1::uuid[]) AND b.kind = ANY($2::text[])
 		ORDER BY b.archived_at IS NOT NULL, b.position, b.block_id`, ids, kinds)
 	if err != nil {
@@ -219,7 +238,7 @@ func loadTemplates(ctx context.Context, db Querier, ids []string) (map[string]*t
 	}
 	var b block
 	if _, err := pgx.ForEachRow(rows, []any{&b.id, &b.section, &b.kind, &b.name, &b.heading, &b.begins, &b.text, &b.checkText, &b.maxLength, &b.optional,
-		&b.responsible, &b.archived, &b.version, &b.by}, func() error {
+		&b.responsible, &b.archived, &b.version, &b.by, &b.modulesOf, &b.subjectID, &b.subject, &b.openingOne, &b.openingMany}, func() error {
 		x := b
 		blocks[x.id], sections[x.section].blocks = &x, append(sections[x.section].blocks, &x)
 		return nil
@@ -227,7 +246,8 @@ func loadTemplates(ctx context.Context, db Querier, ids []string) (map[string]*t
 		return nil, err
 	}
 	rows, err = db.Query(ctx, `
-		SELECT se.block_id::text, se.sentence_id::text, se.text, se.archived_at IS NOT NULL, se.row_version, coalesce(u.first_name || ' ' || u.last_name, '')
+		SELECT se.block_id::text, se.sentence_id::text, se.text, se.archived_at IS NOT NULL, se.row_version, coalesce(u.first_name || ' ' || u.last_name, ''),
+		       se.suggest_other_level, se.suggest_from_grade
 		FROM year_report_sentences se JOIN year_report_blocks b USING (block_id) JOIN year_report_sections s USING (section_id)
 		LEFT JOIN users u ON u.user_id = se.updated_by
 		WHERE s.template_id = ANY($1::uuid[]) ORDER BY se.archived_at IS NOT NULL, se.position, se.sentence_id`, ids)
@@ -235,10 +255,11 @@ func loadTemplates(ctx context.Context, db Querier, ids []string) (map[string]*t
 		return nil, err
 	}
 	var se sentence
-	if _, err := pgx.ForEachRow(rows, []any{&in, &se.id, &se.text, &se.archived, &se.version, &se.by}, func() error {
+	if _, err := pgx.ForEachRow(rows, []any{&in, &se.id, &se.text, &se.archived, &se.version, &se.by, &se.otherLevel, &se.fromGrade}, func() error {
 		if b := blocks[in]; b != nil {
 			b.sentences = append(b.sentences, se)
 		}
+		se.fromGrade = nil // the next row gets a number of its own
 		return nil
 	}); err != nil {
 		return nil, err
@@ -270,7 +291,7 @@ func loadTemplates(ctx context.Context, db Querier, ids []string) (map[string]*t
 }
 
 // kinds are the kinds of blocks this build knows.
-var kinds = []string{kindSentence, kindStandard, kindFree}
+var kinds = []string{kindSentence, kindStandard, kindFree, kindModules, kindOfferings}
 
 // loadTemplate reads one template; nil when there is none.
 func loadTemplate(ctx context.Context, db Querier, id string) (*template, error) {
