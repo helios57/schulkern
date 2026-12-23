@@ -2,6 +2,14 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-23: who is free, and priority for grades (issues 440 and 441)
+
+The timetable of all offerings says in every window how many students are free then, for the teachers and the office; a click names them with class and coach, with a hint at whoever is on a waitlist or was rejected, and the list narrows to a site, a level or any coach. Families never see it.
+
+A limited offering can give grades a place first, by a default of the school (nobody, the last grade of each level, or chosen grades) or by a rule of its own. The lot decides among them and then among the others, the waitlist and a freed place follow the same order, and whoever waits because of it reads so. Without a setting the draw is unchanged, and a draw that ran stays as it is (migration 0389).
+
+The demo has data for the lunch: subscriptions, days signed off, meals of the staff and a menu for this week and the next.
+
 ## 2026-12-23: the roles of the staff (issue 424, first part)
 
 The school gives each role of the staff its own name, the same in every language. The office gives and takes every role, also several for one person, each from and until a day if it wants; *Schulleitung*, *Finanzen* and *Datenschutz* are given by the school leadership alone. The person is told when it is entered and when it takes effect. When a person's last role ends, her access ends and what she holds is handed over, as at an exit (migration 0388). A role that is not in the form any more ends when it is saved; before, only three roles could be set there.

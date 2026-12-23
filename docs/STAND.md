@@ -38,6 +38,8 @@ Die öffentliche Demo läuft auf **[schulkern.ch](https://schulkern.ch)**. Ein K
 - Die Schulleitung sagt ein Angebot auch mit Eingeschriebenen ab oder teilt einzelne Schüler:innen in ein anderes Angebot um; alle Betroffenen werden informiert, ein bestätigter Plan bleibt bestätigt.
 - Wird die Platzzahl erhöht, rücken Wartende automatisch nach.
 - Die Modulform lässt sich beim Angebot für diese eine Epoche ändern, auch mit Eingeschriebenen; das Modul ist die Vorlage.
+- **Frei:** Der Stundenplan aller Angebote zeigt Lehrpersonen und Büro in jedem Zeitfenster, wie viele Kinder dann nichts haben, mit Namen, Klasse und Coach, auf Wunsch nur für einen Coach.
+- **Vortritt:** Bei beschränkten Plätzen bekommen gewählte Klassenstufen zuerst einen Platz, dann entscheidet das Los. Das gilt als Vorgabe für die ganze Schule oder nur für ein Angebot und steht dort für alle.
 - Die Schulleitung sieht den ganzen Katalog und kann Ausnahmen begründet freigeben.
 
 ### Epochen: Plan zusammenstellen (Schüler:innen, Eltern)
@@ -97,9 +99,9 @@ Die öffentliche Demo läuft auf **[schulkern.ch](https://schulkern.ch)**. Ein K
 - Jede Lehrperson liest die Pläne aller Schüler:innen, die Teilnehmerlisten (CSV und PDF) und die Einschreibungsübersicht, aber nur lesend: Ändern und einschreiben kann sie nur bei ihren Coachees, in ihren eigenen Angeboten und als Klassenlehrperson für ihre Klasse; ein anderes Kind in ein fremdes Angebot einschreiben kann sie nicht. Das Sekretariat liest nur den Katalog und die Einschreibungsübersicht; Verschieben, Absagen, Anlegen und Erinnerungen sind ihm verwehrt. Die Teilnehmerlisten und das Einschreiben im Namen eines Kindes bleiben ihm.
 - Coaches sehen die Wochenpläne ihrer Coachees in allen Epochen aller Schuljahre; die Pläne früherer Schuljahre nur zum Ansehen. Alle Lehrpersonen sehen die schulischen Angaben aller Kinder, weil alle für alle Kinder verantwortlich sind; Gesundheitsangaben, Lohn, Rechnungen und Sorgerecht bleiben geschützt.
 
-### Mittagstisch (grösster Teil, noch ausgeschaltet)
+### Mittagstisch (grösster Teil)
 
-Dieser Teil ist gebaut, auf der Demo aber noch nicht eingeschaltet. Der Menüplan folgt fertig in einem späteren Schritt.
+Auf der Demo ist dieser Teil eingeschaltet, mit erfundenen Abos, Abmeldungen und einem Menüplan für diese und die nächste Woche. Beim Menüplan fehlt noch eine Bezeichnung.
 
 - **Abos:** Eltern melden ihr Kind pro Wochentag an, melden einzelne Tage ab oder an und sehen, was es kostet. Das Büro kann ein Abo ändern, einen Rabatt geben oder ein abgemeldetes Essen nicht verrechnen und schreibt den Grund dazu.
 - **Küche:** Die Küchenliste zeigt, wer isst, auch auf einem Tablet, das ohne Person angemeldet ist.
@@ -117,9 +119,9 @@ Auf der Demo ist dieser Teil eingeschaltet.
 - **Elterngespräche:** Eltern buchen einen Termin, für Geschwister nacheinander, getrennte Eltern auf Wunsch der Schule je einen eigenen.
 - **Einwilligungen:** Eltern entscheiden, wer Fotos ihres Kindes sehen darf, und beantworten Einwilligungen zu Anlässen. Ein Nein genügt. Das Büro trägt Einwilligungen auf Papier ein.
 
-### Gesundheit und Notfall (noch ausgeschaltet)
+### Gesundheit und Notfall
 
-Dieser Teil ist gebaut, auf der Demo aber noch nicht eingeschaltet.
+Auf der Demo ist dieser Teil eingeschaltet.
 
 - **Gesundheitsdaten:** Eltern willigen ein und tragen Allergien, einen Notfallhinweis und die Notfallkontakte ein. Die Angaben sind verschlüsselt.
 - **Notfallkarte:** Klassenlehrperson und Coach öffnen sie mit dem zweiten Faktor, im Notfall jede Lehrperson im Dienst ohne; die Eltern erfahren es.
