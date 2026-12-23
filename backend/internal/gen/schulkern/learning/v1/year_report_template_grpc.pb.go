@@ -25,21 +25,22 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	YearReportTemplateService_ListYearReportTemplates_FullMethodName  = "/schulkern.learning.v1.YearReportTemplateService/ListYearReportTemplates"
-	YearReportTemplateService_GetYearReportTemplate_FullMethodName    = "/schulkern.learning.v1.YearReportTemplateService/GetYearReportTemplate"
-	YearReportTemplateService_CreateYearReportTemplate_FullMethodName = "/schulkern.learning.v1.YearReportTemplateService/CreateYearReportTemplate"
-	YearReportTemplateService_SaveYearReportTemplate_FullMethodName   = "/schulkern.learning.v1.YearReportTemplateService/SaveYearReportTemplate"
-	YearReportTemplateService_SaveYearReportSection_FullMethodName    = "/schulkern.learning.v1.YearReportTemplateService/SaveYearReportSection"
-	YearReportTemplateService_SaveYearReportBlock_FullMethodName      = "/schulkern.learning.v1.YearReportTemplateService/SaveYearReportBlock"
-	YearReportTemplateService_MoveYearReportPart_FullMethodName       = "/schulkern.learning.v1.YearReportTemplateService/MoveYearReportPart"
-	YearReportTemplateService_DeleteYearReportTemplate_FullMethodName = "/schulkern.learning.v1.YearReportTemplateService/DeleteYearReportTemplate"
-	YearReportTemplateService_ArchiveYearReportPart_FullMethodName    = "/schulkern.learning.v1.YearReportTemplateService/ArchiveYearReportPart"
-	YearReportTemplateService_RestoreYearReportPart_FullMethodName    = "/schulkern.learning.v1.YearReportTemplateService/RestoreYearReportPart"
-	YearReportTemplateService_CheckYearReportSentences_FullMethodName = "/schulkern.learning.v1.YearReportTemplateService/CheckYearReportSentences"
-	YearReportTemplateService_AddYearReportSentences_FullMethodName   = "/schulkern.learning.v1.YearReportTemplateService/AddYearReportSentences"
-	YearReportTemplateService_SaveYearReportSentence_FullMethodName   = "/schulkern.learning.v1.YearReportTemplateService/SaveYearReportSentence"
-	YearReportTemplateService_GetYearReportPeople_FullMethodName      = "/schulkern.learning.v1.YearReportTemplateService/GetYearReportPeople"
-	YearReportTemplateService_SaveYearReportTeam_FullMethodName       = "/schulkern.learning.v1.YearReportTemplateService/SaveYearReportTeam"
+	YearReportTemplateService_ListYearReportTemplates_FullMethodName      = "/schulkern.learning.v1.YearReportTemplateService/ListYearReportTemplates"
+	YearReportTemplateService_GetYearReportTemplate_FullMethodName        = "/schulkern.learning.v1.YearReportTemplateService/GetYearReportTemplate"
+	YearReportTemplateService_CreateYearReportTemplate_FullMethodName     = "/schulkern.learning.v1.YearReportTemplateService/CreateYearReportTemplate"
+	YearReportTemplateService_SaveYearReportTemplate_FullMethodName       = "/schulkern.learning.v1.YearReportTemplateService/SaveYearReportTemplate"
+	YearReportTemplateService_SaveYearReportSection_FullMethodName        = "/schulkern.learning.v1.YearReportTemplateService/SaveYearReportSection"
+	YearReportTemplateService_SaveYearReportBlock_FullMethodName          = "/schulkern.learning.v1.YearReportTemplateService/SaveYearReportBlock"
+	YearReportTemplateService_MoveYearReportPart_FullMethodName           = "/schulkern.learning.v1.YearReportTemplateService/MoveYearReportPart"
+	YearReportTemplateService_DeleteYearReportTemplate_FullMethodName     = "/schulkern.learning.v1.YearReportTemplateService/DeleteYearReportTemplate"
+	YearReportTemplateService_ArchiveYearReportPart_FullMethodName        = "/schulkern.learning.v1.YearReportTemplateService/ArchiveYearReportPart"
+	YearReportTemplateService_RestoreYearReportPart_FullMethodName        = "/schulkern.learning.v1.YearReportTemplateService/RestoreYearReportPart"
+	YearReportTemplateService_CheckYearReportSentences_FullMethodName     = "/schulkern.learning.v1.YearReportTemplateService/CheckYearReportSentences"
+	YearReportTemplateService_AddYearReportSentences_FullMethodName       = "/schulkern.learning.v1.YearReportTemplateService/AddYearReportSentences"
+	YearReportTemplateService_SaveYearReportSentence_FullMethodName       = "/schulkern.learning.v1.YearReportTemplateService/SaveYearReportSentence"
+	YearReportTemplateService_GetYearReportPeople_FullMethodName          = "/schulkern.learning.v1.YearReportTemplateService/GetYearReportPeople"
+	YearReportTemplateService_SaveYearReportTeam_FullMethodName           = "/schulkern.learning.v1.YearReportTemplateService/SaveYearReportTeam"
+	YearReportTemplateService_SaveYearReportTextSuggestion_FullMethodName = "/schulkern.learning.v1.YearReportTemplateService/SaveYearReportTextSuggestion"
 )
 
 // YearReportTemplateServiceClient is the client API for YearReportTemplateService service.
@@ -98,6 +99,9 @@ type YearReportTemplateServiceClient interface {
 	// Saves the team, the people who may write in every report of the template. INVALID_ARGUMENT "people" for somebody who is neither a
 	// teacher nor care staff.
 	SaveYearReportTeam(ctx context.Context, in *SaveYearReportTeamRequest, opts ...grpc.CallOption) (*SaveYearReportTeamResponse, error)
+	// Adds or changes a text suggestion of the running text; saving one releases it to the coaches. INVALID_ARGUMENT "title", "site_id",
+	// "too_many" for more than 60, or "text:" and what is wrong; NOT_FOUND "suggestion".
+	SaveYearReportTextSuggestion(ctx context.Context, in *SaveYearReportTextSuggestionRequest, opts ...grpc.CallOption) (*SaveYearReportTextSuggestionResponse, error)
 }
 
 type yearReportTemplateServiceClient struct {
@@ -258,6 +262,16 @@ func (c *yearReportTemplateServiceClient) SaveYearReportTeam(ctx context.Context
 	return out, nil
 }
 
+func (c *yearReportTemplateServiceClient) SaveYearReportTextSuggestion(ctx context.Context, in *SaveYearReportTextSuggestionRequest, opts ...grpc.CallOption) (*SaveYearReportTextSuggestionResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SaveYearReportTextSuggestionResponse)
+	err := c.cc.Invoke(ctx, YearReportTemplateService_SaveYearReportTextSuggestion_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // YearReportTemplateServiceServer is the server API for YearReportTemplateService service.
 // All implementations must embed UnimplementedYearReportTemplateServiceServer
 // for forward compatibility.
@@ -314,6 +328,9 @@ type YearReportTemplateServiceServer interface {
 	// Saves the team, the people who may write in every report of the template. INVALID_ARGUMENT "people" for somebody who is neither a
 	// teacher nor care staff.
 	SaveYearReportTeam(context.Context, *SaveYearReportTeamRequest) (*SaveYearReportTeamResponse, error)
+	// Adds or changes a text suggestion of the running text; saving one releases it to the coaches. INVALID_ARGUMENT "title", "site_id",
+	// "too_many" for more than 60, or "text:" and what is wrong; NOT_FOUND "suggestion".
+	SaveYearReportTextSuggestion(context.Context, *SaveYearReportTextSuggestionRequest) (*SaveYearReportTextSuggestionResponse, error)
 	mustEmbedUnimplementedYearReportTemplateServiceServer()
 }
 
@@ -368,6 +385,9 @@ func (UnimplementedYearReportTemplateServiceServer) GetYearReportPeople(context.
 }
 func (UnimplementedYearReportTemplateServiceServer) SaveYearReportTeam(context.Context, *SaveYearReportTeamRequest) (*SaveYearReportTeamResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SaveYearReportTeam not implemented")
+}
+func (UnimplementedYearReportTemplateServiceServer) SaveYearReportTextSuggestion(context.Context, *SaveYearReportTextSuggestionRequest) (*SaveYearReportTextSuggestionResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SaveYearReportTextSuggestion not implemented")
 }
 func (UnimplementedYearReportTemplateServiceServer) mustEmbedUnimplementedYearReportTemplateServiceServer() {
 }
@@ -661,6 +681,24 @@ func _YearReportTemplateService_SaveYearReportTeam_Handler(srv interface{}, ctx 
 	return interceptor(ctx, in, info, handler)
 }
 
+func _YearReportTemplateService_SaveYearReportTextSuggestion_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SaveYearReportTextSuggestionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(YearReportTemplateServiceServer).SaveYearReportTextSuggestion(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: YearReportTemplateService_SaveYearReportTextSuggestion_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(YearReportTemplateServiceServer).SaveYearReportTextSuggestion(ctx, req.(*SaveYearReportTextSuggestionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // YearReportTemplateService_ServiceDesc is the grpc.ServiceDesc for YearReportTemplateService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -727,6 +765,10 @@ var YearReportTemplateService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SaveYearReportTeam",
 			Handler:    _YearReportTemplateService_SaveYearReportTeam_Handler,
+		},
+		{
+			MethodName: "SaveYearReportTextSuggestion",
+			Handler:    _YearReportTemplateService_SaveYearReportTextSuggestion_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

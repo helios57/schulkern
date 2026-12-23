@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import {
   SaveYearReportFieldRequest,
   YearReport,
+  YearReportFeedbackMark,
   YearReportFieldPart,
   YearReportFieldState,
 } from '../../../gen/schulkern/learning/v1/year_report';
@@ -23,8 +24,9 @@ import { learningDictionary } from './learning.i18n';
 import { Leaving } from './leave';
 import { ModuleSettings } from './module-settings';
 import { ReportField } from './report-field';
+import { SuggestionList } from './suggestion-list';
 
-// The fields that come from modules (slice 6B.4; REQ-CUST-ACAD-072; UJ-02.S84-S86, E18, E81): a draft is confirmed as it stands and never when it is
+// The fields that come from modules (slice 6B.4; REQ-CUST-ACAD-072; UJ-02.S84-S86, E18, E81) and the running text (slice 6B.5): a draft is confirmed as it stands and never when it is
 // too long, a suggestion is taken with one click, and a choice the server refused goes back.
 
 async function render<T>(component: new () => T, api: object, inputs: () => Record<string, unknown>) {
@@ -49,7 +51,9 @@ async function render<T>(component: new () => T, api: object, inputs: () => Reco
   };
   await settle();
   const el: HTMLElement = fixture.nativeElement;
-  return { i18n, settle, at: <E extends HTMLElement>(id: string) => el.querySelector<E>(`[data-e2e="${id}"]`) };
+  document.body.append(el);
+  const all = (id: string) => [...el.querySelectorAll<HTMLElement>(`[data-e2e="${id}"]`)];
+  return { i18n, settle, all, at: <E extends HTMLElement>(id: string) => el.querySelector<E>(`[data-e2e="${id}"]`) };
 }
 
 type Fields = Parameters<typeof YearReport.fromPartial>[0]['sections'];
@@ -196,5 +200,105 @@ describe('the settings of a block of modules', () => {
     await pick('other-level');
     expect(which.value).toBe('deu');
     expect(page.at('yr.modules.error')).not.toBeNull();
+  });
+});
+
+// The running text (slice 6B.5; REQ-CUST-ACAD-076; UJ-02.S96, S18, E94).
+describe('a running text', () => {
+  const none = YearReportFeedbackMark.YEAR_REPORT_FEEDBACK_MARK_UNSPECIFIED;
+  const workedIn = YearReportFeedbackMark.YEAR_REPORT_FEEDBACK_MARK_WORKED_IN;
+
+  it('takes a suggestion in at the cursor with a space around it, and ticks a feedback only by the click', async () => {
+    const report = YearReport.fromPartial({
+      studentId: 'ben',
+      academicYearId: 'y1',
+      sections: [
+        {
+          fields: [
+            {
+              key: { blockId: 'b1' },
+              kind: YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_RUNNING_TEXT,
+              name: 'Fliesstext',
+              maxLength: 6000,
+              spans: [{ text: 'Ben wuchs. Er sang.' }],
+              offered: [{ suggestionId: 's1', title: 'Garten', text: 'Ben goss.' }],
+              feedback: [
+                { moduleId: 'm1', title: 'Waldmorgen', teachers: ['Ruth Ammann'], personal: 'Er kletterte.' },
+                { moduleId: 'm2', title: 'Singkreis', mark: workedIn, changed: true },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+    const held = new Held<YearReport>(() => Promise.resolve(report));
+    await held.reload();
+    const marks: unknown[] = [];
+    const api = {
+      markFeedback: (...x: unknown[]) => {
+        marks.push(x);
+        return Promise.resolve();
+      },
+      saveField: () => Promise.resolve({ version: 1n, at: undefined }),
+    };
+    const page = await render(ReportField, api, () => ({
+      held,
+      report: held.value(),
+      field: held.value()!.sections[0]!.fields[0]!,
+      personLink: '',
+    }));
+    const box = page.at<HTMLTextAreaElement>('yr.field.text')!;
+    box.setSelectionRange(10, 10);
+    page.at('yr.text.insert')!.click();
+    await page.settle();
+    expect(box.value).toBe('Ben wuchs. Ben goss. Er sang.');
+    expect(page.at('yr.feedback.count')!.textContent).toBe('1 von 2 eingebaut');
+    page.at('yr.feedback.workedIn')!.click();
+    await page.settle();
+    const second = page.all('yr.feedback.workedIn')[1]!;
+    second.click();
+    await page.settle();
+    // The one that changed since is ticked anew, not taken back.
+    expect(marks).toEqual([
+      ['ben', 'y1', 'm1', workedIn],
+      ['ben', 'y1', 'm2', workedIn],
+    ]);
+    expect(none).toBe(0);
+  });
+
+  it('keeps what was typed into a suggestion when somebody else was faster, and says what is wrong with a text', async () => {
+    const template = YearReportTemplate.fromPartial({
+      templateId: 't1',
+      yearName: '2026/27',
+      sites: [{ id: 'a', name: 'Lernwil' }],
+      suggestions: [
+        { suggestionId: 's1', title: 'Garten', text: '{Vorname} goss.', example: 'Mia goss.', rowVersion: 3n },
+      ],
+    });
+    const held = new Held<YearReportTemplate>(() => Promise.resolve(template));
+    await held.reload();
+    let refusal = new GrpcError(GrpcStatus.ABORTED, 'stale');
+    const sent: { rowVersion: bigint; text: string }[] = [];
+    const api = {
+      saveSuggestion: (r: { rowVersion: bigint; text: string }) => {
+        sent.push(r);
+        return Promise.reject(refusal);
+      },
+    };
+    const page = await render(SuggestionList, api, () => ({ held, template: held.value() }));
+    page.at('yr.suggestion.open')!.click();
+    await page.settle();
+    const text = page.at<HTMLTextAreaElement>('yr.suggestion.text')!;
+    text.value = '{Vornahme} goss.';
+    text.dispatchEvent(new Event('input'));
+    page.at('yr.suggestion.save')!.click();
+    await page.settle();
+    expect(sent[0]).toMatchObject({ rowVersion: 3n, text: '{Vornahme} goss.' });
+    expect(page.at('yr.suggestions.error')!.textContent).toContain('Nicht gespeichert');
+    expect(page.at<HTMLTextAreaElement>('yr.suggestion.text')!.value).toBe('{Vornahme} goss.');
+    refusal = new GrpcError(GrpcStatus.INVALID_ARGUMENT, 'text:unknown:{Vornahme}:{Vorname}');
+    page.at('yr.suggestion.save')!.click();
+    await page.settle();
+    expect(page.at('yr.suggestions.error')!.textContent).toContain('Meinst du {Vorname}?');
   });
 });

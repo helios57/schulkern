@@ -45,8 +45,10 @@ type report struct {
 	id, state     string
 	version       int64
 	changed, seen *time.Time
-	fields        map[fieldKey]stored1
-	versions      []version
+	// marks are the ticks at the feedback beside a running text, by module.
+	marks    map[string]mark
+	fields   map[fieldKey]stored1
+	versions []version
 }
 
 // fieldKey names a field of a report: the block, the module of a field that a block has several of, and which part of it.
@@ -138,6 +140,13 @@ func loadChildren(ctx context.Context, db Querier, today time.Time, y year, ids 
 	}); err != nil {
 		return nil, err
 	}
+	marks, err := loadMarks(ctx, db, reports)
+	if err != nil {
+		return nil, err
+	}
+	for id, m := range marks {
+		begun[id].marks = m
+	}
 	versions, err := loadVersions(ctx, db, reports)
 	for id, v := range versions {
 		begun[id].versions = v
@@ -174,6 +183,9 @@ type field struct {
 	// that the modules call for, because of the module named.
 	auto, fresh, because string
 	suggested            sentence
+	// aside: the field stands beside a running text and is not printed; mark is what the coach did with it.
+	aside bool
+	mark  mark
 }
 
 // waits reports whether somebody still has to do something about the field.
@@ -204,12 +216,18 @@ func render(t *template, c *child, school string, admins []person) []*chapter {
 				continue
 			}
 			fields := []*field{{key: fieldKey{b.id, "", partText}, block: b, responsible: responsible(b, c, admins)}}
-			if b.ofModules() {
+			switch {
+			case b.ofModules():
 				fields = moduleFields(b, c, admins)
+			case b.perModule():
+				fields = append(fields, moduleFields(b, c, admins)...)
 			}
 			for _, f := range fields {
 				if c.report != nil {
 					f.saved = c.report.fields[f.key]
+					if f.aside {
+						f.mark = c.report.marks[f.key.item]
+					}
 				}
 				f.compute(t, fs)
 				if b.kind == kindSentence && f.state == open && f.saved.sentence == "" {
@@ -250,7 +268,7 @@ func responsible(b *block, c *child, admins []person) []person {
 
 func (f *field) compute(t *template, fs facts) {
 	b := f.block
-	if b.ofModules() {
+	if len(f.modules) > 0 || b.ofModules() {
 		f.computeModules(t.language, fs)
 		if f.saved.omitted {
 			f.state, f.spans, f.missing = omitted, nil, missing{}
@@ -272,7 +290,7 @@ func (f *field) compute(t *template, fs facts) {
 	case f.saved.text != nil:
 		if *f.saved.text != "" {
 			f.spans = []span{{text: *f.saved.text}}
-			f.state, f.adapted = written, b.kind != kindFree && b.kind != kindFrozen
+			f.state, f.adapted = written, !b.typed()
 		} else if b.kind == kindStandard || b.optional {
 			f.state, f.adapted = empty, b.kind == kindStandard
 		} else {
@@ -298,10 +316,20 @@ func (f *field) compute(t *template, fs facts) {
 	}
 }
 
-// progress counts the parts that are written or left out, and all of them.
-func progress(chapters []*chapter) (done, total int) {
+// progress counts the parts that are written or left out, and all of them. Of the feedback beside a running text whoever answers for the report
+// ticks one part per offering; own: its teachers have written it.
+func progress(chapters []*chapter, own bool) (done, total int) {
 	for _, ch := range chapters {
 		for _, f := range ch.fields {
+			if f.aside && !own {
+				if f.key.part == partPersonal {
+					total++
+					if !f.pending() {
+						done++
+					}
+				}
+				continue
+			}
 			if !f.counts() {
 				continue
 			}
@@ -409,7 +437,7 @@ func (c caller) rightsOn(t *template, k *child) rights {
 					if b.archived || !slices.ContainsFunc(m.Teachers, func(w people.TextWriter) bool { return w.ID == c.id }) {
 						continue
 					}
-					if b.kind == kindOfferings {
+					if b.perModule() {
 						r.own[fieldKey{block: b.id, item: m.ID}] = true
 					} else {
 						r.own[fieldKey{block: b.id}] = true

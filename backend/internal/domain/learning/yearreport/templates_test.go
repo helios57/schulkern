@@ -31,7 +31,7 @@ func TestTemplate_putTogether(t *testing.T) {
 	s := newSite(t)
 	karin := s.as("Karin Tobler")
 	list := must(s.templates.ListYearReportTemplates(karin, &learningv1.ListYearReportTemplatesRequest{}))(t)
-	if len(list.Templates) != 0 || list.YearName != "2026/27" || len(list.Levels) != 5 || len(list.Sites) != 2 || len(list.Languages) != 4 || len(list.Starts) != 2 {
+	if len(list.Templates) != 0 || list.YearName != "2026/27" || len(list.Levels) != 5 || len(list.Sites) != 2 || len(list.Languages) != 4 || len(list.Starts) != 3 {
 		t.Fatalf("before the first template: %v", list)
 	}
 	id := s.create(s.level, s.lernwil, sentences, "de-CH")

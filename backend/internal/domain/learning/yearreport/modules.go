@@ -24,6 +24,16 @@ const (
 // ofModules reports whether the fields of the block come from modules.
 func (b *block) ofModules() bool { return b.kind == kindModules || b.kind == kindOfferings }
 
+// perModule reports whether the block has fields for each module: all offerings, also as the feedback beside a running text.
+func (b *block) perModule() bool {
+	return b.kind == kindOfferings || (b.kind == kindRunning && b.showsFeedback)
+}
+
+// typed reports whether somebody writes the text of the block from the start.
+func (b *block) typed() bool {
+	return b.kind == kindFree || b.kind == kindRunning || b.kind == kindFrozen
+}
+
 // readsModules reports whether something in the template needs the modules of a child.
 func (t *template) readsModules() bool {
 	for _, s := range t.live() {
@@ -31,7 +41,7 @@ func (t *template) readsModules() bool {
 			if b.archived {
 				continue
 			}
-			if b.ofModules() || slices.ContainsFunc(b.sentences, func(x sentence) bool { return !x.archived && (x.otherLevel || x.fromGrade != nil) }) {
+			if b.ofModules() || b.perModule() || slices.ContainsFunc(b.sentences, func(x sentence) bool { return !x.archived && (x.otherLevel || x.fromGrade != nil) }) {
 				return true
 			}
 		}
@@ -51,7 +61,7 @@ func (t *template) place(modules []people.AttendedModule) map[string][]people.At
 			return b.kind == kindModules && b.modulesOf == ofOtherLevel && m.OtherLevel && m.Counts
 		},
 		func(b *block, m people.AttendedModule) bool {
-			return b.kind == kindOfferings && (m.Counts || m.Personal.Text != nil || m.Personal.Draft != "" || m.General.Text != nil || m.General.Draft != "")
+			return b.perModule() && (m.Counts || m.Personal.Text != nil || m.Personal.Draft != "" || m.General.Text != nil || m.General.Draft != "")
 		},
 	}
 next:
@@ -124,6 +134,7 @@ func moduleFields(b *block, c *child, admins []person) []*field {
 	}
 	make1 := func(item, part string, of ...people.AttendedModule) *field {
 		f := &field{key: fieldKey{b.id, item, part}, block: b, modules: of}
+		f.aside = b.kind == kindRunning
 		if f.responsible = teachers(of...); len(f.responsible) == 0 {
 			f.responsible = responsible(b, c, admins)
 		}
@@ -154,6 +165,14 @@ func draftOf(modules []people.AttendedModule) string {
 	return strings.Join(parts, " ")
 }
 
+// limit is the most characters of the field: a part of a module never has more than any other text of a report.
+func (f *field) limit() int {
+	if f.key.item != "" || f.key.part != partText {
+		return maxText
+	}
+	return f.block.limit()
+}
+
 // summary reports whether the field is the year summary of the module, which lives in epochs and not in the report.
 func (f *field) summary() bool {
 	return f.key.part == partPersonal && len(f.modules) > 0 && f.modules[0].Summary
@@ -161,7 +180,7 @@ func (f *field) summary() bool {
 
 // name is what the pages call a field: the module of an offering, else its block.
 func (f *field) name() string {
-	if f.block.kind == kindOfferings {
+	if f.key.item != "" && len(f.modules) > 0 {
 		return f.modules[0].Title
 	}
 	return f.block.name
@@ -241,6 +260,9 @@ func (f *field) computeOpening(lang i18n.Locale, fs facts) {
 	if len(f.modules) > 1 {
 		text = f.block.openingMany
 	}
+	if f.block.kind == kindRunning {
+		text = textOffering.in(lang) // beside a running text it only names the offering
+	}
 	fs.modules = f.modules
 	auto, miss := fill(lang, text, fs)
 	f.auto = plain(auto)
@@ -317,7 +339,7 @@ func (f YearReportFields) TakesOver(ctx context.Context, db Querier, now time.Ti
 			continue
 		}
 		for block, list := range t.place(modules[c.id]) {
-			if b, _ := t.block(block); b.kind != kindOfferings {
+			if b, _ := t.block(block); !b.perModule() {
 				continue
 			}
 			if out[c.id] == nil {

@@ -133,7 +133,7 @@ func (k fieldKey) proto() *learningv1.YearReportFieldKey {
 
 func (v *view) fieldProto(f *field, school, callerID string) *learningv1.YearReportField {
 	out := &learningv1.YearReportField{Key: f.key.proto(), Kind: kindProto[f.block.kind], Name: f.name(), Heading: f.block.heading, State: stateProto[f.state],
-		Adapted: f.adapted, Optional: f.block.optional, MaxLength: int32(f.block.limit()), SentenceId: f.saved.sentence, UpdatedByName: f.saved.by, RowVersion: f.saved.version}
+		Adapted: f.adapted, Optional: f.block.optional, MaxLength: int32(f.limit()), SentenceId: f.saved.sentence, UpdatedByName: f.saved.by, RowVersion: f.saved.version}
 	if f.block.kind == kindFrozen {
 		// A text of a correction stands for itself: it is no list to choose from, and nobody has to write it.
 		out.Kind, out.Optional = learningv1.YearReportBlockKind_YEAR_REPORT_BLOCK_KIND_FREE_TEXT, false
@@ -170,6 +170,34 @@ func (v *view) fieldProto(f *field, school, callerID string) *learningv1.YearRep
 			out.Choices = append(out.Choices, &learningv1.YearReportChoice{SentenceId: x.id, Text: plain(spans)})
 			if x.id == f.suggested.id {
 				out.Suggestion = &learningv1.YearReportSuggestion{Text: plain(spans), SentenceId: x.id, Because: f.because}
+			}
+		}
+	}
+	if f.block.kind == kindRunning && !f.aside {
+		out.Offered = v.template.offered(v.child, v.child.facts(school, v.year.name))
+	}
+	return out
+}
+
+// fieldsProto are the fields of a chapter that the caller reads. The feedback beside a running text belongs to the text for whoever writes it;
+// its teachers get their parts as fields.
+func (v *view) fieldsProto(ch *chapter, school, callerID string) []*learningv1.YearReportField {
+	var out []*learningv1.YearReportField
+	var text *learningv1.YearReportField
+	for _, f := range ch.fields {
+		switch {
+		case !v.rights.reads(f):
+		case f.aside && text != nil && text.Key.BlockId == f.key.block:
+			var last *learningv1.YearReportFeedback
+			if n := len(text.Feedback); n > 0 && text.Feedback[n-1].ModuleId == f.key.item {
+				last = text.Feedback[n-1]
+			}
+			if x := feedbackOf(last, f); last == nil {
+				text.Feedback = append(text.Feedback, x)
+			}
+		default:
+			if out = append(out, v.fieldProto(f, school, callerID)); f.block.kind == kindRunning && !f.aside {
+				text = out[len(out)-1]
 			}
 		}
 	}
@@ -223,18 +251,13 @@ func (s *Reports) GetYearReport(ctx context.Context, req *learningv1.GetYearRepo
 		r := &learningv1.YearReport{StudentId: c.id, FirstName: c.first, LastName: c.last, Grade: int32(c.grade), ClassName: c.class, AcademicYearId: v.year.id,
 			YearName: v.year.name, Title: t.title, Language: string(t.language), Guide: t.guide, Whole: v.rights.whole}
 		for _, ch := range v.chapters {
-			cp := &learningv1.YearReportChapter{SectionId: ch.id, Title: ch.title}
-			for _, f := range ch.fields {
-				if v.rights.reads(f) {
-					cp.Fields = append(cp.Fields, v.fieldProto(f, school.Name, p.UserID))
-				}
-			}
+			cp := &learningv1.YearReportChapter{SectionId: ch.id, Title: ch.title, Fields: v.fieldsProto(ch, school.Name, p.UserID)}
 			if len(cp.Fields) > 0 {
 				r.Sections = append(r.Sections, cp)
 			}
 		}
 		if v.rights.whole {
-			done, total := progress(v.chapters)
+			done, total := progress(v.chapters, false)
 			r.Done, r.Total, r.CoachName, r.LevelName, r.SiteName = int32(done), int32(total), c.coach.name, t.level, t.site
 		}
 		if v.rights.coach && !v.final {
@@ -293,8 +316,8 @@ func changeOf(req *learningv1.SaveYearReportFieldRequest, f *field) (change, err
 		next = change{sentence: s.id}
 	case *learningv1.SaveYearReportFieldRequest_Text:
 		text := strings.TrimSpace(x.Text)
-		if n := utf8.RuneCountInString(text); n > f.block.limit() {
-			return next, bad("too_long:" + strconv.Itoa(n) + ":" + strconv.Itoa(f.block.limit()))
+		if n := utf8.RuneCountInString(text); n > f.limit() {
+			return next, bad("too_long:" + strconv.Itoa(n) + ":" + strconv.Itoa(f.limit()))
 		}
 		next.text, next.omitted = &text, false
 		if f.key.part == partOpening {
@@ -634,7 +657,7 @@ func (s *Reports) ListYearReports(ctx context.Context, req *learningv1.ListYearR
 					mine = append(mine, &chapter{fields: slices.DeleteFunc(slices.Clone(ch.fields), func(f *field) bool { return !r.reads(f) })})
 				}
 			}
-			done, total := progress(mine)
+			done, total := progress(mine, !who.office && !r.whole)
 			row := &learningv1.YearReportRow{StudentId: c.id, Name: c.name(), Grade: int32(c.grade), ClassName: c.class, ClassId: c.classID, SiteId: c.siteID, TemplateId: t.id,
 				Done: int32(done), Total: int32(total), CanOpen: opens}
 			if who.office || r.whole || c.report.finished() {

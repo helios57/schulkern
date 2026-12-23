@@ -36,6 +36,7 @@ const (
 	YearReportService_GetYearReportPrintFile_FullMethodName = "/schulkern.learning.v1.YearReportService/GetYearReportPrintFile"
 	YearReportService_ListOpenFields_FullMethodName         = "/schulkern.learning.v1.YearReportService/ListOpenFields"
 	YearReportService_SaveGeneralDescription_FullMethodName = "/schulkern.learning.v1.YearReportService/SaveGeneralDescription"
+	YearReportService_MarkYearReportFeedback_FullMethodName = "/schulkern.learning.v1.YearReportService/MarkYearReportFeedback"
 	YearReportService_SaveYearReportField_FullMethodName    = "/schulkern.learning.v1.YearReportService/SaveYearReportField"
 	YearReportService_SetFirstNameForm_FullMethodName       = "/schulkern.learning.v1.YearReportService/SetFirstNameForm"
 	YearReportService_SeeYearReportFacts_FullMethodName     = "/schulkern.learning.v1.YearReportService/SeeYearReportFacts"
@@ -85,6 +86,10 @@ type YearReportServiceClient interface {
 	// the school admin. ABORTED "stale"; INVALID_ARGUMENT "too_long:<n>:<limit>"; PERMISSION_DENIED "offering"; FAILED_PRECONDITION "no_modules" while
 	// the modules are switched off.
 	SaveGeneralDescription(ctx context.Context, in *SaveGeneralDescriptionRequest, opts ...grpc.CallOption) (*SaveGeneralDescriptionResponse, error)
+	// Says what the coach did with the feedback of an offering beside her running text: put into words, not used, or neither yet. Whoever may
+	// write the whole report, or is responsible for the text. INVALID_ARGUMENT "module_id" for an offering that does not stand there;
+	// PERMISSION_DENIED "year_report"; FAILED_PRECONDITION "finished".
+	MarkYearReportFeedback(ctx context.Context, in *MarkYearReportFeedbackRequest, opts ...grpc.CallOption) (*MarkYearReportFeedbackResponse, error)
 	// Saves one field. INVALID_ARGUMENT "field" (none of the report), "sentence" or "too_long:<characters>:<most>"; ABORTED "stale" when
 	// somebody else saved it since: nothing is overwritten.
 	SaveYearReportField(ctx context.Context, in *SaveYearReportFieldRequest, opts ...grpc.CallOption) (*SaveYearReportFieldResponse, error)
@@ -224,6 +229,16 @@ func (c *yearReportServiceClient) SaveGeneralDescription(ctx context.Context, in
 	return out, nil
 }
 
+func (c *yearReportServiceClient) MarkYearReportFeedback(ctx context.Context, in *MarkYearReportFeedbackRequest, opts ...grpc.CallOption) (*MarkYearReportFeedbackResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(MarkYearReportFeedbackResponse)
+	err := c.cc.Invoke(ctx, YearReportService_MarkYearReportFeedback_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *yearReportServiceClient) SaveYearReportField(ctx context.Context, in *SaveYearReportFieldRequest, opts ...grpc.CallOption) (*SaveYearReportFieldResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(SaveYearReportFieldResponse)
@@ -298,6 +313,10 @@ type YearReportServiceServer interface {
 	// the school admin. ABORTED "stale"; INVALID_ARGUMENT "too_long:<n>:<limit>"; PERMISSION_DENIED "offering"; FAILED_PRECONDITION "no_modules" while
 	// the modules are switched off.
 	SaveGeneralDescription(context.Context, *SaveGeneralDescriptionRequest) (*SaveGeneralDescriptionResponse, error)
+	// Says what the coach did with the feedback of an offering beside her running text: put into words, not used, or neither yet. Whoever may
+	// write the whole report, or is responsible for the text. INVALID_ARGUMENT "module_id" for an offering that does not stand there;
+	// PERMISSION_DENIED "year_report"; FAILED_PRECONDITION "finished".
+	MarkYearReportFeedback(context.Context, *MarkYearReportFeedbackRequest) (*MarkYearReportFeedbackResponse, error)
 	// Saves one field. INVALID_ARGUMENT "field" (none of the report), "sentence" or "too_long:<characters>:<most>"; ABORTED "stale" when
 	// somebody else saved it since: nothing is overwritten.
 	SaveYearReportField(context.Context, *SaveYearReportFieldRequest) (*SaveYearReportFieldResponse, error)
@@ -352,6 +371,9 @@ func (UnimplementedYearReportServiceServer) ListOpenFields(context.Context, *Lis
 }
 func (UnimplementedYearReportServiceServer) SaveGeneralDescription(context.Context, *SaveGeneralDescriptionRequest) (*SaveGeneralDescriptionResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SaveGeneralDescription not implemented")
+}
+func (UnimplementedYearReportServiceServer) MarkYearReportFeedback(context.Context, *MarkYearReportFeedbackRequest) (*MarkYearReportFeedbackResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method MarkYearReportFeedback not implemented")
 }
 func (UnimplementedYearReportServiceServer) SaveYearReportField(context.Context, *SaveYearReportFieldRequest) (*SaveYearReportFieldResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SaveYearReportField not implemented")
@@ -599,6 +621,24 @@ func _YearReportService_SaveGeneralDescription_Handler(srv interface{}, ctx cont
 	return interceptor(ctx, in, info, handler)
 }
 
+func _YearReportService_MarkYearReportFeedback_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MarkYearReportFeedbackRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(YearReportServiceServer).MarkYearReportFeedback(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: YearReportService_MarkYearReportFeedback_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(YearReportServiceServer).MarkYearReportFeedback(ctx, req.(*MarkYearReportFeedbackRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _YearReportService_SaveYearReportField_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(SaveYearReportFieldRequest)
 	if err := dec(in); err != nil {
@@ -707,6 +747,10 @@ var YearReportService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SaveGeneralDescription",
 			Handler:    _YearReportService_SaveGeneralDescription_Handler,
+		},
+		{
+			MethodName: "MarkYearReportFeedback",
+			Handler:    _YearReportService_MarkYearReportFeedback_Handler,
 		},
 		{
 			MethodName: "SaveYearReportField",

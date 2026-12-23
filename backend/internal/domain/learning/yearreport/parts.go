@@ -23,9 +23,10 @@ import (
 type partTable struct{ what, table, id, list, find string }
 
 var partTables = map[learningv1.YearReportPart]partTable{
-	learningv1.YearReportPart_YEAR_REPORT_PART_SECTION:  {"section", "year_report_sections", "section_id", "template_id", byAnySection},
-	learningv1.YearReportPart_YEAR_REPORT_PART_BLOCK:    {"block", "year_report_blocks", "block_id", "section_id", byBlock},
-	learningv1.YearReportPart_YEAR_REPORT_PART_SENTENCE: {"sentence", "year_report_sentences", "sentence_id", "block_id", bySentence},
+	learningv1.YearReportPart_YEAR_REPORT_PART_SECTION:    {"section", "year_report_sections", "section_id", "template_id", byAnySection},
+	learningv1.YearReportPart_YEAR_REPORT_PART_BLOCK:      {"block", "year_report_blocks", "block_id", "section_id", byBlock},
+	learningv1.YearReportPart_YEAR_REPORT_PART_SENTENCE:   {"sentence", "year_report_sentences", "sentence_id", "block_id", bySentence},
+	learningv1.YearReportPart_YEAR_REPORT_PART_SUGGESTION: {"suggestion", "year_report_suggestions", "suggestion_id", "template_id", bySuggestion},
 }
 
 // editPart locks the template a part belongs to and checks that it is the one the caller names.
@@ -48,6 +49,11 @@ func (s *Templates) editPart(ctx context.Context, tx pgx.Tx, now time.Time, part
 
 // words is a part as the audit trail names it.
 func (t *template) words(id string) string {
+	for _, x := range t.suggestions {
+		if x.id == id {
+			return x.words()
+		}
+	}
 	for _, s := range t.sections {
 		if s.id == id {
 			return s.title
@@ -174,17 +180,24 @@ func (s *Templates) RestoreYearReportPart(ctx context.Context, req *learningv1.R
 		}
 		switch part.what {
 		case "block":
-			_, sec := t.block(req.GetId())
+			b, sec := t.block(req.GetId())
 			if sec == nil {
 				return status.Error(codes.NotFound, part.what)
 			}
 			if sec.archived {
 				return status.Error(codes.FailedPrecondition, "section_archived")
 			}
+			if t.twice(b.id, b.row()) {
+				return errTwice
+			}
 		case "sentence":
 			if in := t.listOf(req.GetId()); in == nil {
 				return status.Error(codes.NotFound, part.what)
 			} else if x, _ := in.sentence(req.GetId()); x.archived && in.count() >= maxSentences {
+				return status.Error(codes.FailedPrecondition, "too_many")
+			}
+		case "suggestion":
+			if t.liveSuggestions() >= maxSuggestions {
 				return status.Error(codes.FailedPrecondition, "too_many")
 			}
 		}

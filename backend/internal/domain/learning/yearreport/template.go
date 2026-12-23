@@ -22,6 +22,7 @@ const (
 	kindFree      = "FREE_TEXT"
 	kindModules   = "MODULES"
 	kindOfferings = "OFFERINGS"
+	kindRunning   = "RUNNING_TEXT"
 )
 
 // Which modules a MODULES block takes.
@@ -55,6 +56,8 @@ const (
 	maxText         = 4000
 	minLength       = 100
 	defaultLength   = 1500
+	maxRunning      = 12000
+	defaultRunning  = 6000
 	maxSentence     = 600
 	maxSentences    = 60
 )
@@ -93,6 +96,8 @@ type block struct {
 	// MODULES: which modules, and the subject of SUBJECT; MODULES and OFFERINGS: the opening sentence for one module and for several.
 	modulesOf, subjectID, subject string
 	openingOne, openingMany       string
+	// showsFeedback: a running text with the feedback of the offerings beside it.
+	showsFeedback bool
 	// grouped: in a correction, a part of a module: those of one module are one paragraph.
 	grouped bool
 }
@@ -133,6 +138,8 @@ type template struct {
 	visibleFrom *time.Time
 	sections    []*section
 	team        []person
+	// suggestions are the text suggestions of a running text.
+	suggestions []suggestion
 }
 
 // scope is the name of a template as the audit trail and the pages show it: "Mittelstufe · Lernwil".
@@ -207,6 +214,9 @@ func loadTemplates(ctx context.Context, db Querier, ids []string) (map[string]*t
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
+	if err := loadSuggestions(ctx, db, out, ids); err != nil {
+		return nil, err
+	}
 	sections, blocks := map[string]*section{}, map[string]*block{}
 	rows, err = db.Query(ctx, `
 		SELECT s.template_id::text, s.section_id::text, s.title, s.row_version, s.archived_at IS NOT NULL, coalesce(u.first_name || ' ' || u.last_name, '')
@@ -228,7 +238,7 @@ func loadTemplates(ctx context.Context, db Querier, ids []string) (map[string]*t
 		SELECT b.block_id::text, b.section_id::text, b.kind, b.name, b.heading, coalesce(b.begins_with, ''), coalesce(b.text, ''), b.check_text,
 		       coalesce(b.max_length, 0), b.optional, coalesce(b.responsible, ''), b.archived_at IS NOT NULL, b.row_version,
 		       coalesce(u.first_name || ' ' || u.last_name, ''), coalesce(b.modules_of, ''), coalesce(b.subject_id::text, ''), coalesce(su.name, ''),
-		       coalesce(b.opening_one, ''), coalesce(b.opening_many, '')
+		       coalesce(b.opening_one, ''), coalesce(b.opening_many, ''), b.shows_feedback
 		FROM year_report_blocks b JOIN year_report_sections s USING (section_id) LEFT JOIN users u ON u.user_id = b.updated_by
 		LEFT JOIN subjects su ON su.subject_id = b.subject_id
 		WHERE s.template_id = ANY($1::uuid[]) AND b.kind = ANY($2::text[])
@@ -238,7 +248,7 @@ func loadTemplates(ctx context.Context, db Querier, ids []string) (map[string]*t
 	}
 	var b block
 	if _, err := pgx.ForEachRow(rows, []any{&b.id, &b.section, &b.kind, &b.name, &b.heading, &b.begins, &b.text, &b.checkText, &b.maxLength, &b.optional,
-		&b.responsible, &b.archived, &b.version, &b.by, &b.modulesOf, &b.subjectID, &b.subject, &b.openingOne, &b.openingMany}, func() error {
+		&b.responsible, &b.archived, &b.version, &b.by, &b.modulesOf, &b.subjectID, &b.subject, &b.openingOne, &b.openingMany, &b.showsFeedback}, func() error {
 		x := b
 		blocks[x.id], sections[x.section].blocks = &x, append(sections[x.section].blocks, &x)
 		return nil
@@ -291,7 +301,7 @@ func loadTemplates(ctx context.Context, db Querier, ids []string) (map[string]*t
 }
 
 // kinds are the kinds of blocks this build knows.
-var kinds = []string{kindSentence, kindStandard, kindFree, kindModules, kindOfferings}
+var kinds = []string{kindSentence, kindStandard, kindFree, kindModules, kindOfferings, kindRunning}
 
 // loadTemplate reads one template; nil when there is none.
 func loadTemplate(ctx context.Context, db Querier, id string) (*template, error) {

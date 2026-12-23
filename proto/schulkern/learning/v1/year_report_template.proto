@@ -64,6 +64,9 @@ service YearReportTemplateService {
   // Saves the team, the people who may write in every report of the template. INVALID_ARGUMENT "people" for somebody who is neither a
   // teacher nor care staff.
   rpc SaveYearReportTeam(SaveYearReportTeamRequest) returns (SaveYearReportTeamResponse);
+  // Adds or changes a text suggestion of the running text; saving one releases it to the coaches. INVALID_ARGUMENT "title", "site_id",
+  // "too_many" for more than 60, or "text:" and what is wrong; NOT_FOUND "suggestion".
+  rpc SaveYearReportTextSuggestion(SaveYearReportTextSuggestionRequest) returns (SaveYearReportTextSuggestionResponse);
 }
 
 // The kind of a block.
@@ -80,6 +83,8 @@ enum YearReportBlockKind {
   YEAR_REPORT_BLOCK_KIND_MODULES = 4;
   // *Rückmeldungen aller Angebote*: for each an opening sentence, its description and the personal sentences.
   YEAR_REPORT_BLOCK_KIND_OFFERINGS = 5;
+  // *Fliesstext*: one long text without fixed parts, with the suggestions of the school and the feedback of the offerings beside it.
+  YEAR_REPORT_BLOCK_KIND_RUNNING_TEXT = 7;
 }
 
 // Which modules a MODULES block takes.
@@ -138,6 +143,8 @@ enum YearReportStart {
   YEAR_REPORT_START_SENTENCES = 1;
   // *Nach Fächern*: an introduction, the year at a glance and the subjects.
   YEAR_REPORT_START_SUBJECTS = 2;
+  // *Fliesstext*: one running text of the coach.
+  YEAR_REPORT_START_RUNNING_TEXT = 3;
 }
 
 // A kind of part of a template.
@@ -150,6 +157,8 @@ enum YearReportPart {
   YEAR_REPORT_PART_BLOCK = 2;
   // A sentence of a list.
   YEAR_REPORT_PART_SENTENCE = 3;
+  // A text suggestion.
+  YEAR_REPORT_PART_SUGGESTION = 4;
 }
 
 // A person as the pages name her.
@@ -257,7 +266,7 @@ message YearReportBlock {
   repeated string other_examples = 18;
   // STANDARD_TEXT: a copy of last year that nobody confirmed; it is in no report.
   bool check_text = 8;
-  // FREE_TEXT: the most characters.
+  // FREE_TEXT and RUNNING_TEXT: the most characters.
   int32 max_length = 9;
   // FREE_TEXT: it may stay empty.
   bool optional = 10;
@@ -279,6 +288,34 @@ message YearReportBlock {
   YearReportModuleSettings module_settings = 19;
   // MODULES: the opening sentence of a made-up child with two modules.
   string example_many = 20;
+  // RUNNING_TEXT: the feedback of the child's offerings stands beside the text.
+  bool shows_feedback = 21;
+}
+
+// A text suggestion of the school for a running text.
+message YearReportTextSuggestion {
+  // UUID of the suggestion.
+  string suggestion_id = 1;
+  // Its title.
+  string title = 2;
+  // UUID of the site whose children it is for; empty for all sites.
+  string site_id = 3;
+  // The name of the site; empty for all sites.
+  string site_name = 4;
+  // The text with its placeholders.
+  string text = 5;
+  // The text for a made-up child.
+  string example = 6;
+  // The same for a boy, and with the first name instead of the pronoun; a text that is the same for all has none.
+  repeated string other_examples = 7;
+  // A copy of last year that nobody released; no coach sees it.
+  bool draft = 8;
+  // It was taken out.
+  bool archived = 9;
+  // Counts its changes.
+  int64 row_version = 10;
+  // Who changed it last; empty when the account no longer exists.
+  string updated_by_name = 11;
 }
 
 // A section of a template.
@@ -353,6 +390,10 @@ message YearReportTemplate {
   repeated YearReportOption subjects = 26;
   // The placeholders of an opening sentence, with their braces.
   repeated string opening_placeholders = 27;
+  // The text suggestions in their order, the archived ones last.
+  repeated YearReportTextSuggestion suggestions = 28;
+  // The sites of the school, for a suggestion.
+  repeated YearReportOption sites = 29;
 }
 
 // Asks for one template.
@@ -472,16 +513,46 @@ message SaveYearReportBlockRequest {
   optional YearReportBegin begins_with = 8;
   // STANDARD_TEXT: the text; saving it confirms a copy of last year.
   optional string text = 9;
-  // FREE_TEXT: the most characters. Longer saved texts stay.
+  // FREE_TEXT and RUNNING_TEXT: the most characters. Longer saved texts stay.
   optional int32 max_length = 10;
   // FREE_TEXT: it may stay empty.
   optional bool may_be_empty = 11;
-  // SENTENCE and FREE_TEXT: who is responsible.
+  // SENTENCE, FREE_TEXT and RUNNING_TEXT: who is responsible.
   optional YearReportResponsible responsible = 12;
   // The people of PEOPLE.
   YearReportPeopleList people = 13;
   // MODULES and OFFERINGS: all of it at once.
   YearReportModuleSettings module_settings = 14;
+  // RUNNING_TEXT: the feedback of the offerings stands beside the text.
+  optional bool shows_feedback = 15;
+}
+
+// Adds or changes a text suggestion.
+message SaveYearReportTextSuggestionRequest {
+  // UUID chosen by the client; a repeated request gets the first answer.
+  string idempotency_key = 1;
+  // UUID of the template.
+  string template_id = 2;
+  // UUID of the suggestion; empty for a new one.
+  string suggestion_id = 3;
+  // The version the caller read; 0 for a new one.
+  int64 row_version = 4;
+  // Its title.
+  string title = 5;
+  // UUID of the site whose children it is for; empty for all sites.
+  string site_id = 6;
+  // The text with its placeholders.
+  string text = 7;
+}
+
+// The suggestion that was saved.
+message SaveYearReportTextSuggestionResponse {
+  // UUID of the suggestion.
+  string suggestion_id = 1;
+  // The version after the save.
+  int64 row_version = 2;
+  // When it was saved.
+  google.protobuf.Timestamp saved_at = 3;
 }
 
 // The block that was saved.

@@ -263,9 +263,18 @@ export class TextDraft implements OnInit, Unsaved {
     return this.i18n.t(typed ? 'learning.draft.stale' : 'learning.draft.new', { name: o.by });
   }
 
-  /** Puts words in at the cursor. */
-  insert(words: string): void {
-    this.type(insertAt(this.box().nativeElement, words));
+  /** Puts words in at the cursor; `apart` keeps a space between them and the words around them. */
+  insert(words: string, apart = false): void {
+    const box = this.box().nativeElement;
+    const [from, to] = [box.selectionStart ?? box.value.length, box.selectionEnd ?? box.value.length];
+    const before = apart && /\S$/.test(box.value.slice(0, from)) ? ' ' : '';
+    const after = apart && /^\S/.test(box.value.slice(to)) ? ' ' : '';
+    this.type(insertAt(box, before + words + after));
+  }
+
+  /** Back into the text, where the cursor was. */
+  back(): void {
+    this.box().nativeElement.focus();
   }
 
   submit(): void {

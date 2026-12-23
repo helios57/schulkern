@@ -139,6 +139,7 @@ export async function modulesWorld(
   mail: Mail,
   lessons: readonly Lesson[],
   day: string,
+  template: (admin: RawRpc, w: ModulesWorld) => Promise<string> = middleWithModules,
 ): Promise<ModulesWorld> {
   const w: ModulesWorld = { template: '', ids: new Map(), modules: new Map(), offerings: new Map() };
   await onDay(server, PLANNING_DAY);
@@ -154,9 +155,15 @@ export async function modulesWorld(
   await enter(office, server, mail, KARIN);
   await withRpc(office, server, async (admin) => {
     await writeFeedback(admin, lessons, w);
-    w.template = await middleTemplate(admin);
-    await addModuleBlock(admin, w.template, 'Mathematik', 'Mathematik');
-    await addModuleBlock(admin, w.template, 'Module einer anderen Stufe');
+    w.template = await template(admin, w);
   });
   return w;
+}
+
+/** The template *Mittelstufe · Lernwil* with a block for Mathematik and one for modules of another level. */
+async function middleWithModules(admin: RawRpc): Promise<string> {
+  const id = await middleTemplate(admin);
+  await addModuleBlock(admin, id, 'Mathematik', 'Mathematik');
+  await addModuleBlock(admin, id, 'Module einer anderen Stufe');
+  return id;
 }

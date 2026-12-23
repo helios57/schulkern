@@ -68,7 +68,7 @@ func (OfferingTexts) OfYear(ctx context.Context, db people.Querier, now time.Tim
 	rows, err := tx.Query(ctx, `
 		SELECT pl.student_id::text, m.module_id::text, m.title, coalesce(s.subject_id::text, ''), coalesce(s.name, ''), e.epoch_id::text, e.number, NOT m.excluded_from_evaluation,
 		       coalesce(g.level_id <> student_level_in_epoch(pl.student_id, e.epoch_id, $3::date), false), r.grade_from,
-		       coalesce(fe.text, ''), coalesce(mc.comment, ''), coalesce(fb.general_text, ''),
+		       coalesce(fe.text, ''), coalesce(mc.comment, ''), coalesce(fb.general_text, ''), CASE WHEN fe.text IS NOT NULL THEN fe.updated_at ELSE mc.recorded_at END, fb.updated_at,
 		       ARRAY(SELECT t.user_id::text FROM module_offering_teachers t JOIN users u USING (user_id) WHERE t.offering_id = o.offering_id ORDER BY u.last_name, u.first_name, t.user_id)
 		FROM epoch_plans pl JOIN enrolments en ON en.plan_id = pl.plan_id AND en.status = 'CONFIRMED' AND NOT en.trial
 		JOIN module_offerings o ON o.offering_id = en.offering_id JOIN modules m ON m.module_id = o.module_id AND `+modules.LivedKind+` <> 'STUDY_TIME'
@@ -88,7 +88,8 @@ func (OfferingTexts) OfYear(ctx context.Context, db people.Querier, now time.Tim
 	var from *int
 	var teachers []string
 	var m people.AttendedModule
-	if _, err := pgx.ForEachRow(rows, []any{&student, &m.ID, &m.Title, &m.SubjectID, &m.Subject, &epoch, &number, &counts, &other, &from, &sentence, &comment, &general, &teachers}, func() error {
+	var written, described *time.Time
+	if _, err := pgx.ForEachRow(rows, []any{&student, &m.ID, &m.Title, &m.SubjectID, &m.Subject, &epoch, &number, &counts, &other, &from, &sentence, &comment, &general, &written, &described, &teachers}, func() error {
 		k := [2]string{student, m.ID}
 		i, ok := at[k]
 		if !ok {
@@ -103,7 +104,7 @@ func (OfferingTexts) OfYear(ctx context.Context, db people.Querier, now time.Tim
 		}
 		x.WholeYear, x.OtherLevel = len(x.Epochs) == len(epochs), x.OtherLevel || other
 		if general != "" {
-			x.General.Draft = general // the latest epoch that has one
+			x.General.Draft, x.General.At = general, *described // the latest epoch that has one
 		}
 		text := comment
 		if feedback[epoch][student] {
@@ -111,6 +112,9 @@ func (OfferingTexts) OfYear(ctx context.Context, db people.Querier, now time.Tim
 		}
 		if text != "" {
 			x.Sentences = append(x.Sentences, people.EpochSentence{Epoch: number, Text: text})
+			if written != nil && written.After(x.Personal.At) {
+				x.Personal.At = *written
+			}
 		}
 		// The teachers of the latest epoch come first.
 		for j := len(teachers) - 1; j >= 0; j-- {
@@ -196,6 +200,9 @@ func written(draft, saved people.YearText) people.YearText {
 	saved.Draft = draft.Draft
 	if saved.Text != nil && *saved.Text == "" {
 		saved.Text = nil
+		if draft.At.After(saved.At) {
+			saved.At = draft.At
+		}
 	}
 	return saved
 }

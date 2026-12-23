@@ -35,6 +35,8 @@ export enum YearReportBlockKind {
   YEAR_REPORT_BLOCK_KIND_MODULES = 4,
   /** YEAR_REPORT_BLOCK_KIND_OFFERINGS - Rückmeldungen aller Angebote*: for each an opening sentence, its description and the personal sentences. */
   YEAR_REPORT_BLOCK_KIND_OFFERINGS = 5,
+  /** YEAR_REPORT_BLOCK_KIND_RUNNING_TEXT - Fliesstext*: one long text without fixed parts, with the suggestions of the school and the feedback of the offerings beside it. */
+  YEAR_REPORT_BLOCK_KIND_RUNNING_TEXT = 7,
   UNRECOGNIZED = -1,
 }
 
@@ -58,6 +60,9 @@ export function yearReportBlockKindFromJSON(object: any): YearReportBlockKind {
     case 5:
     case "YEAR_REPORT_BLOCK_KIND_OFFERINGS":
       return YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_OFFERINGS;
+    case 7:
+    case "YEAR_REPORT_BLOCK_KIND_RUNNING_TEXT":
+      return YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_RUNNING_TEXT;
     case -1:
     case "UNRECOGNIZED":
     default:
@@ -79,6 +84,8 @@ export function yearReportBlockKindToJSON(object: YearReportBlockKind): string {
       return "YEAR_REPORT_BLOCK_KIND_MODULES";
     case YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_OFFERINGS:
       return "YEAR_REPORT_BLOCK_KIND_OFFERINGS";
+    case YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_RUNNING_TEXT:
+      return "YEAR_REPORT_BLOCK_KIND_RUNNING_TEXT";
     case YearReportBlockKind.UNRECOGNIZED:
     default:
       return "UNRECOGNIZED";
@@ -243,6 +250,8 @@ export enum YearReportStart {
   YEAR_REPORT_START_SENTENCES = 1,
   /** YEAR_REPORT_START_SUBJECTS - Nach Fächern*: an introduction, the year at a glance and the subjects. */
   YEAR_REPORT_START_SUBJECTS = 2,
+  /** YEAR_REPORT_START_RUNNING_TEXT - Fliesstext*: one running text of the coach. */
+  YEAR_REPORT_START_RUNNING_TEXT = 3,
   UNRECOGNIZED = -1,
 }
 
@@ -257,6 +266,9 @@ export function yearReportStartFromJSON(object: any): YearReportStart {
     case 2:
     case "YEAR_REPORT_START_SUBJECTS":
       return YearReportStart.YEAR_REPORT_START_SUBJECTS;
+    case 3:
+    case "YEAR_REPORT_START_RUNNING_TEXT":
+      return YearReportStart.YEAR_REPORT_START_RUNNING_TEXT;
     case -1:
     case "UNRECOGNIZED":
     default:
@@ -272,6 +284,8 @@ export function yearReportStartToJSON(object: YearReportStart): string {
       return "YEAR_REPORT_START_SENTENCES";
     case YearReportStart.YEAR_REPORT_START_SUBJECTS:
       return "YEAR_REPORT_START_SUBJECTS";
+    case YearReportStart.YEAR_REPORT_START_RUNNING_TEXT:
+      return "YEAR_REPORT_START_RUNNING_TEXT";
     case YearReportStart.UNRECOGNIZED:
     default:
       return "UNRECOGNIZED";
@@ -288,6 +302,8 @@ export enum YearReportPart {
   YEAR_REPORT_PART_BLOCK = 2,
   /** YEAR_REPORT_PART_SENTENCE - A sentence of a list. */
   YEAR_REPORT_PART_SENTENCE = 3,
+  /** YEAR_REPORT_PART_SUGGESTION - A text suggestion. */
+  YEAR_REPORT_PART_SUGGESTION = 4,
   UNRECOGNIZED = -1,
 }
 
@@ -305,6 +321,9 @@ export function yearReportPartFromJSON(object: any): YearReportPart {
     case 3:
     case "YEAR_REPORT_PART_SENTENCE":
       return YearReportPart.YEAR_REPORT_PART_SENTENCE;
+    case 4:
+    case "YEAR_REPORT_PART_SUGGESTION":
+      return YearReportPart.YEAR_REPORT_PART_SUGGESTION;
     case -1:
     case "UNRECOGNIZED":
     default:
@@ -322,6 +341,8 @@ export function yearReportPartToJSON(object: YearReportPart): string {
       return "YEAR_REPORT_PART_BLOCK";
     case YearReportPart.YEAR_REPORT_PART_SENTENCE:
       return "YEAR_REPORT_PART_SENTENCE";
+    case YearReportPart.YEAR_REPORT_PART_SUGGESTION:
+      return "YEAR_REPORT_PART_SUGGESTION";
     case YearReportPart.UNRECOGNIZED:
     default:
       return "UNRECOGNIZED";
@@ -446,7 +467,7 @@ export interface YearReportBlock {
   otherExamples: string[];
   /** STANDARD_TEXT: a copy of last year that nobody confirmed; it is in no report. */
   checkText: boolean;
-  /** FREE_TEXT: the most characters. */
+  /** FREE_TEXT and RUNNING_TEXT: the most characters. */
   maxLength: number;
   /** FREE_TEXT: it may stay empty. */
   optional: boolean;
@@ -470,6 +491,34 @@ export interface YearReportBlock {
     | undefined;
   /** MODULES: the opening sentence of a made-up child with two modules. */
   exampleMany: string;
+  /** RUNNING_TEXT: the feedback of the child's offerings stands beside the text. */
+  showsFeedback: boolean;
+}
+
+/** A text suggestion of the school for a running text. */
+export interface YearReportTextSuggestion {
+  /** UUID of the suggestion. */
+  suggestionId: string;
+  /** Its title. */
+  title: string;
+  /** UUID of the site whose children it is for; empty for all sites. */
+  siteId: string;
+  /** The name of the site; empty for all sites. */
+  siteName: string;
+  /** The text with its placeholders. */
+  text: string;
+  /** The text for a made-up child. */
+  example: string;
+  /** The same for a boy, and with the first name instead of the pronoun; a text that is the same for all has none. */
+  otherExamples: string[];
+  /** A copy of last year that nobody released; no coach sees it. */
+  draft: boolean;
+  /** It was taken out. */
+  archived: boolean;
+  /** Counts its changes. */
+  rowVersion: bigint;
+  /** Who changed it last; empty when the account no longer exists. */
+  updatedByName: string;
 }
 
 /** A section of a template. */
@@ -548,6 +597,10 @@ export interface YearReportTemplate {
   subjects: YearReportOption[];
   /** The placeholders of an opening sentence, with their braces. */
   openingPlaceholders: string[];
+  /** The text suggestions in their order, the archived ones last. */
+  suggestions: YearReportTextSuggestion[];
+  /** The sites of the school, for a suggestion. */
+  sites: YearReportOption[];
 }
 
 /** Asks for one template. */
@@ -685,7 +738,7 @@ export interface SaveYearReportBlockRequest {
   text?:
     | string
     | undefined;
-  /** FREE_TEXT: the most characters. Longer saved texts stay. */
+  /** FREE_TEXT and RUNNING_TEXT: the most characters. Longer saved texts stay. */
   maxLength?:
     | number
     | undefined;
@@ -693,7 +746,7 @@ export interface SaveYearReportBlockRequest {
   mayBeEmpty?:
     | boolean
     | undefined;
-  /** SENTENCE and FREE_TEXT: who is responsible. */
+  /** SENTENCE, FREE_TEXT and RUNNING_TEXT: who is responsible. */
   responsible?:
     | YearReportResponsible
     | undefined;
@@ -702,7 +755,39 @@ export interface SaveYearReportBlockRequest {
     | YearReportPeopleList
     | undefined;
   /** MODULES and OFFERINGS: all of it at once. */
-  moduleSettings: YearReportModuleSettings | undefined;
+  moduleSettings:
+    | YearReportModuleSettings
+    | undefined;
+  /** RUNNING_TEXT: the feedback of the offerings stands beside the text. */
+  showsFeedback?: boolean | undefined;
+}
+
+/** Adds or changes a text suggestion. */
+export interface SaveYearReportTextSuggestionRequest {
+  /** UUID chosen by the client; a repeated request gets the first answer. */
+  idempotencyKey: string;
+  /** UUID of the template. */
+  templateId: string;
+  /** UUID of the suggestion; empty for a new one. */
+  suggestionId: string;
+  /** The version the caller read; 0 for a new one. */
+  rowVersion: bigint;
+  /** Its title. */
+  title: string;
+  /** UUID of the site whose children it is for; empty for all sites. */
+  siteId: string;
+  /** The text with its placeholders. */
+  text: string;
+}
+
+/** The suggestion that was saved. */
+export interface SaveYearReportTextSuggestionResponse {
+  /** UUID of the suggestion. */
+  suggestionId: string;
+  /** The version after the save. */
+  rowVersion: bigint;
+  /** When it was saved. */
+  savedAt: Date | undefined;
 }
 
 /** The block that was saved. */
@@ -1954,6 +2039,7 @@ function createBaseYearReportBlock(): YearReportBlock {
     updatedByName: "",
     moduleSettings: undefined,
     exampleMany: "",
+    showsFeedback: false,
   };
 }
 
@@ -2021,6 +2107,9 @@ export const YearReportBlock: MessageFns<YearReportBlock> = {
     }
     if (message.exampleMany !== "") {
       writer.uint32(162).string(message.exampleMany);
+    }
+    if (message.showsFeedback !== false) {
+      writer.uint32(168).bool(message.showsFeedback);
     }
     return writer;
   },
@@ -2198,6 +2287,14 @@ export const YearReportBlock: MessageFns<YearReportBlock> = {
             message.exampleMany = reader.string();
             continue;
           }
+          case 21: {
+            if (tag !== 168) {
+              break;
+            }
+
+            message.showsFeedback = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2276,6 +2373,11 @@ export const YearReportBlock: MessageFns<YearReportBlock> = {
         : isSet(object.example_many)
         ? globalThis.String(object.example_many)
         : "",
+      showsFeedback: isSet(object.showsFeedback)
+        ? globalThis.Boolean(object.showsFeedback)
+        : isSet(object.shows_feedback)
+        ? globalThis.Boolean(object.shows_feedback)
+        : false,
     };
   },
 
@@ -2341,6 +2443,9 @@ export const YearReportBlock: MessageFns<YearReportBlock> = {
     if (message.exampleMany !== "") {
       obj.exampleMany = message.exampleMany;
     }
+    if (message.showsFeedback !== false) {
+      obj.showsFeedback = message.showsFeedback;
+    }
     return obj;
   },
 
@@ -2373,6 +2478,277 @@ export const YearReportBlock: MessageFns<YearReportBlock> = {
       ? YearReportModuleSettings.fromPartial(object.moduleSettings)
       : undefined;
     message.exampleMany = object.exampleMany ?? "";
+    message.showsFeedback = object.showsFeedback ?? false;
+    return message;
+  },
+};
+
+function createBaseYearReportTextSuggestion(): YearReportTextSuggestion {
+  return {
+    suggestionId: "",
+    title: "",
+    siteId: "",
+    siteName: "",
+    text: "",
+    example: "",
+    otherExamples: [],
+    draft: false,
+    archived: false,
+    rowVersion: 0n,
+    updatedByName: "",
+  };
+}
+
+export const YearReportTextSuggestion: MessageFns<YearReportTextSuggestion> = {
+  encode(message: YearReportTextSuggestion, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.suggestionId !== "") {
+      writer.uint32(10).string(message.suggestionId);
+    }
+    if (message.title !== "") {
+      writer.uint32(18).string(message.title);
+    }
+    if (message.siteId !== "") {
+      writer.uint32(26).string(message.siteId);
+    }
+    if (message.siteName !== "") {
+      writer.uint32(34).string(message.siteName);
+    }
+    if (message.text !== "") {
+      writer.uint32(42).string(message.text);
+    }
+    if (message.example !== "") {
+      writer.uint32(50).string(message.example);
+    }
+    for (const v of message.otherExamples) {
+      writer.uint32(58).string(v!);
+    }
+    if (message.draft !== false) {
+      writer.uint32(64).bool(message.draft);
+    }
+    if (message.archived !== false) {
+      writer.uint32(72).bool(message.archived);
+    }
+    if (message.rowVersion !== 0n) {
+      if (BigInt.asIntN(64, message.rowVersion) !== message.rowVersion) {
+        throw new globalThis.Error("value provided for field message.rowVersion of type int64 too large");
+      }
+      writer.uint32(80).int64(message.rowVersion);
+    }
+    if (message.updatedByName !== "") {
+      writer.uint32(90).string(message.updatedByName);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): YearReportTextSuggestion {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseYearReportTextSuggestion();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.suggestionId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.title = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.siteId = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.siteName = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.text = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.example = reader.string();
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.otherExamples.push(reader.string());
+            continue;
+          }
+          case 8: {
+            if (tag !== 64) {
+              break;
+            }
+
+            message.draft = reader.bool();
+            continue;
+          }
+          case 9: {
+            if (tag !== 72) {
+              break;
+            }
+
+            message.archived = reader.bool();
+            continue;
+          }
+          case 10: {
+            if (tag !== 80) {
+              break;
+            }
+
+            message.rowVersion = reader.int64() as bigint;
+            continue;
+          }
+          case 11: {
+            if (tag !== 90) {
+              break;
+            }
+
+            message.updatedByName = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): YearReportTextSuggestion {
+    return {
+      suggestionId: isSet(object.suggestionId)
+        ? globalThis.String(object.suggestionId)
+        : isSet(object.suggestion_id)
+        ? globalThis.String(object.suggestion_id)
+        : "",
+      title: isSet(object.title) ? globalThis.String(object.title) : "",
+      siteId: isSet(object.siteId)
+        ? globalThis.String(object.siteId)
+        : isSet(object.site_id)
+        ? globalThis.String(object.site_id)
+        : "",
+      siteName: isSet(object.siteName)
+        ? globalThis.String(object.siteName)
+        : isSet(object.site_name)
+        ? globalThis.String(object.site_name)
+        : "",
+      text: isSet(object.text) ? globalThis.String(object.text) : "",
+      example: isSet(object.example) ? globalThis.String(object.example) : "",
+      otherExamples: globalThis.Array.isArray(object?.otherExamples)
+        ? object.otherExamples.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.other_examples)
+        ? object.other_examples.map((e: any) => globalThis.String(e))
+        : [],
+      draft: isSet(object.draft) ? globalThis.Boolean(object.draft) : false,
+      archived: isSet(object.archived) ? globalThis.Boolean(object.archived) : false,
+      rowVersion: isSet(object.rowVersion)
+        ? BigInt(object.rowVersion)
+        : isSet(object.row_version)
+        ? BigInt(object.row_version)
+        : 0n,
+      updatedByName: isSet(object.updatedByName)
+        ? globalThis.String(object.updatedByName)
+        : isSet(object.updated_by_name)
+        ? globalThis.String(object.updated_by_name)
+        : "",
+    };
+  },
+
+  toJSON(message: YearReportTextSuggestion): unknown {
+    const obj: any = {};
+    if (message.suggestionId !== "") {
+      obj.suggestionId = message.suggestionId;
+    }
+    if (message.title !== "") {
+      obj.title = message.title;
+    }
+    if (message.siteId !== "") {
+      obj.siteId = message.siteId;
+    }
+    if (message.siteName !== "") {
+      obj.siteName = message.siteName;
+    }
+    if (message.text !== "") {
+      obj.text = message.text;
+    }
+    if (message.example !== "") {
+      obj.example = message.example;
+    }
+    if (message.otherExamples?.length) {
+      obj.otherExamples = message.otherExamples;
+    }
+    if (message.draft !== false) {
+      obj.draft = message.draft;
+    }
+    if (message.archived !== false) {
+      obj.archived = message.archived;
+    }
+    if (message.rowVersion !== 0n) {
+      obj.rowVersion = message.rowVersion.toString();
+    }
+    if (message.updatedByName !== "") {
+      obj.updatedByName = message.updatedByName;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<YearReportTextSuggestion>): YearReportTextSuggestion {
+    return YearReportTextSuggestion.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<YearReportTextSuggestion>): YearReportTextSuggestion {
+    const message = createBaseYearReportTextSuggestion();
+    message.suggestionId = object.suggestionId ?? "";
+    message.title = object.title ?? "";
+    message.siteId = object.siteId ?? "";
+    message.siteName = object.siteName ?? "";
+    message.text = object.text ?? "";
+    message.example = object.example ?? "";
+    message.otherExamples = object.otherExamples?.map((e) => e) || [];
+    message.draft = object.draft ?? false;
+    message.archived = object.archived ?? false;
+    message.rowVersion = (object.rowVersion !== undefined && object.rowVersion !== null)
+      ? BigInt(object.rowVersion)
+      : 0n;
+    message.updatedByName = object.updatedByName ?? "";
     return message;
   },
 };
@@ -2574,6 +2950,8 @@ function createBaseYearReportTemplate(): YearReportTemplate {
     modulesOn: false,
     subjects: [],
     openingPlaceholders: [],
+    suggestions: [],
+    sites: [],
   };
 }
 
@@ -2665,6 +3043,12 @@ export const YearReportTemplate: MessageFns<YearReportTemplate> = {
     }
     for (const v of message.openingPlaceholders) {
       writer.uint32(218).string(v!);
+    }
+    for (const v of message.suggestions) {
+      YearReportTextSuggestion.encode(v!, writer.uint32(226).fork()).join();
+    }
+    for (const v of message.sites) {
+      YearReportOption.encode(v!, writer.uint32(234).fork()).join();
     }
     return writer;
   },
@@ -2898,6 +3282,22 @@ export const YearReportTemplate: MessageFns<YearReportTemplate> = {
             message.openingPlaceholders.push(reader.string());
             continue;
           }
+          case 28: {
+            if (tag !== 226) {
+              break;
+            }
+
+            message.suggestions.push(YearReportTextSuggestion.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 29: {
+            if (tag !== 234) {
+              break;
+            }
+
+            message.sites.push(YearReportOption.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3019,6 +3419,12 @@ export const YearReportTemplate: MessageFns<YearReportTemplate> = {
         : globalThis.Array.isArray(object?.opening_placeholders)
         ? object.opening_placeholders.map((e: any) => globalThis.String(e))
         : [],
+      suggestions: globalThis.Array.isArray(object?.suggestions)
+        ? object.suggestions.map((e: any) => YearReportTextSuggestion.fromJSON(e))
+        : [],
+      sites: globalThis.Array.isArray(object?.sites)
+        ? object.sites.map((e: any) => YearReportOption.fromJSON(e))
+        : [],
     };
   },
 
@@ -3105,6 +3511,12 @@ export const YearReportTemplate: MessageFns<YearReportTemplate> = {
     if (message.openingPlaceholders?.length) {
       obj.openingPlaceholders = message.openingPlaceholders;
     }
+    if (message.suggestions?.length) {
+      obj.suggestions = message.suggestions.map((e) => YearReportTextSuggestion.toJSON(e));
+    }
+    if (message.sites?.length) {
+      obj.sites = message.sites.map((e) => YearReportOption.toJSON(e));
+    }
     return obj;
   },
 
@@ -3148,6 +3560,8 @@ export const YearReportTemplate: MessageFns<YearReportTemplate> = {
     message.modulesOn = object.modulesOn ?? false;
     message.subjects = object.subjects?.map((e) => YearReportOption.fromPartial(e)) || [];
     message.openingPlaceholders = object.openingPlaceholders?.map((e) => e) || [];
+    message.suggestions = object.suggestions?.map((e) => YearReportTextSuggestion.fromPartial(e)) || [];
+    message.sites = object.sites?.map((e) => YearReportOption.fromPartial(e)) || [];
     return message;
   },
 };
@@ -4259,6 +4673,7 @@ function createBaseSaveYearReportBlockRequest(): SaveYearReportBlockRequest {
     responsible: undefined,
     people: undefined,
     moduleSettings: undefined,
+    showsFeedback: undefined,
   };
 }
 
@@ -4308,6 +4723,9 @@ export const SaveYearReportBlockRequest: MessageFns<SaveYearReportBlockRequest> 
     }
     if (message.moduleSettings !== undefined) {
       YearReportModuleSettings.encode(message.moduleSettings, writer.uint32(114).fork()).join();
+    }
+    if (message.showsFeedback !== undefined) {
+      writer.uint32(120).bool(message.showsFeedback);
     }
     return writer;
   },
@@ -4437,6 +4855,14 @@ export const SaveYearReportBlockRequest: MessageFns<SaveYearReportBlockRequest> 
             message.moduleSettings = YearReportModuleSettings.decode(reader, reader.uint32());
             continue;
           }
+          case 15: {
+            if (tag !== 120) {
+              break;
+            }
+
+            message.showsFeedback = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4497,6 +4923,11 @@ export const SaveYearReportBlockRequest: MessageFns<SaveYearReportBlockRequest> 
         : isSet(object.module_settings)
         ? YearReportModuleSettings.fromJSON(object.module_settings)
         : undefined,
+      showsFeedback: isSet(object.showsFeedback)
+        ? globalThis.Boolean(object.showsFeedback)
+        : isSet(object.shows_feedback)
+        ? globalThis.Boolean(object.shows_feedback)
+        : undefined,
     };
   },
 
@@ -4544,6 +4975,9 @@ export const SaveYearReportBlockRequest: MessageFns<SaveYearReportBlockRequest> 
     if (message.moduleSettings !== undefined) {
       obj.moduleSettings = YearReportModuleSettings.toJSON(message.moduleSettings);
     }
+    if (message.showsFeedback !== undefined) {
+      obj.showsFeedback = message.showsFeedback;
+    }
     return obj;
   },
 
@@ -4572,6 +5006,315 @@ export const SaveYearReportBlockRequest: MessageFns<SaveYearReportBlockRequest> 
     message.moduleSettings = (object.moduleSettings !== undefined && object.moduleSettings !== null)
       ? YearReportModuleSettings.fromPartial(object.moduleSettings)
       : undefined;
+    message.showsFeedback = object.showsFeedback ?? undefined;
+    return message;
+  },
+};
+
+function createBaseSaveYearReportTextSuggestionRequest(): SaveYearReportTextSuggestionRequest {
+  return { idempotencyKey: "", templateId: "", suggestionId: "", rowVersion: 0n, title: "", siteId: "", text: "" };
+}
+
+export const SaveYearReportTextSuggestionRequest: MessageFns<SaveYearReportTextSuggestionRequest> = {
+  encode(message: SaveYearReportTextSuggestionRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.templateId !== "") {
+      writer.uint32(18).string(message.templateId);
+    }
+    if (message.suggestionId !== "") {
+      writer.uint32(26).string(message.suggestionId);
+    }
+    if (message.rowVersion !== 0n) {
+      if (BigInt.asIntN(64, message.rowVersion) !== message.rowVersion) {
+        throw new globalThis.Error("value provided for field message.rowVersion of type int64 too large");
+      }
+      writer.uint32(32).int64(message.rowVersion);
+    }
+    if (message.title !== "") {
+      writer.uint32(42).string(message.title);
+    }
+    if (message.siteId !== "") {
+      writer.uint32(50).string(message.siteId);
+    }
+    if (message.text !== "") {
+      writer.uint32(58).string(message.text);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SaveYearReportTextSuggestionRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSaveYearReportTextSuggestionRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.templateId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.suggestionId = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.rowVersion = reader.int64() as bigint;
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.title = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.siteId = reader.string();
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.text = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SaveYearReportTextSuggestionRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      templateId: isSet(object.templateId)
+        ? globalThis.String(object.templateId)
+        : isSet(object.template_id)
+        ? globalThis.String(object.template_id)
+        : "",
+      suggestionId: isSet(object.suggestionId)
+        ? globalThis.String(object.suggestionId)
+        : isSet(object.suggestion_id)
+        ? globalThis.String(object.suggestion_id)
+        : "",
+      rowVersion: isSet(object.rowVersion)
+        ? BigInt(object.rowVersion)
+        : isSet(object.row_version)
+        ? BigInt(object.row_version)
+        : 0n,
+      title: isSet(object.title) ? globalThis.String(object.title) : "",
+      siteId: isSet(object.siteId)
+        ? globalThis.String(object.siteId)
+        : isSet(object.site_id)
+        ? globalThis.String(object.site_id)
+        : "",
+      text: isSet(object.text) ? globalThis.String(object.text) : "",
+    };
+  },
+
+  toJSON(message: SaveYearReportTextSuggestionRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.templateId !== "") {
+      obj.templateId = message.templateId;
+    }
+    if (message.suggestionId !== "") {
+      obj.suggestionId = message.suggestionId;
+    }
+    if (message.rowVersion !== 0n) {
+      obj.rowVersion = message.rowVersion.toString();
+    }
+    if (message.title !== "") {
+      obj.title = message.title;
+    }
+    if (message.siteId !== "") {
+      obj.siteId = message.siteId;
+    }
+    if (message.text !== "") {
+      obj.text = message.text;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SaveYearReportTextSuggestionRequest>): SaveYearReportTextSuggestionRequest {
+    return SaveYearReportTextSuggestionRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SaveYearReportTextSuggestionRequest>): SaveYearReportTextSuggestionRequest {
+    const message = createBaseSaveYearReportTextSuggestionRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.templateId = object.templateId ?? "";
+    message.suggestionId = object.suggestionId ?? "";
+    message.rowVersion = (object.rowVersion !== undefined && object.rowVersion !== null)
+      ? BigInt(object.rowVersion)
+      : 0n;
+    message.title = object.title ?? "";
+    message.siteId = object.siteId ?? "";
+    message.text = object.text ?? "";
+    return message;
+  },
+};
+
+function createBaseSaveYearReportTextSuggestionResponse(): SaveYearReportTextSuggestionResponse {
+  return { suggestionId: "", rowVersion: 0n, savedAt: undefined };
+}
+
+export const SaveYearReportTextSuggestionResponse: MessageFns<SaveYearReportTextSuggestionResponse> = {
+  encode(message: SaveYearReportTextSuggestionResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.suggestionId !== "") {
+      writer.uint32(10).string(message.suggestionId);
+    }
+    if (message.rowVersion !== 0n) {
+      if (BigInt.asIntN(64, message.rowVersion) !== message.rowVersion) {
+        throw new globalThis.Error("value provided for field message.rowVersion of type int64 too large");
+      }
+      writer.uint32(16).int64(message.rowVersion);
+    }
+    if (message.savedAt !== undefined) {
+      Timestamp.encode(toTimestamp(message.savedAt), writer.uint32(26).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SaveYearReportTextSuggestionResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSaveYearReportTextSuggestionResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.suggestionId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.rowVersion = reader.int64() as bigint;
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.savedAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SaveYearReportTextSuggestionResponse {
+    return {
+      suggestionId: isSet(object.suggestionId)
+        ? globalThis.String(object.suggestionId)
+        : isSet(object.suggestion_id)
+        ? globalThis.String(object.suggestion_id)
+        : "",
+      rowVersion: isSet(object.rowVersion)
+        ? BigInt(object.rowVersion)
+        : isSet(object.row_version)
+        ? BigInt(object.row_version)
+        : 0n,
+      savedAt: isSet(object.savedAt)
+        ? fromJsonTimestamp(object.savedAt)
+        : isSet(object.saved_at)
+        ? fromJsonTimestamp(object.saved_at)
+        : undefined,
+    };
+  },
+
+  toJSON(message: SaveYearReportTextSuggestionResponse): unknown {
+    const obj: any = {};
+    if (message.suggestionId !== "") {
+      obj.suggestionId = message.suggestionId;
+    }
+    if (message.rowVersion !== 0n) {
+      obj.rowVersion = message.rowVersion.toString();
+    }
+    if (message.savedAt !== undefined) {
+      obj.savedAt = message.savedAt.toISOString();
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SaveYearReportTextSuggestionResponse>): SaveYearReportTextSuggestionResponse {
+    return SaveYearReportTextSuggestionResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SaveYearReportTextSuggestionResponse>): SaveYearReportTextSuggestionResponse {
+    const message = createBaseSaveYearReportTextSuggestionResponse();
+    message.suggestionId = object.suggestionId ?? "";
+    message.rowVersion = (object.rowVersion !== undefined && object.rowVersion !== null)
+      ? BigInt(object.rowVersion)
+      : 0n;
+    message.savedAt = object.savedAt ?? undefined;
     return message;
   },
 };
@@ -6894,6 +7637,18 @@ export const YearReportTemplateServiceDefinition = {
       requestType: SaveYearReportTeamRequest as typeof SaveYearReportTeamRequest,
       requestStream: false,
       responseType: SaveYearReportTeamResponse as typeof SaveYearReportTeamResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Adds or changes a text suggestion of the running text; saving one releases it to the coaches. INVALID_ARGUMENT "title", "site_id",
+     * "too_many" for more than 60, or "text:" and what is wrong; NOT_FOUND "suggestion".
+     */
+    saveYearReportTextSuggestion: {
+      name: "SaveYearReportTextSuggestion",
+      requestType: SaveYearReportTextSuggestionRequest as typeof SaveYearReportTextSuggestionRequest,
+      requestStream: false,
+      responseType: SaveYearReportTextSuggestionResponse as typeof SaveYearReportTextSuggestionResponse,
       responseStream: false,
       options: {},
     },

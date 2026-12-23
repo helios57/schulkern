@@ -57,7 +57,8 @@ type TextWriter struct {
 	Active   bool
 }
 
-// YearText is a text of a school year. Text is nil while nobody wrote or confirmed it; then Draft stands for it.
+// YearText is a text of a school year. Text is nil while nobody wrote or confirmed it; then Draft stands for it. At is when what stands there was
+// written: the text, or the last part of the draft.
 type YearText struct {
 	Text    *string
 	Draft   string

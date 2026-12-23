@@ -28,7 +28,7 @@ var spells = map[i18n.Locale]spell{
 	i18n.DeCH: {whole: "während des ganzen Schuljahrs", one: "in der {n} Epoche", more: "während {n} Epochen", in: "in der {n} Epoche", ins: "in der {n} Epoche", and: "und",
 		ordinal: func(n int) string { return strconv.Itoa(n) + "." },
 		numbers: []string{"zwei", "drei", "vier", "fünf", "sechs", "sieben", "acht", "neun", "zehn", "elf", "zwölf"}},
-	i18n.FrCH: {whole: "pendant toute l'année scolaire", one: "pendant la {n} époque", more: "pendant {n} époques", in: "pendant la {n} époque", ins: "pendant les {n} époques", and: "et",
+	i18n.FrCH: {whole: "durant toute l'année scolaire", one: "durant la {n} époque", more: "durant {n} époques", in: "durant la {n} époque", ins: "durant les {n} époques", and: "et",
 		ordinal: func(n int) string {
 			if n == 1 {
 				return "1re"
@@ -36,10 +36,10 @@ var spells = map[i18n.Locale]spell{
 			return strconv.Itoa(n) + "e"
 		},
 		numbers: []string{"deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix", "onze", "douze"}},
-	i18n.ItCH: {whole: "durante tutto l'anno scolastico", one: "nella {n} epoca", more: "durante {n} epoche", in: "nella {n} epoca", ins: "nelle epoche {n}", and: "e",
+	i18n.ItCH: {whole: "per tutto l'anno scolastico", one: "nella {n} epoca", more: "per {n} epoche", in: "nella {n} epoca", ins: "nelle epoche {n}", and: "e",
 		ordinal: func(n int) string { return strconv.Itoa(n) + "ª" },
 		numbers: []string{"due", "tre", "quattro", "cinque", "sei", "sette", "otto", "nove", "dieci", "undici", "dodici"}},
-	i18n.En: {whole: "during the whole school year", one: "in the {n} epoch", more: "during {n} epochs", in: "in the {n} epoch", ins: "in the {n} epochs", and: "and",
+	i18n.En: {whole: "for the whole school year", one: "in the {n} epoch", more: "for {n} epochs", in: "in the {n} epoch", ins: "in the {n} epochs", and: "and",
 		ordinal: func(n int) string {
 			switch {
 			case n%100 >= 11 && n%100 <= 13:

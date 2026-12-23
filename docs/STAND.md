@@ -134,6 +134,7 @@ Auf der Demo ist dieser Teil eingeschaltet.
 - **Vorlage der Schule:** Die Schulleitung stellt pro Stufe und Standort eine Vorlage zusammen, mit Abschnitten, Sätzen zur Auswahl und freien Texten.
 - **Bericht schreiben:** Coach und Team schreiben gemeinsam am Bericht eines Kindes.
 - **Module und Angebote im Bericht:** Die Lehrpersonen eines Fachs schreiben im gleichen Feld, und der erste Satz steht schon da. Ein Angebot wird einmal für alle Kinder beschrieben; die Rückmeldungen aus den Epochen sind der Entwurf für die persönlichen Sätze. Unter *Berichte*, *Noch offen* findet jede Lehrperson, was sie noch schreiben muss.
+- **Bericht als Fliesstext:** Eine Stufe kann ihre Berichte auch als einen einzigen Text schreiben. Daneben stehen die Textvorschläge der Schule, die sich mit einem Klick einfügen lassen, und die Rückmeldungen der Angebote; der Coach hakt ab, was er eingebaut hat.
 - **Fertigstellen und lesen:** Der Coach prüft die Vorschau und stellt den Bericht fertig; danach ändert ihn nichts mehr, eine Korrektur ist eine neue Version. Die Eltern lesen ihn ab dem Tag, den die Schule festlegt, unter *Dokumente*, auch als PDF. Das Büro druckt alle fertigen Berichte eines Standorts auf einmal.
 - Es folgen die Rückmeldungen aus den Modulen als Entwurf, das Gegenlesen und die Übersicht, was noch fehlt.
 

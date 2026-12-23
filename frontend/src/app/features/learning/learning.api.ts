@@ -6,6 +6,7 @@ import {
   ListYearReportTemplatesResponse,
   SaveYearReportBlockRequest,
   SaveYearReportTemplateRequest,
+  SaveYearReportTextSuggestionRequest,
   YearReportLine,
   YearReportPart,
   YearReportStart,
@@ -23,6 +24,7 @@ import {
   SaveYearReportFieldRequest,
   YearReport,
   YearReportChanged,
+  YearReportFeedbackMark,
   YearReportFilePart,
   YearReportServiceDefinition,
 } from '../../../gen/schulkern/learning/v1/year_report';
@@ -292,6 +294,7 @@ export class LearningApi {
       responsible: undefined,
       people: undefined,
       moduleSettings: undefined,
+      showsFeedback: undefined,
       ...change,
     };
     return this.once(
@@ -373,6 +376,14 @@ export class LearningApi {
     return savedOf(answer);
   }
 
+  /** Adds or changes a text suggestion of the running text, and releases it. */
+  async saveSuggestion(request: Unkeyed<SaveYearReportTextSuggestionRequest>): Promise<void> {
+    const method = this.templatesOf.methods.saveYearReportTextSuggestion;
+    await this.once('suggestion', request, (idempotencyKey) =>
+      this.transport.request(this.templatesOf, method, { idempotencyKey, ...request }),
+    );
+  }
+
   people(templateId: string): Promise<GetYearReportPeopleResponse> {
     const method = this.templatesOf.methods.getYearReportPeople;
     return firstValueFrom(this.transport.request(this.templatesOf, method, { templateId }));
@@ -412,6 +423,20 @@ export class LearningApi {
       (idempotencyKey) => this.transport.request(this.reportsOf, method, { ...request, idempotencyKey }),
       stop,
     ).then(savedOf);
+  }
+
+  /** Says what the coach did with the feedback of an offering. Two clicks after each other are two actions. */
+  async markFeedback(
+    studentId: string,
+    academicYearId: string,
+    moduleId: string,
+    mark: YearReportFeedbackMark,
+  ): Promise<void> {
+    const method = this.reportsOf.methods.markYearReportFeedback;
+    const request = { studentId, academicYearId, moduleId, mark };
+    await this.once(`mark ${studentId} ${moduleId}`, request, (idempotencyKey) =>
+      this.transport.request(this.reportsOf, method, { idempotencyKey, ...request }),
+    );
   }
 
   /** The caller's own fields about modules and offerings. */

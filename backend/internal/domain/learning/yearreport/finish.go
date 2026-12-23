@@ -26,18 +26,18 @@ const maxReason = 500
 type gap struct {
 	name        string
 	responsible []string
-	// draft: there is a text, but nobody confirmed it.
-	draft bool
+	// draft: there is a text, but nobody confirmed it; feedback: one of an offering that is neither in the running text nor set aside.
+	draft, feedback bool
 }
 
 func (v *view) gaps() []gap {
 	var out []gap
 	for _, ch := range v.chapters {
 		for _, f := range ch.fields {
-			if !f.waits() {
+			if (f.aside && !f.pending()) || (!f.aside && !f.waits()) {
 				continue
 			}
-			g := gap{name: f.name(), draft: f.state == draft}
+			g := gap{name: f.name(), draft: f.state == draft && !f.aside, feedback: f.aside}
 			for _, p := range f.responsible {
 				g.responsible = append(g.responsible, p.name)
 			}
@@ -91,7 +91,7 @@ func (s *Reports) PreviewYearReport(ctx context.Context, req *learningv1.Preview
 		}
 		out.Pdf = pdf.ComposeAbout(drawPages(content, sc.logo, true, put(wordDraftOf.in(localeOf(content)), "{date}", day(now))), about(content))
 		for _, g := range v.gaps() {
-			out.Gaps = append(out.Gaps, &learningv1.YearReportGap{Name: g.name, Responsible: g.responsible, Draft: g.draft})
+			out.Gaps = append(out.Gaps, &learningv1.YearReportGap{Name: g.name, Responsible: g.responsible, Draft: g.draft, Feedback: g.feedback})
 		}
 		today := dayOf(now)
 		families, err := familiesOf(ctx, db, today, v.child.id)

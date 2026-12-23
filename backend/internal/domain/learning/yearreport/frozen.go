@@ -182,9 +182,12 @@ func (v *view) freeze(s school) *learningv1.StoredYearReport {
 	for _, ch := range v.chapters {
 		sec := &learningv1.StoredYearReportSection{SectionId: ch.id, Title: ch.title}
 		for _, f := range ch.fields {
+			if f.aside {
+				continue
+			}
 			b := f.block
 			x := &learningv1.StoredYearReportField{BlockId: b.id, ItemId: f.key.item, Part: f.key.part, Name: f.name(), Heading: b.heading, Text: plain(f.spans),
-				RunsOn: b.kind == kindSentence || b.runsOn || b.ofModules(), Omitted: f.state == omitted, MaxLength: int32(b.limit()),
+				RunsOn: b.kind == kindSentence || b.runsOn || b.ofModules(), Omitted: f.state == omitted, MaxLength: int32(f.limit()),
 				Optional: b.optional || b.kind == kindStandard || f.key.part == partOpening || f.state == empty, Open: f.state == open, Grouped: b.ofModules() || b.grouped}
 			if n := len(sec.Fields); x.Grouped && n > 0 && sec.Fields[n-1].GetBlockId() == b.id {
 				x.Heading = "" // the heading of the block stands above its first module

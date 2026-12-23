@@ -89,7 +89,7 @@ func (s *Reports) ListOpenFields(ctx context.Context, req *learningv1.ListOpenFi
 					}
 					opened = true
 					id := f.key.block
-					if f.block.kind == kindOfferings {
+					if f.key.item != "" {
 						id = f.key.item
 					}
 					g := groups[id]
@@ -205,7 +205,7 @@ func (s *Reports) generalChanged(ctx context.Context, tx pgx.Tx, now time.Time, 
 	for _, c := range children {
 		for block, modules := range c.placed {
 			b, _ := templates[c.templateID].block(block)
-			if b.kind != kindOfferings || !slices.ContainsFunc(modules, func(m people.AttendedModule) bool { return m.ID == moduleID }) {
+			if !b.perModule() || !slices.ContainsFunc(modules, func(m people.AttendedModule) bool { return m.ID == moduleID }) {
 				continue
 			}
 			version := now.UnixMilli()

@@ -120,7 +120,7 @@
             >
               <summary>
                 <h2 class="sk-h3 sk-m0 sk-grow sk-min0" data-e2e="yr.chapter.title">
-                  {{ s.title || i18n.t('learning.section.untitled') }}
+                  {{ titleOf(s) }}
                 </h2>
                 @if (openFields(s); as n) {
                   <span skChip tone="warn" class="sk-num" data-e2e="yr.chapter.open">{{

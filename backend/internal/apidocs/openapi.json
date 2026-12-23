@@ -25480,7 +25480,8 @@
               "YEAR_REPORT_PART_UNSPECIFIED",
               "YEAR_REPORT_PART_SECTION",
               "YEAR_REPORT_PART_BLOCK",
-              "YEAR_REPORT_PART_SENTENCE"
+              "YEAR_REPORT_PART_SENTENCE",
+              "YEAR_REPORT_PART_SUGGESTION"
             ],
             "type": "string"
           },
@@ -25574,7 +25575,8 @@
             "enum": [
               "YEAR_REPORT_START_UNSPECIFIED",
               "YEAR_REPORT_START_SENTENCES",
-              "YEAR_REPORT_START_SUBJECTS"
+              "YEAR_REPORT_START_SUBJECTS",
+              "YEAR_REPORT_START_RUNNING_TEXT"
             ],
             "type": "string"
           }
@@ -25995,7 +25997,8 @@
               "enum": [
                 "YEAR_REPORT_START_UNSPECIFIED",
                 "YEAR_REPORT_START_SENTENCES",
-                "YEAR_REPORT_START_SUBJECTS"
+                "YEAR_REPORT_START_SUBJECTS",
+                "YEAR_REPORT_START_RUNNING_TEXT"
               ],
               "type": "string"
             },
@@ -26106,6 +26109,42 @@
         },
         "type": "object"
       },
+      "schulkern.learning.v1.MarkYearReportFeedbackRequest": {
+        "description": "Ticks the feedback of an offering beside a running text.",
+        "properties": {
+          "academicYearId": {
+            "description": "The school year of the report.",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "UUID chosen by the client; a repeated request gets the first answer.",
+            "type": "string"
+          },
+          "mark": {
+            "description": "What became of it.",
+            "enum": [
+              "YEAR_REPORT_FEEDBACK_MARK_UNSPECIFIED",
+              "YEAR_REPORT_FEEDBACK_MARK_WORKED_IN",
+              "YEAR_REPORT_FEEDBACK_MARK_NOT_USED"
+            ],
+            "type": "string"
+          },
+          "moduleId": {
+            "description": "UUID of the module.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "UUID of the child.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.learning.v1.MarkYearReportFeedbackResponse": {
+        "description": "Empty answer: the tick is saved.",
+        "properties": {},
+        "type": "object"
+      },
       "schulkern.learning.v1.MoveYearReportPartRequest": {
         "description": "Moves a part one place.",
         "properties": {
@@ -26131,7 +26170,8 @@
               "YEAR_REPORT_PART_UNSPECIFIED",
               "YEAR_REPORT_PART_SECTION",
               "YEAR_REPORT_PART_BLOCK",
-              "YEAR_REPORT_PART_SENTENCE"
+              "YEAR_REPORT_PART_SENTENCE",
+              "YEAR_REPORT_PART_SUGGESTION"
             ],
             "type": "string"
           },
@@ -26260,7 +26300,8 @@
               "YEAR_REPORT_PART_UNSPECIFIED",
               "YEAR_REPORT_PART_SECTION",
               "YEAR_REPORT_PART_BLOCK",
-              "YEAR_REPORT_PART_SENTENCE"
+              "YEAR_REPORT_PART_SENTENCE",
+              "YEAR_REPORT_PART_SUGGESTION"
             ],
             "type": "string"
           },
@@ -26357,12 +26398,13 @@
               "YEAR_REPORT_BLOCK_KIND_STANDARD_TEXT",
               "YEAR_REPORT_BLOCK_KIND_FREE_TEXT",
               "YEAR_REPORT_BLOCK_KIND_MODULES",
-              "YEAR_REPORT_BLOCK_KIND_OFFERINGS"
+              "YEAR_REPORT_BLOCK_KIND_OFFERINGS",
+              "YEAR_REPORT_BLOCK_KIND_RUNNING_TEXT"
             ],
             "type": "string"
           },
           "maxLength": {
-            "description": "FREE_TEXT: the most characters. Longer saved texts stay.",
+            "description": "FREE_TEXT and RUNNING_TEXT: the most characters. Longer saved texts stay.",
             "format": "int32",
             "type": "integer"
           },
@@ -26383,7 +26425,7 @@
             "description": "The people of PEOPLE."
           },
           "responsible": {
-            "description": "SENTENCE and FREE_TEXT: who is responsible.",
+            "description": "SENTENCE, FREE_TEXT and RUNNING_TEXT: who is responsible.",
             "enum": [
               "YEAR_REPORT_RESPONSIBLE_UNSPECIFIED",
               "YEAR_REPORT_RESPONSIBLE_COACH",
@@ -26404,6 +26446,10 @@
           "sectionId": {
             "description": "A new block: the section it goes to.",
             "type": "string"
+          },
+          "showsFeedback": {
+            "description": "RUNNING_TEXT: the feedback of the offerings stands beside the text.",
+            "type": "boolean"
           },
           "text": {
             "description": "STANDARD_TEXT: the text; saving it confirms a copy of last year.",
@@ -26722,6 +26768,66 @@
         },
         "type": "object"
       },
+      "schulkern.learning.v1.SaveYearReportTextSuggestionRequest": {
+        "description": "Adds or changes a text suggestion.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "UUID chosen by the client; a repeated request gets the first answer.",
+            "type": "string"
+          },
+          "rowVersion": {
+            "description": "The version the caller read; 0 for a new one.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "siteId": {
+            "description": "UUID of the site whose children it is for; empty for all sites.",
+            "type": "string"
+          },
+          "suggestionId": {
+            "description": "UUID of the suggestion; empty for a new one.",
+            "type": "string"
+          },
+          "templateId": {
+            "description": "UUID of the template.",
+            "type": "string"
+          },
+          "text": {
+            "description": "The text with its placeholders.",
+            "type": "string"
+          },
+          "title": {
+            "description": "Its title.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.learning.v1.SaveYearReportTextSuggestionResponse": {
+        "description": "The suggestion that was saved.",
+        "properties": {
+          "rowVersion": {
+            "description": "The version after the save.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "savedAt": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When it was saved."
+          },
+          "suggestionId": {
+            "description": "UUID of the suggestion.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.learning.v1.SeeYearReportFactsRequest": {
         "description": "Clicks the note about a changed name or form away.",
         "properties": {
@@ -26929,12 +27035,13 @@
               "YEAR_REPORT_BLOCK_KIND_STANDARD_TEXT",
               "YEAR_REPORT_BLOCK_KIND_FREE_TEXT",
               "YEAR_REPORT_BLOCK_KIND_MODULES",
-              "YEAR_REPORT_BLOCK_KIND_OFFERINGS"
+              "YEAR_REPORT_BLOCK_KIND_OFFERINGS",
+              "YEAR_REPORT_BLOCK_KIND_RUNNING_TEXT"
             ],
             "type": "string"
           },
           "maxLength": {
-            "description": "FREE_TEXT: the most characters.",
+            "description": "FREE_TEXT and RUNNING_TEXT: the most characters.",
             "format": "int32",
             "type": "integer"
           },
@@ -26995,6 +27102,10 @@
             },
             "type": "array"
           },
+          "showsFeedback": {
+            "description": "RUNNING_TEXT: the feedback of the child's offerings stands beside the text.",
+            "type": "boolean"
+          },
           "text": {
             "description": "STANDARD_TEXT: the text with its placeholders.",
             "type": "string"
@@ -27051,6 +27162,56 @@
         },
         "type": "object"
       },
+      "schulkern.learning.v1.YearReportFeedback": {
+        "description": "The feedback of an offering beside a running text.",
+        "properties": {
+          "changed": {
+            "description": "The feedback changed after the tick.",
+            "type": "boolean"
+          },
+          "draft": {
+            "description": "The personal sentences are a draft that nobody confirmed.",
+            "type": "boolean"
+          },
+          "general": {
+            "description": "The description of the offering; empty while nobody wrote one.",
+            "type": "string"
+          },
+          "mark": {
+            "description": "What the coach ticked.",
+            "enum": [
+              "YEAR_REPORT_FEEDBACK_MARK_UNSPECIFIED",
+              "YEAR_REPORT_FEEDBACK_MARK_WORKED_IN",
+              "YEAR_REPORT_FEEDBACK_MARK_NOT_USED"
+            ],
+            "type": "string"
+          },
+          "moduleId": {
+            "description": "UUID of the module.",
+            "type": "string"
+          },
+          "opening": {
+            "description": "The opening sentence.",
+            "type": "string"
+          },
+          "personal": {
+            "description": "The personal sentences; empty while there are none.",
+            "type": "string"
+          },
+          "teachers": {
+            "description": "Who teaches it.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": {
+            "description": "Its title.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.learning.v1.YearReportField": {
         "description": "A field of a report as it stands.",
         "properties": {
@@ -27062,6 +27223,13 @@
             "description": "The sentences to choose.",
             "items": {
               "$ref": "#/components/schemas/schulkern.learning.v1.YearReportChoice"
+            },
+            "type": "array"
+          },
+          "feedback": {
+            "description": "A running text: the feedback of the child's offerings beside it.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.learning.v1.YearReportFeedback"
             },
             "type": "array"
           },
@@ -27081,7 +27249,8 @@
               "YEAR_REPORT_BLOCK_KIND_STANDARD_TEXT",
               "YEAR_REPORT_BLOCK_KIND_FREE_TEXT",
               "YEAR_REPORT_BLOCK_KIND_MODULES",
-              "YEAR_REPORT_BLOCK_KIND_OFFERINGS"
+              "YEAR_REPORT_BLOCK_KIND_OFFERINGS",
+              "YEAR_REPORT_BLOCK_KIND_RUNNING_TEXT"
             ],
             "type": "string"
           },
@@ -27110,6 +27279,13 @@
           "name": {
             "description": "What the school calls it.",
             "type": "string"
+          },
+          "offered": {
+            "description": "A running text: the text suggestions for her site.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.learning.v1.YearReportOfferedText"
+            },
+            "type": "array"
           },
           "optional": {
             "description": "It may stay empty.",
@@ -27306,6 +27482,10 @@
             "description": "There is a draft, which is printed as it stands, but nobody confirmed it.",
             "type": "boolean"
           },
+          "feedback": {
+            "description": "The feedback of an offering that the coach neither put into her text nor set aside.",
+            "type": "boolean"
+          },
           "name": {
             "description": "The name of the field.",
             "type": "string"
@@ -27423,6 +27603,24 @@
           },
           "subjectId": {
             "description": "SUBJECT: UUID of the subject.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.learning.v1.YearReportOfferedText": {
+        "description": "A text suggestion of the school, filled in for this child.",
+        "properties": {
+          "suggestionId": {
+            "description": "UUID of the suggestion.",
+            "type": "string"
+          },
+          "text": {
+            "description": "The text with the words of this child.",
+            "type": "string"
+          },
+          "title": {
+            "description": "Its title.",
             "type": "string"
           }
         },
@@ -27839,10 +28037,24 @@
             "description": "The name of its site; empty for all sites.",
             "type": "string"
           },
+          "sites": {
+            "description": "The sites of the school, for a suggestion.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.learning.v1.YearReportOption"
+            },
+            "type": "array"
+          },
           "subjects": {
             "description": "The subjects of the school, for a block of a subject.",
             "items": {
               "$ref": "#/components/schemas/schulkern.learning.v1.YearReportOption"
+            },
+            "type": "array"
+          },
+          "suggestions": {
+            "description": "The text suggestions in their order, the archived ones last.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.learning.v1.YearReportTextSuggestion"
             },
             "type": "array"
           },
@@ -27948,6 +28160,63 @@
           },
           "title": {
             "description": "Its title; empty for none.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.learning.v1.YearReportTextSuggestion": {
+        "description": "A text suggestion of the school for a running text.",
+        "properties": {
+          "archived": {
+            "description": "It was taken out.",
+            "type": "boolean"
+          },
+          "draft": {
+            "description": "A copy of last year that nobody released; no coach sees it.",
+            "type": "boolean"
+          },
+          "example": {
+            "description": "The text for a made-up child.",
+            "type": "string"
+          },
+          "otherExamples": {
+            "description": "The same for a boy, and with the first name instead of the pronoun; a text that is the same for all has none.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "rowVersion": {
+            "description": "Counts its changes.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "siteId": {
+            "description": "UUID of the site whose children it is for; empty for all sites.",
+            "type": "string"
+          },
+          "siteName": {
+            "description": "The name of the site; empty for all sites.",
+            "type": "string"
+          },
+          "suggestionId": {
+            "description": "UUID of the suggestion.",
+            "type": "string"
+          },
+          "text": {
+            "description": "The text with its placeholders.",
+            "type": "string"
+          },
+          "title": {
+            "description": "Its title.",
+            "type": "string"
+          },
+          "updatedByName": {
+            "description": "Who changed it last; empty when the account no longer exists.",
             "type": "string"
           }
         },
@@ -59247,6 +59516,95 @@
         "x-schulkern-warnings": []
       }
     },
+    "/api/v1/schulkern.learning.v1.YearReportService/MarkYearReportFeedback": {
+      "post": {
+        "description": "Says what the coach did with the feedback of an offering beside her running text: put into words, not used, or neither yet. Whoever may write the whole report, or is responsible for the text. INVALID_ARGUMENT \"module_id\" for an offering that does not stand there; PERMISSION_DENIED \"year_report\"; FAILED_PRECONDITION \"finished\".\n\nRights: roles TEACHER, CARE_STAFF, SCHOOL_ADMIN (row \"Year report, a draft\" of PROFILES §3). Only while the feature learning is on; otherwise UNIMPLEMENTED.",
+        "operationId": "YearReportService_MarkYearReportFeedback",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "\u003cid from a List... answer\u003e",
+                "academicYearId": "\u003cid from a List... answer\u003e",
+                "moduleId": "\u003cid from a List... answer\u003e",
+                "mark": "\u003cone of: YEAR_REPORT_FEEDBACK_MARK_WORKED_IN, YEAR_REPORT_FEEDBACK_MARK_NOT_USED\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.learning.v1.MarkYearReportFeedbackRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.learning.v1.MarkYearReportFeedbackResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Says what the coach did with the feedback of an offering beside her running text: put into words, not used, or neither yet.",
+        "tags": [
+          "YearReportService"
+        ],
+        "x-schulkern-action": "learning.year_report.write",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "PERMISSION_DENIED",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "learning",
+        "x-schulkern-profiles-row": "Year report, a draft",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "module_id",
+          "year_report",
+          "finished"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "CARE_STAFF",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
     "/api/v1/schulkern.learning.v1.YearReportService/PreviewYearReport": {
       "post": {
         "description": "Reads what finishing the report would make of it: the PDF as a draft, the checksum FinishYearReport asks for, what is still empty and who will read it from when. The child's coach (and deputy) and the school admin; PERMISSION_DENIED \"year_report\" for everyone else, FAILED_PRECONDITION \"finished\" for a finished report.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Year report: hand on for reading, finish, correct as a new version\" of PROFILES §3); a read-only key may call it. Only while the feature learning is on; otherwise UNIMPLEMENTED.",
@@ -59857,7 +60215,7 @@
             "application/json": {
               "example": {
                 "templateId": "\u003cid from a List... answer\u003e",
-                "part": "\u003cone of: YEAR_REPORT_PART_SECTION, YEAR_REPORT_PART_BLOCK, YEAR_REPORT_PART_SENTENCE\u003e",
+                "part": "\u003cone of: YEAR_REPORT_PART_SECTION, YEAR_REPORT_PART_BLOCK, YEAR_REPORT_PART_SENTENCE, YEAR_REPORT_PART_SUGGESTION\u003e",
                 "id": "\u003cid from a List... answer\u003e"
               },
               "schema": {
@@ -60009,7 +60367,7 @@
               "example": {
                 "levelId": "\u003cid from a List... answer\u003e",
                 "siteId": "\u003cid from a List... answer\u003e",
-                "start": "\u003cone of: YEAR_REPORT_START_SENTENCES, YEAR_REPORT_START_SUBJECTS\u003e",
+                "start": "\u003cone of: YEAR_REPORT_START_SENTENCES, YEAR_REPORT_START_SUBJECTS, YEAR_REPORT_START_RUNNING_TEXT\u003e",
                 "language": "\u003clanguage: de-CH, fr-CH, it-CH or en\u003e"
               },
               "schema": {
@@ -60374,7 +60732,7 @@
             "application/json": {
               "example": {
                 "templateId": "\u003cid from a List... answer\u003e",
-                "part": "\u003cone of: YEAR_REPORT_PART_SECTION, YEAR_REPORT_PART_BLOCK, YEAR_REPORT_PART_SENTENCE\u003e",
+                "part": "\u003cone of: YEAR_REPORT_PART_SECTION, YEAR_REPORT_PART_BLOCK, YEAR_REPORT_PART_SENTENCE, YEAR_REPORT_PART_SUGGESTION\u003e",
                 "id": "\u003cid from a List... answer\u003e",
                 "up": "\u003ctrue or false: ask the person\u003e",
                 "orderVersion": "\u003cnumber\u003e"
@@ -60458,7 +60816,7 @@
             "application/json": {
               "example": {
                 "templateId": "\u003cid from a List... answer\u003e",
-                "part": "\u003cone of: YEAR_REPORT_PART_SECTION, YEAR_REPORT_PART_BLOCK, YEAR_REPORT_PART_SENTENCE\u003e",
+                "part": "\u003cone of: YEAR_REPORT_PART_SECTION, YEAR_REPORT_PART_BLOCK, YEAR_REPORT_PART_SENTENCE, YEAR_REPORT_PART_SUGGESTION\u003e",
                 "id": "\u003cid from a List... answer\u003e"
               },
               "schema": {
@@ -60544,7 +60902,7 @@
               "example": {
                 "blockId": "\u003cid from a List... answer\u003e",
                 "sectionId": "\u003cid from a List... answer\u003e",
-                "kind": "\u003cone of: YEAR_REPORT_BLOCK_KIND_SENTENCE, YEAR_REPORT_BLOCK_KIND_STANDARD_TEXT, YEAR_REPORT_BLOCK_KIND_FREE_TEXT, YEAR_REPORT_BLOCK_KIND_MODULES, YEAR_REPORT_BLOCK_KIND_OFFERINGS\u003e",
+                "kind": "\u003cone of: YEAR_REPORT_BLOCK_KIND_SENTENCE, YEAR_REPORT_BLOCK_KIND_STANDARD_TEXT, YEAR_REPORT_BLOCK_KIND_FREE_TEXT, YEAR_REPORT_BLOCK_KIND_MODULES, YEAR_REPORT_BLOCK_KIND_OFFERINGS, YEAR_REPORT_BLOCK_KIND_RUNNING_TEXT\u003e",
                 "rowVersion": "\u003cnumber\u003e",
                 "name": "\u003cname\u003e",
                 "heading": "\u003cheading\u003e",
@@ -60563,7 +60921,8 @@
                   "subjectId": "\u003cid from a List... answer\u003e",
                   "openingOne": "\u003copening one\u003e",
                   "openingMany": "\u003copening many\u003e"
-                }
+                },
+                "showsFeedback": "\u003ctrue or false: ask the person\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.learning.v1.SaveYearReportBlockRequest"
@@ -60967,6 +61326,95 @@
         "x-schulkern-reasons": [
           "title",
           "guide"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.learning.v1.YearReportTemplateService/SaveYearReportTextSuggestion": {
+      "post": {
+        "description": "Adds or changes a text suggestion of the running text; saving one releases it to the coaches. INVALID_ARGUMENT \"title\", \"site_id\", \"too_many\" for more than 60, or \"text:\" and what is wrong; NOT_FOUND \"suggestion\".\n\nRights: roles SCHOOL_ADMIN (row \"Year report: templates, sentence lists, text suggestions, people, reading pairs, timeline, guide\" of PROFILES §3). Only while the feature learning is on; otherwise UNIMPLEMENTED.",
+        "operationId": "YearReportTemplateService_SaveYearReportTextSuggestion",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "templateId": "\u003cid from a List... answer\u003e",
+                "suggestionId": "\u003cid from a List... answer\u003e",
+                "rowVersion": "\u003cnumber\u003e",
+                "title": "\u003ctitle\u003e",
+                "siteId": "\u003cid from a List... answer\u003e",
+                "text": "\u003ctext\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.learning.v1.SaveYearReportTextSuggestionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.learning.v1.SaveYearReportTextSuggestionResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Adds or changes a text suggestion of the running text; saving one releases it to the coaches.",
+        "tags": [
+          "YearReportTemplateService"
+        ],
+        "x-schulkern-action": "learning.year_report.templates",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "learning",
+        "x-schulkern-profiles-row": "Year report: templates, sentence lists, text suggestions, people, reading pairs, timeline, guide",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "title",
+          "site_id",
+          "too_many",
+          "suggestion"
         ],
         "x-schulkern-roles": [
           "SCHOOL_ADMIN"

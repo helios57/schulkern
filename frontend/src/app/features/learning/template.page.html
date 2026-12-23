@@ -32,7 +32,11 @@
 
     @if (error(); as e) {
       <p class="sk-error" role="alert" data-e2e="yr.template.error">
-        <sk-icon name="alert" />{{ i18n.t(e === 'stale' ? 'learning.failed.stale' : 'learning.failed.save') }}
+        <sk-icon name="alert" />{{
+          i18n.t(
+            e === 'stale' ? 'learning.failed.stale' : e === 'twice' ? 'learning.block.twice' : 'learning.failed.save'
+          )
+        }}
       </p>
     }
 

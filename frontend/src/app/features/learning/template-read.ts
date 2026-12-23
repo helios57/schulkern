@@ -36,6 +36,19 @@ import { blockMeta, liveBlocks, liveSections } from './labels';
           }
         </section>
       }
+      @if (t.suggestions.length > 0) {
+        <section class="sk-card sk-vstack">
+          <h2 class="sk-h3 sk-m0">{{ i18n.t('learning.suggestions.of', { year: t.yearName }) }}</h2>
+          @for (x of t.suggestions; track x.suggestionId) {
+            @if (!x.archived) {
+              <div [attr.lang]="t.language">
+                <h3 class="sk-sm sk-strong sk-m0">{{ x.title }}</h3>
+                <p class="sk-m0 sk-pre">{{ x.text }}</p>
+              </div>
+            }
+          }
+        </section>
+      }
       <section class="sk-card sk-vstack">
         <h2 class="sk-h3 sk-m0">{{ i18n.t('learning.team.title') }}</h2>
         <p class="sk-m0" data-e2e="yr.read.team">{{ team() }}</p>

@@ -27,6 +27,7 @@ import { I18n } from '../../core/i18n/i18n';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
+import { BesidePanel } from './beside-panel';
 import type { Held } from './held';
 import { fieldName, fieldText, sameKey } from './labels';
 import { LearningApi, Saved, refusalOf } from './learning.api';
@@ -50,9 +51,9 @@ export type FieldHolder = Pick<Held<YearReport>, 'save' | 'act' | 'reload'>;
  */
 @Component({
   selector: 'sk-yr-field',
-  imports: [Button, Chip, Icon, RouterLink, TextDraft],
+  imports: [BesidePanel, Button, Chip, Icon, RouterLink, TextDraft],
   templateUrl: './report-field.html',
-  host: { class: 'sk-yr-field' },
+  host: { class: 'sk-yr-field', '[class.sk-yr-field--run]': 'isRunning() && !omitted()' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ReportField {
@@ -90,12 +91,16 @@ export class ReportField {
   protected readonly isSentence = computed(
     () => this.field().kind === YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_SENTENCE,
   );
+  protected readonly isRunning = computed(
+    () => this.field().kind === YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_RUNNING_TEXT && !this.field().key?.itemId,
+  );
   /** What somebody writes from the start: a free text, the text of a subject, the personal sentences of an offering. */
   protected readonly isFree = computed(() => {
     const f = this.field();
     const part = f.key?.part ?? YearReportFieldPart.YEAR_REPORT_FIELD_PART_UNSPECIFIED;
     return (
       f.kind === YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_FREE_TEXT ||
+      this.isRunning() ||
       part === YearReportFieldPart.YEAR_REPORT_FIELD_PART_PERSONAL ||
       (f.kind === YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_MODULES &&
         part === YearReportFieldPart.YEAR_REPORT_FIELD_PART_UNSPECIFIED)

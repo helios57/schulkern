@@ -291,10 +291,6 @@ func TestTemplate_restoreLimits(t *testing.T) {
 		_, err := s.templates.ArchiveYearReportPart(karin, &learningv1.ArchiveYearReportPartRequest{IdempotencyKey: key(), TemplateId: id, Part: part, Id: key()})
 		want(t, err, codes.NotFound, what)
 	}
-	// A block of a kind that this build does not know yet is none to change, and no reason to fall over.
-	s.exec(`UPDATE year_report_blocks SET kind = 'RUNNING_TEXT', max_length = 4000 WHERE block_id = $1::uuid`, s.block(id, "Gruppencoaching").BlockId)
-	unknown := s.text(`SELECT block_id::text FROM year_report_blocks WHERE kind = 'RUNNING_TEXT'`)
-	want(t, restore(partBlock, unknown), codes.NotFound, "block")
 }
 
 // Somebody takes a section out while another one adds a block to it: whoever comes second is refused, no block hides in an archived section.

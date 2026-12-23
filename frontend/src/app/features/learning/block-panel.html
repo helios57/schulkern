@@ -12,7 +12,10 @@
             ? 'learning.failed.stale'
             : e === 'length'
               ? 'learning.block.length.error'
-              : 'learning.failed.save'
+              : e === 'twice'
+                ? 'learning.block.twice'
+                : 'learning.failed.save',
+          { max: most() }
         )
       }}
     </p>
@@ -74,21 +77,24 @@
     @case (offerings) {
       <sk-yr-modules [held]="held()" [template]="template()" [block]="b" />
     }
-    @case (free) {
-      <div class="sk-field">
-        <label class="sk-label" for="yt-max">{{ i18n.t('learning.block.length') }}</label>
+    @case (running) {
+      <ng-container [ngTemplateOutlet]="length" />
+      <label class="sk-check">
         <input
-          class="sk-input sk-num sk-yr-number"
-          id="yt-max"
-          type="text"
-          inputmode="numeric"
-          autocomplete="off"
-          [value]="b.maxLength"
-          (change)="setLength($event)"
-          data-e2e="yr.panel.length"
-        />
-        <span class="sk-help">{{ i18n.t('learning.block.length.help') }}</span>
-      </div>
+          type="checkbox"
+          [checked]="b.showsFeedback"
+          [disabled]="!template().modulesOn"
+          (change)="setFeedback($event)"
+          data-e2e="yr.panel.feedback"
+        /><span>{{ i18n.t('learning.block.feedback') }}</span>
+      </label>
+      <p class="sk-sm sk-m0">
+        {{ i18n.t(template().modulesOn ? 'learning.block.running.help' : 'learning.block.feedback.off') }}
+      </p>
+      <sk-yr-suggestions [held]="held()" [template]="template()" />
+    }
+    @case (free) {
+      <ng-container [ngTemplateOutlet]="length" />
       <label class="sk-check">
         <input
           type="checkbox"
@@ -163,3 +169,20 @@
     </button>
   }
 </section>
+
+<ng-template #length>
+  <div class="sk-field">
+    <label class="sk-label" for="yt-max">{{ i18n.t('learning.block.length') }}</label>
+    <input
+      class="sk-input sk-num sk-yr-number"
+      id="yt-max"
+      type="text"
+      inputmode="numeric"
+      autocomplete="off"
+      [value]="block().maxLength"
+      (change)="setLength($event)"
+      data-e2e="yr.panel.length"
+    />
+    <span class="sk-help">{{ i18n.t('learning.block.length.help', { max: most() }) }}</span>
+  </div>
+</ng-template>

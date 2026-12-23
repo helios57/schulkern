@@ -25,7 +25,7 @@ import { BackLink } from '../../core/back-link';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
-import { fieldName, isOpen, keyText, sameKey, untick } from './labels';
+import { fieldName, keyText, openIn, sameKey, untick } from './labels';
 import { LearningApi, refusalOf } from './learning.api';
 import { Held } from './held';
 import { FinishPanel } from './finish-panel';
@@ -125,7 +125,7 @@ export class YearReportPage {
     try {
       const r = await this.held.reload();
       if (!here()) return;
-      this.first ||= (r.sections.find((s) => s.fields.some(isOpen)) ?? r.sections[0])?.sectionId ?? '';
+      this.first ||= (r.sections.find((s) => s.fields.some((f) => openIn(f) > 0)) ?? r.sections[0])?.sectionId ?? '';
       this.failed.set('');
     } catch (error) {
       if (!here()) return;
@@ -158,7 +158,13 @@ export class YearReportPage {
   }
 
   protected openFields(s: YearReportChapter): number {
-    return s.fields.filter(isOpen).length;
+    return s.fields.reduce((n, f) => n + openIn(f), 0);
+  }
+
+  /** A report of one text has no title above it: it is called by its field. */
+  protected titleOf(s: YearReportChapter): string {
+    const alone = this.report()?.sections.length === 1 ? s.fields[0]?.name : undefined;
+    return s.title || alone || this.i18n.t('learning.section.untitled');
   }
 
   protected idOf(f: YearReportField): string {

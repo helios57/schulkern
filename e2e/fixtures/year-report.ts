@@ -36,6 +36,7 @@ const staffMail = (name: string) => seed.roster.staff.find((s) => s.name === nam
 export const RYSER = staffMail('Daniel Ryser');
 export const PETRA = staffMail('Petra Lang');
 export const CLAUDIA = staffMail('Claudia Schmid');
+export const MIRIAM = staffMail('Miriam Hofer');
 export const RUTH = staffMail('Ruth Ammann');
 export const LUKAS = seed.people.lukas.email;
 export const KARIN = seed.people.karin.email;
@@ -129,6 +130,27 @@ export async function createTemplate(
   return made.templateId;
 }
 
+/** Adds text suggestions: title, site by name ("" for all) and text. */
+export async function addSuggestions(
+  rpc: RawRpc,
+  templateId: string,
+  list: readonly (readonly [string, string, string])[],
+): Promise<void> {
+  const { sites } = await getTemplate(rpc, templateId);
+  for (const [title, site, text] of list)
+    await firstValueFrom(
+      rpc.transport.request(templates, templates.methods.saveYearReportTextSuggestion, {
+        idempotencyKey: key(),
+        templateId,
+        suggestionId: '',
+        rowVersion: 0n,
+        title,
+        siteId: sites.find((s) => s.name === site)?.id ?? '',
+        text,
+      }),
+    );
+}
+
 /** Names the people of the team by name. */
 export async function setTeam(rpc: RawRpc, templateId: string, names: string[], care = false): Promise<void> {
   const list = await firstValueFrom(
@@ -197,9 +219,10 @@ export async function saveField(
   studentId: string,
   name: string,
   change: SaveYearReportFieldRequest['change'] | number,
+  part = 0,
 ): Promise<void> {
   const r = await getReport(rpc, studentId);
-  const f = r.sections.flatMap((s) => s.fields).find((x) => x.name === name)!;
+  const f = r.sections.flatMap((s) => s.fields).find((x) => x.name === name && (x.key?.part ?? 0) === part)!;
   await firstValueFrom(
     rpc.transport.request(reports, reports.methods.saveYearReportField, {
       idempotencyKey: key(),

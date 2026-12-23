@@ -55,9 +55,10 @@
 
 @if (writing()) {
   <sk-yr-text
+    #box
     [label]="name()"
     [hiddenLabel]="true"
-    [lines]="isFree() ? 5 : 4"
+    [lines]="isRunning() ? 16 : isFree() ? 5 : 4"
     [max]="f.maxLength"
     [counted]="true"
     [saved]="saved()"
@@ -67,6 +68,15 @@
     (engaged)="engaged.set($event)"
     e2e="yr.field.text"
   />
+  @if (isRunning() && (f.offered.length > 0 || f.feedback.length > 0)) {
+    <sk-yr-beside
+      [held]="held()"
+      [report]="report()"
+      [field]="f"
+      (put)="box.insert($event, true)"
+      (closed)="box.back()"
+    />
+  }
 } @else if (picking()) {
   @if (f.adapted) {
     <p class="sk-help sk-m0">{{ i18n.t('learning.field.replaces') }}</p>

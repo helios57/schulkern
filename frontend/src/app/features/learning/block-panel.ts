@@ -10,6 +10,7 @@ import {
   output,
   signal,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { GrpcStatus } from 'nggorpc';
 import {
   SaveYearReportBlockRequest,
@@ -32,12 +33,13 @@ import { ModuleSettings } from './module-settings';
 import { PeoplePick, Pick as PickPeople } from './people-pick';
 import { Placeholders } from './placeholders';
 import { SentenceList } from './sentence-list';
+import { SuggestionList } from './suggestion-list';
 import { TextDraft } from './text-draft';
 
 /** What a change of a block names; the rest of the block stays. */
 type Change = Pick<
   Partial<SaveYearReportBlockRequest>,
-  'name' | 'heading' | 'text' | 'beginsWith' | 'maxLength' | 'mayBeEmpty' | 'responsible' | 'people'
+  'name' | 'heading' | 'text' | 'beginsWith' | 'maxLength' | 'mayBeEmpty' | 'responsible' | 'people' | 'showsFeedback'
 >;
 
 /**
@@ -46,7 +48,17 @@ type Change = Pick<
  */
 @Component({
   selector: 'sk-yr-block',
-  imports: [Button, Icon, ModuleSettings, PeoplePick, Placeholders, SentenceList, TextDraft],
+  imports: [
+    Button,
+    Icon,
+    ModuleSettings,
+    NgTemplateOutlet,
+    PeoplePick,
+    Placeholders,
+    SentenceList,
+    SuggestionList,
+    TextDraft,
+  ],
   templateUrl: './block-panel.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -62,6 +74,7 @@ export class BlockPanel {
   protected readonly sentence = YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_SENTENCE;
   protected readonly standard = YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_STANDARD_TEXT;
   protected readonly free = YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_FREE_TEXT;
+  protected readonly running = YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_RUNNING_TEXT;
   protected readonly modules = YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_MODULES;
   protected readonly offerings = YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_OFFERINGS;
 
@@ -75,8 +88,10 @@ export class BlockPanel {
     const key = KIND_KEYS[this.block().kind];
     return key ? this.i18n.t(key) : '';
   });
+  /** The most characters the school can allow. */
+  protected readonly most = computed(() => (this.block().kind === this.running ? 12000 : 4000));
   protected readonly asking = signal(false);
-  protected readonly error = signal<'' | 'save' | 'stale' | 'length'>('');
+  protected readonly error = signal<'' | 'save' | 'stale' | 'length' | 'twice'>('');
 
   protected of(text: string): SavedText {
     return { text, version: this.block().rowVersion, by: this.block().updatedByName };
@@ -115,7 +130,8 @@ export class BlockPanel {
       return true;
     } catch (error) {
       console.warn('the block was not changed', error);
-      this.error.set(refusalOf(error).code === GrpcStatus.ABORTED ? 'stale' : 'save');
+      const { code, message } = refusalOf(error);
+      this.error.set(code === GrpcStatus.ABORTED ? 'stale' : message === 'twice' ? 'twice' : 'save');
       return false;
     }
   }
@@ -123,6 +139,11 @@ export class BlockPanel {
   protected async setOptional(event: Event): Promise<void> {
     if (!(await this.set({ mayBeEmpty: checked(event) })))
       (event.target as HTMLInputElement).checked = this.block().optional;
+  }
+
+  protected async setFeedback(event: Event): Promise<void> {
+    if (!(await this.set({ showsFeedback: checked(event) })))
+      (event.target as HTMLInputElement).checked = this.block().showsFeedback;
   }
 
   protected async setResponsible(event: Event): Promise<void> {
@@ -136,7 +157,7 @@ export class BlockPanel {
 
   protected async setLength(event: Event): Promise<void> {
     const maxLength = Number(value(event).trim());
-    if (!Number.isInteger(maxLength) || maxLength < 100 || maxLength > 4000) {
+    if (!Number.isInteger(maxLength) || maxLength < 100 || maxLength > this.most()) {
       this.error.set('length');
       return;
     }

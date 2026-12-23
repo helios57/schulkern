@@ -2,6 +2,10 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-23: the year report as one running text (issue 378, wish 376)
+
+A new starting template *Fliesstext*: the coach writes one text of up to 12000 characters. The text suggestions of the school, for one site or for all, go in at the cursor with a click; the feedback of the offerings stands beside the text, and the coach ticks what she put into her words. A feedback that changes after the tick says so, and one without a tick needs a reason at the finish (migration 0392).
+
 ## 2026-12-23: the modules and offerings in the year report (issue 377, wish 374)
 
 The teachers of a subject write in one field of the report, and its first sentence comes from the enrolments. An offering is described once for all children; the feedback of the epochs is the draft of the personal sentences, which are written only in the report from then on. *Noch offen* lists what a teacher still has to write, by offering. The school sets when a sentence of a list is suggested: for a module of another level, or for one from a grade on (migrations 0390 and 0391).

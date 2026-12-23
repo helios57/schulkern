@@ -21,12 +21,15 @@ func TestReset_theDemoHasBegunYearReports(t *testing.T) {
 		if n := scalar[int](t, pool, `SELECT count(*) FROM year_reports`); n != len(seed.DemoReports) {
 			t.Errorf("%d begun reports, want %d", n, len(seed.DemoReports))
 		}
+		if n := scalar[int](t, pool, `SELECT count(*) FROM year_report_suggestions x JOIN year_report_templates USING (template_id) JOIN school_levels l USING (level_id) WHERE l.name = '`+seed.RunningLevel+`'`); n != 3 {
+			t.Errorf("%d text suggestions, want 3", n)
+		}
 		want := 0
 		for _, r := range seed.DemoReports {
 			want += len(r.Sentences) + len(r.Texts)
 		}
 		// Beside them the finished report has the drafts of the modules, confirmed as they are.
-		if n := scalar[int](t, pool, `SELECT count(*) FROM year_report_fields f JOIN year_report_blocks b USING (block_id) WHERE b.kind IN ('SENTENCE', 'FREE_TEXT')`); n != want {
+		if n := scalar[int](t, pool, `SELECT count(*) FROM year_report_fields f JOIN year_report_blocks b USING (block_id) WHERE b.kind IN ('SENTENCE', 'FREE_TEXT', 'RUNNING_TEXT')`); n != want {
 			t.Errorf("%d written fields, want %d", n, want)
 		}
 		// The finished one is read by the family of the persona Mirjam Keller, from the day of the reset on.
@@ -51,7 +54,7 @@ func TestReset_theDemoHasBegunYearReports(t *testing.T) {
 	// A visitor writes for a child without a report and changes a begun one.
 	if _, err := pool.Exec(context.Background(), `
 		INSERT INTO year_reports (student_id, academic_year_id, template_id, created_at)
-		SELECT s.student_id, t.academic_year_id, t.template_id, now() FROM students s, year_report_templates t WHERE s.first_name = 'Samuel'`); err != nil {
+		SELECT s.student_id, t.academic_year_id, t.template_id, now() FROM students s, year_report_templates t WHERE s.first_name = 'Samuel' LIMIT 1`); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := pool.Exec(context.Background(), `UPDATE year_report_fields SET text = 'Text der Besucher'`); err != nil {

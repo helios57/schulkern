@@ -474,6 +474,10 @@ func TestModules_settings(t *testing.T) {
 	s := newSite(t)
 	_, id := s.withModules()
 	b := s.block(id, "Mathematik")
+	want(t, func() error {
+		_, err := s.templates.ArchiveYearReportPart(s.as(admin), &learningv1.ArchiveYearReportPartRequest{IdempotencyKey: key(), TemplateId: id, Part: partBlock, Id: s.block(id, "Andere Stufe").BlockId})
+		return err
+	}(), codes.OK, "")
 	set := func(x *learningv1.YearReportModuleSettings) error {
 		b := s.block(id, "Mathematik")
 		_, err := s.templates.SaveYearReportBlock(s.as(admin), &learningv1.SaveYearReportBlockRequest{IdempotencyKey: key(), BlockId: b.BlockId, RowVersion: b.RowVersion, ModuleSettings: x})
@@ -495,4 +499,27 @@ func TestModules_settings(t *testing.T) {
 	coachToo := learningv1.YearReportResponsible_YEAR_REPORT_RESPONSIBLE_COACH
 	_, err = s.templates.SaveYearReportBlock(s.as(admin), &learningv1.SaveYearReportBlockRequest{IdempotencyKey: key(), BlockId: b.BlockId, RowVersion: s.block(id, "Mathematik").RowVersion, Responsible: &coachToo})
 	want(t, err, codes.InvalidArgument, "responsible")
+}
+
+// The words of the opening sentences in the four languages, for one module and for several.
+func TestModules_languages(t *testing.T) {
+	s := newSite(t)
+	s.hooks.SetOfferingTexts(&lessons{s: s})
+	name, bySubject := "x", learningv1.YearReportModules_YEAR_REPORT_MODULES_SUBJECT
+	for i, x := range []struct{ language, one, many, saysOne, saysMany string }{
+		{"fr-CH", "{Prénom} a suivi le module {Modules} {Durée}.", "{Prénom} a suivi ces modules : {Modules}.",
+			"Mia a suivi le module «Fractions» durant deux époques.", "Mia a suivi ces modules : «Fractions» durant les 1re et 2e époques et «Géométrie» durant la 3e époque."},
+		{"it-CH", "{Nome} ha seguito il modulo {Moduli} {Durata}.", "{Nome} ha seguito questi moduli: {Moduli}.",
+			"Mia ha seguito il modulo «Frazioni» per due epoche.", "Mia ha seguito questi moduli: «Frazioni» nelle epoche 1ª e 2ª e «Geometria» nella 3ª epoca."},
+		{"en", "{First name} attended the module {Modules} {Duration}.", "{First name} attended these modules: {Modules}.",
+			"Mia attended the module «Fractions» for two epochs.", "Mia attended these modules: «Fractions» in the 1st and 2nd epochs and «Geometry» in the 3rd epoch."},
+	} {
+		id := s.create("", []string{"", s.lernwil, s.spielhausen}[i], sentences, x.language)
+		must(s.templates.SaveYearReportBlock(s.as(admin), &learningv1.SaveYearReportBlockRequest{IdempotencyKey: key(), SectionId: s.get(id).Sections[2].SectionId,
+			Kind: learningv1.YearReportBlockKind_YEAR_REPORT_BLOCK_KIND_MODULES, Name: &name,
+			ModuleSettings: &learningv1.YearReportModuleSettings{Modules: bySubject, SubjectId: s.subject(), OpeningOne: x.one, OpeningMany: x.many}}))(t)
+		if b := s.block(id, name); b.Example != x.saysOne || b.ExampleMany != x.saysMany {
+			t.Errorf("%s: %q, %q", x.language, b.Example, b.ExampleMany)
+		}
+	}
 }

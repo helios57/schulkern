@@ -53,6 +53,10 @@ service YearReportService {
   // the school admin. ABORTED "stale"; INVALID_ARGUMENT "too_long:<n>:<limit>"; PERMISSION_DENIED "offering"; FAILED_PRECONDITION "no_modules" while
   // the modules are switched off.
   rpc SaveGeneralDescription(SaveGeneralDescriptionRequest) returns (SaveGeneralDescriptionResponse);
+  // Says what the coach did with the feedback of an offering beside her running text: put into words, not used, or neither yet. Whoever may
+  // write the whole report, or is responsible for the text. INVALID_ARGUMENT "module_id" for an offering that does not stand there;
+  // PERMISSION_DENIED "year_report"; FAILED_PRECONDITION "finished".
+  rpc MarkYearReportFeedback(MarkYearReportFeedbackRequest) returns (MarkYearReportFeedbackResponse);
   // Saves one field. INVALID_ARGUMENT "field" (none of the report), "sentence" or "too_long:<characters>:<most>"; ABORTED "stale" when
   // somebody else saved it since: nothing is overwritten.
   rpc SaveYearReportField(SaveYearReportFieldRequest) returns (SaveYearReportFieldResponse);
@@ -102,6 +106,48 @@ message YearReportSuggestion {
   string sentence_id = 2;
   // The title of the module the sentence is suggested for.
   string because = 3;
+}
+
+// What became of a feedback beside a running text.
+enum YearReportFeedbackMark {
+  // Nobody ticked it: it is an open part of the coach.
+  YEAR_REPORT_FEEDBACK_MARK_UNSPECIFIED = 0;
+  // *Eingebaut*: the coach put it into her words.
+  YEAR_REPORT_FEEDBACK_MARK_WORKED_IN = 1;
+  // *Nicht verwendet*.
+  YEAR_REPORT_FEEDBACK_MARK_NOT_USED = 2;
+}
+
+// The feedback of an offering beside a running text.
+message YearReportFeedback {
+  // UUID of the module.
+  string module_id = 1;
+  // Its title.
+  string title = 2;
+  // Who teaches it.
+  repeated string teachers = 3;
+  // The opening sentence.
+  string opening = 4;
+  // The description of the offering; empty while nobody wrote one.
+  string general = 5;
+  // The personal sentences; empty while there are none.
+  string personal = 6;
+  // The personal sentences are a draft that nobody confirmed.
+  bool draft = 7;
+  // What the coach ticked.
+  YearReportFeedbackMark mark = 8;
+  // The feedback changed after the tick.
+  bool changed = 9;
+}
+
+// A text suggestion of the school, filled in for this child.
+message YearReportOfferedText {
+  // UUID of the suggestion.
+  string suggestion_id = 1;
+  // Its title.
+  string title = 2;
+  // The text with the words of this child.
+  string text = 3;
 }
 
 // A fact of the child that a text needs and that nobody entered.
@@ -178,6 +224,10 @@ message YearReportField {
   int64 row_version = 17;
   // A proposal beside it; absent for none.
   YearReportSuggestion suggestion = 18;
+  // A running text: the feedback of the child's offerings beside it.
+  repeated YearReportFeedback feedback = 19;
+  // A running text: the text suggestions for her site.
+  repeated YearReportOfferedText offered = 20;
 }
 
 // A section of a report.
@@ -397,6 +447,23 @@ message GetYearReportResponse {
   YearReport report = 1;
 }
 
+// Ticks the feedback of an offering beside a running text.
+message MarkYearReportFeedbackRequest {
+  // UUID chosen by the client; a repeated request gets the first answer.
+  string idempotency_key = 1;
+  // UUID of the child.
+  string student_id = 2;
+  // The school year of the report.
+  string academic_year_id = 3;
+  // UUID of the module.
+  string module_id = 4;
+  // What became of it.
+  YearReportFeedbackMark mark = 5;
+}
+
+// Empty answer: the tick is saved.
+message MarkYearReportFeedbackResponse {}
+
 // Saves one field of a report.
 message SaveYearReportFieldRequest {
   // UUID chosen by the client; a repeated request gets the first answer.
@@ -480,6 +547,8 @@ message YearReportGap {
   repeated string responsible = 2;
   // There is a draft, which is printed as it stands, but nobody confirmed it.
   bool draft = 3;
+  // The feedback of an offering that the coach neither put into her text nor set aside.
+  bool feedback = 4;
 }
 
 // What finishing a report would make of it.

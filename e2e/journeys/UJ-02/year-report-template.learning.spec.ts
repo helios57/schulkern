@@ -42,7 +42,7 @@ test.describe('UJ-02 the template of the year report', () => {
 
     await page.getByTestId('yr.templates.new').click();
     const form = page.getByTestId('yr.new');
-    await expect(form.getByRole('radio')).toHaveCount(2);
+    await expect(form.getByRole('radio')).toHaveCount(3);
     await expect(form.getByRole('radio', { name: 'Mit Satzlisten' })).toBeChecked();
     await expect(form.getByRole('radio', { name: 'Nach Fächern' })).toBeVisible();
     await form.getByTestId('yr.new.level').selectOption({ label: 'Mittelstufe' });

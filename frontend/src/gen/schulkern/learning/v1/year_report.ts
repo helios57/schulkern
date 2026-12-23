@@ -148,6 +148,49 @@ export function yearReportFieldPartToJSON(object: YearReportFieldPart): string {
   }
 }
 
+/** What became of a feedback beside a running text. */
+export enum YearReportFeedbackMark {
+  /** YEAR_REPORT_FEEDBACK_MARK_UNSPECIFIED - Nobody ticked it: it is an open part of the coach. */
+  YEAR_REPORT_FEEDBACK_MARK_UNSPECIFIED = 0,
+  /** YEAR_REPORT_FEEDBACK_MARK_WORKED_IN - Eingebaut*: the coach put it into her words. */
+  YEAR_REPORT_FEEDBACK_MARK_WORKED_IN = 1,
+  /** YEAR_REPORT_FEEDBACK_MARK_NOT_USED - Nicht verwendet*. */
+  YEAR_REPORT_FEEDBACK_MARK_NOT_USED = 2,
+  UNRECOGNIZED = -1,
+}
+
+export function yearReportFeedbackMarkFromJSON(object: any): YearReportFeedbackMark {
+  switch (object) {
+    case 0:
+    case "YEAR_REPORT_FEEDBACK_MARK_UNSPECIFIED":
+      return YearReportFeedbackMark.YEAR_REPORT_FEEDBACK_MARK_UNSPECIFIED;
+    case 1:
+    case "YEAR_REPORT_FEEDBACK_MARK_WORKED_IN":
+      return YearReportFeedbackMark.YEAR_REPORT_FEEDBACK_MARK_WORKED_IN;
+    case 2:
+    case "YEAR_REPORT_FEEDBACK_MARK_NOT_USED":
+      return YearReportFeedbackMark.YEAR_REPORT_FEEDBACK_MARK_NOT_USED;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return YearReportFeedbackMark.UNRECOGNIZED;
+  }
+}
+
+export function yearReportFeedbackMarkToJSON(object: YearReportFeedbackMark): string {
+  switch (object) {
+    case YearReportFeedbackMark.YEAR_REPORT_FEEDBACK_MARK_UNSPECIFIED:
+      return "YEAR_REPORT_FEEDBACK_MARK_UNSPECIFIED";
+    case YearReportFeedbackMark.YEAR_REPORT_FEEDBACK_MARK_WORKED_IN:
+      return "YEAR_REPORT_FEEDBACK_MARK_WORKED_IN";
+    case YearReportFeedbackMark.YEAR_REPORT_FEEDBACK_MARK_NOT_USED:
+      return "YEAR_REPORT_FEEDBACK_MARK_NOT_USED";
+    case YearReportFeedbackMark.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
 /** A fact of the child that a text needs and that nobody entered. */
 export enum YearReportFact {
   /** YEAR_REPORT_FACT_UNSPECIFIED - Never sent. */
@@ -251,6 +294,38 @@ export interface YearReportSuggestion {
   because: string;
 }
 
+/** The feedback of an offering beside a running text. */
+export interface YearReportFeedback {
+  /** UUID of the module. */
+  moduleId: string;
+  /** Its title. */
+  title: string;
+  /** Who teaches it. */
+  teachers: string[];
+  /** The opening sentence. */
+  opening: string;
+  /** The description of the offering; empty while nobody wrote one. */
+  general: string;
+  /** The personal sentences; empty while there are none. */
+  personal: string;
+  /** The personal sentences are a draft that nobody confirmed. */
+  draft: boolean;
+  /** What the coach ticked. */
+  mark: YearReportFeedbackMark;
+  /** The feedback changed after the tick. */
+  changed: boolean;
+}
+
+/** A text suggestion of the school, filled in for this child. */
+export interface YearReportOfferedText {
+  /** UUID of the suggestion. */
+  suggestionId: string;
+  /** Its title. */
+  title: string;
+  /** The text with the words of this child. */
+  text: string;
+}
+
 /** A stretch of a text: words as they were written, or what Schulkern put in for a placeholder. */
 export interface YearReportSpan {
   /** The words. */
@@ -318,7 +393,13 @@ export interface YearReportField {
   /** Counts its changes; 0 when nobody saved it yet. */
   rowVersion: bigint;
   /** A proposal beside it; absent for none. */
-  suggestion: YearReportSuggestion | undefined;
+  suggestion:
+    | YearReportSuggestion
+    | undefined;
+  /** A running text: the feedback of the child's offerings beside it. */
+  feedback: YearReportFeedback[];
+  /** A running text: the text suggestions for her site. */
+  offered: YearReportOfferedText[];
 }
 
 /** A section of a report. */
@@ -554,6 +635,24 @@ export interface GetYearReportResponse {
   report: YearReport | undefined;
 }
 
+/** Ticks the feedback of an offering beside a running text. */
+export interface MarkYearReportFeedbackRequest {
+  /** UUID chosen by the client; a repeated request gets the first answer. */
+  idempotencyKey: string;
+  /** UUID of the child. */
+  studentId: string;
+  /** The school year of the report. */
+  academicYearId: string;
+  /** UUID of the module. */
+  moduleId: string;
+  /** What became of it. */
+  mark: YearReportFeedbackMark;
+}
+
+/** Empty answer: the tick is saved. */
+export interface MarkYearReportFeedbackResponse {
+}
+
 /** Saves one field of a report. */
 export interface SaveYearReportFieldRequest {
   /** UUID chosen by the client; a repeated request gets the first answer. */
@@ -645,6 +744,8 @@ export interface YearReportGap {
   responsible: string[];
   /** There is a draft, which is printed as it stands, but nobody confirmed it. */
   draft: boolean;
+  /** The feedback of an offering that the coach neither put into her text nor set aside. */
+  feedback: boolean;
 }
 
 /** What finishing a report would make of it. */
@@ -1117,6 +1218,322 @@ export const YearReportSuggestion: MessageFns<YearReportSuggestion> = {
   },
 };
 
+function createBaseYearReportFeedback(): YearReportFeedback {
+  return {
+    moduleId: "",
+    title: "",
+    teachers: [],
+    opening: "",
+    general: "",
+    personal: "",
+    draft: false,
+    mark: 0,
+    changed: false,
+  };
+}
+
+export const YearReportFeedback: MessageFns<YearReportFeedback> = {
+  encode(message: YearReportFeedback, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.moduleId !== "") {
+      writer.uint32(10).string(message.moduleId);
+    }
+    if (message.title !== "") {
+      writer.uint32(18).string(message.title);
+    }
+    for (const v of message.teachers) {
+      writer.uint32(26).string(v!);
+    }
+    if (message.opening !== "") {
+      writer.uint32(34).string(message.opening);
+    }
+    if (message.general !== "") {
+      writer.uint32(42).string(message.general);
+    }
+    if (message.personal !== "") {
+      writer.uint32(50).string(message.personal);
+    }
+    if (message.draft !== false) {
+      writer.uint32(56).bool(message.draft);
+    }
+    if (message.mark !== 0) {
+      writer.uint32(64).int32(message.mark);
+    }
+    if (message.changed !== false) {
+      writer.uint32(72).bool(message.changed);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): YearReportFeedback {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseYearReportFeedback();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.moduleId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.title = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.teachers.push(reader.string());
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.opening = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.general = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.personal = reader.string();
+            continue;
+          }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.draft = reader.bool();
+            continue;
+          }
+          case 8: {
+            if (tag !== 64) {
+              break;
+            }
+
+            message.mark = reader.int32() as any;
+            continue;
+          }
+          case 9: {
+            if (tag !== 72) {
+              break;
+            }
+
+            message.changed = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): YearReportFeedback {
+    return {
+      moduleId: isSet(object.moduleId)
+        ? globalThis.String(object.moduleId)
+        : isSet(object.module_id)
+        ? globalThis.String(object.module_id)
+        : "",
+      title: isSet(object.title) ? globalThis.String(object.title) : "",
+      teachers: globalThis.Array.isArray(object?.teachers) ? object.teachers.map((e: any) => globalThis.String(e)) : [],
+      opening: isSet(object.opening) ? globalThis.String(object.opening) : "",
+      general: isSet(object.general) ? globalThis.String(object.general) : "",
+      personal: isSet(object.personal) ? globalThis.String(object.personal) : "",
+      draft: isSet(object.draft) ? globalThis.Boolean(object.draft) : false,
+      mark: isSet(object.mark) ? yearReportFeedbackMarkFromJSON(object.mark) : 0,
+      changed: isSet(object.changed) ? globalThis.Boolean(object.changed) : false,
+    };
+  },
+
+  toJSON(message: YearReportFeedback): unknown {
+    const obj: any = {};
+    if (message.moduleId !== "") {
+      obj.moduleId = message.moduleId;
+    }
+    if (message.title !== "") {
+      obj.title = message.title;
+    }
+    if (message.teachers?.length) {
+      obj.teachers = message.teachers;
+    }
+    if (message.opening !== "") {
+      obj.opening = message.opening;
+    }
+    if (message.general !== "") {
+      obj.general = message.general;
+    }
+    if (message.personal !== "") {
+      obj.personal = message.personal;
+    }
+    if (message.draft !== false) {
+      obj.draft = message.draft;
+    }
+    if (message.mark !== 0) {
+      obj.mark = yearReportFeedbackMarkToJSON(message.mark);
+    }
+    if (message.changed !== false) {
+      obj.changed = message.changed;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<YearReportFeedback>): YearReportFeedback {
+    return YearReportFeedback.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<YearReportFeedback>): YearReportFeedback {
+    const message = createBaseYearReportFeedback();
+    message.moduleId = object.moduleId ?? "";
+    message.title = object.title ?? "";
+    message.teachers = object.teachers?.map((e) => e) || [];
+    message.opening = object.opening ?? "";
+    message.general = object.general ?? "";
+    message.personal = object.personal ?? "";
+    message.draft = object.draft ?? false;
+    message.mark = object.mark ?? 0;
+    message.changed = object.changed ?? false;
+    return message;
+  },
+};
+
+function createBaseYearReportOfferedText(): YearReportOfferedText {
+  return { suggestionId: "", title: "", text: "" };
+}
+
+export const YearReportOfferedText: MessageFns<YearReportOfferedText> = {
+  encode(message: YearReportOfferedText, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.suggestionId !== "") {
+      writer.uint32(10).string(message.suggestionId);
+    }
+    if (message.title !== "") {
+      writer.uint32(18).string(message.title);
+    }
+    if (message.text !== "") {
+      writer.uint32(26).string(message.text);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): YearReportOfferedText {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseYearReportOfferedText();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.suggestionId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.title = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.text = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): YearReportOfferedText {
+    return {
+      suggestionId: isSet(object.suggestionId)
+        ? globalThis.String(object.suggestionId)
+        : isSet(object.suggestion_id)
+        ? globalThis.String(object.suggestion_id)
+        : "",
+      title: isSet(object.title) ? globalThis.String(object.title) : "",
+      text: isSet(object.text) ? globalThis.String(object.text) : "",
+    };
+  },
+
+  toJSON(message: YearReportOfferedText): unknown {
+    const obj: any = {};
+    if (message.suggestionId !== "") {
+      obj.suggestionId = message.suggestionId;
+    }
+    if (message.title !== "") {
+      obj.title = message.title;
+    }
+    if (message.text !== "") {
+      obj.text = message.text;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<YearReportOfferedText>): YearReportOfferedText {
+    return YearReportOfferedText.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<YearReportOfferedText>): YearReportOfferedText {
+    const message = createBaseYearReportOfferedText();
+    message.suggestionId = object.suggestionId ?? "";
+    message.title = object.title ?? "";
+    message.text = object.text ?? "";
+    return message;
+  },
+};
+
 function createBaseYearReportSpan(): YearReportSpan {
   return { text: "", filled: false };
 }
@@ -1420,6 +1837,8 @@ function createBaseYearReportField(): YearReportField {
     updatedAt: undefined,
     rowVersion: 0n,
     suggestion: undefined,
+    feedback: [],
+    offered: [],
   };
 }
 
@@ -1485,6 +1904,12 @@ export const YearReportField: MessageFns<YearReportField> = {
     }
     if (message.suggestion !== undefined) {
       YearReportSuggestion.encode(message.suggestion, writer.uint32(146).fork()).join();
+    }
+    for (const v of message.feedback) {
+      YearReportFeedback.encode(v!, writer.uint32(154).fork()).join();
+    }
+    for (const v of message.offered) {
+      YearReportOfferedText.encode(v!, writer.uint32(162).fork()).join();
     }
     return writer;
   },
@@ -1656,6 +2081,22 @@ export const YearReportField: MessageFns<YearReportField> = {
             message.suggestion = YearReportSuggestion.decode(reader, reader.uint32());
             continue;
           }
+          case 19: {
+            if (tag !== 154) {
+              break;
+            }
+
+            message.feedback.push(YearReportFeedback.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 20: {
+            if (tag !== 162) {
+              break;
+            }
+
+            message.offered.push(YearReportOfferedText.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1714,6 +2155,12 @@ export const YearReportField: MessageFns<YearReportField> = {
         ? BigInt(object.row_version)
         : 0n,
       suggestion: isSet(object.suggestion) ? YearReportSuggestion.fromJSON(object.suggestion) : undefined,
+      feedback: globalThis.Array.isArray(object?.feedback)
+        ? object.feedback.map((e: any) => YearReportFeedback.fromJSON(e))
+        : [],
+      offered: globalThis.Array.isArray(object?.offered)
+        ? object.offered.map((e: any) => YearReportOfferedText.fromJSON(e))
+        : [],
     };
   },
 
@@ -1773,6 +2220,12 @@ export const YearReportField: MessageFns<YearReportField> = {
     if (message.suggestion !== undefined) {
       obj.suggestion = YearReportSuggestion.toJSON(message.suggestion);
     }
+    if (message.feedback?.length) {
+      obj.feedback = message.feedback.map((e) => YearReportFeedback.toJSON(e));
+    }
+    if (message.offered?.length) {
+      obj.offered = message.offered.map((e) => YearReportOfferedText.toJSON(e));
+    }
     return obj;
   },
 
@@ -1805,6 +2258,8 @@ export const YearReportField: MessageFns<YearReportField> = {
     message.suggestion = (object.suggestion !== undefined && object.suggestion !== null)
       ? YearReportSuggestion.fromPartial(object.suggestion)
       : undefined;
+    message.feedback = object.feedback?.map((e) => YearReportFeedback.fromPartial(e)) || [];
+    message.offered = object.offered?.map((e) => YearReportOfferedText.fromPartial(e)) || [];
     return message;
   },
 };
@@ -4078,6 +4533,207 @@ export const GetYearReportResponse: MessageFns<GetYearReportResponse> = {
   },
 };
 
+function createBaseMarkYearReportFeedbackRequest(): MarkYearReportFeedbackRequest {
+  return { idempotencyKey: "", studentId: "", academicYearId: "", moduleId: "", mark: 0 };
+}
+
+export const MarkYearReportFeedbackRequest: MessageFns<MarkYearReportFeedbackRequest> = {
+  encode(message: MarkYearReportFeedbackRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.studentId !== "") {
+      writer.uint32(18).string(message.studentId);
+    }
+    if (message.academicYearId !== "") {
+      writer.uint32(26).string(message.academicYearId);
+    }
+    if (message.moduleId !== "") {
+      writer.uint32(34).string(message.moduleId);
+    }
+    if (message.mark !== 0) {
+      writer.uint32(40).int32(message.mark);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): MarkYearReportFeedbackRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseMarkYearReportFeedbackRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.academicYearId = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.moduleId = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.mark = reader.int32() as any;
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): MarkYearReportFeedbackRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+      academicYearId: isSet(object.academicYearId)
+        ? globalThis.String(object.academicYearId)
+        : isSet(object.academic_year_id)
+        ? globalThis.String(object.academic_year_id)
+        : "",
+      moduleId: isSet(object.moduleId)
+        ? globalThis.String(object.moduleId)
+        : isSet(object.module_id)
+        ? globalThis.String(object.module_id)
+        : "",
+      mark: isSet(object.mark) ? yearReportFeedbackMarkFromJSON(object.mark) : 0,
+    };
+  },
+
+  toJSON(message: MarkYearReportFeedbackRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    if (message.academicYearId !== "") {
+      obj.academicYearId = message.academicYearId;
+    }
+    if (message.moduleId !== "") {
+      obj.moduleId = message.moduleId;
+    }
+    if (message.mark !== 0) {
+      obj.mark = yearReportFeedbackMarkToJSON(message.mark);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<MarkYearReportFeedbackRequest>): MarkYearReportFeedbackRequest {
+    return MarkYearReportFeedbackRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<MarkYearReportFeedbackRequest>): MarkYearReportFeedbackRequest {
+    const message = createBaseMarkYearReportFeedbackRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.studentId = object.studentId ?? "";
+    message.academicYearId = object.academicYearId ?? "";
+    message.moduleId = object.moduleId ?? "";
+    message.mark = object.mark ?? 0;
+    return message;
+  },
+};
+
+function createBaseMarkYearReportFeedbackResponse(): MarkYearReportFeedbackResponse {
+  return {};
+}
+
+export const MarkYearReportFeedbackResponse: MessageFns<MarkYearReportFeedbackResponse> = {
+  encode(_: MarkYearReportFeedbackResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): MarkYearReportFeedbackResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseMarkYearReportFeedbackResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): MarkYearReportFeedbackResponse {
+    return {};
+  },
+
+  toJSON(_: MarkYearReportFeedbackResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create(base?: DeepPartial<MarkYearReportFeedbackResponse>): MarkYearReportFeedbackResponse {
+    return MarkYearReportFeedbackResponse.fromPartial(base ?? {});
+  },
+  fromPartial(_: DeepPartial<MarkYearReportFeedbackResponse>): MarkYearReportFeedbackResponse {
+    const message = createBaseMarkYearReportFeedbackResponse();
+    return message;
+  },
+};
+
 function createBaseSaveYearReportFieldRequest(): SaveYearReportFieldRequest {
   return { idempotencyKey: "", studentId: "", academicYearId: "", key: undefined, rowVersion: 0n, change: undefined };
 }
@@ -4941,7 +5597,7 @@ export const PreviewYearReportRequest: MessageFns<PreviewYearReportRequest> = {
 };
 
 function createBaseYearReportGap(): YearReportGap {
-  return { name: "", responsible: [], draft: false };
+  return { name: "", responsible: [], draft: false, feedback: false };
 }
 
 export const YearReportGap: MessageFns<YearReportGap> = {
@@ -4954,6 +5610,9 @@ export const YearReportGap: MessageFns<YearReportGap> = {
     }
     if (message.draft !== false) {
       writer.uint32(24).bool(message.draft);
+    }
+    if (message.feedback !== false) {
+      writer.uint32(32).bool(message.feedback);
     }
     return writer;
   },
@@ -4995,6 +5654,14 @@ export const YearReportGap: MessageFns<YearReportGap> = {
             message.draft = reader.bool();
             continue;
           }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.feedback = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -5014,6 +5681,7 @@ export const YearReportGap: MessageFns<YearReportGap> = {
         ? object.responsible.map((e: any) => globalThis.String(e))
         : [],
       draft: isSet(object.draft) ? globalThis.Boolean(object.draft) : false,
+      feedback: isSet(object.feedback) ? globalThis.Boolean(object.feedback) : false,
     };
   },
 
@@ -5028,6 +5696,9 @@ export const YearReportGap: MessageFns<YearReportGap> = {
     if (message.draft !== false) {
       obj.draft = message.draft;
     }
+    if (message.feedback !== false) {
+      obj.feedback = message.feedback;
+    }
     return obj;
   },
 
@@ -5039,6 +5710,7 @@ export const YearReportGap: MessageFns<YearReportGap> = {
     message.name = object.name ?? "";
     message.responsible = object.responsible?.map((e) => e) || [];
     message.draft = object.draft ?? false;
+    message.feedback = object.feedback ?? false;
     return message;
   },
 };
@@ -8953,6 +9625,19 @@ export const YearReportServiceDefinition = {
       requestType: SaveGeneralDescriptionRequest as typeof SaveGeneralDescriptionRequest,
       requestStream: false,
       responseType: SaveGeneralDescriptionResponse as typeof SaveGeneralDescriptionResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Says what the coach did with the feedback of an offering beside her running text: put into words, not used, or neither yet. Whoever may
+     * write the whole report, or is responsible for the text. INVALID_ARGUMENT "module_id" for an offering that does not stand there;
+     * PERMISSION_DENIED "year_report"; FAILED_PRECONDITION "finished".
+     */
+    markYearReportFeedback: {
+      name: "MarkYearReportFeedback",
+      requestType: MarkYearReportFeedbackRequest as typeof MarkYearReportFeedbackRequest,
+      requestStream: false,
+      responseType: MarkYearReportFeedbackResponse as typeof MarkYearReportFeedbackResponse,
       responseStream: false,
       options: {},
     },

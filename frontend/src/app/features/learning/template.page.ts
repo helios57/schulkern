@@ -131,7 +131,7 @@ export class YearReportTemplatePage {
   protected readonly newKind = signal(YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_FREE_TEXT);
   protected readonly newName = signal('');
   protected readonly deleting = signal(false);
-  protected readonly error = signal<'' | 'save' | 'stale'>('');
+  protected readonly error = signal<'' | 'save' | 'stale' | 'twice'>('');
   protected readonly scope = computed(() => {
     const t = this.template();
     return t ? scopeText(this.i18n, t) : '';
@@ -200,7 +200,10 @@ export class YearReportTemplatePage {
   /** The report of a made-up child: the first sentence of every list, the standard texts, and where somebody writes. */
   protected readonly article = computed<ArticleSection[]>(() => {
     const sentence = YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_SENTENCE;
-    const free = YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_FREE_TEXT;
+    const typed = [
+      YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_FREE_TEXT,
+      YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_RUNNING_TEXT,
+    ];
     const form = this.form();
     const of = (x: { example: string; otherExamples: string[] } | undefined) =>
       (form > 0 && x?.otherExamples[form - 1]) || (x?.example ?? '');
@@ -211,7 +214,11 @@ export class YearReportTemplatePage {
           heading: b.heading,
           sentence: b.kind === sentence,
           text:
-            b.kind === sentence ? of(b.sentences.find((x) => !x.archived)) : b.kind === free ? `[${b.name}]` : of(b),
+            b.kind === sentence
+              ? of(b.sentences.find((x) => !x.archived))
+              : typed.includes(b.kind)
+                ? `[${b.name}]`
+                : of(b),
         })),
       ),
     }));
@@ -397,7 +404,8 @@ export class YearReportTemplatePage {
       return await this.held.act(what);
     } catch (error) {
       console.warn('the template was not changed', error);
-      this.error.set(refusalOf(error).code === GrpcStatus.ABORTED ? 'stale' : 'save');
+      const { code, message } = refusalOf(error);
+      this.error.set(code === GrpcStatus.ABORTED ? 'stale' : message === 'twice' ? 'twice' : 'save');
       return undefined;
     }
   }

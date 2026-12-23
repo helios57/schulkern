@@ -29,6 +29,19 @@ import (
 // ReportLevel is the level of the demo's template, for both sites.
 const ReportLevel = "Mittelstufe"
 
+// RunningLevel is the level whose reports are one running text.
+const RunningLevel = "Basisstufe"
+
+// demoSuggestions are the text suggestions of the running text, one of them for one site only.
+var demoSuggestions = []struct {
+	title, text string
+	oneSite     bool
+}{
+	{title: "Projektwoche Wasser", text: "Im Juni verbrachte {Vorname} eine Woche am und im Wasser. {sie/er} baute Staudämme und erforschte, was schwimmt und was sinkt."},
+	{title: "Unser Garten", text: "{Vorname} half im Schulgarten mit: säen, giessen und am Schluss die eigenen Radieschen ernten."},
+	{title: "Zirkuswoche", text: "In der Zirkuswoche stand {Vorname} mit der ganzen Gruppe in der Manege.", oneSite: true},
+}
+
 // reportSince is how many days before the reset the demo's reports opened, so every visitor can write in them at once.
 const reportSince = 14
 
@@ -45,10 +58,10 @@ type DemoReportChild struct {
 	Years     int
 }
 
-// DemoReportChildren are children of the two classes of the Mittelstufe; the others lack their sex and first day, as after an import.
+// DemoReportChildren are children of the Mittelstufe and one of the Basisstufe; the others lack their sex and first day, as after an import.
 var DemoReportChildren = []DemoReportChild{
 	{"Leo Keller", "M", 3}, {"Mael Wyss", "M", 0}, {"Anna Nussbaum", "F", 2}, {"Rafael Oberli", "M", 4}, {"Lea Pfister", "F", 2}, {"Samuel Rüegg", "M", 1},
-	{"Emma Vogel", "F", 5}, {"Levin Kaufmann", "M", 0}, {"Julia Widmer", "F", 4}, {"Dario Zaugg", "M", 3},
+	{"Emma Vogel", "F", 5}, {"Levin Kaufmann", "M", 0}, {"Ben Aeschlimann", "M", 2}, {"Julia Widmer", "F", 4}, {"Dario Zaugg", "M", 3},
 }
 
 // DemoReport is a begun report: the number of the chosen sentence by the name of its field, and texts written by hand.
@@ -56,6 +69,8 @@ type DemoReport struct {
 	Child, By string // By is the last name of the teacher who writes
 	Sentences map[string]int
 	Texts     map[string]string
+	// WorkedIn: the first feedback beside her running text is ticked.
+	WorkedIn bool
 	// Finished on the day of the reset: its family reads it.
 	Finished bool
 }
@@ -71,6 +86,9 @@ var DemoReports = []DemoReport{
 	{Child: "Mael Wyss", By: "Meier", Sentences: map[string]int{"Interesse": 1, "Ziele": 1},
 		Texts: map[string]string{"Persönlicher Schlusssatz": "Mael ist gut in der Klasse angekommen."}},
 	{Child: "Julia Widmer", By: "Ryser", Sentences: map[string]int{"Interesse": 2, "Ziele": 2, "Üben": 1}},
+	{Child: "Ben Aeschlimann", By: "Hofer", WorkedIn: true, Texts: map[string]string{
+		"Fliesstext": "Ben kam jeden Morgen mit neuen Ideen in die Basisstufe. Er baute gern mit den anderen Kindern und erklärte ihnen geduldig, wie etwas geht.",
+	}},
 }
 
 // writeDemoReports writes the template and the begun reports; accounts maps the personas to their accounts.
@@ -89,8 +107,12 @@ func writeDemoReports(ctx context.Context, tx pgx.Tx, blobs *blob.Store, now tim
 	hooks := &people.Hooks{}
 	hooks.SetOfferingTexts(evaluation.OfferingTexts{})
 	deps := yearreport.Deps{Pool: tx, Clock: y.at(now), Log: y.log, Blobs: blobs, People: hooks}
-	if err := y.reportTemplate(yearreport.NewTemplates(deps)); err != nil {
+	templates := yearreport.NewTemplates(deps)
+	if err := y.reportTemplate(templates); err != nil {
 		return fmt.Errorf("the template: %w", err)
+	}
+	if err := y.runningTemplate(templates); err != nil {
+		return fmt.Errorf("the template of the running text: %w", err)
 	}
 	svc := yearreport.NewReports(deps)
 	for _, r := range DemoReports {
@@ -131,52 +153,80 @@ func (y *year) reportFacts() (map[string]string, error) {
 	return students, nil
 }
 
-// reportTemplate writes the template: its texts, its day and who writes.
-func (y *year) reportTemplate(svc *yearreport.Templates) error {
+// openTemplate makes a template of a level that writers can open at once, and names the teachers who write in all of its reports.
+func (y *year) openTemplate(svc *yearreport.Templates, level string, start learningv1.YearReportStart, team ...string) (*learningv1.YearReportTemplate, error) {
 	admin := y.as(y.admin)
 	list, err := svc.ListYearReportTemplates(admin, &learningv1.ListYearReportTemplatesRequest{})
 	if err != nil {
-		return err
+		return nil, err
 	}
-	level := slices.IndexFunc(list.GetLevels(), func(l *learningv1.YearReportOption) bool { return l.GetName() == ReportLevel })
-	if level < 0 {
-		return fmt.Errorf("the level %s is missing", ReportLevel)
+	at := slices.IndexFunc(list.GetLevels(), func(l *learningv1.YearReportOption) bool { return l.GetName() == level })
+	if at < 0 {
+		return nil, fmt.Errorf("the level %s is missing", level)
 	}
-	made, err := svc.CreateYearReportTemplate(admin, &learningv1.CreateYearReportTemplateRequest{IdempotencyKey: y.key(), LevelId: list.GetLevels()[level].GetId(),
-		Start: learningv1.YearReportStart_YEAR_REPORT_START_SENTENCES, Language: string(i18n.DeCH)})
+	made, err := svc.CreateYearReportTemplate(admin, &learningv1.CreateYearReportTemplateRequest{IdempotencyKey: y.key(), LevelId: list.GetLevels()[at].GetId(), Start: start,
+		Language: string(i18n.DeCH)})
 	if err != nil {
-		return err
+		return nil, err
 	}
 	// The day comes with the timetable of the reports (REQ-CUST-ACAD-076); the demo opens them at once.
 	if _, err := y.tx.Exec(y.ctx, `UPDATE year_report_templates SET opens_on = $2::date WHERE template_id = $1::uuid`,
 		made.GetTemplateId(), catalog.Day(y.now).AddDate(0, 0, -reportSince).Format(time.DateOnly)); err != nil {
-		return err
+		return nil, err
+	}
+	ids := []string{}
+	for _, name := range team {
+		ids = append(ids, y.teachers[name])
+	}
+	if _, err := svc.SaveYearReportTeam(admin, &learningv1.SaveYearReportTeamRequest{IdempotencyKey: y.key(), TemplateId: made.GetTemplateId(), RowVersion: 1, Teachers: true,
+		UserIds: ids}); err != nil {
+		return nil, err
 	}
 	got, err := svc.GetYearReportTemplate(admin, &learningv1.GetYearReportTemplateRequest{TemplateId: made.GetTemplateId()})
+	return got.GetTemplate(), err
+}
+
+// reportTemplate writes the template of the sentence lists: its texts and the block of a subject.
+func (y *year) reportTemplate(svc *yearreport.Templates) error {
+	t, err := y.openTemplate(svc, ReportLevel, learningv1.YearReportStart_YEAR_REPORT_START_SENTENCES, "Meier", "Ammann", "Lang", "Ryser")
 	if err != nil {
 		return err
 	}
-	if err := y.reportModules(svc, got.GetTemplate()); err != nil {
+	if err := y.reportModules(svc, t); err != nil {
 		return err
 	}
-	for _, s := range got.GetTemplate().GetSections() {
+	for _, s := range t.GetSections() {
 		for _, b := range s.GetBlocks() {
 			if b.GetKind() != learningv1.YearReportBlockKind_YEAR_REPORT_BLOCK_KIND_STANDARD_TEXT || b.GetText() != "" {
 				continue
 			}
 			text := reportWeeks
-			if _, err := svc.SaveYearReportBlock(admin, &learningv1.SaveYearReportBlockRequest{IdempotencyKey: y.key(), BlockId: b.GetBlockId(), RowVersion: b.GetRowVersion(), Text: &text}); err != nil {
+			if _, err := svc.SaveYearReportBlock(y.as(y.admin), &learningv1.SaveYearReportBlockRequest{IdempotencyKey: y.key(), BlockId: b.GetBlockId(), RowVersion: b.GetRowVersion(), Text: &text}); err != nil {
 				return err
 			}
 		}
 	}
-	team := []string{}
-	for _, name := range []string{"Meier", "Ammann", "Lang", "Ryser"} {
-		team = append(team, y.teachers[name])
+	return nil
+}
+
+// runningTemplate writes the template with one running text and the text suggestions of the school. Its team has the persona Lukas Meier, so whoever
+// tries the demo as a teacher can write such a report too.
+func (y *year) runningTemplate(svc *yearreport.Templates) error {
+	t, err := y.openTemplate(svc, RunningLevel, learningv1.YearReportStart_YEAR_REPORT_START_RUNNING_TEXT, "Meier", "Hofer", "Ammann")
+	if err != nil {
+		return err
 	}
-	_, err = svc.SaveYearReportTeam(admin, &learningv1.SaveYearReportTeamRequest{IdempotencyKey: y.key(), TemplateId: made.GetTemplateId(),
-		RowVersion: got.GetTemplate().GetRowVersion(), Teachers: true, UserIds: team})
-	return err
+	for i, x := range demoSuggestions {
+		site := ""
+		if n := len(t.GetSites()); x.oneSite && n > 0 {
+			site = t.GetSites()[(i+n-1)%n].GetId()
+		}
+		if _, err := svc.SaveYearReportTextSuggestion(y.as(y.admin), &learningv1.SaveYearReportTextSuggestionRequest{IdempotencyKey: y.key(), TemplateId: t.GetTemplateId(), Title: x.title,
+			SiteId: site, Text: x.text}); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // reportModules adds the block of a subject, and lets the sentence about modules of another level be suggested.
@@ -297,8 +347,30 @@ func (y *year) report(svc *yearreport.Reports, r DemoReport, studentID string) e
 			wrote++
 		}
 	}
+	if r.WorkedIn {
+		if err := y.workedIn(ctx, svc, got.GetReport()); err != nil {
+			return err
+		}
+	}
 	if want := len(r.Sentences) + len(r.Texts) + more; wrote != want {
 		return fmt.Errorf("%d of %d fields written", wrote, want)
+	}
+	return nil
+}
+
+// workedIn ticks the first feedback beside a running text; in the first epoch there is none yet.
+func (y *year) workedIn(ctx context.Context, svc *yearreport.Reports, r *learningv1.YearReport) error {
+	for _, s := range r.GetSections() {
+		for _, f := range s.GetFields() {
+			for _, x := range f.GetFeedback() {
+				if x.GetPersonal() == "" {
+					continue
+				}
+				_, err := svc.MarkYearReportFeedback(ctx, &learningv1.MarkYearReportFeedbackRequest{IdempotencyKey: y.key(), StudentId: r.GetStudentId(), AcademicYearId: r.GetAcademicYearId(),
+					ModuleId: x.GetModuleId(), Mark: learningv1.YearReportFeedbackMark_YEAR_REPORT_FEEDBACK_MARK_WORKED_IN})
+				return err
+			}
+		}
 	}
 	return nil
 }

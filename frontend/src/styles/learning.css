@@ -330,3 +330,61 @@
   align-items: flex-start;
   padding: 10px 12px;
 }
+
+/* A running text with the suggestions and the feedback beside it; on a phone two buttons open them over the text (slice 6B.5). */
+.sk-yr-besidebar {
+  display: none;
+}
+
+.sk-yr-field--run .sk-yr-area {
+  min-height: 320px;
+}
+
+.sk-yr-beside {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--sk-border);
+  overflow-wrap: anywhere;
+}
+
+.sk-yr-panelclose {
+  display: none;
+}
+
+@media (min-width: 700px) {
+  .sk-yr-besides {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    align-items: start;
+  }
+}
+
+@media (max-width: 699.98px) {
+  .sk-yr-besidebar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .sk-yr-panel {
+    display: none;
+  }
+
+  .sk-yr-panel--open {
+    display: flex;
+    position: fixed;
+    right: 8px;
+    bottom: 72px;
+    left: 8px;
+    z-index: 4;
+    max-height: 55vh;
+    overflow: auto;
+    box-shadow: var(--sk-shadow-1);
+  }
+
+  .sk-yr-panelclose {
+    display: inline-flex;
+  }
+}

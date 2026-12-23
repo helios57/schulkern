@@ -11,6 +11,7 @@ import {
 } from '../../../gen/schulkern/learning/v1/year_report_template';
 import {
   FamilyYearReport,
+  YearReportFeedbackMark,
   YearReportField,
   YearReportFieldPart,
   YearReportFieldState,
@@ -35,6 +36,7 @@ export const KIND_KEYS: Readonly<Partial<Record<YearReportBlockKind, I18nKey>>> 
   [YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_SENTENCE]: 'learning.kind.sentence',
   [YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_STANDARD_TEXT]: 'learning.kind.standard',
   [YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_FREE_TEXT]: 'learning.kind.free',
+  [YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_RUNNING_TEXT]: 'learning.kind.running',
   [YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_MODULES]: 'learning.kind.modules',
   [YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_OFFERINGS]: 'learning.kind.offerings',
 };
@@ -59,6 +61,10 @@ export const STARTS: Readonly<Partial<Record<YearReportStart, { title: I18nKey; 
   [YearReportStart.YEAR_REPORT_START_SUBJECTS]: {
     title: 'learning.start.subjects',
     text: 'learning.start.subjects.text',
+  },
+  [YearReportStart.YEAR_REPORT_START_RUNNING_TEXT]: {
+    title: 'learning.start.running',
+    text: 'learning.start.running.text',
   },
 };
 
@@ -139,6 +145,12 @@ export function isOpen(f: YearReportField): boolean {
     f.state === YearReportFieldState.YEAR_REPORT_FIELD_STATE_OPEN ||
     f.state === YearReportFieldState.YEAR_REPORT_FIELD_STATE_DRAFT
   );
+}
+
+/** How many parts of a field still wait: the text itself, and each feedback beside it that the coach did nothing with. */
+export function openIn(f: YearReportField): number {
+  const none = YearReportFeedbackMark.YEAR_REPORT_FEEDBACK_MARK_UNSPECIFIED;
+  return (isOpen(f) ? 1 : 0) + f.feedback.filter((x) => x.mark === none).length;
 }
 
 /** A block of modules: it rests while the modules are switched off. */

@@ -24,6 +24,7 @@ type startBlock struct {
 	sentences                 []texts
 	modulesOf                 string
 	openingOne, openingMany   texts
+	showsFeedback             bool
 }
 
 type startSection struct {
@@ -61,7 +62,8 @@ var (
 	nameMore         = texts{"Weitere Rückmeldungen", "Autres retours", "Altri riscontri", "Further feedback"}
 	nameDaily        = texts{"Beobachtungen aus dem Schulalltag", "Observations du quotidien scolaire", "Osservazioni dalla vita scolastica", "Observations from daily school life"}
 
-	nameOffers = texts{"Rückmeldungen aller Angebote", "Retours de toutes les offres", "Riscontri di tutte le offerte", "Feedback of all offerings"}
+	nameRunning = texts{"Fliesstext", "Texte suivi", "Testo continuo", "Running text"}
+	nameOffers  = texts{"Rückmeldungen aller Angebote", "Retours de toutes les offres", "Riscontri di tutte le offerte", "Feedback of all offerings"}
 
 	titleLearning = texts{"Lernen und Arbeiten", "Apprendre et travailler", "Imparare e lavorare", "Learning and working"}
 	titleModules  = texts{"Rückmeldungen aus den Modulen", "Retours des modules", "Riscontri dai moduli", "Feedback from the modules"}
@@ -112,30 +114,33 @@ var starts = map[learningv1.YearReportStart]start{
 		{title: titleSubjects},
 		{title: titleSelf},
 	}},
+	learningv1.YearReportStart_YEAR_REPORT_START_RUNNING_TEXT: {title: nameReport, guide: textGuide, sections: []startSection{
+		{blocks: []startBlock{{kind: kindRunning, responsible: byCoach, name: nameRunning, maxLength: defaultRunning, showsFeedback: true}}},
+	}},
 }
 
 // startOrder lists them as the page offers them.
-var startOrder = []learningv1.YearReportStart{learningv1.YearReportStart_YEAR_REPORT_START_SENTENCES, learningv1.YearReportStart_YEAR_REPORT_START_SUBJECTS}
+var startOrder = []learningv1.YearReportStart{learningv1.YearReportStart_YEAR_REPORT_START_SENTENCES, learningv1.YearReportStart_YEAR_REPORT_START_SUBJECTS, learningv1.YearReportStart_YEAR_REPORT_START_RUNNING_TEXT}
 
 // The opening sentences a new block of modules begins with, and the modules of the examples.
 var (
 	textModule = texts{
 		"{Vorname} war {Dauer} im Modul {Module}.",
-		"{Prénom} a suivi {Durée} le module {Modules}.",
-		"{Nome} ha frequentato {Durata} il modulo {Moduli}.",
+		"{Prénom} a suivi le module {Modules} {Durée}.",
+		"{Nome} ha seguito il modulo {Moduli} {Durata}.",
 		"{First name} attended the module {Modules} {Duration}.",
 	}
 	textModules = texts{
 		"{Vorname} war in diesen Modulen: {Module}.",
 		"{Prénom} a suivi ces modules : {Modules}.",
-		"{Nome} ha frequentato questi moduli: {Moduli}.",
+		"{Nome} ha seguito questi moduli: {Moduli}.",
 		"{First name} attended these modules: {Modules}.",
 	}
 	textOffering = texts{
 		"{Vorname} machte {Dauer} beim Angebot {Module} mit.",
-		"{Prénom} a participé {Durée} à l'offre {Modules}.",
-		"{Nome} ha partecipato {Durata} all'offerta {Moduli}.",
-		"{First name} took part in {Modules} {Duration}.",
+		"{Prénom} a participé à l'offre {Modules} {Durée}.",
+		"{Nome} ha partecipato all'offerta {Moduli} {Durata}.",
+		"{First name} took part in the offering {Modules} {Duration}.",
 	}
 	textExampleOne = texts{"Bruchrechnen", "Fractions", "Frazioni", "Fractions"}
 	textExampleTwo = texts{"Geometrie", "Géométrie", "Geometria", "Geometry"}
