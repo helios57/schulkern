@@ -1114,7 +1114,7 @@ export const EnrolmentRuleServiceDefinition = {
     },
     /**
      * Changes that default (the school admin, once per idempotency key). It holds for every limited offering without a rule of its own
-     * whose draw has not run; a draw that ran and its waitlist stay. A change is one audit row and a live event; nobody is told. Errors:
+     * whose places are not settled; what is settled keeps its grades and its waitlist. A change is one audit row and a live event; nobody is told. Errors:
      * INVALID_ARGUMENT "idempotency_key" or "priority" (no rule, SCHOOL, GRADES without a grade, a grade outside 0–12, grades with another rule).
      */
     savePlacePriority: {

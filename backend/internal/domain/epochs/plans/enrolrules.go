@@ -302,6 +302,10 @@ func (r *EnrolmentRuleService) SavePlacePriority(ctx context.Context, req *epoch
 		if err != nil {
 			return err
 		}
+		// What is settled keeps the default of before.
+		if _, err := offerings.SettlePriority(ctx, tx, now, ""); err != nil {
+			return err
+		}
 		if err := SetPlacePriority(ctx, tx, req.GetPriority().GetRule(), grades); err != nil {
 			return err
 		}

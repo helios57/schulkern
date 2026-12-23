@@ -18,7 +18,8 @@ import (
 
 // The priority of grades at a limited offering (*Vortritt*, wish #441; REQ-CUST-ACAD-090; UJ-02.S116, S117, E108; ADR-27): an offering has
 // a rule of its own or follows the school's default, and the SQL function offering_priority_grades is the one answer to who has priority.
-// A draw keeps the grades it ran with (draw_runs.priority_grades), so no later change touches it or its waitlist.
+// An offering keeps the grades that held when its places were settled (module_offerings.settled_priority), so no later change touches its
+// draw or its waitlist, also outside the series it was drawn with.
 
 var errPriority = status.Error(codes.InvalidArgument, "priority")
 
@@ -34,6 +35,27 @@ func PriorityGrades(in *epochsv1.PlacePriority, allowed ...epochsv1.PriorityRule
 	return grades, nil
 }
 
+// SettlePriority keeps the grades that have priority now in the offering, and in every one of its whole-year series, when its places are
+// settled (SettledSQL) and it does not keep any yet; every offering of the school for "". It tells whether it wrote. Whoever changes a rule
+// or puts somebody on a waitlist calls it before.
+func SettlePriority(ctx context.Context, db querier, now time.Time, offeringID string) (bool, error) {
+	rows, err := db.Query(ctx, `
+		WITH due AS MATERIALIZED (
+		    SELECT o.offering_id FROM module_offerings o
+		    WHERE o.status = 'RELEASED' AND o.max_participants > 0 AND o.settled_priority IS NULL
+		      AND ($1::uuid IS NULL OR o.offering_id = $1::uuid OR o.series_id = (
+		          SELECT a.series_id FROM module_offerings a JOIN offering_series s ON s.series_id = a.series_id AND s.whole_year WHERE a.offering_id = $1::uuid))
+		      AND `+SettledSQL("o.offering_id", "$2")+`
+		    ORDER BY o.offering_id FOR UPDATE)
+		UPDATE module_offerings o SET settled_priority = offering_priority_grades(o.offering_id) FROM due
+		WHERE o.offering_id = due.offering_id RETURNING o.offering_id::text`, nullUUID(offeringID), now)
+	if err != nil {
+		return false, err
+	}
+	ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	return len(ids) > 0, err
+}
+
 // ownPriority is the rule a form sends as module_offerings.priority_grades holds it: nil for the school's default, empty for nobody.
 func ownPriority(in *epochsv1.PlacePriority) ([]int32, error) {
 	grades, err := PriorityGrades(in, epochsv1.PriorityRule_PRIORITY_RULE_SCHOOL, epochsv1.PriorityRule_PRIORITY_RULE_NONE, epochsv1.PriorityRule_PRIORITY_RULE_GRADES)
@@ -47,7 +69,7 @@ func ownPriority(in *epochsv1.PlacePriority) ([]int32, error) {
 }
 
 // setPriority writes the rule the form sends when it is another one, on every offering of a whole-year series, which has one draw. It
-// returns the other offerings it wrote. FAILED_PRECONDITION "drawn" once the draw ran.
+// returns the other offerings it wrote. FAILED_PRECONDITION "drawn" once the places are settled.
 func setPriority(ctx context.Context, tx pgx.Tx, now time.Time, o *epochsv1.Offering, in *epochsv1.PlacePriority) ([]string, error) {
 	grades, err := ownPriority(in)
 	if err != nil {

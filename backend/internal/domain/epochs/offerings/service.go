@@ -899,6 +899,14 @@ func (s *Service) UpdateOffering(ctx context.Context, req *epochsv1.UpdateOfferi
 		if err != nil {
 			return err
 		}
+		// Settled places keep the priority they have before anything of the offering changes.
+		if kept, err := SettlePriority(ctx, tx, now, r.offering.Id); err != nil {
+			return err
+		} else if kept {
+			if r, err = one(ctx, tx, p, r.offering.Id); err != nil {
+				return err
+			}
+		}
 		in := req.GetFields()
 		// A change of grid leaves the Art of the old grid behind (DATA-MODEL §4): it is cleared, not refused.
 		if isUUID(in.GetTypeId()) {
@@ -1018,6 +1026,10 @@ func (s *Service) UpdateOffering(ctx context.Context, req *epochsv1.UpdateOfferi
 			if err := announce(ctx, tx, now, p, wrote); err != nil {
 				return err
 			}
+		}
+		// A maximum that comes after the window finds its places settled.
+		if _, err := SettlePriority(ctx, tx, now, before.Id); err != nil {
+			return err
 		}
 		if lead != "" {
 			if err := swapLead(ctx, tx, before.Id, lead); err != nil {
@@ -1247,6 +1259,10 @@ func (s *Service) ReleaseOffering(ctx context.Context, req *epochsv1.ReleaseOffe
 			}); err != nil {
 				return err
 			}
+		}
+		// Released after the window, its places are settled at once.
+		if _, err := SettlePriority(ctx, tx, now, r.offering.Id); err != nil {
+			return err
 		}
 		if r, err = one(ctx, tx, p, r.offering.Id); err != nil {
 			return err

@@ -407,6 +407,17 @@ func (s *Service) seriesWrite(ctx context.Context, tx pgx.Tx, now time.Time, p s
 		if err != nil {
 			return nil, err
 		}
+		// An offering that joins takes over what the series was settled with.
+		if _, err := tx.Exec(ctx, `
+			UPDATE module_offerings o SET settled_priority = coalesce(
+			    (SELECT m.settled_priority FROM module_offerings m WHERE m.series_id = o.series_id AND m.offering_id <> ALL($2::uuid[]) AND m.settled_priority IS NOT NULL LIMIT 1),
+			    CASE WHEN $3 THEN NULL ELSE o.settled_priority END)
+			WHERE o.series_id = $1::uuid AND o.offering_id = ANY($2::uuid[])`, seriesID, added, ownWhole); err != nil {
+			return nil, err
+		}
+		if _, err := SettlePriority(ctx, tx, now, next[0]); err != nil {
+			return nil, err
+		}
 		touched = append(touched, wrote...)
 	}
 	// The students of the series are enrolled in an offering that joins it, in the state of their series enrolment, and told.

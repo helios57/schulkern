@@ -13,11 +13,16 @@ import { EventStream } from '../../../core/rpc/events';
 
 /** The live event of the setting *Stundenplan aller Angebote für Kinder und Eltern*. */
 const SETTINGS_EVENT = 'schulkern.epochs.v1.TimetableSettingsChanged';
+/** The live events of the coaching appointments, which make somebody free or not (scopes: the office and every teacher among others). */
+const COACHING_EVENTS = [
+  'schulkern.epochs.v1.CoachingAppointmentChanged',
+  'schulkern.epochs.v1.CoachingSettingsChanged',
+];
 
 /**
  * The timetable of all offerings of an epoch (wish 356; REQ-CUST-ACAD-059): the view of staff and of a student, its PDF, the
- * participants for staff, and the setting that shows it to families. `changes` moves with a change of the setting and a reload the
- * stream asks for; a changed offering or plan is the page's own event.
+ * participants for staff, and the setting that shows it to families. `changes` moves with a change of the setting, a coaching
+ * appointment and a reload the stream asks for; a changed offering or plan is the page's own event.
  */
 @Injectable()
 export class TimetableApi {
@@ -28,7 +33,10 @@ export class TimetableApi {
   constructor() {
     const events = inject(EventStream, { optional: true });
     const bump = () => this.changes.update((n) => n + 1);
-    const subs = [events?.of(SETTINGS_EVENT).subscribe(bump), events?.snapshots.subscribe(bump)];
+    const subs = [
+      ...[SETTINGS_EVENT, ...COACHING_EVENTS].map((e) => events?.of(e).subscribe(bump)),
+      events?.snapshots.subscribe(bump),
+    ];
     inject(DestroyRef).onDestroy(() => subs.forEach((s) => s?.unsubscribe()));
   }
 

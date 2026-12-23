@@ -94,6 +94,13 @@ test.describe('UJ-02 grades with priority', () => {
       'Wie in den Einstellungen (OS 8)',
     );
     await field.getByTestId('priority.rule').selectOption({ label: 'Klassenstufen wählen' });
+    // Chosen grades need one: with the last one unticked nothing is saved.
+    await field.getByTestId('priority.grade.9').check();
+    await field.getByTestId('priority.grade.9').uncheck();
+    await expect(field.getByTestId('priority.missing')).toBeVisible();
+    await page.getByTestId('offeringEdit.saveChange').click();
+    await expect(page.getByTestId('offeringEdit.informed')).toHaveCount(0);
+    await expect(lara.getByTestId('info.priority')).toHaveText('Vortritt: OS 8');
     await field.getByTestId('priority.grade.11').check();
     await expect(page.getByTestId('offeringEdit.effect')).toContainText('informiert');
     await shot('UJ-02.S116', 'OfferingEdit');

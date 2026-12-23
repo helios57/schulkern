@@ -661,6 +661,10 @@ func (a *AdminService) AddToWaitlist(ctx context.Context, req *epochsv1.AddToWai
 		if err := refuseWholeYear(ctx, tx, l.id); err != nil {
 			return err
 		}
+		// Before anybody stands on its waitlist an offering keeps who has priority there.
+		if _, err := offerings.SettlePriority(ctx, tx, now, l.id); err != nil {
+			return err
+		}
 		ran, err := decided(ctx, tx, l.id, now)
 		if err != nil {
 			return err

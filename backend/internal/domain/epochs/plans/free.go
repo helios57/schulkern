@@ -38,7 +38,7 @@ func takenBy(ctx context.Context, db querier, e catalog.Epoch, students []string
 		SELECT pl.student_id::text, o.weekday, to_char(coalesce(o.starts_at, fw.starts_at), 'HH24:MI'), to_char(coalesce(o.ends_at, lw.ends_at), 'HH24:MI'),
 		       en.status, CASE WHEN o.personal_for_student_id IS NULL THEN m.title || coalesce(' · ' || o.group_label, '') ELSE '' END
 		FROM epoch_plans pl JOIN enrolments en ON en.plan_id = pl.plan_id AND en.status <> 'CANCELLED'
-		JOIN module_offerings o ON o.offering_id = en.offering_id JOIN modules m ON m.module_id = o.module_id
+		JOIN module_offerings o ON o.offering_id = en.offering_id AND o.status = 'RELEASED' JOIN modules m ON m.module_id = o.module_id
 		LEFT JOIN time_windows fw ON fw.weekday = o.weekday AND fw.grid_id = o.grid_id AND fw.position = o.first_window
 		LEFT JOIN time_windows lw ON lw.weekday = o.weekday AND lw.grid_id = o.grid_id AND lw.position = o.last_window
 		WHERE pl.epoch_id = $1::uuid AND pl.student_id = ANY($2::uuid[]) AND o.weekday IS NOT NULL AND coalesce(o.starts_at, fw.starts_at) IS NOT NULL

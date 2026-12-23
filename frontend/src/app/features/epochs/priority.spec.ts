@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { PlacePriority, PriorityRule } from '../../../gen/schulkern/epochs/v1/offerings';
 import { I18n } from '../../core/i18n/i18n';
-import { PriorityChoice, priorityText } from './priority';
+import { PriorityChoice, complete, priorityText } from './priority';
 import { planDictionary } from './plan/plan.i18n';
 
 describe('the choice of grades with priority', () => {
@@ -29,14 +29,22 @@ describe('the choice of grades with priority', () => {
     return { i18n, fixture, host, pick, picked, grade };
   }
 
-  it('tells the page chosen grades only from the first one on, in their order', async () => {
+  it('tells the page the chosen grades in their order, and an unfinished choice that cannot be saved', async () => {
     const t = await render();
     t.pick(PriorityRule.PRIORITY_RULE_GRADES);
-    expect(t.picked).toEqual([]);
+    expect(t.picked.map(complete)).toEqual([false]);
     expect(t.host.querySelector('[data-e2e="priority.missing"]')).not.toBeNull();
     t.grade(11)!.click();
     t.grade(10)!.click();
-    expect(t.picked.map((p) => p.grades)).toEqual([[11], [10, 11]]);
+    t.fixture.detectChanges();
+    expect(t.picked.map((p) => p.grades)).toEqual([[], [11], [10, 11]]);
+    expect(t.host.querySelector('[data-e2e="priority.missing"]')).toBeNull();
+    // The last one unticked: the page is told, so it does not save the grades of before.
+    t.grade(11)!.click();
+    t.grade(10)!.click();
+    t.fixture.detectChanges();
+    expect(t.picked.map(complete)).toEqual([false, true, true, true, false]);
+    expect(t.host.querySelector('[data-e2e="priority.missing"]')).not.toBeNull();
   });
 
   it('keeps an unfinished choice when the same rule is read again, and gives way to another one', async () => {

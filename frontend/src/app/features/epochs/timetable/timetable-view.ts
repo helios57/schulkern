@@ -101,6 +101,8 @@ export class TimetableView {
   /** Who is free, for the staff view only: the server gives it to nobody else. */
   protected readonly free = signal<ListFreeStudentsResponse | null>(null);
   protected readonly freeFailed = signal(false);
+  /** The epoch and the grid that `free` is of. */
+  private freeOf = '';
   private readonly freeFilter = signal<FreeFilter>(ALL_FREE);
   protected readonly coaches = computed(() => (this.free() ? coachesOf(this.free()!) : []));
   /** The filter without a choice that this grid does not have. */
@@ -147,6 +149,13 @@ export class TimetableView {
       const answer = await this.api.get(request);
       // A late answer for another epoch or grid is dropped: its own load follows.
       if (request !== this.request()) return;
+      // The numbers of another epoch or grid never stand in this one.
+      const shows = `${answer.epoch?.id}.${answer.gridId}`;
+      if (shows !== this.freeOf) {
+        this.freeOf = shows;
+        this.free.set(null);
+        if (this.open().startsWith('free.')) this.open.set('');
+      }
       this.answer.set(answer);
       this.grids.set(answer.grids);
       this.failed.set(false);

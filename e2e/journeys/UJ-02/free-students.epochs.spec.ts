@@ -4,6 +4,8 @@ import { ModuleKind } from '../../../frontend/src/gen/schulkern/epochs/v1/module
 import { TimetableServiceDefinition } from '../../../frontend/src/gen/schulkern/epochs/v1/timetable';
 import { expect, test } from '../../fixtures';
 import { withRpc } from '../../fixtures/catalog';
+import { saveCoaching } from '../../fixtures/coaching';
+import { deleteAppointment, saveAppointment, weekly, windowOf } from '../../fixtures/coaching-appointments';
 import { gridId } from '../../fixtures/grids';
 import type { Server } from '../../fixtures/harness';
 import { signIn, signInByLink, useSession } from '../../fixtures/login';
@@ -109,6 +111,22 @@ test.describe('UJ-02 who is free', () => {
     await expect(names(page).filter({ hasText: 'Tim Aebi' })).toHaveCount(1);
     await withRpc(office, server, (rpc) => enrolFor(rpc, ids.get('Tim Aebi')!, w.study));
     await expect(names(page).filter({ hasText: 'Tim Aebi' })).toHaveCount(0);
+    await expect(cell(page, 2, 1).getByTestId('free.row')).toHaveText(`Frei: ${all - 2}`);
+
+    // So does a weekly coaching appointment, from the moment it is saved until it is deleted.
+    const elin = names(page).filter({ hasText: 'Elin Bucher' });
+    await expect(elin).toHaveCount(1);
+    const windowId = await withRpc(office, server, async (rpc) => {
+      await saveCoaching(rpc, { gridId: w.grid, enabled: true, windowIds: [], maxPerWeek: 2, notifyGuardians: true });
+      return windowOf(rpc, 2, '08:30');
+    });
+    const { appointment } = await withRpc(page, server, (rpc) =>
+      saveAppointment(rpc, weekly(ids.get('Elin Bucher')!, w.grid, 2, windowId, [2026, 10, 27])),
+    );
+    await expect(elin).toHaveCount(0);
+    await expect(cell(page, 2, 1).getByTestId('free.row')).toHaveText(`Frei: ${all - 3}`);
+    await withRpc(page, server, (rpc) => deleteAppointment(rpc, appointment!.id));
+    await expect(elin).toHaveCount(1);
     await expect(cell(page, 2, 1).getByTestId('free.row')).toHaveText(`Frei: ${all - 2}`);
   });
 

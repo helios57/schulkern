@@ -18765,11 +18765,11 @@
             "type": "string"
           },
           "priorityFixed": {
-            "description": "Its draw has run: the rule for the priority is fixed.",
+            "description": "Its places are settled, by a draw or because every request had one: the grades with priority stay as they were then.",
             "type": "boolean"
           },
           "priorityGrades": {
-            "description": "The grades that have priority for its places (*Vortritt: 11H*), ascending: those the draw ran with once it ran, else those of its rule. Empty without a maximum and when nobody has priority. Everyone who sees the offering reads it.",
+            "description": "The grades that have priority for its places (*Vortritt: 11H*), ascending: those that held when the places were settled, else those of its rule. Empty without a maximum and when nobody has priority. Everyone who sees the offering reads it.",
             "items": {
               "format": "int32",
               "type": "integer"
@@ -19054,7 +19054,7 @@
           },
           "priority": {
             "$ref": "#/components/schemas/schulkern.epochs.v1.PlacePriority",
-            "description": "*Vortritt für Klassenstufen*: who gets the places of a limited offering first. Always set on a read. Unset in a save leaves the rule the offering has (a new one has the school's default). LAST_OF_LEVEL is INVALID_ARGUMENT \"priority\" here, and so are GRADES without a grade, a grade outside 0–12 and grades with another rule. The offerings of a whole-year series share one rule: a save on one writes it on all. A change after the draw is FAILED_PRECONDITION \"drawn\"."
+            "description": "*Vortritt für Klassenstufen*: who gets the places of a limited offering first. Always set on a read. Unset in a save leaves the rule the offering has (a new one has the school's default). LAST_OF_LEVEL is INVALID_ARGUMENT \"priority\" here, and so are GRADES without a grade, a grade outside 0–12 and grades with another rule. The offerings of a whole-year series share one rule: a save on one writes it on all. A change once the places are settled (priority_fixed) is FAILED_PRECONDITION \"drawn\"."
           },
           "roomId": {
             "description": "Empty for *Kein Raum*; a malformed or unknown room is INVALID_ARGUMENT \"room\".",
@@ -49601,7 +49601,7 @@
     },
     "/api/v1/schulkern.epochs.v1.EnrolmentRuleService/SavePlacePriority": {
       "post": {
-        "description": "Changes that default (the school admin, once per idempotency key). It holds for every limited offering without a rule of its own whose draw has not run; a draw that ran and its waitlist stay. A change is one audit row and a live event; nobody is told. Errors: INVALID_ARGUMENT \"idempotency_key\" or \"priority\" (no rule, SCHOOL, GRADES without a grade, a grade outside 0–12, grades with another rule).\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "Changes that default (the school admin, once per idempotency key). It holds for every limited offering without a rule of its own whose places are not settled; what is settled keeps its grades and its waitlist. A change is one audit row and a live event; nobody is told. Errors: INVALID_ARGUMENT \"idempotency_key\" or \"priority\" (no rule, SCHOOL, GRADES without a grade, a grade outside 0–12, grades with another rule).\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "EnrolmentRuleService_SavePlacePriority",
         "parameters": [
           {
@@ -56805,7 +56805,7 @@
     },
     "/api/v1/schulkern.epochs.v1.TimetableService/ListFreeStudents": {
       "post": {
-        "description": "Who is free in each time window of a grid (*Frei*, wish #440), for teachers and the office only: the students of the grid, by last name, and for each window of the grid that takes offerings those who hold nothing at that time. Confirmed, waiting (PENDING, REQUESTED) and trial enrolments, study time, self modules and repeated coaching appointments hold it, compared by their real times; a place on the waitlist and a rejected enrolment do not and are named beside the student. A child whom a pickup restriction keeps from the caller, or whose plan she as a guardian does not read, is not in it. INVALID_ARGUMENT \"epoch_id\" or \"grid\" (not a UUID); NOT_FOUND \"epoch\" or \"grid\"; PERMISSION_DENIED for students and guardians, also in the view of a guardian who is staff.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Participant lists\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "Who is free in each time window of a grid (*Frei*, wish #440), for teachers and the office only: the students of the grid, by last name, and for each window of the grid that takes offerings those who hold nothing at that time. Confirmed, waiting (PENDING, REQUESTED) and trial enrolments, study time, self modules and repeated coaching appointments hold it, compared by their real times; a place on the waitlist and a rejected enrolment (not of a cancelled offering) do not and are named beside the student. A child whom a pickup restriction keeps from the caller, or whose plan she as a guardian does not read, is not in it. INVALID_ARGUMENT \"epoch_id\" or \"grid\" (not a UUID); NOT_FOUND \"epoch\" or \"grid\"; PERMISSION_DENIED for students and guardians, also in the view of a guardian who is staff.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Participant lists\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "TimetableService_ListFreeStudents",
         "requestBody": {
           "content": {

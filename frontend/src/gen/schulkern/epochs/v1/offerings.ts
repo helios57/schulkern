@@ -228,7 +228,7 @@ export interface OfferingFields {
    * Vortritt für Klassenstufen* (REQ-CUST-ACAD-090): who gets the places of a limited offering first. Always set on a read. Unset in a
    * save leaves the rule the offering has (a new one has the school's default). LAST_OF_LEVEL is INVALID_ARGUMENT "priority" here, and so
    * are GRADES without a grade, a grade outside 0–12 and grades with another rule. The offerings of a whole-year series share one rule: a
-   * save on one writes it on all. A change after the draw is FAILED_PRECONDITION "drawn".
+   * save on one writes it on all. A change once the places are settled (priority_fixed) is FAILED_PRECONDITION "drawn".
    */
   priority: PlacePriority | undefined;
 }
@@ -359,11 +359,11 @@ export interface Offering {
   /** The student writes a text of her own into her week plan here, by the Art the offering shows (OfferingType.own_text). */
   ownText: boolean;
   /**
-   * The grades that have priority for its places (*Vortritt: 11H*, REQ-CUST-ACAD-090), ascending: those the draw ran with once it ran, else
+   * The grades that have priority for its places (*Vortritt: 11H*, REQ-CUST-ACAD-090), ascending: those that held when the places were settled, else
    * those of its rule. Empty without a maximum and when nobody has priority. Everyone who sees the offering reads it.
    */
   priorityGrades: number[];
-  /** Its draw has run: the rule for the priority is fixed. */
+  /** Its places are settled, by a draw or because every request had one: the grades with priority stay as they were then. */
   priorityFixed: boolean;
 }
 

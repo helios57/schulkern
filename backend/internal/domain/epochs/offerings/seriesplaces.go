@@ -34,6 +34,11 @@ func setSeriesMax(ctx context.Context, tx pgx.Tx, now time.Time, seriesID string
 	if err != nil {
 		return nil, err
 	}
+	// A series without a maximum, or one whose draw is still to come, keeps no priority from before.
+	if _, err := tx.Exec(ctx, `UPDATE module_offerings SET settled_priority = NULL WHERE series_id = $1::uuid AND settled_priority IS NOT NULL
+		AND ($2 OR $3 OR (SELECT s.max_set_at IS NULL FROM offering_series s WHERE s.series_id = $1::uuid))`, seriesID, max == 0, reset); err != nil {
+		return nil, err
+	}
 	if max == 0 {
 		if _, err := tx.Exec(ctx, `UPDATE offering_series SET max_set_at = NULL, settled_at = NULL, updated_at = $2 WHERE series_id = $1::uuid`, seriesID, now); err != nil {
 			return nil, err

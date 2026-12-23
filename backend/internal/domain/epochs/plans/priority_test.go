@@ -16,6 +16,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/plans"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 	"github.com/helios57/schulkern/backend/internal/i18n"
+	"github.com/helios57/schulkern/backend/internal/testfx"
 )
 
 const (
@@ -209,6 +210,165 @@ func TestPriority_waitlistAndFixedDraw(t *testing.T) {
 	}
 	if st, _ := s.status(users[3], limited); st != "CONFIRMED" {
 		t.Fatalf("the freed place: she is %s", st)
+	}
+}
+
+// UJ-02.S117, E108: from the close of the window on an offering keeps who had priority, whether it was drawn or everybody had a place, alone or
+// in a series, also when the series is dissolved: another default changes neither the grades nor the waitlist, and no rule is accepted.
+func TestPriority_settledPlacesKeepTheirGrades(t *testing.T) {
+	t.Parallel()
+	for name, c := range map[string]struct {
+		series, dissolve bool
+		// asked are the grades of the requests before the close, later of those who come on the waitlist after it.
+		asked, later  []int
+		before, after *epochsv1.PlacePriority
+		want          []int32
+		// first is the grade that stands on top of the waitlist.
+		first int
+	}{
+		"everybody had a place, nobody had priority":     {asked: []int{10}, later: []int{9, 11}, after: priority(ruleGrades, 11), first: 9},
+		"everybody had a place, 11 had priority":         {asked: []int{10}, later: []int{9, 11}, before: priority(ruleGrades, 11), after: priority(ruleNone), want: []int32{11}, first: 11},
+		"nobody asked":                                   {later: []int{12, 9, 11}, before: priority(ruleGrades, 11), after: priority(ruleGrades, 9), want: []int32{11}, first: 11},
+		"a series that was drawn":                        {series: true, asked: []int{9, 10, 11}, before: priority(ruleGrades, 11), after: priority(ruleNone), want: []int32{11}},
+		"a dissolved series":                             {series: true, dissolve: true, asked: []int{9, 10, 11}, before: priority(ruleGrades, 11), after: priority(ruleNone), want: []int32{11}},
+		"a dissolved series where everybody had a place": {series: true, dissolve: true, asked: []int{10}, before: priority(ruleGrades, 11), after: priority(ruleGrades, 9), want: []int32{11}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			var s *site
+			var offs []string
+			if c.series {
+				w := newPlacesWorld(t)
+				if err := w.setMax(w.offs[0], 1); err != nil {
+					t.Fatal(err)
+				}
+				s, offs = w.site, w.offs
+			} else {
+				s = newSite(t)
+				offs = []string{s.offer("Töpfern", 2, 4, 4, 1, true)}
+			}
+			if c.before != nil {
+				if err := s.schoolPriority(c.before); err != nil {
+					t.Fatal(err)
+				}
+			}
+			users := s.students(len(c.asked) + len(c.later))
+			for i, u := range users {
+				s.grade(u, slices.Concat(c.asked, c.later)[i])
+			}
+			for _, u := range users[:len(c.asked)] {
+				if _, err := s.enrol(s.as(u), offs[0], ""); err != nil {
+					t.Fatal(err)
+				}
+			}
+			_, closes := s.closes()
+			if err := s.draw(closes); err != nil {
+				t.Fatal(err)
+			}
+			if c.dissolve {
+				if _, err := s.off.DissolveOfferingSeries(s.schoolAdmin(), &epochsv1.DissolveOfferingSeriesRequest{IdempotencyKey: key(), OfferingId: offs[0]}); err != nil {
+					t.Fatal(err)
+				}
+			}
+			top := func() int {
+				return s.count(`SELECT coalesce((SELECT se.grade FROM enrolments en JOIN epoch_plans pl USING (plan_id) JOIN student_enrollments se USING (student_id)
+					WHERE en.offering_id = $1::uuid AND en.status = 'WAITLISTED' ORDER BY stands_behind(en.offering_id, en.plan_id), en.draw_position LIMIT 1), 0)::integer`, offs[0])
+			}
+			for _, u := range users[len(c.asked):] {
+				// The place is taken by hand when nobody asked; then each comes on the waitlist.
+				st := s.id(`SELECT student_id::text FROM students WHERE user_id = $1::uuid`, u)
+				_, err := plans.NewAdminService(s.svc).AddToWaitlist(s.schoolAdmin(), &epochsv1.AddToWaitlistRequest{IdempotencyKey: key(), OfferingId: offs[0], StudentId: st})
+				if status.Convert(err).Message() == "not_full" {
+					_, err = s.svc.Enrol(s.schoolAdmin(), &epochsv1.EnrolRequest{IdempotencyKey: key(), OfferingId: offs[0], StudentId: st})
+					s.exec2(`UPDATE enrolments SET status = 'CONFIRMED', warnings = '{}' WHERE offering_id = $1::uuid`, offs[0])
+				}
+				if err != nil {
+					t.Fatal(err)
+				}
+			}
+			if len(c.later) > 0 && top() != c.first {
+				t.Fatalf("grade %d is on top, want %d", top(), c.first)
+			}
+			if err := s.schoolPriority(c.after); err != nil {
+				t.Fatal(err)
+			}
+			if len(c.later) > 0 && top() != c.first {
+				t.Errorf("another default put grade %d on top", top())
+			}
+			for i, o := range offs {
+				got, err := s.off.GetOffering(s.schoolAdmin(), &epochsv1.GetOfferingRequest{OfferingId: o})
+				if err != nil || !got.Offering.PriorityFixed || !slices.Equal(got.Offering.PriorityGrades, c.want) {
+					t.Errorf("offering %d: %v, fixed %v, %v", i+1, got.GetOffering().GetPriorityGrades(), got.GetOffering().GetPriorityFixed(), err)
+				}
+				if err := s.offeringPriority(o, priority(ruleGrades, 12)); status.Convert(err).Message() != "drawn" {
+					t.Errorf("offering %d takes a new rule: %v", i+1, err)
+				}
+			}
+		})
+	}
+}
+
+// UJ-02.S117: the default changes in the middle of the draw, held at the requests: an offering alone and a series are sorted by the very grades
+// they keep.
+func TestPriority_defaultChangesDuringTheDraw(t *testing.T) {
+	t.Parallel()
+	for name, series := range map[string]bool{"an offering alone": false, "a whole-year series": true} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			ctx := context.Background()
+			var s *site
+			var offering string
+			if series {
+				w := newPlacesWorld(t)
+				if err := w.setMax(w.offs[0], 1); err != nil {
+					t.Fatal(err)
+				}
+				s, offering = w.site, w.offs[0]
+			} else {
+				s = newSite(t)
+				offering = s.offer("Töpfern", 2, 4, 4, 1, true)
+			}
+			users := s.students(4)
+			for i, g := range []int{9, 9, 11, 11} {
+				s.grade(users[i], g)
+				if _, err := s.enrol(s.as(users[i]), offering, ""); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if err := s.schoolPriority(priority(ruleGrades, 9)); err != nil {
+				t.Fatal(err)
+			}
+			_, closes := s.closes()
+			held, err := s.pool.Begin(ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer func() { _ = held.Rollback(ctx) }()
+			if _, err := held.Exec(ctx, `SELECT 1 FROM enrolments WHERE offering_id = $1::uuid ORDER BY enrolment_id FOR UPDATE`, offering); err != nil {
+				t.Fatal(err)
+			}
+			drawn := make(chan error, 1)
+			go func() { drawn <- s.draw(closes) }()
+			testfx.Eventually(t, "the draw waits for the requests", func() bool {
+				return s.count(`SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'`) > 0
+			})
+			if err := s.schoolPriority(priority(ruleGrades, 11)); err != nil {
+				t.Fatal(err)
+			}
+			if err := held.Rollback(ctx); err != nil {
+				t.Fatal(err)
+			}
+			if err := <-drawn; err != nil {
+				t.Fatal(err)
+			}
+			if got := s.priorityOf(offering); len(got) != 1 {
+				t.Fatalf("the offering keeps %v", got)
+			}
+			if n := s.count(`SELECT count(*) FROM enrolments en JOIN epoch_plans pl USING (plan_id) JOIN student_enrollments se USING (student_id)
+				JOIN module_offerings o USING (offering_id) WHERE en.offering_id = $1::uuid AND (se.grade = ANY(o.settled_priority)) <> (en.draw_position <= 2)`, offering); n != 0 {
+				t.Errorf("%d students stand against the grades the offering keeps", n)
+			}
+		})
 	}
 }
 

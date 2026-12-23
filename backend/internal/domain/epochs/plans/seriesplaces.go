@@ -278,6 +278,17 @@ func (s *Service) drawOneSeries(ctx context.Context, tx pgx.Tx, now time.Time, e
 	}
 	first := slices.MinFunc(members, func(a, b seriesOffering) int { return a.number - b.number })
 	day := catalog.Day(now).Format(time.DateOnly)
+	// The rule of the first offering holds for the whole series (REQ-CUST-ACAD-090).
+	ids := []string{first.id}
+	for _, m := range members {
+		if m.id != first.id {
+			ids = append(ids, m.id)
+		}
+	}
+	priority, err := keepPriority(ctx, tx, ids...)
+	if err != nil {
+		return err
+	}
 	rows, err := tx.Query(ctx, `
 		SELECT en.enrolment_id::text, en.offering_id::text, pl.student_id::text, stands_behind(en.offering_id, en.plan_id)
 		FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id JOIN module_offerings o ON o.offering_id = en.offering_id
@@ -317,17 +328,13 @@ func (s *Service) drawOneSeries(ctx context.Context, tx pgx.Tx, now time.Time, e
 	}
 	order := students
 	run := ""
-	// The rule of the first offering holds for the whole series (REQ-CUST-ACAD-090).
 	behind, wentTo := map[string]bool{}, ""
 	if len(students) > places {
 		for _, q := range reqs {
 			behind[q.student] = q.behind
 		}
 		order = priorityFirst(Lottery(e.DrawSeed, first.id, students), behind)
-		priority, err := priorityIn(ctx, tx, first.id)
-		if err != nil {
-			return err
-		}
+
 		if wentTo, err = wentFirst(ctx, tx, order, places, behind, priority); err != nil {
 			return err
 		}
@@ -341,9 +348,9 @@ func (s *Service) drawOneSeries(ctx context.Context, tx pgx.Tx, now time.Time, e
 			}
 		}
 		if err := tx.QueryRow(ctx, `
-			INSERT INTO draw_runs (epoch_id, offering_id, run_at, requests, places, result_sha256, series_id, priority_grades)
-			VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6, $7::uuid, $8) RETURNING draw_run_id::text`,
-			e.ID, first.id, now, len(order), places, hex.EncodeToString(sum.Sum(nil)), seriesID, priority).Scan(&run); err != nil {
+			INSERT INTO draw_runs (epoch_id, offering_id, run_at, requests, places, result_sha256, series_id)
+			VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6, $7::uuid) RETURNING draw_run_id::text`,
+			e.ID, first.id, now, len(order), places, hex.EncodeToString(sum.Sum(nil)), seriesID).Scan(&run); err != nil {
 			return err
 		}
 		won := min(places, len(order))

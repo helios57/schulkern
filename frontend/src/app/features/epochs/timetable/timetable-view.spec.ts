@@ -5,6 +5,7 @@ import { GrpcError, GrpcStatus } from 'nggorpc';
 import {
   GetTimetableRequest,
   GetTimetableResponse,
+  ListFreeStudentsResponse,
   TimetableParticipant,
 } from '../../../../gen/schulkern/epochs/v1/timetable';
 import { I18n } from '../../../core/i18n/i18n';
@@ -168,5 +169,57 @@ describe('the timetable: the names of an open offering', () => {
     await settle();
     expect(asked).toHaveLength(3);
     expect(names()).toEqual([]);
+  });
+});
+
+// REQ-CUST-ACAD-089: the numbers of one grid never stand in the windows of another one while its own are on their way.
+describe('the timetable: who is free after a change of the grid', () => {
+  it('shows no number until the one of the new grid is there', async () => {
+    const waiting: (() => void)[] = [];
+    const slot = { weekday: 1, position: 1, row: 1, startsAt: '08:00', endsAt: '09:00', offeringIds: ['o'] };
+    const api = {
+      changes: signal(0),
+      get: (r: GetTimetableRequest) =>
+        Promise.resolve(
+          GetTimetableResponse.fromPartial({
+            epoch: { id: 'e2' },
+            gridId: r.gridId || 'own',
+            participants: true,
+            slots: [slot],
+            offerings: [{ id: 'o', moduleTitle: 'Chor', fields: {} }],
+          }),
+        ),
+      free: (_: string, gridId: string) => {
+        const answer = ListFreeStudentsResponse.fromPartial({
+          students: [{ name: 'Nora Keller' }],
+          windows: [{ weekday: 1, position: 1, free: gridId === 'own' ? [{ student: 0 }] : [] }],
+        });
+        return gridId === 'own' ? Promise.resolve(answer) : new Promise((done) => waiting.push(() => done(answer)));
+      },
+    };
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    TestBed.overrideComponent(TimetableView, { set: { providers: [{ provide: TimetableApi, useValue: api }] } });
+    const i18n = TestBed.inject(I18n);
+    await i18n.use('de-CH');
+    await i18n.register('plan', planDictionary);
+    const fixture = TestBed.createComponent(TimetableView);
+    fixture.componentRef.setInput('link', '/plan/offerings');
+    const settle = async () => {
+      for (let round = 0; round < 6; round++) {
+        fixture.detectChanges();
+        await fixture.whenStable();
+        for (let tick = 0; tick < 5; tick++) await Promise.resolve();
+      }
+    };
+    const row = () =>
+      (fixture.nativeElement as HTMLElement).querySelector('[data-e2e="free.row"]')?.textContent?.trim();
+    await settle();
+    expect(row()).toBe('Frei: 1');
+    fixture.componentRef.setInput('gridId', 'far');
+    await settle();
+    expect(row()).toBeUndefined();
+    waiting.forEach((done) => done());
+    await settle();
+    expect(row()).toBe('Frei: 0');
   });
 });

@@ -1,13 +1,23 @@
 -- 0389_epochs_place_priority: which grades get the places of a limited offering first (wish #441; REQ-CUST-ACAD-090; UJ-02.S116, S117,
--- E108; ADR-27, DATA-MODEL §4). The school sets a default, an offering may have a rule of its own, and a draw keeps the grades it was
--- drawn with. Without a setting nobody has priority and every draw is as before. The previous binary neither reads nor writes any of
--- it: a draw it runs has no priority.
+-- E108; ADR-27, DATA-MODEL §4). The school sets a default, an offering may have a rule of its own, and an offering keeps the grades that
+-- held when its places were settled. Without a setting nobody has priority and every draw is as before. The previous binary neither reads
+-- nor writes any of it: a draw it runs has no priority.
 
 -- NULL: the school's default; empty: nobody has priority here; else the grades that have.
 ALTER TABLE module_offerings ADD COLUMN priority_grades smallint[]
     CHECK (priority_grades <@ ARRAY[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]::smallint[]);
--- The grades that had priority when the draw ran: a later change of a setting changes neither the draw nor its waitlist.
-ALTER TABLE draw_runs ADD COLUMN priority_grades smallint[] NOT NULL DEFAULT '{}';
+-- The grades that held when the places were settled, by a draw or because everybody had one; NULL before. No later change of a setting, of
+-- the levels or of the series changes them, nor the order of the waitlist.
+ALTER TABLE module_offerings ADD COLUMN settled_priority smallint[]
+    CHECK (settled_priority <@ ARRAY[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]::smallint[]);
+-- Nobody had priority in what is settled so far. What was settled without a draw and has no waitlist is not seen here; it gets the same
+-- with the first change of a rule, which freezes it before.
+UPDATE module_offerings o SET settled_priority = '{}'
+WHERE o.max_participants > 0 AND (
+    EXISTS (SELECT 1 FROM draw_runs d WHERE d.offering_id = o.offering_id)
+    OR EXISTS (SELECT 1 FROM offering_series s WHERE s.series_id = o.series_id AND s.whole_year AND s.settled_at IS NOT NULL)
+    OR EXISTS (SELECT 1 FROM enrolments en LEFT JOIN draw_runs d ON d.draw_run_id = en.draw_run_id
+               WHERE en.offering_id = o.offering_id AND (en.status = 'WAITLISTED' OR d.series_id IS NOT NULL)));
 
 -- The default of the school; without a row nobody has priority.
 CREATE TABLE epoch_priority_settings (
@@ -36,18 +46,12 @@ CREATE FUNCTION priority_offering(p_offering uuid) RETURNS uuid LANGUAGE sql STA
                      WHERE o.offering_id = p_offering ORDER BY f.status = 'RELEASED' DESC, e.number, f.offering_id LIMIT 1), p_offering)
 $$;
 
--- The draw that decided the places of an offering, also as one of a series that was drawn as a whole; NULL without a draw.
-CREATE FUNCTION priority_draw(p_offering uuid) RETURNS uuid LANGUAGE sql STABLE AS $$
-    SELECT d.draw_run_id FROM module_offerings o JOIN draw_runs d ON d.offering_id = o.offering_id OR (d.series_id IS NOT NULL AND d.series_id = o.series_id)
-    WHERE o.offering_id = p_offering ORDER BY d.offering_id = o.offering_id DESC LIMIT 1
-$$;
-
--- The grades that have priority in an offering: those its draw ran with, else the offering's own ones, else the school's default. This is
--- the one answer to "who has priority here".
+-- The grades that have priority in an offering: those that held when its places were settled, else the offering's own ones, else the
+-- school's default. This is the one answer to "who has priority here".
 CREATE FUNCTION offering_priority_grades(p_offering uuid) RETURNS smallint[] LANGUAGE sql STABLE AS $$
-    SELECT coalesce((SELECT d.priority_grades FROM draw_runs d WHERE d.draw_run_id = priority_draw(p_offering)),
-                    f.priority_grades, school_priority_grades(f.grid_id))
-    FROM module_offerings f WHERE f.offering_id = priority_offering(p_offering)
+    SELECT coalesce(o.settled_priority, f.priority_grades, school_priority_grades(f.grid_id))
+    FROM module_offerings o JOIN module_offerings f ON f.offering_id = priority_offering(p_offering)
+    WHERE o.offering_id = p_offering
 $$;
 
 -- Whether the student of a plan stands behind others in an offering: some grades have priority there and hers in that epoch has not.

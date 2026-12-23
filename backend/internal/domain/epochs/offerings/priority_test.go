@@ -115,13 +115,27 @@ func TestPriority_ofASeries(t *testing.T) {
 			t.Errorf("an offering of the series: %v", got)
 		}
 	}
-	s.exec(`INSERT INTO draw_runs (epoch_id, offering_id, series_id, run_at, requests, places, result_sha256, priority_grades)
-		SELECT epoch_id, offering_id, series_id, '2026-10-09', 0, 0, repeat('0', 64), '{11}' FROM module_offerings WHERE offering_id = $1::uuid`, e2)
+	s.exec(`UPDATE offering_series SET settled_at = '2026-10-09' WHERE series_id = (SELECT series_id FROM module_offerings WHERE offering_id = $1::uuid)`, e2)
 	f.Priority = byGrades(9)
 	if _, err := s.svc.UpdateOffering(s.lukas, &epochsv1.UpdateOfferingRequest{IdempotencyKey: key(), OfferingId: e3, Fields: f}); code(err) != codes.FailedPrecondition || message(err) != "drawn" {
 		t.Errorf("after the draw of the series: %v", err)
 	}
-	if !read(e3).PriorityFixed {
-		t.Error("the rule of the series is not fixed")
+	// An offering that joins later has what the series was settled with, and each keeps it when the series is dissolved.
+	e4 := s.offer("Holzwerkstatt I", 4, 4, "", true)
+
+	f.Priority = nil
+	if _, err := s.svc.UpdateOffering(s.lukas, &epochsv1.UpdateOfferingRequest{IdempotencyKey: key(), OfferingId: e3, Fields: f}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.svc.SaveOfferingSeries(s.lukas, &epochsv1.SaveOfferingSeriesRequest{IdempotencyKey: key(), OfferingId: e2, LinkedOfferingIds: []string{e3, e4}, WholeYear: true}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.svc.DissolveOfferingSeries(s.lukas, &epochsv1.DissolveOfferingSeriesRequest{IdempotencyKey: key(), OfferingId: e2}); err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []string{e2, e3, e4} {
+		if got := read(id); !got.PriorityFixed || !slices.Equal(got.PriorityGrades, []int32{11}) {
+			t.Errorf("after the series: fixed %v, %v", got.PriorityFixed, got.PriorityGrades)
+		}
 	}
 }

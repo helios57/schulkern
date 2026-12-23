@@ -104,9 +104,14 @@ func wentFirst(ctx context.Context, tx pgx.Tx, order []string, places int, behin
 	return offerings.GradeSubjects(ctx, tx, grades)
 }
 
-// priorityIn are the grades that have priority in an offering now.
-func priorityIn(ctx context.Context, tx pgx.Tx, offering string) (grades []int32, err error) {
-	err = tx.QueryRow(ctx, `SELECT offering_priority_grades($1::uuid)`, offering).Scan(&grades)
+// keepPriority settles the priority of the offerings a draw decides, all with one read of the rules, and returns the grades that have it in
+// the first one: from here on the draw and everything after it reads only what is kept.
+func keepPriority(ctx context.Context, tx pgx.Tx, ids ...string) (grades []int32, err error) {
+	if _, err := tx.Exec(ctx, `UPDATE module_offerings SET settled_priority = offering_priority_grades(offering_id)
+		WHERE offering_id = ANY($1::uuid[]) AND settled_priority IS NULL`, ids); err != nil {
+		return nil, err
+	}
+	err = tx.QueryRow(ctx, `SELECT settled_priority FROM module_offerings WHERE offering_id = $1::uuid`, ids[0]).Scan(&grades)
 	return grades, err
 }
 
@@ -196,6 +201,10 @@ func (s *Service) draw(ctx context.Context, tx pgx.Tx, now time.Time, e catalog.
 	touched := map[string]limited{}
 	for _, o := range todo {
 		titles[o.id] = o.title
+		priority, err := keepPriority(ctx, tx, o.id)
+		if err != nil {
+			return err
+		}
 		reqRows, err := tx.Query(ctx, `
 			SELECT en.enrolment_id::text, pl.student_id::text, coalesce(en.alternative_offering_id::text, ''), stands_behind(en.offering_id, en.plan_id)
 			FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
@@ -241,10 +250,6 @@ func (s *Service) draw(ctx context.Context, tx pgx.Tx, now time.Time, e catalog.
 		}
 		// The grades with priority first, the lottery's order among them and among the others (REQ-CUST-ACAD-090).
 		order := priorityFirst(Lottery(e.DrawSeed, o.id, students), behind)
-		priority, err := priorityIn(ctx, tx, o.id)
-		if err != nil {
-			return err
-		}
 		first, err := wentFirst(ctx, tx, order, places, behind, priority)
 		if err != nil {
 			return err
@@ -262,9 +267,9 @@ func (s *Service) draw(ctx context.Context, tx pgx.Tx, now time.Time, e catalog.
 		}
 		var run string
 		if err := tx.QueryRow(ctx, `
-			INSERT INTO draw_runs (epoch_id, offering_id, run_at, requests, places, result_sha256, priority_grades)
-			VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6, $7) RETURNING draw_run_id::text`,
-			e.ID, o.id, now, len(order), places, hex.EncodeToString(sum.Sum(nil)), priority).Scan(&run); err != nil {
+			INSERT INTO draw_runs (epoch_id, offering_id, run_at, requests, places, result_sha256)
+			VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6) RETURNING draw_run_id::text`,
+			e.ID, o.id, now, len(order), places, hex.EncodeToString(sum.Sum(nil))).Scan(&run); err != nil {
 			return err
 		}
 		// One audit row per drawn offering: the offering and the counts, no names (UJ-02.S9).

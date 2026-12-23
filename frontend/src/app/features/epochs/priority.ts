@@ -20,6 +20,10 @@ export function priorityText(i18n: I18n, grades: readonly number[]): string {
   return grades.length > 0 ? i18n.t('plan.priority.line', { grades: gradeNames(i18n, grades).join(', ') }) : '';
 }
 
+/** Whether a rule can be saved: chosen grades need at least one. */
+export const complete = (p: PlacePriority): boolean =>
+  p.rule !== PriorityRule.PRIORITY_RULE_GRADES || p.grades.length > 0;
+
 export const offeringPriority = (i18n: I18n, o: Offering | null | undefined): string =>
   priorityText(i18n, o?.priorityGrades ?? []);
 
@@ -31,7 +35,7 @@ const NAMES: Readonly<Partial<Record<PriorityRule, I18nKey>>> = {
 
 /**
  * The choice of a rule and, for *Klassenstufen wählen*, of its grades: in the form of an offering (with the default of the school as the
- * first choice) and in the settings. It tells the page only a rule that can be saved: chosen grades from the first one on.
+ * first choice) and in the settings. *Klassenstufen wählen* without a grade is told to the page too, which does not save it (`complete`).
  */
 @Component({
   selector: 'sk-priority-choice',
@@ -63,7 +67,7 @@ const NAMES: Readonly<Partial<Record<PriorityRule, I18nKey>>> = {
         }
       </fieldset>
       @if (grades().length === 0) {
-        <div class="sk-help" data-e2e="priority.missing">{{ i18n.t('plan.priority.missing') }}</div>
+        <div class="sk-error" role="alert" data-e2e="priority.missing">{{ i18n.t('plan.priority.missing') }}</div>
       }
     }
   `,
@@ -116,12 +120,12 @@ export class PriorityChoice {
   protected pick(rule: PriorityRule): void {
     this.rule.set(rule);
     this.grades.set([]);
-    if (rule !== this.byGrades) this.picked.emit({ rule, grades: [] });
+    this.picked.emit({ rule, grades: [] });
   }
 
   protected toggle(grade: number): void {
     const has = this.grades().includes(grade);
     this.grades.update((list) => (has ? list.filter((g) => g !== grade) : [...list, grade].sort((a, b) => a - b)));
-    if (this.grades().length > 0) this.picked.emit({ rule: this.byGrades, grades: [...this.grades()] });
+    this.picked.emit({ rule: this.byGrades, grades: [...this.grades()] });
   }
 }

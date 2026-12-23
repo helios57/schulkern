@@ -95,7 +95,7 @@ func Fill(ctx context.Context, db Querier, offerings ...*epochsv1.Offering) erro
 		SELECT o.offering_id::text, CASE WHEN t.type_id = o.type_id THEN t.type_id::text ELSE '' END, coalesce(t.type_id::text, ''), coalesce(t.label, ''), coalesce(t.colour, 0),
 		       coalesce(t.own_text, `+modules.LivedKind+` = 'STUDY_TIME'),
 		       CASE WHEN o.max_participants > 0 THEN offering_priority_grades(o.offering_id) ELSE '{}' END, r.priority_grades,
-		       o.max_participants > 0 AND priority_draw(o.offering_id) IS NOT NULL
+		       o.max_participants > 0 AND o.settled_priority IS NOT NULL
 		FROM module_offerings o
 		JOIN module_offerings r ON r.offering_id = priority_offering(o.offering_id)
 		JOIN modules m ON m.module_id = o.module_id

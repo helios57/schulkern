@@ -6,7 +6,7 @@ The one document that keeps history besides the commit messages and the making-o
 
 The timetable of all offerings says in every window how many students are free then, for the teachers and the office; a click names them with class and coach, with a hint at whoever is on a waitlist or was rejected, and the list narrows to a site, a level or any coach. Families never see it.
 
-A limited offering can give grades a place first, by a default of the school (nobody, the last grade of each level, or chosen grades) or by a rule of its own. The lot decides among them and then among the others, the waitlist and a freed place follow the same order, and whoever waits because of it reads so. Without a setting the draw is unchanged, and a draw that ran stays as it is (migration 0389).
+A limited offering can give grades a place first, by a default of the school (nobody, the last grade of each level, or chosen grades) or by a rule of its own. The lot decides among them and then among the others, the waitlist and a freed place follow the same order, and whoever waits because of it reads so. Without a setting the draw is unchanged, and an offering whose places are settled keeps what held then (migration 0389).
 
 The demo has data for the lunch: subscriptions, days signed off, meals of the staff and a menu for this week and the next.
 

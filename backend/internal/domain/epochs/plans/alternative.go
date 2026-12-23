@@ -89,6 +89,10 @@ func decided(ctx context.Context, db querier, offeringID string, now time.Time) 
 // the end of its list (the position is returned); before that the place is REQUESTED until the draw. The student is the one whose
 // place it is: a whole-year series does not count her own places against her.
 func afterDraw(ctx context.Context, db querier, offeringID, student string, max int, now time.Time) (string, int, error) {
+	// Before anybody stands on its waitlist an offering keeps who has priority there.
+	if _, err := offerings.SettlePriority(ctx, db, now, offeringID); err != nil {
+		return "", 0, err
+	}
 	// The places of an offering of a whole-year series with a maximum are the series' places (slice 2D.24).
 	if id, err := limitedSeries(ctx, db, offeringID); err != nil || id != "" {
 		if err != nil {

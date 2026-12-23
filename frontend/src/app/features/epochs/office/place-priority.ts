@@ -5,7 +5,7 @@ import { EnrolmentRuleServiceDefinition } from '../../../../gen/schulkern/epochs
 import { PlacePriority, PriorityRule } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { I18n } from '../../../core/i18n/i18n';
 import { EventStream } from '../../../core/rpc/events';
-import { PriorityChoice } from '../priority';
+import { PriorityChoice, complete } from '../priority';
 
 /**
  * *Vortritt bei beschränkten Plätzen* (wish 441; REQ-CUST-ACAD-090; UJ-02.S116; board Epochs): the default of the school for every limited
@@ -81,7 +81,8 @@ export class PlacePrioritySetting {
   }
 
   protected async save(priority: PlacePriority): Promise<void> {
-    if (this.saving()) return;
+    this.saved.set(false);
+    if (this.saving() || !complete(priority)) return;
     const was = this.priority();
     this.saving.set(true);
     this.saved.set(false);

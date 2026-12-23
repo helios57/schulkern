@@ -108,6 +108,27 @@ func TestFreeStudents(t *testing.T) {
 	if got := freeAt(read(), name, 2, 4); got != "-" {
 		t.Errorf("a proposed self module: %q", got)
 	}
+	// A coaching appointment that repeats does too, a single one does not.
+	s.exec2(`DELETE FROM self_modules WHERE student_id = $1::uuid`, nora)
+	s.exec2(`INSERT INTO coaching_grid_settings (grid_id, enabled, updated_at) VALUES ($1::uuid, true, $2) ON CONFLICT (grid_id) DO UPDATE SET enabled = true`, def, s.clock.Now())
+	appointment := s.id(`INSERT INTO coaching_appointments (coach_user_id, grid_id, weekday, window_id, repeat, first_day, last_day, updated_at, row_version)
+		SELECT u.user_id, w.grid_id, 2, w.time_window_id, 'ONCE', '2026-10-27', '2026-10-27', $2, 1 FROM time_windows w, users u
+		WHERE w.grid_id = $1::uuid AND w.weekday = 2 AND w.position = 4 AND u.roles & 4 <> 0 ORDER BY u.user_id LIMIT 1 RETURNING appointment_id::text`, def, s.clock.Now())
+	s.exec2(`INSERT INTO coaching_appointment_students (appointment_id, student_id) VALUES ($1::uuid, $2::uuid)`, appointment, nora)
+	if got := freeAt(read(), name, 2, 4); got != "" {
+		t.Errorf("a single appointment: %q", got)
+	}
+	s.exec2(`UPDATE coaching_appointments SET repeat = 'WEEKLY', last_day = NULL WHERE appointment_id = $1::uuid`, appointment)
+	if got := freeAt(read(), name, 2, 4); got != "-" {
+		t.Errorf("a weekly appointment: %q", got)
+	}
+	s.exec2(`DELETE FROM coaching_appointment_students WHERE appointment_id = $1::uuid`, appointment)
+	// What was rejected in an offering that is cancelled now is no hint any more.
+	put(clay, "REJECTED", false)
+	s.exec2(`UPDATE module_offerings SET status = 'CANCELLED' WHERE offering_id = $1::uuid`, clay)
+	if got := freeAt(read(), name, 2, 4); got != "" {
+		t.Errorf("rejected in a cancelled offering: %q", got)
+	}
 	// The windows are those of the grid that take offerings: no fixed block, no extra window.
 	want := s.count(`SELECT count(*) FROM time_windows WHERE grid_id = $1::uuid AND kind = 'MODULE'`, def)
 	if v := read(); len(v.Windows) != want || v.Students[0].ClassName == "" {

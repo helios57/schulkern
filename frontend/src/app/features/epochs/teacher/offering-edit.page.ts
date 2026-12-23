@@ -30,7 +30,7 @@ import { CancelPanel } from '../office/cancel-panel';
 import { KindsApi } from '../office/kinds.api';
 import { artOf, copiedArt, gridsWithArt, movedArt, pickedArt, sameArt } from './arts';
 import { KINDS, WORKLOADS, hours, kindName, meta, noHours } from './labels';
-import { PriorityChoice } from '../priority';
+import { PriorityChoice, complete } from '../priority';
 import { ModulesApi } from './modules.api';
 import { SeriesForm } from './series-form';
 import {
@@ -418,7 +418,16 @@ export class OfferingEditPage {
   });
 
   protected readonly errors = computed(() => {
-    const e: { time?: I18nKey; own?: I18nKey; min?: I18nKey; max?: I18nKey; minMax?: I18nKey; pass?: I18nKey } = {};
+    const e: {
+      time?: I18nKey;
+      own?: I18nKey;
+      min?: I18nKey;
+      max?: I18nKey;
+      minMax?: I18nKey;
+      pass?: I18nKey;
+      priority?: I18nKey;
+    } = {};
+    if (!this.priorityOff() && !complete(this.priority())) e.priority = 'plan.priority.missing';
     if (!this.noFixedTime() && this.ownTime()) {
       if (this.weekday() < 1 || !this.ownStart() || !this.ownEnd()) e.time = 'modules.offer.own.missing';
       else if (this.ownEnd() <= this.ownStart()) e.own = 'modules.offer.own.error';
@@ -880,7 +889,8 @@ export class OfferingEditPage {
       roomId: this.roomId(),
       maxParticipants: this.max().trim() ? Number(this.max().trim()) : 0,
       minParticipants: this.min().trim() ? Number(this.min().trim()) : 0,
-      priority: this.priority(),
+      // Without a maximum an unfinished choice is off with the field: the rule stays as it is.
+      priority: complete(this.priority()) ? this.priority() : undefined,
       groupLabel: this.group().trim(),
       topic: this.topic().trim(),
       passPercent: this.pass().trim() ? Number(this.pass().trim()) : 0,
