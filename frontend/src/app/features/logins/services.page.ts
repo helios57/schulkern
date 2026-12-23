@@ -39,7 +39,7 @@ export function wrongIn(s: LoginServiceSettings): {
   const address = s.address.trim();
   return {
     ...(s.name.trim() ? {} : { name: 'logins.set.error.name' as const }),
-    ...(!address || /^https?:\/\/[^\s@]+$/.test(address) ? {} : { address: 'logins.set.error.address' as const }),
+    ...(!address || /^https?:\/\/[^\s@]+$/i.test(address) ? {} : { address: 'logins.set.error.address' as const }),
     ...(s.allLevels || s.levelIds.length > 0 ? {} : { levels: 'logins.set.error.levels' as const }),
     ...(names.length > 0 && names.every(Boolean) && new Set(names).size === names.length
       ? {}

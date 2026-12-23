@@ -84,10 +84,14 @@ func counts(ctx context.Context, db people.Querier, serviceID string) (filled ma
 	return filled, children, nil
 }
 
-// address reports whether a text is an address a browser opens: http or https, a host, and no user name or password in it.
-func address(text string) bool {
+// address reports whether a text is an address a browser opens: http or https, a host, and no user name or password in it. It returns the text with
+// its scheme in lower case, as login_services holds it.
+func address(text string) (string, bool) {
 	u, err := url.Parse(text)
-	return err == nil && (u.Scheme == "https" || u.Scheme == "http") && u.Host != "" && u.User == nil && !strings.ContainsAny(text, " \t\r\n")
+	if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" || u.User != nil || strings.ContainsAny(text, " \t\r\n") {
+		return "", false
+	}
+	return u.Scheme + text[len(u.Scheme):], true
 }
 
 // check reads the typed service.
@@ -103,8 +107,11 @@ func check(in *loginsv1.LoginServiceSettings) (service, error) {
 	if x.address, err = command.Text("address", in.GetAddress(), MaxAddress); err != nil {
 		return x, err
 	}
-	if x.address != "" && !address(x.address) {
-		return x, command.Invalid("address")
+	if x.address != "" {
+		var ok bool
+		if x.address, ok = address(x.address); !ok {
+			return x, command.Invalid("address")
+		}
 	}
 	if !x.allLevels {
 		x.levels = slices.Clone(in.GetLevelIds())

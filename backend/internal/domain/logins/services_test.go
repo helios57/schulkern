@@ -46,7 +46,7 @@ func TestServices_keepAndRemove(t *testing.T) {
 	list := s.services()
 	same(t, "the services", shown(list[0])+"\n"+shown(list[1]), "Lernplattform v1 true 0 3: Benutzername/false/3 Passwort/true/3\n"+
 		"Tipptrainer v1 false 1 1: Benutzername/false/1 Passwort/true/1 Benutzername ohne Umlaute/false/1")
-	added, err := s.saveService(&loginsv1.LoginServiceSettings{Name: " Bibliothek ", Address: "https://bibliothek.example.ch/start", LevelIds: list[1].LevelIds,
+	added, err := s.saveService(&loginsv1.LoginServiceSettings{Name: " Bibliothek ", Address: "HTTPS://bibliothek.example.ch/start", LevelIds: list[1].LevelIds,
 		Fields: []*loginsv1.LoginField{{Name: "Kartennummer"}, {Name: "PIN", Secret: true}}}, 0)
 	s.ok(err)
 	got := s.services()[0]

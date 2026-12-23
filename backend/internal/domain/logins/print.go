@@ -53,7 +53,7 @@ func (s *Service) PrintLogins(ctx context.Context, req *loginsv1.PrintLoginsRequ
 		}
 		var pages []*pdf.Page
 		for _, c := range children {
-			if !c.read {
+			if !c.staff {
 				out.Barred = append(out.Barred, c.name()) // somebody else prints hers
 				continue
 			}

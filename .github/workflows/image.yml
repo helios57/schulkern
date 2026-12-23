@@ -42,6 +42,13 @@ jobs:
           version="0.1.${{ github.run_number }}"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "build=$version-$(git rev-parse --short=7 HEAD)" >> "$GITHUB_OUTPUT"
+      # As in .github/actions/toolchain; ci/image.sh builds with the daemon itself, so its base images follow the daemon's mirror.
+      - name: Pull from Docker Hub through a mirror
+        run: |
+          sudo mkdir -p /etc/docker
+          { cat /etc/docker/daemon.json 2> /dev/null || echo '{}'; } | jq '."registry-mirrors" = ["https://mirror.gcr.io"]' > "$RUNNER_TEMP/daemon.json"
+          sudo cp "$RUNNER_TEMP/daemon.json" /etc/docker/daemon.json
+          sudo systemctl restart docker
       - name: Build and judge the image
         env:
           BUILD_ID: ${{ steps.version.outputs.build }}

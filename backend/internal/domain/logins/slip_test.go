@@ -68,6 +68,14 @@ func TestPrint_nothingButTheLogins(t *testing.T) {
 	}
 	s.exec(`DELETE FROM pickup_restrictions`)
 
+	// Nor has her own child, whose logins she reads as its mother: the school prints them, not the family.
+	s.link("Karin Tobler", s.nora, true)
+	out, err = s.svc.PrintLogins(s.as("Karin Tobler"), &loginsv1.PrintLoginsRequest{ClassId: class})
+	if s.ok(err); pages(pdftest.Plain(out.Data)) != 1 || strings.Join(out.Barred, ", ") != "Norah Keller" || bytes.Contains(pdftest.Plain(out.Data), pdf.Literal("Norah Keller")) {
+		t.Errorf("the pile with her own child: barred %v", out.Barred)
+	}
+	s.exec(`DELETE FROM student_guardians WHERE guardian_id = (SELECT guardian_id FROM guardians WHERE user_id = $1::uuid)`, s.person("Karin Tobler"))
+
 	// Whoever left has no page in the pile of the class any more.
 	s.leaves(s.nora, "2026-11-18")
 	if out, err = s.svc.PrintLogins(karin, &loginsv1.PrintLoginsRequest{ClassId: class}); err != nil || pages(pdftest.Plain(out.Data)) != 1 {

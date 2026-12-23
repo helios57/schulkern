@@ -535,6 +535,20 @@ test.describe('UJ-17 the logins of the children', () => {
     await openLogins(page);
     await page.getByTestId('login.reveal').first().click();
     await expect(page.getByTestId('login.text').getByText(LOGINS.leo.covered)).toBeVisible();
+
+    // Within the minute she signs out: the password leaves the page with her, the way back shows nothing, and after a new sign-in it is covered.
+    await page.getByTestId('shell.account.open').click();
+    await page.getByTestId('shell.account.signout').click();
+    await expect(page).toHaveURL('/login');
+    await expect(page.locator('body')).not.toContainText(LOGINS.leo.covered);
+    await page.goBack();
+    await expect(page).toHaveURL('/login');
+    await expect(page.locator('body')).not.toContainText(LOGINS.leo.covered);
+    await signIn(page, server, mail, mirjam.email);
+    await openLogins(page);
+    await expect(page.getByTestId('login.reveal').first()).toBeVisible();
+    await expect(page.getByTestId('login.text').nth(1)).toContainText(COVERED);
+    await expect(page.getByTestId('login.text').getByText(LOGINS.leo.covered)).toHaveCount(0);
   });
 
   test('Nora has left: Karin still opens her logins, with the day they are deleted; her coach does not @UJ-17.E138', async ({
