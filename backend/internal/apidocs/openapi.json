@@ -25532,6 +25532,29 @@
         },
         "type": "object"
       },
+      "schulkern.learning.v1.CloseYearReportReadingRequest": {
+        "description": "Says that a report is read.",
+        "properties": {
+          "academicYearId": {
+            "description": "The school year of the report.",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "UUID chosen by the client; a repeated request gets the first answer.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "UUID of the child.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.learning.v1.CloseYearReportReadingResponse": {
+        "description": "Empty answer: the coach was told.",
+        "properties": {},
+        "type": "object"
+      },
       "schulkern.learning.v1.CorrectYearReportRequest": {
         "description": "Begins a correction.",
         "properties": {
@@ -25916,6 +25939,29 @@
         },
         "type": "object"
       },
+      "schulkern.learning.v1.HandOnYearReportRequest": {
+        "description": "Hands a report on.",
+        "properties": {
+          "academicYearId": {
+            "description": "The school year of the report.",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "UUID chosen by the client; a repeated request gets the first answer.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "UUID of the child.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.learning.v1.HandOnYearReportResponse": {
+        "description": "Empty answer: the reader was told.",
+        "properties": {},
+        "type": "object"
+      },
       "schulkern.learning.v1.ListMyYearReportsRequest": {
         "description": "Asks for the finished reports of the caller's family.",
         "properties": {},
@@ -26258,6 +26304,10 @@
               "$ref": "#/components/schemas/schulkern.learning.v1.YearReportGap"
             },
             "type": "array"
+          },
+          "notRead": {
+            "description": "Nobody read it as the second, although the school works with it.",
+            "type": "boolean"
           },
           "pdf": {
             "contentEncoding": "base64",
@@ -26688,6 +26738,77 @@
         },
         "type": "object"
       },
+      "schulkern.learning.v1.SaveYearReportNoteRequest": {
+        "description": "Saves a note.",
+        "properties": {
+          "academicYearId": {
+            "description": "The school year of the report.",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "UUID chosen by the client; a repeated request gets the first answer.",
+            "type": "string"
+          },
+          "noteId": {
+            "description": "UUID of the note; empty for a new one.",
+            "type": "string"
+          },
+          "sectionId": {
+            "description": "A new note: UUID of the section it stands at.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "UUID of the child.",
+            "type": "string"
+          },
+          "text": {
+            "description": "At most 1000 characters; empty takes the note out.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.learning.v1.SaveYearReportNoteResponse": {
+        "description": "The note.",
+        "properties": {
+          "noteId": {
+            "description": "Its UUID.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.learning.v1.SaveYearReportReaderRequest": {
+        "description": "Chooses the reader of a coach.",
+        "properties": {
+          "coachUserId": {
+            "description": "UUID of the coach.",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "UUID chosen by the client; a repeated request gets the first answer.",
+            "type": "string"
+          },
+          "readerUserId": {
+            "description": "UUID of the reader; empty for nobody.",
+            "type": "string"
+          },
+          "seenUserId": {
+            "description": "The reader the caller saw; empty for nobody.",
+            "type": "string"
+          },
+          "templateId": {
+            "description": "UUID of the template.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.learning.v1.SaveYearReportReaderResponse": {
+        "description": "Empty answer: the pair is saved.",
+        "properties": {},
+        "type": "object"
+      },
       "schulkern.learning.v1.SaveYearReportSectionRequest": {
         "description": "Adds or renames a section.",
         "properties": {
@@ -27097,6 +27218,37 @@
         "properties": {},
         "type": "object"
       },
+      "schulkern.learning.v1.TickYearReportNoteRequest": {
+        "description": "Ticks a note.",
+        "properties": {
+          "academicYearId": {
+            "description": "The school year of the report.",
+            "type": "string"
+          },
+          "done": {
+            "description": "*Erledigt*.",
+            "type": "boolean"
+          },
+          "idempotencyKey": {
+            "description": "UUID chosen by the client; a repeated request gets the first answer.",
+            "type": "string"
+          },
+          "noteId": {
+            "description": "UUID of the note.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "UUID of the child.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.learning.v1.TickYearReportNoteResponse": {
+        "description": "Empty answer: the tick is saved.",
+        "properties": {},
+        "type": "object"
+      },
       "schulkern.learning.v1.YearReport": {
         "description": "The report of one child as the caller may read it.",
         "properties": {
@@ -27174,6 +27326,10 @@
             "$ref": "#/components/schemas/schulkern.learning.v1.YearReportOverview",
             "description": "The table of the year's modules that is enclosed; absent when the template encloses none, and on a level without completion sheets."
           },
+          "reading": {
+            "$ref": "#/components/schemas/schulkern.learning.v1.YearReportReading",
+            "description": "The second reading; only with `whole`, and absent on a template without one and while a version stands."
+          },
           "sections": {
             "description": "The sections with the fields the caller may read.",
             "items": {
@@ -27184,6 +27340,10 @@
           "siteName": {
             "description": "The site of the template; empty for all sites.",
             "type": "string"
+          },
+          "stage": {
+            "$ref": "#/components/schemas/schulkern.learning.v1.YearReportTimelineStage",
+            "description": "The stage it is in; only with `whole` and while it is not finished."
           },
           "studentId": {
             "description": "UUID of the child.",
@@ -27964,6 +28124,32 @@
         },
         "type": "object"
       },
+      "schulkern.learning.v1.YearReportNote": {
+        "description": "What a reader wrote at a section; it never stands in the report.",
+        "properties": {
+          "byName": {
+            "description": "Who wrote it; empty when the account is gone.",
+            "type": "string"
+          },
+          "done": {
+            "description": "The coach ticked it.",
+            "type": "boolean"
+          },
+          "noteId": {
+            "description": "Its UUID.",
+            "type": "string"
+          },
+          "sectionId": {
+            "description": "UUID of the section.",
+            "type": "string"
+          },
+          "text": {
+            "description": "The text.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.learning.v1.YearReportOfferedText": {
         "description": "A text suggestion of the school, filled in for this child.",
         "properties": {
@@ -28121,6 +28307,32 @@
         },
         "type": "object"
       },
+      "schulkern.learning.v1.YearReportPair": {
+        "description": "A coach and who reads her reports.",
+        "properties": {
+          "active": {
+            "description": "The reader is an active teacher; else somebody else is to be chosen.",
+            "type": "boolean"
+          },
+          "coachName": {
+            "description": "Her first and last name.",
+            "type": "string"
+          },
+          "coachUserId": {
+            "description": "UUID of the coach.",
+            "type": "string"
+          },
+          "readerName": {
+            "description": "The first and last name of the reader.",
+            "type": "string"
+          },
+          "readerUserId": {
+            "description": "Who reads them; empty for nobody.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.learning.v1.YearReportParagraph": {
         "description": "A paragraph of a finished report.",
         "properties": {
@@ -28215,6 +28427,39 @@
         },
         "type": "object"
       },
+      "schulkern.learning.v1.YearReportReading": {
+        "description": "The second reading of a report.",
+        "properties": {
+          "due": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day it is due; absent while the school set none."
+          },
+          "mine": {
+            "description": "The caller is the reader and has the report.",
+            "type": "boolean"
+          },
+          "notes": {
+            "description": "The notes, in the order they were written.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.learning.v1.YearReportNote"
+            },
+            "type": "array"
+          },
+          "readOn": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day she was done; absent before."
+          },
+          "readerName": {
+            "description": "Who reads the reports of this coach, or has this one; empty for nobody.",
+            "type": "string"
+          },
+          "withReader": {
+            "description": "The report is with her.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.learning.v1.YearReportRow": {
         "description": "A report in the list.",
         "properties": {
@@ -28260,16 +28505,46 @@
             "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
             "description": "The day she left the school; absent while she attends it."
           },
+          "missing": {
+            "description": "What is missing with whom, \"Deutsch (Petra Lang)\"; empty for the secretary.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "name": {
             "description": "Her first and last name.",
             "type": "string"
+          },
+          "noCoach": {
+            "description": "The school admin only: nobody answers for it but the school admins.",
+            "type": "boolean"
           },
           "opensOn": {
             "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
             "description": "The first day writers can open it, while that day lies ahead."
           },
+          "overdue": {
+            "description": "The day of its stage has passed.",
+            "type": "boolean"
+          },
+          "readerName": {
+            "description": "Who reads it as the second; empty for nobody, and for the secretary.",
+            "type": "string"
+          },
           "siteId": {
             "description": "UUID of the site of her class; empty for a school without sites.",
+            "type": "string"
+          },
+          "stage": {
+            "description": "The stage it is in; unspecified for whoever has only fields of her own in it, and for a child who left.",
+            "enum": [
+              "YEAR_REPORT_STAGE_UNSPECIFIED",
+              "YEAR_REPORT_STAGE_FEEDBACK",
+              "YEAR_REPORT_STAGE_WRITING",
+              "YEAR_REPORT_STAGE_READING",
+              "YEAR_REPORT_STAGE_FINISHED"
+            ],
             "type": "string"
           },
           "studentId": {
@@ -28302,6 +28577,13 @@
           "siteName": {
             "description": "The name of its site; empty for all sites.",
             "type": "string"
+          },
+          "stages": {
+            "description": "Its four stages.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.learning.v1.YearReportTimelineStage"
+            },
+            "type": "array"
           },
           "templateId": {
             "description": "UUID of the template.",
@@ -28482,6 +28764,13 @@
               "string",
               "integer"
             ]
+          },
+          "pairs": {
+            "description": "The coaches of its children, by name, with who reads their reports.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.learning.v1.YearReportPair"
+            },
+            "type": "array"
           },
           "past": {
             "description": "Its school year is over.",
@@ -59368,6 +59657,88 @@
         "x-schulkern-warnings": []
       }
     },
+    "/api/v1/schulkern.learning.v1.YearReportService/CloseYearReportReading": {
+      "post": {
+        "description": "*Gegengelesen*: the reader is done, and the coach is told with the number of notes. Only the reader, while the report is with her; PERMISSION_DENIED \"year_report\" for everyone else.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Year report: hand on for reading, finish, correct as a new version\" of PROFILES §3). Only while the feature learning is on; otherwise UNIMPLEMENTED.",
+        "operationId": "YearReportService_CloseYearReportReading",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "\u003cid from a List... answer\u003e",
+                "academicYearId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.learning.v1.CloseYearReportReadingRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.learning.v1.CloseYearReportReadingResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "*Gegengelesen*: the reader is done, and the coach is told with the number of notes.",
+        "tags": [
+          "YearReportService"
+        ],
+        "x-schulkern-action": "learning.year_report.finish",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "learning",
+        "x-schulkern-profiles-row": "Year report: hand on for reading, finish, correct as a new version",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "year_report"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
     "/api/v1/schulkern.learning.v1.YearReportService/CorrectYearReport": {
       "post": {
         "description": "Begins a correction with every text of the last version. FAILED_PRECONDITION \"not_finished\" when no finished version stands.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Year report: hand on for reading, finish, correct as a new version\" of PROFILES §3). Only while the feature learning is on; otherwise UNIMPLEMENTED.",
@@ -59824,6 +60195,91 @@
         ],
         "x-schulkern-roles": [
           "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.learning.v1.YearReportService/HandOnYearReport": {
+      "post": {
+        "description": "Hands a report to the reader of its coach, who then reads and corrects it as a whole: the child's coach (and deputy) and the school admin. FAILED_PRECONDITION \"no_reader\", \"reading\" while somebody reads it already, \"finished\" or \"correcting\".\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Year report: hand on for reading, finish, correct as a new version\" of PROFILES §3). Only while the feature learning is on; otherwise UNIMPLEMENTED.",
+        "operationId": "YearReportService_HandOnYearReport",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "\u003cid from a List... answer\u003e",
+                "academicYearId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.learning.v1.HandOnYearReportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.learning.v1.HandOnYearReportResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Hands a report to the reader of its coach, who then reads and corrects it as a whole: the child's coach (and deputy) and the school admin.",
+        "tags": [
+          "YearReportService"
+        ],
+        "x-schulkern-action": "learning.year_report.finish",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "learning",
+        "x-schulkern-profiles-row": "Year report: hand on for reading, finish, correct as a new version",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "no_reader",
+          "reading",
+          "finished",
+          "correcting"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
@@ -60741,6 +61197,94 @@
         "x-schulkern-warnings": []
       }
     },
+    "/api/v1/schulkern.learning.v1.YearReportService/SaveYearReportNote": {
+      "post": {
+        "description": "Writes a note at a section, changes one of her own, or takes it out with an empty text. Only the reader, while the report is with her. INVALID_ARGUMENT \"section_id\" or \"text\"; NOT_FOUND \"note\".\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Year report: hand on for reading, finish, correct as a new version\" of PROFILES §3). Only while the feature learning is on; otherwise UNIMPLEMENTED.",
+        "operationId": "YearReportService_SaveYearReportNote",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "\u003cid from a List... answer\u003e",
+                "academicYearId": "\u003cid from a List... answer\u003e",
+                "noteId": "\u003cid from a List... answer\u003e",
+                "sectionId": "\u003cid from a List... answer\u003e",
+                "text": "\u003ctext\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.learning.v1.SaveYearReportNoteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.learning.v1.SaveYearReportNoteResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Writes a note at a section, changes one of her own, or takes it out with an empty text.",
+        "tags": [
+          "YearReportService"
+        ],
+        "x-schulkern-action": "learning.year_report.finish",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "learning",
+        "x-schulkern-profiles-row": "Year report: hand on for reading, finish, correct as a new version",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "section_id",
+          "text",
+          "note"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
     "/api/v1/schulkern.learning.v1.YearReportService/SeeYearReportFacts": {
       "post": {
         "description": "Clicks away the note that the child's name or form changed. PERMISSION_DENIED \"year_report\" for everyone but the coach (and deputy) and the school admin.\n\nRights: roles TEACHER, CARE_STAFF, SCHOOL_ADMIN (row \"Year report, a draft\" of PROFILES §3). Only while the feature learning is on; otherwise UNIMPLEMENTED.",
@@ -60909,7 +61453,7 @@
     },
     "/api/v1/schulkern.learning.v1.YearReportService/SwitchYearReportTemplate": {
       "post": {
-        "description": "Gives a begun report the template of the level and site the child has now, or the one it had before. No text is lost: what has no place in the template is listed with the report and stands in its field again after the way back. The child's coach (and deputy) and the school admin; INVALID_ARGUMENT \"template_id\" for any other template; FAILED_PRECONDITION \"finished\" or \"correcting\".\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Year report: hand on for reading, finish, correct as a new version\" of PROFILES §3). Only while the feature learning is on; otherwise UNIMPLEMENTED.",
+        "description": "Gives a begun report the template of the level and site the child has now, or the one it had before. No text is lost: what has no place in the template is listed with the report and stands in its field again after the way back. The child's coach (and deputy) and the school admin; INVALID_ARGUMENT \"template_id\" for any other template; FAILED_PRECONDITION \"finished\", \"correcting\" or \"reading\" while somebody reads it.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Year report: hand on for reading, finish, correct as a new version\" of PROFILES §3). Only while the feature learning is on; otherwise UNIMPLEMENTED.",
         "operationId": "YearReportService_SwitchYearReportTemplate",
         "parameters": [
           {
@@ -60982,7 +61526,92 @@
         "x-schulkern-reasons": [
           "template_id",
           "finished",
-          "correcting"
+          "correcting",
+          "reading"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.learning.v1.YearReportService/TickYearReportNote": {
+      "post": {
+        "description": "Ticks a note as done, or not: the child's coach (and deputy) and the school admin. NOT_FOUND \"note\".\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Year report: hand on for reading, finish, correct as a new version\" of PROFILES §3). Only while the feature learning is on; otherwise UNIMPLEMENTED.",
+        "operationId": "YearReportService_TickYearReportNote",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "\u003cid from a List... answer\u003e",
+                "academicYearId": "\u003cid from a List... answer\u003e",
+                "noteId": "\u003cid from a List... answer\u003e",
+                "done": "\u003ctrue or false: ask the person\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.learning.v1.TickYearReportNoteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.learning.v1.TickYearReportNoteResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Ticks a note as done, or not: the child's coach (and deputy) and the school admin.",
+        "tags": [
+          "YearReportService"
+        ],
+        "x-schulkern-action": "learning.year_report.finish",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "learning",
+        "x-schulkern-profiles-row": "Year report: hand on for reading, finish, correct as a new version",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "note"
         ],
         "x-schulkern-roles": [
           "TEACHER",
@@ -61863,6 +62492,92 @@
           "people",
           "twice",
           "has_text:\u003creports\u003e"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.learning.v1.YearReportTemplateService/SaveYearReportReader": {
+      "post": {
+        "description": "Says who reads the reports of a coach. The reader gets the coach as hers when she coaches children of the template too and has nobody yet, and reports that are being read move to her. INVALID_ARGUMENT \"coach_user_id\" or \"reader_user_id\" (no active teacher, or the coach herself); ABORTED \"stale\" when the choice was another one meanwhile.\n\nRights: roles SCHOOL_ADMIN (row \"Year report: templates, sentence lists, text suggestions, people, reading pairs, timeline, guide\" of PROFILES §3). Only while the feature learning is on; otherwise UNIMPLEMENTED.",
+        "operationId": "YearReportTemplateService_SaveYearReportReader",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "templateId": "\u003cid from a List... answer\u003e",
+                "coachUserId": "\u003cid from a List... answer\u003e",
+                "readerUserId": "\u003cid from a List... answer\u003e",
+                "seenUserId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.learning.v1.SaveYearReportReaderRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.learning.v1.SaveYearReportReaderResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Says who reads the reports of a coach.",
+        "tags": [
+          "YearReportTemplateService"
+        ],
+        "x-schulkern-action": "learning.year_report.templates",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "ABORTED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "learning",
+        "x-schulkern-profiles-row": "Year report: templates, sentence lists, text suggestions, people, reading pairs, timeline, guide",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "coach_user_id",
+          "reader_user_id",
+          "stale"
         ],
         "x-schulkern-roles": [
           "SCHOOL_ADMIN"

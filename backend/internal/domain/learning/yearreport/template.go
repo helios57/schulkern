@@ -147,6 +147,8 @@ type template struct {
 	// stages are the four stages in their order; remindDays before the end of one its people are reminded.
 	stages     [4]stage
 	remindDays int
+	// readers read the reports of a coach as the second, by the ID of the coach.
+	readers map[string]person
 }
 
 // scope is the name of a template as the audit trail and the pages show it: "Mittelstufe · Lernwil".
@@ -229,6 +231,9 @@ func loadTemplates(ctx context.Context, db Querier, now time.Time, ids []string)
 		return nil, err
 	}
 	if err := loadStages(ctx, db, out, ids); err != nil {
+		return nil, err
+	}
+	if err := loadReaders(ctx, db, now, out, ids); err != nil {
 		return nil, err
 	}
 	sections, blocks := map[string]*section{}, map[string]*block{}

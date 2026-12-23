@@ -281,6 +281,11 @@ func (s *Templates) GetYearReportTemplate(ctx context.Context, req *learningv1.G
 			return err
 		}
 		out.Template = templateProto(t, school.Name, past, used, begun)
+		children, err := loadChildren(ctx, tx, dayOf(now), t.yearOfIt(), nil)
+		if err != nil {
+			return err
+		}
+		out.Template.Pairs = t.pairs(children)
 		out.Template.ModulesOn = s.People.OfferingTexts() != nil
 		out.Template.Subjects, err = options(tx.Query(ctx, `SELECT subject_id::text, name FROM subjects ORDER BY name COLLATE "und-x-icu"`))
 		if err != nil {
@@ -370,6 +375,13 @@ func (s *Templates) CreateYearReportTemplate(ctx context.Context, req *learningv
 			return err
 		}
 		out.TemplateId = id
+		// Of reports that are open already nobody is told by a template.
+		if _, err := tx.Exec(ctx, `UPDATE year_report_templates SET opened_told_at = CASE WHEN opens_on < $2::date THEN $3::timestamptz END WHERE template_id = $1::uuid`, id, iso(dayOf(now)), now); err != nil {
+			return err
+		}
+		if err := queueTimeline(ctx, tx, now, id, opens, 0, newStages()); err != nil {
+			return err
+		}
 		return s.changed(ctx, tx, now, p, id, "created", "", st.title.in(lang))
 	})
 	if isUnique(err) {

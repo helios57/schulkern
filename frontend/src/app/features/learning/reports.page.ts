@@ -25,7 +25,7 @@ import { BackLink } from '../../core/back-link';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
-import { scopeText } from './labels';
+import { scopeText, stageName } from './labels';
 import { LearningApi } from './learning.api';
 import { queryParam } from './params';
 import { PrintCard } from './print-card';
@@ -70,6 +70,42 @@ export class YearReportsPage {
         (!this.class() || r.classId === this.class()),
     ),
   );
+  /** The query parameter: only the reports of one stage. */
+  readonly stage = queryParam('stage');
+  /** Whoever left stands apart and in no stage. */
+  protected readonly gone = computed(() => this.rows().filter((r) => r.leftOn));
+  private readonly present = computed(() => this.rows().filter((r) => !r.leftOn));
+  /** The reports with a stage: not those in which she has only fields of her own. */
+  protected readonly staged = computed(() => this.present().filter((r) => r.stage));
+  protected readonly shown = computed(() =>
+    this.present().filter((r) => !this.stage() || `${r.stage}` === this.stage()),
+  );
+  /** The secretary reads of a draft only its stage. */
+  protected readonly withStages = computed(() => this.staged().length > 0 && (!this.office() || this.admin()));
+  protected readonly noCoach = computed(() => this.present().filter((r) => r.noCoach && !r.finished));
+  /** The four stages with how many reports are in each. Names and days are those of the template when all reports have the same one. */
+  protected readonly stages = computed(() => {
+    const templates = new Set(this.staged().map((r) => r.templateId));
+    const one = templates.size === 1 ? this.data()?.templates.find((t) => templates.has(t.templateId)) : undefined;
+    return [1, 2, 3, 4]
+      .map((stage) => {
+        const s = one?.stages.find((x) => x.stage === stage);
+        return {
+          stage,
+          name: stageName(this.i18n, stage, s?.name),
+          day: s?.dueOn ? this.i18n.t('learning.stage.day', { date: numericDate(s.dueOn) }) : '',
+          count: this.staged().filter((r) => r.stage === stage).length,
+          used: s?.used !== false,
+        };
+      })
+      .filter((s) => s.used || s.count > 0);
+  });
+
+  protected stageOf(r: YearReportRow): string {
+    const t = this.data()?.templates.find((x) => x.templateId === r.templateId);
+    return stageName(this.i18n, r.stage, t?.stages.find((s) => s.stage === r.stage)?.name);
+  }
+
   /** What the office prints: the reports of the filters. */
   protected readonly choice = computed(() => ({
     academicYearId: this.data()?.academicYearId ?? '',
@@ -157,7 +193,7 @@ export class YearReportsPage {
 
   /** Templates and classes belong to their school year: their filters go, the site stays. */
   protected chooseYear(event: Event): void {
-    const queryParams = { year: value(event), template: null, class: null };
+    const queryParams = { year: value(event), template: null, class: null, stage: null };
     void this.router.navigate([], { queryParams, queryParamsHandling: 'merge' });
   }
 

@@ -467,6 +467,11 @@ var matrix = map[string]map[string]bool{
 	// Finishing is the coach's and the school admin's; the finished report is read by the staff and, from its day on, by the family; all of
 	// them are printed by the office (slice 6B.3).
 	"/schulkern.learning.v1.YearReportTemplateService/SaveYearReportTimeline": schoolAdmin,
+	"/schulkern.learning.v1.YearReportTemplateService/SaveYearReportReader":   schoolAdmin,
+	"/schulkern.learning.v1.YearReportService/HandOnYearReport":               yearReportFinishers,
+	"/schulkern.learning.v1.YearReportService/CloseYearReportReading":         yearReportFinishers,
+	"/schulkern.learning.v1.YearReportService/SaveYearReportNote":             yearReportFinishers,
+	"/schulkern.learning.v1.YearReportService/TickYearReportNote":             yearReportFinishers,
 	"/schulkern.learning.v1.YearReportService/RemindYearReportField":          yearReportFinishers,
 	"/schulkern.learning.v1.YearReportService/SwitchYearReportTemplate":       yearReportFinishers,
 	"/schulkern.learning.v1.YearReportService/PreviewYearReport":              yearReportFinishers,

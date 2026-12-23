@@ -281,6 +281,13 @@ func (s *Reports) GetYearReport(ctx context.Context, req *learningv1.GetYearRepo
 				}
 			}
 		}
+		if v.rights.whole && len(v.child.report.versionsOf()) == 0 {
+			i, due := t.stageOf(c, t.parts(c, v.chapters, v.admins))
+			r.Stage = &learningv1.YearReportTimelineStage{Stage: stageProto(i), Name: t.stages[i].name, Used: true, DueOn: dateProtoOrNil(due)}
+			if r.Reading, err = v.readingProto(ctx, tx, p.UserID); err != nil {
+				return err
+			}
+		}
 		if v.rights.coach && len(v.child.report.versionsOf()) == 0 {
 			if r.OtherTemplate, err = otherTemplate(ctx, tx, v); err != nil {
 				return err
@@ -670,6 +677,10 @@ func (s *Reports) ListYearReports(ctx context.Context, req *learningv1.ListYearR
 		if _, err := pgx.ForEachRow(rows, []any{&id, &name}, func() error { siteNames[id] = name; return nil }); err != nil {
 			return err
 		}
+		admins, err := schoolAdmins(ctx, tx, now)
+		if err != nil {
+			return err
+		}
 		scopes, sites, classes := map[string]*learningv1.YearReportScope{}, map[string]string{}, map[string]string{}
 		for _, c := range children {
 			t := templates[c.templateID]
@@ -682,13 +693,13 @@ func (s *Reports) ListYearReports(ctx context.Context, req *learningv1.ListYearR
 				continue
 			}
 			if scopes[t.id] == nil {
-				sc := &learningv1.YearReportScope{TemplateId: t.id, LevelName: t.level, SiteName: t.site, Title: t.title}
+				sc := &learningv1.YearReportScope{TemplateId: t.id, LevelName: t.level, SiteName: t.site, Title: t.title, Stages: stagesProto(t)}
 				if today.Before(t.opensOn) {
 					sc.OpensOn = dateProto(t.opensOn)
 				}
 				scopes[t.id] = sc
 			}
-			chapters := render(t, c, school.Name, nil)
+			chapters := render(t, c, school.Name, admins)
 			// Whoever has only fields of her own counts these; the others see how far the whole report is.
 			mine := chapters
 			if !who.office && !r.whole {
@@ -716,6 +727,9 @@ func (s *Reports) ListYearReports(ctx context.Context, req *learningv1.ListYearR
 			if c.leftOn != nil {
 				row.LeftOn = dateProto(*c.leftOn)
 			}
+			if c.leftOn == nil && (who.office || r.whole || c.report.finished()) {
+				who.stageOn(row, t, c, chapters, admins)
+			}
 			out.Reports = append(out.Reports, row)
 			classes[c.classID] = c.class
 			if c.siteID != "" {
@@ -740,6 +754,33 @@ func (s *Reports) ListYearReports(ctx context.Context, req *learningv1.ListYearR
 		return nil, s.done("listing the reports", err)
 	}
 	return out, nil
+}
+
+// stageOn says in which stage the report of a row is and what is missing in it; the secretary reads only the stage.
+func (c caller) stageOn(row *learningv1.YearReportRow, t *template, k *child, chapters []*chapter, admins []person) {
+	parts := t.parts(k, chapters, admins)
+	i, due := t.stageOf(k, parts)
+	row.Stage, row.Overdue = stageProto(i), due != nil && c.today.After(*due)
+	if c.office && !c.admin {
+		return
+	}
+	if row.NoCoach = c.admin && !k.coachActive; k.report.finished() {
+		return
+	}
+	if k.report != nil && k.report.state != stateDraft {
+		row.ReaderName = k.report.reader.name
+	} else if p, ok := t.readerFor(k); ok && t.stages[stageReading].used {
+		row.ReaderName = p.name
+	}
+	for _, x := range parts {
+		words := x.field.name()
+		if len(x.who) > 0 && !slices.ContainsFunc(x.who, func(p person) bool { return p.id == k.coach.id }) {
+			words += " (" + names(x.who) + ")"
+		}
+		if !slices.Contains(row.Missing, words) {
+			row.Missing = append(row.Missing, words)
+		}
+	}
 }
 
 // waitsFor are the facts any field of a report waits for.

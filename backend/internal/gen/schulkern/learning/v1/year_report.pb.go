@@ -1170,7 +1170,11 @@ type YearReport struct {
 	// Another template it can get; absent for none. Only for whoever may finish the report, while no version is finished.
 	OtherTemplate *YearReportOtherTemplate `protobuf:"bytes,28,opt,name=other_template,json=otherTemplate,proto3" json:"other_template,omitempty"`
 	// The texts another template has no field for; only with `whole`.
-	Outside       []*YearReportOutsideText `protobuf:"bytes,29,rep,name=outside,proto3" json:"outside,omitempty"`
+	Outside []*YearReportOutsideText `protobuf:"bytes,29,rep,name=outside,proto3" json:"outside,omitempty"`
+	// The stage it is in; only with `whole` and while it is not finished.
+	Stage *YearReportTimelineStage `protobuf:"bytes,30,opt,name=stage,proto3" json:"stage,omitempty"`
+	// The second reading; only with `whole`, and absent on a template without one and while a version stands.
+	Reading       *YearReportReading `protobuf:"bytes,31,opt,name=reading,proto3" json:"reading,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1404,6 +1408,20 @@ func (x *YearReport) GetOtherTemplate() *YearReportOtherTemplate {
 func (x *YearReport) GetOutside() []*YearReportOutsideText {
 	if x != nil {
 		return x.Outside
+	}
+	return nil
+}
+
+func (x *YearReport) GetStage() *YearReportTimelineStage {
+	if x != nil {
+		return x.Stage
+	}
+	return nil
+}
+
+func (x *YearReport) GetReading() *YearReportReading {
+	if x != nil {
+		return x.Reading
 	}
 	return nil
 }
@@ -1927,7 +1945,17 @@ type YearReportRow struct {
 	// A correction of a finished version is open.
 	Correcting bool `protobuf:"varint,16,opt,name=correcting,proto3" json:"correcting,omitempty"`
 	// The first day writers can open it, while that day lies ahead.
-	OpensOn       *v1.LocalDate `protobuf:"bytes,15,opt,name=opens_on,json=opensOn,proto3" json:"opens_on,omitempty"`
+	OpensOn *v1.LocalDate `protobuf:"bytes,15,opt,name=opens_on,json=opensOn,proto3" json:"opens_on,omitempty"`
+	// The stage it is in; unspecified for whoever has only fields of her own in it, and for a child who left.
+	Stage YearReportStage `protobuf:"varint,17,opt,name=stage,proto3,enum=schulkern.learning.v1.YearReportStage" json:"stage,omitempty"`
+	// The day of its stage has passed.
+	Overdue bool `protobuf:"varint,18,opt,name=overdue,proto3" json:"overdue,omitempty"`
+	// Who reads it as the second; empty for nobody, and for the secretary.
+	ReaderName string `protobuf:"bytes,19,opt,name=reader_name,json=readerName,proto3" json:"reader_name,omitempty"`
+	// What is missing with whom, "Deutsch (Petra Lang)"; empty for the secretary.
+	Missing []string `protobuf:"bytes,20,rep,name=missing,proto3" json:"missing,omitempty"`
+	// The school admin only: nobody answers for it but the school admins.
+	NoCoach       bool `protobuf:"varint,21,opt,name=no_coach,json=noCoach,proto3" json:"no_coach,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2074,6 +2102,41 @@ func (x *YearReportRow) GetOpensOn() *v1.LocalDate {
 	return nil
 }
 
+func (x *YearReportRow) GetStage() YearReportStage {
+	if x != nil {
+		return x.Stage
+	}
+	return YearReportStage_YEAR_REPORT_STAGE_UNSPECIFIED
+}
+
+func (x *YearReportRow) GetOverdue() bool {
+	if x != nil {
+		return x.Overdue
+	}
+	return false
+}
+
+func (x *YearReportRow) GetReaderName() string {
+	if x != nil {
+		return x.ReaderName
+	}
+	return ""
+}
+
+func (x *YearReportRow) GetMissing() []string {
+	if x != nil {
+		return x.Missing
+	}
+	return nil
+}
+
+func (x *YearReportRow) GetNoCoach() bool {
+	if x != nil {
+		return x.NoCoach
+	}
+	return false
+}
+
 // The template of some of the reports, for the filter.
 type YearReportScope struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -2086,7 +2149,9 @@ type YearReportScope struct {
 	// The title of the reports.
 	Title string `protobuf:"bytes,4,opt,name=title,proto3" json:"title,omitempty"`
 	// The first day writers see its reports, while that day lies ahead.
-	OpensOn       *v1.LocalDate `protobuf:"bytes,5,opt,name=opens_on,json=opensOn,proto3" json:"opens_on,omitempty"`
+	OpensOn *v1.LocalDate `protobuf:"bytes,5,opt,name=opens_on,json=opensOn,proto3" json:"opens_on,omitempty"`
+	// Its four stages.
+	Stages        []*YearReportTimelineStage `protobuf:"bytes,6,rep,name=stages,proto3" json:"stages,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2152,6 +2217,13 @@ func (x *YearReportScope) GetTitle() string {
 func (x *YearReportScope) GetOpensOn() *v1.LocalDate {
 	if x != nil {
 		return x.OpensOn
+	}
+	return nil
+}
+
+func (x *YearReportScope) GetStages() []*YearReportTimelineStage {
+	if x != nil {
+		return x.Stages
 	}
 	return nil
 }
@@ -3374,6 +3446,637 @@ func (x *PreviewYearReportRequest) GetAcademicYearId() string {
 	return ""
 }
 
+// Hands a report on.
+type HandOnYearReportRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// UUID chosen by the client; a repeated request gets the first answer.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// UUID of the child.
+	StudentId string `protobuf:"bytes,2,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	// The school year of the report.
+	AcademicYearId string `protobuf:"bytes,3,opt,name=academic_year_id,json=academicYearId,proto3" json:"academic_year_id,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *HandOnYearReportRequest) Reset() {
+	*x = HandOnYearReportRequest{}
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[37]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *HandOnYearReportRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*HandOnYearReportRequest) ProtoMessage() {}
+
+func (x *HandOnYearReportRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[37]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use HandOnYearReportRequest.ProtoReflect.Descriptor instead.
+func (*HandOnYearReportRequest) Descriptor() ([]byte, []int) {
+	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{37}
+}
+
+func (x *HandOnYearReportRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
+func (x *HandOnYearReportRequest) GetStudentId() string {
+	if x != nil {
+		return x.StudentId
+	}
+	return ""
+}
+
+func (x *HandOnYearReportRequest) GetAcademicYearId() string {
+	if x != nil {
+		return x.AcademicYearId
+	}
+	return ""
+}
+
+// Empty answer: the reader was told.
+type HandOnYearReportResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *HandOnYearReportResponse) Reset() {
+	*x = HandOnYearReportResponse{}
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[38]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *HandOnYearReportResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*HandOnYearReportResponse) ProtoMessage() {}
+
+func (x *HandOnYearReportResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[38]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use HandOnYearReportResponse.ProtoReflect.Descriptor instead.
+func (*HandOnYearReportResponse) Descriptor() ([]byte, []int) {
+	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{38}
+}
+
+// Says that a report is read.
+type CloseYearReportReadingRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// UUID chosen by the client; a repeated request gets the first answer.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// UUID of the child.
+	StudentId string `protobuf:"bytes,2,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	// The school year of the report.
+	AcademicYearId string `protobuf:"bytes,3,opt,name=academic_year_id,json=academicYearId,proto3" json:"academic_year_id,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *CloseYearReportReadingRequest) Reset() {
+	*x = CloseYearReportReadingRequest{}
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[39]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CloseYearReportReadingRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CloseYearReportReadingRequest) ProtoMessage() {}
+
+func (x *CloseYearReportReadingRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[39]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CloseYearReportReadingRequest.ProtoReflect.Descriptor instead.
+func (*CloseYearReportReadingRequest) Descriptor() ([]byte, []int) {
+	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{39}
+}
+
+func (x *CloseYearReportReadingRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
+func (x *CloseYearReportReadingRequest) GetStudentId() string {
+	if x != nil {
+		return x.StudentId
+	}
+	return ""
+}
+
+func (x *CloseYearReportReadingRequest) GetAcademicYearId() string {
+	if x != nil {
+		return x.AcademicYearId
+	}
+	return ""
+}
+
+// Empty answer: the coach was told.
+type CloseYearReportReadingResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CloseYearReportReadingResponse) Reset() {
+	*x = CloseYearReportReadingResponse{}
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[40]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CloseYearReportReadingResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CloseYearReportReadingResponse) ProtoMessage() {}
+
+func (x *CloseYearReportReadingResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[40]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CloseYearReportReadingResponse.ProtoReflect.Descriptor instead.
+func (*CloseYearReportReadingResponse) Descriptor() ([]byte, []int) {
+	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{40}
+}
+
+// Saves a note.
+type SaveYearReportNoteRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// UUID chosen by the client; a repeated request gets the first answer.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// UUID of the child.
+	StudentId string `protobuf:"bytes,2,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	// The school year of the report.
+	AcademicYearId string `protobuf:"bytes,3,opt,name=academic_year_id,json=academicYearId,proto3" json:"academic_year_id,omitempty"`
+	// UUID of the note; empty for a new one.
+	NoteId string `protobuf:"bytes,4,opt,name=note_id,json=noteId,proto3" json:"note_id,omitempty"`
+	// A new note: UUID of the section it stands at.
+	SectionId string `protobuf:"bytes,5,opt,name=section_id,json=sectionId,proto3" json:"section_id,omitempty"`
+	// At most 1000 characters; empty takes the note out.
+	Text          string `protobuf:"bytes,6,opt,name=text,proto3" json:"text,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SaveYearReportNoteRequest) Reset() {
+	*x = SaveYearReportNoteRequest{}
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[41]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SaveYearReportNoteRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SaveYearReportNoteRequest) ProtoMessage() {}
+
+func (x *SaveYearReportNoteRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[41]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SaveYearReportNoteRequest.ProtoReflect.Descriptor instead.
+func (*SaveYearReportNoteRequest) Descriptor() ([]byte, []int) {
+	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{41}
+}
+
+func (x *SaveYearReportNoteRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
+func (x *SaveYearReportNoteRequest) GetStudentId() string {
+	if x != nil {
+		return x.StudentId
+	}
+	return ""
+}
+
+func (x *SaveYearReportNoteRequest) GetAcademicYearId() string {
+	if x != nil {
+		return x.AcademicYearId
+	}
+	return ""
+}
+
+func (x *SaveYearReportNoteRequest) GetNoteId() string {
+	if x != nil {
+		return x.NoteId
+	}
+	return ""
+}
+
+func (x *SaveYearReportNoteRequest) GetSectionId() string {
+	if x != nil {
+		return x.SectionId
+	}
+	return ""
+}
+
+func (x *SaveYearReportNoteRequest) GetText() string {
+	if x != nil {
+		return x.Text
+	}
+	return ""
+}
+
+// The note.
+type SaveYearReportNoteResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Its UUID.
+	NoteId        string `protobuf:"bytes,1,opt,name=note_id,json=noteId,proto3" json:"note_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SaveYearReportNoteResponse) Reset() {
+	*x = SaveYearReportNoteResponse{}
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[42]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SaveYearReportNoteResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SaveYearReportNoteResponse) ProtoMessage() {}
+
+func (x *SaveYearReportNoteResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[42]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SaveYearReportNoteResponse.ProtoReflect.Descriptor instead.
+func (*SaveYearReportNoteResponse) Descriptor() ([]byte, []int) {
+	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{42}
+}
+
+func (x *SaveYearReportNoteResponse) GetNoteId() string {
+	if x != nil {
+		return x.NoteId
+	}
+	return ""
+}
+
+// Ticks a note.
+type TickYearReportNoteRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// UUID chosen by the client; a repeated request gets the first answer.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// UUID of the child.
+	StudentId string `protobuf:"bytes,2,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	// The school year of the report.
+	AcademicYearId string `protobuf:"bytes,3,opt,name=academic_year_id,json=academicYearId,proto3" json:"academic_year_id,omitempty"`
+	// UUID of the note.
+	NoteId string `protobuf:"bytes,4,opt,name=note_id,json=noteId,proto3" json:"note_id,omitempty"`
+	// *Erledigt*.
+	Done          bool `protobuf:"varint,5,opt,name=done,proto3" json:"done,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TickYearReportNoteRequest) Reset() {
+	*x = TickYearReportNoteRequest{}
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[43]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TickYearReportNoteRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TickYearReportNoteRequest) ProtoMessage() {}
+
+func (x *TickYearReportNoteRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[43]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TickYearReportNoteRequest.ProtoReflect.Descriptor instead.
+func (*TickYearReportNoteRequest) Descriptor() ([]byte, []int) {
+	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{43}
+}
+
+func (x *TickYearReportNoteRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
+func (x *TickYearReportNoteRequest) GetStudentId() string {
+	if x != nil {
+		return x.StudentId
+	}
+	return ""
+}
+
+func (x *TickYearReportNoteRequest) GetAcademicYearId() string {
+	if x != nil {
+		return x.AcademicYearId
+	}
+	return ""
+}
+
+func (x *TickYearReportNoteRequest) GetNoteId() string {
+	if x != nil {
+		return x.NoteId
+	}
+	return ""
+}
+
+func (x *TickYearReportNoteRequest) GetDone() bool {
+	if x != nil {
+		return x.Done
+	}
+	return false
+}
+
+// Empty answer: the tick is saved.
+type TickYearReportNoteResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TickYearReportNoteResponse) Reset() {
+	*x = TickYearReportNoteResponse{}
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[44]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TickYearReportNoteResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TickYearReportNoteResponse) ProtoMessage() {}
+
+func (x *TickYearReportNoteResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[44]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TickYearReportNoteResponse.ProtoReflect.Descriptor instead.
+func (*TickYearReportNoteResponse) Descriptor() ([]byte, []int) {
+	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{44}
+}
+
+// What a reader wrote at a section; it never stands in the report.
+type YearReportNote struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Its UUID.
+	NoteId string `protobuf:"bytes,1,opt,name=note_id,json=noteId,proto3" json:"note_id,omitempty"`
+	// UUID of the section.
+	SectionId string `protobuf:"bytes,2,opt,name=section_id,json=sectionId,proto3" json:"section_id,omitempty"`
+	// The text.
+	Text string `protobuf:"bytes,3,opt,name=text,proto3" json:"text,omitempty"`
+	// Who wrote it; empty when the account is gone.
+	ByName string `protobuf:"bytes,4,opt,name=by_name,json=byName,proto3" json:"by_name,omitempty"`
+	// The coach ticked it.
+	Done          bool `protobuf:"varint,5,opt,name=done,proto3" json:"done,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *YearReportNote) Reset() {
+	*x = YearReportNote{}
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[45]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *YearReportNote) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*YearReportNote) ProtoMessage() {}
+
+func (x *YearReportNote) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[45]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use YearReportNote.ProtoReflect.Descriptor instead.
+func (*YearReportNote) Descriptor() ([]byte, []int) {
+	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{45}
+}
+
+func (x *YearReportNote) GetNoteId() string {
+	if x != nil {
+		return x.NoteId
+	}
+	return ""
+}
+
+func (x *YearReportNote) GetSectionId() string {
+	if x != nil {
+		return x.SectionId
+	}
+	return ""
+}
+
+func (x *YearReportNote) GetText() string {
+	if x != nil {
+		return x.Text
+	}
+	return ""
+}
+
+func (x *YearReportNote) GetByName() string {
+	if x != nil {
+		return x.ByName
+	}
+	return ""
+}
+
+func (x *YearReportNote) GetDone() bool {
+	if x != nil {
+		return x.Done
+	}
+	return false
+}
+
+// The second reading of a report.
+type YearReportReading struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Who reads the reports of this coach, or has this one; empty for nobody.
+	ReaderName string `protobuf:"bytes,1,opt,name=reader_name,json=readerName,proto3" json:"reader_name,omitempty"`
+	// The report is with her.
+	WithReader bool `protobuf:"varint,2,opt,name=with_reader,json=withReader,proto3" json:"with_reader,omitempty"`
+	// The day she was done; absent before.
+	ReadOn *v1.LocalDate `protobuf:"bytes,3,opt,name=read_on,json=readOn,proto3" json:"read_on,omitempty"`
+	// The caller is the reader and has the report.
+	Mine bool `protobuf:"varint,4,opt,name=mine,proto3" json:"mine,omitempty"`
+	// The notes, in the order they were written.
+	Notes []*YearReportNote `protobuf:"bytes,5,rep,name=notes,proto3" json:"notes,omitempty"`
+	// The day it is due; absent while the school set none.
+	Due           *v1.LocalDate `protobuf:"bytes,6,opt,name=due,proto3" json:"due,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *YearReportReading) Reset() {
+	*x = YearReportReading{}
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[46]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *YearReportReading) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*YearReportReading) ProtoMessage() {}
+
+func (x *YearReportReading) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[46]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use YearReportReading.ProtoReflect.Descriptor instead.
+func (*YearReportReading) Descriptor() ([]byte, []int) {
+	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{46}
+}
+
+func (x *YearReportReading) GetReaderName() string {
+	if x != nil {
+		return x.ReaderName
+	}
+	return ""
+}
+
+func (x *YearReportReading) GetWithReader() bool {
+	if x != nil {
+		return x.WithReader
+	}
+	return false
+}
+
+func (x *YearReportReading) GetReadOn() *v1.LocalDate {
+	if x != nil {
+		return x.ReadOn
+	}
+	return nil
+}
+
+func (x *YearReportReading) GetMine() bool {
+	if x != nil {
+		return x.Mine
+	}
+	return false
+}
+
+func (x *YearReportReading) GetNotes() []*YearReportNote {
+	if x != nil {
+		return x.Notes
+	}
+	return nil
+}
+
+func (x *YearReportReading) GetDue() *v1.LocalDate {
+	if x != nil {
+		return x.Due
+	}
+	return nil
+}
+
 // Reminds the people of a field.
 type RemindYearReportFieldRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -3391,7 +4094,7 @@ type RemindYearReportFieldRequest struct {
 
 func (x *RemindYearReportFieldRequest) Reset() {
 	*x = RemindYearReportFieldRequest{}
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[37]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3403,7 +4106,7 @@ func (x *RemindYearReportFieldRequest) String() string {
 func (*RemindYearReportFieldRequest) ProtoMessage() {}
 
 func (x *RemindYearReportFieldRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[37]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3416,7 +4119,7 @@ func (x *RemindYearReportFieldRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemindYearReportFieldRequest.ProtoReflect.Descriptor instead.
 func (*RemindYearReportFieldRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{37}
+	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *RemindYearReportFieldRequest) GetIdempotencyKey() string {
@@ -3458,7 +4161,7 @@ type RemindYearReportFieldResponse struct {
 
 func (x *RemindYearReportFieldResponse) Reset() {
 	*x = RemindYearReportFieldResponse{}
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[38]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3470,7 +4173,7 @@ func (x *RemindYearReportFieldResponse) String() string {
 func (*RemindYearReportFieldResponse) ProtoMessage() {}
 
 func (x *RemindYearReportFieldResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[38]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3483,7 +4186,7 @@ func (x *RemindYearReportFieldResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemindYearReportFieldResponse.ProtoReflect.Descriptor instead.
 func (*RemindYearReportFieldResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{38}
+	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *RemindYearReportFieldResponse) GetPeople() int32 {
@@ -3510,7 +4213,7 @@ type SwitchYearReportTemplateRequest struct {
 
 func (x *SwitchYearReportTemplateRequest) Reset() {
 	*x = SwitchYearReportTemplateRequest{}
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[39]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3522,7 +4225,7 @@ func (x *SwitchYearReportTemplateRequest) String() string {
 func (*SwitchYearReportTemplateRequest) ProtoMessage() {}
 
 func (x *SwitchYearReportTemplateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[39]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3535,7 +4238,7 @@ func (x *SwitchYearReportTemplateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SwitchYearReportTemplateRequest.ProtoReflect.Descriptor instead.
 func (*SwitchYearReportTemplateRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{39}
+	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *SwitchYearReportTemplateRequest) GetIdempotencyKey() string {
@@ -3575,7 +4278,7 @@ type SwitchYearReportTemplateResponse struct {
 
 func (x *SwitchYearReportTemplateResponse) Reset() {
 	*x = SwitchYearReportTemplateResponse{}
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[40]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3587,7 +4290,7 @@ func (x *SwitchYearReportTemplateResponse) String() string {
 func (*SwitchYearReportTemplateResponse) ProtoMessage() {}
 
 func (x *SwitchYearReportTemplateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[40]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3600,7 +4303,7 @@ func (x *SwitchYearReportTemplateResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SwitchYearReportTemplateResponse.ProtoReflect.Descriptor instead.
 func (*SwitchYearReportTemplateResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{40}
+	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{50}
 }
 
 // The report follows another template than the child's level and site have now, or did before.
@@ -3624,7 +4327,7 @@ type YearReportOtherTemplate struct {
 
 func (x *YearReportOtherTemplate) Reset() {
 	*x = YearReportOtherTemplate{}
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[41]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3636,7 +4339,7 @@ func (x *YearReportOtherTemplate) String() string {
 func (*YearReportOtherTemplate) ProtoMessage() {}
 
 func (x *YearReportOtherTemplate) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[41]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3649,7 +4352,7 @@ func (x *YearReportOtherTemplate) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use YearReportOtherTemplate.ProtoReflect.Descriptor instead.
 func (*YearReportOtherTemplate) Descriptor() ([]byte, []int) {
-	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{41}
+	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *YearReportOtherTemplate) GetTemplateId() string {
@@ -3707,7 +4410,7 @@ type YearReportOutsideText struct {
 
 func (x *YearReportOutsideText) Reset() {
 	*x = YearReportOutsideText{}
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[42]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3719,7 +4422,7 @@ func (x *YearReportOutsideText) String() string {
 func (*YearReportOutsideText) ProtoMessage() {}
 
 func (x *YearReportOutsideText) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[42]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3732,7 +4435,7 @@ func (x *YearReportOutsideText) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use YearReportOutsideText.ProtoReflect.Descriptor instead.
 func (*YearReportOutsideText) Descriptor() ([]byte, []int) {
-	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{42}
+	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{52}
 }
 
 func (x *YearReportOutsideText) GetName() string {
@@ -3766,7 +4469,7 @@ type YearReportGap struct {
 
 func (x *YearReportGap) Reset() {
 	*x = YearReportGap{}
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[43]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3778,7 +4481,7 @@ func (x *YearReportGap) String() string {
 func (*YearReportGap) ProtoMessage() {}
 
 func (x *YearReportGap) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[43]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3791,7 +4494,7 @@ func (x *YearReportGap) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use YearReportGap.ProtoReflect.Descriptor instead.
 func (*YearReportGap) Descriptor() ([]byte, []int) {
-	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{43}
+	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{53}
 }
 
 func (x *YearReportGap) GetName() string {
@@ -3834,14 +4537,16 @@ type PreviewYearReportResponse struct {
 	// The first names and last names of those who will be told and read it.
 	Readers []string `protobuf:"bytes,4,rep,name=readers,proto3" json:"readers,omitempty"`
 	// The first day they read it, while that day lies ahead; absent: at once.
-	VisibleFrom   *v1.LocalDate `protobuf:"bytes,5,opt,name=visible_from,json=visibleFrom,proto3" json:"visible_from,omitempty"`
+	VisibleFrom *v1.LocalDate `protobuf:"bytes,5,opt,name=visible_from,json=visibleFrom,proto3" json:"visible_from,omitempty"`
+	// Nobody read it as the second, although the school works with it.
+	NotRead       bool `protobuf:"varint,6,opt,name=not_read,json=notRead,proto3" json:"not_read,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *PreviewYearReportResponse) Reset() {
 	*x = PreviewYearReportResponse{}
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[44]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3853,7 +4558,7 @@ func (x *PreviewYearReportResponse) String() string {
 func (*PreviewYearReportResponse) ProtoMessage() {}
 
 func (x *PreviewYearReportResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[44]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3866,7 +4571,7 @@ func (x *PreviewYearReportResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PreviewYearReportResponse.ProtoReflect.Descriptor instead.
 func (*PreviewYearReportResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{44}
+	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{54}
 }
 
 func (x *PreviewYearReportResponse) GetPdf() []byte {
@@ -3904,6 +4609,13 @@ func (x *PreviewYearReportResponse) GetVisibleFrom() *v1.LocalDate {
 	return nil
 }
 
+func (x *PreviewYearReportResponse) GetNotRead() bool {
+	if x != nil {
+		return x.NotRead
+	}
+	return false
+}
+
 // Finishes a report.
 type FinishYearReportRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -3925,7 +4637,7 @@ type FinishYearReportRequest struct {
 
 func (x *FinishYearReportRequest) Reset() {
 	*x = FinishYearReportRequest{}
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[45]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3937,7 +4649,7 @@ func (x *FinishYearReportRequest) String() string {
 func (*FinishYearReportRequest) ProtoMessage() {}
 
 func (x *FinishYearReportRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[45]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3950,7 +4662,7 @@ func (x *FinishYearReportRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FinishYearReportRequest.ProtoReflect.Descriptor instead.
 func (*FinishYearReportRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{45}
+	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{55}
 }
 
 func (x *FinishYearReportRequest) GetIdempotencyKey() string {
@@ -4006,7 +4718,7 @@ type FinishYearReportResponse struct {
 
 func (x *FinishYearReportResponse) Reset() {
 	*x = FinishYearReportResponse{}
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[46]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[56]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4018,7 +4730,7 @@ func (x *FinishYearReportResponse) String() string {
 func (*FinishYearReportResponse) ProtoMessage() {}
 
 func (x *FinishYearReportResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[46]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[56]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4031,7 +4743,7 @@ func (x *FinishYearReportResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FinishYearReportResponse.ProtoReflect.Descriptor instead.
 func (*FinishYearReportResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{46}
+	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{56}
 }
 
 func (x *FinishYearReportResponse) GetVersion() int32 {
@@ -4056,7 +4768,7 @@ type CorrectYearReportRequest struct {
 
 func (x *CorrectYearReportRequest) Reset() {
 	*x = CorrectYearReportRequest{}
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[47]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[57]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4068,7 +4780,7 @@ func (x *CorrectYearReportRequest) String() string {
 func (*CorrectYearReportRequest) ProtoMessage() {}
 
 func (x *CorrectYearReportRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[47]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[57]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4081,7 +4793,7 @@ func (x *CorrectYearReportRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CorrectYearReportRequest.ProtoReflect.Descriptor instead.
 func (*CorrectYearReportRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{47}
+	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{57}
 }
 
 func (x *CorrectYearReportRequest) GetIdempotencyKey() string {
@@ -4114,7 +4826,7 @@ type CorrectYearReportResponse struct {
 
 func (x *CorrectYearReportResponse) Reset() {
 	*x = CorrectYearReportResponse{}
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[48]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[58]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4126,7 +4838,7 @@ func (x *CorrectYearReportResponse) String() string {
 func (*CorrectYearReportResponse) ProtoMessage() {}
 
 func (x *CorrectYearReportResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[48]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[58]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4139,7 +4851,7 @@ func (x *CorrectYearReportResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CorrectYearReportResponse.ProtoReflect.Descriptor instead.
 func (*CorrectYearReportResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{48}
+	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{58}
 }
 
 // Asks for a part of the PDF of a finished report.
@@ -4161,7 +4873,7 @@ type GetYearReportFileRequest struct {
 
 func (x *GetYearReportFileRequest) Reset() {
 	*x = GetYearReportFileRequest{}
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[49]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[59]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4173,7 +4885,7 @@ func (x *GetYearReportFileRequest) String() string {
 func (*GetYearReportFileRequest) ProtoMessage() {}
 
 func (x *GetYearReportFileRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[49]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[59]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4186,7 +4898,7 @@ func (x *GetYearReportFileRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetYearReportFileRequest.ProtoReflect.Descriptor instead.
 func (*GetYearReportFileRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{49}
+	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{59}
 }
 
 func (x *GetYearReportFileRequest) GetStudentId() string {
@@ -4241,7 +4953,7 @@ type YearReportFilePart struct {
 
 func (x *YearReportFilePart) Reset() {
 	*x = YearReportFilePart{}
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[50]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[60]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4253,7 +4965,7 @@ func (x *YearReportFilePart) String() string {
 func (*YearReportFilePart) ProtoMessage() {}
 
 func (x *YearReportFilePart) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[50]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[60]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4266,7 +4978,7 @@ func (x *YearReportFilePart) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use YearReportFilePart.ProtoReflect.Descriptor instead.
 func (*YearReportFilePart) Descriptor() ([]byte, []int) {
-	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{50}
+	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{60}
 }
 
 func (x *YearReportFilePart) GetFileName() string {
@@ -4308,7 +5020,7 @@ type GetYearReportFileResponse struct {
 
 func (x *GetYearReportFileResponse) Reset() {
 	*x = GetYearReportFileResponse{}
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[51]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[61]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4320,7 +5032,7 @@ func (x *GetYearReportFileResponse) String() string {
 func (*GetYearReportFileResponse) ProtoMessage() {}
 
 func (x *GetYearReportFileResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[51]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[61]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4333,7 +5045,7 @@ func (x *GetYearReportFileResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetYearReportFileResponse.ProtoReflect.Descriptor instead.
 func (*GetYearReportFileResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{51}
+	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{61}
 }
 
 func (x *GetYearReportFileResponse) GetPart() *YearReportFilePart {
@@ -4352,7 +5064,7 @@ type ListMyYearReportsRequest struct {
 
 func (x *ListMyYearReportsRequest) Reset() {
 	*x = ListMyYearReportsRequest{}
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[52]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[62]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4364,7 +5076,7 @@ func (x *ListMyYearReportsRequest) String() string {
 func (*ListMyYearReportsRequest) ProtoMessage() {}
 
 func (x *ListMyYearReportsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[52]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[62]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4377,7 +5089,7 @@ func (x *ListMyYearReportsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListMyYearReportsRequest.ProtoReflect.Descriptor instead.
 func (*ListMyYearReportsRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{52}
+	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{62}
 }
 
 // A finished report the family may read.
@@ -4408,7 +5120,7 @@ type FamilyYearReport struct {
 
 func (x *FamilyYearReport) Reset() {
 	*x = FamilyYearReport{}
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[53]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[63]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4420,7 +5132,7 @@ func (x *FamilyYearReport) String() string {
 func (*FamilyYearReport) ProtoMessage() {}
 
 func (x *FamilyYearReport) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[53]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[63]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4433,7 +5145,7 @@ func (x *FamilyYearReport) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FamilyYearReport.ProtoReflect.Descriptor instead.
 func (*FamilyYearReport) Descriptor() ([]byte, []int) {
-	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{53}
+	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{63}
 }
 
 func (x *FamilyYearReport) GetStudentId() string {
@@ -4510,7 +5222,7 @@ type ListMyYearReportsResponse struct {
 
 func (x *ListMyYearReportsResponse) Reset() {
 	*x = ListMyYearReportsResponse{}
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[54]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[64]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4522,7 +5234,7 @@ func (x *ListMyYearReportsResponse) String() string {
 func (*ListMyYearReportsResponse) ProtoMessage() {}
 
 func (x *ListMyYearReportsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[54]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[64]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4535,7 +5247,7 @@ func (x *ListMyYearReportsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListMyYearReportsResponse.ProtoReflect.Descriptor instead.
 func (*ListMyYearReportsResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{54}
+	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{64}
 }
 
 func (x *ListMyYearReportsResponse) GetReports() []*FamilyYearReport {
@@ -4560,7 +5272,7 @@ type GetFinishedYearReportRequest struct {
 
 func (x *GetFinishedYearReportRequest) Reset() {
 	*x = GetFinishedYearReportRequest{}
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[55]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[65]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4572,7 +5284,7 @@ func (x *GetFinishedYearReportRequest) String() string {
 func (*GetFinishedYearReportRequest) ProtoMessage() {}
 
 func (x *GetFinishedYearReportRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[55]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[65]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4585,7 +5297,7 @@ func (x *GetFinishedYearReportRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetFinishedYearReportRequest.ProtoReflect.Descriptor instead.
 func (*GetFinishedYearReportRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{55}
+	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{65}
 }
 
 func (x *GetFinishedYearReportRequest) GetStudentId() string {
@@ -4636,7 +5348,7 @@ type GetFinishedYearReportResponse struct {
 
 func (x *GetFinishedYearReportResponse) Reset() {
 	*x = GetFinishedYearReportResponse{}
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[56]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[66]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4648,7 +5360,7 @@ func (x *GetFinishedYearReportResponse) String() string {
 func (*GetFinishedYearReportResponse) ProtoMessage() {}
 
 func (x *GetFinishedYearReportResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[56]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[66]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4661,7 +5373,7 @@ func (x *GetFinishedYearReportResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetFinishedYearReportResponse.ProtoReflect.Descriptor instead.
 func (*GetFinishedYearReportResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{56}
+	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{66}
 }
 
 func (x *GetFinishedYearReportResponse) GetTitle() string {
@@ -4750,7 +5462,7 @@ type YearReportPrint struct {
 
 func (x *YearReportPrint) Reset() {
 	*x = YearReportPrint{}
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[57]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[67]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4762,7 +5474,7 @@ func (x *YearReportPrint) String() string {
 func (*YearReportPrint) ProtoMessage() {}
 
 func (x *YearReportPrint) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[57]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[67]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4775,7 +5487,7 @@ func (x *YearReportPrint) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use YearReportPrint.ProtoReflect.Descriptor instead.
 func (*YearReportPrint) Descriptor() ([]byte, []int) {
-	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{57}
+	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{67}
 }
 
 func (x *YearReportPrint) GetPrintId() string {
@@ -4846,7 +5558,7 @@ type RequestYearReportPrintRequest struct {
 
 func (x *RequestYearReportPrintRequest) Reset() {
 	*x = RequestYearReportPrintRequest{}
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[58]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[68]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4858,7 +5570,7 @@ func (x *RequestYearReportPrintRequest) String() string {
 func (*RequestYearReportPrintRequest) ProtoMessage() {}
 
 func (x *RequestYearReportPrintRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[58]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[68]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4871,7 +5583,7 @@ func (x *RequestYearReportPrintRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RequestYearReportPrintRequest.ProtoReflect.Descriptor instead.
 func (*RequestYearReportPrintRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{58}
+	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{68}
 }
 
 func (x *RequestYearReportPrintRequest) GetIdempotencyKey() string {
@@ -4920,7 +5632,7 @@ type RequestYearReportPrintResponse struct {
 
 func (x *RequestYearReportPrintResponse) Reset() {
 	*x = RequestYearReportPrintResponse{}
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[59]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[69]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4932,7 +5644,7 @@ func (x *RequestYearReportPrintResponse) String() string {
 func (*RequestYearReportPrintResponse) ProtoMessage() {}
 
 func (x *RequestYearReportPrintResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[59]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[69]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4945,7 +5657,7 @@ func (x *RequestYearReportPrintResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RequestYearReportPrintResponse.ProtoReflect.Descriptor instead.
 func (*RequestYearReportPrintResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{59}
+	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{69}
 }
 
 func (x *RequestYearReportPrintResponse) GetPrintId() string {
@@ -4968,7 +5680,7 @@ type GetYearReportPrintFileRequest struct {
 
 func (x *GetYearReportPrintFileRequest) Reset() {
 	*x = GetYearReportPrintFileRequest{}
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[60]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[70]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4980,7 +5692,7 @@ func (x *GetYearReportPrintFileRequest) String() string {
 func (*GetYearReportPrintFileRequest) ProtoMessage() {}
 
 func (x *GetYearReportPrintFileRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[60]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[70]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4993,7 +5705,7 @@ func (x *GetYearReportPrintFileRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetYearReportPrintFileRequest.ProtoReflect.Descriptor instead.
 func (*GetYearReportPrintFileRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{60}
+	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{70}
 }
 
 func (x *GetYearReportPrintFileRequest) GetPrintId() string {
@@ -5021,7 +5733,7 @@ type GetYearReportPrintFileResponse struct {
 
 func (x *GetYearReportPrintFileResponse) Reset() {
 	*x = GetYearReportPrintFileResponse{}
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[61]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[71]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5033,7 +5745,7 @@ func (x *GetYearReportPrintFileResponse) String() string {
 func (*GetYearReportPrintFileResponse) ProtoMessage() {}
 
 func (x *GetYearReportPrintFileResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[61]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[71]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5046,7 +5758,7 @@ func (x *GetYearReportPrintFileResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetYearReportPrintFileResponse.ProtoReflect.Descriptor instead.
 func (*GetYearReportPrintFileResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{61}
+	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{71}
 }
 
 func (x *GetYearReportPrintFileResponse) GetPart() *YearReportFilePart {
@@ -5067,7 +5779,7 @@ type YearReportPrintChanged struct {
 
 func (x *YearReportPrintChanged) Reset() {
 	*x = YearReportPrintChanged{}
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[62]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[72]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5079,7 +5791,7 @@ func (x *YearReportPrintChanged) String() string {
 func (*YearReportPrintChanged) ProtoMessage() {}
 
 func (x *YearReportPrintChanged) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[62]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[72]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5092,7 +5804,7 @@ func (x *YearReportPrintChanged) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use YearReportPrintChanged.ProtoReflect.Descriptor instead.
 func (*YearReportPrintChanged) Descriptor() ([]byte, []int) {
-	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{62}
+	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{72}
 }
 
 func (x *YearReportPrintChanged) GetPrintId() string {
@@ -5137,7 +5849,7 @@ type StoredYearReportField struct {
 
 func (x *StoredYearReportField) Reset() {
 	*x = StoredYearReportField{}
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[63]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[73]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5149,7 +5861,7 @@ func (x *StoredYearReportField) String() string {
 func (*StoredYearReportField) ProtoMessage() {}
 
 func (x *StoredYearReportField) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[63]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[73]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5162,7 +5874,7 @@ func (x *StoredYearReportField) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StoredYearReportField.ProtoReflect.Descriptor instead.
 func (*StoredYearReportField) Descriptor() ([]byte, []int) {
-	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{63}
+	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{73}
 }
 
 func (x *StoredYearReportField) GetBlockId() string {
@@ -5271,7 +5983,7 @@ type StoredYearReportSection struct {
 
 func (x *StoredYearReportSection) Reset() {
 	*x = StoredYearReportSection{}
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[64]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[74]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5283,7 +5995,7 @@ func (x *StoredYearReportSection) String() string {
 func (*StoredYearReportSection) ProtoMessage() {}
 
 func (x *StoredYearReportSection) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[64]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[74]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5296,7 +6008,7 @@ func (x *StoredYearReportSection) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StoredYearReportSection.ProtoReflect.Descriptor instead.
 func (*StoredYearReportSection) Descriptor() ([]byte, []int) {
-	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{64}
+	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{74}
 }
 
 func (x *StoredYearReportSection) GetSectionId() string {
@@ -5353,7 +6065,7 @@ type StoredYearReport struct {
 
 func (x *StoredYearReport) Reset() {
 	*x = StoredYearReport{}
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[65]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[75]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5365,7 +6077,7 @@ func (x *StoredYearReport) String() string {
 func (*StoredYearReport) ProtoMessage() {}
 
 func (x *StoredYearReport) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[65]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[75]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5378,7 +6090,7 @@ func (x *StoredYearReport) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StoredYearReport.ProtoReflect.Descriptor instead.
 func (*StoredYearReport) Descriptor() ([]byte, []int) {
-	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{65}
+	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{75}
 }
 
 func (x *StoredYearReport) GetTitle() string {
@@ -5476,7 +6188,7 @@ type ListOpenFieldsRequest struct {
 
 func (x *ListOpenFieldsRequest) Reset() {
 	*x = ListOpenFieldsRequest{}
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[66]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[76]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5488,7 +6200,7 @@ func (x *ListOpenFieldsRequest) String() string {
 func (*ListOpenFieldsRequest) ProtoMessage() {}
 
 func (x *ListOpenFieldsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[66]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[76]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5501,7 +6213,7 @@ func (x *ListOpenFieldsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListOpenFieldsRequest.ProtoReflect.Descriptor instead.
 func (*ListOpenFieldsRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{66}
+	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{76}
 }
 
 func (x *ListOpenFieldsRequest) GetAcademicYearId() string {
@@ -5536,7 +6248,7 @@ type ListOpenFieldsResponse struct {
 
 func (x *ListOpenFieldsResponse) Reset() {
 	*x = ListOpenFieldsResponse{}
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[67]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[77]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5548,7 +6260,7 @@ func (x *ListOpenFieldsResponse) String() string {
 func (*ListOpenFieldsResponse) ProtoMessage() {}
 
 func (x *ListOpenFieldsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[67]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[77]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5561,7 +6273,7 @@ func (x *ListOpenFieldsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListOpenFieldsResponse.ProtoReflect.Descriptor instead.
 func (*ListOpenFieldsResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{67}
+	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{77}
 }
 
 func (x *ListOpenFieldsResponse) GetAcademicYearId() string {
@@ -5649,7 +6361,7 @@ type YearReportCoachee struct {
 
 func (x *YearReportCoachee) Reset() {
 	*x = YearReportCoachee{}
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[68]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[78]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5661,7 +6373,7 @@ func (x *YearReportCoachee) String() string {
 func (*YearReportCoachee) ProtoMessage() {}
 
 func (x *YearReportCoachee) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[68]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[78]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5674,7 +6386,7 @@ func (x *YearReportCoachee) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use YearReportCoachee.ProtoReflect.Descriptor instead.
 func (*YearReportCoachee) Descriptor() ([]byte, []int) {
-	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{68}
+	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{78}
 }
 
 func (x *YearReportCoachee) GetStudentId() string {
@@ -5772,7 +6484,7 @@ type YearReportMissingPart struct {
 
 func (x *YearReportMissingPart) Reset() {
 	*x = YearReportMissingPart{}
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[69]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[79]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5784,7 +6496,7 @@ func (x *YearReportMissingPart) String() string {
 func (*YearReportMissingPart) ProtoMessage() {}
 
 func (x *YearReportMissingPart) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[69]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[79]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5797,7 +6509,7 @@ func (x *YearReportMissingPart) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use YearReportMissingPart.ProtoReflect.Descriptor instead.
 func (*YearReportMissingPart) Descriptor() ([]byte, []int) {
-	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{69}
+	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{79}
 }
 
 func (x *YearReportMissingPart) GetKey() *YearReportFieldKey {
@@ -5879,7 +6591,7 @@ type YearReportFieldGroup struct {
 
 func (x *YearReportFieldGroup) Reset() {
 	*x = YearReportFieldGroup{}
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[70]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[80]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5891,7 +6603,7 @@ func (x *YearReportFieldGroup) String() string {
 func (*YearReportFieldGroup) ProtoMessage() {}
 
 func (x *YearReportFieldGroup) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[70]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[80]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5904,7 +6616,7 @@ func (x *YearReportFieldGroup) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use YearReportFieldGroup.ProtoReflect.Descriptor instead.
 func (*YearReportFieldGroup) Descriptor() ([]byte, []int) {
-	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{70}
+	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{80}
 }
 
 func (x *YearReportFieldGroup) GetTitle() string {
@@ -5975,7 +6687,7 @@ type YearReportGeneral struct {
 
 func (x *YearReportGeneral) Reset() {
 	*x = YearReportGeneral{}
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[71]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[81]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5987,7 +6699,7 @@ func (x *YearReportGeneral) String() string {
 func (*YearReportGeneral) ProtoMessage() {}
 
 func (x *YearReportGeneral) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[71]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[81]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6000,7 +6712,7 @@ func (x *YearReportGeneral) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use YearReportGeneral.ProtoReflect.Descriptor instead.
 func (*YearReportGeneral) Descriptor() ([]byte, []int) {
-	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{71}
+	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{81}
 }
 
 func (x *YearReportGeneral) GetText() string {
@@ -6059,7 +6771,7 @@ type YearReportFieldChild struct {
 
 func (x *YearReportFieldChild) Reset() {
 	*x = YearReportFieldChild{}
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[72]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[82]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6071,7 +6783,7 @@ func (x *YearReportFieldChild) String() string {
 func (*YearReportFieldChild) ProtoMessage() {}
 
 func (x *YearReportFieldChild) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[72]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[82]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6084,7 +6796,7 @@ func (x *YearReportFieldChild) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use YearReportFieldChild.ProtoReflect.Descriptor instead.
 func (*YearReportFieldChild) Descriptor() ([]byte, []int) {
-	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{72}
+	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{82}
 }
 
 func (x *YearReportFieldChild) GetStudentId() string {
@@ -6148,7 +6860,7 @@ type SaveGeneralDescriptionRequest struct {
 
 func (x *SaveGeneralDescriptionRequest) Reset() {
 	*x = SaveGeneralDescriptionRequest{}
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[73]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[83]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6160,7 +6872,7 @@ func (x *SaveGeneralDescriptionRequest) String() string {
 func (*SaveGeneralDescriptionRequest) ProtoMessage() {}
 
 func (x *SaveGeneralDescriptionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[73]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[83]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6173,7 +6885,7 @@ func (x *SaveGeneralDescriptionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveGeneralDescriptionRequest.ProtoReflect.Descriptor instead.
 func (*SaveGeneralDescriptionRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{73}
+	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{83}
 }
 
 func (x *SaveGeneralDescriptionRequest) GetIdempotencyKey() string {
@@ -6224,7 +6936,7 @@ type SaveGeneralDescriptionResponse struct {
 
 func (x *SaveGeneralDescriptionResponse) Reset() {
 	*x = SaveGeneralDescriptionResponse{}
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[74]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[84]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6236,7 +6948,7 @@ func (x *SaveGeneralDescriptionResponse) String() string {
 func (*SaveGeneralDescriptionResponse) ProtoMessage() {}
 
 func (x *SaveGeneralDescriptionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[74]
+	mi := &file_schulkern_learning_v1_year_report_proto_msgTypes[84]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6249,7 +6961,7 @@ func (x *SaveGeneralDescriptionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveGeneralDescriptionResponse.ProtoReflect.Descriptor instead.
 func (*SaveGeneralDescriptionResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{74}
+	return file_schulkern_learning_v1_year_report_proto_rawDescGZIP(), []int{84}
 }
 
 func (x *SaveGeneralDescriptionResponse) GetRowVersion() int64 {
@@ -6342,7 +7054,8 @@ const file_schulkern_learning_v1_year_report_proto_rawDesc = "" +
 	"first_name\x18\x01 \x01(\bH\x00R\tfirstName\x88\x01\x01\x12\x19\n" +
 	"\bto_check\x18\x02 \x01(\x05R\atoCheck\x12?\n" +
 	"\x05first\x18\x03 \x01(\v2).schulkern.learning.v1.YearReportFieldKeyR\x05firstB\r\n" +
-	"\v_first_name\"\x96\t\n" +
+	"\v_first_name\"\xa0\n" +
+	"\n" +
 	"\n" +
 	"YearReport\x12\x1d\n" +
 	"\n" +
@@ -6383,7 +7096,9 @@ const file_schulkern_learning_v1_year_report_proto_rawDesc = "" +
 	"\boverview\x18\x1a \x01(\v2).schulkern.learning.v1.YearReportOverviewR\boverview\x12C\n" +
 	"\bteachers\x18\x1b \x03(\v2'.schulkern.learning.v1.YearReportPersonR\bteachers\x12U\n" +
 	"\x0eother_template\x18\x1c \x01(\v2..schulkern.learning.v1.YearReportOtherTemplateR\rotherTemplate\x12F\n" +
-	"\aoutside\x18\x1d \x03(\v2,.schulkern.learning.v1.YearReportOutsideTextR\aoutside\"_\n" +
+	"\aoutside\x18\x1d \x03(\v2,.schulkern.learning.v1.YearReportOutsideTextR\aoutside\x12D\n" +
+	"\x05stage\x18\x1e \x01(\v2..schulkern.learning.v1.YearReportTimelineStageR\x05stage\x12B\n" +
+	"\areading\x18\x1f \x01(\v2(.schulkern.learning.v1.YearReportReadingR\areading\"_\n" +
 	"\x15YearReportOverviewRow\x12\x16\n" +
 	"\x06module\x18\x01 \x01(\tR\x06module\x12\x18\n" +
 	"\asubject\x18\x02 \x01(\tR\asubject\x12\x14\n" +
@@ -6419,7 +7134,7 @@ const file_schulkern_learning_v1_year_report_proto_rawDesc = "" +
 	"\x0efamily_version\x18\a \x01(\x05R\rfamilyVersion\"o\n" +
 	"\x16ListYearReportsRequest\x12(\n" +
 	"\x10academic_year_id\x18\x01 \x01(\tR\x0eacademicYearId\x12+\n" +
-	"\x04view\x18\x02 \x01(\x0e2\x17.schulkern.core.v1.RoleR\x04view\"\xfe\x03\n" +
+	"\x04view\x18\x02 \x01(\x0e2\x17.schulkern.core.v1.RoleR\x04view\"\xac\x05\n" +
 	"\rYearReportRow\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x12\n" +
@@ -6443,7 +7158,13 @@ const file_schulkern_learning_v1_year_report_proto_rawDesc = "" +
 	"\n" +
 	"correcting\x18\x10 \x01(\bR\n" +
 	"correcting\x129\n" +
-	"\bopens_on\x18\x0f \x01(\v2\x1e.schulkern.common.v1.LocalDateR\aopensOn\"\xbf\x01\n" +
+	"\bopens_on\x18\x0f \x01(\v2\x1e.schulkern.common.v1.LocalDateR\aopensOn\x12<\n" +
+	"\x05stage\x18\x11 \x01(\x0e2&.schulkern.learning.v1.YearReportStageR\x05stage\x12\x18\n" +
+	"\aoverdue\x18\x12 \x01(\bR\aoverdue\x12\x1f\n" +
+	"\vreader_name\x18\x13 \x01(\tR\n" +
+	"readerName\x12\x18\n" +
+	"\amissing\x18\x14 \x03(\tR\amissing\x12\x19\n" +
+	"\bno_coach\x18\x15 \x01(\bR\anoCoach\"\x87\x02\n" +
 	"\x0fYearReportScope\x12\x1f\n" +
 	"\vtemplate_id\x18\x01 \x01(\tR\n" +
 	"templateId\x12\x1d\n" +
@@ -6451,7 +7172,8 @@ const file_schulkern_learning_v1_year_report_proto_rawDesc = "" +
 	"level_name\x18\x02 \x01(\tR\tlevelName\x12\x1b\n" +
 	"\tsite_name\x18\x03 \x01(\tR\bsiteName\x12\x14\n" +
 	"\x05title\x18\x04 \x01(\tR\x05title\x129\n" +
-	"\bopens_on\x18\x05 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\aopensOn\"{\n" +
+	"\bopens_on\x18\x05 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\aopensOn\x12F\n" +
+	"\x06stages\x18\x06 \x03(\v2..schulkern.learning.v1.YearReportTimelineStageR\x06stages\"{\n" +
 	"\x15YearReportMissingFact\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x12\n" +
@@ -6544,7 +7266,54 @@ const file_schulkern_learning_v1_year_report_proto_rawDesc = "" +
 	"\x18PreviewYearReportRequest\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12(\n" +
-	"\x10academic_year_id\x18\x02 \x01(\tR\x0eacademicYearId\"\xcd\x01\n" +
+	"\x10academic_year_id\x18\x02 \x01(\tR\x0eacademicYearId\"\x8b\x01\n" +
+	"\x17HandOnYearReportRequest\x12'\n" +
+	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1d\n" +
+	"\n" +
+	"student_id\x18\x02 \x01(\tR\tstudentId\x12(\n" +
+	"\x10academic_year_id\x18\x03 \x01(\tR\x0eacademicYearId\"\x1a\n" +
+	"\x18HandOnYearReportResponse\"\x91\x01\n" +
+	"\x1dCloseYearReportReadingRequest\x12'\n" +
+	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1d\n" +
+	"\n" +
+	"student_id\x18\x02 \x01(\tR\tstudentId\x12(\n" +
+	"\x10academic_year_id\x18\x03 \x01(\tR\x0eacademicYearId\" \n" +
+	"\x1eCloseYearReportReadingResponse\"\xd9\x01\n" +
+	"\x19SaveYearReportNoteRequest\x12'\n" +
+	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1d\n" +
+	"\n" +
+	"student_id\x18\x02 \x01(\tR\tstudentId\x12(\n" +
+	"\x10academic_year_id\x18\x03 \x01(\tR\x0eacademicYearId\x12\x17\n" +
+	"\anote_id\x18\x04 \x01(\tR\x06noteId\x12\x1d\n" +
+	"\n" +
+	"section_id\x18\x05 \x01(\tR\tsectionId\x12\x12\n" +
+	"\x04text\x18\x06 \x01(\tR\x04text\"5\n" +
+	"\x1aSaveYearReportNoteResponse\x12\x17\n" +
+	"\anote_id\x18\x01 \x01(\tR\x06noteId\"\xba\x01\n" +
+	"\x19TickYearReportNoteRequest\x12'\n" +
+	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1d\n" +
+	"\n" +
+	"student_id\x18\x02 \x01(\tR\tstudentId\x12(\n" +
+	"\x10academic_year_id\x18\x03 \x01(\tR\x0eacademicYearId\x12\x17\n" +
+	"\anote_id\x18\x04 \x01(\tR\x06noteId\x12\x12\n" +
+	"\x04done\x18\x05 \x01(\bR\x04done\"\x1c\n" +
+	"\x1aTickYearReportNoteResponse\"\x89\x01\n" +
+	"\x0eYearReportNote\x12\x17\n" +
+	"\anote_id\x18\x01 \x01(\tR\x06noteId\x12\x1d\n" +
+	"\n" +
+	"section_id\x18\x02 \x01(\tR\tsectionId\x12\x12\n" +
+	"\x04text\x18\x03 \x01(\tR\x04text\x12\x17\n" +
+	"\aby_name\x18\x04 \x01(\tR\x06byName\x12\x12\n" +
+	"\x04done\x18\x05 \x01(\bR\x04done\"\x91\x02\n" +
+	"\x11YearReportReading\x12\x1f\n" +
+	"\vreader_name\x18\x01 \x01(\tR\n" +
+	"readerName\x12\x1f\n" +
+	"\vwith_reader\x18\x02 \x01(\bR\n" +
+	"withReader\x127\n" +
+	"\aread_on\x18\x03 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x06readOn\x12\x12\n" +
+	"\x04mine\x18\x04 \x01(\bR\x04mine\x12;\n" +
+	"\x05notes\x18\x05 \x03(\v2%.schulkern.learning.v1.YearReportNoteR\x05notes\x120\n" +
+	"\x03due\x18\x06 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x03due\"\xcd\x01\n" +
 	"\x1cRemindYearReportFieldRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1d\n" +
 	"\n" +
@@ -6577,13 +7346,14 @@ const file_schulkern_learning_v1_year_report_proto_rawDesc = "" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12 \n" +
 	"\vresponsible\x18\x02 \x03(\tR\vresponsible\x12\x14\n" +
 	"\x05draft\x18\x03 \x01(\bR\x05draft\x12\x1a\n" +
-	"\bfeedback\x18\x04 \x01(\bR\bfeedback\"\xeb\x01\n" +
+	"\bfeedback\x18\x04 \x01(\bR\bfeedback\"\x86\x02\n" +
 	"\x19PreviewYearReportResponse\x12\x10\n" +
 	"\x03pdf\x18\x01 \x01(\fR\x03pdf\x12%\n" +
 	"\x0econtent_sha256\x18\x02 \x01(\tR\rcontentSha256\x128\n" +
 	"\x04gaps\x18\x03 \x03(\v2$.schulkern.learning.v1.YearReportGapR\x04gaps\x12\x18\n" +
 	"\areaders\x18\x04 \x03(\tR\areaders\x12A\n" +
-	"\fvisible_from\x18\x05 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\vvisibleFrom\"\x9e\x02\n" +
+	"\fvisible_from\x18\x05 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\vvisibleFrom\x12\x19\n" +
+	"\bnot_read\x18\x06 \x01(\bR\anotRead\"\x9e\x02\n" +
 	"\x17FinishYearReportRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1d\n" +
 	"\n" +
@@ -6804,7 +7574,7 @@ const file_schulkern_learning_v1_year_report_proto_rawDesc = "" +
 	"#YEAR_REPORT_PRINT_STATE_UNSPECIFIED\x10\x00\x12\"\n" +
 	"\x1eYEAR_REPORT_PRINT_STATE_QUEUED\x10\x01\x12!\n" +
 	"\x1dYEAR_REPORT_PRINT_STATE_READY\x10\x02\x12\"\n" +
-	"\x1eYEAR_REPORT_PRINT_STATE_FAILED\x10\x032\xfd\x13\n" +
+	"\x1eYEAR_REPORT_PRINT_STATE_FAILED\x10\x032\xf0\x17\n" +
 	"\x11YearReportService\x12p\n" +
 	"\x0fListYearReports\x12-.schulkern.learning.v1.ListYearReportsRequest\x1a..schulkern.learning.v1.ListYearReportsResponse\x12j\n" +
 	"\rGetYearReport\x12+.schulkern.learning.v1.GetYearReportRequest\x1a,.schulkern.learning.v1.GetYearReportResponse\x12v\n" +
@@ -6818,7 +7588,11 @@ const file_schulkern_learning_v1_year_report_proto_rawDesc = "" +
 	"\x16GetYearReportPrintFile\x124.schulkern.learning.v1.GetYearReportPrintFileRequest\x1a5.schulkern.learning.v1.GetYearReportPrintFileResponse\x12m\n" +
 	"\x0eListOpenFields\x12,.schulkern.learning.v1.ListOpenFieldsRequest\x1a-.schulkern.learning.v1.ListOpenFieldsResponse\x12\x82\x01\n" +
 	"\x15RemindYearReportField\x123.schulkern.learning.v1.RemindYearReportFieldRequest\x1a4.schulkern.learning.v1.RemindYearReportFieldResponse\x12\x8b\x01\n" +
-	"\x18SwitchYearReportTemplate\x126.schulkern.learning.v1.SwitchYearReportTemplateRequest\x1a7.schulkern.learning.v1.SwitchYearReportTemplateResponse\x12\x85\x01\n" +
+	"\x18SwitchYearReportTemplate\x126.schulkern.learning.v1.SwitchYearReportTemplateRequest\x1a7.schulkern.learning.v1.SwitchYearReportTemplateResponse\x12s\n" +
+	"\x10HandOnYearReport\x12..schulkern.learning.v1.HandOnYearReportRequest\x1a/.schulkern.learning.v1.HandOnYearReportResponse\x12\x85\x01\n" +
+	"\x16CloseYearReportReading\x124.schulkern.learning.v1.CloseYearReportReadingRequest\x1a5.schulkern.learning.v1.CloseYearReportReadingResponse\x12y\n" +
+	"\x12SaveYearReportNote\x120.schulkern.learning.v1.SaveYearReportNoteRequest\x1a1.schulkern.learning.v1.SaveYearReportNoteResponse\x12y\n" +
+	"\x12TickYearReportNote\x120.schulkern.learning.v1.TickYearReportNoteRequest\x1a1.schulkern.learning.v1.TickYearReportNoteResponse\x12\x85\x01\n" +
 	"\x16SaveGeneralDescription\x124.schulkern.learning.v1.SaveGeneralDescriptionRequest\x1a5.schulkern.learning.v1.SaveGeneralDescriptionResponse\x12\x8b\x01\n" +
 	"\x18SaveYearReportExtraField\x126.schulkern.learning.v1.SaveYearReportExtraFieldRequest\x1a7.schulkern.learning.v1.SaveYearReportExtraFieldResponse\x12\x91\x01\n" +
 	"\x1aRemoveYearReportExtraField\x128.schulkern.learning.v1.RemoveYearReportExtraFieldRequest\x1a9.schulkern.learning.v1.RemoveYearReportExtraFieldResponse\x12\x85\x01\n" +
@@ -6840,7 +7614,7 @@ func file_schulkern_learning_v1_year_report_proto_rawDescGZIP() []byte {
 }
 
 var file_schulkern_learning_v1_year_report_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
-var file_schulkern_learning_v1_year_report_proto_msgTypes = make([]protoimpl.MessageInfo, 75)
+var file_schulkern_learning_v1_year_report_proto_msgTypes = make([]protoimpl.MessageInfo, 85)
 var file_schulkern_learning_v1_year_report_proto_goTypes = []any{
 	(YearReportFieldState)(0),                  // 0: schulkern.learning.v1.YearReportFieldState
 	(YearReportFieldPart)(0),                   // 1: schulkern.learning.v1.YearReportFieldPart
@@ -6884,171 +7658,198 @@ var file_schulkern_learning_v1_year_report_proto_goTypes = []any{
 	(*SeeYearReportFactsResponse)(nil),         // 39: schulkern.learning.v1.SeeYearReportFactsResponse
 	(*YearReportChanged)(nil),                  // 40: schulkern.learning.v1.YearReportChanged
 	(*PreviewYearReportRequest)(nil),           // 41: schulkern.learning.v1.PreviewYearReportRequest
-	(*RemindYearReportFieldRequest)(nil),       // 42: schulkern.learning.v1.RemindYearReportFieldRequest
-	(*RemindYearReportFieldResponse)(nil),      // 43: schulkern.learning.v1.RemindYearReportFieldResponse
-	(*SwitchYearReportTemplateRequest)(nil),    // 44: schulkern.learning.v1.SwitchYearReportTemplateRequest
-	(*SwitchYearReportTemplateResponse)(nil),   // 45: schulkern.learning.v1.SwitchYearReportTemplateResponse
-	(*YearReportOtherTemplate)(nil),            // 46: schulkern.learning.v1.YearReportOtherTemplate
-	(*YearReportOutsideText)(nil),              // 47: schulkern.learning.v1.YearReportOutsideText
-	(*YearReportGap)(nil),                      // 48: schulkern.learning.v1.YearReportGap
-	(*PreviewYearReportResponse)(nil),          // 49: schulkern.learning.v1.PreviewYearReportResponse
-	(*FinishYearReportRequest)(nil),            // 50: schulkern.learning.v1.FinishYearReportRequest
-	(*FinishYearReportResponse)(nil),           // 51: schulkern.learning.v1.FinishYearReportResponse
-	(*CorrectYearReportRequest)(nil),           // 52: schulkern.learning.v1.CorrectYearReportRequest
-	(*CorrectYearReportResponse)(nil),          // 53: schulkern.learning.v1.CorrectYearReportResponse
-	(*GetYearReportFileRequest)(nil),           // 54: schulkern.learning.v1.GetYearReportFileRequest
-	(*YearReportFilePart)(nil),                 // 55: schulkern.learning.v1.YearReportFilePart
-	(*GetYearReportFileResponse)(nil),          // 56: schulkern.learning.v1.GetYearReportFileResponse
-	(*ListMyYearReportsRequest)(nil),           // 57: schulkern.learning.v1.ListMyYearReportsRequest
-	(*FamilyYearReport)(nil),                   // 58: schulkern.learning.v1.FamilyYearReport
-	(*ListMyYearReportsResponse)(nil),          // 59: schulkern.learning.v1.ListMyYearReportsResponse
-	(*GetFinishedYearReportRequest)(nil),       // 60: schulkern.learning.v1.GetFinishedYearReportRequest
-	(*GetFinishedYearReportResponse)(nil),      // 61: schulkern.learning.v1.GetFinishedYearReportResponse
-	(*YearReportPrint)(nil),                    // 62: schulkern.learning.v1.YearReportPrint
-	(*RequestYearReportPrintRequest)(nil),      // 63: schulkern.learning.v1.RequestYearReportPrintRequest
-	(*RequestYearReportPrintResponse)(nil),     // 64: schulkern.learning.v1.RequestYearReportPrintResponse
-	(*GetYearReportPrintFileRequest)(nil),      // 65: schulkern.learning.v1.GetYearReportPrintFileRequest
-	(*GetYearReportPrintFileResponse)(nil),     // 66: schulkern.learning.v1.GetYearReportPrintFileResponse
-	(*YearReportPrintChanged)(nil),             // 67: schulkern.learning.v1.YearReportPrintChanged
-	(*StoredYearReportField)(nil),              // 68: schulkern.learning.v1.StoredYearReportField
-	(*StoredYearReportSection)(nil),            // 69: schulkern.learning.v1.StoredYearReportSection
-	(*StoredYearReport)(nil),                   // 70: schulkern.learning.v1.StoredYearReport
-	(*ListOpenFieldsRequest)(nil),              // 71: schulkern.learning.v1.ListOpenFieldsRequest
-	(*ListOpenFieldsResponse)(nil),             // 72: schulkern.learning.v1.ListOpenFieldsResponse
-	(*YearReportCoachee)(nil),                  // 73: schulkern.learning.v1.YearReportCoachee
-	(*YearReportMissingPart)(nil),              // 74: schulkern.learning.v1.YearReportMissingPart
-	(*YearReportFieldGroup)(nil),               // 75: schulkern.learning.v1.YearReportFieldGroup
-	(*YearReportGeneral)(nil),                  // 76: schulkern.learning.v1.YearReportGeneral
-	(*YearReportFieldChild)(nil),               // 77: schulkern.learning.v1.YearReportFieldChild
-	(*SaveGeneralDescriptionRequest)(nil),      // 78: schulkern.learning.v1.SaveGeneralDescriptionRequest
-	(*SaveGeneralDescriptionResponse)(nil),     // 79: schulkern.learning.v1.SaveGeneralDescriptionResponse
-	(YearReportBlockKind)(0),                   // 80: schulkern.learning.v1.YearReportBlockKind
-	(*timestamppb.Timestamp)(nil),              // 81: google.protobuf.Timestamp
-	(*YearReportPerson)(nil),                   // 82: schulkern.learning.v1.YearReportPerson
-	(*v1.LocalDate)(nil),                       // 83: schulkern.common.v1.LocalDate
-	(v11.Role)(0),                              // 84: schulkern.core.v1.Role
-	(*YearReportOption)(nil),                   // 85: schulkern.learning.v1.YearReportOption
+	(*HandOnYearReportRequest)(nil),            // 42: schulkern.learning.v1.HandOnYearReportRequest
+	(*HandOnYearReportResponse)(nil),           // 43: schulkern.learning.v1.HandOnYearReportResponse
+	(*CloseYearReportReadingRequest)(nil),      // 44: schulkern.learning.v1.CloseYearReportReadingRequest
+	(*CloseYearReportReadingResponse)(nil),     // 45: schulkern.learning.v1.CloseYearReportReadingResponse
+	(*SaveYearReportNoteRequest)(nil),          // 46: schulkern.learning.v1.SaveYearReportNoteRequest
+	(*SaveYearReportNoteResponse)(nil),         // 47: schulkern.learning.v1.SaveYearReportNoteResponse
+	(*TickYearReportNoteRequest)(nil),          // 48: schulkern.learning.v1.TickYearReportNoteRequest
+	(*TickYearReportNoteResponse)(nil),         // 49: schulkern.learning.v1.TickYearReportNoteResponse
+	(*YearReportNote)(nil),                     // 50: schulkern.learning.v1.YearReportNote
+	(*YearReportReading)(nil),                  // 51: schulkern.learning.v1.YearReportReading
+	(*RemindYearReportFieldRequest)(nil),       // 52: schulkern.learning.v1.RemindYearReportFieldRequest
+	(*RemindYearReportFieldResponse)(nil),      // 53: schulkern.learning.v1.RemindYearReportFieldResponse
+	(*SwitchYearReportTemplateRequest)(nil),    // 54: schulkern.learning.v1.SwitchYearReportTemplateRequest
+	(*SwitchYearReportTemplateResponse)(nil),   // 55: schulkern.learning.v1.SwitchYearReportTemplateResponse
+	(*YearReportOtherTemplate)(nil),            // 56: schulkern.learning.v1.YearReportOtherTemplate
+	(*YearReportOutsideText)(nil),              // 57: schulkern.learning.v1.YearReportOutsideText
+	(*YearReportGap)(nil),                      // 58: schulkern.learning.v1.YearReportGap
+	(*PreviewYearReportResponse)(nil),          // 59: schulkern.learning.v1.PreviewYearReportResponse
+	(*FinishYearReportRequest)(nil),            // 60: schulkern.learning.v1.FinishYearReportRequest
+	(*FinishYearReportResponse)(nil),           // 61: schulkern.learning.v1.FinishYearReportResponse
+	(*CorrectYearReportRequest)(nil),           // 62: schulkern.learning.v1.CorrectYearReportRequest
+	(*CorrectYearReportResponse)(nil),          // 63: schulkern.learning.v1.CorrectYearReportResponse
+	(*GetYearReportFileRequest)(nil),           // 64: schulkern.learning.v1.GetYearReportFileRequest
+	(*YearReportFilePart)(nil),                 // 65: schulkern.learning.v1.YearReportFilePart
+	(*GetYearReportFileResponse)(nil),          // 66: schulkern.learning.v1.GetYearReportFileResponse
+	(*ListMyYearReportsRequest)(nil),           // 67: schulkern.learning.v1.ListMyYearReportsRequest
+	(*FamilyYearReport)(nil),                   // 68: schulkern.learning.v1.FamilyYearReport
+	(*ListMyYearReportsResponse)(nil),          // 69: schulkern.learning.v1.ListMyYearReportsResponse
+	(*GetFinishedYearReportRequest)(nil),       // 70: schulkern.learning.v1.GetFinishedYearReportRequest
+	(*GetFinishedYearReportResponse)(nil),      // 71: schulkern.learning.v1.GetFinishedYearReportResponse
+	(*YearReportPrint)(nil),                    // 72: schulkern.learning.v1.YearReportPrint
+	(*RequestYearReportPrintRequest)(nil),      // 73: schulkern.learning.v1.RequestYearReportPrintRequest
+	(*RequestYearReportPrintResponse)(nil),     // 74: schulkern.learning.v1.RequestYearReportPrintResponse
+	(*GetYearReportPrintFileRequest)(nil),      // 75: schulkern.learning.v1.GetYearReportPrintFileRequest
+	(*GetYearReportPrintFileResponse)(nil),     // 76: schulkern.learning.v1.GetYearReportPrintFileResponse
+	(*YearReportPrintChanged)(nil),             // 77: schulkern.learning.v1.YearReportPrintChanged
+	(*StoredYearReportField)(nil),              // 78: schulkern.learning.v1.StoredYearReportField
+	(*StoredYearReportSection)(nil),            // 79: schulkern.learning.v1.StoredYearReportSection
+	(*StoredYearReport)(nil),                   // 80: schulkern.learning.v1.StoredYearReport
+	(*ListOpenFieldsRequest)(nil),              // 81: schulkern.learning.v1.ListOpenFieldsRequest
+	(*ListOpenFieldsResponse)(nil),             // 82: schulkern.learning.v1.ListOpenFieldsResponse
+	(*YearReportCoachee)(nil),                  // 83: schulkern.learning.v1.YearReportCoachee
+	(*YearReportMissingPart)(nil),              // 84: schulkern.learning.v1.YearReportMissingPart
+	(*YearReportFieldGroup)(nil),               // 85: schulkern.learning.v1.YearReportFieldGroup
+	(*YearReportGeneral)(nil),                  // 86: schulkern.learning.v1.YearReportGeneral
+	(*YearReportFieldChild)(nil),               // 87: schulkern.learning.v1.YearReportFieldChild
+	(*SaveGeneralDescriptionRequest)(nil),      // 88: schulkern.learning.v1.SaveGeneralDescriptionRequest
+	(*SaveGeneralDescriptionResponse)(nil),     // 89: schulkern.learning.v1.SaveGeneralDescriptionResponse
+	(YearReportBlockKind)(0),                   // 90: schulkern.learning.v1.YearReportBlockKind
+	(*timestamppb.Timestamp)(nil),              // 91: google.protobuf.Timestamp
+	(*YearReportPerson)(nil),                   // 92: schulkern.learning.v1.YearReportPerson
+	(*YearReportTimelineStage)(nil),            // 93: schulkern.learning.v1.YearReportTimelineStage
+	(*v1.LocalDate)(nil),                       // 94: schulkern.common.v1.LocalDate
+	(v11.Role)(0),                              // 95: schulkern.core.v1.Role
+	(YearReportStage)(0),                       // 96: schulkern.learning.v1.YearReportStage
+	(*YearReportOption)(nil),                   // 97: schulkern.learning.v1.YearReportOption
 }
 var file_schulkern_learning_v1_year_report_proto_depIdxs = []int32{
-	2,  // 0: schulkern.learning.v1.YearReportFeedback.mark:type_name -> schulkern.learning.v1.YearReportFeedbackMark
-	1,  // 1: schulkern.learning.v1.YearReportFieldKey.part:type_name -> schulkern.learning.v1.YearReportFieldPart
-	10, // 2: schulkern.learning.v1.YearReportField.key:type_name -> schulkern.learning.v1.YearReportFieldKey
-	80, // 3: schulkern.learning.v1.YearReportField.kind:type_name -> schulkern.learning.v1.YearReportBlockKind
-	0,  // 4: schulkern.learning.v1.YearReportField.state:type_name -> schulkern.learning.v1.YearReportFieldState
-	8,  // 5: schulkern.learning.v1.YearReportField.spans:type_name -> schulkern.learning.v1.YearReportSpan
-	3,  // 6: schulkern.learning.v1.YearReportField.missing:type_name -> schulkern.learning.v1.YearReportFact
-	9,  // 7: schulkern.learning.v1.YearReportField.choices:type_name -> schulkern.learning.v1.YearReportChoice
-	81, // 8: schulkern.learning.v1.YearReportField.updated_at:type_name -> google.protobuf.Timestamp
-	5,  // 9: schulkern.learning.v1.YearReportField.suggestion:type_name -> schulkern.learning.v1.YearReportSuggestion
-	6,  // 10: schulkern.learning.v1.YearReportField.feedback:type_name -> schulkern.learning.v1.YearReportFeedback
-	7,  // 11: schulkern.learning.v1.YearReportField.offered:type_name -> schulkern.learning.v1.YearReportOfferedText
-	11, // 12: schulkern.learning.v1.YearReportChapter.fields:type_name -> schulkern.learning.v1.YearReportField
-	10, // 13: schulkern.learning.v1.YearReportForm.first:type_name -> schulkern.learning.v1.YearReportFieldKey
-	12, // 14: schulkern.learning.v1.YearReport.sections:type_name -> schulkern.learning.v1.YearReportChapter
-	13, // 15: schulkern.learning.v1.YearReport.form:type_name -> schulkern.learning.v1.YearReportForm
-	20, // 16: schulkern.learning.v1.YearReport.version:type_name -> schulkern.learning.v1.YearReportVersion
-	19, // 17: schulkern.learning.v1.YearReport.text:type_name -> schulkern.learning.v1.YearReportTextSection
-	17, // 18: schulkern.learning.v1.YearReport.overview:type_name -> schulkern.learning.v1.YearReportOverview
-	82, // 19: schulkern.learning.v1.YearReport.teachers:type_name -> schulkern.learning.v1.YearReportPerson
-	46, // 20: schulkern.learning.v1.YearReport.other_template:type_name -> schulkern.learning.v1.YearReportOtherTemplate
-	47, // 21: schulkern.learning.v1.YearReport.outside:type_name -> schulkern.learning.v1.YearReportOutsideText
-	15, // 22: schulkern.learning.v1.YearReportOverviewEpoch.rows:type_name -> schulkern.learning.v1.YearReportOverviewRow
-	16, // 23: schulkern.learning.v1.YearReportOverview.epochs:type_name -> schulkern.learning.v1.YearReportOverviewEpoch
-	18, // 24: schulkern.learning.v1.YearReportTextSection.paragraphs:type_name -> schulkern.learning.v1.YearReportParagraph
-	83, // 25: schulkern.learning.v1.YearReportVersion.finished_on:type_name -> schulkern.common.v1.LocalDate
-	83, // 26: schulkern.learning.v1.YearReportVersion.visible_from:type_name -> schulkern.common.v1.LocalDate
-	84, // 27: schulkern.learning.v1.ListYearReportsRequest.view:type_name -> schulkern.core.v1.Role
-	83, // 28: schulkern.learning.v1.YearReportRow.left_on:type_name -> schulkern.common.v1.LocalDate
-	83, // 29: schulkern.learning.v1.YearReportRow.opens_on:type_name -> schulkern.common.v1.LocalDate
-	83, // 30: schulkern.learning.v1.YearReportScope.opens_on:type_name -> schulkern.common.v1.LocalDate
-	23, // 31: schulkern.learning.v1.ListYearReportsResponse.templates:type_name -> schulkern.learning.v1.YearReportScope
-	85, // 32: schulkern.learning.v1.ListYearReportsResponse.sites:type_name -> schulkern.learning.v1.YearReportOption
-	85, // 33: schulkern.learning.v1.ListYearReportsResponse.classes:type_name -> schulkern.learning.v1.YearReportOption
-	22, // 34: schulkern.learning.v1.ListYearReportsResponse.reports:type_name -> schulkern.learning.v1.YearReportRow
-	24, // 35: schulkern.learning.v1.ListYearReportsResponse.missing:type_name -> schulkern.learning.v1.YearReportMissingFact
-	62, // 36: schulkern.learning.v1.ListYearReportsResponse.print:type_name -> schulkern.learning.v1.YearReportPrint
-	85, // 37: schulkern.learning.v1.ListYearReportsResponse.years:type_name -> schulkern.learning.v1.YearReportOption
-	14, // 38: schulkern.learning.v1.GetYearReportResponse.report:type_name -> schulkern.learning.v1.YearReport
-	2,  // 39: schulkern.learning.v1.MarkYearReportFeedbackRequest.mark:type_name -> schulkern.learning.v1.YearReportFeedbackMark
-	10, // 40: schulkern.learning.v1.SaveYearReportFieldRequest.key:type_name -> schulkern.learning.v1.YearReportFieldKey
-	81, // 41: schulkern.learning.v1.SaveYearReportFieldResponse.saved_at:type_name -> google.protobuf.Timestamp
-	10, // 42: schulkern.learning.v1.RemindYearReportFieldRequest.key:type_name -> schulkern.learning.v1.YearReportFieldKey
-	83, // 43: schulkern.learning.v1.YearReportOtherTemplate.since:type_name -> schulkern.common.v1.LocalDate
-	48, // 44: schulkern.learning.v1.PreviewYearReportResponse.gaps:type_name -> schulkern.learning.v1.YearReportGap
-	83, // 45: schulkern.learning.v1.PreviewYearReportResponse.visible_from:type_name -> schulkern.common.v1.LocalDate
-	83, // 46: schulkern.learning.v1.FinishYearReportRequest.visible_from:type_name -> schulkern.common.v1.LocalDate
-	84, // 47: schulkern.learning.v1.GetYearReportFileRequest.view:type_name -> schulkern.core.v1.Role
-	55, // 48: schulkern.learning.v1.GetYearReportFileResponse.part:type_name -> schulkern.learning.v1.YearReportFilePart
-	20, // 49: schulkern.learning.v1.FamilyYearReport.version:type_name -> schulkern.learning.v1.YearReportVersion
-	58, // 50: schulkern.learning.v1.ListMyYearReportsResponse.reports:type_name -> schulkern.learning.v1.FamilyYearReport
-	19, // 51: schulkern.learning.v1.GetFinishedYearReportResponse.sections:type_name -> schulkern.learning.v1.YearReportTextSection
-	58, // 52: schulkern.learning.v1.GetFinishedYearReportResponse.report:type_name -> schulkern.learning.v1.FamilyYearReport
-	58, // 53: schulkern.learning.v1.GetFinishedYearReportResponse.others:type_name -> schulkern.learning.v1.FamilyYearReport
-	17, // 54: schulkern.learning.v1.GetFinishedYearReportResponse.overview:type_name -> schulkern.learning.v1.YearReportOverview
-	4,  // 55: schulkern.learning.v1.YearReportPrint.state:type_name -> schulkern.learning.v1.YearReportPrintState
-	55, // 56: schulkern.learning.v1.GetYearReportPrintFileResponse.part:type_name -> schulkern.learning.v1.YearReportFilePart
-	68, // 57: schulkern.learning.v1.StoredYearReportSection.fields:type_name -> schulkern.learning.v1.StoredYearReportField
-	69, // 58: schulkern.learning.v1.StoredYearReport.sections:type_name -> schulkern.learning.v1.StoredYearReportSection
-	17, // 59: schulkern.learning.v1.StoredYearReport.overview:type_name -> schulkern.learning.v1.YearReportOverview
-	75, // 60: schulkern.learning.v1.ListOpenFieldsResponse.groups:type_name -> schulkern.learning.v1.YearReportFieldGroup
-	83, // 61: schulkern.learning.v1.ListOpenFieldsResponse.opens_on:type_name -> schulkern.common.v1.LocalDate
-	73, // 62: schulkern.learning.v1.ListOpenFieldsResponse.coachees:type_name -> schulkern.learning.v1.YearReportCoachee
-	73, // 63: schulkern.learning.v1.ListOpenFieldsResponse.earlier:type_name -> schulkern.learning.v1.YearReportCoachee
-	83, // 64: schulkern.learning.v1.ListOpenFieldsResponse.due:type_name -> schulkern.common.v1.LocalDate
-	74, // 65: schulkern.learning.v1.YearReportCoachee.missing:type_name -> schulkern.learning.v1.YearReportMissingPart
-	10, // 66: schulkern.learning.v1.YearReportMissingPart.key:type_name -> schulkern.learning.v1.YearReportFieldKey
-	83, // 67: schulkern.learning.v1.YearReportMissingPart.due:type_name -> schulkern.common.v1.LocalDate
-	76, // 68: schulkern.learning.v1.YearReportFieldGroup.general:type_name -> schulkern.learning.v1.YearReportGeneral
-	77, // 69: schulkern.learning.v1.YearReportFieldGroup.children:type_name -> schulkern.learning.v1.YearReportFieldChild
-	83, // 70: schulkern.learning.v1.YearReportFieldGroup.due:type_name -> schulkern.common.v1.LocalDate
-	81, // 71: schulkern.learning.v1.YearReportGeneral.updated_at:type_name -> google.protobuf.Timestamp
-	11, // 72: schulkern.learning.v1.YearReportFieldChild.field:type_name -> schulkern.learning.v1.YearReportField
-	81, // 73: schulkern.learning.v1.SaveGeneralDescriptionResponse.saved_at:type_name -> google.protobuf.Timestamp
-	21, // 74: schulkern.learning.v1.YearReportService.ListYearReports:input_type -> schulkern.learning.v1.ListYearReportsRequest
-	26, // 75: schulkern.learning.v1.YearReportService.GetYearReport:input_type -> schulkern.learning.v1.GetYearReportRequest
-	41, // 76: schulkern.learning.v1.YearReportService.PreviewYearReport:input_type -> schulkern.learning.v1.PreviewYearReportRequest
-	50, // 77: schulkern.learning.v1.YearReportService.FinishYearReport:input_type -> schulkern.learning.v1.FinishYearReportRequest
-	52, // 78: schulkern.learning.v1.YearReportService.CorrectYearReport:input_type -> schulkern.learning.v1.CorrectYearReportRequest
-	54, // 79: schulkern.learning.v1.YearReportService.GetYearReportFile:input_type -> schulkern.learning.v1.GetYearReportFileRequest
-	57, // 80: schulkern.learning.v1.YearReportService.ListMyYearReports:input_type -> schulkern.learning.v1.ListMyYearReportsRequest
-	60, // 81: schulkern.learning.v1.YearReportService.GetFinishedYearReport:input_type -> schulkern.learning.v1.GetFinishedYearReportRequest
-	63, // 82: schulkern.learning.v1.YearReportService.RequestYearReportPrint:input_type -> schulkern.learning.v1.RequestYearReportPrintRequest
-	65, // 83: schulkern.learning.v1.YearReportService.GetYearReportPrintFile:input_type -> schulkern.learning.v1.GetYearReportPrintFileRequest
-	71, // 84: schulkern.learning.v1.YearReportService.ListOpenFields:input_type -> schulkern.learning.v1.ListOpenFieldsRequest
-	42, // 85: schulkern.learning.v1.YearReportService.RemindYearReportField:input_type -> schulkern.learning.v1.RemindYearReportFieldRequest
-	44, // 86: schulkern.learning.v1.YearReportService.SwitchYearReportTemplate:input_type -> schulkern.learning.v1.SwitchYearReportTemplateRequest
-	78, // 87: schulkern.learning.v1.YearReportService.SaveGeneralDescription:input_type -> schulkern.learning.v1.SaveGeneralDescriptionRequest
-	28, // 88: schulkern.learning.v1.YearReportService.SaveYearReportExtraField:input_type -> schulkern.learning.v1.SaveYearReportExtraFieldRequest
-	30, // 89: schulkern.learning.v1.YearReportService.RemoveYearReportExtraField:input_type -> schulkern.learning.v1.RemoveYearReportExtraFieldRequest
-	32, // 90: schulkern.learning.v1.YearReportService.MarkYearReportFeedback:input_type -> schulkern.learning.v1.MarkYearReportFeedbackRequest
-	34, // 91: schulkern.learning.v1.YearReportService.SaveYearReportField:input_type -> schulkern.learning.v1.SaveYearReportFieldRequest
-	36, // 92: schulkern.learning.v1.YearReportService.SetFirstNameForm:input_type -> schulkern.learning.v1.SetFirstNameFormRequest
-	38, // 93: schulkern.learning.v1.YearReportService.SeeYearReportFacts:input_type -> schulkern.learning.v1.SeeYearReportFactsRequest
-	25, // 94: schulkern.learning.v1.YearReportService.ListYearReports:output_type -> schulkern.learning.v1.ListYearReportsResponse
-	27, // 95: schulkern.learning.v1.YearReportService.GetYearReport:output_type -> schulkern.learning.v1.GetYearReportResponse
-	49, // 96: schulkern.learning.v1.YearReportService.PreviewYearReport:output_type -> schulkern.learning.v1.PreviewYearReportResponse
-	51, // 97: schulkern.learning.v1.YearReportService.FinishYearReport:output_type -> schulkern.learning.v1.FinishYearReportResponse
-	53, // 98: schulkern.learning.v1.YearReportService.CorrectYearReport:output_type -> schulkern.learning.v1.CorrectYearReportResponse
-	56, // 99: schulkern.learning.v1.YearReportService.GetYearReportFile:output_type -> schulkern.learning.v1.GetYearReportFileResponse
-	59, // 100: schulkern.learning.v1.YearReportService.ListMyYearReports:output_type -> schulkern.learning.v1.ListMyYearReportsResponse
-	61, // 101: schulkern.learning.v1.YearReportService.GetFinishedYearReport:output_type -> schulkern.learning.v1.GetFinishedYearReportResponse
-	64, // 102: schulkern.learning.v1.YearReportService.RequestYearReportPrint:output_type -> schulkern.learning.v1.RequestYearReportPrintResponse
-	66, // 103: schulkern.learning.v1.YearReportService.GetYearReportPrintFile:output_type -> schulkern.learning.v1.GetYearReportPrintFileResponse
-	72, // 104: schulkern.learning.v1.YearReportService.ListOpenFields:output_type -> schulkern.learning.v1.ListOpenFieldsResponse
-	43, // 105: schulkern.learning.v1.YearReportService.RemindYearReportField:output_type -> schulkern.learning.v1.RemindYearReportFieldResponse
-	45, // 106: schulkern.learning.v1.YearReportService.SwitchYearReportTemplate:output_type -> schulkern.learning.v1.SwitchYearReportTemplateResponse
-	79, // 107: schulkern.learning.v1.YearReportService.SaveGeneralDescription:output_type -> schulkern.learning.v1.SaveGeneralDescriptionResponse
-	29, // 108: schulkern.learning.v1.YearReportService.SaveYearReportExtraField:output_type -> schulkern.learning.v1.SaveYearReportExtraFieldResponse
-	31, // 109: schulkern.learning.v1.YearReportService.RemoveYearReportExtraField:output_type -> schulkern.learning.v1.RemoveYearReportExtraFieldResponse
-	33, // 110: schulkern.learning.v1.YearReportService.MarkYearReportFeedback:output_type -> schulkern.learning.v1.MarkYearReportFeedbackResponse
-	35, // 111: schulkern.learning.v1.YearReportService.SaveYearReportField:output_type -> schulkern.learning.v1.SaveYearReportFieldResponse
-	37, // 112: schulkern.learning.v1.YearReportService.SetFirstNameForm:output_type -> schulkern.learning.v1.SetFirstNameFormResponse
-	39, // 113: schulkern.learning.v1.YearReportService.SeeYearReportFacts:output_type -> schulkern.learning.v1.SeeYearReportFactsResponse
-	94, // [94:114] is the sub-list for method output_type
-	74, // [74:94] is the sub-list for method input_type
-	74, // [74:74] is the sub-list for extension type_name
-	74, // [74:74] is the sub-list for extension extendee
-	0,  // [0:74] is the sub-list for field type_name
+	2,   // 0: schulkern.learning.v1.YearReportFeedback.mark:type_name -> schulkern.learning.v1.YearReportFeedbackMark
+	1,   // 1: schulkern.learning.v1.YearReportFieldKey.part:type_name -> schulkern.learning.v1.YearReportFieldPart
+	10,  // 2: schulkern.learning.v1.YearReportField.key:type_name -> schulkern.learning.v1.YearReportFieldKey
+	90,  // 3: schulkern.learning.v1.YearReportField.kind:type_name -> schulkern.learning.v1.YearReportBlockKind
+	0,   // 4: schulkern.learning.v1.YearReportField.state:type_name -> schulkern.learning.v1.YearReportFieldState
+	8,   // 5: schulkern.learning.v1.YearReportField.spans:type_name -> schulkern.learning.v1.YearReportSpan
+	3,   // 6: schulkern.learning.v1.YearReportField.missing:type_name -> schulkern.learning.v1.YearReportFact
+	9,   // 7: schulkern.learning.v1.YearReportField.choices:type_name -> schulkern.learning.v1.YearReportChoice
+	91,  // 8: schulkern.learning.v1.YearReportField.updated_at:type_name -> google.protobuf.Timestamp
+	5,   // 9: schulkern.learning.v1.YearReportField.suggestion:type_name -> schulkern.learning.v1.YearReportSuggestion
+	6,   // 10: schulkern.learning.v1.YearReportField.feedback:type_name -> schulkern.learning.v1.YearReportFeedback
+	7,   // 11: schulkern.learning.v1.YearReportField.offered:type_name -> schulkern.learning.v1.YearReportOfferedText
+	11,  // 12: schulkern.learning.v1.YearReportChapter.fields:type_name -> schulkern.learning.v1.YearReportField
+	10,  // 13: schulkern.learning.v1.YearReportForm.first:type_name -> schulkern.learning.v1.YearReportFieldKey
+	12,  // 14: schulkern.learning.v1.YearReport.sections:type_name -> schulkern.learning.v1.YearReportChapter
+	13,  // 15: schulkern.learning.v1.YearReport.form:type_name -> schulkern.learning.v1.YearReportForm
+	20,  // 16: schulkern.learning.v1.YearReport.version:type_name -> schulkern.learning.v1.YearReportVersion
+	19,  // 17: schulkern.learning.v1.YearReport.text:type_name -> schulkern.learning.v1.YearReportTextSection
+	17,  // 18: schulkern.learning.v1.YearReport.overview:type_name -> schulkern.learning.v1.YearReportOverview
+	92,  // 19: schulkern.learning.v1.YearReport.teachers:type_name -> schulkern.learning.v1.YearReportPerson
+	56,  // 20: schulkern.learning.v1.YearReport.other_template:type_name -> schulkern.learning.v1.YearReportOtherTemplate
+	57,  // 21: schulkern.learning.v1.YearReport.outside:type_name -> schulkern.learning.v1.YearReportOutsideText
+	93,  // 22: schulkern.learning.v1.YearReport.stage:type_name -> schulkern.learning.v1.YearReportTimelineStage
+	51,  // 23: schulkern.learning.v1.YearReport.reading:type_name -> schulkern.learning.v1.YearReportReading
+	15,  // 24: schulkern.learning.v1.YearReportOverviewEpoch.rows:type_name -> schulkern.learning.v1.YearReportOverviewRow
+	16,  // 25: schulkern.learning.v1.YearReportOverview.epochs:type_name -> schulkern.learning.v1.YearReportOverviewEpoch
+	18,  // 26: schulkern.learning.v1.YearReportTextSection.paragraphs:type_name -> schulkern.learning.v1.YearReportParagraph
+	94,  // 27: schulkern.learning.v1.YearReportVersion.finished_on:type_name -> schulkern.common.v1.LocalDate
+	94,  // 28: schulkern.learning.v1.YearReportVersion.visible_from:type_name -> schulkern.common.v1.LocalDate
+	95,  // 29: schulkern.learning.v1.ListYearReportsRequest.view:type_name -> schulkern.core.v1.Role
+	94,  // 30: schulkern.learning.v1.YearReportRow.left_on:type_name -> schulkern.common.v1.LocalDate
+	94,  // 31: schulkern.learning.v1.YearReportRow.opens_on:type_name -> schulkern.common.v1.LocalDate
+	96,  // 32: schulkern.learning.v1.YearReportRow.stage:type_name -> schulkern.learning.v1.YearReportStage
+	94,  // 33: schulkern.learning.v1.YearReportScope.opens_on:type_name -> schulkern.common.v1.LocalDate
+	93,  // 34: schulkern.learning.v1.YearReportScope.stages:type_name -> schulkern.learning.v1.YearReportTimelineStage
+	23,  // 35: schulkern.learning.v1.ListYearReportsResponse.templates:type_name -> schulkern.learning.v1.YearReportScope
+	97,  // 36: schulkern.learning.v1.ListYearReportsResponse.sites:type_name -> schulkern.learning.v1.YearReportOption
+	97,  // 37: schulkern.learning.v1.ListYearReportsResponse.classes:type_name -> schulkern.learning.v1.YearReportOption
+	22,  // 38: schulkern.learning.v1.ListYearReportsResponse.reports:type_name -> schulkern.learning.v1.YearReportRow
+	24,  // 39: schulkern.learning.v1.ListYearReportsResponse.missing:type_name -> schulkern.learning.v1.YearReportMissingFact
+	72,  // 40: schulkern.learning.v1.ListYearReportsResponse.print:type_name -> schulkern.learning.v1.YearReportPrint
+	97,  // 41: schulkern.learning.v1.ListYearReportsResponse.years:type_name -> schulkern.learning.v1.YearReportOption
+	14,  // 42: schulkern.learning.v1.GetYearReportResponse.report:type_name -> schulkern.learning.v1.YearReport
+	2,   // 43: schulkern.learning.v1.MarkYearReportFeedbackRequest.mark:type_name -> schulkern.learning.v1.YearReportFeedbackMark
+	10,  // 44: schulkern.learning.v1.SaveYearReportFieldRequest.key:type_name -> schulkern.learning.v1.YearReportFieldKey
+	91,  // 45: schulkern.learning.v1.SaveYearReportFieldResponse.saved_at:type_name -> google.protobuf.Timestamp
+	94,  // 46: schulkern.learning.v1.YearReportReading.read_on:type_name -> schulkern.common.v1.LocalDate
+	50,  // 47: schulkern.learning.v1.YearReportReading.notes:type_name -> schulkern.learning.v1.YearReportNote
+	94,  // 48: schulkern.learning.v1.YearReportReading.due:type_name -> schulkern.common.v1.LocalDate
+	10,  // 49: schulkern.learning.v1.RemindYearReportFieldRequest.key:type_name -> schulkern.learning.v1.YearReportFieldKey
+	94,  // 50: schulkern.learning.v1.YearReportOtherTemplate.since:type_name -> schulkern.common.v1.LocalDate
+	58,  // 51: schulkern.learning.v1.PreviewYearReportResponse.gaps:type_name -> schulkern.learning.v1.YearReportGap
+	94,  // 52: schulkern.learning.v1.PreviewYearReportResponse.visible_from:type_name -> schulkern.common.v1.LocalDate
+	94,  // 53: schulkern.learning.v1.FinishYearReportRequest.visible_from:type_name -> schulkern.common.v1.LocalDate
+	95,  // 54: schulkern.learning.v1.GetYearReportFileRequest.view:type_name -> schulkern.core.v1.Role
+	65,  // 55: schulkern.learning.v1.GetYearReportFileResponse.part:type_name -> schulkern.learning.v1.YearReportFilePart
+	20,  // 56: schulkern.learning.v1.FamilyYearReport.version:type_name -> schulkern.learning.v1.YearReportVersion
+	68,  // 57: schulkern.learning.v1.ListMyYearReportsResponse.reports:type_name -> schulkern.learning.v1.FamilyYearReport
+	19,  // 58: schulkern.learning.v1.GetFinishedYearReportResponse.sections:type_name -> schulkern.learning.v1.YearReportTextSection
+	68,  // 59: schulkern.learning.v1.GetFinishedYearReportResponse.report:type_name -> schulkern.learning.v1.FamilyYearReport
+	68,  // 60: schulkern.learning.v1.GetFinishedYearReportResponse.others:type_name -> schulkern.learning.v1.FamilyYearReport
+	17,  // 61: schulkern.learning.v1.GetFinishedYearReportResponse.overview:type_name -> schulkern.learning.v1.YearReportOverview
+	4,   // 62: schulkern.learning.v1.YearReportPrint.state:type_name -> schulkern.learning.v1.YearReportPrintState
+	65,  // 63: schulkern.learning.v1.GetYearReportPrintFileResponse.part:type_name -> schulkern.learning.v1.YearReportFilePart
+	78,  // 64: schulkern.learning.v1.StoredYearReportSection.fields:type_name -> schulkern.learning.v1.StoredYearReportField
+	79,  // 65: schulkern.learning.v1.StoredYearReport.sections:type_name -> schulkern.learning.v1.StoredYearReportSection
+	17,  // 66: schulkern.learning.v1.StoredYearReport.overview:type_name -> schulkern.learning.v1.YearReportOverview
+	85,  // 67: schulkern.learning.v1.ListOpenFieldsResponse.groups:type_name -> schulkern.learning.v1.YearReportFieldGroup
+	94,  // 68: schulkern.learning.v1.ListOpenFieldsResponse.opens_on:type_name -> schulkern.common.v1.LocalDate
+	83,  // 69: schulkern.learning.v1.ListOpenFieldsResponse.coachees:type_name -> schulkern.learning.v1.YearReportCoachee
+	83,  // 70: schulkern.learning.v1.ListOpenFieldsResponse.earlier:type_name -> schulkern.learning.v1.YearReportCoachee
+	94,  // 71: schulkern.learning.v1.ListOpenFieldsResponse.due:type_name -> schulkern.common.v1.LocalDate
+	84,  // 72: schulkern.learning.v1.YearReportCoachee.missing:type_name -> schulkern.learning.v1.YearReportMissingPart
+	10,  // 73: schulkern.learning.v1.YearReportMissingPart.key:type_name -> schulkern.learning.v1.YearReportFieldKey
+	94,  // 74: schulkern.learning.v1.YearReportMissingPart.due:type_name -> schulkern.common.v1.LocalDate
+	86,  // 75: schulkern.learning.v1.YearReportFieldGroup.general:type_name -> schulkern.learning.v1.YearReportGeneral
+	87,  // 76: schulkern.learning.v1.YearReportFieldGroup.children:type_name -> schulkern.learning.v1.YearReportFieldChild
+	94,  // 77: schulkern.learning.v1.YearReportFieldGroup.due:type_name -> schulkern.common.v1.LocalDate
+	91,  // 78: schulkern.learning.v1.YearReportGeneral.updated_at:type_name -> google.protobuf.Timestamp
+	11,  // 79: schulkern.learning.v1.YearReportFieldChild.field:type_name -> schulkern.learning.v1.YearReportField
+	91,  // 80: schulkern.learning.v1.SaveGeneralDescriptionResponse.saved_at:type_name -> google.protobuf.Timestamp
+	21,  // 81: schulkern.learning.v1.YearReportService.ListYearReports:input_type -> schulkern.learning.v1.ListYearReportsRequest
+	26,  // 82: schulkern.learning.v1.YearReportService.GetYearReport:input_type -> schulkern.learning.v1.GetYearReportRequest
+	41,  // 83: schulkern.learning.v1.YearReportService.PreviewYearReport:input_type -> schulkern.learning.v1.PreviewYearReportRequest
+	60,  // 84: schulkern.learning.v1.YearReportService.FinishYearReport:input_type -> schulkern.learning.v1.FinishYearReportRequest
+	62,  // 85: schulkern.learning.v1.YearReportService.CorrectYearReport:input_type -> schulkern.learning.v1.CorrectYearReportRequest
+	64,  // 86: schulkern.learning.v1.YearReportService.GetYearReportFile:input_type -> schulkern.learning.v1.GetYearReportFileRequest
+	67,  // 87: schulkern.learning.v1.YearReportService.ListMyYearReports:input_type -> schulkern.learning.v1.ListMyYearReportsRequest
+	70,  // 88: schulkern.learning.v1.YearReportService.GetFinishedYearReport:input_type -> schulkern.learning.v1.GetFinishedYearReportRequest
+	73,  // 89: schulkern.learning.v1.YearReportService.RequestYearReportPrint:input_type -> schulkern.learning.v1.RequestYearReportPrintRequest
+	75,  // 90: schulkern.learning.v1.YearReportService.GetYearReportPrintFile:input_type -> schulkern.learning.v1.GetYearReportPrintFileRequest
+	81,  // 91: schulkern.learning.v1.YearReportService.ListOpenFields:input_type -> schulkern.learning.v1.ListOpenFieldsRequest
+	52,  // 92: schulkern.learning.v1.YearReportService.RemindYearReportField:input_type -> schulkern.learning.v1.RemindYearReportFieldRequest
+	54,  // 93: schulkern.learning.v1.YearReportService.SwitchYearReportTemplate:input_type -> schulkern.learning.v1.SwitchYearReportTemplateRequest
+	42,  // 94: schulkern.learning.v1.YearReportService.HandOnYearReport:input_type -> schulkern.learning.v1.HandOnYearReportRequest
+	44,  // 95: schulkern.learning.v1.YearReportService.CloseYearReportReading:input_type -> schulkern.learning.v1.CloseYearReportReadingRequest
+	46,  // 96: schulkern.learning.v1.YearReportService.SaveYearReportNote:input_type -> schulkern.learning.v1.SaveYearReportNoteRequest
+	48,  // 97: schulkern.learning.v1.YearReportService.TickYearReportNote:input_type -> schulkern.learning.v1.TickYearReportNoteRequest
+	88,  // 98: schulkern.learning.v1.YearReportService.SaveGeneralDescription:input_type -> schulkern.learning.v1.SaveGeneralDescriptionRequest
+	28,  // 99: schulkern.learning.v1.YearReportService.SaveYearReportExtraField:input_type -> schulkern.learning.v1.SaveYearReportExtraFieldRequest
+	30,  // 100: schulkern.learning.v1.YearReportService.RemoveYearReportExtraField:input_type -> schulkern.learning.v1.RemoveYearReportExtraFieldRequest
+	32,  // 101: schulkern.learning.v1.YearReportService.MarkYearReportFeedback:input_type -> schulkern.learning.v1.MarkYearReportFeedbackRequest
+	34,  // 102: schulkern.learning.v1.YearReportService.SaveYearReportField:input_type -> schulkern.learning.v1.SaveYearReportFieldRequest
+	36,  // 103: schulkern.learning.v1.YearReportService.SetFirstNameForm:input_type -> schulkern.learning.v1.SetFirstNameFormRequest
+	38,  // 104: schulkern.learning.v1.YearReportService.SeeYearReportFacts:input_type -> schulkern.learning.v1.SeeYearReportFactsRequest
+	25,  // 105: schulkern.learning.v1.YearReportService.ListYearReports:output_type -> schulkern.learning.v1.ListYearReportsResponse
+	27,  // 106: schulkern.learning.v1.YearReportService.GetYearReport:output_type -> schulkern.learning.v1.GetYearReportResponse
+	59,  // 107: schulkern.learning.v1.YearReportService.PreviewYearReport:output_type -> schulkern.learning.v1.PreviewYearReportResponse
+	61,  // 108: schulkern.learning.v1.YearReportService.FinishYearReport:output_type -> schulkern.learning.v1.FinishYearReportResponse
+	63,  // 109: schulkern.learning.v1.YearReportService.CorrectYearReport:output_type -> schulkern.learning.v1.CorrectYearReportResponse
+	66,  // 110: schulkern.learning.v1.YearReportService.GetYearReportFile:output_type -> schulkern.learning.v1.GetYearReportFileResponse
+	69,  // 111: schulkern.learning.v1.YearReportService.ListMyYearReports:output_type -> schulkern.learning.v1.ListMyYearReportsResponse
+	71,  // 112: schulkern.learning.v1.YearReportService.GetFinishedYearReport:output_type -> schulkern.learning.v1.GetFinishedYearReportResponse
+	74,  // 113: schulkern.learning.v1.YearReportService.RequestYearReportPrint:output_type -> schulkern.learning.v1.RequestYearReportPrintResponse
+	76,  // 114: schulkern.learning.v1.YearReportService.GetYearReportPrintFile:output_type -> schulkern.learning.v1.GetYearReportPrintFileResponse
+	82,  // 115: schulkern.learning.v1.YearReportService.ListOpenFields:output_type -> schulkern.learning.v1.ListOpenFieldsResponse
+	53,  // 116: schulkern.learning.v1.YearReportService.RemindYearReportField:output_type -> schulkern.learning.v1.RemindYearReportFieldResponse
+	55,  // 117: schulkern.learning.v1.YearReportService.SwitchYearReportTemplate:output_type -> schulkern.learning.v1.SwitchYearReportTemplateResponse
+	43,  // 118: schulkern.learning.v1.YearReportService.HandOnYearReport:output_type -> schulkern.learning.v1.HandOnYearReportResponse
+	45,  // 119: schulkern.learning.v1.YearReportService.CloseYearReportReading:output_type -> schulkern.learning.v1.CloseYearReportReadingResponse
+	47,  // 120: schulkern.learning.v1.YearReportService.SaveYearReportNote:output_type -> schulkern.learning.v1.SaveYearReportNoteResponse
+	49,  // 121: schulkern.learning.v1.YearReportService.TickYearReportNote:output_type -> schulkern.learning.v1.TickYearReportNoteResponse
+	89,  // 122: schulkern.learning.v1.YearReportService.SaveGeneralDescription:output_type -> schulkern.learning.v1.SaveGeneralDescriptionResponse
+	29,  // 123: schulkern.learning.v1.YearReportService.SaveYearReportExtraField:output_type -> schulkern.learning.v1.SaveYearReportExtraFieldResponse
+	31,  // 124: schulkern.learning.v1.YearReportService.RemoveYearReportExtraField:output_type -> schulkern.learning.v1.RemoveYearReportExtraFieldResponse
+	33,  // 125: schulkern.learning.v1.YearReportService.MarkYearReportFeedback:output_type -> schulkern.learning.v1.MarkYearReportFeedbackResponse
+	35,  // 126: schulkern.learning.v1.YearReportService.SaveYearReportField:output_type -> schulkern.learning.v1.SaveYearReportFieldResponse
+	37,  // 127: schulkern.learning.v1.YearReportService.SetFirstNameForm:output_type -> schulkern.learning.v1.SetFirstNameFormResponse
+	39,  // 128: schulkern.learning.v1.YearReportService.SeeYearReportFacts:output_type -> schulkern.learning.v1.SeeYearReportFactsResponse
+	105, // [105:129] is the sub-list for method output_type
+	81,  // [81:105] is the sub-list for method input_type
+	81,  // [81:81] is the sub-list for extension type_name
+	81,  // [81:81] is the sub-list for extension extendee
+	0,   // [0:81] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_learning_v1_year_report_proto_init() }
@@ -7070,7 +7871,7 @@ func file_schulkern_learning_v1_year_report_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_schulkern_learning_v1_year_report_proto_rawDesc), len(file_schulkern_learning_v1_year_report_proto_rawDesc)),
 			NumEnums:      5,
-			NumMessages:   75,
+			NumMessages:   85,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

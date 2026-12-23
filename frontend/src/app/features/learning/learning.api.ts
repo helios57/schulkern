@@ -5,6 +5,7 @@ import {
   GetYearReportPeopleResponse,
   ListYearReportTemplatesResponse,
   SaveYearReportBlockRequest,
+  SaveYearReportReaderRequest,
   SaveYearReportTemplateRequest,
   SaveYearReportTimelineRequest,
   SaveYearReportTextSuggestionRequest,
@@ -24,6 +25,7 @@ import {
   RequestYearReportPrintRequest,
   SaveYearReportExtraFieldRequest,
   SaveYearReportFieldRequest,
+  SaveYearReportNoteRequest,
   YearReport,
   YearReportChanged,
   YearReportFeedbackMark,
@@ -471,6 +473,50 @@ export class LearningApi {
     return firstValueFrom(this.transport.request(this.reportsOf, method, { academicYearId }));
   }
 
+  /** Gives a report to its second reader; `notes` tells one round from the next. */
+  async handOn(studentId: string, academicYearId: string, notes: number): Promise<void> {
+    const method = this.reportsOf.methods.handOnYearReport;
+    const request = { studentId, academicYearId };
+    await this.once(
+      `reading ${studentId}`,
+      request,
+      (idempotencyKey) => this.transport.request(this.reportsOf, method, { idempotencyKey, ...request }),
+      undefined,
+      `on ${notes}`,
+    );
+  }
+  async closeReading(studentId: string, academicYearId: string): Promise<void> {
+    const method = this.reportsOf.methods.closeYearReportReading;
+    const request = { studentId, academicYearId };
+    await this.once(
+      `reading ${studentId}`,
+      request,
+      (idempotencyKey) => this.transport.request(this.reportsOf, method, { idempotencyKey, ...request }),
+      undefined,
+      'done',
+    );
+  }
+  /** Writes a note, or takes one out with an empty text. */
+  async saveNote(request: Unkeyed<SaveYearReportNoteRequest>): Promise<void> {
+    const method = this.reportsOf.methods.saveYearReportNote;
+    await this.once(`note ${request.studentId} ${request.noteId}`, request, (idempotencyKey) =>
+      this.transport.request(this.reportsOf, method, { idempotencyKey, ...request }),
+    );
+  }
+  async tickNote(studentId: string, academicYearId: string, noteId: string, done: boolean): Promise<void> {
+    const method = this.reportsOf.methods.tickYearReportNote;
+    const request = { studentId, academicYearId, noteId, done };
+    await this.once(`note ${studentId} ${noteId}`, request, (idempotencyKey) =>
+      this.transport.request(this.reportsOf, method, { idempotencyKey, ...request }),
+    );
+  }
+  /** Chooses who reads the reports of a coach. */
+  async savePair(request: Unkeyed<SaveYearReportReaderRequest>): Promise<void> {
+    const method = this.templatesOf.methods.saveYearReportReader;
+    await this.once('pair', request, (idempotencyKey) =>
+      this.transport.request(this.templatesOf, method, { idempotencyKey, ...request }),
+    );
+  }
   /** Reminds the people of a field; once a day. */
   async remind(studentId: string, academicYearId: string, key: YearReportFieldKey): Promise<void> {
     const method = this.reportsOf.methods.remindYearReportField;

@@ -33,6 +33,8 @@ func Feature() feature.Feature {
 			reports := yearreport.NewReports(d)
 			r.Service(&learningv1.YearReportService_ServiceDesc, reports)
 			r.Job(yearreport.JobVisible, reports.RunVisible)
+			r.Job(yearreport.JobOpens, reports.RunOpens)
+			r.Job(yearreport.JobReminder, reports.RunReminder)
 			r.Job(yearreport.JobPrint, reports.RunPrint)
 			r.Job(yearreport.JobPrintExpired, reports.RunPrintExpired)
 			yearreport.RegisterTopics()

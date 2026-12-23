@@ -94,6 +94,7 @@ func (s *Reports) PreviewYearReport(ctx context.Context, req *learningv1.Preview
 		for _, g := range v.gaps() {
 			out.Gaps = append(out.Gaps, &learningv1.YearReportGap{Name: g.name, Responsible: g.responsible, Draft: g.draft, Feedback: g.feedback})
 		}
+		out.NotRead = v.notRead()
 		today := dayOf(now)
 		families, err := familiesOf(ctx, db, today, v.child.id)
 		if err != nil {
@@ -161,7 +162,7 @@ func (s *Reports) FinishYearReport(ctx context.Context, req *learningv1.FinishYe
 		}
 		gaps := v.gaps()
 		switch {
-		case len(gaps) == 0:
+		case len(gaps) == 0 && !v.notRead():
 			reason = ""
 		case reason == "":
 			return status.Error(codes.FailedPrecondition, "gaps")
@@ -187,7 +188,10 @@ func (s *Reports) FinishYearReport(ctx context.Context, req *learningv1.FinishYe
 			reportID, next.number, raw, sum, pdfSHA, p.UserID, now, reason, iso(visible), content.GetLogoSha256()); err != nil {
 			return err
 		}
-		if _, err := db.Exec(ctx, `UPDATE year_reports SET state = 'FINISHED' WHERE report_id = $1::uuid`, reportID); err != nil {
+		if _, err := db.Exec(ctx, `UPDATE year_reports SET state = 'FINISHED', reader_user_id = NULL WHERE report_id = $1::uuid`, reportID); err != nil {
+			return err
+		}
+		if _, err := db.Exec(ctx, `DELETE FROM year_report_notes WHERE report_id = $1::uuid`, reportID); err != nil {
 			return err
 		}
 		if err := audit.Append(ctx, db, now, audit.Entry{ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.YearReportFinished, SubjectKind: audit.KindStudent,

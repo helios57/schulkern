@@ -36,6 +36,11 @@
         <p class="sk-sm sk-muted sk-m0" data-e2e="yr.report.meta">{{ meta() }}</p>
         @if (r.whole && !r.version) {
           <div class="sk-cluster">
+            @if (r.stage) {
+              <span skChip [tone]="r.reading?.withReader ? 'primary' : 'neutral'" data-e2e="yr.report.stage">{{
+                stageText(r)
+              }}</span>
+            }
             <span skChip class="sk-num" data-e2e="yr.report.progress">{{
               i18n.t('learning.written', { done: r.done, total: r.total })
             }}</span>
@@ -160,11 +165,13 @@
                   <sk-yr-extra [held]="held" [report]="r" [field]="f" [attr.data-extra]="f.name" />
                 }
               }
+              <sk-yr-notes [held]="held" [report]="r" [sectionId]="s.sectionId" />
               @if (r.whole && !r.version) {
                 <sk-yr-extra [held]="held" [report]="r" [sectionId]="s.sectionId" data-e2e="yr.chapter.extra" />
               }
             </details>
           }
+          <sk-yr-notes [held]="held" [report]="r" />
           @if (r.outside.length > 0) {
             <section class="sk-card sk-vstack" aria-labelledby="yr-t-out" data-e2e="yr.outside">
               <h2 class="sk-h3 sk-m0" id="yr-t-out">{{ i18n.t('learning.outside') }}</h2>
@@ -205,6 +212,9 @@
                 <p class="sk-error sk-m0" role="alert">{{ error() }}</p>
               }
             </section>
+          }
+          @if (r.reading) {
+            <sk-yr-reading [held]="held" [report]="r" />
           }
           @if (r.canFinish) {
             <sk-yr-finish [held]="held" [report]="r" (finishing)="finishing.set($event)" />

@@ -31494,6 +31494,75 @@
   {
    "service": "YearReportService",
    "package": "schulkern.learning.v1",
+   "name": "CloseYearReportReading",
+   "path": "/api/v1/schulkern.learning.v1.YearReportService/CloseYearReportReading",
+   "feature": "learning",
+   "summary": "*Gegengelesen*: the reader is done, and the coach is told with the number of notes.",
+   "description": "*Gegengelesen*: the reader is done, and the coach is told with the number of notes. Only the reader, while the report is with her; PERMISSION_DENIED \"year_report\" for everyone else.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "learning.year_report.finish",
+    "row": "Year report: hand on for reading, finish, correct as a new version",
+    "roles": [
+     "TEACHER",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [
+    "year_report"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "CloseYearReportReadingRequest",
+    "fullName": "schulkern.learning.v1.CloseYearReportReadingRequest",
+    "description": "Says that a report is read.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "UUID chosen by the client; a repeated request gets the first answer."
+     },
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "UUID of the child."
+     },
+     {
+      "name": "academic_year_id",
+      "json": "academicYearId",
+      "type": "string",
+      "description": "The school year of the report."
+     }
+    ]
+   },
+   "response": {
+    "name": "CloseYearReportReadingResponse",
+    "fullName": "schulkern.learning.v1.CloseYearReportReadingResponse",
+    "description": "Empty answer: the coach was told.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "studentId": "\u003cid from a List... answer\u003e",
+    "academicYearId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"academicYearId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.learning.v1.YearReportService/CloseYearReportReading"
+  },
+  {
+   "service": "YearReportService",
+   "package": "schulkern.learning.v1",
    "name": "CorrectYearReport",
    "path": "/api/v1/schulkern.learning.v1.YearReportService/CorrectYearReport",
    "feature": "learning",
@@ -32037,6 +32106,78 @@
   {
    "service": "YearReportService",
    "package": "schulkern.learning.v1",
+   "name": "HandOnYearReport",
+   "path": "/api/v1/schulkern.learning.v1.YearReportService/HandOnYearReport",
+   "feature": "learning",
+   "summary": "Hands a report to the reader of its coach, who then reads and corrects it as a whole: the child's coach (and deputy) and the school admin.",
+   "description": "Hands a report to the reader of its coach, who then reads and corrects it as a whole: the child's coach (and deputy) and the school admin. FAILED_PRECONDITION \"no_reader\", \"reading\" while somebody reads it already, \"finished\" or \"correcting\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "learning.year_report.finish",
+    "row": "Year report: hand on for reading, finish, correct as a new version",
+    "roles": [
+     "TEACHER",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "no_reader",
+    "reading",
+    "finished",
+    "correcting"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "HandOnYearReportRequest",
+    "fullName": "schulkern.learning.v1.HandOnYearReportRequest",
+    "description": "Hands a report on.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "UUID chosen by the client; a repeated request gets the first answer."
+     },
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "UUID of the child."
+     },
+     {
+      "name": "academic_year_id",
+      "json": "academicYearId",
+      "type": "string",
+      "description": "The school year of the report."
+     }
+    ]
+   },
+   "response": {
+    "name": "HandOnYearReportResponse",
+    "fullName": "schulkern.learning.v1.HandOnYearReportResponse",
+    "description": "Empty answer: the reader was told.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "studentId": "\u003cid from a List... answer\u003e",
+    "academicYearId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"academicYearId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.learning.v1.YearReportService/HandOnYearReport"
+  },
+  {
+   "service": "YearReportService",
+   "package": "schulkern.learning.v1",
    "name": "ListMyYearReports",
    "path": "/api/v1/schulkern.learning.v1.YearReportService/ListMyYearReports",
    "feature": "learning",
@@ -32507,6 +32648,12 @@
       "json": "visibleFrom",
       "type": "LocalDate",
       "description": "The first day they read it, while that day lies ahead; absent: at once."
+     },
+     {
+      "name": "not_read",
+      "json": "notRead",
+      "type": "bool",
+      "description": "Nobody read it as the second, although the school works with it."
      }
     ]
    },
@@ -33136,6 +33283,106 @@
   {
    "service": "YearReportService",
    "package": "schulkern.learning.v1",
+   "name": "SaveYearReportNote",
+   "path": "/api/v1/schulkern.learning.v1.YearReportService/SaveYearReportNote",
+   "feature": "learning",
+   "summary": "Writes a note at a section, changes one of her own, or takes it out with an empty text.",
+   "description": "Writes a note at a section, changes one of her own, or takes it out with an empty text. Only the reader, while the report is with her. INVALID_ARGUMENT \"section_id\" or \"text\"; NOT_FOUND \"note\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "learning.year_report.finish",
+    "row": "Year report: hand on for reading, finish, correct as a new version",
+    "roles": [
+     "TEACHER",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "NOT_FOUND"
+   ],
+   "reasons": [
+    "section_id",
+    "text",
+    "note"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SaveYearReportNoteRequest",
+    "fullName": "schulkern.learning.v1.SaveYearReportNoteRequest",
+    "description": "Saves a note.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "UUID chosen by the client; a repeated request gets the first answer."
+     },
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "UUID of the child."
+     },
+     {
+      "name": "academic_year_id",
+      "json": "academicYearId",
+      "type": "string",
+      "description": "The school year of the report."
+     },
+     {
+      "name": "note_id",
+      "json": "noteId",
+      "type": "string",
+      "description": "UUID of the note; empty for a new one."
+     },
+     {
+      "name": "section_id",
+      "json": "sectionId",
+      "type": "string",
+      "description": "A new note: UUID of the section it stands at."
+     },
+     {
+      "name": "text",
+      "json": "text",
+      "type": "string",
+      "description": "At most 1000 characters; empty takes the note out."
+     }
+    ]
+   },
+   "response": {
+    "name": "SaveYearReportNoteResponse",
+    "fullName": "schulkern.learning.v1.SaveYearReportNoteResponse",
+    "description": "The note.",
+    "fields": [
+     {
+      "name": "note_id",
+      "json": "noteId",
+      "type": "string",
+      "description": "Its UUID."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "studentId": "\u003cid from a List... answer\u003e",
+    "academicYearId": "\u003cid from a List... answer\u003e",
+    "noteId": "\u003cid from a List... answer\u003e",
+    "sectionId": "\u003cid from a List... answer\u003e",
+    "text": "\u003ctext\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"academicYearId\":\"\u003cid from a List... answer\u003e\",\"noteId\":\"\u003cid from a List... answer\u003e\",\"sectionId\":\"\u003cid from a List... answer\u003e\",\"text\":\"\u003ctext\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.learning.v1.YearReportService/SaveYearReportNote"
+  },
+  {
+   "service": "YearReportService",
+   "package": "schulkern.learning.v1",
    "name": "SeeYearReportFacts",
    "path": "/api/v1/schulkern.learning.v1.YearReportService/SeeYearReportFacts",
    "feature": "learning",
@@ -33280,7 +33527,7 @@
    "path": "/api/v1/schulkern.learning.v1.YearReportService/SwitchYearReportTemplate",
    "feature": "learning",
    "summary": "Gives a begun report the template of the level and site the child has now, or the one it had before.",
-   "description": "Gives a begun report the template of the level and site the child has now, or the one it had before. No text is lost: what has no place in the template is listed with the report and stands in its field again after the way back. The child's coach (and deputy) and the school admin; INVALID_ARGUMENT \"template_id\" for any other template; FAILED_PRECONDITION \"finished\" or \"correcting\".",
+   "description": "Gives a begun report the template of the level and site the child has now, or the one it had before. No text is lost: what has no place in the template is listed with the report and stands in its field again after the way back. The child's coach (and deputy) and the school admin; INVALID_ARGUMENT \"template_id\" for any other template; FAILED_PRECONDITION \"finished\", \"correcting\" or \"reading\" while somebody reads it.",
    "command": true,
    "template": true,
    "notes": [],
@@ -33304,7 +33551,8 @@
    "reasons": [
     "template_id",
     "finished",
-    "correcting"
+    "correcting",
+    "reading"
    ],
    "warningCodes": [],
    "request": {
@@ -33351,6 +33599,89 @@
     "templateId": "\u003cid from a List... answer\u003e"
    },
    "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"academicYearId\":\"\u003cid from a List... answer\u003e\",\"templateId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.learning.v1.YearReportService/SwitchYearReportTemplate"
+  },
+  {
+   "service": "YearReportService",
+   "package": "schulkern.learning.v1",
+   "name": "TickYearReportNote",
+   "path": "/api/v1/schulkern.learning.v1.YearReportService/TickYearReportNote",
+   "feature": "learning",
+   "summary": "Ticks a note as done, or not: the child's coach (and deputy) and the school admin.",
+   "description": "Ticks a note as done, or not: the child's coach (and deputy) and the school admin. NOT_FOUND \"note\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "learning.year_report.finish",
+    "row": "Year report: hand on for reading, finish, correct as a new version",
+    "roles": [
+     "TEACHER",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "NOT_FOUND"
+   ],
+   "reasons": [
+    "note"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "TickYearReportNoteRequest",
+    "fullName": "schulkern.learning.v1.TickYearReportNoteRequest",
+    "description": "Ticks a note.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "UUID chosen by the client; a repeated request gets the first answer."
+     },
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "UUID of the child."
+     },
+     {
+      "name": "academic_year_id",
+      "json": "academicYearId",
+      "type": "string",
+      "description": "The school year of the report."
+     },
+     {
+      "name": "note_id",
+      "json": "noteId",
+      "type": "string",
+      "description": "UUID of the note."
+     },
+     {
+      "name": "done",
+      "json": "done",
+      "type": "bool",
+      "description": "*Erledigt*."
+     }
+    ]
+   },
+   "response": {
+    "name": "TickYearReportNoteResponse",
+    "fullName": "schulkern.learning.v1.TickYearReportNoteResponse",
+    "description": "Empty answer: the tick is saved.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "studentId": "\u003cid from a List... answer\u003e",
+    "academicYearId": "\u003cid from a List... answer\u003e",
+    "noteId": "\u003cid from a List... answer\u003e",
+    "done": "\u003ctrue or false: ask the person\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"academicYearId\":\"\u003cid from a List... answer\u003e\",\"noteId\":\"\u003cid from a List... answer\u003e\",\"done\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.learning.v1.YearReportService/TickYearReportNote"
   },
   {
    "service": "YearReportTemplateService",
@@ -34356,6 +34687,91 @@
     "showsFeedback": "\u003ctrue or false: ask the person\u003e"
    },
    "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"blockId\":\"\u003cid from a List... answer\u003e\",\"sectionId\":\"\u003cid from a List... answer\u003e\",\"kind\":\"\u003cone of: YEAR_REPORT_BLOCK_KIND_SENTENCE, YEAR_REPORT_BLOCK_KIND_STANDARD_TEXT, YEAR_REPORT_BLOCK_KIND_FREE_TEXT, YEAR_REPORT_BLOCK_KIND_MODULES, YEAR_REPORT_BLOCK_KIND_OFFERINGS, YEAR_REPORT_BLOCK_KIND_SELF_MODULES, YEAR_REPORT_BLOCK_KIND_RUNNING_TEXT\u003e\",\"rowVersion\":\"\u003cnumber\u003e\",\"name\":\"\u003cname\u003e\",\"heading\":\"\u003cheading\u003e\",\"beginsWith\":\"\u003cone of: YEAR_REPORT_BEGIN_FIRST_NAME, YEAR_REPORT_BEGIN_PRONOUN, YEAR_REPORT_BEGIN_NOTHING\u003e\",\"text\":\"\u003ctext\u003e\",\"maxLength\":\"\u003cnumber\u003e\",\"mayBeEmpty\":\"\u003ctrue or false: ask the person\u003e\",\"responsible\":\"\u003cone of: YEAR_REPORT_RESPONSIBLE_COACH, YEAR_REPORT_RESPONSIBLE_CLASS_TEACHER, YEAR_REPORT_RESPONSIBLE_PEOPLE, YEAR_REPORT_RESPONSIBLE_TEACHERS\u003e\",\"people\":{\"userIds\":[\"\u003cid from a List... answer\u003e\"]},\"moduleSettings\":{\"modules\":\"\u003cone of: YEAR_REPORT_MODULES_SUBJECT, YEAR_REPORT_MODULES_OTHER_LEVEL, YEAR_REPORT_MODULES_EVERY_SUBJECT\u003e\",\"subjectId\":\"\u003cid from a List... answer\u003e\",\"openingOne\":\"\u003copening one\u003e\",\"openingMany\":\"\u003copening many\u003e\"},\"showsFeedback\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.learning.v1.YearReportTemplateService/SaveYearReportBlock"
+  },
+  {
+   "service": "YearReportTemplateService",
+   "package": "schulkern.learning.v1",
+   "name": "SaveYearReportReader",
+   "path": "/api/v1/schulkern.learning.v1.YearReportTemplateService/SaveYearReportReader",
+   "feature": "learning",
+   "summary": "Says who reads the reports of a coach.",
+   "description": "Says who reads the reports of a coach. The reader gets the coach as hers when she coaches children of the template too and has nobody yet, and reports that are being read move to her. INVALID_ARGUMENT \"coach_user_id\" or \"reader_user_id\" (no active teacher, or the coach herself); ABORTED \"stale\" when the choice was another one meanwhile.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "learning.year_report.templates",
+    "row": "Year report: templates, sentence lists, text suggestions, people, reading pairs, timeline, guide",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "ABORTED"
+   ],
+   "reasons": [
+    "coach_user_id",
+    "reader_user_id",
+    "stale"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SaveYearReportReaderRequest",
+    "fullName": "schulkern.learning.v1.SaveYearReportReaderRequest",
+    "description": "Chooses the reader of a coach.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "UUID chosen by the client; a repeated request gets the first answer."
+     },
+     {
+      "name": "template_id",
+      "json": "templateId",
+      "type": "string",
+      "description": "UUID of the template."
+     },
+     {
+      "name": "coach_user_id",
+      "json": "coachUserId",
+      "type": "string",
+      "description": "UUID of the coach."
+     },
+     {
+      "name": "reader_user_id",
+      "json": "readerUserId",
+      "type": "string",
+      "description": "UUID of the reader; empty for nobody."
+     },
+     {
+      "name": "seen_user_id",
+      "json": "seenUserId",
+      "type": "string",
+      "description": "The reader the caller saw; empty for nobody."
+     }
+    ]
+   },
+   "response": {
+    "name": "SaveYearReportReaderResponse",
+    "fullName": "schulkern.learning.v1.SaveYearReportReaderResponse",
+    "description": "Empty answer: the pair is saved.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "templateId": "\u003cid from a List... answer\u003e",
+    "coachUserId": "\u003cid from a List... answer\u003e",
+    "readerUserId": "\u003cid from a List... answer\u003e",
+    "seenUserId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"templateId\":\"\u003cid from a List... answer\u003e\",\"coachUserId\":\"\u003cid from a List... answer\u003e\",\"readerUserId\":\"\u003cid from a List... answer\u003e\",\"seenUserId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.learning.v1.YearReportTemplateService/SaveYearReportReader"
   },
   {
    "service": "YearReportTemplateService",

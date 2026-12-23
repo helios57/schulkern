@@ -218,7 +218,7 @@ func TestRenderers(t *testing.T) {
 				for _, n := range []string{"1", "4"} {
 					with := r.Render(l, notify.View{Kind: kind, Params: notify.Params{Subject: "Daniel Ryser", Before: n, After: "2027-05-31"}})
 					without := r.Render(l, notify.View{Kind: kind, Params: notify.Params{Subject: "Daniel Ryser", Before: n}})
-					if !strings.Contains(with.What, "31.05.2027") || strings.ContainsAny(without.What+with.What, "{}") || strings.Contains(without.What, "31.05") || !strings.HasPrefix(with.Link, "/year-reports") || with.Topic == "" {
+					if (kind != yearreport.KindRead && !strings.Contains(with.What, "31.05.2027")) || strings.ContainsAny(without.What+with.What, "{}") || strings.Contains(without.What, "31.05") || !strings.HasPrefix(with.Link, "/year-reports") || with.Topic == "" {
 						t.Errorf("%s %s: %v, %v", kind, l, with, without)
 					}
 				}

@@ -1620,7 +1620,9 @@ type YearReportTemplate struct {
 	// The four stages in their order.
 	Stages []*YearReportTimelineStage `protobuf:"bytes,30,rep,name=stages,proto3" json:"stages,omitempty"`
 	// How many days before the end of a stage its people are reminded; 0 for never.
-	RemindDays    int32 `protobuf:"varint,31,opt,name=remind_days,json=remindDays,proto3" json:"remind_days,omitempty"`
+	RemindDays int32 `protobuf:"varint,31,opt,name=remind_days,json=remindDays,proto3" json:"remind_days,omitempty"`
+	// The coaches of its children, by name, with who reads their reports.
+	Pairs         []*YearReportPair `protobuf:"bytes,32,rep,name=pairs,proto3" json:"pairs,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1870,6 +1872,13 @@ func (x *YearReportTemplate) GetRemindDays() int32 {
 		return x.RemindDays
 	}
 	return 0
+}
+
+func (x *YearReportTemplate) GetPairs() []*YearReportPair {
+	if x != nil {
+		return x.Pairs
+	}
+	return nil
 }
 
 // Asks for one template.
@@ -4231,6 +4240,207 @@ func (x *SaveYearReportTimelineResponse) GetSavedAt() *timestamppb.Timestamp {
 	return nil
 }
 
+// A coach and who reads her reports.
+type YearReportPair struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// UUID of the coach.
+	CoachUserId string `protobuf:"bytes,1,opt,name=coach_user_id,json=coachUserId,proto3" json:"coach_user_id,omitempty"`
+	// Her first and last name.
+	CoachName string `protobuf:"bytes,2,opt,name=coach_name,json=coachName,proto3" json:"coach_name,omitempty"`
+	// Who reads them; empty for nobody.
+	ReaderUserId string `protobuf:"bytes,3,opt,name=reader_user_id,json=readerUserId,proto3" json:"reader_user_id,omitempty"`
+	// The first and last name of the reader.
+	ReaderName string `protobuf:"bytes,4,opt,name=reader_name,json=readerName,proto3" json:"reader_name,omitempty"`
+	// The reader is an active teacher; else somebody else is to be chosen.
+	Active        bool `protobuf:"varint,5,opt,name=active,proto3" json:"active,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *YearReportPair) Reset() {
+	*x = YearReportPair{}
+	mi := &file_schulkern_learning_v1_year_report_template_proto_msgTypes[48]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *YearReportPair) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*YearReportPair) ProtoMessage() {}
+
+func (x *YearReportPair) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_learning_v1_year_report_template_proto_msgTypes[48]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use YearReportPair.ProtoReflect.Descriptor instead.
+func (*YearReportPair) Descriptor() ([]byte, []int) {
+	return file_schulkern_learning_v1_year_report_template_proto_rawDescGZIP(), []int{48}
+}
+
+func (x *YearReportPair) GetCoachUserId() string {
+	if x != nil {
+		return x.CoachUserId
+	}
+	return ""
+}
+
+func (x *YearReportPair) GetCoachName() string {
+	if x != nil {
+		return x.CoachName
+	}
+	return ""
+}
+
+func (x *YearReportPair) GetReaderUserId() string {
+	if x != nil {
+		return x.ReaderUserId
+	}
+	return ""
+}
+
+func (x *YearReportPair) GetReaderName() string {
+	if x != nil {
+		return x.ReaderName
+	}
+	return ""
+}
+
+func (x *YearReportPair) GetActive() bool {
+	if x != nil {
+		return x.Active
+	}
+	return false
+}
+
+// Chooses the reader of a coach.
+type SaveYearReportReaderRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// UUID chosen by the client; a repeated request gets the first answer.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// UUID of the template.
+	TemplateId string `protobuf:"bytes,2,opt,name=template_id,json=templateId,proto3" json:"template_id,omitempty"`
+	// UUID of the coach.
+	CoachUserId string `protobuf:"bytes,3,opt,name=coach_user_id,json=coachUserId,proto3" json:"coach_user_id,omitempty"`
+	// UUID of the reader; empty for nobody.
+	ReaderUserId string `protobuf:"bytes,4,opt,name=reader_user_id,json=readerUserId,proto3" json:"reader_user_id,omitempty"`
+	// The reader the caller saw; empty for nobody.
+	SeenUserId    string `protobuf:"bytes,5,opt,name=seen_user_id,json=seenUserId,proto3" json:"seen_user_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SaveYearReportReaderRequest) Reset() {
+	*x = SaveYearReportReaderRequest{}
+	mi := &file_schulkern_learning_v1_year_report_template_proto_msgTypes[49]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SaveYearReportReaderRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SaveYearReportReaderRequest) ProtoMessage() {}
+
+func (x *SaveYearReportReaderRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_learning_v1_year_report_template_proto_msgTypes[49]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SaveYearReportReaderRequest.ProtoReflect.Descriptor instead.
+func (*SaveYearReportReaderRequest) Descriptor() ([]byte, []int) {
+	return file_schulkern_learning_v1_year_report_template_proto_rawDescGZIP(), []int{49}
+}
+
+func (x *SaveYearReportReaderRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
+func (x *SaveYearReportReaderRequest) GetTemplateId() string {
+	if x != nil {
+		return x.TemplateId
+	}
+	return ""
+}
+
+func (x *SaveYearReportReaderRequest) GetCoachUserId() string {
+	if x != nil {
+		return x.CoachUserId
+	}
+	return ""
+}
+
+func (x *SaveYearReportReaderRequest) GetReaderUserId() string {
+	if x != nil {
+		return x.ReaderUserId
+	}
+	return ""
+}
+
+func (x *SaveYearReportReaderRequest) GetSeenUserId() string {
+	if x != nil {
+		return x.SeenUserId
+	}
+	return ""
+}
+
+// Empty answer: the pair is saved.
+type SaveYearReportReaderResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SaveYearReportReaderResponse) Reset() {
+	*x = SaveYearReportReaderResponse{}
+	mi := &file_schulkern_learning_v1_year_report_template_proto_msgTypes[50]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SaveYearReportReaderResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SaveYearReportReaderResponse) ProtoMessage() {}
+
+func (x *SaveYearReportReaderResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_learning_v1_year_report_template_proto_msgTypes[50]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SaveYearReportReaderResponse.ProtoReflect.Descriptor instead.
+func (*SaveYearReportReaderResponse) Descriptor() ([]byte, []int) {
+	return file_schulkern_learning_v1_year_report_template_proto_rawDescGZIP(), []int{50}
+}
+
 var File_schulkern_learning_v1_year_report_template_proto protoreflect.FileDescriptor
 
 const file_schulkern_learning_v1_year_report_template_proto_rawDesc = "" +
@@ -4339,7 +4549,7 @@ const file_schulkern_learning_v1_year_report_template_proto_rawDesc = "" +
 	"\vrow_version\x18\x04 \x01(\x03R\n" +
 	"rowVersion\x12&\n" +
 	"\x0fupdated_by_name\x18\x05 \x01(\tR\rupdatedByName\x12\x1a\n" +
-	"\barchived\x18\x06 \x01(\bR\barchived\"\xa5\n" +
+	"\barchived\x18\x06 \x01(\bR\barchived\"\xe2\n" +
 	"\n" +
 	"\x12YearReportTemplate\x12\x1f\n" +
 	"\vtemplate_id\x18\x01 \x01(\tR\n" +
@@ -4379,7 +4589,8 @@ const file_schulkern_learning_v1_year_report_template_proto_rawDesc = "" +
 	"\x05sites\x18\x1d \x03(\v2'.schulkern.learning.v1.YearReportOptionR\x05sites\x12F\n" +
 	"\x06stages\x18\x1e \x03(\v2..schulkern.learning.v1.YearReportTimelineStageR\x06stages\x12\x1f\n" +
 	"\vremind_days\x18\x1f \x01(\x05R\n" +
-	"remindDays\"?\n" +
+	"remindDays\x12;\n" +
+	"\x05pairs\x18  \x03(\v2%.schulkern.learning.v1.YearReportPairR\x05pairs\"?\n" +
 	"\x1cGetYearReportTemplateRequest\x12\x1f\n" +
 	"\vtemplate_id\x18\x01 \x01(\tR\n" +
 	"templateId\"f\n" +
@@ -4579,7 +4790,24 @@ const file_schulkern_learning_v1_year_report_template_proto_rawDesc = "" +
 	"\x1eSaveYearReportTimelineResponse\x12\x1f\n" +
 	"\vrow_version\x18\x01 \x01(\x03R\n" +
 	"rowVersion\x125\n" +
-	"\bsaved_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\asavedAt*\xb2\x01\n" +
+	"\bsaved_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\asavedAt\"\xb2\x01\n" +
+	"\x0eYearReportPair\x12\"\n" +
+	"\rcoach_user_id\x18\x01 \x01(\tR\vcoachUserId\x12\x1d\n" +
+	"\n" +
+	"coach_name\x18\x02 \x01(\tR\tcoachName\x12$\n" +
+	"\x0ereader_user_id\x18\x03 \x01(\tR\freaderUserId\x12\x1f\n" +
+	"\vreader_name\x18\x04 \x01(\tR\n" +
+	"readerName\x12\x16\n" +
+	"\x06active\x18\x05 \x01(\bR\x06active\"\xd3\x01\n" +
+	"\x1bSaveYearReportReaderRequest\x12'\n" +
+	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1f\n" +
+	"\vtemplate_id\x18\x02 \x01(\tR\n" +
+	"templateId\x12\"\n" +
+	"\rcoach_user_id\x18\x03 \x01(\tR\vcoachUserId\x12$\n" +
+	"\x0ereader_user_id\x18\x04 \x01(\tR\freaderUserId\x12 \n" +
+	"\fseen_user_id\x18\x05 \x01(\tR\n" +
+	"seenUserId\"\x1e\n" +
+	"\x1cSaveYearReportReaderResponse*\xb2\x01\n" +
 	"\x0fYearReportStage\x12!\n" +
 	"\x1dYEAR_REPORT_STAGE_UNSPECIFIED\x10\x00\x12\x1e\n" +
 	"\x1aYEAR_REPORT_STAGE_FEEDBACK\x10\x01\x12\x1d\n" +
@@ -4621,7 +4849,7 @@ const file_schulkern_learning_v1_year_report_template_proto_rawDesc = "" +
 	"\x18YEAR_REPORT_PART_SECTION\x10\x01\x12\x1a\n" +
 	"\x16YEAR_REPORT_PART_BLOCK\x10\x02\x12\x1d\n" +
 	"\x19YEAR_REPORT_PART_SENTENCE\x10\x03\x12\x1f\n" +
-	"\x1bYEAR_REPORT_PART_SUGGESTION\x10\x042\x90\x12\n" +
+	"\x1bYEAR_REPORT_PART_SUGGESTION\x10\x042\x91\x13\n" +
 	"\x19YearReportTemplateService\x12\x88\x01\n" +
 	"\x17ListYearReportTemplates\x125.schulkern.learning.v1.ListYearReportTemplatesRequest\x1a6.schulkern.learning.v1.ListYearReportTemplatesResponse\x12\x82\x01\n" +
 	"\x15GetYearReportTemplate\x123.schulkern.learning.v1.GetYearReportTemplateRequest\x1a4.schulkern.learning.v1.GetYearReportTemplateResponse\x12\x8b\x01\n" +
@@ -4637,7 +4865,8 @@ const file_schulkern_learning_v1_year_report_template_proto_rawDesc = "" +
 	"\x16AddYearReportSentences\x124.schulkern.learning.v1.AddYearReportSentencesRequest\x1a5.schulkern.learning.v1.AddYearReportSentencesResponse\x12\x85\x01\n" +
 	"\x16SaveYearReportSentence\x124.schulkern.learning.v1.SaveYearReportSentenceRequest\x1a5.schulkern.learning.v1.SaveYearReportSentenceResponse\x12|\n" +
 	"\x13GetYearReportPeople\x121.schulkern.learning.v1.GetYearReportPeopleRequest\x1a2.schulkern.learning.v1.GetYearReportPeopleResponse\x12y\n" +
-	"\x12SaveYearReportTeam\x120.schulkern.learning.v1.SaveYearReportTeamRequest\x1a1.schulkern.learning.v1.SaveYearReportTeamResponse\x12\x85\x01\n" +
+	"\x12SaveYearReportTeam\x120.schulkern.learning.v1.SaveYearReportTeamRequest\x1a1.schulkern.learning.v1.SaveYearReportTeamResponse\x12\x7f\n" +
+	"\x14SaveYearReportReader\x122.schulkern.learning.v1.SaveYearReportReaderRequest\x1a3.schulkern.learning.v1.SaveYearReportReaderResponse\x12\x85\x01\n" +
 	"\x16SaveYearReportTimeline\x124.schulkern.learning.v1.SaveYearReportTimelineRequest\x1a5.schulkern.learning.v1.SaveYearReportTimelineResponse\x12\x97\x01\n" +
 	"\x1cSaveYearReportTextSuggestion\x12:.schulkern.learning.v1.SaveYearReportTextSuggestionRequest\x1a;.schulkern.learning.v1.SaveYearReportTextSuggestionResponseBUZSgithub.com/helios57/schulkern/backend/internal/gen/schulkern/learning/v1;learningv1b\x06proto3"
 
@@ -4654,7 +4883,7 @@ func file_schulkern_learning_v1_year_report_template_proto_rawDescGZIP() []byte 
 }
 
 var file_schulkern_learning_v1_year_report_template_proto_enumTypes = make([]protoimpl.EnumInfo, 7)
-var file_schulkern_learning_v1_year_report_template_proto_msgTypes = make([]protoimpl.MessageInfo, 48)
+var file_schulkern_learning_v1_year_report_template_proto_msgTypes = make([]protoimpl.MessageInfo, 51)
 var file_schulkern_learning_v1_year_report_template_proto_goTypes = []any{
 	(YearReportStage)(0),                         // 0: schulkern.learning.v1.YearReportStage
 	(YearReportBlockKind)(0),                     // 1: schulkern.learning.v1.YearReportBlockKind
@@ -4711,12 +4940,15 @@ var file_schulkern_learning_v1_year_report_template_proto_goTypes = []any{
 	(*DeleteYearReportTemplateResponse)(nil),     // 52: schulkern.learning.v1.DeleteYearReportTemplateResponse
 	(*SaveYearReportTimelineRequest)(nil),        // 53: schulkern.learning.v1.SaveYearReportTimelineRequest
 	(*SaveYearReportTimelineResponse)(nil),       // 54: schulkern.learning.v1.SaveYearReportTimelineResponse
-	(*v1.LocalDate)(nil),                         // 55: schulkern.common.v1.LocalDate
-	(*timestamppb.Timestamp)(nil),                // 56: google.protobuf.Timestamp
+	(*YearReportPair)(nil),                       // 55: schulkern.learning.v1.YearReportPair
+	(*SaveYearReportReaderRequest)(nil),          // 56: schulkern.learning.v1.SaveYearReportReaderRequest
+	(*SaveYearReportReaderResponse)(nil),         // 57: schulkern.learning.v1.SaveYearReportReaderResponse
+	(*v1.LocalDate)(nil),                         // 58: schulkern.common.v1.LocalDate
+	(*timestamppb.Timestamp)(nil),                // 59: google.protobuf.Timestamp
 }
 var file_schulkern_learning_v1_year_report_template_proto_depIdxs = []int32{
 	0,  // 0: schulkern.learning.v1.YearReportTimelineStage.stage:type_name -> schulkern.learning.v1.YearReportStage
-	55, // 1: schulkern.learning.v1.YearReportTimelineStage.due_on:type_name -> schulkern.common.v1.LocalDate
+	58, // 1: schulkern.learning.v1.YearReportTimelineStage.due_on:type_name -> schulkern.common.v1.LocalDate
 	2,  // 2: schulkern.learning.v1.YearReportModuleSettings.modules:type_name -> schulkern.learning.v1.YearReportModules
 	11, // 3: schulkern.learning.v1.ListYearReportTemplatesResponse.templates:type_name -> schulkern.learning.v1.YearReportTemplateRow
 	10, // 4: schulkern.learning.v1.ListYearReportTemplatesResponse.levels:type_name -> schulkern.learning.v1.YearReportOption
@@ -4729,76 +4961,79 @@ var file_schulkern_learning_v1_year_report_template_proto_depIdxs = []int32{
 	14, // 11: schulkern.learning.v1.YearReportBlock.sentences:type_name -> schulkern.learning.v1.YearReportSentence
 	8,  // 12: schulkern.learning.v1.YearReportBlock.module_settings:type_name -> schulkern.learning.v1.YearReportModuleSettings
 	15, // 13: schulkern.learning.v1.YearReportSection.blocks:type_name -> schulkern.learning.v1.YearReportBlock
-	55, // 14: schulkern.learning.v1.YearReportTemplate.opens_on:type_name -> schulkern.common.v1.LocalDate
+	58, // 14: schulkern.learning.v1.YearReportTemplate.opens_on:type_name -> schulkern.common.v1.LocalDate
 	17, // 15: schulkern.learning.v1.YearReportTemplate.sections:type_name -> schulkern.learning.v1.YearReportSection
 	9,  // 16: schulkern.learning.v1.YearReportTemplate.team:type_name -> schulkern.learning.v1.YearReportPerson
-	55, // 17: schulkern.learning.v1.YearReportTemplate.visible_from:type_name -> schulkern.common.v1.LocalDate
+	58, // 17: schulkern.learning.v1.YearReportTemplate.visible_from:type_name -> schulkern.common.v1.LocalDate
 	10, // 18: schulkern.learning.v1.YearReportTemplate.subjects:type_name -> schulkern.learning.v1.YearReportOption
 	16, // 19: schulkern.learning.v1.YearReportTemplate.suggestions:type_name -> schulkern.learning.v1.YearReportTextSuggestion
 	10, // 20: schulkern.learning.v1.YearReportTemplate.sites:type_name -> schulkern.learning.v1.YearReportOption
 	7,  // 21: schulkern.learning.v1.YearReportTemplate.stages:type_name -> schulkern.learning.v1.YearReportTimelineStage
-	18, // 22: schulkern.learning.v1.GetYearReportTemplateResponse.template:type_name -> schulkern.learning.v1.YearReportTemplate
-	5,  // 23: schulkern.learning.v1.CreateYearReportTemplateRequest.start:type_name -> schulkern.learning.v1.YearReportStart
-	24, // 24: schulkern.learning.v1.SaveYearReportTemplateRequest.visible_from:type_name -> schulkern.learning.v1.YearReportDay
-	55, // 25: schulkern.learning.v1.YearReportDay.day:type_name -> schulkern.common.v1.LocalDate
-	56, // 26: schulkern.learning.v1.SaveYearReportTemplateResponse.saved_at:type_name -> google.protobuf.Timestamp
-	56, // 27: schulkern.learning.v1.SaveYearReportSectionResponse.saved_at:type_name -> google.protobuf.Timestamp
-	1,  // 28: schulkern.learning.v1.SaveYearReportBlockRequest.kind:type_name -> schulkern.learning.v1.YearReportBlockKind
-	3,  // 29: schulkern.learning.v1.SaveYearReportBlockRequest.begins_with:type_name -> schulkern.learning.v1.YearReportBegin
-	4,  // 30: schulkern.learning.v1.SaveYearReportBlockRequest.responsible:type_name -> schulkern.learning.v1.YearReportResponsible
-	28, // 31: schulkern.learning.v1.SaveYearReportBlockRequest.people:type_name -> schulkern.learning.v1.YearReportPeopleList
-	8,  // 32: schulkern.learning.v1.SaveYearReportBlockRequest.module_settings:type_name -> schulkern.learning.v1.YearReportModuleSettings
-	56, // 33: schulkern.learning.v1.SaveYearReportTextSuggestionResponse.saved_at:type_name -> google.protobuf.Timestamp
-	56, // 34: schulkern.learning.v1.SaveYearReportBlockResponse.saved_at:type_name -> google.protobuf.Timestamp
-	6,  // 35: schulkern.learning.v1.MoveYearReportPartRequest.part:type_name -> schulkern.learning.v1.YearReportPart
-	6,  // 36: schulkern.learning.v1.ArchiveYearReportPartRequest.part:type_name -> schulkern.learning.v1.YearReportPart
-	6,  // 37: schulkern.learning.v1.RestoreYearReportPartRequest.part:type_name -> schulkern.learning.v1.YearReportPart
-	40, // 38: schulkern.learning.v1.CheckYearReportSentencesResponse.lines:type_name -> schulkern.learning.v1.YearReportLine
-	56, // 39: schulkern.learning.v1.SaveYearReportSentenceResponse.saved_at:type_name -> google.protobuf.Timestamp
-	9,  // 40: schulkern.learning.v1.GetYearReportPeopleResponse.people:type_name -> schulkern.learning.v1.YearReportPerson
-	56, // 41: schulkern.learning.v1.SaveYearReportTeamResponse.saved_at:type_name -> google.protobuf.Timestamp
-	55, // 42: schulkern.learning.v1.SaveYearReportTimelineRequest.opens_on:type_name -> schulkern.common.v1.LocalDate
-	7,  // 43: schulkern.learning.v1.SaveYearReportTimelineRequest.stages:type_name -> schulkern.learning.v1.YearReportTimelineStage
-	56, // 44: schulkern.learning.v1.SaveYearReportTimelineResponse.saved_at:type_name -> google.protobuf.Timestamp
-	12, // 45: schulkern.learning.v1.YearReportTemplateService.ListYearReportTemplates:input_type -> schulkern.learning.v1.ListYearReportTemplatesRequest
-	19, // 46: schulkern.learning.v1.YearReportTemplateService.GetYearReportTemplate:input_type -> schulkern.learning.v1.GetYearReportTemplateRequest
-	21, // 47: schulkern.learning.v1.YearReportTemplateService.CreateYearReportTemplate:input_type -> schulkern.learning.v1.CreateYearReportTemplateRequest
-	23, // 48: schulkern.learning.v1.YearReportTemplateService.SaveYearReportTemplate:input_type -> schulkern.learning.v1.SaveYearReportTemplateRequest
-	26, // 49: schulkern.learning.v1.YearReportTemplateService.SaveYearReportSection:input_type -> schulkern.learning.v1.SaveYearReportSectionRequest
-	29, // 50: schulkern.learning.v1.YearReportTemplateService.SaveYearReportBlock:input_type -> schulkern.learning.v1.SaveYearReportBlockRequest
-	33, // 51: schulkern.learning.v1.YearReportTemplateService.MoveYearReportPart:input_type -> schulkern.learning.v1.MoveYearReportPartRequest
-	51, // 52: schulkern.learning.v1.YearReportTemplateService.DeleteYearReportTemplate:input_type -> schulkern.learning.v1.DeleteYearReportTemplateRequest
-	35, // 53: schulkern.learning.v1.YearReportTemplateService.ArchiveYearReportPart:input_type -> schulkern.learning.v1.ArchiveYearReportPartRequest
-	37, // 54: schulkern.learning.v1.YearReportTemplateService.RestoreYearReportPart:input_type -> schulkern.learning.v1.RestoreYearReportPartRequest
-	39, // 55: schulkern.learning.v1.YearReportTemplateService.CheckYearReportSentences:input_type -> schulkern.learning.v1.CheckYearReportSentencesRequest
-	42, // 56: schulkern.learning.v1.YearReportTemplateService.AddYearReportSentences:input_type -> schulkern.learning.v1.AddYearReportSentencesRequest
-	44, // 57: schulkern.learning.v1.YearReportTemplateService.SaveYearReportSentence:input_type -> schulkern.learning.v1.SaveYearReportSentenceRequest
-	46, // 58: schulkern.learning.v1.YearReportTemplateService.GetYearReportPeople:input_type -> schulkern.learning.v1.GetYearReportPeopleRequest
-	48, // 59: schulkern.learning.v1.YearReportTemplateService.SaveYearReportTeam:input_type -> schulkern.learning.v1.SaveYearReportTeamRequest
-	53, // 60: schulkern.learning.v1.YearReportTemplateService.SaveYearReportTimeline:input_type -> schulkern.learning.v1.SaveYearReportTimelineRequest
-	30, // 61: schulkern.learning.v1.YearReportTemplateService.SaveYearReportTextSuggestion:input_type -> schulkern.learning.v1.SaveYearReportTextSuggestionRequest
-	13, // 62: schulkern.learning.v1.YearReportTemplateService.ListYearReportTemplates:output_type -> schulkern.learning.v1.ListYearReportTemplatesResponse
-	20, // 63: schulkern.learning.v1.YearReportTemplateService.GetYearReportTemplate:output_type -> schulkern.learning.v1.GetYearReportTemplateResponse
-	22, // 64: schulkern.learning.v1.YearReportTemplateService.CreateYearReportTemplate:output_type -> schulkern.learning.v1.CreateYearReportTemplateResponse
-	25, // 65: schulkern.learning.v1.YearReportTemplateService.SaveYearReportTemplate:output_type -> schulkern.learning.v1.SaveYearReportTemplateResponse
-	27, // 66: schulkern.learning.v1.YearReportTemplateService.SaveYearReportSection:output_type -> schulkern.learning.v1.SaveYearReportSectionResponse
-	32, // 67: schulkern.learning.v1.YearReportTemplateService.SaveYearReportBlock:output_type -> schulkern.learning.v1.SaveYearReportBlockResponse
-	34, // 68: schulkern.learning.v1.YearReportTemplateService.MoveYearReportPart:output_type -> schulkern.learning.v1.MoveYearReportPartResponse
-	52, // 69: schulkern.learning.v1.YearReportTemplateService.DeleteYearReportTemplate:output_type -> schulkern.learning.v1.DeleteYearReportTemplateResponse
-	36, // 70: schulkern.learning.v1.YearReportTemplateService.ArchiveYearReportPart:output_type -> schulkern.learning.v1.ArchiveYearReportPartResponse
-	38, // 71: schulkern.learning.v1.YearReportTemplateService.RestoreYearReportPart:output_type -> schulkern.learning.v1.RestoreYearReportPartResponse
-	41, // 72: schulkern.learning.v1.YearReportTemplateService.CheckYearReportSentences:output_type -> schulkern.learning.v1.CheckYearReportSentencesResponse
-	43, // 73: schulkern.learning.v1.YearReportTemplateService.AddYearReportSentences:output_type -> schulkern.learning.v1.AddYearReportSentencesResponse
-	45, // 74: schulkern.learning.v1.YearReportTemplateService.SaveYearReportSentence:output_type -> schulkern.learning.v1.SaveYearReportSentenceResponse
-	47, // 75: schulkern.learning.v1.YearReportTemplateService.GetYearReportPeople:output_type -> schulkern.learning.v1.GetYearReportPeopleResponse
-	49, // 76: schulkern.learning.v1.YearReportTemplateService.SaveYearReportTeam:output_type -> schulkern.learning.v1.SaveYearReportTeamResponse
-	54, // 77: schulkern.learning.v1.YearReportTemplateService.SaveYearReportTimeline:output_type -> schulkern.learning.v1.SaveYearReportTimelineResponse
-	31, // 78: schulkern.learning.v1.YearReportTemplateService.SaveYearReportTextSuggestion:output_type -> schulkern.learning.v1.SaveYearReportTextSuggestionResponse
-	62, // [62:79] is the sub-list for method output_type
-	45, // [45:62] is the sub-list for method input_type
-	45, // [45:45] is the sub-list for extension type_name
-	45, // [45:45] is the sub-list for extension extendee
-	0,  // [0:45] is the sub-list for field type_name
+	55, // 22: schulkern.learning.v1.YearReportTemplate.pairs:type_name -> schulkern.learning.v1.YearReportPair
+	18, // 23: schulkern.learning.v1.GetYearReportTemplateResponse.template:type_name -> schulkern.learning.v1.YearReportTemplate
+	5,  // 24: schulkern.learning.v1.CreateYearReportTemplateRequest.start:type_name -> schulkern.learning.v1.YearReportStart
+	24, // 25: schulkern.learning.v1.SaveYearReportTemplateRequest.visible_from:type_name -> schulkern.learning.v1.YearReportDay
+	58, // 26: schulkern.learning.v1.YearReportDay.day:type_name -> schulkern.common.v1.LocalDate
+	59, // 27: schulkern.learning.v1.SaveYearReportTemplateResponse.saved_at:type_name -> google.protobuf.Timestamp
+	59, // 28: schulkern.learning.v1.SaveYearReportSectionResponse.saved_at:type_name -> google.protobuf.Timestamp
+	1,  // 29: schulkern.learning.v1.SaveYearReportBlockRequest.kind:type_name -> schulkern.learning.v1.YearReportBlockKind
+	3,  // 30: schulkern.learning.v1.SaveYearReportBlockRequest.begins_with:type_name -> schulkern.learning.v1.YearReportBegin
+	4,  // 31: schulkern.learning.v1.SaveYearReportBlockRequest.responsible:type_name -> schulkern.learning.v1.YearReportResponsible
+	28, // 32: schulkern.learning.v1.SaveYearReportBlockRequest.people:type_name -> schulkern.learning.v1.YearReportPeopleList
+	8,  // 33: schulkern.learning.v1.SaveYearReportBlockRequest.module_settings:type_name -> schulkern.learning.v1.YearReportModuleSettings
+	59, // 34: schulkern.learning.v1.SaveYearReportTextSuggestionResponse.saved_at:type_name -> google.protobuf.Timestamp
+	59, // 35: schulkern.learning.v1.SaveYearReportBlockResponse.saved_at:type_name -> google.protobuf.Timestamp
+	6,  // 36: schulkern.learning.v1.MoveYearReportPartRequest.part:type_name -> schulkern.learning.v1.YearReportPart
+	6,  // 37: schulkern.learning.v1.ArchiveYearReportPartRequest.part:type_name -> schulkern.learning.v1.YearReportPart
+	6,  // 38: schulkern.learning.v1.RestoreYearReportPartRequest.part:type_name -> schulkern.learning.v1.YearReportPart
+	40, // 39: schulkern.learning.v1.CheckYearReportSentencesResponse.lines:type_name -> schulkern.learning.v1.YearReportLine
+	59, // 40: schulkern.learning.v1.SaveYearReportSentenceResponse.saved_at:type_name -> google.protobuf.Timestamp
+	9,  // 41: schulkern.learning.v1.GetYearReportPeopleResponse.people:type_name -> schulkern.learning.v1.YearReportPerson
+	59, // 42: schulkern.learning.v1.SaveYearReportTeamResponse.saved_at:type_name -> google.protobuf.Timestamp
+	58, // 43: schulkern.learning.v1.SaveYearReportTimelineRequest.opens_on:type_name -> schulkern.common.v1.LocalDate
+	7,  // 44: schulkern.learning.v1.SaveYearReportTimelineRequest.stages:type_name -> schulkern.learning.v1.YearReportTimelineStage
+	59, // 45: schulkern.learning.v1.SaveYearReportTimelineResponse.saved_at:type_name -> google.protobuf.Timestamp
+	12, // 46: schulkern.learning.v1.YearReportTemplateService.ListYearReportTemplates:input_type -> schulkern.learning.v1.ListYearReportTemplatesRequest
+	19, // 47: schulkern.learning.v1.YearReportTemplateService.GetYearReportTemplate:input_type -> schulkern.learning.v1.GetYearReportTemplateRequest
+	21, // 48: schulkern.learning.v1.YearReportTemplateService.CreateYearReportTemplate:input_type -> schulkern.learning.v1.CreateYearReportTemplateRequest
+	23, // 49: schulkern.learning.v1.YearReportTemplateService.SaveYearReportTemplate:input_type -> schulkern.learning.v1.SaveYearReportTemplateRequest
+	26, // 50: schulkern.learning.v1.YearReportTemplateService.SaveYearReportSection:input_type -> schulkern.learning.v1.SaveYearReportSectionRequest
+	29, // 51: schulkern.learning.v1.YearReportTemplateService.SaveYearReportBlock:input_type -> schulkern.learning.v1.SaveYearReportBlockRequest
+	33, // 52: schulkern.learning.v1.YearReportTemplateService.MoveYearReportPart:input_type -> schulkern.learning.v1.MoveYearReportPartRequest
+	51, // 53: schulkern.learning.v1.YearReportTemplateService.DeleteYearReportTemplate:input_type -> schulkern.learning.v1.DeleteYearReportTemplateRequest
+	35, // 54: schulkern.learning.v1.YearReportTemplateService.ArchiveYearReportPart:input_type -> schulkern.learning.v1.ArchiveYearReportPartRequest
+	37, // 55: schulkern.learning.v1.YearReportTemplateService.RestoreYearReportPart:input_type -> schulkern.learning.v1.RestoreYearReportPartRequest
+	39, // 56: schulkern.learning.v1.YearReportTemplateService.CheckYearReportSentences:input_type -> schulkern.learning.v1.CheckYearReportSentencesRequest
+	42, // 57: schulkern.learning.v1.YearReportTemplateService.AddYearReportSentences:input_type -> schulkern.learning.v1.AddYearReportSentencesRequest
+	44, // 58: schulkern.learning.v1.YearReportTemplateService.SaveYearReportSentence:input_type -> schulkern.learning.v1.SaveYearReportSentenceRequest
+	46, // 59: schulkern.learning.v1.YearReportTemplateService.GetYearReportPeople:input_type -> schulkern.learning.v1.GetYearReportPeopleRequest
+	48, // 60: schulkern.learning.v1.YearReportTemplateService.SaveYearReportTeam:input_type -> schulkern.learning.v1.SaveYearReportTeamRequest
+	56, // 61: schulkern.learning.v1.YearReportTemplateService.SaveYearReportReader:input_type -> schulkern.learning.v1.SaveYearReportReaderRequest
+	53, // 62: schulkern.learning.v1.YearReportTemplateService.SaveYearReportTimeline:input_type -> schulkern.learning.v1.SaveYearReportTimelineRequest
+	30, // 63: schulkern.learning.v1.YearReportTemplateService.SaveYearReportTextSuggestion:input_type -> schulkern.learning.v1.SaveYearReportTextSuggestionRequest
+	13, // 64: schulkern.learning.v1.YearReportTemplateService.ListYearReportTemplates:output_type -> schulkern.learning.v1.ListYearReportTemplatesResponse
+	20, // 65: schulkern.learning.v1.YearReportTemplateService.GetYearReportTemplate:output_type -> schulkern.learning.v1.GetYearReportTemplateResponse
+	22, // 66: schulkern.learning.v1.YearReportTemplateService.CreateYearReportTemplate:output_type -> schulkern.learning.v1.CreateYearReportTemplateResponse
+	25, // 67: schulkern.learning.v1.YearReportTemplateService.SaveYearReportTemplate:output_type -> schulkern.learning.v1.SaveYearReportTemplateResponse
+	27, // 68: schulkern.learning.v1.YearReportTemplateService.SaveYearReportSection:output_type -> schulkern.learning.v1.SaveYearReportSectionResponse
+	32, // 69: schulkern.learning.v1.YearReportTemplateService.SaveYearReportBlock:output_type -> schulkern.learning.v1.SaveYearReportBlockResponse
+	34, // 70: schulkern.learning.v1.YearReportTemplateService.MoveYearReportPart:output_type -> schulkern.learning.v1.MoveYearReportPartResponse
+	52, // 71: schulkern.learning.v1.YearReportTemplateService.DeleteYearReportTemplate:output_type -> schulkern.learning.v1.DeleteYearReportTemplateResponse
+	36, // 72: schulkern.learning.v1.YearReportTemplateService.ArchiveYearReportPart:output_type -> schulkern.learning.v1.ArchiveYearReportPartResponse
+	38, // 73: schulkern.learning.v1.YearReportTemplateService.RestoreYearReportPart:output_type -> schulkern.learning.v1.RestoreYearReportPartResponse
+	41, // 74: schulkern.learning.v1.YearReportTemplateService.CheckYearReportSentences:output_type -> schulkern.learning.v1.CheckYearReportSentencesResponse
+	43, // 75: schulkern.learning.v1.YearReportTemplateService.AddYearReportSentences:output_type -> schulkern.learning.v1.AddYearReportSentencesResponse
+	45, // 76: schulkern.learning.v1.YearReportTemplateService.SaveYearReportSentence:output_type -> schulkern.learning.v1.SaveYearReportSentenceResponse
+	47, // 77: schulkern.learning.v1.YearReportTemplateService.GetYearReportPeople:output_type -> schulkern.learning.v1.GetYearReportPeopleResponse
+	49, // 78: schulkern.learning.v1.YearReportTemplateService.SaveYearReportTeam:output_type -> schulkern.learning.v1.SaveYearReportTeamResponse
+	57, // 79: schulkern.learning.v1.YearReportTemplateService.SaveYearReportReader:output_type -> schulkern.learning.v1.SaveYearReportReaderResponse
+	54, // 80: schulkern.learning.v1.YearReportTemplateService.SaveYearReportTimeline:output_type -> schulkern.learning.v1.SaveYearReportTimelineResponse
+	31, // 81: schulkern.learning.v1.YearReportTemplateService.SaveYearReportTextSuggestion:output_type -> schulkern.learning.v1.SaveYearReportTextSuggestionResponse
+	64, // [64:82] is the sub-list for method output_type
+	46, // [46:64] is the sub-list for method input_type
+	46, // [46:46] is the sub-list for extension type_name
+	46, // [46:46] is the sub-list for extension extendee
+	0,  // [0:46] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_learning_v1_year_report_template_proto_init() }
@@ -4816,7 +5051,7 @@ func file_schulkern_learning_v1_year_report_template_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_schulkern_learning_v1_year_report_template_proto_rawDesc), len(file_schulkern_learning_v1_year_report_template_proto_rawDesc)),
 			NumEnums:      7,
-			NumMessages:   48,
+			NumMessages:   51,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

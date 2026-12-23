@@ -58,6 +58,9 @@ type report struct {
 	changed, seen *time.Time
 	// previous is the template it had before somebody chose another one.
 	previous string
+	// reader has it for the second reading, or read it on readAt.
+	reader person
+	readAt *time.Time
 	// marks are the ticks at the feedback beside a running text, by module.
 	marks map[string]mark
 	// extras are the fields that stand only in this report.
@@ -100,10 +103,11 @@ func loadChildren(ctx context.Context, db Querier, today time.Time, y year, ids 
 		       coalesce(en.site_id::text, ''), coalesce(en.coach::text, ''), coalesce(co.first_name || ' ' || co.last_name, ''), coalesce(co.status = 'ACTIVE' AND roles_at(co.user_id, co.roles, $2::date::timestamp AT TIME ZONE 'Europe/Zurich') & $6 <> 0, false),
 		       coalesce(en.class_teacher::text, ''), coalesce(ct.first_name || ' ' || ct.last_name, ''), coalesce(ct.status = 'ACTIVE' AND roles_at(ct.user_id, ct.roles, $2::date::timestamp AT TIME ZONE 'Europe/Zurich') & $6 <> 0, false), en.left_on,
 		       coalesce(r.template_id, t.template_id)::text, r.report_id::text, r.state, r.row_version, r.facts_changed_at, r.facts_seen_at,
-		       coalesce(t.template_id::text, ''), coalesce(r.previous_template_id::text, ''), en.day
+		       coalesce(t.template_id::text, ''), coalesce(r.previous_template_id::text, ''), en.day,
+		       coalesce(r.reader_user_id::text, ''), coalesce(rd.first_name || ' ' || rd.last_name, ''), r.read_at
 		FROM en JOIN students s USING (student_id)
 		LEFT JOIN users co ON co.user_id = en.coach LEFT JOIN users ct ON ct.user_id = en.class_teacher
-		LEFT JOIN year_reports r ON r.student_id = en.student_id AND r.academic_year_id = $1::uuid
+		LEFT JOIN year_reports r ON r.student_id = en.student_id AND r.academic_year_id = $1::uuid LEFT JOIN users rd ON rd.user_id = r.reader_user_id
 		LEFT JOIN LATERAL (
 		    SELECT x.template_id FROM year_report_templates x, (SELECT student_level_id(en.student_id, en.day, en.day) AS level_id) lv
 		    WHERE x.academic_year_id = $1::uuid AND (x.level_id IS NULL OR x.level_id = lv.level_id) AND (x.site_id IS NULL OR x.site_id = en.site_id)
@@ -121,8 +125,10 @@ func loadChildren(ctx context.Context, db Querier, today time.Time, y year, ids 
 		var version *int64
 		var changed, seen *time.Time
 		var previous string
+		var reader person
+		var readAt *time.Time
 		if err := rows.Scan(&c.id, &c.first, &c.last, &c.sex, &c.firstName, &c.birth, &c.entered, &c.grade, &c.classID, &c.class, &c.siteID, &c.coach.id, &c.coach.name,
-			&c.coachActive, &c.classTeacher.id, &c.classTeacher.name, &c.ctActive, &c.leftOn, &templateID, &reportID, &state, &version, &changed, &seen, &c.natural, &previous, &c.day); err != nil {
+			&c.coachActive, &c.classTeacher.id, &c.classTeacher.name, &c.ctActive, &c.leftOn, &templateID, &reportID, &state, &version, &changed, &seen, &c.natural, &previous, &c.day, &reader.id, &reader.name, &readAt); err != nil {
 			rows.Close()
 			return nil, err
 		}
@@ -131,7 +137,7 @@ func loadChildren(ctx context.Context, db Querier, today time.Time, y year, ids 
 			c.templateID = *templateID
 		}
 		if reportID != nil {
-			c.report = &report{id: *reportID, state: *state, version: *version, changed: changed, seen: seen, previous: previous, fields: map[fieldKey]stored1{}}
+			c.report = &report{id: *reportID, state: *state, version: *version, changed: changed, seen: seen, previous: previous, reader: reader, readAt: readAt, fields: map[fieldKey]stored1{}}
 			begun[*reportID] = c.report
 		}
 		out = append(out, c)
@@ -517,6 +523,8 @@ func (c caller) rightsOn(t *template, k *child) rights {
 			}
 		}
 	}
+	// Whoever has the report for the second reading reads and corrects all of it, also outside the team.
+	r.whole = r.whole || (c.teacher && k.report.with(c.id))
 	// A correction belongs to whoever answers for the whole report: the others read the version meanwhile.
 	if k.report.correcting() {
 		r.own = nil

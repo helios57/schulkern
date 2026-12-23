@@ -160,6 +160,15 @@ func (s *Templates) SaveYearReportTimeline(ctx context.Context, req *learningv1.
 				return err
 			}
 		}
+		// Without the stage nobody reads as the second any more: what is with a reader is a draft again.
+		if !stages[stageReading].used {
+			if _, err := tx.Exec(ctx, `UPDATE year_reports SET state = 'DRAFT', reader_user_id = NULL, row_version = row_version + 1 WHERE template_id = $1::uuid AND state = 'READING'`, t.id); err != nil {
+				return err
+			}
+		}
+		if err := queueTimeline(ctx, tx, now, t.id, opens, remind, stages); err != nil {
+			return err
+		}
 		return s.changed(ctx, tx, now, p, t.id, "timeline", was, is)
 	})
 	if err != nil {

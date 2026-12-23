@@ -27,7 +27,7 @@
   }
 </header>
 
-@if (!office()) {
+@if (!office() || admin()) {
   <sk-yr-tabs />
 }
 @if (failed()) {
@@ -126,59 +126,117 @@
         </ul>
       </section>
     }
+    @if (noCoach().length > 0) {
+      <div class="sk-banner" role="status" data-e2e="yr.noCoach">
+        <sk-icon name="alert" />
+        <p class="sk-grow sk-min0 sk-m0">
+          {{ i18n.t('learning.noCoach') }}
+          @for (r of noCoach(); track r.studentId) {
+            <a [routerLink]="personLink(r.studentId)" data-e2e="yr.noCoach.person">{{ r.name }}</a>{{
+              $last ? '.' : ', '
+            }}
+          }
+          {{ i18n.t('learning.noCoach.more') }}
+        </p>
+      </div>
+    }
+    @if (staged().length > 0) {
+      <nav class="sk-yr-stages" [attr.aria-label]="i18n.t('learning.stage.list')">
+        @for (s of stages(); track s.stage) {
+          <a
+            class="sk-card sk-yr-stagecard"
+            [routerLink]="[]"
+            [queryParams]="{ stage: stage() === `${s.stage}` ? null : s.stage }"
+            queryParamsHandling="merge"
+            [attr.aria-current]="stage() === `${s.stage}` ? 'true' : null"
+            [attr.data-stage]="s.stage"
+            data-e2e="yr.stage"
+          >
+            <span class="sk-sm sk-strong" data-e2e="yr.stage.name">{{ s.name }}</span>
+            <span class="sk-h2 sk-num sk-m0" data-e2e="yr.stage.count">{{ s.count }}</span>
+            <span class="sk-xs sk-muted" data-e2e="yr.stage.day">{{ s.day }}</span>
+          </a>
+        }
+      </nav>
+    }
     <section class="sk-vstack" aria-labelledby="yv-t-list">
       <div class="sk-cluster">
         <h2 class="sk-h2 sk-grow sk-m0" id="yv-t-list" data-e2e="yr.list.count">
-          {{ i18n.t(rows().length === 1 ? 'learning.count.one' : 'learning.count.other', { n: rows().length }) }}
+          {{ i18n.t(shown().length === 1 ? 'learning.count.one' : 'learning.count.other', { n: shown().length }) }}
         </h2>
         <span class="sk-live-label"><span class="sk-live" aria-hidden="true"></span>{{ i18n.t('learning.live') }}</span>
       </div>
-      @if (rows().length > 0) {
+      @if (shown().length > 0) {
         <table class="sk-table sk-table--cards">
           <thead>
             <tr>
               <th scope="col">{{ i18n.t('learning.child') }}</th>
               <th scope="col">{{ i18n.t('learning.coach') }}</th>
-              <th scope="col">{{ i18n.t('learning.progress') }}</th>
+              @if (withStages()) {
+                <th scope="col">{{ i18n.t('learning.reader') }}</th>
+              }
+              <th scope="col">{{ i18n.t(staged().length > 0 ? 'learning.stage' : 'learning.progress') }}</th>
+              @if (withStages()) {
+                <th scope="col">{{ i18n.t('learning.missingParts') }}</th>
+              }
               <th scope="col">
                 <span class="sk-vh">{{ i18n.t('learning.open') }}</span>
               </th>
             </tr>
           </thead>
           <tbody>
-            @for (r of rows(); track r.studentId) {
+            @for (r of shown(); track r.studentId) {
               <tr [attr.data-student]="r.studentId" data-e2e="yr.row">
                 <td>
                   <span>
                     <strong data-e2e="yr.row.name">{{ r.name }}</strong><br /><span class="sk-xs sk-muted">{{
                       who(r)
                     }}</span>
-                    @if (r.leftOn) {
-                      <br /><span class="sk-xs sk-muted">{{ i18n.t('learning.leftOn', { date: left(r) }) }}</span>
-                    }
                   </span>
                 </td>
                 <td [attr.data-label]="i18n.t('learning.coach')">{{ r.coachName || '–' }}</td>
-                <td [attr.data-label]="i18n.t('learning.progress')" class="sk-num" data-e2e="yr.row.progress">
-                  @if (r.finished) {
-                    <span skChip tone="ok" data-e2e="yr.row.finished"
-                      ><sk-icon name="check" />{{ i18n.t('learning.finished') }}</span
-                    >
-                    @if (r.exception) {
-                      <span skChip tone="warn" data-e2e="yr.row.exception">{{
-                        i18n.t('learning.finished.exception')
-                      }}</span>
+                @if (withStages()) {
+                  <td [attr.data-label]="i18n.t('learning.reader')" data-e2e="yr.row.reader">
+                    {{ r.readerName || '–' }}
+                  </td>
+                }
+                <td [attr.data-label]="i18n.t(r.stage ? 'learning.stage' : 'learning.progress')" class="sk-num">
+                  <span class="sk-stack">
+                    @if (r.stage && !r.finished) {
+                      <span data-e2e="yr.row.stage">{{ stageOf(r) }}</span>
+                      @if (r.overdue) {
+                        <span skChip tone="warn" data-e2e="yr.row.overdue"
+                          ><sk-icon name="alert" />{{ i18n.t('learning.overdue') }}</span
+                        >
+                      }
                     }
-                  } @else if (r.correcting) {
-                    <span skChip tone="primary" data-e2e="yr.row.correcting"
-                      ><sk-icon name="edit" />{{ i18n.t('learning.correcting') }}</span
-                    >
-                  } @else if (r.total > 0) {
-                    {{ i18n.t('learning.parts', { done: r.done, total: r.total }) }}
-                  } @else {
-                    –
-                  }
+                    <span class="sk-stack" data-e2e="yr.row.progress">
+                      @if (r.finished) {
+                        <span skChip tone="ok" data-e2e="yr.row.finished"
+                          ><sk-icon name="check" />{{ i18n.t('learning.finished') }}</span
+                        >
+                        @if (r.exception) {
+                          <span skChip tone="warn" data-e2e="yr.row.exception">{{
+                            i18n.t('learning.finished.exception')
+                          }}</span>
+                        }
+                      } @else if (r.correcting) {
+                        <span skChip tone="primary" data-e2e="yr.row.correcting"
+                          ><sk-icon name="edit" />{{ i18n.t('learning.correcting') }}</span
+                        >
+                      } @else if (r.total > 0) {
+                        <span>{{ i18n.t('learning.parts', { done: r.done, total: r.total }) }}</span>
+                      } @else {
+                        –
+                      }
+                    </span>
+                  </span>
                 </td>
+                @if (withStages()) {
+                  <td [attr.data-label]="i18n.t('learning.missingParts')" data-e2e="yr.row.missing">
+                    {{ r.missing.join(', ') || i18n.t('learning.missingParts.none') }}
+                  </td>
+                }
                 <td>
                   @if (r.canOpen) {
                     <a
@@ -205,5 +263,30 @@
         <p class="sk-card sk-empty sk-m0" data-e2e="yr.list.none">{{ i18n.t('learning.list.none') }}</p>
       }
     </section>
+    @if (gone().length > 0) {
+      <section class="sk-card sk-vstack sk-vstack--tight" aria-labelledby="yv-t-gone" data-e2e="yr.gone">
+        <h2 class="sk-h3 sk-m0" id="yv-t-gone">{{ i18n.t('learning.gone.title') }}</h2>
+        <ul class="sk-yr-lines">
+          @for (r of gone(); track r.studentId) {
+            <li [attr.data-student]="r.studentId" data-e2e="yr.gone.row">
+              <span class="sk-grow sk-min0">
+                <span class="sk-strong sk-block">{{ r.name }}</span>
+                <span class="sk-sm sk-muted">{{
+                  i18n.t('learning.gone.meta', { date: left(r), name: r.coachName || '–' })
+                }}</span>
+              </span>
+              @if (r.finished) {
+                <span skChip tone="ok"><sk-icon name="check" />{{ i18n.t('learning.finished') }}</span>
+              }
+              @if (r.canOpen) {
+                <a skButton [routerLink]="[r.studentId]" queryParamsHandling="preserve" data-e2e="yr.gone.open">{{
+                  i18n.t(r.finished ? 'learning.open' : 'learning.gone.open')
+                }}</a>
+              }
+            </li>
+          }
+        </ul>
+      </section>
+    }
   }
 }

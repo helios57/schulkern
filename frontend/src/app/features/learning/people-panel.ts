@@ -12,6 +12,7 @@ import { Icon } from '../../ui/icon';
 import type { Held } from './held';
 import { liveBlocks, liveSections } from './labels';
 import { LearningApi, refusalOf } from './learning.api';
+import { PairsCard } from './pairs-card';
 import { PeoplePick, Pick } from './people-pick';
 
 interface Team {
@@ -26,7 +27,7 @@ interface Team {
  */
 @Component({
   selector: 'sk-yr-people',
-  imports: [Button, Icon, PeoplePick],
+  imports: [Button, Icon, PairsCard, PeoplePick],
   template: `
     @let t = template();
     <div class="sk-cols">
@@ -84,6 +85,7 @@ interface Team {
           <p class="sk-sm sk-muted sk-m0">{{ i18n.t('learning.named.none') }}</p>
         }
       </section>
+      <sk-yr-pairs class="sk-yr-half" [held]="held()" [template]="t" />
     </div>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -56,8 +56,19 @@ service YearReportService {
   rpc RemindYearReportField(RemindYearReportFieldRequest) returns (RemindYearReportFieldResponse);
   // Gives a begun report the template of the level and site the child has now, or the one it had before. No text is lost: what has no place in
   // the template is listed with the report and stands in its field again after the way back. The child's coach (and deputy) and the school admin;
-  // INVALID_ARGUMENT "template_id" for any other template; FAILED_PRECONDITION "finished" or "correcting".
+  // INVALID_ARGUMENT "template_id" for any other template; FAILED_PRECONDITION "finished", "correcting" or "reading" while somebody reads it.
   rpc SwitchYearReportTemplate(SwitchYearReportTemplateRequest) returns (SwitchYearReportTemplateResponse);
+  // Hands a report to the reader of its coach, who then reads and corrects it as a whole: the child's coach (and deputy) and the school admin.
+  // FAILED_PRECONDITION "no_reader", "reading" while somebody reads it already, "finished" or "correcting".
+  rpc HandOnYearReport(HandOnYearReportRequest) returns (HandOnYearReportResponse);
+  // *Gegengelesen*: the reader is done, and the coach is told with the number of notes. Only the reader, while the report is with her;
+  // PERMISSION_DENIED "year_report" for everyone else.
+  rpc CloseYearReportReading(CloseYearReportReadingRequest) returns (CloseYearReportReadingResponse);
+  // Writes a note at a section, changes one of her own, or takes it out with an empty text. Only the reader, while the report is with her.
+  // INVALID_ARGUMENT "section_id" or "text"; NOT_FOUND "note".
+  rpc SaveYearReportNote(SaveYearReportNoteRequest) returns (SaveYearReportNoteResponse);
+  // Ticks a note as done, or not: the child's coach (and deputy) and the school admin. NOT_FOUND "note".
+  rpc TickYearReportNote(TickYearReportNoteRequest) returns (TickYearReportNoteResponse);
   // Saves the description of an offering, once for the reports of all children of the school year: whoever teaches the module that year,
   // the school admin, and the coach whom ListOpenFields asks for it because no teacher of it is left. ABORTED "stale"; INVALID_ARGUMENT "too_long:<n>:<limit>"; PERMISSION_DENIED "offering"; FAILED_PRECONDITION "no_modules" while
   // the modules are switched off.
@@ -332,6 +343,10 @@ message YearReport {
   YearReportOtherTemplate other_template = 28;
   // The texts another template has no field for; only with `whole`.
   repeated YearReportOutsideText outside = 29;
+  // The stage it is in; only with `whole` and while it is not finished.
+  YearReportTimelineStage stage = 30;
+  // The second reading; only with `whole`, and absent on a template without one and while a version stands.
+  YearReportReading reading = 31;
 }
 
 // A module in the enclosed table.
@@ -447,6 +462,16 @@ message YearReportRow {
   bool correcting = 16;
   // The first day writers can open it, while that day lies ahead.
   schulkern.common.v1.LocalDate opens_on = 15;
+  // The stage it is in; unspecified for whoever has only fields of her own in it, and for a child who left.
+  YearReportStage stage = 17;
+  // The day of its stage has passed.
+  bool overdue = 18;
+  // Who reads it as the second; empty for nobody, and for the secretary.
+  string reader_name = 19;
+  // What is missing with whom, "Deutsch (Petra Lang)"; empty for the secretary.
+  repeated string missing = 20;
+  // The school admin only: nobody answers for it but the school admins.
+  bool no_coach = 21;
 }
 
 // The template of some of the reports, for the filter.
@@ -461,6 +486,8 @@ message YearReportScope {
   string title = 4;
   // The first day writers see its reports, while that day lies ahead.
   schulkern.common.v1.LocalDate opens_on = 5;
+  // Its four stages.
+  repeated YearReportTimelineStage stages = 6;
 }
 
 // A child whose reports wait for a fact.
@@ -646,6 +673,101 @@ message PreviewYearReportRequest {
   string academic_year_id = 2;
 }
 
+// Hands a report on.
+message HandOnYearReportRequest {
+  // UUID chosen by the client; a repeated request gets the first answer.
+  string idempotency_key = 1;
+  // UUID of the child.
+  string student_id = 2;
+  // The school year of the report.
+  string academic_year_id = 3;
+}
+
+// Empty answer: the reader was told.
+message HandOnYearReportResponse {}
+
+// Says that a report is read.
+message CloseYearReportReadingRequest {
+  // UUID chosen by the client; a repeated request gets the first answer.
+  string idempotency_key = 1;
+  // UUID of the child.
+  string student_id = 2;
+  // The school year of the report.
+  string academic_year_id = 3;
+}
+
+// Empty answer: the coach was told.
+message CloseYearReportReadingResponse {}
+
+// Saves a note.
+message SaveYearReportNoteRequest {
+  // UUID chosen by the client; a repeated request gets the first answer.
+  string idempotency_key = 1;
+  // UUID of the child.
+  string student_id = 2;
+  // The school year of the report.
+  string academic_year_id = 3;
+  // UUID of the note; empty for a new one.
+  string note_id = 4;
+  // A new note: UUID of the section it stands at.
+  string section_id = 5;
+  // At most 1000 characters; empty takes the note out.
+  string text = 6;
+}
+
+// The note.
+message SaveYearReportNoteResponse {
+  // Its UUID.
+  string note_id = 1;
+}
+
+// Ticks a note.
+message TickYearReportNoteRequest {
+  // UUID chosen by the client; a repeated request gets the first answer.
+  string idempotency_key = 1;
+  // UUID of the child.
+  string student_id = 2;
+  // The school year of the report.
+  string academic_year_id = 3;
+  // UUID of the note.
+  string note_id = 4;
+  // *Erledigt*.
+  bool done = 5;
+}
+
+// Empty answer: the tick is saved.
+message TickYearReportNoteResponse {}
+
+// What a reader wrote at a section; it never stands in the report.
+message YearReportNote {
+  // Its UUID.
+  string note_id = 1;
+  // UUID of the section.
+  string section_id = 2;
+  // The text.
+  string text = 3;
+  // Who wrote it; empty when the account is gone.
+  string by_name = 4;
+  // The coach ticked it.
+  bool done = 5;
+}
+
+// The second reading of a report.
+message YearReportReading {
+  // Who reads the reports of this coach, or has this one; empty for nobody.
+  string reader_name = 1;
+  // The report is with her.
+  bool with_reader = 2;
+  // The day she was done; absent before.
+  schulkern.common.v1.LocalDate read_on = 3;
+  // The caller is the reader and has the report.
+  bool mine = 4;
+  // The notes, in the order they were written.
+  repeated YearReportNote notes = 5;
+  // The day it is due; absent while the school set none.
+  schulkern.common.v1.LocalDate due = 6;
+}
+
 // Reminds the people of a field.
 message RemindYearReportFieldRequest {
   // UUID chosen by the client; a repeated request gets the first answer.
@@ -727,6 +849,8 @@ message PreviewYearReportResponse {
   repeated string readers = 4;
   // The first day they read it, while that day lies ahead; absent: at once.
   schulkern.common.v1.LocalDate visible_from = 5;
+  // Nobody read it as the second, although the school works with it.
+  bool not_read = 6;
 }
 
 // Finishes a report.

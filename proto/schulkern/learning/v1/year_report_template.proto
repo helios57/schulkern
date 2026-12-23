@@ -65,6 +65,10 @@ service YearReportTemplateService {
   // Saves the team, the people who may write in every report of the template. INVALID_ARGUMENT "people" for somebody who is neither a
   // teacher nor care staff.
   rpc SaveYearReportTeam(SaveYearReportTeamRequest) returns (SaveYearReportTeamResponse);
+  // Says who reads the reports of a coach. The reader gets the coach as hers when she coaches children of the template too and has nobody yet, and
+  // reports that are being read move to her. INVALID_ARGUMENT "coach_user_id" or "reader_user_id" (no active teacher, or the coach herself);
+  // ABORTED "stale" when the choice was another one meanwhile.
+  rpc SaveYearReportReader(SaveYearReportReaderRequest) returns (SaveYearReportReaderResponse);
   // Saves the timeline as a whole. INVALID_ARGUMENT "opens_on", "due_on:<n>", "name:<n>", "used:<n>", "remind_days", and "order:<n>:<m>" when stage
   // n ends before stage m, which comes before it, or "order:<n>:0" before the reports open (n and m are the numbers of the stages); ABORTED
   // "stale".
@@ -433,6 +437,8 @@ message YearReportTemplate {
   repeated YearReportTimelineStage stages = 30;
   // How many days before the end of a stage its people are reminded; 0 for never.
   int32 remind_days = 31;
+  // The coaches of its children, by name, with who reads their reports.
+  repeated YearReportPair pairs = 32;
 }
 
 // Asks for one template.
@@ -804,3 +810,34 @@ message SaveYearReportTimelineResponse {
   // When it was saved.
   google.protobuf.Timestamp saved_at = 2;
 }
+
+// A coach and who reads her reports.
+message YearReportPair {
+  // UUID of the coach.
+  string coach_user_id = 1;
+  // Her first and last name.
+  string coach_name = 2;
+  // Who reads them; empty for nobody.
+  string reader_user_id = 3;
+  // The first and last name of the reader.
+  string reader_name = 4;
+  // The reader is an active teacher; else somebody else is to be chosen.
+  bool active = 5;
+}
+
+// Chooses the reader of a coach.
+message SaveYearReportReaderRequest {
+  // UUID chosen by the client; a repeated request gets the first answer.
+  string idempotency_key = 1;
+  // UUID of the template.
+  string template_id = 2;
+  // UUID of the coach.
+  string coach_user_id = 3;
+  // UUID of the reader; empty for nobody.
+  string reader_user_id = 4;
+  // The reader the caller saw; empty for nobody.
+  string seen_user_id = 5;
+}
+
+// Empty answer: the pair is saved.
+message SaveYearReportReaderResponse {}

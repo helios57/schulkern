@@ -503,12 +503,14 @@
 
 ### YearReportService
 
+- /api/v1/schulkern.learning.v1.YearReportService/CloseYearReportReading  [roles TEACHER,SCHOOL_ADMIN]: *Gegengelesen*: the reader is done, and the coach is told with the number of notes.
 - /api/v1/schulkern.learning.v1.YearReportService/CorrectYearReport  [roles TEACHER,SCHOOL_ADMIN]: Begins a correction with every text of the last version.
 - /api/v1/schulkern.learning.v1.YearReportService/FinishYearReport  [roles TEACHER,SCHOOL_ADMIN]: Finishes a report as a version that nothing changes any more.
 - /api/v1/schulkern.learning.v1.YearReportService/GetFinishedYearReport  [read only; roles GUARDIAN,STUDENT_OS]: Reads a finished report as the family may read it.
 - /api/v1/schulkern.learning.v1.YearReportService/GetYearReport  [read only; roles TEACHER,SECRETARY,CARE_STAFF,SCHOOL_ADMIN]: Reads the report of one child as it stands: automatic texts are filled in now.
 - /api/v1/schulkern.learning.v1.YearReportService/GetYearReportFile  [read only; roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,CARE_STAFF,SCHOOL_ADMIN]: Reads a part of the PDF of a finished report.
 - /api/v1/schulkern.learning.v1.YearReportService/GetYearReportPrintFile  [read only; roles SECRETARY,SCHOOL_ADMIN]: Reads a part of a print that is ready.
+- /api/v1/schulkern.learning.v1.YearReportService/HandOnYearReport  [roles TEACHER,SCHOOL_ADMIN]: Hands a report to the reader of its coach, who then reads and corrects it as a whole: the child's coach (and deputy) and the school admin.
 - /api/v1/schulkern.learning.v1.YearReportService/ListMyYearReports  [read only; roles GUARDIAN,STUDENT_OS]: Lists the finished reports of the caller's children, or her own, that she may read today.
 - /api/v1/schulkern.learning.v1.YearReportService/ListOpenFields  [read only; roles TEACHER,CARE_STAFF,SCHOOL_ADMIN]: What the caller still has to write in the reports of the school year, by offering, by subject, by field; also what she has written already.
 - /api/v1/schulkern.learning.v1.YearReportService/ListYearReports  [read only; roles TEACHER,SECRETARY,CARE_STAFF,SCHOOL_ADMIN]: Lists the reports of the school year in which the caller may write something, or all of them for the office, with how much is written; whoever has only fields of her own gets how many of them.
@@ -520,9 +522,11 @@
 - /api/v1/schulkern.learning.v1.YearReportService/SaveGeneralDescription  [roles TEACHER,CARE_STAFF,SCHOOL_ADMIN]: Saves the description of an offering, once for the reports of all children of the school year: whoever teaches the module that year, the school admin, and the coach whom ListOpenFields asks for it because no teacher o...
 - /api/v1/schulkern.learning.v1.YearReportService/SaveYearReportExtraField  [roles TEACHER,CARE_STAFF,SCHOOL_ADMIN]: Adds a field with a title to the report of this child only, or renames it and gives it to somebody else.
 - /api/v1/schulkern.learning.v1.YearReportService/SaveYearReportField  [roles TEACHER,CARE_STAFF,SCHOOL_ADMIN]: Saves one field.
+- /api/v1/schulkern.learning.v1.YearReportService/SaveYearReportNote  [roles TEACHER,SCHOOL_ADMIN]: Writes a note at a section, changes one of her own, or takes it out with an empty text.
 - /api/v1/schulkern.learning.v1.YearReportService/SeeYearReportFacts  [roles TEACHER,CARE_STAFF,SCHOOL_ADMIN]: Clicks away the note that the child's name or form changed.
 - /api/v1/schulkern.learning.v1.YearReportService/SetFirstNameForm  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Ticks or unticks *Im Bericht Vorname statt sie/er* for a child: her coach (and deputy) and the office; PERMISSION_DENIED "tick" for everyone else.
 - /api/v1/schulkern.learning.v1.YearReportService/SwitchYearReportTemplate  [roles TEACHER,SCHOOL_ADMIN]: Gives a begun report the template of the level and site the child has now, or the one it had before.
+- /api/v1/schulkern.learning.v1.YearReportService/TickYearReportNote  [roles TEACHER,SCHOOL_ADMIN]: Ticks a note as done, or not: the child's coach (and deputy) and the school admin.
 
 ### YearReportTemplateService
 
@@ -537,6 +541,7 @@
 - /api/v1/schulkern.learning.v1.YearReportTemplateService/MoveYearReportPart  [roles SCHOOL_ADMIN]: Moves a section, a block or a sentence one place up or down; at the end of its list it stays.
 - /api/v1/schulkern.learning.v1.YearReportTemplateService/RestoreYearReportPart  [roles SCHOOL_ADMIN]: Brings an archived section, block or sentence back with its texts, at the end of its list.
 - /api/v1/schulkern.learning.v1.YearReportTemplateService/SaveYearReportBlock  [roles SCHOOL_ADMIN]: Adds a block at the end of its section or changes one; what is absent stays.
+- /api/v1/schulkern.learning.v1.YearReportTemplateService/SaveYearReportReader  [roles SCHOOL_ADMIN]: Says who reads the reports of a coach.
 - /api/v1/schulkern.learning.v1.YearReportTemplateService/SaveYearReportSection  [roles SCHOOL_ADMIN]: Adds a section at the end or renames one.
 - /api/v1/schulkern.learning.v1.YearReportTemplateService/SaveYearReportSentence  [roles SCHOOL_ADMIN]: Changes one sentence.
 - /api/v1/schulkern.learning.v1.YearReportTemplateService/SaveYearReportTeam  [roles SCHOOL_ADMIN]: Saves the team, the people who may write in every report of the template.

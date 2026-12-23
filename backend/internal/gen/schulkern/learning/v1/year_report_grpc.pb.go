@@ -37,6 +37,10 @@ const (
 	YearReportService_ListOpenFields_FullMethodName             = "/schulkern.learning.v1.YearReportService/ListOpenFields"
 	YearReportService_RemindYearReportField_FullMethodName      = "/schulkern.learning.v1.YearReportService/RemindYearReportField"
 	YearReportService_SwitchYearReportTemplate_FullMethodName   = "/schulkern.learning.v1.YearReportService/SwitchYearReportTemplate"
+	YearReportService_HandOnYearReport_FullMethodName           = "/schulkern.learning.v1.YearReportService/HandOnYearReport"
+	YearReportService_CloseYearReportReading_FullMethodName     = "/schulkern.learning.v1.YearReportService/CloseYearReportReading"
+	YearReportService_SaveYearReportNote_FullMethodName         = "/schulkern.learning.v1.YearReportService/SaveYearReportNote"
+	YearReportService_TickYearReportNote_FullMethodName         = "/schulkern.learning.v1.YearReportService/TickYearReportNote"
 	YearReportService_SaveGeneralDescription_FullMethodName     = "/schulkern.learning.v1.YearReportService/SaveGeneralDescription"
 	YearReportService_SaveYearReportExtraField_FullMethodName   = "/schulkern.learning.v1.YearReportService/SaveYearReportExtraField"
 	YearReportService_RemoveYearReportExtraField_FullMethodName = "/schulkern.learning.v1.YearReportService/RemoveYearReportExtraField"
@@ -93,8 +97,19 @@ type YearReportServiceClient interface {
 	RemindYearReportField(ctx context.Context, in *RemindYearReportFieldRequest, opts ...grpc.CallOption) (*RemindYearReportFieldResponse, error)
 	// Gives a begun report the template of the level and site the child has now, or the one it had before. No text is lost: what has no place in
 	// the template is listed with the report and stands in its field again after the way back. The child's coach (and deputy) and the school admin;
-	// INVALID_ARGUMENT "template_id" for any other template; FAILED_PRECONDITION "finished" or "correcting".
+	// INVALID_ARGUMENT "template_id" for any other template; FAILED_PRECONDITION "finished", "correcting" or "reading" while somebody reads it.
 	SwitchYearReportTemplate(ctx context.Context, in *SwitchYearReportTemplateRequest, opts ...grpc.CallOption) (*SwitchYearReportTemplateResponse, error)
+	// Hands a report to the reader of its coach, who then reads and corrects it as a whole: the child's coach (and deputy) and the school admin.
+	// FAILED_PRECONDITION "no_reader", "reading" while somebody reads it already, "finished" or "correcting".
+	HandOnYearReport(ctx context.Context, in *HandOnYearReportRequest, opts ...grpc.CallOption) (*HandOnYearReportResponse, error)
+	// *Gegengelesen*: the reader is done, and the coach is told with the number of notes. Only the reader, while the report is with her;
+	// PERMISSION_DENIED "year_report" for everyone else.
+	CloseYearReportReading(ctx context.Context, in *CloseYearReportReadingRequest, opts ...grpc.CallOption) (*CloseYearReportReadingResponse, error)
+	// Writes a note at a section, changes one of her own, or takes it out with an empty text. Only the reader, while the report is with her.
+	// INVALID_ARGUMENT "section_id" or "text"; NOT_FOUND "note".
+	SaveYearReportNote(ctx context.Context, in *SaveYearReportNoteRequest, opts ...grpc.CallOption) (*SaveYearReportNoteResponse, error)
+	// Ticks a note as done, or not: the child's coach (and deputy) and the school admin. NOT_FOUND "note".
+	TickYearReportNote(ctx context.Context, in *TickYearReportNoteRequest, opts ...grpc.CallOption) (*TickYearReportNoteResponse, error)
 	// Saves the description of an offering, once for the reports of all children of the school year: whoever teaches the module that year,
 	// the school admin, and the coach whom ListOpenFields asks for it because no teacher of it is left. ABORTED "stale"; INVALID_ARGUMENT "too_long:<n>:<limit>"; PERMISSION_DENIED "offering"; FAILED_PRECONDITION "no_modules" while
 	// the modules are switched off.
@@ -259,6 +274,46 @@ func (c *yearReportServiceClient) SwitchYearReportTemplate(ctx context.Context, 
 	return out, nil
 }
 
+func (c *yearReportServiceClient) HandOnYearReport(ctx context.Context, in *HandOnYearReportRequest, opts ...grpc.CallOption) (*HandOnYearReportResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(HandOnYearReportResponse)
+	err := c.cc.Invoke(ctx, YearReportService_HandOnYearReport_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *yearReportServiceClient) CloseYearReportReading(ctx context.Context, in *CloseYearReportReadingRequest, opts ...grpc.CallOption) (*CloseYearReportReadingResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CloseYearReportReadingResponse)
+	err := c.cc.Invoke(ctx, YearReportService_CloseYearReportReading_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *yearReportServiceClient) SaveYearReportNote(ctx context.Context, in *SaveYearReportNoteRequest, opts ...grpc.CallOption) (*SaveYearReportNoteResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SaveYearReportNoteResponse)
+	err := c.cc.Invoke(ctx, YearReportService_SaveYearReportNote_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *yearReportServiceClient) TickYearReportNote(ctx context.Context, in *TickYearReportNoteRequest, opts ...grpc.CallOption) (*TickYearReportNoteResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(TickYearReportNoteResponse)
+	err := c.cc.Invoke(ctx, YearReportService_TickYearReportNote_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *yearReportServiceClient) SaveGeneralDescription(ctx context.Context, in *SaveGeneralDescriptionRequest, opts ...grpc.CallOption) (*SaveGeneralDescriptionResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(SaveGeneralDescriptionResponse)
@@ -376,8 +431,19 @@ type YearReportServiceServer interface {
 	RemindYearReportField(context.Context, *RemindYearReportFieldRequest) (*RemindYearReportFieldResponse, error)
 	// Gives a begun report the template of the level and site the child has now, or the one it had before. No text is lost: what has no place in
 	// the template is listed with the report and stands in its field again after the way back. The child's coach (and deputy) and the school admin;
-	// INVALID_ARGUMENT "template_id" for any other template; FAILED_PRECONDITION "finished" or "correcting".
+	// INVALID_ARGUMENT "template_id" for any other template; FAILED_PRECONDITION "finished", "correcting" or "reading" while somebody reads it.
 	SwitchYearReportTemplate(context.Context, *SwitchYearReportTemplateRequest) (*SwitchYearReportTemplateResponse, error)
+	// Hands a report to the reader of its coach, who then reads and corrects it as a whole: the child's coach (and deputy) and the school admin.
+	// FAILED_PRECONDITION "no_reader", "reading" while somebody reads it already, "finished" or "correcting".
+	HandOnYearReport(context.Context, *HandOnYearReportRequest) (*HandOnYearReportResponse, error)
+	// *Gegengelesen*: the reader is done, and the coach is told with the number of notes. Only the reader, while the report is with her;
+	// PERMISSION_DENIED "year_report" for everyone else.
+	CloseYearReportReading(context.Context, *CloseYearReportReadingRequest) (*CloseYearReportReadingResponse, error)
+	// Writes a note at a section, changes one of her own, or takes it out with an empty text. Only the reader, while the report is with her.
+	// INVALID_ARGUMENT "section_id" or "text"; NOT_FOUND "note".
+	SaveYearReportNote(context.Context, *SaveYearReportNoteRequest) (*SaveYearReportNoteResponse, error)
+	// Ticks a note as done, or not: the child's coach (and deputy) and the school admin. NOT_FOUND "note".
+	TickYearReportNote(context.Context, *TickYearReportNoteRequest) (*TickYearReportNoteResponse, error)
 	// Saves the description of an offering, once for the reports of all children of the school year: whoever teaches the module that year,
 	// the school admin, and the coach whom ListOpenFields asks for it because no teacher of it is left. ABORTED "stale"; INVALID_ARGUMENT "too_long:<n>:<limit>"; PERMISSION_DENIED "offering"; FAILED_PRECONDITION "no_modules" while
 	// the modules are switched off.
@@ -450,6 +516,18 @@ func (UnimplementedYearReportServiceServer) RemindYearReportField(context.Contex
 }
 func (UnimplementedYearReportServiceServer) SwitchYearReportTemplate(context.Context, *SwitchYearReportTemplateRequest) (*SwitchYearReportTemplateResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SwitchYearReportTemplate not implemented")
+}
+func (UnimplementedYearReportServiceServer) HandOnYearReport(context.Context, *HandOnYearReportRequest) (*HandOnYearReportResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method HandOnYearReport not implemented")
+}
+func (UnimplementedYearReportServiceServer) CloseYearReportReading(context.Context, *CloseYearReportReadingRequest) (*CloseYearReportReadingResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CloseYearReportReading not implemented")
+}
+func (UnimplementedYearReportServiceServer) SaveYearReportNote(context.Context, *SaveYearReportNoteRequest) (*SaveYearReportNoteResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SaveYearReportNote not implemented")
+}
+func (UnimplementedYearReportServiceServer) TickYearReportNote(context.Context, *TickYearReportNoteRequest) (*TickYearReportNoteResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method TickYearReportNote not implemented")
 }
 func (UnimplementedYearReportServiceServer) SaveGeneralDescription(context.Context, *SaveGeneralDescriptionRequest) (*SaveGeneralDescriptionResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SaveGeneralDescription not implemented")
@@ -727,6 +805,78 @@ func _YearReportService_SwitchYearReportTemplate_Handler(srv interface{}, ctx co
 	return interceptor(ctx, in, info, handler)
 }
 
+func _YearReportService_HandOnYearReport_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(HandOnYearReportRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(YearReportServiceServer).HandOnYearReport(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: YearReportService_HandOnYearReport_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(YearReportServiceServer).HandOnYearReport(ctx, req.(*HandOnYearReportRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _YearReportService_CloseYearReportReading_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CloseYearReportReadingRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(YearReportServiceServer).CloseYearReportReading(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: YearReportService_CloseYearReportReading_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(YearReportServiceServer).CloseYearReportReading(ctx, req.(*CloseYearReportReadingRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _YearReportService_SaveYearReportNote_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SaveYearReportNoteRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(YearReportServiceServer).SaveYearReportNote(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: YearReportService_SaveYearReportNote_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(YearReportServiceServer).SaveYearReportNote(ctx, req.(*SaveYearReportNoteRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _YearReportService_TickYearReportNote_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(TickYearReportNoteRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(YearReportServiceServer).TickYearReportNote(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: YearReportService_TickYearReportNote_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(YearReportServiceServer).TickYearReportNote(ctx, req.(*TickYearReportNoteRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _YearReportService_SaveGeneralDescription_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(SaveGeneralDescriptionRequest)
 	if err := dec(in); err != nil {
@@ -911,6 +1061,22 @@ var YearReportService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SwitchYearReportTemplate",
 			Handler:    _YearReportService_SwitchYearReportTemplate_Handler,
+		},
+		{
+			MethodName: "HandOnYearReport",
+			Handler:    _YearReportService_HandOnYearReport_Handler,
+		},
+		{
+			MethodName: "CloseYearReportReading",
+			Handler:    _YearReportService_CloseYearReportReading_Handler,
+		},
+		{
+			MethodName: "SaveYearReportNote",
+			Handler:    _YearReportService_SaveYearReportNote_Handler,
+		},
+		{
+			MethodName: "TickYearReportNote",
+			Handler:    _YearReportService_TickYearReportNote_Handler,
 		},
 		{
 			MethodName: "SaveGeneralDescription",

@@ -183,8 +183,9 @@ export class FinishPanel {
   protected async finish(): Promise<void> {
     const p = this.plan();
     if (!p || this.busy() || this.tooLong()) return;
-    const overrideReason = p.gaps.length > 0 ? this.reason().trim() : '';
-    if (p.gaps.length > 0 && !overrideReason) {
+    const asks = p.gaps.length > 0 || p.notRead;
+    const overrideReason = asks ? this.reason().trim() : '';
+    if (asks && !overrideReason) {
       this.noReason.set(true);
       this.focusOn('yr.finish.reason');
       return;

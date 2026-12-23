@@ -40,6 +40,7 @@ const (
 	YearReportTemplateService_SaveYearReportSentence_FullMethodName       = "/schulkern.learning.v1.YearReportTemplateService/SaveYearReportSentence"
 	YearReportTemplateService_GetYearReportPeople_FullMethodName          = "/schulkern.learning.v1.YearReportTemplateService/GetYearReportPeople"
 	YearReportTemplateService_SaveYearReportTeam_FullMethodName           = "/schulkern.learning.v1.YearReportTemplateService/SaveYearReportTeam"
+	YearReportTemplateService_SaveYearReportReader_FullMethodName         = "/schulkern.learning.v1.YearReportTemplateService/SaveYearReportReader"
 	YearReportTemplateService_SaveYearReportTimeline_FullMethodName       = "/schulkern.learning.v1.YearReportTemplateService/SaveYearReportTimeline"
 	YearReportTemplateService_SaveYearReportTextSuggestion_FullMethodName = "/schulkern.learning.v1.YearReportTemplateService/SaveYearReportTextSuggestion"
 )
@@ -101,6 +102,10 @@ type YearReportTemplateServiceClient interface {
 	// Saves the team, the people who may write in every report of the template. INVALID_ARGUMENT "people" for somebody who is neither a
 	// teacher nor care staff.
 	SaveYearReportTeam(ctx context.Context, in *SaveYearReportTeamRequest, opts ...grpc.CallOption) (*SaveYearReportTeamResponse, error)
+	// Says who reads the reports of a coach. The reader gets the coach as hers when she coaches children of the template too and has nobody yet, and
+	// reports that are being read move to her. INVALID_ARGUMENT "coach_user_id" or "reader_user_id" (no active teacher, or the coach herself);
+	// ABORTED "stale" when the choice was another one meanwhile.
+	SaveYearReportReader(ctx context.Context, in *SaveYearReportReaderRequest, opts ...grpc.CallOption) (*SaveYearReportReaderResponse, error)
 	// Saves the timeline as a whole. INVALID_ARGUMENT "opens_on", "due_on:<n>", "name:<n>", "used:<n>", "remind_days", and "order:<n>:<m>" when stage
 	// n ends before stage m, which comes before it, or "order:<n>:0" before the reports open (n and m are the numbers of the stages); ABORTED
 	// "stale".
@@ -268,6 +273,16 @@ func (c *yearReportTemplateServiceClient) SaveYearReportTeam(ctx context.Context
 	return out, nil
 }
 
+func (c *yearReportTemplateServiceClient) SaveYearReportReader(ctx context.Context, in *SaveYearReportReaderRequest, opts ...grpc.CallOption) (*SaveYearReportReaderResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SaveYearReportReaderResponse)
+	err := c.cc.Invoke(ctx, YearReportTemplateService_SaveYearReportReader_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *yearReportTemplateServiceClient) SaveYearReportTimeline(ctx context.Context, in *SaveYearReportTimelineRequest, opts ...grpc.CallOption) (*SaveYearReportTimelineResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(SaveYearReportTimelineResponse)
@@ -345,6 +360,10 @@ type YearReportTemplateServiceServer interface {
 	// Saves the team, the people who may write in every report of the template. INVALID_ARGUMENT "people" for somebody who is neither a
 	// teacher nor care staff.
 	SaveYearReportTeam(context.Context, *SaveYearReportTeamRequest) (*SaveYearReportTeamResponse, error)
+	// Says who reads the reports of a coach. The reader gets the coach as hers when she coaches children of the template too and has nobody yet, and
+	// reports that are being read move to her. INVALID_ARGUMENT "coach_user_id" or "reader_user_id" (no active teacher, or the coach herself);
+	// ABORTED "stale" when the choice was another one meanwhile.
+	SaveYearReportReader(context.Context, *SaveYearReportReaderRequest) (*SaveYearReportReaderResponse, error)
 	// Saves the timeline as a whole. INVALID_ARGUMENT "opens_on", "due_on:<n>", "name:<n>", "used:<n>", "remind_days", and "order:<n>:<m>" when stage
 	// n ends before stage m, which comes before it, or "order:<n>:0" before the reports open (n and m are the numbers of the stages); ABORTED
 	// "stale".
@@ -406,6 +425,9 @@ func (UnimplementedYearReportTemplateServiceServer) GetYearReportPeople(context.
 }
 func (UnimplementedYearReportTemplateServiceServer) SaveYearReportTeam(context.Context, *SaveYearReportTeamRequest) (*SaveYearReportTeamResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SaveYearReportTeam not implemented")
+}
+func (UnimplementedYearReportTemplateServiceServer) SaveYearReportReader(context.Context, *SaveYearReportReaderRequest) (*SaveYearReportReaderResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SaveYearReportReader not implemented")
 }
 func (UnimplementedYearReportTemplateServiceServer) SaveYearReportTimeline(context.Context, *SaveYearReportTimelineRequest) (*SaveYearReportTimelineResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SaveYearReportTimeline not implemented")
@@ -705,6 +727,24 @@ func _YearReportTemplateService_SaveYearReportTeam_Handler(srv interface{}, ctx 
 	return interceptor(ctx, in, info, handler)
 }
 
+func _YearReportTemplateService_SaveYearReportReader_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SaveYearReportReaderRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(YearReportTemplateServiceServer).SaveYearReportReader(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: YearReportTemplateService_SaveYearReportReader_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(YearReportTemplateServiceServer).SaveYearReportReader(ctx, req.(*SaveYearReportReaderRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _YearReportTemplateService_SaveYearReportTimeline_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(SaveYearReportTimelineRequest)
 	if err := dec(in); err != nil {
@@ -807,6 +847,10 @@ var YearReportTemplateService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SaveYearReportTeam",
 			Handler:    _YearReportTemplateService_SaveYearReportTeam_Handler,
+		},
+		{
+			MethodName: "SaveYearReportReader",
+			Handler:    _YearReportTemplateService_SaveYearReportReader_Handler,
 		},
 		{
 			MethodName: "SaveYearReportTimeline",

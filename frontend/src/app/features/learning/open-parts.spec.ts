@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { afterEach, describe, expect, it } from 'vitest';
-import { YearReportCoachee } from '../../../gen/schulkern/learning/v1/year_report';
+import { YearReport, YearReportCoachee, YearReportReading } from '../../../gen/schulkern/learning/v1/year_report';
 import {
   SaveYearReportTimelineRequest,
   YearReportTemplate,
@@ -12,17 +12,29 @@ import { I18n } from '../../core/i18n/i18n';
 import { CoacheeList } from './coachee-list';
 import { Held } from './held';
 import { LearningApi } from './learning.api';
+import { Leaving } from './leave';
+import { PairsCard } from './pairs-card';
+import { ReadingPanel } from './reading-panel';
+import { SectionNotes } from './section-notes';
 import { learningDictionary } from './learning.i18n';
 import { StagesForm } from './stages-form';
 
-// *Noch offen* of a coach and the timeline of a template (slice 6B.7; REQ-CUST-ACAD-073; UJ-02.S89, S90): what is missing in words, one reminder per
+// *Noch offen* of a coach, the timeline of a template and the second reading (slices 6B.7, 6B.8; REQ-CUST-ACAD-073, -074; UJ-02.S89-S91, E85): what is missing in words, one reminder per
 // field, and a day that is out of order stays in its field with the reason.
 
 @Component({
-  imports: [CoacheeList, StagesForm],
+  imports: [CoacheeList, PairsCard, ReadingPanel, SectionNotes, StagesForm],
   template: `
     @if (coachees(); as c) {
       <sk-yr-coachees [coachees]="c" />
+    }
+    @if (report(); as r) {
+      <sk-yr-reading [held]="r" [report]="r.value()!" />
+      <sk-yr-notes [held]="r" [report]="r.value()!" sectionId="s1" />
+      <sk-yr-notes [held]="r" [report]="r.value()!" />
+    }
+    @if (pairs(); as p) {
+      <sk-yr-pairs [held]="p" [template]="p.value()!" />
     }
     @if (held(); as h) {
       <sk-yr-stages [held]="h" [template]="h.value()!" />
@@ -32,10 +44,18 @@ import { StagesForm } from './stages-form';
 class Host {
   readonly coachees = input<YearReportCoachee[]>();
   readonly held = input<Held<YearReportTemplate>>();
+  readonly pairs = input<Held<YearReportTemplate>>();
+  readonly report = input<Held<YearReport>>();
 }
 
 async function render(api: object, inputs: Record<string, unknown>) {
-  TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: LearningApi, useValue: api }] });
+  TestBed.configureTestingModule({
+    providers: [
+      provideRouter([]),
+      { provide: LearningApi, useValue: api },
+      { provide: Leaving, useValue: { mayLeave: () => Promise.resolve(true) } },
+    ],
+  });
   const i18n = TestBed.inject(I18n);
   await i18n.use('de-CH');
   await i18n.register('learning', learningDictionary);
@@ -181,5 +201,130 @@ describe('the timeline of a template', () => {
     page.all<HTMLInputElement>('yr.timeline.used')[1]!.click();
     await page.settle();
     expect(page.sent.at(-1)!.stages[2]!.used).toBe(true);
+  });
+});
+
+describe('the second reading of a report', () => {
+  async function report(reading: Partial<YearReportReading>, canFinish: boolean, fails = false) {
+    const sent: unknown[][] = [];
+    const api = Object.fromEntries(
+      ['handOn', 'closeReading', 'saveNote', 'tickNote'].map((name) => [
+        name,
+        (...args: unknown[]) => {
+          sent.push([name, ...args]);
+          return fails ? Promise.reject(new Error('no connection')) : Promise.resolve();
+        },
+      ]),
+    );
+    const held = new Held<YearReport>(() =>
+      Promise.resolve(
+        YearReport.fromPartial({
+          studentId: 'julia',
+          academicYearId: 'y1',
+          coachName: 'Daniel Ryser',
+          canFinish,
+          sections: [{ sectionId: 's1', title: 'Lernen' }, { sectionId: 's2' }],
+          reading: { readerName: 'Petra Lang', due: { year: 2027, month: 6, day: 21 }, ...reading },
+        }),
+      ),
+    );
+    await held.reload();
+    return { ...(await render(api, { report: held })), sent };
+  }
+  const notes = [
+    { noteId: 'n1', sectionId: 's1', text: 'Ein Beispiel?', byName: 'Petra Lang', done: false },
+    { noteId: 'n2', sectionId: 'gone', text: 'Kürzer.', byName: 'Petra Lang', done: true },
+  ];
+
+  it('is handed on by the coach, who ticks the notes afterwards, also one whose section is gone', async () => {
+    const page = await report({}, true);
+    expect(page.at('yr.reading.next')!.textContent).toContain('Petra Lang liest deine Berichte, bis 21.06.2027.');
+    page.at('yr.reading.give')!.click();
+    await page.settle();
+    expect(page.sent).toEqual([['handOn', 'julia', 'y1', 0]]);
+    TestBed.resetTestingModule();
+
+    const read = await report({ readOn: { year: 2027, month: 6, day: 15 }, notes }, true);
+    expect(read.at('yr.reading.read')!.textContent).toContain(
+      'Petra Lang hat am 15.06.2027 gegengelesen. 2 Bemerkungen.',
+    );
+    expect(read.all('yr.note.shown').map((x) => x.textContent)).toEqual(['Ein Beispiel?', 'Kürzer.']);
+    read.at('yr.note.done')!.click();
+    await read.settle();
+    expect(read.sent).toEqual([['tickNote', 'julia', 'y1', 'n1', true]]);
+  });
+
+  it('lets the reader write a note and close, and keeps her words when that fails', async () => {
+    const page = await report({ mine: true, withReader: true, notes: notes.slice(0, 1) }, false, true);
+    expect((page.at('yr.note.done') as HTMLInputElement).disabled).toBe(true);
+    const text = page.at('yr.note.text') as HTMLTextAreaElement;
+    text.value = 'x'.repeat(1001);
+    text.dispatchEvent(new Event('input'));
+    await page.settle();
+    expect((page.at('yr.note.save') as HTMLButtonElement).disabled).toBe(true);
+    text.value = 'Mehr dazu.';
+    text.dispatchEvent(new Event('input'));
+    await page.settle();
+    page.at('yr.note.save')!.click();
+    await page.settle();
+    expect(page.sent[0]![1]).toMatchObject({ noteId: '', sectionId: 's1', text: 'Mehr dazu.' });
+    expect(text.value).toBe('Mehr dazu.');
+    expect(page.at('yr.reading.error')).toBeDefined();
+    page.at('yr.note.remove')!.click();
+    page.at('yr.reading.done')!.click();
+    await page.settle();
+    expect(page.sent.slice(1).map((s) => s[0])).toEqual(['saveNote', 'closeReading']);
+  });
+
+  it('says to everyone else with whom it is, and that nobody reads', async () => {
+    const page = await report({ withReader: true }, false);
+    expect(page.at('yr.reading.with')!.textContent).toContain('Beim Gegenlesen: Petra Lang, bis 21.06.2027.');
+    expect(page.at('yr.reading.give')).toBeUndefined();
+    TestBed.resetTestingModule();
+    const nobody = await report({ readerName: '' }, true);
+    expect(nobody.at('yr.reading.nobody')).toBeDefined();
+    expect(nobody.at('yr.reading.give')).toBeUndefined();
+  });
+});
+
+describe('who reads the reports of a coach', () => {
+  it('offers the teachers but the coach, names who left, and goes back when somebody else chose', async () => {
+    const sent: unknown[] = [];
+    const held = new Held<YearReportTemplate>(() =>
+      Promise.resolve(
+        YearReportTemplate.fromPartial({
+          templateId: 't1',
+          pairs: [
+            { coachUserId: 'daniel', coachName: 'Daniel Ryser' },
+            { coachUserId: 'petra', coachName: 'Petra Lang', readerUserId: 'old', readerName: 'Eva Alt' },
+          ],
+        }),
+      ),
+    );
+    await held.reload();
+    const person = (userId: string, name: string, teacher = true) => ({ userId, name, teacher });
+    const api = {
+      people: () =>
+        Promise.resolve({
+          people: [person('daniel', 'Daniel Ryser'), person('petra', 'Petra Lang'), person('c', 'Claudia', false)],
+        }),
+      savePair: (r: unknown) => {
+        sent.push(r);
+        return Promise.reject(new GrpcError(GrpcStatus.ABORTED, 'stale'));
+      },
+    };
+    const page = await render(api, { pairs: held });
+    const [first, second] = page.all<HTMLSelectElement>('yr.pair.reader');
+    const names = (x: HTMLSelectElement) => [...x.options].map((o) => o.text);
+    expect(names(first!)).toEqual(['Noch niemand', 'Petra Lang']);
+    expect(names(second!)).toEqual(['Noch niemand', 'Eva Alt', 'Daniel Ryser']);
+    expect(page.at('yr.pair.gone')!.textContent).toContain('Eva Alt ist nicht mehr da.');
+    expect(page.at('yr.pairs.missing')!.textContent).toContain('Ohne Gegenlesen: Daniel Ryser und Petra Lang');
+    first!.value = 'petra';
+    first!.dispatchEvent(new Event('change'));
+    await page.settle();
+    expect(sent).toEqual([{ templateId: 't1', coachUserId: 'daniel', readerUserId: 'petra', seenUserId: '' }]);
+    expect(page.at('yr.pairs.error')).toBeDefined();
+    expect(first!.value).toBe('');
   });
 });

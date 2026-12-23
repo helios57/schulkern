@@ -57,6 +57,8 @@ export async function onDay(server: Server, instant: string): Promise<void> {
 
 /** Signs a member of staff in on the day of the clock (a stored session of the fixture instant is over by then, its second factor is not). */
 export async function enter(page: Page, server: Server, mail: Mail, email: string): Promise<Page> {
+  // The notices of what a test has set up so far go out first: signing in counts the mails of the link.
+  await server.quiesce();
   const who = STORED_SESSIONS.find((w) => seed.people[w].email === email);
   if (who) storedFactor(server, who, email);
   await signIn(page, server, mail, email);
@@ -374,4 +376,39 @@ export async function namePeople(rpc: RawRpc, templateId: string, block: string,
       people: { userIds: names.map((n) => list.people.find((p) => p.name === n)!.userId) },
     }),
   );
+}
+
+/** Chooses who reads the reports of a coach, both by name. */
+export async function setReader(rpc: RawRpc, templateId: string, coach: string, reader: string): Promise<void> {
+  const t = await getTemplate(rpc, templateId);
+  const list = await firstValueFrom(
+    rpc.transport.request(templates, templates.methods.getYearReportPeople, { templateId }),
+  );
+  const pair = t.pairs.find((p) => p.coachName === coach)!;
+  await firstValueFrom(
+    rpc.transport.request(templates, templates.methods.saveYearReportReader, {
+      idempotencyKey: key(),
+      templateId,
+      coachUserId: pair.coachUserId,
+      readerUserId: list.people.find((p) => p.name === reader)!.userId,
+      seenUserId: pair.readerUserId,
+    }),
+  );
+}
+
+/** Hands a report to its second reader, as the coach of the client. */
+export async function handOn(rpc: RawRpc, studentId: string): Promise<void> {
+  await firstValueFrom(
+    rpc.transport.request(reports, reports.methods.handOnYearReport, {
+      idempotencyKey: key(),
+      studentId,
+      academicYearId: (await getReport(rpc, studentId)).academicYearId,
+    }),
+  );
+}
+
+/** The texts of the notices of the person on her page, the newest first. */
+export async function notices(page: Page): Promise<Locator> {
+  await page.goto('/notifications');
+  return page.getByTestId('notifications.entry');
 }

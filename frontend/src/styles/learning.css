@@ -457,3 +457,41 @@
 .sk-yr-coachee > summary > .sk-grow {
   flex: 1 1 200px;
 }
+
+/* The stages above the list, and the notes of the reader (slice 6B.8). */
+.sk-yr-stages {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px;
+}
+
+.sk-yr-stagecard {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 44px;
+  padding: 10px 12px;
+  color: var(--sk-text);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.sk-yr-stagecard[aria-current='true'] {
+  border-color: var(--sk-primary);
+  background: var(--sk-primary-soft);
+}
+
+.sk-yr-note {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-left: 3px solid var(--sk-primary);
+  border-radius: var(--sk-r);
+  background: var(--sk-sunken);
+  overflow-wrap: anywhere;
+}
+
+sk-yr-notes:empty {
+  display: none;
+}

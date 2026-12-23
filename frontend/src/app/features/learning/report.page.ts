@@ -25,7 +25,7 @@ import { BackLink } from '../../core/back-link';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
-import { fieldName, keyText, openIn, sameKey, scopeText, untick } from './labels';
+import { fieldName, keyText, openIn, sameKey, scopeText, stageName, untick } from './labels';
 import { LearningApi, refusalOf } from './learning.api';
 import { Held } from './held';
 import { ExtraField } from './extra-field';
@@ -33,7 +33,9 @@ import { FinishPanel } from './finish-panel';
 import { FinishedReport } from './finished-report';
 import { LeaveAsk, Leaving } from './leave';
 import { OverviewTable } from './overview-table';
+import { ReadingPanel } from './reading-panel';
 import { ReportField } from './report-field';
+import { SectionNotes } from './section-notes';
 import { queryParam, routeParam } from './params';
 
 /**
@@ -53,8 +55,10 @@ import { queryParam, routeParam } from './params';
     Icon,
     LeaveAsk,
     OverviewTable,
+    ReadingPanel,
     ReportField,
     RouterLink,
+    SectionNotes,
   ],
   templateUrl: './report.page.html',
   host: { class: 'sk-page' },
@@ -184,6 +188,14 @@ export class YearReportPage {
   }
 
   protected readonly scopeText = scopeText;
+
+  /** "Beim Gegenlesen: Petra Lang", else the stage with its day. */
+  protected stageText(r: YearReport): string {
+    if (r.reading?.withReader) return this.i18n.t('learning.reading.with', { name: r.reading.readerName });
+    const s = r.stage!;
+    const name = stageName(this.i18n, s.stage, s.name);
+    return s.dueOn ? `${name} · ${this.i18n.t('learning.stage.day', { date: numericDate(s.dueOn) })}` : name;
+  }
   protected readonly switching = signal(false);
   protected readonly switchFailed = signal(false);
 

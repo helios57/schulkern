@@ -20,7 +20,7 @@
     <h2 class="sk-h2 sk-m0" id="yr-t-ask" tabindex="-1" data-e2e="yr.finish.title">
       {{ i18n.t('learning.finish.ask') }}
     </h2>
-    @if (p.gaps.length === 0) {
+    @if (p.gaps.length === 0 && !p.notRead) {
       <p class="sk-m0" data-e2e="yr.finish.complete">{{ i18n.t('learning.finish.complete') }}</p>
     } @else {
       <div class="sk-banner" role="status">
@@ -41,6 +41,9 @@
                   )
                 }}
               </li>
+            }
+            @if (p.notRead) {
+              <li data-e2e="yr.finish.notRead">{{ i18n.t('learning.finish.notRead') }}</li>
             }
           </ul>
         </div>
@@ -79,7 +82,7 @@
     <div class="sk-actions">
       <button skButton (click)="cancel()" data-e2e="yr.finish.cancel">{{ i18n.t('learning.cancel') }}</button>
       <button skButton variant="primary" [disabled]="busy()" (click)="finish()" data-e2e="yr.finish.go">
-        {{ i18n.t(p.gaps.length === 0 ? 'learning.finish.go' : 'learning.finish.anyway') }}
+        {{ i18n.t(p.gaps.length === 0 && !p.notRead ? 'learning.finish.go' : 'learning.finish.anyway') }}
       </button>
     </div>
   </section>

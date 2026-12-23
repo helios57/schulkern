@@ -126,6 +126,8 @@ func (s *Reports) SwitchYearReportTemplate(ctx context.Context, req *learningv1.
 				return nil, errFinished
 			case v.child.report.correcting():
 				return nil, status.Error(codes.FailedPrecondition, "correcting")
+			case v.child.report != nil && v.child.report.state == stateReading:
+				return nil, status.Error(codes.FailedPrecondition, "reading")
 			}
 			if id, _ := v.child.other(); id == "" || id != req.GetTemplateId() {
 				return nil, bad("template_id")
