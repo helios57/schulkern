@@ -93,7 +93,7 @@ function savedKey(a: SaveImportantInfoResponse): I18nKey {
                 {{ r.text?.text || i18n.t('health.important.removed') }}
               </p>
             }
-            @if (d.canDecide) {
+            @if (d.canDecide && !locked(r.text)) {
               <div class="sk-actions">
                 <button skButton [disabled]="busy()" (click)="decide(false)" data-e2e="important.decline">
                   {{ i18n.t('health.important.decline') }}

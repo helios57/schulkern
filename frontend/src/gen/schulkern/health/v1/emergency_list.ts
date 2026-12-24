@@ -3297,9 +3297,9 @@ export const EmergencyListServiceDefinition = {
     },
     /**
      * The office confirms a report, then its text holds, or does not take it over; whoever reported it is told. INVALID_ARGUMENT "student_id" or
-     * "idempotency_key"; PERMISSION_DENIED "student"; FAILED_PRECONDITION "STEP_UP_REQUIRED", "unreadable" when it confirms and the report or
-     * the text it replaces does not open now; ABORTED "stale" when the report or the text is
-     * another one than on the screen.
+     * "idempotency_key"; PERMISSION_DENIED "student"; FAILED_PRECONDITION "STEP_UP_REQUIRED", "unreadable" when the report does not open now
+     * (nothing is taken over or thrown away unread, unless the operator gave it up) or when it confirms and the text it replaces does not;
+     * ABORTED "stale" when the report or the text is another one than on the screen.
      */
     decideImportantInfoReport: {
       name: "DecideImportantInfoReport",

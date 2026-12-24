@@ -58,7 +58,7 @@ type EmergencyRow struct {
 	// Important: there is important information about her; Text is it, "" when it may not stand on the list.
 	Important bool
 	Text      string
-	// Version tells one text from another without saying it; it goes into the digest alone.
+	// Version tells one text from another without saying it; it goes into the digest alone, and only when the text is printed.
 	Version int64
 	// NameOnly: whoever prints reads about her only as a guardian does. The page says her name and to ask in the office.
 	NameOnly bool
@@ -77,14 +77,17 @@ func Digest(s EmergencySheet) ([]byte, error) {
 		Homes                   [][]string
 		Persons                 []person
 		NotTo                   []string
-		Version                 int64
-		Shown                   bool
+		// Version is that of the printed text, -1 when the list only says that there is one.
+		Version int64
+		Shown   bool
 	}
 	out := make([]child, len(s.Rows))
 	for i, r := range s.Rows {
 		c := child{ID: r.ID, Name: r.LastName + " " + r.FirstName, Class: r.ClassName, Mobile: r.Mobile, NotTo: r.NotTo}
-		if r.Important {
-			c.Version, c.Shown = r.Version, r.Text != ""
+		if r.Text != "" {
+			c.Version, c.Shown = r.Version, true
+		} else if r.Important {
+			c.Version = -1
 		}
 		for _, h := range r.Homes {
 			c.Homes = append(c.Homes, h.Phones)

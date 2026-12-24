@@ -393,7 +393,8 @@ func (s *EmergencyList) DecideImportantInfoReport(ctx context.Context, req *heal
 			if r.Version == 0 || r.Version != req.GetReportVersion() {
 				return importantinfo.ErrStale
 			}
-			if req.GetConfirm() && r.Failure != nil {
+			// What does not open now is neither taken over nor thrown away: its key may come back. One the operator gave up can only go.
+			if r.Unreadable() || req.GetConfirm() && r.Failure != nil {
 				return importantinfo.ErrUnreadable
 			}
 			if _, err := importantinfo.DropReport(ctx, tx, id); err != nil {

@@ -595,6 +595,10 @@ describe('Wichtige Infos', () => {
     expect(p.all('important.confirm')).toHaveLength(1);
     await next({ report: { ...report, text: LOCKED } });
     expect(p.all('important.report.unreadable')).toHaveLength(1);
+    // Its key may come back: the report is not thrown away either.
+    expect(p.all('important.decline')).toHaveLength(0);
+    await next({ report: { ...report, text: LOST } });
+    expect(p.all('important.decline')).toHaveLength(1);
   });
 
   it('says to a guardian that a text or the open report does not open, and takes no change over it', async () => {

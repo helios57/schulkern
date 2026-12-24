@@ -610,6 +610,7 @@ func TestImportantInfo_lostKey(t *testing.T) {
 		t.Errorf("the page: %+v", got)
 	}
 	want(t, "confirming what nobody reads", s.decide(andrea, s.leo, 1, got.Report.RowVersion, true), codes.FailedPrecondition, "unreadable")
+	want(t, "declining what nobody reads", s.decide(andrea, s.leo, 1, got.Report.RowVersion, false), codes.FailedPrecondition, "unreadable")
 	if c := s.on(andrea, s.leo); c.Text != "" || !c.Important {
 		t.Errorf("the list: %+v", c)
 	}
@@ -876,7 +877,7 @@ func TestSaveImportantInfo_saysWhoWasTold(t *testing.T) {
 // Everybody of lists is nobody's guardian, so a digest never depends on who printed.
 func TestDigest_doesNotDependOnTheReader(t *testing.T) {
 	t.Parallel()
-	a := lists.EmergencyRow{Important: true, Version: 1}
+	a := lists.EmergencyRow{Important: true, Version: 1, Text: "Diabetes"}
 	a.ID, a.LastName = "a", "Keller"
 	b := lists.EmergencyRow{}
 	b.ID = "b"

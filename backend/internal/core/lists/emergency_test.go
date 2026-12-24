@@ -97,9 +97,17 @@ func TestDigest(t *testing.T) {
 	at := slices.IndexFunc(rows, func(r lists.EmergencyRow) bool { return r.ID == s.mael })
 	rows[at].Important, rows[at].Version = true, 1
 	asked := digest(rows)
+	rows[at].Version = 2
+	if digest(rows) != asked {
+		t.Error("a change of a text the list does not print makes the print out of date")
+	}
 	rows[at].Text = "Diabetes"
 	if shown := digest(rows); asked == was || shown == asked {
 		t.Error("the text, or the consent to it, does not count")
+	}
+	shown := digest(rows)
+	if rows[at].Version = 3; digest(rows) == shown {
+		t.Error("a new wording of a printed text does not count")
 	}
 	s.exec(`UPDATE guardian_phones SET number = '+41330004399' WHERE number = '+41330004345'`)
 	if digest(s.toCall(lists.Everybody)) == was {
