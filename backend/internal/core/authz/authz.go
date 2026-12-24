@@ -279,6 +279,13 @@ const ActionRosterSync Action = "adapters.roster"
 // the PROFILES §3 row "Calendar links of other people", secretary and school admin.
 const ActionOthersCalendars Action = "calendars.others"
 
+// ActionStaffPlan is keeping the staff plan of everybody (StaffPlanService, slice 7B.2): the PROFILES §3 row "Staff plan", ✓ secretary and
+// school admin.
+const ActionStaffPlan Action = "staff.plan"
+
+// ActionStaffOwn is reading the own week and entering the own days and absences: the same row, ◐ every other role that works at the school.
+const ActionStaffOwn Action = "staff.own"
+
 // ActionAuditRead is reading the administrative audit trail: the PROFILES §3 row "Administrative
 // audit trail", school admin and DPO (read only).
 const ActionAuditRead Action = "audit.read"
@@ -729,7 +736,9 @@ func Allow(s Subject, action Action) bool {
 	switch action {
 	case ActionOwnSession, ActionOwnFeedback, ActionSettingsRead, ActionMenuRead, ActionDatesRead:
 		return true // every signed-in person, whatever the role; the data is the caller's own
-	case ActionPeople, ActionContactRoles, ActionRosterSync, ActionOthersCalendars, ActionStaffRecovery, ActionStaffRoles, ActionDateLetters, ActionPickupRead:
+	case ActionStaffOwn:
+		return s.Roles&(staffRoles&^RoleDPOAuditor) != 0
+	case ActionPeople, ActionContactRoles, ActionRosterSync, ActionStaffPlan, ActionOthersCalendars, ActionStaffRecovery, ActionStaffRoles, ActionDateLetters, ActionPickupRead:
 		return s.Roles&Office != 0
 	case ActionPickupList:
 		return s.Roles&(Office|RoleCareStaff) != 0

@@ -26,6 +26,8 @@ type Uses struct {
 	Grids map[string]int
 	// Sites counts what a feature keeps for a site (a line of the bus, a group of the care): such a site is not removed.
 	Sites map[string]int
+	// Levels counts what the staff plan keeps for a level from today on (slice 7B.2): such a level is not removed.
+	Levels map[string]int
 	// WindowOpen counts the offerings of each time window that a change of its time concerns: not
 	// cancelled, in an epoch that is not over; WindowEnrolments the students enrolled in them (slice 2C.4).
 	// Windows is the integrity count (every offering); the banner and the notices use these two.
@@ -210,7 +212,7 @@ func (u *Usages) Add(x Usage) { u.list = append(u.list, x) }
 
 // Count sums the uses of every registered Usage.
 func (u *Usages) Count(ctx context.Context, db Querier, now time.Time) (Uses, error) {
-	out := Uses{Rooms: map[string]int{}, Subjects: map[string]int{}, Windows: map[string]int{}, Grids: map[string]int{}, Sites: map[string]int{}, WindowOpen: map[string]int{}, WindowEnrolments: map[string]int{}}
+	out := Uses{Rooms: map[string]int{}, Subjects: map[string]int{}, Windows: map[string]int{}, Grids: map[string]int{}, Sites: map[string]int{}, Levels: map[string]int{}, WindowOpen: map[string]int{}, WindowEnrolments: map[string]int{}}
 	if u == nil {
 		return out, nil
 	}
@@ -233,6 +235,9 @@ func (u *Usages) Count(ctx context.Context, db Querier, now time.Time) (Uses, er
 		}
 		for id, n := range got.Sites {
 			out.Sites[id] += n
+		}
+		for id, n := range got.Levels {
+			out.Levels[id] += n
 		}
 		for id, n := range got.WindowOpen {
 			out.WindowOpen[id] += n
@@ -288,6 +293,25 @@ func (u *Usages) KeepSites(ctx context.Context, tx Querier, sites []Site, now ti
 	for _, id := range sortedKeys(saved) {
 		if uses.Sites[id] > 0 && !slices.ContainsFunc(sites, func(s Site) bool { return s.ID == id }) {
 			return invalid("site_in_use:" + saved[id])
+		}
+	}
+	return nil
+}
+
+// KeepLevels refuses a save that removes a level the staff plan names (INVALID_ARGUMENT "level_in_plan:<name>"); SaveLevels itself looks at the
+// time grids and the students.
+func (u *Usages) KeepLevels(ctx context.Context, tx Querier, levels []Level, now time.Time) error {
+	uses, err := u.Count(ctx, tx, now)
+	if err != nil || len(uses.Levels) == 0 {
+		return err
+	}
+	saved, err := named(ctx, tx, "levels", `SELECT level_id::text, name FROM school_levels`)
+	if err != nil {
+		return err
+	}
+	for _, id := range sortedKeys(saved) {
+		if uses.Levels[id] > 0 && !slices.ContainsFunc(levels, func(l Level) bool { return l.ID == id }) {
+			return invalid("level_in_plan:" + saved[id])
 		}
 	}
 	return nil

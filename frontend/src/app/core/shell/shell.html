@@ -76,6 +76,11 @@
               i18n.t('shell.account.meal')
             }}</a>
           }
+          @if (ownWeek()) {
+            <a routerLink="/my-staff-week" (click)="closeMenu()" data-e2e="shell.account.staffWeek">{{
+              i18n.t('shell.account.staffWeek')
+            }}</a>
+          }
           <button type="button" [disabled]="leaving()" (click)="signOut()" data-e2e="shell.account.signout">
             {{ i18n.t('shell.account.signout') }}
           </button>

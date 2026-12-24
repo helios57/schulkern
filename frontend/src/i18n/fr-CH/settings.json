@@ -277,6 +277,7 @@
   "levels.error.inUseStudentOne": "Le niveau «{name}» est fixé à la main pour 1 élève. Il ne peut donc pas être supprimé. Réinitialise d'abord son niveau sur la page de la personne.",
   "levels.error.inUseStudents": "Le niveau «{name}» est fixé à la main pour {n} élèves. Il ne peut donc pas être supprimé. Réinitialise d'abord leur niveau sur la page de la personne.",
   "levels.error.used": "Le niveau « {name} » est encore utilisé, par exemple dans un modèle de rapport (Réglages › Rapport annuel). Un modèle sans rapport peut y être supprimé.",
+  "levels.error.inPlan": "Le niveau «{name}» figure dans un plan de présence. Il ne peut donc pas être supprimé. Donnez d'abord un autre niveau aux adultes concernés.",
   "tw.nothing": "Aucune modification non enregistrée.",
   "tw.saved": "Enregistré à {time}.",
   "day.short.1": "lu",

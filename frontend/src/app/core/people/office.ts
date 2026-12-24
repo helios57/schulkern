@@ -70,7 +70,7 @@ export const officeOnly = viewFor(officeView);
 /** One's own children (the menus of the lunch, slice 3A.4; an absence, slice 6C.1): a guardian's view. */
 export const guardianOnly = viewFor(guardianView);
 
-/** The view that signs its person up for a staff meal (slice 3A.4): every staff role but the DPO. */
+/** The view of everybody who works at the school, every staff role but the DPO: signs up for a staff meal (slice 3A.4), has a week in the staff plan (slice 7B.2). */
 export function staffMealView(role: Role): boolean {
   return (
     role !== Role.ROLE_GUARDIAN &&
@@ -80,6 +80,9 @@ export function staffMealView(role: Role): boolean {
     role !== Role.UNRECOGNIZED
   );
 }
+
+/** The own week in the staff plan (/my-staff-week, slice 7B.2). */
+export const staffWeekOnly = viewFor(staffMealView);
 
 /** The view that keeps the lunch of every child (slice 3A.1): finance's or the office's. */
 export function mealStaffView(role: Role): boolean {

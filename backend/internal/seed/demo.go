@@ -218,6 +218,10 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 		if err := clearReports(ctx, tx, now); err != nil {
 			return err
 		}
+		// What visitors entered in the staff plan; it names sites and levels, and the personas keep their accounts.
+		if _, err := tx.Exec(ctx, `DELETE FROM staff_members`); err != nil {
+			return err
+		}
 		// The module catalog (it names subjects and teachers) and the roster go first (classes name
 		// their teachers, whose accounts go next); they are written
 		// again below, around the personas' accounts.

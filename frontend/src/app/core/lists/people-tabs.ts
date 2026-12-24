@@ -40,6 +40,7 @@ export class PeopleTabs {
     { id: 'classList', link: '/lists/classes', label: 'lists.tab.classList', office: false },
     { id: 'coaches', link: '/lists/coaches', label: 'lists.tab.coaches', office: false },
     { id: 'classes', link: '/people/classes', label: 'lists.tab.classes', office: true },
+    { id: 'staff', link: '/people/staff-plan', label: 'lists.tab.staff', office: true },
     { id: 'invitations', link: '/people/invitations', label: 'lists.tab.invitations', office: true },
     { id: 'restrictions', link: '/people/restrictions', label: 'lists.tab.restrictions', office: true },
     { id: 'import', link: '/people/import', label: 'lists.tab.import', office: true },

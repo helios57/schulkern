@@ -15,7 +15,11 @@ describe('NoonCard', () => {
       sent.push(r.section.dayParts.noon);
       return new Promise((resolve) => {
         answer = () => {
-          settings.update((s) => ({ ...s, noon: r.section.dayParts.noon, dayParts: { ...s.dayParts!, ...r.section.dayParts } }));
+          settings.update((s) => ({
+            ...s,
+            noon: r.section.dayParts.noon,
+            dayParts: { ...s.dayParts!, ...r.section.dayParts },
+          }));
           resolve({ savedAt: new Date('2027-01-11T08:00:00Z') });
         };
       });

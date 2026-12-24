@@ -19,6 +19,7 @@
   "account.label": "Compte de {name}",
   "account.view": "Vue",
   "account.meal": "Mon repas",
+  "account.staffWeek": "Ma présence",
   "account.viewNow": "Vue {view}",
   "account.signout": "Se déconnecter",
   "connection.lost": "Connexion interrompue. Elle est en cours de rétablissement …",

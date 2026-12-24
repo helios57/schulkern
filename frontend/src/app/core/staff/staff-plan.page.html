@@ -1,0 +1,159 @@
+<header class="sk-pagehead">
+  <div>
+    <div class="sk-over">{{ i18n.t('staff.weekOf', { date: numericDate(monday()) }) }}</div>
+    <h1 class="sk-h1">{{ i18n.t('staff.title') }}</h1>
+  </div>
+</header>
+
+<sk-people-tabs />
+
+<sk-place-filter
+  [sites]="places().sites"
+  [levels]="places().levels"
+  [pairs]="pairs()"
+  [choice]="choice()"
+  (picked)="choice.set($event)"
+>
+  <div class="sk-staff-week">
+    <button
+      skButton
+      variant="ghost"
+      class="sk-btn--icon"
+      [attr.aria-label]="i18n.t('staff.week.before')"
+      (click)="step(-1)"
+      data-e2e="staff.week.before"
+    >
+      <sk-icon name="back" />
+    </button>
+    <sk-field class="sk-grow" [label]="i18n.t('staff.week')" [error]="wrongDate() ? i18n.t('staff.error.date') : ''">
+      <input
+        skInput
+        skDate
+        class="sk-num"
+        inputmode="numeric"
+        autocomplete="off"
+        [value]="typed()"
+        (change)="type(value($event))"
+        data-e2e="staff.week"
+      />
+    </sk-field>
+    <button
+      skButton
+      variant="ghost"
+      class="sk-btn--icon"
+      [attr.aria-label]="i18n.t('staff.week.after')"
+      (click)="step(1)"
+      data-e2e="staff.week.after"
+    >
+      <sk-icon name="chevron" />
+    </button>
+  </div>
+</sk-place-filter>
+
+@if (failed()) {
+  <p class="sk-error" role="alert">{{ i18n.t('staff.error.load') }}</p>
+}
+@if (answer(); as a) {
+  @if (rows().length) {
+    <table class="sk-table sk-table--cards sk-staff-table" data-e2e="staff.table">
+      <thead>
+        <tr>
+          <th scope="col">{{ i18n.t('staff.person') }}</th>
+          @for (d of days; track d) {
+            <th scope="col">{{ weekday(d) }}</th>
+          }
+          <th scope="col">
+            <span class="sk-vh">{{ i18n.t('staff.change') }}</span>
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (r of rows(); track r.id) {
+          <tr data-e2e="staff.row">
+            <td>
+              <span data-e2e="staff.row.name">{{ r.name }}</span>
+              <div class="sk-xs sk-muted" data-e2e="staff.row.meta">{{ r.meta }}</div>
+            </td>
+            @for (d of days; track d) {
+              <td [attr.data-label]="weekday(d)" data-e2e="staff.row.day">{{ r.cells[d - 1] }}</td>
+            }
+            <td>
+              <a
+                skButton
+                variant="ghost"
+                [type]="null"
+                [routerLink]="['/people/staff-plan', r.id]"
+                [attr.aria-label]="i18n.t('staff.change.label', { name: r.name })"
+                data-e2e="staff.row.change"
+                >{{ i18n.t('staff.change') }}</a
+              >
+            </td>
+          </tr>
+        }
+        <tr data-e2e="staff.totals">
+          <td>{{ i18n.t('staff.adults') }}</td>
+          @for (d of days; track d) {
+            <td class="sk-num" [attr.data-label]="weekday(d)" data-e2e="staff.totals.day">{{ totals()[d - 1] }}</td>
+          }
+          <td></td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="sk-xs sk-muted sk-m0">{{ i18n.t(places().hasMidday ? 'staff.legend' : 'staff.legend.noMidday') }}</p>
+  } @else {
+    <div class="sk-card sk-empty" data-e2e="staff.none">{{ i18n.t('staff.none') }}</div>
+  }
+
+  <section class="sk-card sk-vstack" aria-labelledby="sp-none" data-e2e="staff.without">
+    <h2 class="sk-h3 sk-m0" id="sp-none">{{ i18n.t('staff.without') }}</h2>
+    @if (a.withoutPlan.length) {
+      <ul class="sk-list" [attr.aria-label]="i18n.t('staff.without')">
+        @for (p of a.withoutPlan; track p.id) {
+          <li data-e2e="staff.without.row">
+            <span class="sk-list-main">
+              <span class="sk-list-title">{{ name(p) }}</span>
+              <span class="sk-list-meta">{{ roles(p) }}</span>
+            </span>
+            <a
+              skButton
+              [type]="null"
+              [routerLink]="['/people/staff-plan', p.id]"
+              [attr.aria-label]="i18n.t('staff.plan.label', { name: name(p) })"
+              data-e2e="staff.without.plan"
+              >{{ i18n.t('staff.plan') }}</a
+            >
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="sk-sm sk-muted sk-m0">{{ i18n.t('staff.without.none') }}</p>
+    }
+    <a skButton class="sk-self-start" [type]="null" routerLink="/people/staff-plan/new" data-e2e="staff.member.new"
+      ><sk-icon name="plus" />{{ i18n.t('staff.noLogin.add') }}</a
+    >
+  </section>
+
+  @if (a.ended.length) {
+    <section class="sk-card sk-vstack" aria-labelledby="sp-ended" data-e2e="staff.ended">
+      <h2 class="sk-h3 sk-m0" id="sp-ended">{{ i18n.t('staff.ended') }}</h2>
+      <ul class="sk-list" [attr.aria-label]="i18n.t('staff.ended')">
+        @for (p of a.ended; track p.id) {
+          <li data-e2e="staff.ended.row">
+            <span class="sk-list-main">
+              <span class="sk-list-title">{{ name(p) }}</span>
+              <span class="sk-list-meta">{{ i18n.t('staff.noLogin.until', { date: numericDate(p.lastDay) }) }}</span>
+            </span>
+            <a
+              skButton
+              [type]="null"
+              [routerLink]="['/people/staff-plan', p.id, 'entry']"
+              [attr.aria-label]="i18n.t('staff.prolong.label', { name: name(p) })"
+              data-e2e="staff.ended.prolong"
+              >{{ i18n.t('staff.prolong') }}</a
+            >
+          </li>
+        }
+      </ul>
+    </section>
+  }
+}

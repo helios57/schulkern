@@ -107,6 +107,9 @@ func NewRegistry() *Registry {
 	r.Register(KindStaffExit, Renderer{Render: renderExit})
 	r.Register(KindRoleDays, Renderer{Render: renderRoleDays, View: authz.RoleSchoolAdmin})
 	r.Register(KindStaffHandover, Renderer{Render: renderHandover})
+	r.Register(KindStaffPlan, Renderer{Render: renderStaff})
+	r.Register(KindStaffDay, Renderer{MessageInText: true, Render: renderStaff})
+	r.Register(KindStaffAway, Renderer{Render: renderStaff})
 	return r
 }
 

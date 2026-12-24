@@ -59,6 +59,7 @@ var visitorSettings = [][2]string{
 	{"surveys", `INSERT INTO surveys (kind, epoch_id, opens_on, closes_on, created_at) SELECT 'OFFERING', epoch_id, '2026-12-14', '2026-12-18', now() FROM epochs WHERE number = 2`},
 	{"survey_offerings", `INSERT INTO survey_offerings (survey_id, offering_id) SELECT s.survey_id, o.offering_id FROM surveys s JOIN module_offerings o ON o.epoch_id = s.epoch_id LIMIT 1`},
 	{"absence_categories", `INSERT INTO absence_categories (label, position) VALUES ('Zahnarzt', 9)`},
+	{"staff_members", `INSERT INTO staff_members (first_name, last_name, site_id, last_day, updated_at) SELECT 'Nina', 'Baumgartner', site_id, '2027-01-29', now() FROM sites LIMIT 1`},
 	{"care_offers", `INSERT INTO care_offers (name, kind, weekdays, starts_at, ends_at, places, price_rappen) VALUES ('Hort', 'TERM', 31, '15:30', '17:30', 12, 2800)`},
 	{"broadcast_templates", `UPDATE broadcast_templates SET name = 'Von einem Besucher'`},
 	{"broadcast_template_texts", `UPDATE broadcast_template_texts SET title = 'Von einem Besucher'`},

@@ -28,6 +28,7 @@ import type schedules from '../../../i18n/de-CH/schedules.json';
 import type safety from '../../../i18n/de-CH/safety.json';
 import type settings from '../../../i18n/de-CH/settings.json';
 import type shell from '../../../i18n/de-CH/shell.json';
+import type staff from '../../../i18n/de-CH/staff.json';
 import type survey from '../../../i18n/de-CH/survey.json';
 
 interface Dictionaries {
@@ -58,6 +59,7 @@ interface Dictionaries {
   safety: typeof safety;
   settings: typeof settings;
   shell: typeof shell;
+  staff: typeof staff;
   survey: typeof survey;
 }
 

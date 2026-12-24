@@ -19,6 +19,7 @@
   "account.label": "Account of {name}",
   "account.view": "View",
   "account.meal": "My meal",
+  "account.staffWeek": "My week",
   "account.viewNow": "{view} view",
   "account.signout": "Sign out",
   "connection.lost": "Connection lost. It is being restored …",

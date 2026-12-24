@@ -99,6 +99,8 @@ var reads = map[string]bool{
 	"/schulkern.core.v1.ContactListService/GetRoleHolders":                      true,
 	"/schulkern.core.v1.MasterDataService/GetDashboard":                         true,
 	"/schulkern.core.v1.MasterDataService/ListPeople":                           true,
+	"/schulkern.core.v1.StaffPlanService/ListStaffPlans":                        true,
+	"/schulkern.core.v1.StaffPlanService/GetMyStaffWeek":                        true,
 	"/schulkern.core.v1.StaffService/GetStaffStanding":                          true,
 	"/schulkern.core.v1.StaffService/PreviewStaffExit":                          true,
 	"/schulkern.core.v1.MasterDataService/GetPerson":                            true,

@@ -1,0 +1,146 @@
+<header class="sk-pagehead">
+  <div>
+    <a class="sk-btn sk-btn--ghost sk-btn--flush" routerLink="/people/staff-plan" data-e2e="staff.back"
+      ><sk-icon name="back" />{{ i18n.t('staff.title') }}</a
+    >
+    <h1 class="sk-h1">{{ i18n.t('staff.plan.title', { name: name() }) }}</h1>
+  </div>
+  @if (person()?.lastDay) {
+    <a skButton [type]="null" [routerLink]="['/people/staff-plan', id(), 'entry']" data-e2e="staff.member.edit">{{
+      i18n.t('staff.noLogin.edit')
+    }}</a>
+  }
+</header>
+<sk-leave />
+
+@if (failed()) {
+  <p class="sk-error" role="alert">{{ i18n.t('staff.error.load') }}</p>
+}
+@if (answer() && !person()) {
+  <div class="sk-card sk-empty" data-e2e="staff.unknown">{{ i18n.t('staff.unknown') }}</div>
+}
+@if (form.draft(); as d) {
+  <form class="sk-form sk-staff-form" novalidate (submit)="$event.preventDefault(); save()" data-e2e="staff.form">
+    <div class="sk-fieldrow">
+      <sk-field [label]="i18n.t('staff.from')" [error]="wrongFrom()">
+        <input
+          skInput
+          skDate
+          class="sk-num"
+          inputmode="numeric"
+          autocomplete="off"
+          [value]="d.from"
+          (input)="form.set({ from: value($event) })"
+          data-e2e="staff.form.from"
+        />
+      </sk-field>
+      <sk-field [label]="i18n.t('staff.copy')">
+        <select skInput (change)="copy(value($event))" data-e2e="staff.form.copy">
+          <option value="">{{ i18n.t('staff.copy.none') }}</option>
+          @for (c of colleagues(); track c.id) {
+            <option [value]="c.id">{{ c.name }}</option>
+          }
+        </select>
+      </sk-field>
+    </div>
+    <div class="sk-fieldrow">
+      @if (places().sites.length) {
+        <sk-field [label]="i18n.t('staff.site')">
+          <select skInput (change)="form.set({ siteId: value($event) })" data-e2e="staff.form.site">
+            @for (s of places().sites; track s.id) {
+              <option [value]="s.id" [selected]="s.id === d.siteId">{{ s.name }}</option>
+            }
+          </select>
+        </sk-field>
+      }
+      <sk-field [label]="i18n.t('staff.level')">
+        <select skInput (change)="form.set({ levelId: value($event) })" data-e2e="staff.form.level">
+          <option value="" [selected]="!d.levelId">{{ i18n.t('staff.wholeSite') }}</option>
+          @for (l of places().levels; track l.id) {
+            <option [value]="l.id" [selected]="l.id === d.levelId">{{ l.name }}</option>
+          }
+        </select>
+      </sk-field>
+    </div>
+    @for (day of days; track day) {
+      <fieldset class="sk-staff-day">
+        <legend class="sk-label">{{ weekday(day) }}</legend>
+        <div class="sk-seg sk-staff-parts">
+          @for (p of parts(); track p) {
+            <button
+              type="button"
+              [attr.aria-pressed]="d.on.includes(slotId(day, p))"
+              (click)="toggle(slotId(day, p))"
+              [attr.data-e2e]="`staff.form.slot.${slotId(day, p)}`"
+            >
+              {{ i18n.t(PART_KEYS[p]!) }}
+            </button>
+          }
+        </div>
+        @if (d.detailed) {
+          @for (p of parts(); track p) {
+            @if (d.on.includes(slotId(day, p))) {
+              <sk-field [label]="slotLabel(day, p)">
+                <select
+                  skInput
+                  (change)="setPlace(slotId(day, p), value($event))"
+                  [attr.data-e2e]="`staff.form.place.${slotId(day, p)}`"
+                >
+                  @for (c of choices(); track c.id) {
+                    <option [value]="c.id" [selected]="c.id === place(d, slotId(day, p))">{{ c.text }}</option>
+                  }
+                </select>
+              </sk-field>
+            }
+          }
+        }
+      </fieldset>
+    }
+    @if (!d.detailed) {
+      <button
+        skButton
+        variant="ghost"
+        class="sk-self-start"
+        (click)="form.set({ detailed: true })"
+        data-e2e="staff.form.detailed"
+      >
+        <sk-icon name="plus" />{{ i18n.t('staff.detailed') }}
+      </button>
+    }
+    @if (gone(); as dates) {
+      <div class="sk-row sk-row--info" role="note" data-e2e="staff.form.gone">
+        <sk-icon name="info" /><span class="sk-grow sk-min0">{{ i18n.t('staff.replaces', { dates }) }}</span>
+      </div>
+    }
+    @if (!d.on.length) {
+      <div class="sk-row sk-row--info" role="note" data-e2e="staff.form.empty">
+        <sk-icon name="info" /><span class="sk-grow sk-min0">{{ i18n.t('staff.empty') }}</span>
+      </div>
+    }
+    @if (note(); as text) {
+      <div class="sk-banner" role="status" data-e2e="staff.form.note">
+        <sk-icon name="alert" />
+        <div class="sk-grow sk-min0 sk-vstack">
+          <span>{{ text }}</span>
+          @if (form.stale.is()) {
+            <button skButton class="sk-self-start" (click)="reload()" data-e2e="staff.form.reload">
+              {{ i18n.t('staff.stale.reload') }}
+            </button>
+          }
+        </div>
+      </div>
+    }
+    @if (!person()?.lastDay) {
+      <div class="sk-notice-line" role="note">
+        <sk-icon name="bell" /><span>{{ i18n.t('staff.told', { name: name() }) }}</span>
+      </div>
+    }
+    <div class="sk-actions sk-staff-actions">
+      <a skButton [type]="null" routerLink="/people/staff-plan">{{ i18n.t('staff.cancel') }}</a>
+      <button skButton variant="primary" type="submit" [disabled]="form.saving()" data-e2e="staff.form.save">
+        {{ i18n.t('staff.save') }}
+      </button>
+    </div>
+  </form>
+  <sk-staff-changes [personId]="id()" [name]="name()" />
+}

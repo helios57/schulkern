@@ -892,6 +892,9 @@ func (s *Service) section(p session.Principal, req *corev1.SaveSchoolSettingsReq
 			return nil, invalidArgument(err)
 		}
 		return func(ctx context.Context, tx pgx.Tx, _, today time.Time) ([]settings.Change, error) {
+			if err := s.usages.KeepLevels(ctx, tx, clean, s.clock.Now()); err != nil {
+				return nil, err
+			}
 			changes, err := settings.SaveLevels(ctx, tx, today, clean)
 			if err != nil {
 				return nil, err

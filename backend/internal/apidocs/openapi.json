@@ -8958,6 +8958,30 @@
         },
         "type": "object"
       },
+      "schulkern.core.v1.GetMyStaffWeekRequest": {
+        "description": "GetMyStaffWeekRequest: a week.",
+        "properties": {
+          "week": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "Its Monday."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.GetMyStaffWeekResponse": {
+        "description": "GetMyStaffWeekResponse: the caller's week.",
+        "properties": {
+          "places": {
+            "$ref": "#/components/schemas/schulkern.core.v1.StaffPlaces",
+            "description": "The sites, the levels and the midday of the school."
+          },
+          "week": {
+            "$ref": "#/components/schemas/schulkern.core.v1.StaffWeek",
+            "description": "The week; its lists are empty for somebody without a plan."
+          }
+        },
+        "type": "object"
+      },
       "schulkern.core.v1.GetPersonRequest": {
         "description": "Asks for one person's page.",
         "properties": {
@@ -10285,6 +10309,47 @@
           "siteId": {
             "description": "The site, empty for all.",
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.ListStaffPlansRequest": {
+        "description": "ListStaffPlansRequest: a week.",
+        "properties": {
+          "week": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "Its Monday."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.ListStaffPlansResponse": {
+        "description": "ListStaffPlansResponse: the adults of the week.",
+        "properties": {
+          "ended": {
+            "description": "The people without a login whose last day was before the week, the latest first.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.StaffPerson"
+            },
+            "type": "array"
+          },
+          "places": {
+            "$ref": "#/components/schemas/schulkern.core.v1.StaffPlaces",
+            "description": "The sites, the levels and the midday of the school."
+          },
+          "weeks": {
+            "description": "Everybody with a plan, a day or an absence in the week or later, by name.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.StaffWeek"
+            },
+            "type": "array"
+          },
+          "withoutPlan": {
+            "description": "The members of the staff without any plan from the week on, by name.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.StaffPerson"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -11640,6 +11705,33 @@
         },
         "type": "object"
       },
+      "schulkern.core.v1.RemoveStaffAbsenceRequest": {
+        "description": "RemoveStaffAbsenceRequest: an absence that is over or was a mistake.",
+        "properties": {
+          "absenceId": {
+            "description": "The absence.",
+            "type": "string"
+          },
+          "expectedVersion": {
+            "description": "The version she saw; another one is refused (ABORTED \"stale\").",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "idempotencyKey": {
+            "description": "UUID chosen by the client; a repeated call gets the first answer.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.RemoveStaffAbsenceResponse": {
+        "description": "RemoveStaffAbsenceResponse: nothing to say; the week is read again.",
+        "properties": {},
+        "type": "object"
+      },
       "schulkern.core.v1.RenewPersonCalendarFeedRequest": {
         "description": "Asks to replace the secret of a person's subscription.",
         "properties": {
@@ -12483,6 +12575,176 @@
         },
         "type": "object"
       },
+      "schulkern.core.v1.SaveStaffAbsenceRequest": {
+        "description": "SaveStaffAbsenceRequest: a person is away.",
+        "properties": {
+          "absenceId": {
+            "description": "Empty for a new absence.",
+            "type": "string"
+          },
+          "expectedVersion": {
+            "description": "StaffAbsence.version of the form; 0 for a new one.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "firstDay": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The first day; it may lie before today."
+          },
+          "idempotencyKey": {
+            "description": "UUID chosen by the client; a repeated call gets the first answer.",
+            "type": "string"
+          },
+          "lastDay": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The last day, today or later."
+          },
+          "parts": {
+            "description": "The parts of each day; all three for whole days.",
+            "items": {
+              "description": "A part of the day.",
+              "enum": [
+                "DAY_PART_UNSPECIFIED",
+                "DAY_PART_MORNING",
+                "DAY_PART_MIDDAY",
+                "DAY_PART_AFTERNOON"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "personId": {
+            "description": "The person of a new absence; empty for the caller herself.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.SaveStaffAbsenceResponse": {
+        "description": "SaveStaffAbsenceResponse: what was stored, without its days.",
+        "properties": {
+          "id": {
+            "description": "StaffAbsence.id.",
+            "type": "string"
+          },
+          "version": {
+            "description": "The new StaffAbsence.version.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.SaveStaffDayRequest": {
+        "description": "SaveStaffDayRequest: one part of one day.",
+        "properties": {
+          "asPlanned": {
+            "description": "As planned again: what was entered for this part goes. Part of the oneof group what: set at most one field of the group.",
+            "type": "boolean",
+            "x-schulkern-oneof": "what"
+          },
+          "day": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day, today or later."
+          },
+          "idempotencyKey": {
+            "description": "UUID chosen by the client; a repeated call gets the first answer.",
+            "type": "string"
+          },
+          "nowhere": {
+            "description": "Not there. Part of the oneof group what: set at most one field of the group.",
+            "type": "boolean",
+            "x-schulkern-oneof": "what"
+          },
+          "part": {
+            "description": "The part of it.",
+            "enum": [
+              "DAY_PART_UNSPECIFIED",
+              "DAY_PART_MORNING",
+              "DAY_PART_MIDDAY",
+              "DAY_PART_AFTERNOON"
+            ],
+            "type": "string"
+          },
+          "personId": {
+            "description": "The person; empty for the caller herself.",
+            "type": "string"
+          },
+          "place": {
+            "$ref": "#/components/schemas/schulkern.core.v1.StaffPlace",
+            "description": "There, at this place. Part of the oneof group what: set at most one field of the group.",
+            "x-schulkern-oneof": "what"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.SaveStaffDayResponse": {
+        "description": "SaveStaffDayResponse: nothing to say; the week is read again.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.core.v1.SaveStaffMemberRequest": {
+        "description": "SaveStaffMemberRequest: somebody without a login.",
+        "properties": {
+          "expectedVersion": {
+            "description": "StaffPerson.version of the form; 0 for a new person.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "firstName": {
+            "description": "The first name.",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "UUID chosen by the client; a repeated call gets the first answer.",
+            "type": "string"
+          },
+          "lastDay": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "Her last day."
+          },
+          "lastName": {
+            "description": "The last name.",
+            "type": "string"
+          },
+          "personId": {
+            "description": "Empty for a new person.",
+            "type": "string"
+          },
+          "siteId": {
+            "description": "The site; empty in a school without sites.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.SaveStaffMemberResponse": {
+        "description": "SaveStaffMemberResponse: who was stored, without her name.",
+        "properties": {
+          "id": {
+            "description": "StaffPerson.id.",
+            "type": "string"
+          },
+          "version": {
+            "description": "The new StaffPerson.version.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "schulkern.core.v1.SaveStaffPlacesRequest": {
         "description": "Asks to save where a member of the staff works.",
         "properties": {
@@ -12514,6 +12776,53 @@
       "schulkern.core.v1.SaveStaffPlacesResponse": {
         "description": "Empty answer: the places are saved and audited.",
         "properties": {},
+        "type": "object"
+      },
+      "schulkern.core.v1.SaveStaffPlanRequest": {
+        "description": "SaveStaffPlanRequest: the week of a person from a day on.",
+        "properties": {
+          "expectedVersion": {
+            "description": "StaffPerson.version of the form.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "from": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The first day, today or later."
+          },
+          "idempotencyKey": {
+            "description": "UUID chosen by the client; a repeated call gets the first answer.",
+            "type": "string"
+          },
+          "personId": {
+            "description": "The person (StaffPerson.id).",
+            "type": "string"
+          },
+          "slots": {
+            "description": "The parts at which she is there; none ends her plan.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.StaffSlot"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.SaveStaffPlanResponse": {
+        "description": "SaveStaffPlanResponse: the week is read again; the answer names nobody, because it is stored with the call.",
+        "properties": {
+          "version": {
+            "description": "The new StaffPerson.version.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        },
         "type": "object"
       },
       "schulkern.core.v1.SaveTimeGridRequest": {
@@ -13640,6 +13949,46 @@
         },
         "type": "object"
       },
+      "schulkern.core.v1.StaffAbsence": {
+        "description": "A time at which a person is away, without any reason.",
+        "properties": {
+          "firstDay": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The first day."
+          },
+          "id": {
+            "description": "The ID for changing it.",
+            "type": "string"
+          },
+          "lastDay": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The last day."
+          },
+          "parts": {
+            "description": "The parts of each of these days; all three for whole days.",
+            "items": {
+              "description": "A part of the day.",
+              "enum": [
+                "DAY_PART_UNSPECIFIED",
+                "DAY_PART_MORNING",
+                "DAY_PART_MIDDAY",
+                "DAY_PART_AFTERNOON"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "version": {
+            "description": "For expected_version.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "schulkern.core.v1.StaffExit": {
         "description": "A staff member's exit.",
         "properties": {
@@ -13727,6 +14076,170 @@
         },
         "type": "object"
       },
+      "schulkern.core.v1.StaffPerson": {
+        "description": "Whoever can be planned.",
+        "properties": {
+          "firstName": {
+            "description": "The first name.",
+            "type": "string"
+          },
+          "id": {
+            "description": "The ID that every call takes.",
+            "type": "string"
+          },
+          "lastDay": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "Somebody without a login: her last day; unset for a member of the staff."
+          },
+          "lastName": {
+            "description": "The last name.",
+            "type": "string"
+          },
+          "roles": {
+            "description": "Her roles; none for somebody without a login.",
+            "items": {
+              "description": "The roles of AUTH-AND-SECURITY §3 (internal/core/authz).",
+              "enum": [
+                "ROLE_UNSPECIFIED",
+                "ROLE_GUARDIAN",
+                "ROLE_STUDENT_OS",
+                "ROLE_TEACHER",
+                "ROLE_SECRETARY",
+                "ROLE_KITCHEN_STAFF",
+                "ROLE_CARE_STAFF",
+                "ROLE_BUS_DRIVER",
+                "ROLE_FINANCE_ADMIN",
+                "ROLE_SCHOOL_ADMIN",
+                "ROLE_DPO_AUDITOR"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "siteId": {
+            "description": "Somebody without a login: the site she was entered for, empty in a school without sites.",
+            "type": "string"
+          },
+          "version": {
+            "description": "The version of her plans and of her entry, for expected_version; 0 while nothing is stored.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.StaffPlace": {
+        "description": "Where a person is.",
+        "properties": {
+          "levelId": {
+            "description": "The level; empty for the whole site.",
+            "type": "string"
+          },
+          "siteId": {
+            "description": "The site; empty in a school without sites.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.StaffPlaceName": {
+        "description": "A site or a level by its name.",
+        "properties": {
+          "id": {
+            "description": "The ID.",
+            "type": "string"
+          },
+          "name": {
+            "description": "The name.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.StaffPlaces": {
+        "description": "What a page of the staff plan offers.",
+        "properties": {
+          "hasMidday": {
+            "description": "The school has a midday.",
+            "type": "boolean"
+          },
+          "levels": {
+            "description": "The levels, by their grades.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.StaffPlaceName"
+            },
+            "type": "array"
+          },
+          "sites": {
+            "description": "The sites, by name; empty in a school without sites.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.StaffPlaceName"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.StaffPlan": {
+        "description": "A week that holds from a day until the next one of the person.",
+        "properties": {
+          "from": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "Its first day."
+          },
+          "slots": {
+            "description": "Its parts, by weekday and part; none when the person is in no plan from that day on.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.StaffSlot"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.StaffPresence": {
+        "description": "How a person is planned in one part of one day.",
+        "properties": {
+          "away": {
+            "description": "She would be there, but she is away.",
+            "type": "boolean"
+          },
+          "day": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day."
+          },
+          "differs": {
+            "description": "This day differs from her week.",
+            "type": "boolean"
+          },
+          "levelId": {
+            "description": "With which level; empty for the whole site.",
+            "type": "string"
+          },
+          "part": {
+            "description": "The part of the day.",
+            "enum": [
+              "DAY_PART_UNSPECIFIED",
+              "DAY_PART_MORNING",
+              "DAY_PART_MIDDAY",
+              "DAY_PART_AFTERNOON"
+            ],
+            "type": "string"
+          },
+          "siteId": {
+            "description": "Where; empty when she is not there or the school has no sites.",
+            "type": "string"
+          },
+          "there": {
+            "description": "She is there.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.core.v1.StaffRecovery": {
         "description": "A staff member's recovery.",
         "properties": {
@@ -13799,6 +14312,66 @@
           "name": {
             "description": "The name of the staff member.",
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.StaffSlot": {
+        "description": "One part of a weekday at which a person is there.",
+        "properties": {
+          "levelId": {
+            "description": "The level she works with; empty for the whole site.",
+            "type": "string"
+          },
+          "part": {
+            "description": "The part of the day.",
+            "enum": [
+              "DAY_PART_UNSPECIFIED",
+              "DAY_PART_MORNING",
+              "DAY_PART_MIDDAY",
+              "DAY_PART_AFTERNOON"
+            ],
+            "type": "string"
+          },
+          "siteId": {
+            "description": "The site; empty in a school without sites.",
+            "type": "string"
+          },
+          "weekday": {
+            "description": "1 Monday to 5 Friday.",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.StaffWeek": {
+        "description": "The week of a person.",
+        "properties": {
+          "absences": {
+            "description": "Her absences that end on the Monday or later, by first day.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.StaffAbsence"
+            },
+            "type": "array"
+          },
+          "person": {
+            "$ref": "#/components/schemas/schulkern.core.v1.StaffPerson",
+            "description": "The person."
+          },
+          "plans": {
+            "description": "The week that holds on the Monday, and every later one, by first day.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.StaffPlan"
+            },
+            "type": "array"
+          },
+          "presences": {
+            "description": "The parts of the week in which she is there, would be there or that differ, by day and part. A day without school holds only what was entered for the day itself.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.StaffPresence"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -51963,6 +52536,655 @@
         "x-schulkern-warnings": []
       }
     },
+    "/api/v1/schulkern.core.v1.StaffPlanService/GetMyStaffWeek": {
+      "post": {
+        "description": "The caller's own week, with her absences from that week on. INVALID_ARGUMENT \"week\" for a date that is no Monday.\n\nRights: roles TEACHER, SECRETARY, KITCHEN_STAFF, CARE_STAFF, BUS_DRIVER, FINANCE_ADMIN, SCHOOL_ADMIN (row \"Staff plan\" of PROFILES §3); a read-only key may call it.",
+        "operationId": "StaffPlanService_GetMyStaffWeek",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "week": {
+                  "year": 2027,
+                  "month": 1,
+                  "day": 11
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.GetMyStaffWeekRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.GetMyStaffWeekResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The caller's own week, with her absences from that week on.",
+        "tags": [
+          "StaffPlanService"
+        ],
+        "x-schulkern-action": "staff.own",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-profiles-row": "Staff plan",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "week"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "KITCHEN_STAFF",
+          "CARE_STAFF",
+          "BUS_DRIVER",
+          "FINANCE_ADMIN",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.StaffPlanService/ListStaffPlans": {
+      "post": {
+        "description": "A week of all sites: everybody with a plan, a day or an absence in it, who has no plan, and who without a login has ended. The office alone. INVALID_ARGUMENT \"week\" for a date that is no Monday.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Staff plan\" of PROFILES §3); a read-only key may call it.",
+        "operationId": "StaffPlanService_ListStaffPlans",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "week": {
+                  "year": 2027,
+                  "month": 1,
+                  "day": 11
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.ListStaffPlansRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.ListStaffPlansResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "A week of all sites: everybody with a plan, a day or an absence in it, who has no plan, and who without a login has ended.",
+        "tags": [
+          "StaffPlanService"
+        ],
+        "x-schulkern-action": "staff.plan",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-profiles-row": "Staff plan",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "week"
+        ],
+        "x-schulkern-roles": [
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.StaffPlanService/RemoveStaffAbsence": {
+      "post": {
+        "description": "Removes an absence; one that began before today ends yesterday instead, and one that is over stays. INVALID_ARGUMENT \"absence_id\"; NOT_FOUND \"absence\"; ABORTED \"stale\"; PERMISSION_DENIED \"person\" for somebody else's.\n\nRights: roles TEACHER, SECRETARY, KITCHEN_STAFF, CARE_STAFF, BUS_DRIVER, FINANCE_ADMIN, SCHOOL_ADMIN (row \"Staff plan\" of PROFILES §3).",
+        "operationId": "StaffPlanService_RemoveStaffAbsence",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "absenceId": "\u003cid from a List... answer\u003e",
+                "expectedVersion": "\u003cnumber\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.RemoveStaffAbsenceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.RemoveStaffAbsenceResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Removes an absence; one that began before today ends yesterday instead, and one that is over stays.",
+        "tags": [
+          "StaffPlanService"
+        ],
+        "x-schulkern-action": "staff.own",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND",
+          "ABORTED",
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "Staff plan",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "absence_id",
+          "absence",
+          "stale",
+          "person"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "KITCHEN_STAFF",
+          "CARE_STAFF",
+          "BUS_DRIVER",
+          "FINANCE_ADMIN",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.StaffPlanService/SaveStaffAbsence": {
+      "post": {
+        "description": "Enters that a person is away, or changes the days of an absence. No reason is taken. The office for everybody, every other member of the staff for herself. INVALID_ARGUMENT \"person_id\", \"absence_id\", \"days\" (the last before the first, a last day before today, or more than 400 days), \"parts\" (none, unknown or twice); NOT_FOUND \"person\", \"absence\"; ABORTED \"stale\"; PERMISSION_DENIED \"person\".\n\nRights: roles TEACHER, SECRETARY, KITCHEN_STAFF, CARE_STAFF, BUS_DRIVER, FINANCE_ADMIN, SCHOOL_ADMIN (row \"Staff plan\" of PROFILES §3).",
+        "operationId": "StaffPlanService_SaveStaffAbsence",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "absenceId": "\u003cid from a List... answer\u003e",
+                "expectedVersion": "\u003cnumber\u003e",
+                "personId": "\u003cid from a List... answer\u003e",
+                "firstDay": {
+                  "year": "\u003cnumber\u003e",
+                  "month": "\u003cnumber\u003e",
+                  "day": "\u003cnumber\u003e"
+                },
+                "lastDay": {
+                  "year": "\u003cnumber\u003e",
+                  "month": "\u003cnumber\u003e",
+                  "day": "\u003cnumber\u003e"
+                },
+                "parts": [
+                  "\u003cone of: DAY_PART_MORNING, DAY_PART_MIDDAY, DAY_PART_AFTERNOON\u003e"
+                ]
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.SaveStaffAbsenceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.SaveStaffAbsenceResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Enters that a person is away, or changes the days of an absence.",
+        "tags": [
+          "StaffPlanService"
+        ],
+        "x-schulkern-action": "staff.own",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND",
+          "ABORTED",
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "Staff plan",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "person_id",
+          "absence_id",
+          "days",
+          "parts",
+          "person",
+          "absence",
+          "stale"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "KITCHEN_STAFF",
+          "CARE_STAFF",
+          "BUS_DRIVER",
+          "FINANCE_ADMIN",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.StaffPlanService/SaveStaffDay": {
+      "post": {
+        "description": "One part of one day is different: at another site or with another level, or not there; or as planned again. A substitute is entered the same way. The office for everybody, every other member of the staff for herself. INVALID_ARGUMENT \"person_id\", \"day\" (before today, a weekend, or more than two years ahead), \"part\", \"site_id\", \"level_id\", \"after_last_day\"; NOT_FOUND \"person\"; PERMISSION_DENIED \"person\" for somebody else's day.\n\nRights: roles TEACHER, SECRETARY, KITCHEN_STAFF, CARE_STAFF, BUS_DRIVER, FINANCE_ADMIN, SCHOOL_ADMIN (row \"Staff plan\" of PROFILES §3).",
+        "operationId": "StaffPlanService_SaveStaffDay",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "personId": "\u003cid from a List... answer\u003e",
+                "day": {
+                  "year": "\u003cnumber\u003e",
+                  "month": "\u003cnumber\u003e",
+                  "day": "\u003cnumber\u003e"
+                },
+                "part": "\u003cone of: DAY_PART_MORNING, DAY_PART_MIDDAY, DAY_PART_AFTERNOON\u003e",
+                "asPlanned": "\u003ctrue or false: ask the person\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.SaveStaffDayRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.SaveStaffDayResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "One part of one day is different: at another site or with another level, or not there; or as planned again.",
+        "tags": [
+          "StaffPlanService"
+        ],
+        "x-schulkern-action": "staff.own",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND",
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "Staff plan",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "person_id",
+          "day",
+          "part",
+          "site_id",
+          "level_id",
+          "after_last_day",
+          "person"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "KITCHEN_STAFF",
+          "CARE_STAFF",
+          "BUS_DRIVER",
+          "FINANCE_ADMIN",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.StaffPlanService/SaveStaffMember": {
+      "post": {
+        "description": "Adds somebody without a login, or changes her name, site or last day (also after it: she is in the plan again). She gets no account. The office alone. INVALID_ARGUMENT \"first_name\", \"last_name\" (empty or more than 60 characters), \"site_id\", \"last_day\" (before today, or more than two years ahead); ABORTED \"stale\"; NOT_FOUND \"person\".\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Staff plan\" of PROFILES §3).",
+        "operationId": "StaffPlanService_SaveStaffMember",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "personId": "\u003cid from a List... answer\u003e",
+                "expectedVersion": "\u003cnumber\u003e",
+                "firstName": "\u003cfirst name\u003e",
+                "lastName": "\u003clast name\u003e",
+                "siteId": "\u003cid from a List... answer\u003e",
+                "lastDay": {
+                  "year": "\u003cnumber\u003e",
+                  "month": "\u003cnumber\u003e",
+                  "day": "\u003cnumber\u003e"
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.SaveStaffMemberRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.SaveStaffMemberResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Adds somebody without a login, or changes her name, site or last day (also after it: she is in the plan again).",
+        "tags": [
+          "StaffPlanService"
+        ],
+        "x-schulkern-action": "staff.plan",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "ABORTED",
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "Staff plan",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "first_name",
+          "last_name",
+          "site_id",
+          "last_day",
+          "stale",
+          "person"
+        ],
+        "x-schulkern-roles": [
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.StaffPlanService/SaveStaffPlan": {
+      "post": {
+        "description": "Enters the week of a person from a day on, until the next one that is entered later; what was planned from that day on is replaced, never a day before it. No parts: she is in no plan from then on. The person is told, with the first day. The office alone. INVALID_ARGUMENT \"person_id\", \"from\" (before today), \"slots\" (a weekday or part that does not exist, or named twice), \"site_id\", \"level_id\" (unknown), \"after_last_day\" (somebody without a login whose last day is over by then); ABORTED \"stale\" when somebody else saved since expected_version; NOT_FOUND \"person\".\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Staff plan\" of PROFILES §3).",
+        "operationId": "StaffPlanService_SaveStaffPlan",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "personId": "\u003cid from a List... answer\u003e",
+                "expectedVersion": "\u003cnumber\u003e",
+                "from": {
+                  "year": "\u003cnumber\u003e",
+                  "month": "\u003cnumber\u003e",
+                  "day": "\u003cnumber\u003e"
+                },
+                "slots": [
+                  {
+                    "weekday": "\u003cnumber\u003e",
+                    "part": "\u003cone of: DAY_PART_MORNING, DAY_PART_MIDDAY, DAY_PART_AFTERNOON\u003e",
+                    "siteId": "\u003cid from a List... answer\u003e",
+                    "levelId": "\u003cid from a List... answer\u003e"
+                  }
+                ]
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.SaveStaffPlanRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.SaveStaffPlanResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Enters the week of a person from a day on, until the next one that is entered later; what was planned from that day on is replaced, never a day before it.",
+        "tags": [
+          "StaffPlanService"
+        ],
+        "x-schulkern-action": "staff.plan",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "ABORTED",
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "Staff plan",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "person_id",
+          "from",
+          "slots",
+          "site_id",
+          "level_id",
+          "after_last_day",
+          "stale",
+          "person"
+        ],
+        "x-schulkern-roles": [
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
     "/api/v1/schulkern.core.v1.StaffService/ApproveStaffRecovery": {
       "post": {
         "description": "Approves a recovery: in one transaction her password, passkeys, authenticator app, recovery codes, connected accounts, API keys and sessions end, her sockets close with 1008 and a single-use link of 15 minutes goes to her email; until she has set up a new second factor nothing works, and no other way signs her in: when the link runs out unused, a new recovery is opened. The opener gets a notice. FAILED_PRECONDITION \"STEP_UP_REQUIRED\" with a second factor older than 10 minutes, \"opener\" when the caller opened it herself, \"self\" for the own account, \"not_open\" for one that is decided, replaced or ended (withdrawn, older than 24 hours, or its opener or she was locked or lost the role), \"not_active\" when the account is not active any more. NOT_FOUND \"not found\". INVALID_ARGUMENT \"idempotency_key\" (not a UUID, or already used for another command).\n\nRights: roles SCHOOL_ADMIN (row \"Roles, staff lifecycle, guardian links and flags, account locks\" of PROFILES §3); browser only: a key never calls it; asks for a second factor: not through a key.",
@@ -76670,6 +77892,10 @@
     {
       "description": "The RPCs of schulkern.meals.v1.StaffMealService.",
       "name": "StaffMealService"
+    },
+    {
+      "description": "The RPCs of schulkern.core.v1.StaffPlanService.",
+      "name": "StaffPlanService"
     },
     {
       "description": "The RPCs of schulkern.core.v1.StaffService.",

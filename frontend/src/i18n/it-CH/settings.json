@@ -277,6 +277,7 @@
   "levels.error.inUseStudentOne": "Il livello «{name}» è impostato a mano per 1 allievo. Non può quindi essere rimosso. Reimposta prima il suo livello nella pagina della persona.",
   "levels.error.inUseStudents": "Il livello «{name}» è impostato a mano per {n} allievi. Non può quindi essere rimosso. Reimposta prima il loro livello nella pagina della persona.",
   "levels.error.used": "Il livello «{name}» è ancora in uso, per esempio in un modello di rapporto (Impostazioni › Rapporto annuale). Lì si può eliminare un modello senza rapporti.",
+  "levels.error.inPlan": "Il livello «{name}» è in un piano di presenza. Per questo non può essere rimosso. Dai prima un altro livello agli adulti interessati.",
   "tw.nothing": "Nessuna modifica non salvata.",
   "tw.saved": "Salvato alle {time}.",
   "day.short.1": "lu",

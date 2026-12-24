@@ -17070,6 +17070,732 @@
    "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"expectedVersion\":\"\u003cnumber\u003e\",\"theme\":{\"hue\":\"\u003cnumber\u003e\",\"chroma\":\"\u003cnumber\u003e\",\"accentHue\":\"\u003cnumber\u003e\",\"corners\":\"\u003cone of: THEME_CORNERS_SHARP, THEME_CORNERS_SOFT, THEME_CORNERS_ROUND\u003e\",\"font\":\"\u003cone of: THEME_FONT_INTER, THEME_FONT_SYSTEM, THEME_FONT_ATKINSON\u003e\",\"defaultScheme\":\"\u003cone of: THEME_SCHEME_DEVICE, THEME_SCHEME_LIGHT, THEME_SCHEME_DARK\u003e\"},\"logoPng\":\"\u003cbase64\u003e\",\"removeLogo\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.SettingsService/SetTheme"
   },
   {
+   "service": "StaffPlanService",
+   "package": "schulkern.core.v1",
+   "name": "GetMyStaffWeek",
+   "path": "/api/v1/schulkern.core.v1.StaffPlanService/GetMyStaffWeek",
+   "summary": "The caller's own week, with her absences from that week on.",
+   "description": "The caller's own week, with her absences from that week on. INVALID_ARGUMENT \"week\" for a date that is no Monday.",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "staff.own",
+    "row": "Staff plan",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "KITCHEN_STAFF",
+     "CARE_STAFF",
+     "BUS_DRIVER",
+     "FINANCE_ADMIN",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT"
+   ],
+   "reasons": [
+    "week"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "GetMyStaffWeekRequest",
+    "fullName": "schulkern.core.v1.GetMyStaffWeekRequest",
+    "description": "GetMyStaffWeekRequest: a week.",
+    "fields": [
+     {
+      "name": "week",
+      "json": "week",
+      "type": "LocalDate",
+      "description": "Its Monday."
+     }
+    ]
+   },
+   "response": {
+    "name": "GetMyStaffWeekResponse",
+    "fullName": "schulkern.core.v1.GetMyStaffWeekResponse",
+    "description": "GetMyStaffWeekResponse: the caller's week.",
+    "fields": [
+     {
+      "name": "week",
+      "json": "week",
+      "type": "StaffWeek",
+      "description": "The week; its lists are empty for somebody without a plan."
+     },
+     {
+      "name": "places",
+      "json": "places",
+      "type": "StaffPlaces",
+      "description": "The sites, the levels and the midday of the school."
+     }
+    ]
+   },
+   "example": {
+    "week": {
+     "year": 2027,
+     "month": 1,
+     "day": 11
+    }
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"week\":{\"year\":2027,\"month\":1,\"day\":11}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.StaffPlanService/GetMyStaffWeek"
+  },
+  {
+   "service": "StaffPlanService",
+   "package": "schulkern.core.v1",
+   "name": "ListStaffPlans",
+   "path": "/api/v1/schulkern.core.v1.StaffPlanService/ListStaffPlans",
+   "summary": "A week of all sites: everybody with a plan, a day or an absence in it, who has no plan, and who without a login has ended.",
+   "description": "A week of all sites: everybody with a plan, a day or an absence in it, who has no plan, and who without a login has ended. The office alone. INVALID_ARGUMENT \"week\" for a date that is no Monday.",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "staff.plan",
+    "row": "Staff plan",
+    "roles": [
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT"
+   ],
+   "reasons": [
+    "week"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "ListStaffPlansRequest",
+    "fullName": "schulkern.core.v1.ListStaffPlansRequest",
+    "description": "ListStaffPlansRequest: a week.",
+    "fields": [
+     {
+      "name": "week",
+      "json": "week",
+      "type": "LocalDate",
+      "description": "Its Monday."
+     }
+    ]
+   },
+   "response": {
+    "name": "ListStaffPlansResponse",
+    "fullName": "schulkern.core.v1.ListStaffPlansResponse",
+    "description": "ListStaffPlansResponse: the adults of the week.",
+    "fields": [
+     {
+      "name": "weeks",
+      "json": "weeks",
+      "type": "StaffWeek[]",
+      "description": "Everybody with a plan, a day or an absence in the week or later, by name."
+     },
+     {
+      "name": "without_plan",
+      "json": "withoutPlan",
+      "type": "StaffPerson[]",
+      "description": "The members of the staff without any plan from the week on, by name."
+     },
+     {
+      "name": "ended",
+      "json": "ended",
+      "type": "StaffPerson[]",
+      "description": "The people without a login whose last day was before the week, the latest first."
+     },
+     {
+      "name": "places",
+      "json": "places",
+      "type": "StaffPlaces",
+      "description": "The sites, the levels and the midday of the school."
+     }
+    ]
+   },
+   "example": {
+    "week": {
+     "year": 2027,
+     "month": 1,
+     "day": 11
+    }
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"week\":{\"year\":2027,\"month\":1,\"day\":11}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.StaffPlanService/ListStaffPlans"
+  },
+  {
+   "service": "StaffPlanService",
+   "package": "schulkern.core.v1",
+   "name": "RemoveStaffAbsence",
+   "path": "/api/v1/schulkern.core.v1.StaffPlanService/RemoveStaffAbsence",
+   "summary": "Removes an absence; one that began before today ends yesterday instead, and one that is over stays.",
+   "description": "Removes an absence; one that began before today ends yesterday instead, and one that is over stays. INVALID_ARGUMENT \"absence_id\"; NOT_FOUND \"absence\"; ABORTED \"stale\"; PERMISSION_DENIED \"person\" for somebody else's.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "staff.own",
+    "row": "Staff plan",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "KITCHEN_STAFF",
+     "CARE_STAFF",
+     "BUS_DRIVER",
+     "FINANCE_ADMIN",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "NOT_FOUND",
+    "ABORTED",
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [
+    "absence_id",
+    "absence",
+    "stale",
+    "person"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "RemoveStaffAbsenceRequest",
+    "fullName": "schulkern.core.v1.RemoveStaffAbsenceRequest",
+    "description": "RemoveStaffAbsenceRequest: an absence that is over or was a mistake.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "UUID chosen by the client; a repeated call gets the first answer."
+     },
+     {
+      "name": "absence_id",
+      "json": "absenceId",
+      "type": "string",
+      "description": "The absence."
+     },
+     {
+      "name": "expected_version",
+      "json": "expectedVersion",
+      "type": "int64 (as a string)",
+      "description": "The version she saw; another one is refused (ABORTED \"stale\")."
+     }
+    ]
+   },
+   "response": {
+    "name": "RemoveStaffAbsenceResponse",
+    "fullName": "schulkern.core.v1.RemoveStaffAbsenceResponse",
+    "description": "RemoveStaffAbsenceResponse: nothing to say; the week is read again.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "absenceId": "\u003cid from a List... answer\u003e",
+    "expectedVersion": "\u003cnumber\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"absenceId\":\"\u003cid from a List... answer\u003e\",\"expectedVersion\":\"\u003cnumber\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.StaffPlanService/RemoveStaffAbsence"
+  },
+  {
+   "service": "StaffPlanService",
+   "package": "schulkern.core.v1",
+   "name": "SaveStaffAbsence",
+   "path": "/api/v1/schulkern.core.v1.StaffPlanService/SaveStaffAbsence",
+   "summary": "Enters that a person is away, or changes the days of an absence.",
+   "description": "Enters that a person is away, or changes the days of an absence. No reason is taken. The office for everybody, every other member of the staff for herself. INVALID_ARGUMENT \"person_id\", \"absence_id\", \"days\" (the last before the first, a last day before today, or more than 400 days), \"parts\" (none, unknown or twice); NOT_FOUND \"person\", \"absence\"; ABORTED \"stale\"; PERMISSION_DENIED \"person\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "staff.own",
+    "row": "Staff plan",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "KITCHEN_STAFF",
+     "CARE_STAFF",
+     "BUS_DRIVER",
+     "FINANCE_ADMIN",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "NOT_FOUND",
+    "ABORTED",
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [
+    "person_id",
+    "absence_id",
+    "days",
+    "parts",
+    "person",
+    "absence",
+    "stale"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SaveStaffAbsenceRequest",
+    "fullName": "schulkern.core.v1.SaveStaffAbsenceRequest",
+    "description": "SaveStaffAbsenceRequest: a person is away.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "UUID chosen by the client; a repeated call gets the first answer."
+     },
+     {
+      "name": "absence_id",
+      "json": "absenceId",
+      "type": "string",
+      "description": "Empty for a new absence."
+     },
+     {
+      "name": "expected_version",
+      "json": "expectedVersion",
+      "type": "int64 (as a string)",
+      "description": "StaffAbsence.version of the form; 0 for a new one."
+     },
+     {
+      "name": "person_id",
+      "json": "personId",
+      "type": "string",
+      "description": "The person of a new absence; empty for the caller herself."
+     },
+     {
+      "name": "first_day",
+      "json": "firstDay",
+      "type": "LocalDate",
+      "description": "The first day; it may lie before today."
+     },
+     {
+      "name": "last_day",
+      "json": "lastDay",
+      "type": "LocalDate",
+      "description": "The last day, today or later."
+     },
+     {
+      "name": "parts",
+      "json": "parts",
+      "type": "DayPart[]",
+      "description": "The parts of each day; all three for whole days.",
+      "values": [
+       "DAY_PART_UNSPECIFIED",
+       "DAY_PART_MORNING",
+       "DAY_PART_MIDDAY",
+       "DAY_PART_AFTERNOON"
+      ]
+     }
+    ]
+   },
+   "response": {
+    "name": "SaveStaffAbsenceResponse",
+    "fullName": "schulkern.core.v1.SaveStaffAbsenceResponse",
+    "description": "SaveStaffAbsenceResponse: what was stored, without its days.",
+    "fields": [
+     {
+      "name": "id",
+      "json": "id",
+      "type": "string",
+      "description": "StaffAbsence.id."
+     },
+     {
+      "name": "version",
+      "json": "version",
+      "type": "int64 (as a string)",
+      "description": "The new StaffAbsence.version."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "absenceId": "\u003cid from a List... answer\u003e",
+    "expectedVersion": "\u003cnumber\u003e",
+    "personId": "\u003cid from a List... answer\u003e",
+    "firstDay": {
+     "year": "\u003cnumber\u003e",
+     "month": "\u003cnumber\u003e",
+     "day": "\u003cnumber\u003e"
+    },
+    "lastDay": {
+     "year": "\u003cnumber\u003e",
+     "month": "\u003cnumber\u003e",
+     "day": "\u003cnumber\u003e"
+    },
+    "parts": [
+     "\u003cone of: DAY_PART_MORNING, DAY_PART_MIDDAY, DAY_PART_AFTERNOON\u003e"
+    ]
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"absenceId\":\"\u003cid from a List... answer\u003e\",\"expectedVersion\":\"\u003cnumber\u003e\",\"personId\":\"\u003cid from a List... answer\u003e\",\"firstDay\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"lastDay\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"parts\":[\"\u003cone of: DAY_PART_MORNING, DAY_PART_MIDDAY, DAY_PART_AFTERNOON\u003e\"]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.StaffPlanService/SaveStaffAbsence"
+  },
+  {
+   "service": "StaffPlanService",
+   "package": "schulkern.core.v1",
+   "name": "SaveStaffDay",
+   "path": "/api/v1/schulkern.core.v1.StaffPlanService/SaveStaffDay",
+   "summary": "One part of one day is different: at another site or with another level, or not there; or as planned again.",
+   "description": "One part of one day is different: at another site or with another level, or not there; or as planned again. A substitute is entered the same way. The office for everybody, every other member of the staff for herself. INVALID_ARGUMENT \"person_id\", \"day\" (before today, a weekend, or more than two years ahead), \"part\", \"site_id\", \"level_id\", \"after_last_day\"; NOT_FOUND \"person\"; PERMISSION_DENIED \"person\" for somebody else's day.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "staff.own",
+    "row": "Staff plan",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "KITCHEN_STAFF",
+     "CARE_STAFF",
+     "BUS_DRIVER",
+     "FINANCE_ADMIN",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "NOT_FOUND",
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [
+    "person_id",
+    "day",
+    "part",
+    "site_id",
+    "level_id",
+    "after_last_day",
+    "person"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SaveStaffDayRequest",
+    "fullName": "schulkern.core.v1.SaveStaffDayRequest",
+    "description": "SaveStaffDayRequest: one part of one day.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "UUID chosen by the client; a repeated call gets the first answer."
+     },
+     {
+      "name": "person_id",
+      "json": "personId",
+      "type": "string",
+      "description": "The person; empty for the caller herself."
+     },
+     {
+      "name": "day",
+      "json": "day",
+      "type": "LocalDate",
+      "description": "The day, today or later."
+     },
+     {
+      "name": "part",
+      "json": "part",
+      "type": "DayPart",
+      "description": "The part of it.",
+      "values": [
+       "DAY_PART_UNSPECIFIED",
+       "DAY_PART_MORNING",
+       "DAY_PART_MIDDAY",
+       "DAY_PART_AFTERNOON"
+      ]
+     },
+     {
+      "name": "as_planned",
+      "json": "asPlanned",
+      "type": "bool",
+      "description": "As planned again: what was entered for this part goes.",
+      "oneof": "what"
+     },
+     {
+      "name": "nowhere",
+      "json": "nowhere",
+      "type": "bool",
+      "description": "Not there.",
+      "oneof": "what"
+     },
+     {
+      "name": "place",
+      "json": "place",
+      "type": "StaffPlace",
+      "description": "There, at this place.",
+      "oneof": "what"
+     }
+    ]
+   },
+   "response": {
+    "name": "SaveStaffDayResponse",
+    "fullName": "schulkern.core.v1.SaveStaffDayResponse",
+    "description": "SaveStaffDayResponse: nothing to say; the week is read again.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "personId": "\u003cid from a List... answer\u003e",
+    "day": {
+     "year": "\u003cnumber\u003e",
+     "month": "\u003cnumber\u003e",
+     "day": "\u003cnumber\u003e"
+    },
+    "part": "\u003cone of: DAY_PART_MORNING, DAY_PART_MIDDAY, DAY_PART_AFTERNOON\u003e",
+    "asPlanned": "\u003ctrue or false: ask the person\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"personId\":\"\u003cid from a List... answer\u003e\",\"day\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"part\":\"\u003cone of: DAY_PART_MORNING, DAY_PART_MIDDAY, DAY_PART_AFTERNOON\u003e\",\"asPlanned\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.StaffPlanService/SaveStaffDay"
+  },
+  {
+   "service": "StaffPlanService",
+   "package": "schulkern.core.v1",
+   "name": "SaveStaffMember",
+   "path": "/api/v1/schulkern.core.v1.StaffPlanService/SaveStaffMember",
+   "summary": "Adds somebody without a login, or changes her name, site or last day (also after it: she is in the plan again).",
+   "description": "Adds somebody without a login, or changes her name, site or last day (also after it: she is in the plan again). She gets no account. The office alone. INVALID_ARGUMENT \"first_name\", \"last_name\" (empty or more than 60 characters), \"site_id\", \"last_day\" (before today, or more than two years ahead); ABORTED \"stale\"; NOT_FOUND \"person\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "staff.plan",
+    "row": "Staff plan",
+    "roles": [
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "ABORTED",
+    "NOT_FOUND"
+   ],
+   "reasons": [
+    "first_name",
+    "last_name",
+    "site_id",
+    "last_day",
+    "stale",
+    "person"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SaveStaffMemberRequest",
+    "fullName": "schulkern.core.v1.SaveStaffMemberRequest",
+    "description": "SaveStaffMemberRequest: somebody without a login.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "UUID chosen by the client; a repeated call gets the first answer."
+     },
+     {
+      "name": "person_id",
+      "json": "personId",
+      "type": "string",
+      "description": "Empty for a new person."
+     },
+     {
+      "name": "expected_version",
+      "json": "expectedVersion",
+      "type": "int64 (as a string)",
+      "description": "StaffPerson.version of the form; 0 for a new person."
+     },
+     {
+      "name": "first_name",
+      "json": "firstName",
+      "type": "string",
+      "description": "The first name."
+     },
+     {
+      "name": "last_name",
+      "json": "lastName",
+      "type": "string",
+      "description": "The last name."
+     },
+     {
+      "name": "site_id",
+      "json": "siteId",
+      "type": "string",
+      "description": "The site; empty in a school without sites."
+     },
+     {
+      "name": "last_day",
+      "json": "lastDay",
+      "type": "LocalDate",
+      "description": "Her last day."
+     }
+    ]
+   },
+   "response": {
+    "name": "SaveStaffMemberResponse",
+    "fullName": "schulkern.core.v1.SaveStaffMemberResponse",
+    "description": "SaveStaffMemberResponse: who was stored, without her name.",
+    "fields": [
+     {
+      "name": "id",
+      "json": "id",
+      "type": "string",
+      "description": "StaffPerson.id."
+     },
+     {
+      "name": "version",
+      "json": "version",
+      "type": "int64 (as a string)",
+      "description": "The new StaffPerson.version."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "personId": "\u003cid from a List... answer\u003e",
+    "expectedVersion": "\u003cnumber\u003e",
+    "firstName": "\u003cfirst name\u003e",
+    "lastName": "\u003clast name\u003e",
+    "siteId": "\u003cid from a List... answer\u003e",
+    "lastDay": {
+     "year": "\u003cnumber\u003e",
+     "month": "\u003cnumber\u003e",
+     "day": "\u003cnumber\u003e"
+    }
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"personId\":\"\u003cid from a List... answer\u003e\",\"expectedVersion\":\"\u003cnumber\u003e\",\"firstName\":\"\u003cfirst name\u003e\",\"lastName\":\"\u003clast name\u003e\",\"siteId\":\"\u003cid from a List... answer\u003e\",\"lastDay\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.StaffPlanService/SaveStaffMember"
+  },
+  {
+   "service": "StaffPlanService",
+   "package": "schulkern.core.v1",
+   "name": "SaveStaffPlan",
+   "path": "/api/v1/schulkern.core.v1.StaffPlanService/SaveStaffPlan",
+   "summary": "Enters the week of a person from a day on, until the next one that is entered later; what was planned from that day on is replaced, never a day before it.",
+   "description": "Enters the week of a person from a day on, until the next one that is entered later; what was planned from that day on is replaced, never a day before it. No parts: she is in no plan from then on. The person is told, with the first day. The office alone. INVALID_ARGUMENT \"person_id\", \"from\" (before today), \"slots\" (a weekday or part that does not exist, or named twice), \"site_id\", \"level_id\" (unknown), \"after_last_day\" (somebody without a login whose last day is over by then); ABORTED \"stale\" when somebody else saved since expected_version; NOT_FOUND \"person\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "staff.plan",
+    "row": "Staff plan",
+    "roles": [
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "ABORTED",
+    "NOT_FOUND"
+   ],
+   "reasons": [
+    "person_id",
+    "from",
+    "slots",
+    "site_id",
+    "level_id",
+    "after_last_day",
+    "stale",
+    "person"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SaveStaffPlanRequest",
+    "fullName": "schulkern.core.v1.SaveStaffPlanRequest",
+    "description": "SaveStaffPlanRequest: the week of a person from a day on.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "UUID chosen by the client; a repeated call gets the first answer."
+     },
+     {
+      "name": "person_id",
+      "json": "personId",
+      "type": "string",
+      "description": "The person (StaffPerson.id)."
+     },
+     {
+      "name": "expected_version",
+      "json": "expectedVersion",
+      "type": "int64 (as a string)",
+      "description": "StaffPerson.version of the form."
+     },
+     {
+      "name": "from",
+      "json": "from",
+      "type": "LocalDate",
+      "description": "The first day, today or later."
+     },
+     {
+      "name": "slots",
+      "json": "slots",
+      "type": "StaffSlot[]",
+      "description": "The parts at which she is there; none ends her plan."
+     }
+    ]
+   },
+   "response": {
+    "name": "SaveStaffPlanResponse",
+    "fullName": "schulkern.core.v1.SaveStaffPlanResponse",
+    "description": "SaveStaffPlanResponse: the week is read again; the answer names nobody, because it is stored with the call.",
+    "fields": [
+     {
+      "name": "version",
+      "json": "version",
+      "type": "int64 (as a string)",
+      "description": "The new StaffPerson.version."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "personId": "\u003cid from a List... answer\u003e",
+    "expectedVersion": "\u003cnumber\u003e",
+    "from": {
+     "year": "\u003cnumber\u003e",
+     "month": "\u003cnumber\u003e",
+     "day": "\u003cnumber\u003e"
+    },
+    "slots": [
+     {
+      "weekday": "\u003cnumber\u003e",
+      "part": "\u003cone of: DAY_PART_MORNING, DAY_PART_MIDDAY, DAY_PART_AFTERNOON\u003e",
+      "siteId": "\u003cid from a List... answer\u003e",
+      "levelId": "\u003cid from a List... answer\u003e"
+     }
+    ]
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"personId\":\"\u003cid from a List... answer\u003e\",\"expectedVersion\":\"\u003cnumber\u003e\",\"from\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"slots\":[{\"weekday\":\"\u003cnumber\u003e\",\"part\":\"\u003cone of: DAY_PART_MORNING, DAY_PART_MIDDAY, DAY_PART_AFTERNOON\u003e\",\"siteId\":\"\u003cid from a List... answer\u003e\",\"levelId\":\"\u003cid from a List... answer\u003e\"}]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.StaffPlanService/SaveStaffPlan"
+  },
+  {
    "service": "StaffService",
    "package": "schulkern.core.v1",
    "name": "ApproveStaffRecovery",

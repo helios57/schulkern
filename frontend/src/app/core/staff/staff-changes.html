@@ -1,0 +1,241 @@
+<section class="sk-card sk-vstack" aria-labelledby="sc-week" data-e2e="staff.changes">
+  <div class="sk-cluster">
+    <h2 class="sk-h3 sk-grow sk-m0" id="sc-week" data-e2e="staff.changes.week">
+      {{ i18n.t('staff.weekOf', { date: numericDate(monday()) }) }}
+    </h2>
+    <button
+      skButton
+      variant="ghost"
+      class="sk-btn--icon"
+      [attr.aria-label]="i18n.t('staff.week.before')"
+      (click)="step(-1)"
+      data-e2e="staff.changes.before"
+    >
+      <sk-icon name="back" />
+    </button>
+    <button
+      skButton
+      variant="ghost"
+      class="sk-btn--icon"
+      [attr.aria-label]="i18n.t('staff.week.after')"
+      (click)="step(1)"
+      data-e2e="staff.changes.after"
+    >
+      <sk-icon name="chevron" />
+    </button>
+  </div>
+  @if (failed()) {
+    <p class="sk-error" role="alert">{{ i18n.t('staff.error.load') }}</p>
+  }
+  <ul class="sk-list" aria-labelledby="sc-week">
+    @for (r of rows(); track r.day) {
+      <li data-e2e="staff.changes.day">
+        <strong class="sk-staff-name">{{ weekday(r.day) }}</strong>
+        <span class="sk-list-main">
+          @for (l of r.lines; track l.where) {
+            <span>{{ l.parts }}: {{ l.where }}</span>
+          } @empty {
+            <span class="sk-muted">{{ i18n.t('staff.free') }}</span>
+          }
+          @if (r.differs) {
+            <span class="sk-list-meta">{{ i18n.t('staff.differs') }}</span>
+          }
+        </span>
+      </li>
+    }
+  </ul>
+
+  @if (absences().length) {
+    <h3 class="sk-h4 sk-m0" id="sc-away">{{ i18n.t('staff.absences') }}</h3>
+    <ul class="sk-list" aria-labelledby="sc-away">
+      @for (x of absences(); track x.a.id) {
+        <li data-e2e="staff.absence">
+          <span class="sk-list-main sk-num" data-e2e="staff.absence.days">{{ x.text }}</span>
+          <button
+            skButton
+            variant="ghost"
+            [attr.aria-label]="i18n.t('staff.absence.change', { days: x.text })"
+            (click)="openAway(x.a)"
+            data-e2e="staff.absence.change"
+          >
+            {{ i18n.t('staff.change') }}
+          </button>
+          <button
+            skButton
+            variant="ghost"
+            [attr.aria-label]="i18n.t('staff.absence.remove', { days: x.text })"
+            [disabled]="removing() === x.a.id"
+            (click)="remove(x.a.id, x.a.version)"
+            data-e2e="staff.absence.remove"
+          >
+            {{ i18n.t('staff.remove') }}
+          </button>
+        </li>
+      }
+    </ul>
+  }
+  @if (removeFailed()) {
+    <p class="sk-error" role="alert">{{ i18n.t('staff.error.save') }}</p>
+  }
+  @if (loaded() && !away.draft() && !day.draft()) {
+    <div class="sk-actions">
+      <button skButton (click)="openAway()" data-e2e="staff.away.new">
+        {{ i18n.t(personId() ? 'staff.away.new' : 'staff.away.own') }}
+      </button>
+      <button skButton (click)="openDay()" data-e2e="staff.day.new">{{ i18n.t('staff.day.new') }}</button>
+    </div>
+  }
+</section>
+
+@if (away.draft(); as d) {
+  <form
+    class="sk-card sk-form sk-staff-form"
+    novalidate
+    [attr.aria-label]="i18n.t(personId() ? 'staff.away.new' : 'staff.away.own')"
+    (submit)="$event.preventDefault(); saveAway()"
+    data-e2e="staff.away.form"
+  >
+    <h2 class="sk-h3 sk-m0">
+      {{ personId() ? i18n.t('staff.away.title', { name: name() }) : i18n.t('staff.away.own') }}
+    </h2>
+    <div class="sk-fieldrow">
+      <sk-field [label]="i18n.t('staff.away.first')" [error]="awayError()">
+        <input
+          skInput
+          skDate
+          class="sk-num"
+          inputmode="numeric"
+          autocomplete="off"
+          [value]="d.first"
+          (input)="away.set({ first: value($event) })"
+          data-e2e="staff.away.first"
+        />
+      </sk-field>
+      <sk-field [label]="i18n.t('staff.away.last')">
+        <input
+          skInput
+          skDate
+          class="sk-num"
+          inputmode="numeric"
+          autocomplete="off"
+          [value]="d.last"
+          (input)="away.set({ last: value($event) })"
+          data-e2e="staff.away.last"
+        />
+      </sk-field>
+    </div>
+    <div class="sk-field">
+      <span class="sk-label" id="sc-long">{{ i18n.t('staff.away.long') }}</span>
+      <div class="sk-seg sk-staff-parts" role="group" aria-labelledby="sc-long">
+        <button type="button" [attr.aria-pressed]="d.part === 0" (click)="length(0)" data-e2e="staff.away.long.0">
+          {{ i18n.t('staff.away.day') }}
+        </button>
+        @for (p of parts(); track p) {
+          <button
+            type="button"
+            [attr.aria-pressed]="d.part !== 0 && d.parts.includes(p)"
+            (click)="length(p)"
+            [attr.data-e2e]="`staff.away.long.${p}`"
+          >
+            {{ i18n.t(PART_KEYS[p]!) }}
+          </button>
+        }
+      </div>
+    </div>
+    <div class="sk-row sk-row--info" role="note">
+      <sk-icon name="info" /><span class="sk-grow sk-min0">{{ i18n.t('staff.away.noReason') }}</span>
+    </div>
+    <div class="sk-notice-line" role="note">
+      <sk-icon name="bell" /><span>{{
+        personId() ? i18n.t('staff.away.told', { name: name() }) : i18n.t('staff.away.told.office')
+      }}</span>
+    </div>
+    @if (awayNote(); as text) {
+      <div class="sk-banner" role="status" data-e2e="staff.away.note">
+        <sk-icon name="alert" />
+        <div class="sk-grow sk-min0 sk-vstack">
+          <span>{{ text }}</span>
+          @if (away.stale.is()) {
+            <button skButton class="sk-self-start" (click)="reloadAway()">{{ i18n.t('staff.stale.reload') }}</button>
+          }
+        </div>
+      </div>
+    }
+    <div class="sk-actions sk-staff-actions">
+      <button skButton (click)="away.close()">{{ i18n.t('staff.cancel') }}</button>
+      <button skButton variant="primary" type="submit" [disabled]="away.saving()" data-e2e="staff.away.save">
+        {{ i18n.t('staff.save') }}
+      </button>
+    </div>
+  </form>
+}
+
+@if (day.draft(); as d) {
+  <form
+    class="sk-card sk-form sk-staff-form"
+    novalidate
+    [attr.aria-label]="i18n.t('staff.day.new')"
+    (submit)="$event.preventDefault(); saveDay()"
+    data-e2e="staff.day.form"
+  >
+    <h2 class="sk-h3 sk-m0">{{ i18n.t('staff.day.new') }}</h2>
+    <div class="sk-fieldrow">
+      <sk-field [label]="i18n.t('staff.day.day')" [error]="dayError()">
+        <input
+          skInput
+          skDate
+          class="sk-num"
+          inputmode="numeric"
+          autocomplete="off"
+          [value]="d.day"
+          (input)="day.set({ day: value($event) })"
+          data-e2e="staff.day.day"
+        />
+      </sk-field>
+      <sk-field [label]="i18n.t('staff.day.part')">
+        <select skInput (change)="day.set({ part: +value($event) })" data-e2e="staff.day.part">
+          @for (p of parts(); track p) {
+            <option [value]="p" [selected]="p === d.part">{{ i18n.t(PART_KEYS[p]!) }}</option>
+          }
+        </select>
+      </sk-field>
+    </div>
+    <div class="sk-fieldrow">
+      <sk-field [label]="i18n.t(places().sites.length ? 'staff.site' : 'staff.day.what')">
+        <select skInput (change)="day.set({ site: value($event) })" data-e2e="staff.day.site">
+          @for (s of places().sites; track s.id) {
+            <option [value]="s.id" [selected]="s.id === d.site">{{ s.name }}</option>
+          } @empty {
+            <option value="" [selected]="d.site === ''">{{ i18n.t('staff.day.there') }}</option>
+          }
+          <option value="-" [selected]="d.site === '-'">{{ i18n.t('staff.day.nowhere') }}</option>
+          <option value="=" [selected]="d.site === '='">{{ i18n.t('staff.day.planned') }}</option>
+        </select>
+      </sk-field>
+      @if (d.site !== '-' && d.site !== '=') {
+        <sk-field [label]="i18n.t('staff.level')">
+          <select skInput (change)="day.set({ level: value($event) })" data-e2e="staff.day.level">
+            <option value="" [selected]="!d.level">{{ i18n.t('staff.wholeSite') }}</option>
+            @for (l of places().levels; track l.id) {
+              <option [value]="l.id" [selected]="l.id === d.level">{{ l.name }}</option>
+            }
+          </select>
+        </sk-field>
+      }
+    </div>
+    @if (personId()) {
+      <div class="sk-row sk-row--info" role="note">
+        <sk-icon name="info" /><span class="sk-grow sk-min0">{{ i18n.t('staff.day.substitute') }}</span>
+      </div>
+    }
+    @if (day.refusal()) {
+      <p class="sk-error" role="alert">{{ i18n.t('staff.error.save') }}</p>
+    }
+    <div class="sk-actions sk-staff-actions">
+      <button skButton (click)="day.close()">{{ i18n.t('staff.cancel') }}</button>
+      <button skButton variant="primary" type="submit" [disabled]="day.saving()" data-e2e="staff.day.save">
+        {{ i18n.t('staff.save') }}
+      </button>
+    </div>
+  </form>
+}

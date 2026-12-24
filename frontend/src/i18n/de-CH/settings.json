@@ -277,6 +277,7 @@
   "levels.error.inUseStudentOne": "Die Stufe «{name}» ist von 1 Schülerin oder 1 Schüler von Hand gesetzt. Sie kann darum nicht entfernt werden. Setze ihre Stufe zuerst auf der Personenseite zurück.",
   "levels.error.inUseStudents": "Die Stufe «{name}» ist von {n} Schülerinnen und Schülern von Hand gesetzt. Sie kann darum nicht entfernt werden. Setze ihre Stufe zuerst auf der Personenseite zurück.",
   "levels.error.used": "Die Stufe «{name}» wird noch gebraucht, zum Beispiel in einer Vorlage für Berichte (Einstellungen › Jahresbericht). Dort lässt sich eine Vorlage ohne Berichte löschen.",
+  "levels.error.inPlan": "Die Stufe «{name}» steht in einem Einsatzplan. Sie kann darum nicht entfernt werden. Gib den Erwachsenen dort zuerst eine andere Stufe.",
   "tw.nothing": "Keine ungespeicherten Änderungen.",
   "tw.saved": "Gespeichert um {time}.",
   "day.short.1": "Mo",

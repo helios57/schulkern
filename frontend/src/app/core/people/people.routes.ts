@@ -69,6 +69,8 @@ export const peopleRoutes: Routes = [
         resolve: { styles: () => loadStyles(invitationsCss) },
         loadComponent: () => import('./invitations.page').then((m) => m.InvitationsPage),
       },
+      // The staff plan (slice 7B.2, board StaffPlan).
+      { path: 'staff-plan', loadChildren: () => import('../staff/staff.routes').then((m) => m.staffPlanRoutes) },
       // The pickup restrictions (slice 9B.2, board PickupRestrictions).
       {
         path: 'restrictions',

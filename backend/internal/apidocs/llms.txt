@@ -304,6 +304,16 @@
 - /api/v1/schulkern.core.v1.SettingsService/SetSubjectColour  [roles SCHOOL_ADMIN]: Gives a saved subject one of the 12 colours of the palette, or none; the school admin alone (the row "Subject colours (settings)" of PROFILES §3).
 - /api/v1/schulkern.core.v1.SettingsService/SetTheme  [roles SCHOOL_ADMIN]: Saves the school theme and its logo; the school admin alone (the row "School theme" of PROFILES §3).
 
+### StaffPlanService
+
+- /api/v1/schulkern.core.v1.StaffPlanService/GetMyStaffWeek  [read only; roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,BUS_DRIVER,FINANCE_ADMIN,SCHOOL_ADMIN]: The caller's own week, with her absences from that week on.
+- /api/v1/schulkern.core.v1.StaffPlanService/ListStaffPlans  [read only; roles SECRETARY,SCHOOL_ADMIN]: A week of all sites: everybody with a plan, a day or an absence in it, who has no plan, and who without a login has ended.
+- /api/v1/schulkern.core.v1.StaffPlanService/RemoveStaffAbsence  [roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,BUS_DRIVER,FINANCE_ADMIN,SCHOOL_ADMIN]: Removes an absence; one that began before today ends yesterday instead, and one that is over stays.
+- /api/v1/schulkern.core.v1.StaffPlanService/SaveStaffAbsence  [roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,BUS_DRIVER,FINANCE_ADMIN,SCHOOL_ADMIN]: Enters that a person is away, or changes the days of an absence.
+- /api/v1/schulkern.core.v1.StaffPlanService/SaveStaffDay  [roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,BUS_DRIVER,FINANCE_ADMIN,SCHOOL_ADMIN]: One part of one day is different: at another site or with another level, or not there; or as planned again.
+- /api/v1/schulkern.core.v1.StaffPlanService/SaveStaffMember  [roles SECRETARY,SCHOOL_ADMIN]: Adds somebody without a login, or changes her name, site or last day (also after it: she is in the plan again).
+- /api/v1/schulkern.core.v1.StaffPlanService/SaveStaffPlan  [roles SECRETARY,SCHOOL_ADMIN]: Enters the week of a person from a day on, until the next one that is entered later; what was planned from that day on is replaced, never a day before it.
+
 ### StaffService
 
 - /api/v1/schulkern.core.v1.StaffService/ApproveStaffRecovery  [browser only]: Approves a recovery: in one transaction her password, passkeys, authenticator app, recovery codes, connected accounts, API keys and sessions end, her sockets close with 1008 and a single-use link of 15 minutes goes to...

@@ -1,0 +1,41 @@
+/* The staff plan (core/staff, slice 7B.2): the table of a site, the form of one person and the own week. Semantic tokens only, no colour
+   literals. */
+
+.sk-staff-week {
+  display: flex;
+  flex: 1 1 260px;
+  align-items: flex-end;
+  gap: 4px;
+  min-width: 0;
+  max-width: 340px;
+}
+
+.sk-staff-form {
+  max-width: 720px;
+}
+
+.sk-staff-day {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.sk-staff-parts {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.sk-staff-parts > button {
+  padding: 4px;
+}
+
+.sk-staff-name {
+  flex: 0 0 96px;
+}
+
+.sk-staff-actions {
+  justify-content: flex-end;
+}

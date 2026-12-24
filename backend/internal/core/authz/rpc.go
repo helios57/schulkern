@@ -149,6 +149,14 @@ var rpcRules = map[string]Action{
 	"/schulkern.core.v1.ChoreService/AssignChore":      ActionChoresWrite,
 	"/schulkern.core.v1.ChoreService/SetChoreCheck":    ActionChoresWrite,
 	"/schulkern.core.v1.ChoreService/RemoveChore":      ActionChoresWrite,
+	// The staff plan (slice 7B.2): the office keeps it, everybody in it reads her own week and enters her own days; the service decides whose.
+	"/schulkern.core.v1.StaffPlanService/ListStaffPlans":     ActionStaffPlan,
+	"/schulkern.core.v1.StaffPlanService/SaveStaffPlan":      ActionStaffPlan,
+	"/schulkern.core.v1.StaffPlanService/SaveStaffMember":    ActionStaffPlan,
+	"/schulkern.core.v1.StaffPlanService/GetMyStaffWeek":     ActionStaffOwn,
+	"/schulkern.core.v1.StaffPlanService/SaveStaffDay":       ActionStaffOwn,
+	"/schulkern.core.v1.StaffPlanService/SaveStaffAbsence":   ActionStaffOwn,
+	"/schulkern.core.v1.StaffPlanService/RemoveStaffAbsence": ActionStaffOwn,
 	// The epochs of the year (slice 2A.1, feature epochs): the row "School settings, rooms, subjects,
 	// time windows, epochs of the year", the school admin alone (PROTO-CONTRACTS §5).
 	"/schulkern.epochs.v1.CatalogService/ListEpochs":             ActionSettings,

@@ -18,6 +18,8 @@ var actionRows = map[Action]string{
 	ActionStaffRecovery:       "Roles, staff lifecycle, guardian links and flags, account locks",
 	ActionRosterSync:          "Roster import/sync, exports, pupil lists",
 	ActionOthersCalendars:     "Calendar links of other people",
+	ActionStaffPlan:           "Staff plan",
+	ActionStaffOwn:            "Staff plan",
 	ActionAuditRead:           "Administrative audit trail",
 	ActionCatalogImport:       "Catalog import",
 	ActionSettingsRead:        "School settings, rooms, subjects",

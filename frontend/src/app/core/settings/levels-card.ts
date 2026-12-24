@@ -277,6 +277,9 @@ export class LevelsCard {
     if (!(error instanceof GrpcError) || error.code !== GrpcStatus.INVALID_ARGUMENT) return fallback;
     if (error.message.startsWith('level_used:'))
       return { key: 'settings.levels.error.used', params: { name: error.message.slice('level_used:'.length) } };
+    if (error.message.startsWith('level_in_plan:')) {
+      return { key: 'settings.levels.error.inPlan', params: { name: error.message.slice('level_in_plan:'.length) } };
+    }
     const inUse = levelInUse(error.message);
     if (inUse) {
       if (inUse.grids === 0) {

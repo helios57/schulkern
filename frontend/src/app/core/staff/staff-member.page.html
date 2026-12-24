@@ -1,0 +1,87 @@
+<header class="sk-pagehead">
+  <div>
+    <a class="sk-btn sk-btn--ghost sk-btn--flush" routerLink="/people/staff-plan"
+      ><sk-icon name="back" />{{ i18n.t('staff.title') }}</a
+    >
+    <h1 class="sk-h1">{{ i18n.t('staff.noLogin.title') }}</h1>
+  </div>
+</header>
+<sk-leave />
+
+@if (failed()) {
+  <p class="sk-error" role="alert">{{ i18n.t('staff.error.load') }}</p>
+}
+@if (form.draft(); as d) {
+  <form
+    class="sk-form sk-staff-form"
+    novalidate
+    (submit)="$event.preventDefault(); save()"
+    data-e2e="staff.member.form"
+  >
+    <div class="sk-fieldrow">
+      <sk-field [label]="i18n.t('staff.noLogin.firstName')" [error]="wrongFirst()">
+        <input
+          skInput
+          autocomplete="off"
+          maxlength="60"
+          [value]="d.firstName"
+          (input)="form.set({ firstName: value($event) })"
+          data-e2e="staff.member.firstName"
+        />
+      </sk-field>
+      <sk-field [label]="i18n.t('staff.noLogin.lastName')" [error]="wrongLast()">
+        <input
+          skInput
+          autocomplete="off"
+          maxlength="60"
+          [value]="d.lastName"
+          (input)="form.set({ lastName: value($event) })"
+          data-e2e="staff.member.lastName"
+        />
+      </sk-field>
+    </div>
+    <div class="sk-fieldrow">
+      @if (sites().length) {
+        <sk-field [label]="i18n.t('staff.site')">
+          <select skInput (change)="form.set({ siteId: value($event) })" data-e2e="staff.member.site">
+            @for (s of sites(); track s.id) {
+              <option [value]="s.id" [selected]="s.id === d.siteId">{{ s.name }}</option>
+            }
+          </select>
+        </sk-field>
+      }
+      <sk-field [label]="i18n.t('staff.noLogin.lastDay')" [error]="wrongDay()">
+        <input
+          skInput
+          skDate
+          class="sk-num"
+          inputmode="numeric"
+          autocomplete="off"
+          [value]="d.lastDay"
+          (input)="form.set({ lastDay: value($event) })"
+          data-e2e="staff.member.lastDay"
+        />
+      </sk-field>
+    </div>
+    <div class="sk-row sk-row--info" role="note">
+      <sk-icon name="info" /><span class="sk-grow sk-min0">{{ i18n.t('staff.noLogin.help') }}</span>
+    </div>
+    @if (note(); as text) {
+      <div class="sk-banner" role="status" data-e2e="staff.member.note">
+        <sk-icon name="alert" />
+        <div class="sk-grow sk-min0 sk-vstack">
+          <span>{{ text }}</span>
+          @if (form.stale.is()) {
+            <button skButton class="sk-self-start" (click)="reload()">{{ i18n.t('staff.stale.reload') }}</button>
+          }
+        </div>
+      </div>
+    }
+    <div class="sk-actions sk-staff-actions">
+      <a skButton [type]="null" routerLink="/people/staff-plan">{{ i18n.t('staff.cancel') }}</a>
+      <button skButton variant="primary" type="submit" [disabled]="form.saving()" data-e2e="staff.member.save">
+        {{ i18n.t('staff.noLogin.next') }}
+      </button>
+    </div>
+  </form>
+}

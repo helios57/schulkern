@@ -47,6 +47,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/lists"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/core/onsite"
 	"github.com/helios57/schulkern/backend/internal/core/override"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/presence"
@@ -415,6 +416,9 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	corev1.RegisterGovernanceServiceServer(rpc, auditrpc.NewService(a.pool, a.log).WithKeys(sessions, a.clock))
 	// The chore lists (slice 1D.1): an assignment's notices mail through the job runner.
 	corev1.RegisterChoreServiceServer(rpc, chores.NewService(a.pool, a.clock, a.log, a.jobs.Wake))
+	// The staff plan (slice 7B.2): the settings keep the sites and levels it names.
+	corev1.RegisterStaffPlanServiceServer(rpc, onsite.NewService(a.pool, a.clock, a.log, a.jobs.Wake))
+	usages.Add(onsite.Uses{})
 	// The roster sync (slice 1A.4): dry run, commit and report of the two roster files.
 	// A commit that changes classes or guardian links revises the live streams concerned.
 	corev1.RegisterAdapterServiceServer(rpc, adapters.NewService(a.pool, a.clock, a.log, cfg.DemoMailDomain, peopleHooks).OnFactsChanged(func(userIDs []string) {

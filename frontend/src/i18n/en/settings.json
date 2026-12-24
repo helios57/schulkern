@@ -277,6 +277,7 @@
   "levels.error.inUseStudentOne": "The level “{name}” is set by hand for 1 student. It cannot be removed. Reset the level on the person page first.",
   "levels.error.inUseStudents": "The level “{name}” is set by hand for {n} students. It cannot be removed. Reset their level on the person page first.",
   "levels.error.used": "The level “{name}” is still in use, for example in a template of reports (Settings › Year report). A template without reports can be deleted there.",
+  "levels.error.inPlan": "The level «{name}» is in a staff plan, so it cannot be removed. Give the adults there another level first.",
   "tw.nothing": "No unsaved changes.",
   "tw.saved": "Saved at {time}.",
   "day.short.1": "Mon",

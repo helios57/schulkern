@@ -303,6 +303,15 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.core.v1.ChoreService/AssignChore":      choreWriters,
 	"/schulkern.core.v1.ChoreService/SetChoreCheck":    choreWriters,
 	"/schulkern.core.v1.ChoreService/RemoveChore":      choreWriters,
+	// Staff plan (slice 7B.2): ✓ secretary and school admin for everybody; ◐ every other role that works at the school, her own week, days and
+	// absences (the service refuses somebody else's, UJ-09.E80).
+	"/schulkern.core.v1.StaffPlanService/ListStaffPlans":     office,
+	"/schulkern.core.v1.StaffPlanService/SaveStaffPlan":      office,
+	"/schulkern.core.v1.StaffPlanService/SaveStaffMember":    office,
+	"/schulkern.core.v1.StaffPlanService/GetMyStaffWeek":     staffMealBookers,
+	"/schulkern.core.v1.StaffPlanService/SaveStaffDay":       staffMealBookers,
+	"/schulkern.core.v1.StaffPlanService/SaveStaffAbsence":   staffMealBookers,
+	"/schulkern.core.v1.StaffPlanService/RemoveStaffAbsence": staffMealBookers,
 	// Epochs: catalog and offerings (slice 2A.2): R teacher (others), R secretary, ✓ school admin
 	// read the module catalog; ◐ own for a teacher and ✓ the school admin create and edit modules.
 	"/schulkern.epochs.v1.ModuleService/ListMyModules":  moduleReaders,

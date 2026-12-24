@@ -12,6 +12,7 @@ import {
   officeOrTeacher,
   officeStart,
   pickupOnly,
+  staffWeekOnly,
   teacherOnly,
 } from '../people/office';
 import { familyDictionary } from '../family/family.i18n';
@@ -142,6 +143,12 @@ export const shellRoutes: Routes = [
           styles: () => loadStyles(accountCss),
         },
         loadComponent: () => import('../account/api-docs.page').then((m) => m.ApiDocsPage),
+      },
+      // The own week in the staff plan (slice 7B.2, board StaffPlan): everybody who works at the school.
+      {
+        path: 'my-staff-week',
+        canMatch: [staffWeekOnly],
+        loadChildren: () => import('../staff/staff.routes').then((m) => withEnd(m.myStaffRoutes)),
       },
       // The own account (slice 1C.2: /account/appearance).
       { path: 'account', loadChildren: () => import('../account/account.routes').then((m) => m.accountRoutes) },

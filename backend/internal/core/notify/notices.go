@@ -409,6 +409,9 @@ var topics = map[string]i18n.Key{
 	KindStaffExit:              i18n.NoticeTopicExitMail,
 	KindRoleDays:               i18n.NoticeTopicRoles,
 	KindStaffHandover:          i18n.NoticeTopicExitMail,
+	KindStaffPlan:              i18n.NoticeTopicStaff,
+	KindStaffDay:               i18n.NoticeTopicStaff,
+	KindStaffAway:              i18n.NoticeTopicStaff,
 }
 
 // Sender mails the neutral emails of notices (JobNoticeEmail).

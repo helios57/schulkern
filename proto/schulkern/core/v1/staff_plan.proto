@@ -1,0 +1,309 @@
+// StaffPlanService: at which site and in which parts of the day the adults are (*Einsatzplan*; REQ-CUST-GOV-055; slice 7B.2, UJ-09.S80, S81,
+// S94, E80, E89). The office keeps the week of every member of the staff and of people without a login; everybody in the plan reads her own
+// week and enters her own days and absences. An absence never has a reason: no field takes one.
+syntax = "proto3";
+
+package schulkern.core.v1;
+
+import "schulkern/common/v1/types.proto";
+import "schulkern/core/v1/session.proto";
+
+option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1;corev1";
+
+// Authorization (PROFILES §3, "Staff plan"): ✓ secretary and school admin for everybody; every other role of the staff reads her own week and
+// enters her own days and absences; nobody else. Dates are days of the school in Europe/Zurich.
+service StaffPlanService {
+  // A week of all sites: everybody with a plan, a day or an absence in it, who has no plan, and who without a login has ended. The office alone.
+  // INVALID_ARGUMENT "week" for a date that is no Monday.
+  rpc ListStaffPlans(ListStaffPlansRequest) returns (ListStaffPlansResponse);
+  // The caller's own week, with her absences from that week on. INVALID_ARGUMENT "week" for a date that is no Monday.
+  rpc GetMyStaffWeek(GetMyStaffWeekRequest) returns (GetMyStaffWeekResponse);
+  // Enters the week of a person from a day on, until the next one that is entered later; what was planned from that day on is replaced, never a
+  // day before it. No parts: she is in no plan from then on. The person is told, with the first day. The office alone. INVALID_ARGUMENT
+  // "person_id", "from" (before today), "slots" (a weekday or part that does not exist, or named twice), "site_id", "level_id" (unknown),
+  // "after_last_day" (somebody without a login whose last day is over by then); ABORTED "stale" when somebody else saved since expected_version;
+  // NOT_FOUND "person".
+  rpc SaveStaffPlan(SaveStaffPlanRequest) returns (SaveStaffPlanResponse);
+  // Adds somebody without a login, or changes her name, site or last day (also after it: she is in the plan again). She gets no account. The
+  // office alone. INVALID_ARGUMENT "first_name", "last_name" (empty or more than 60 characters), "site_id", "last_day" (before today, or more
+  // than two years ahead); ABORTED "stale"; NOT_FOUND "person".
+  rpc SaveStaffMember(SaveStaffMemberRequest) returns (SaveStaffMemberResponse);
+  // One part of one day is different: at another site or with another level, or not there; or as planned again. A substitute is entered the same
+  // way. The office for everybody, every other member of the staff for herself. INVALID_ARGUMENT "person_id", "day" (before today, a weekend,
+  // or more than two years ahead), "part", "site_id", "level_id", "after_last_day"; NOT_FOUND "person"; PERMISSION_DENIED "person" for
+  // somebody else's day.
+  rpc SaveStaffDay(SaveStaffDayRequest) returns (SaveStaffDayResponse);
+  // Enters that a person is away, or changes the days of an absence. No reason is taken. The office for everybody, every other member of the
+  // staff for herself. INVALID_ARGUMENT "person_id", "absence_id", "days" (the last before the first, a last day before today, or more than 400
+  // days), "parts" (none, unknown or twice); NOT_FOUND "person", "absence"; ABORTED "stale"; PERMISSION_DENIED "person".
+  rpc SaveStaffAbsence(SaveStaffAbsenceRequest) returns (SaveStaffAbsenceResponse);
+  // Removes an absence; one that began before today ends yesterday instead, and one that is over stays.
+  // INVALID_ARGUMENT "absence_id"; NOT_FOUND "absence"; ABORTED "stale"; PERMISSION_DENIED "person" for somebody else's.
+  rpc RemoveStaffAbsence(RemoveStaffAbsenceRequest) returns (RemoveStaffAbsenceResponse);
+}
+
+// A part of the day (REQ-CUST-GOV-054).
+enum DayPart {
+  // Never sent.
+  DAY_PART_UNSPECIFIED = 0;
+  // Before the midday.
+  DAY_PART_MORNING = 1;
+  // The midday; a school without one shows none and keeps what was entered.
+  DAY_PART_MIDDAY = 2;
+  // After the midday.
+  DAY_PART_AFTERNOON = 3;
+}
+
+// One part of a weekday at which a person is there.
+message StaffSlot {
+  // 1 Monday to 5 Friday.
+  int32 weekday = 1;
+  // The part of the day.
+  DayPart part = 2;
+  // The site; empty in a school without sites.
+  string site_id = 3;
+  // The level she works with; empty for the whole site.
+  string level_id = 4;
+}
+
+// A week that holds from a day until the next one of the person.
+message StaffPlan {
+  // Its first day.
+  schulkern.common.v1.LocalDate from = 1;
+  // Its parts, by weekday and part; none when the person is in no plan from that day on.
+  repeated StaffSlot slots = 2;
+}
+
+// Whoever can be planned.
+message StaffPerson {
+  // The ID that every call takes.
+  string id = 1;
+  // The first name.
+  string first_name = 2;
+  // The last name.
+  string last_name = 3;
+  // Her roles; none for somebody without a login.
+  repeated Role roles = 4;
+  // Somebody without a login: the site she was entered for, empty in a school without sites.
+  string site_id = 5;
+  // Somebody without a login: her last day; unset for a member of the staff.
+  schulkern.common.v1.LocalDate last_day = 6;
+  // The version of her plans and of her entry, for expected_version; 0 while nothing is stored.
+  int64 version = 7;
+}
+
+// How a person is planned in one part of one day.
+message StaffPresence {
+  // The day.
+  schulkern.common.v1.LocalDate day = 1;
+  // The part of the day.
+  DayPart part = 2;
+  // She is there.
+  bool there = 3;
+  // She would be there, but she is away.
+  bool away = 4;
+  // This day differs from her week.
+  bool differs = 5;
+  // Where; empty when she is not there or the school has no sites.
+  string site_id = 6;
+  // With which level; empty for the whole site.
+  string level_id = 7;
+}
+
+// A time at which a person is away, without any reason.
+message StaffAbsence {
+  // The ID for changing it.
+  string id = 1;
+  // The first day.
+  schulkern.common.v1.LocalDate first_day = 2;
+  // The last day.
+  schulkern.common.v1.LocalDate last_day = 3;
+  // The parts of each of these days; all three for whole days.
+  repeated DayPart parts = 4;
+  // For expected_version.
+  int64 version = 5;
+}
+
+// The week of a person.
+message StaffWeek {
+  // The person.
+  StaffPerson person = 1;
+  // The parts of the week in which she is there, would be there or that differ, by day and part. A day without school holds only what was entered
+  // for the day itself.
+  repeated StaffPresence presences = 2;
+  // The week that holds on the Monday, and every later one, by first day.
+  repeated StaffPlan plans = 3;
+  // Her absences that end on the Monday or later, by first day.
+  repeated StaffAbsence absences = 4;
+}
+
+// A site or a level by its name.
+message StaffPlaceName {
+  // The ID.
+  string id = 1;
+  // The name.
+  string name = 2;
+}
+
+// What a page of the staff plan offers.
+message StaffPlaces {
+  // The sites, by name; empty in a school without sites.
+  repeated StaffPlaceName sites = 1;
+  // The levels, by their grades.
+  repeated StaffPlaceName levels = 2;
+  // The school has a midday.
+  bool has_midday = 3;
+}
+
+// ListStaffPlansRequest: a week.
+message ListStaffPlansRequest {
+  // Its Monday.
+  schulkern.common.v1.LocalDate week = 1;
+}
+
+// ListStaffPlansResponse: the adults of the week.
+message ListStaffPlansResponse {
+  // Everybody with a plan, a day or an absence in the week or later, by name.
+  repeated StaffWeek weeks = 1;
+  // The members of the staff without any plan from the week on, by name.
+  repeated StaffPerson without_plan = 2;
+  // The people without a login whose last day was before the week, the latest first.
+  repeated StaffPerson ended = 3;
+  // The sites, the levels and the midday of the school.
+  StaffPlaces places = 4;
+}
+
+// GetMyStaffWeekRequest: a week.
+message GetMyStaffWeekRequest {
+  // Its Monday.
+  schulkern.common.v1.LocalDate week = 1;
+}
+
+// GetMyStaffWeekResponse: the caller's week.
+message GetMyStaffWeekResponse {
+  // The week; its lists are empty for somebody without a plan.
+  StaffWeek week = 1;
+  // The sites, the levels and the midday of the school.
+  StaffPlaces places = 2;
+}
+
+// SaveStaffPlanRequest: the week of a person from a day on.
+message SaveStaffPlanRequest {
+  // UUID chosen by the client; a repeated call gets the first answer.
+  string idempotency_key = 1;
+  // The person (StaffPerson.id).
+  string person_id = 2;
+  // StaffPerson.version of the form.
+  int64 expected_version = 3;
+  // The first day, today or later.
+  schulkern.common.v1.LocalDate from = 4;
+  // The parts at which she is there; none ends her plan.
+  repeated StaffSlot slots = 5;
+}
+
+// SaveStaffPlanResponse: the week is read again; the answer names nobody, because it is stored with the call.
+message SaveStaffPlanResponse {
+  // The new StaffPerson.version.
+  int64 version = 1;
+}
+
+// SaveStaffMemberRequest: somebody without a login.
+message SaveStaffMemberRequest {
+  // UUID chosen by the client; a repeated call gets the first answer.
+  string idempotency_key = 1;
+  // Empty for a new person.
+  string person_id = 2;
+  // StaffPerson.version of the form; 0 for a new person.
+  int64 expected_version = 3;
+  // The first name.
+  string first_name = 4;
+  // The last name.
+  string last_name = 5;
+  // The site; empty in a school without sites.
+  string site_id = 6;
+  // Her last day.
+  schulkern.common.v1.LocalDate last_day = 7;
+}
+
+// SaveStaffMemberResponse: who was stored, without her name.
+message SaveStaffMemberResponse {
+  // StaffPerson.id.
+  string id = 1;
+  // The new StaffPerson.version.
+  int64 version = 2;
+}
+
+// SaveStaffDayRequest: one part of one day.
+message SaveStaffDayRequest {
+  // UUID chosen by the client; a repeated call gets the first answer.
+  string idempotency_key = 1;
+  // The person; empty for the caller herself.
+  string person_id = 2;
+  // The day, today or later.
+  schulkern.common.v1.LocalDate day = 3;
+  // The part of it.
+  DayPart part = 4;
+  // What holds instead of her week.
+  oneof what {
+    // As planned again: what was entered for this part goes.
+    bool as_planned = 5;
+    // Not there.
+    bool nowhere = 6;
+    // There, at this place.
+    StaffPlace place = 7;
+  }
+}
+
+// Where a person is.
+message StaffPlace {
+  // The site; empty in a school without sites.
+  string site_id = 1;
+  // The level; empty for the whole site.
+  string level_id = 2;
+}
+
+// SaveStaffDayResponse: nothing to say; the week is read again.
+message SaveStaffDayResponse {}
+
+// SaveStaffAbsenceRequest: a person is away.
+message SaveStaffAbsenceRequest {
+  // UUID chosen by the client; a repeated call gets the first answer.
+  string idempotency_key = 1;
+  // Empty for a new absence.
+  string absence_id = 2;
+  // StaffAbsence.version of the form; 0 for a new one.
+  int64 expected_version = 3;
+  // The person of a new absence; empty for the caller herself.
+  string person_id = 4;
+  // The first day; it may lie before today.
+  schulkern.common.v1.LocalDate first_day = 5;
+  // The last day, today or later.
+  schulkern.common.v1.LocalDate last_day = 6;
+  // The parts of each day; all three for whole days.
+  repeated DayPart parts = 7;
+}
+
+// SaveStaffAbsenceResponse: what was stored, without its days.
+message SaveStaffAbsenceResponse {
+  // StaffAbsence.id.
+  string id = 1;
+  // The new StaffAbsence.version.
+  int64 version = 2;
+}
+
+// RemoveStaffAbsenceRequest: an absence that is over or was a mistake.
+message RemoveStaffAbsenceRequest {
+  // UUID chosen by the client; a repeated call gets the first answer.
+  string idempotency_key = 1;
+  // The absence.
+  string absence_id = 2;
+  // The version she saw; another one is refused (ABORTED "stale").
+  int64 expected_version = 3;
+}
+
+// RemoveStaffAbsenceResponse: nothing to say; the week is read again.
+message RemoveStaffAbsenceResponse {}
+
+// OnsiteChanged is the live event of a change of who is where (staff plan, days, absences, visits). It names no person: the open lists read
+// again what their reader may see.
+message OnsiteChanged {}
