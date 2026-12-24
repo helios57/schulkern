@@ -257,10 +257,10 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	}
 
 	// The nightly maintenance of every feature, on or off, and the alarms about sealed data and the access log (slice 6A.1).
-	// With it the days of the roles that a job of the day left behind (REQ-CUST-GOV-066); the runner starts when the people service is there.
+	// With it the visits that are over (REQ-CUST-GOV-056), and the days of the roles that a job of the day left behind (REQ-CUST-GOV-066); the runner starts when the people service is there.
 	var peopleService *people.Service
 	maintain := func(ctx context.Context, pool *pgxpool.Pool, now time.Time) error {
-		return errors.Join(a.features.Maintain(ctx, pool, now), peopleService.ApplyRoleTerms(ctx))
+		return errors.Join(a.features.Maintain(ctx, pool, now), peopleService.ApplyRoleTerms(ctx), onsite.ForgetVisits(ctx, pool, now))
 	}
 	guard := &security{pool: a.pool, clock: a.clock, log: a.log, ops: operatorMailer, mailer: mailer, operator: cfg.OperatorEmail, maintain: maintain, wake: a.jobs.Wake,
 		logged: slices.Contains(a.features.Enabled(), accessLogFeature)}
@@ -418,6 +418,10 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	corev1.RegisterChoreServiceServer(rpc, chores.NewService(a.pool, a.clock, a.log, a.jobs.Wake))
 	// The staff plan (slice 7B.2): the settings keep the sites and levels it names.
 	corev1.RegisterStaffPlanServiceServer(rpc, onsite.NewService(a.pool, a.clock, a.log, a.jobs.Wake))
+	// The announced visits (slice 7B.8): their team is reminded by a job, and the night deletes them after their day.
+	visits := onsite.NewVisits(a.pool, a.clock, a.log, a.jobs.Wake)
+	corev1.RegisterVisitServiceServer(rpc, visits)
+	a.jobs.Register(onsite.JobVisitRemind, visits.Remind)
 	usages.Add(onsite.Uses{})
 	// The roster sync (slice 1A.4): dry run, commit and report of the two roster files.
 	// A commit that changes classes or guardian links revises the live streams concerned.

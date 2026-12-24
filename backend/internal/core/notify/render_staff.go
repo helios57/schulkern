@@ -16,6 +16,10 @@ const (
 	KindStaffPlan = "core.staff_plan"
 	KindStaffDay  = "core.staff_day"
 	KindStaffAway = "core.staff_away"
+	// KindVisit: an announced visit (slice 7B.8, REQ-CUST-GOV-056), to its team, with the visit as the other record: the text takes the name from it while
+	// it exists. Params.Subject says what (tomorrow, day, changed, cancelled; "+none" when no team is planned), Before is the visit as
+	// "2027-01-14|110|Orientierungsschule Lernwil", for a change as it was, and After as it is.
+	KindVisit = "core.visit"
 )
 
 // The pages of the staff plan (slice 7B.2): the office's table, and everybody's own week.

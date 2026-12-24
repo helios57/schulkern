@@ -27,6 +27,8 @@
   "care.hint": "Gruppen mit Zeiten, Plätzen und Preisen",
   "broadcasts.title": "Vorlagen für Rundmeldungen",
   "broadcasts.hint": "Vorbereitete Texte, zum Beispiel für eine Schulschliessung",
+  "visits.title": "Besuche",
+  "visits.hint": "Die Arten von Besuchen und wann das Team erinnert wird.",
   "theme.heading": "Erscheinungsbild der Schule",
   "theme.lead": "Gilt für die App, die Anmeldeseite, E-Mails und PDF-Ausdrucke. Nach dem Speichern erscheinen Änderungen bei allen innert 2 Sekunden, ohne Neuladen.",
   "theme.preset": "Vorlage",

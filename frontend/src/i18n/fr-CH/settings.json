@@ -27,6 +27,8 @@
   "care.hint": "Groupes avec horaires, places et prix",
   "broadcasts.title": "Modèles de messages urgents",
   "broadcasts.hint": "Textes préparés, par exemple pour une fermeture de l'école",
+  "visits.title": "Visites",
+  "visits.hint": "Les types de visites et quand l'équipe est avertie.",
   "theme.heading": "Apparence de l’école",
   "theme.lead": "Vaut pour l’application, la page de connexion, les e-mails et les PDF. Après l’enregistrement, les changements apparaissent chez tout le monde en moins de 2 secondes, sans recharger.",
   "theme.preset": "Modèle",

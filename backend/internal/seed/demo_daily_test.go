@@ -57,7 +57,11 @@ func TestWriteDemoDaily(t *testing.T) {
 			if c.school && (riders < 4 || absent < 3 || asked != 2 || named != 1) || !c.school && riders+absent+asked != 0 {
 				t.Errorf("%d children on the bus, %d absences, %d kinds of requests, %d restrictions", riders, absent, asked, named)
 			}
-			if k := n(`SELECT (SELECT count(*) FROM notifications WHERE kind ~ '^(absences|bus|meals)\.') + (SELECT count(*) FROM background_jobs WHERE encode(payload, 'escape') ~ '(absences|bus)\.')
+			planned, visits := n(`SELECT count(DISTINCT member_id) FROM staff_plans`), n(`SELECT count(*) FROM visits WHERE day > date '2026-11-15'`)
+			if c.school && (planned != 9 || visits != 1 || n(`SELECT count(*) FROM staff_absences`) != 1) || !c.school && (planned != 8 || visits != 0) {
+				t.Errorf("%d people in the staff plan, %d visits", planned, visits)
+			}
+			if k := n(`SELECT (SELECT count(*) FROM notifications WHERE kind ~ '^(absences|bus|meals)\.|^core\.(staff_|visit)') + (SELECT count(*) FROM background_jobs WHERE encode(payload, 'escape') ~ '(absences|bus)\.|core\.(staff_|visit)')
 				+ (SELECT count(*) FROM domain_events WHERE type ~ '\.(absences|bus|care|safety)\.')`); k != 0 {
 				t.Errorf("%d notices, emails and events", k)
 			}

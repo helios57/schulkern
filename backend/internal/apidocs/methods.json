@@ -18584,6 +18584,373 @@
    "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"recoveryId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.StaffService/WithdrawStaffRecovery"
   },
   {
+   "service": "VisitService",
+   "package": "schulkern.core.v1",
+   "name": "CancelVisit",
+   "path": "/api/v1/schulkern.core.v1.VisitService/CancelVisit",
+   "summary": "Takes a visit off the lists; whoever was reminded hears of it.",
+   "description": "Takes a visit off the lists; whoever was reminded hears of it. INVALID_ARGUMENT \"visit_id\"; NOT_FOUND \"visit\"; ABORTED \"stale\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "visits",
+    "row": "Announced visits",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "CARE_STAFF",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "NOT_FOUND",
+    "ABORTED"
+   ],
+   "reasons": [
+    "visit_id",
+    "visit",
+    "stale"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "CancelVisitRequest",
+    "fullName": "schulkern.core.v1.CancelVisitRequest",
+    "description": "A visit to cancel.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "UUID chosen by the client; a repeated request gets the first answer."
+     },
+     {
+      "name": "visit_id",
+      "json": "visitId",
+      "type": "string",
+      "description": "The visit."
+     },
+     {
+      "name": "expected_version",
+      "json": "expectedVersion",
+      "type": "int64 (as a string)",
+      "description": "The version that was seen."
+     }
+    ]
+   },
+   "response": {
+    "name": "CancelVisitResponse",
+    "fullName": "schulkern.core.v1.CancelVisitResponse",
+    "description": "Nothing.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "visitId": "\u003cid from a List... answer\u003e",
+    "expectedVersion": "\u003cnumber\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"visitId\":\"\u003cid from a List... answer\u003e\",\"expectedVersion\":\"\u003cnumber\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.VisitService/CancelVisit"
+  },
+  {
+   "service": "VisitService",
+   "package": "schulkern.core.v1",
+   "name": "ListVisits",
+   "path": "/api/v1/schulkern.core.v1.VisitService/ListVisits",
+   "summary": "The visits of today and later, by day, with what the form offers.",
+   "description": "The visits of today and later, by day, with what the form offers. INVALID_ARGUMENT \"day\".",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "visits",
+    "row": "Announced visits",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "CARE_STAFF",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT"
+   ],
+   "reasons": [
+    "day"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "ListVisitsRequest",
+    "fullName": "schulkern.core.v1.ListVisitsRequest",
+    "description": "What to read.",
+    "fields": [
+     {
+      "name": "day",
+      "json": "day",
+      "type": "LocalDate",
+      "description": "A day to ask whether there is school on it; none for no question."
+     }
+    ]
+   },
+   "response": {
+    "name": "ListVisitsResponse",
+    "fullName": "schulkern.core.v1.ListVisitsResponse",
+    "description": "The visits.",
+    "fields": [
+     {
+      "name": "visits",
+      "json": "visits",
+      "type": "Visit[]",
+      "description": "The visits of today and later, by day and name."
+     },
+     {
+      "name": "kinds",
+      "json": "kinds",
+      "type": "VisitKind[]",
+      "description": "The kinds in the order of the school."
+     },
+     {
+      "name": "places",
+      "json": "places",
+      "type": "StaffPlaces",
+      "description": "The sites, the levels and whether the day has a midday."
+     },
+     {
+      "name": "remind_at",
+      "json": "remindAt",
+      "type": "string",
+      "description": "When the team is reminded, \"HH:MM\"."
+     },
+     {
+      "name": "settings_version",
+      "json": "settingsVersion",
+      "type": "int64 (as a string)",
+      "description": "The version of the settings, which a save sends back."
+     },
+     {
+      "name": "no_school",
+      "json": "noSchool",
+      "type": "bool",
+      "description": "There is no school on the day that was asked for."
+     }
+    ]
+   },
+   "example": {
+    "day": {
+     "year": 2027,
+     "month": 1,
+     "day": 11
+    }
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"day\":{\"year\":2027,\"month\":1,\"day\":11}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.VisitService/ListVisits"
+  },
+  {
+   "service": "VisitService",
+   "package": "schulkern.core.v1",
+   "name": "SaveVisit",
+   "path": "/api/v1/schulkern.core.v1.VisitService/SaveVisit",
+   "summary": "Enters a visit (empty visit_id) or changes one.",
+   "description": "Enters a visit (empty visit_id) or changes one. One for today tells nobody and stands on the open lists; one that is entered after the time of its reminder is told at once. Whoever was reminded hears of a change. INVALID_ARGUMENT \"day\" (before today or more than two years ahead), \"site_id\", \"level_id\", \"parts\", \"first_name\", \"last_name\", \"kind_id\", \"remark\"; NOT_FOUND \"visit\"; ABORTED \"stale\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "visits",
+    "row": "Announced visits",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "CARE_STAFF",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "NOT_FOUND",
+    "ABORTED"
+   ],
+   "reasons": [
+    "day",
+    "site_id",
+    "level_id",
+    "parts",
+    "first_name",
+    "last_name",
+    "kind_id",
+    "remark",
+    "visit",
+    "stale"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SaveVisitRequest",
+    "fullName": "schulkern.core.v1.SaveVisitRequest",
+    "description": "A visit to save.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "UUID chosen by the client; a repeated request gets the first answer."
+     },
+     {
+      "name": "visit",
+      "json": "visit",
+      "type": "Visit",
+      "description": "The visit; its version is the one that was opened."
+     }
+    ]
+   },
+   "response": {
+    "name": "SaveVisitResponse",
+    "fullName": "schulkern.core.v1.SaveVisitResponse",
+    "description": "The saved visit, without a name.",
+    "fields": [
+     {
+      "name": "id",
+      "json": "id",
+      "type": "string",
+      "description": "Its id."
+     },
+     {
+      "name": "version",
+      "json": "version",
+      "type": "int64 (as a string)",
+      "description": "Its new version."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "visit": {
+     "id": "\u003cid from a List... answer\u003e",
+     "day": {
+      "year": "\u003cnumber\u003e",
+      "month": "\u003cnumber\u003e",
+      "day": "\u003cnumber\u003e"
+     },
+     "siteId": "\u003cid from a List... answer\u003e",
+     "levelId": "\u003cid from a List... answer\u003e",
+     "parts": [
+      "\u003cone of: DAY_PART_MORNING, DAY_PART_MIDDAY, DAY_PART_AFTERNOON\u003e"
+     ],
+     "firstName": "\u003cfirst name\u003e",
+     "lastName": "\u003clast name\u003e",
+     "kindId": "\u003cid from a List... answer\u003e",
+     "remark": "\u003cremark\u003e",
+     "eats": "\u003ctrue or false: ask the person\u003e",
+     "version": "\u003cnumber\u003e"
+    }
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"visit\":{\"id\":\"\u003cid from a List... answer\u003e\",\"day\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"siteId\":\"\u003cid from a List... answer\u003e\",\"levelId\":\"\u003cid from a List... answer\u003e\",\"parts\":[\"\u003cone of: DAY_PART_MORNING, DAY_PART_MIDDAY, DAY_PART_AFTERNOON\u003e\"],\"firstName\":\"\u003cfirst name\u003e\",\"lastName\":\"\u003clast name\u003e\",\"kindId\":\"\u003cid from a List... answer\u003e\",\"remark\":\"\u003cremark\u003e\",\"eats\":\"\u003ctrue or false: ask the person\u003e\",\"version\":\"\u003cnumber\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.VisitService/SaveVisit"
+  },
+  {
+   "service": "VisitService",
+   "package": "schulkern.core.v1",
+   "name": "SaveVisitSettings",
+   "path": "/api/v1/schulkern.core.v1.VisitService/SaveVisitSettings",
+   "summary": "Saves the kinds of visits and the time of the reminder; one audit row, nobody is told.",
+   "description": "Saves the kinds of visits and the time of the reminder; one audit row, nobody is told. INVALID_ARGUMENT \"remind_at\", \"kind:\u003cn\u003e\" (the n-th name is empty, too long or there twice, counted from 0), \"kind_id\"; ABORTED \"stale\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "visits.settings",
+    "row": "School settings",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "ABORTED"
+   ],
+   "reasons": [
+    "remind_at",
+    "kind:\u003cn\u003e",
+    "kind_id",
+    "stale"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SaveVisitSettingsRequest",
+    "fullName": "schulkern.core.v1.SaveVisitSettingsRequest",
+    "description": "The settings to save.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "UUID chosen by the client; a repeated request gets the first answer."
+     },
+     {
+      "name": "expected_version",
+      "json": "expectedVersion",
+      "type": "int64 (as a string)",
+      "description": "The version that was opened."
+     },
+     {
+      "name": "kinds",
+      "json": "kinds",
+      "type": "VisitKind[]",
+      "description": "Every kind there is now, in order; a kind that is missing is removed."
+     },
+     {
+      "name": "remind_at",
+      "json": "remindAt",
+      "type": "string",
+      "description": "When the team is reminded, \"HH:MM\"."
+     }
+    ]
+   },
+   "response": {
+    "name": "SaveVisitSettingsResponse",
+    "fullName": "schulkern.core.v1.SaveVisitSettingsResponse",
+    "description": "The saved settings.",
+    "fields": [
+     {
+      "name": "version",
+      "json": "version",
+      "type": "int64 (as a string)",
+      "description": "The new version."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "expectedVersion": "\u003cnumber\u003e",
+    "kinds": [
+     {
+      "id": "\u003cid from a List... answer\u003e",
+      "name": "\u003cname\u003e",
+      "removed": "\u003ctrue or false: ask the person\u003e"
+     }
+    ],
+    "remindAt": "\u003cremind at\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"expectedVersion\":\"\u003cnumber\u003e\",\"kinds\":[{\"id\":\"\u003cid from a List... answer\u003e\",\"name\":\"\u003cname\u003e\",\"removed\":\"\u003ctrue or false: ask the person\u003e\"}],\"remindAt\":\"\u003cremind at\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.VisitService/SaveVisitSettings"
+  },
+  {
    "service": "CatalogImportService",
    "package": "schulkern.epochs.v1",
    "name": "ApplyCatalogImport",

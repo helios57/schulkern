@@ -7144,6 +7144,33 @@
         },
         "type": "object"
       },
+      "schulkern.core.v1.CancelVisitRequest": {
+        "description": "A visit to cancel.",
+        "properties": {
+          "expectedVersion": {
+            "description": "The version that was seen.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "idempotencyKey": {
+            "description": "UUID chosen by the client; a repeated request gets the first answer.",
+            "type": "string"
+          },
+          "visitId": {
+            "description": "The visit.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.CancelVisitResponse": {
+        "description": "Nothing.",
+        "properties": {},
+        "type": "object"
+      },
       "schulkern.core.v1.ChildLink": {
         "description": "A child of a guardian, with the rights the guardian holds for her.",
         "properties": {
@@ -10367,6 +10394,56 @@
         },
         "type": "object"
       },
+      "schulkern.core.v1.ListVisitsRequest": {
+        "description": "What to read.",
+        "properties": {
+          "day": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "A day to ask whether there is school on it; none for no question."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.ListVisitsResponse": {
+        "description": "The visits.",
+        "properties": {
+          "kinds": {
+            "description": "The kinds in the order of the school.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.VisitKind"
+            },
+            "type": "array"
+          },
+          "noSchool": {
+            "description": "There is no school on the day that was asked for.",
+            "type": "boolean"
+          },
+          "places": {
+            "$ref": "#/components/schemas/schulkern.core.v1.StaffPlaces",
+            "description": "The sites, the levels and whether the day has a midday."
+          },
+          "remindAt": {
+            "description": "When the team is reminded, \"HH:MM\".",
+            "type": "string"
+          },
+          "settingsVersion": {
+            "description": "The version of the settings, which a save sends back.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "visits": {
+            "description": "The visits of today and later, by day and name.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.Visit"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.core.v1.LockAccountRequest": {
         "description": "Asks to lock the account of a person.",
         "properties": {
@@ -12951,6 +13028,81 @@
         },
         "type": "object"
       },
+      "schulkern.core.v1.SaveVisitRequest": {
+        "description": "A visit to save.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "UUID chosen by the client; a repeated request gets the first answer.",
+            "type": "string"
+          },
+          "visit": {
+            "$ref": "#/components/schemas/schulkern.core.v1.Visit",
+            "description": "The visit; its version is the one that was opened."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.SaveVisitResponse": {
+        "description": "The saved visit, without a name.",
+        "properties": {
+          "id": {
+            "description": "Its id.",
+            "type": "string"
+          },
+          "version": {
+            "description": "Its new version.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.SaveVisitSettingsRequest": {
+        "description": "The settings to save.",
+        "properties": {
+          "expectedVersion": {
+            "description": "The version that was opened.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "idempotencyKey": {
+            "description": "UUID chosen by the client; a repeated request gets the first answer.",
+            "type": "string"
+          },
+          "kinds": {
+            "description": "Every kind there is now, in order; a kind that is missing is removed.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.VisitKind"
+            },
+            "type": "array"
+          },
+          "remindAt": {
+            "description": "When the team is reminded, \"HH:MM\".",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.SaveVisitSettingsResponse": {
+        "description": "The saved settings.",
+        "properties": {
+          "version": {
+            "description": "The new version.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "schulkern.core.v1.SchoolCalendar": {
         "description": "The school year (first and last school day) and its holidays, sorted by date. It is the year that holds today, else the next one; a year that has ended is never edited, so in the summer the form creates the next year.",
         "properties": {
@@ -14940,6 +15092,88 @@
       "schulkern.core.v1.UpdateStudentResponse": {
         "description": "Empty answer: the changes were saved and audited.",
         "properties": {},
+        "type": "object"
+      },
+      "schulkern.core.v1.Visit": {
+        "description": "A visit.",
+        "properties": {
+          "day": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day."
+          },
+          "eats": {
+            "description": "The visitor eats along at midday.",
+            "type": "boolean"
+          },
+          "firstName": {
+            "description": "The first name.",
+            "type": "string"
+          },
+          "id": {
+            "description": "The id (UUID); empty for a new one.",
+            "type": "string"
+          },
+          "kindId": {
+            "description": "What it is about, from the school's list; empty for none or own words.",
+            "type": "string"
+          },
+          "lastName": {
+            "description": "The last name.",
+            "type": "string"
+          },
+          "levelId": {
+            "description": "The level whose team it concerns; empty for the whole site.",
+            "type": "string"
+          },
+          "parts": {
+            "description": "The parts of the day.",
+            "items": {
+              "description": "A part of the day.",
+              "enum": [
+                "DAY_PART_UNSPECIFIED",
+                "DAY_PART_MORNING",
+                "DAY_PART_MIDDAY",
+                "DAY_PART_AFTERNOON"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "remark": {
+            "description": "What it is about in own words, at most 80 characters; only without a kind.",
+            "type": "string"
+          },
+          "siteId": {
+            "description": "The site; empty in a school without sites.",
+            "type": "string"
+          },
+          "version": {
+            "description": "The version, which a save sends back.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.VisitKind": {
+        "description": "A kind of visit.",
+        "properties": {
+          "id": {
+            "description": "The id (UUID); empty for a new one.",
+            "type": "string"
+          },
+          "name": {
+            "description": "The name, at most 40 characters.",
+            "type": "string"
+          },
+          "removed": {
+            "description": "Only visits that have it still show it.",
+            "type": "boolean"
+          }
+        },
         "type": "object"
       },
       "schulkern.core.v1.WaitingPerson": {
@@ -54198,6 +54432,369 @@
         "x-schulkern-warnings": []
       }
     },
+    "/api/v1/schulkern.core.v1.VisitService/CancelVisit": {
+      "post": {
+        "description": "Takes a visit off the lists; whoever was reminded hears of it. INVALID_ARGUMENT \"visit_id\"; NOT_FOUND \"visit\"; ABORTED \"stale\".\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Announced visits\" of PROFILES §3).",
+        "operationId": "VisitService_CancelVisit",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "visitId": "\u003cid from a List... answer\u003e",
+                "expectedVersion": "\u003cnumber\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.CancelVisitRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.CancelVisitResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Takes a visit off the lists; whoever was reminded hears of it.",
+        "tags": [
+          "VisitService"
+        ],
+        "x-schulkern-action": "visits",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND",
+          "ABORTED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "Announced visits",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "visit_id",
+          "visit",
+          "stale"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "CARE_STAFF",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.VisitService/ListVisits": {
+      "post": {
+        "description": "The visits of today and later, by day, with what the form offers. INVALID_ARGUMENT \"day\".\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Announced visits\" of PROFILES §3); a read-only key may call it.",
+        "operationId": "VisitService_ListVisits",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "day": {
+                  "year": 2027,
+                  "month": 1,
+                  "day": 11
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.ListVisitsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.ListVisitsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The visits of today and later, by day, with what the form offers.",
+        "tags": [
+          "VisitService"
+        ],
+        "x-schulkern-action": "visits",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-profiles-row": "Announced visits",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "day"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "CARE_STAFF",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.VisitService/SaveVisit": {
+      "post": {
+        "description": "Enters a visit (empty visit_id) or changes one. One for today tells nobody and stands on the open lists; one that is entered after the time of its reminder is told at once. Whoever was reminded hears of a change. INVALID_ARGUMENT \"day\" (before today or more than two years ahead), \"site_id\", \"level_id\", \"parts\", \"first_name\", \"last_name\", \"kind_id\", \"remark\"; NOT_FOUND \"visit\"; ABORTED \"stale\".\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Announced visits\" of PROFILES §3).",
+        "operationId": "VisitService_SaveVisit",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "visit": {
+                  "id": "\u003cid from a List... answer\u003e",
+                  "day": {
+                    "year": "\u003cnumber\u003e",
+                    "month": "\u003cnumber\u003e",
+                    "day": "\u003cnumber\u003e"
+                  },
+                  "siteId": "\u003cid from a List... answer\u003e",
+                  "levelId": "\u003cid from a List... answer\u003e",
+                  "parts": [
+                    "\u003cone of: DAY_PART_MORNING, DAY_PART_MIDDAY, DAY_PART_AFTERNOON\u003e"
+                  ],
+                  "firstName": "\u003cfirst name\u003e",
+                  "lastName": "\u003clast name\u003e",
+                  "kindId": "\u003cid from a List... answer\u003e",
+                  "remark": "\u003cremark\u003e",
+                  "eats": "\u003ctrue or false: ask the person\u003e",
+                  "version": "\u003cnumber\u003e"
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.SaveVisitRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.SaveVisitResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Enters a visit (empty visit_id) or changes one.",
+        "tags": [
+          "VisitService"
+        ],
+        "x-schulkern-action": "visits",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND",
+          "ABORTED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "Announced visits",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "day",
+          "site_id",
+          "level_id",
+          "parts",
+          "first_name",
+          "last_name",
+          "kind_id",
+          "remark",
+          "visit",
+          "stale"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "CARE_STAFF",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.VisitService/SaveVisitSettings": {
+      "post": {
+        "description": "Saves the kinds of visits and the time of the reminder; one audit row, nobody is told. INVALID_ARGUMENT \"remind_at\", \"kind:\u003cn\u003e\" (the n-th name is empty, too long or there twice, counted from 0), \"kind_id\"; ABORTED \"stale\".\n\nRights: roles SCHOOL_ADMIN (row \"School settings\" of PROFILES §3).",
+        "operationId": "VisitService_SaveVisitSettings",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "expectedVersion": "\u003cnumber\u003e",
+                "kinds": [
+                  {
+                    "id": "\u003cid from a List... answer\u003e",
+                    "name": "\u003cname\u003e",
+                    "removed": "\u003ctrue or false: ask the person\u003e"
+                  }
+                ],
+                "remindAt": "\u003cremind at\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.SaveVisitSettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.SaveVisitSettingsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Saves the kinds of visits and the time of the reminder; one audit row, nobody is told.",
+        "tags": [
+          "VisitService"
+        ],
+        "x-schulkern-action": "visits.settings",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "ABORTED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "School settings",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "remind_at",
+          "kind:\u003cn\u003e",
+          "kind_id",
+          "stale"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
     "/api/v1/schulkern.epochs.v1.CatalogImportService/ApplyCatalogImport": {
       "post": {
         "description": "Commits a dry run in one transaction: the same files are checked again against the catalog as it is now, the rows without a problem are created (modules with generated codes, offerings as drafts), the teachers named in the files and the owners of the modules get one notice each and the report is stored. A committed run answers with its stored report and changes nothing. A sensitive action: with a second factor older than 10 minutes, or through an API key, it answers FAILED_PRECONDITION \"STEP_UP_REQUIRED\" and changes nothing; the page asks for the code and sends the same request again. NOT_FOUND \"no such run\" for an unknown ID or one that is no UUID; FAILED_PRECONDITION \"not_committable\" for a run whose files had a problem of the whole file; FAILED_PRECONDITION \"files_changed\" when the files are not those of the dry run; PERMISSION_DENIED \"permission denied\".\n\nRights: roles SCHOOL_ADMIN (row \"Catalog import\" of PROFILES §3); browser only: a key never calls it; asks for a second factor: not through a key. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
@@ -78241,6 +78838,10 @@
     {
       "description": "The RPCs of schulkern.epochs.v1.TimetableService.",
       "name": "TimetableService"
+    },
+    {
+      "description": "The RPCs of schulkern.core.v1.VisitService.",
+      "name": "VisitService"
     },
     {
       "description": "The RPCs of schulkern.learning.v1.YearReportService.",

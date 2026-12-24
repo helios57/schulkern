@@ -580,6 +580,7 @@
   "audit.settings.theme": "Erscheinungsbild",
   "audit.settings.languages": "Sprachen",
   "audit.settings.noon": "Mittag",
+  "audit.settings.visits": "Besuche",
   "audit.settings.day_parts": "Teile des Tages",
   "audit.settings.bus_route": "Linie des Schulbusses",
   "audit.settings.care_offer": "Gruppe des Horts",

@@ -342,6 +342,7 @@ export class Shell {
         this.modules() && {
           id: 'daysheet',
           link: '/modules/daysheet',
+          also: ['/visits'],
           icon: 'calendar',
           label: 'shell.nav.daysheet',
           short: 'shell.nav.daysheet.short',

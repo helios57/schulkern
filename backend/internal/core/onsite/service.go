@@ -42,8 +42,11 @@ type Service struct {
 
 // NewService returns the service. wake is the job runner's Wake (nil for none).
 func NewService(pool *pgxpool.Pool, c clock.Clock, log *slog.Logger, wake func()) *Service {
-	return &Service{run: command.Runner{Feature: "onsite", Pool: pool, Clock: c, Log: log, Wake: wake}}
+	return NewServiceOn(command.Runner{Feature: "onsite", Pool: pool, Clock: c, Log: log, Wake: wake})
 }
+
+// NewServiceOn runs the commands with a runner of the caller: the demo writes its examples in one transaction.
+func NewServiceOn(run command.Runner) *Service { return &Service{run: run} }
 
 // today is the school's date of an instant.
 func today(now time.Time) time.Time {

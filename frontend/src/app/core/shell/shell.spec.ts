@@ -91,15 +91,21 @@ describe('Shell', () => {
     expect(entries(admin.el)).toEqual([
       'shell.nav.overview',
       'shell.nav.people',
+      'shell.nav.daily',
       'shell.nav.dates',
       'shell.nav.settings',
     ]);
     TestBed.resetTestingModule();
     const secretary = await render([Role.ROLE_SECRETARY]);
-    expect(entries(secretary.el)).toEqual(['shell.nav.overview', 'shell.nav.people', 'shell.nav.dates']);
+    expect(entries(secretary.el)).toEqual([
+      'shell.nav.overview',
+      'shell.nav.people',
+      'shell.nav.daily',
+      'shell.nav.dates',
+    ]);
     TestBed.resetTestingModule();
     const teacher = await render([Role.ROLE_TEACHER]);
-    expect(entries(teacher.el)).toEqual(['shell.nav.start', 'shell.nav.lists', 'shell.nav.dates']);
+    expect(entries(teacher.el)).toEqual(['shell.nav.start', 'shell.nav.daily', 'shell.nav.lists', 'shell.nav.dates']);
   });
 
   it('gives a teacher the enrolments entry with the epochs feature, and a family no such entry (slice 2D.12)', async () => {

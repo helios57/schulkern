@@ -119,7 +119,7 @@ func (s *Attendance) GetAttendance(ctx context.Context, req *safetyv1.GetAttenda
 		if part == 0 && !day.Equal(today) {
 			part = settings.Morning
 		}
-		d, err := s.onsite.On(ctx, tx, day)
+		d, err := s.onsite.On(ctx, tx, now, day)
 		if err != nil {
 			return err
 		}
@@ -286,7 +286,7 @@ func (s *Attendance) ExportAttendanceWeek(req *safetyv1.ExportAttendanceWeekRequ
 			}
 			if week.noNumbers = closed[site.ID]; week.noNumbers {
 				at := now.In(clock.Zurich).Format("15:04")
-				today, err := s.onsite.On(ctx, tx, command.Today(now))
+				today, err := s.onsite.On(ctx, tx, now, command.Today(now))
 				if err != nil {
 					return err
 				}

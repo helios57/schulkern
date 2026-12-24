@@ -580,6 +580,7 @@
   "audit.settings.theme": "Apparence",
   "audit.settings.languages": "Langues",
   "audit.settings.noon": "Midi",
+  "audit.settings.visits": "Visites",
   "audit.settings.day_parts": "Parties de la journée",
   "audit.settings.bus_route": "Ligne du bus scolaire",
   "audit.settings.care_offer": "Groupe de l'accueil extrascolaire",

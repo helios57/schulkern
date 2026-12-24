@@ -37,6 +37,8 @@ type View struct {
 	Params      Params
 	// Student is the student the entry names; nil when it names none or she was deleted.
 	Student *Student
+	// Visitor is the name of the visit the entry is about ("Sara W."), "" once it is over.
+	Visitor string
 	// Reader is who reads the list.
 	Reader authz.Subject
 	// By is who made the change, with the role ("Karin Tobler (Schulleitung)"), as the entry names her.
@@ -110,6 +112,7 @@ func NewRegistry() *Registry {
 	r.Register(KindStaffPlan, Renderer{Render: renderStaff})
 	r.Register(KindStaffDay, Renderer{MessageInText: true, Render: renderStaff})
 	r.Register(KindStaffAway, Renderer{Render: renderStaff})
+	r.Register(KindVisit, Renderer{Render: renderVisit})
 	return r
 }
 

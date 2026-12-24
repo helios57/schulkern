@@ -412,6 +412,7 @@ var topics = map[string]i18n.Key{
 	KindStaffPlan:              i18n.NoticeTopicStaff,
 	KindStaffDay:               i18n.NoticeTopicStaff,
 	KindStaffAway:              i18n.NoticeTopicStaff,
+	KindVisit:                  i18n.NoticeTopicVisit,
 }
 
 // Sender mails the neutral emails of notices (JobNoticeEmail).

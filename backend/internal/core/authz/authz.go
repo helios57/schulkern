@@ -290,6 +290,13 @@ const ActionStaffOwn Action = "staff.own"
 // school admin.
 const ActionAttendance Action = "safety.attendance"
 
+// ActionVisits are the announced visits (VisitService, slice 7B.8): the PROFILES §3 row "Announced visits", ✓ teacher, care staff, secretary and school
+// admin. ActionVisitSettings are their kinds and the time of the reminder: the row "School settings", ✓ school admin.
+const (
+	ActionVisits        Action = "visits"
+	ActionVisitSettings Action = "visits.settings"
+)
+
 // ActionAuditRead is reading the administrative audit trail: the PROFILES §3 row "Administrative
 // audit trail", school admin and DPO (read only).
 const ActionAuditRead Action = "audit.read"
@@ -740,7 +747,9 @@ func Allow(s Subject, action Action) bool {
 	switch action {
 	case ActionOwnSession, ActionOwnFeedback, ActionSettingsRead, ActionMenuRead, ActionDatesRead:
 		return true // every signed-in person, whatever the role; the data is the caller's own
-	case ActionAttendance:
+	case ActionVisitSettings:
+		return s.Roles.Has(RoleSchoolAdmin)
+	case ActionAttendance, ActionVisits:
 		return s.Roles&(RoleTeacher|RoleCareStaff|RoleSecretary|RoleSchoolAdmin) != 0
 	case ActionStaffOwn:
 		return s.Roles&(staffRoles&^RoleDPOAuditor) != 0

@@ -27,6 +27,8 @@
   "care.hint": "Groups with times, places and prices",
   "broadcasts.title": "Templates for urgent messages",
   "broadcasts.hint": "Prepared texts, for example for a school closure",
+  "visits.title": "Visits",
+  "visits.hint": "The kinds of visits and when the team is reminded.",
   "theme.heading": "The school’s appearance",
   "theme.lead": "Applies to the app, the sign-in page, emails and PDF printouts. After saving, everyone sees the changes within 2 seconds, without reloading.",
   "theme.preset": "Preset",

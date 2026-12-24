@@ -5,9 +5,9 @@ import { officeView } from '../people/office';
 /** The live event of a change of a child's absences; the day sheet follows it too (slice 6C.2). */
 export const ABSENCES_EVENT = 'schulkern.absences.v1.AbsencesChanged';
 
-/** A page of the daily area (design/AUTHORING §4): who is there (slice 7B.3), the absences, the lunch of a family, the day sheet, who rides the bus. */
+/** A page of the daily area (design/AUTHORING §4): who is there (slice 7B.3), the absences, the announced visits (slice 7B.8), the lunch of a family, the day sheet, who rides the bus. */
 export interface DailyTab {
-  id: 'attendance' | 'absences' | 'meals' | 'daysheet' | 'bus';
+  id: 'attendance' | 'absences' | 'meals' | 'daysheet' | 'visits' | 'bus';
   path: string;
   label: I18nKey;
 }
@@ -26,15 +26,24 @@ export function dailyTabs(view: Role, features: readonly string[]): DailyTab[] {
     (office || teacher) &&
       features.includes('epochs') && { id: 'daysheet', path: '/modules/daysheet', label: 'shell.nav.daysheet' },
     office && features.includes('bus') && { id: 'bus', path: '/bus', label: 'shell.daily.bus' },
+    (office || teacher || view === Role.ROLE_CARE_STAFF) && {
+      id: 'visits',
+      path: '/visits',
+      label: 'shell.daily.visits',
+    },
   ];
   return all.filter((t) => t !== false);
 }
 
-/** The entry of the menu that opens the daily area: none while the day sheet or the lunch is its only page, which keeps its own entry then. */
+/**
+ * The entry of the menu that opens the daily area: none while the day sheet or the lunch is its only page beside the visits, which keeps its own entry
+ * then; the visits are a tab on it.
+ */
 export function dailyEntry(view: Role, features: readonly string[]): { path: string; label: I18nKey } | undefined {
   const tabs = dailyTabs(view, features);
   const first = tabs[0];
-  if (!first || (tabs.length === 1 && (first.id === 'daysheet' || first.id === 'meals'))) return undefined;
-  if (view === Role.ROLE_TEACHER) return { path: first.path, label: 'shell.nav.presence' };
+  const others = tabs.filter((t) => t.id !== 'visits');
+  if (!first || (others.length === 1 && (first.id === 'daysheet' || first.id === 'meals'))) return undefined;
+  if (view === Role.ROLE_TEACHER && others.length > 0) return { path: first.path, label: 'shell.nav.presence' };
   return { path: first.path, label: tabs.length === 1 ? first.label : 'shell.nav.daily' };
 }

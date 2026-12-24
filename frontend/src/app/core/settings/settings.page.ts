@@ -101,7 +101,7 @@ interface ServerError {
   prefix?: boolean;
 }
 
-/** The pages of the daily features that the settings link to, by feature. */
+/** The pages of the daily features that the settings link to, by feature; '' for core. */
 const DAILY_LINKS: readonly {
   feature: string;
   id: string;
@@ -133,6 +133,14 @@ const DAILY_LINKS: readonly {
     icon: 'message',
     title: 'settings.broadcasts.title',
     hint: 'settings.broadcasts.hint',
+  },
+  {
+    feature: '',
+    id: 'settings.visits',
+    path: '/settings/visits',
+    icon: 'people',
+    title: 'settings.visits.title',
+    hint: 'settings.visits.hint',
   },
 ];
 
@@ -342,7 +350,7 @@ export class SettingsPage {
 
   /** The master data of the daily features (slice 6C.0), each while its feature is on. */
   protected readonly dailyLinks = computed(() =>
-    DAILY_LINKS.filter((l) => this.session.features().includes(l.feature)),
+    DAILY_LINKS.filter((l) => !l.feature || this.session.features().includes(l.feature)),
   );
 
   constructor() {

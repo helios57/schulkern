@@ -1,0 +1,208 @@
+<header class="sk-pagehead">
+  <h1 class="sk-h1">{{ i18n.t('visits.title') }}</h1>
+  @if (answer() && !form.draft()) {
+    <button skButton variant="primary" (click)="edit()" data-e2e="visits.add">
+      <sk-icon name="plus" />{{ i18n.t('visits.add') }}
+    </button>
+  }
+</header>
+<sk-leave />
+<sk-daily-tabs current="visits" />
+
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="visits.failed">
+    <sk-icon name="alert" />{{ i18n.t('visits.error.load') }}
+  </p>
+  <button skButton class="sk-self-start" (click)="load()">{{ i18n.t('visits.retry') }}</button>
+}
+
+@if (form.draft(); as d) {
+  <form
+    [attr.inert]="form.saving() ? '' : null"
+    class="sk-card sk-form sk-dl-form"
+    novalidate
+    (submit)="$event.preventDefault(); save()"
+    data-e2e="visits.form"
+  >
+    <h2 class="sk-h2 sk-m0">{{ i18n.t(d.id ? 'visits.edit' : 'visits.add') }}</h2>
+    <div class="sk-fieldrow">
+      <sk-field [label]="i18n.t('visits.firstName')" [error]="error('firstName')">
+        <input
+          skInput
+          type="text"
+          maxlength="60"
+          autocomplete="off"
+          [value]="d.firstName"
+          (input)="form.set({ firstName: value($event) })"
+          data-e2e="visits.firstName"
+        />
+      </sk-field>
+      <sk-field [label]="i18n.t('visits.lastName')" [error]="error('lastName')">
+        <input
+          skInput
+          type="text"
+          maxlength="60"
+          autocomplete="off"
+          [value]="d.lastName"
+          (input)="form.set({ lastName: value($event) })"
+          data-e2e="visits.lastName"
+        />
+      </sk-field>
+    </div>
+    <sk-field [label]="i18n.t('visits.day')" [error]="error('day')">
+      <input
+        skInput
+        skDate
+        class="sk-num"
+        inputmode="numeric"
+        autocomplete="off"
+        [value]="d.day"
+        (input)="form.set({ day: value($event) })"
+        data-e2e="visits.day"
+      />
+    </sk-field>
+    @if (noSchool()) {
+      <div class="sk-banner" role="status" data-e2e="visits.noSchool">
+        <sk-icon name="alert" />
+        <span class="sk-grow sk-min0">{{ i18n.t('visits.noSchool') }}</span>
+      </div>
+    }
+    <div class="sk-fieldrow">
+      @if ((answer()?.places?.sites?.length ?? 0) > 1) {
+        <sk-field [label]="i18n.t('visits.site')">
+          <select skInput (change)="form.set({ siteId: value($event) })" data-e2e="visits.site">
+            @for (s of answer()!.places!.sites; track s.id) {
+              <option [value]="s.id" [selected]="s.id === d.siteId">{{ s.name }}</option>
+            }
+          </select>
+        </sk-field>
+      }
+      @if (answer()?.places?.levels?.length) {
+        <sk-field [label]="i18n.t('visits.level')">
+          <select skInput (change)="form.set({ levelId: value($event) })" data-e2e="visits.level">
+            <option value="" [selected]="d.levelId === ''">{{ i18n.t('visits.wholeSite.option') }}</option>
+            @for (l of answer()!.places!.levels; track l.id) {
+              <option [value]="l.id" [selected]="l.id === d.levelId">{{ l.name }}</option>
+            }
+          </select>
+        </sk-field>
+      }
+    </div>
+    <fieldset class="sk-dl-set">
+      <legend class="sk-label">{{ i18n.t('visits.when') }}</legend>
+      <div class="sk-seg sk-seg--wrap">
+        @for (p of parts(); track p.id) {
+          <button
+            type="button"
+            [attr.aria-pressed]="d.parts.includes(p.id)"
+            (click)="toggle(p.id)"
+            [attr.data-e2e]="`visits.part.${p.id}`"
+          >
+            {{ p.name }}
+          </button>
+        }
+      </div>
+      @if (error('parts'); as text) {
+        <p class="sk-error"><sk-icon name="alert" />{{ text }}</p>
+      }
+    </fieldset>
+    <label class="sk-check">
+      <input type="checkbox" [checked]="d.eats" (change)="form.set({ eats: !d.eats })" data-e2e="visits.eats" />
+      {{ i18n.t('visits.eats') }}
+    </label>
+    <div class="sk-fieldrow">
+      <sk-field [label]="i18n.t('visits.kind')">
+        <select skInput (change)="form.set({ kind: value($event) })" data-e2e="visits.kind">
+          <option value="" [selected]="d.kind === ''">{{ i18n.t('visits.kind.none') }}</option>
+          @for (k of kinds(); track k.id) {
+            <option [value]="k.id" [selected]="k.id === d.kind">{{ k.name }}</option>
+          }
+          <option [value]="OWN_WORDS" [selected]="d.kind === OWN_WORDS">{{ i18n.t('visits.kind.own') }}</option>
+        </select>
+      </sk-field>
+      @if (d.kind === OWN_WORDS) {
+        <sk-field [label]="i18n.t('visits.remark')" [error]="error('remark')">
+          <input
+            skInput
+            type="text"
+            maxlength="80"
+            autocomplete="off"
+            [value]="d.remark"
+            (input)="form.set({ remark: value($event) })"
+            data-e2e="visits.remark"
+          />
+        </sk-field>
+      }
+    </div>
+    <div class="sk-notice-line" data-e2e="visits.deleted">
+      <sk-icon name="info" /><span>{{ i18n.t('visits.deleted') }}</span>
+    </div>
+    <div class="sk-notice-line" data-e2e="visits.told">
+      <sk-icon name="bell" /><span>{{ told() }}</span>
+    </div>
+    @if (cancelling()) {
+      <div class="sk-banner" role="alert">
+        <sk-icon name="alert" />
+        <span class="sk-grow sk-min0">{{ i18n.t('visits.cancel.ask') }}</span>
+      </div>
+      <div class="sk-actions">
+        <button skButton (click)="cancelling.set(false)">{{ i18n.t('visits.back') }}</button>
+        <button skButton variant="danger" (click)="cancel()" data-e2e="visits.cancel.sure">
+          {{ i18n.t('visits.cancel') }}
+        </button>
+      </div>
+    } @else {
+      <div class="sk-actions">
+        @if (d.id) {
+          <button skButton variant="ghost" (click)="cancelling.set(true)" data-e2e="visits.cancel">
+            <sk-icon name="trash" />{{ i18n.t('visits.cancel') }}
+          </button>
+        }
+        <button skButton (click)="close()" data-e2e="visits.close">{{ i18n.t('visits.close') }}</button>
+        <button skButton variant="primary" type="submit" [disabled]="form.saving()" data-e2e="visits.save">
+          {{ i18n.t('visits.save') }}
+        </button>
+      </div>
+    }
+  </form>
+}
+<sk-save-note
+  okId="visits.saved"
+  badId="visits.note"
+  [saved]="saved()"
+  [failed]="note()"
+  [jump]="form.tried()"
+  [stale]="form.stale.is()"
+  (reload)="reload()"
+/>
+
+@if (answer()) {
+  @for (d of days(); track d.id) {
+    <section class="sk-vstack" [attr.aria-label]="d.name" data-e2e="visits.dayOf">
+      <h2 class="sk-h3 sk-m0">{{ d.name }}</h2>
+      <ul class="sk-list" [attr.aria-label]="d.name">
+        @for (x of d.visits; track x.v.id) {
+          <li class="sk-dl-item" data-e2e="visits.item">
+            <span class="sk-list-main">
+              <span class="sk-list-title">{{ x.name }}</span>
+              <span>{{ x.when }}</span>
+              <span class="sk-list-meta">{{ x.where }}</span>
+            </span>
+            <button
+              skButton
+              variant="ghost"
+              [attr.aria-label]="i18n.t('visits.change.label', { name: x.name })"
+              (click)="edit(x.v)"
+              data-e2e="visits.change"
+            >
+              {{ i18n.t('visits.change') }}
+            </button>
+          </li>
+        }
+      </ul>
+    </section>
+  } @empty {
+    <div class="sk-card sk-empty" data-e2e="visits.none">{{ i18n.t('visits.none') }}</div>
+  }
+  <p class="sk-xs sk-muted sk-m0">{{ i18n.t('visits.deleted.short') }}</p>
+}

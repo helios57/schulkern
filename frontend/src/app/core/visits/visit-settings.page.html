@@ -1,0 +1,86 @@
+<header class="sk-pagehead">
+  <div>
+    <a skButton variant="ghost" class="sk-btn--flush sk-self-start" [type]="null" routerLink="/settings">
+      <sk-icon name="back" />{{ i18n.t('settings.title') }}
+    </a>
+    <h1 class="sk-h1">{{ i18n.t('visits.title') }}</h1>
+  </div>
+</header>
+<sk-leave />
+@if (failed()) {
+  <p class="sk-error" role="alert"><sk-icon name="alert" />{{ i18n.t('settings.error.load') }}</p>
+}
+@if (form.draft(); as d) {
+  <form
+    [attr.inert]="form.saving() ? '' : null"
+    class="sk-card sk-form sk-dl-form"
+    novalidate
+    (submit)="$event.preventDefault(); save()"
+    data-e2e="visits.settings"
+  >
+    <h2 class="sk-h3 sk-m0" id="vs-kinds">{{ i18n.t('visits.kinds') }}</h2>
+    <p class="sk-help sk-m0">{{ i18n.t('visits.kinds.help') }}</p>
+    <ul class="sk-dl-rows" aria-labelledby="vs-kinds">
+      @for (k of d.kinds; track $index) {
+        <li class="sk-dl-stop" data-e2e="visits.kinds.row">
+          <sk-field
+            [label]="i18n.t('visits.kinds.name', { n: $index + 1 })"
+            [error]="wrongKinds()[$index] ? i18n.t(wrongKinds()[$index]!) : ''"
+          >
+            <input
+              skInput
+              type="text"
+              maxlength="40"
+              autocomplete="off"
+              [value]="k.name"
+              (input)="rename($index, value($event))"
+              data-e2e="visits.kinds.name"
+            />
+          </sk-field>
+          <button
+            skButton
+            variant="ghost"
+            [attr.aria-label]="i18n.t('visits.kinds.remove', { name: k.name })"
+            (click)="remove($index)"
+            data-e2e="visits.kinds.remove"
+          >
+            <sk-icon name="trash" />{{ i18n.t('visits.remove') }}
+          </button>
+        </li>
+      }
+    </ul>
+    <button skButton class="sk-self-start" (click)="add()" data-e2e="visits.kinds.add">
+      <sk-icon name="plus" />{{ i18n.t('visits.kinds.add') }}
+    </button>
+    <sk-field
+      [label]="i18n.t('visits.remindAt')"
+      [help]="i18n.t('visits.remindAt.help')"
+      [error]="wrongTime() ? i18n.t('visits.remindAt.error') : ''"
+    >
+      <input
+        skInput
+        class="sk-num"
+        type="text"
+        inputmode="numeric"
+        autocomplete="off"
+        [value]="d.remindAt"
+        (input)="form.set({ remindAt: value($event) })"
+        data-e2e="visits.remindAt"
+      />
+    </sk-field>
+    <div class="sk-actions">
+      <button skButton variant="primary" type="submit" [disabled]="form.saving()" data-e2e="visits.settings.save">
+        {{ i18n.t('visits.save') }}
+      </button>
+    </div>
+  </form>
+}
+<sk-save-note
+  okId="visits.settings.saved"
+  badId="visits.settings.note"
+  [saved]="saved()"
+  [failed]="note()"
+  [jump]="form.tried()"
+  [stale]="form.stale.is()"
+  (reload)="reload()"
+/>

@@ -153,7 +153,7 @@ func text(s *string) string {
 	return *s
 }
 
-// Uses says which sites and levels the plans of today and later name, so the settings keep them (settings.Usage).
+// Uses says which sites and levels the plans and visits of today and later name, so the settings keep them (settings.Usage).
 type Uses struct{}
 
 // ListUses implements settings.Usage.
@@ -165,7 +165,8 @@ func (Uses) ListUses(ctx context.Context, db settings.Querier, now time.Time) (s
 		    SELECT p.site_id, p.level_id FROM staff_plan_parts p JOIN live USING (member_id)
 		    WHERE p.valid_from >= coalesce((SELECT max(valid_from) FROM staff_plans s WHERE s.member_id = p.member_id AND s.valid_from <= $1::date), $1::date)
 		    UNION ALL SELECT d.site_id, d.level_id FROM staff_days d JOIN live USING (member_id) WHERE d.day >= $1::date
-		    UNION ALL SELECT site_id, NULL FROM live WHERE user_id IS NULL)
+		    UNION ALL SELECT site_id, NULL FROM live WHERE user_id IS NULL
+		    UNION ALL SELECT site_id, level_id FROM visits WHERE day >= $1::date AND cancelled_at IS NULL)
 		SELECT coalesce(site_id::text, ''), coalesce(level_id::text, ''), count(*) FROM named GROUP BY 1, 2`, today(now))
 	if err != nil {
 		return out, fmt.Errorf("onsite: counting the sites of the plan: %w", err)

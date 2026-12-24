@@ -97,10 +97,16 @@ func NewHooks(p *presence.Hooks) *Hooks { return &Hooks{presence: p} }
 // AddPlaces registers a feature that knows where the children are.
 func (h *Hooks) AddPlaces(p Places) { h.places = append(h.places, p) }
 
-// On is the day as it is known now: with the absences, the days that differ and the visits. It is read on the connection of the caller, so for
+// On is the day as it is known now: with the absences, the days that differ and, until the day is over at now, the visits. It is read on the connection of the caller, so for
 // somebody whom a pickup restriction names the child is not in it (people.Keeper).
-func (h *Hooks) On(ctx context.Context, db Querier, day time.Time) (Day, error) {
-	return h.read(ctx, db, day, false)
+func (h *Hooks) On(ctx context.Context, db Querier, now, day time.Time) (Day, error) {
+	out, err := h.read(ctx, db, day, false)
+	if err != nil {
+		return out, err
+	}
+	visitors, err := visitorsOn(ctx, db, now, day, out.Times)
+	out.People = append(out.People, visitors...)
+	return out, err
 }
 
 // Usual is a day as the weeks alone say it: without absences, single days and visits, and as if there were school (REQ-CUST-SAFE-014).

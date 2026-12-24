@@ -218,9 +218,12 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 		if err := clearReports(ctx, tx, now); err != nil {
 			return err
 		}
-		// What visitors entered in the staff plan; it names sites and levels, and the personas keep their accounts.
-		if _, err := tx.Exec(ctx, `DELETE FROM staff_members`); err != nil {
-			return err
+		// What visitors entered in the staff plan and as visits; it names sites and levels, and the personas keep their accounts.
+		for _, sql := range []string{`DELETE FROM staff_members`, `DELETE FROM visits`, `DELETE FROM visit_kinds`,
+			`INSERT INTO visit_kinds (name, position) VALUES ('Schnuppern', 1), ('Handwerk', 2), ('Elternbesuch', 3)`, `UPDATE visit_settings SET remind_at = DEFAULT, row_version = row_version + 1`} {
+			if _, err := tx.Exec(ctx, sql); err != nil {
+				return err
+			}
 		}
 		// The module catalog (it names subjects and teachers) and the roster go first (classes name
 		// their teachers, whose accounts go next); they are written

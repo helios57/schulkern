@@ -112,6 +112,7 @@ var noChild = map[string]string{
 	"core.staff_away":                  "the staff plan of an adult, no child",
 	"core.staff_day":                   "the staff plan of an adult, no child",
 	"core.staff_plan":                  "the staff plan of an adult, no child",
+	"core.visit":                       "a visitor of the school, no child",
 	"dates.cancelled":                  "a date of the school",
 	"dates.moved":                      "a date of the school",
 	"epochs.cancel_decided":            "an offering by its title, no child",
@@ -456,6 +457,7 @@ func buildWalkWorld(t *testing.T, h *harness) *walkWorld {
 		"print_id":  one(`SELECT print_id::text FROM emergency_list_prints`),
 		"level_ids": one(`SELECT student_level_id($1::uuid, '2026-11-16', '2026-11-16')::text`, w.mael),
 	}
+	w.ids["visit_id"] = one(`INSERT INTO visits (day, parts, first_name, last_name, eats, updated_at) VALUES ('2026-11-20', B'100', 'Karl', 'Rundgang', false, '2026-11-01') RETURNING visit_id::text`)
 	// Nothing of these exists about the child here; the walk names nobody with them.
 	for _, name := range []string{"survey_id", "template_id", "self_module_id", "run_id", "recovery_id", "block_id", "sentence_id", "section_id", "key_id", "entry_id",
 		"deputy_id", "chore_id", "catalog_id", "wave_id", "takedown_id", "staff_meal_id", "session_id", "removal_id", "passkey_id", "check_id", "assignment_id", "flag_id", "contact_id", "attachment_ids", "extra_id", "message_id", "move_id", "note_id", "offer_id", "other_user_ids",
@@ -467,7 +469,7 @@ func buildWalkWorld(t *testing.T, h *harness) *walkWorld {
 		"driver_user_id": w.userID(seed.Beat), "offering_id": offering, "module_id": module, "class_id": class, "class_ids": class, "epoch_id": epoch, "room_id": room, "subject_id": subject,
 		"service_id": service, "field_id": field, "route_id": line.Route.Id, "grid_id": w.text(`SELECT time_grid_id::text FROM time_grids WHERE is_default`), "level_id": w.ids["level_ids"][0], "level_ids": w.ids["level_ids"][0],
 		"kind_id": w.text(`SELECT kind_id::text FROM date_kinds WHERE NOT day_off LIMIT 1`), "date_id": w.ids["date_id"][0], "academic_year_id": w.ids["academic_year_id"][0], "delegate_id": w.userID(seed.Lukas),
-		"category_id": w.ids["category_id"][0], "deputy_user_id": w.userID(seed.TeacherNamed("Lang").Person()), "year_id": w.ids["academic_year_id"][0]}
+		"visit_id": w.ids["visit_id"][0], "category_id": w.ids["category_id"][0], "deputy_user_id": w.userID(seed.TeacherNamed("Lang").Person()), "year_id": w.ids["academic_year_id"][0]}
 	return w
 }
 

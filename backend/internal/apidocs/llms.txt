@@ -326,6 +326,13 @@
 - /api/v1/schulkern.core.v1.StaffService/PreviewStaffExit  [read only; roles SCHOOL_ADMIN]: What an exit on a last day would do: what goes to the successor, which roles end and what stays.
 - /api/v1/schulkern.core.v1.StaffService/WithdrawStaffRecovery  [browser only]: Takes the caller's own open recovery back; the to-do of the school admins goes and the person hears that it ended.
 
+### VisitService
+
+- /api/v1/schulkern.core.v1.VisitService/CancelVisit  [roles TEACHER,SECRETARY,CARE_STAFF,SCHOOL_ADMIN]: Takes a visit off the lists; whoever was reminded hears of it.
+- /api/v1/schulkern.core.v1.VisitService/ListVisits  [read only; roles TEACHER,SECRETARY,CARE_STAFF,SCHOOL_ADMIN]: The visits of today and later, by day, with what the form offers.
+- /api/v1/schulkern.core.v1.VisitService/SaveVisit  [roles TEACHER,SECRETARY,CARE_STAFF,SCHOOL_ADMIN]: Enters a visit (empty visit_id) or changes one.
+- /api/v1/schulkern.core.v1.VisitService/SaveVisitSettings  [roles SCHOOL_ADMIN]: Saves the kinds of visits and the time of the reminder; one audit row, nobody is told.
+
 ### CatalogImportService
 
 - /api/v1/schulkern.epochs.v1.CatalogImportService/ApplyCatalogImport  [browser only]: Commits a dry run in one transaction: the same files are checked again against the catalog as it is now, the rows without a problem are created (modules with generated codes, offerings as drafts), the teachers named i...

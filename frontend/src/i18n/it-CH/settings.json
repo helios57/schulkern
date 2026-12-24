@@ -27,6 +27,8 @@
   "care.hint": "Gruppi con orari, posti e prezzi",
   "broadcasts.title": "Modelli per avvisi urgenti",
   "broadcasts.hint": "Testi pronti, per esempio per la chiusura della scuola",
+  "visits.title": "Visite",
+  "visits.hint": "I tipi di visite e quando il team viene avvisato.",
   "theme.heading": "Aspetto della scuola",
   "theme.lead": "Vale per l’app, la pagina di accesso, le e-mail e i PDF. Dopo il salvataggio le modifiche appaiono a tutti entro 2 secondi, senza ricaricare.",
   "theme.preset": "Modello",

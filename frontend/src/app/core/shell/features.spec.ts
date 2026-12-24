@@ -130,6 +130,7 @@ describe('feature routes', () => {
       'exports',
       'kitchen',
       'absences',
+      'attendance',
       'bus',
     ]);
   });

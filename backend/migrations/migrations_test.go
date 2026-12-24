@@ -12,7 +12,7 @@ import (
 )
 
 // The categories of DATA-MODEL §5, and NONE for a table without personal data.
-var retention = regexp.MustCompile(`^retention: (NONE|APPLICANT|OPERATIONAL|SAFETY|HEALTH|ACADEMIC|FINANCIAL|AUDIT_HEALTH|AUDIT_ADMIN|LOGINS|AUDIT_LOGINS|INCIDENT)\b`)
+var retention = regexp.MustCompile(`^retention: (NONE|APPLICANT|OPERATIONAL|SAFETY|HEALTH|ACADEMIC|FINANCIAL|AUDIT_HEALTH|AUDIT_ADMIN|LOGINS|AUDIT_LOGINS|INCIDENT|VISIT)\b`)
 
 // DATA-MODEL §1.10: every table states its retention category (or that it holds no personal
 // data) as the start of its comment. A new table without one fails here.

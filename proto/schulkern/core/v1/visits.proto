@@ -1,0 +1,131 @@
+// VisitService: the visitors who are announced for a day (*Besuche*; REQ-CUST-GOV-056; slice 7B.8, UJ-09.S87, S88, S95, E85). The team of the level at
+// the site is reminded on the last school day before. After the day nobody reads the name any more, and a job deletes it in the night.
+syntax = "proto3";
+
+package schulkern.core.v1;
+
+import "schulkern/common/v1/types.proto";
+import "schulkern/core/v1/staff_plan.proto";
+
+option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1;corev1";
+
+// Authorization (PROFILES §3, "Announced visits"): every teacher, the care staff, the secretary and the school admin; the settings the school admin
+// alone. Everyone else gets PERMISSION_DENIED.
+service VisitService {
+  // The visits of today and later, by day, with what the form offers. INVALID_ARGUMENT "day".
+  rpc ListVisits(ListVisitsRequest) returns (ListVisitsResponse);
+  // Enters a visit (empty visit_id) or changes one. One for today tells nobody and stands on the open lists; one that is entered after the time of its
+  // reminder is told at once. Whoever was reminded hears of a change. INVALID_ARGUMENT "day" (before today or more than two years ahead), "site_id",
+  // "level_id", "parts", "first_name", "last_name", "kind_id", "remark"; NOT_FOUND "visit"; ABORTED "stale".
+  rpc SaveVisit(SaveVisitRequest) returns (SaveVisitResponse);
+  // Takes a visit off the lists; whoever was reminded hears of it. INVALID_ARGUMENT "visit_id"; NOT_FOUND "visit"; ABORTED "stale".
+  rpc CancelVisit(CancelVisitRequest) returns (CancelVisitResponse);
+  // Saves the kinds of visits and the time of the reminder; one audit row, nobody is told. INVALID_ARGUMENT "remind_at", "kind:<n>" (the n-th name is
+  // empty, too long or there twice, counted from 0), "kind_id"; ABORTED "stale".
+  rpc SaveVisitSettings(SaveVisitSettingsRequest) returns (SaveVisitSettingsResponse);
+}
+
+// A visit.
+message Visit {
+  // The id (UUID); empty for a new one.
+  string id = 1;
+  // The day.
+  schulkern.common.v1.LocalDate day = 2;
+  // The site; empty in a school without sites.
+  string site_id = 3;
+  // The level whose team it concerns; empty for the whole site.
+  string level_id = 4;
+  // The parts of the day.
+  repeated DayPart parts = 5;
+  // The first name.
+  string first_name = 6;
+  // The last name.
+  string last_name = 7;
+  // What it is about, from the school's list; empty for none or own words.
+  string kind_id = 8;
+  // What it is about in own words, at most 80 characters; only without a kind.
+  string remark = 9;
+  // The visitor eats along at midday.
+  bool eats = 10;
+  // The version, which a save sends back.
+  int64 version = 11;
+}
+
+// A kind of visit.
+message VisitKind {
+  // The id (UUID); empty for a new one.
+  string id = 1;
+  // The name, at most 40 characters.
+  string name = 2;
+  // Only visits that have it still show it.
+  bool removed = 3;
+}
+
+// What to read.
+message ListVisitsRequest {
+  // A day to ask whether there is school on it; none for no question.
+  schulkern.common.v1.LocalDate day = 1;
+}
+
+// The visits.
+message ListVisitsResponse {
+  // The visits of today and later, by day and name.
+  repeated Visit visits = 1;
+  // The kinds in the order of the school.
+  repeated VisitKind kinds = 2;
+  // The sites, the levels and whether the day has a midday.
+  StaffPlaces places = 3;
+  // When the team is reminded, "HH:MM".
+  string remind_at = 4;
+  // The version of the settings, which a save sends back.
+  int64 settings_version = 5;
+  // There is no school on the day that was asked for.
+  bool no_school = 6;
+}
+
+// A visit to save.
+message SaveVisitRequest {
+  // UUID chosen by the client; a repeated request gets the first answer.
+  string idempotency_key = 1;
+  // The visit; its version is the one that was opened.
+  Visit visit = 2;
+}
+
+// The saved visit, without a name.
+message SaveVisitResponse {
+  // Its id.
+  string id = 1;
+  // Its new version.
+  int64 version = 2;
+}
+
+// A visit to cancel.
+message CancelVisitRequest {
+  // UUID chosen by the client; a repeated request gets the first answer.
+  string idempotency_key = 1;
+  // The visit.
+  string visit_id = 2;
+  // The version that was seen.
+  int64 expected_version = 3;
+}
+
+// Nothing.
+message CancelVisitResponse {}
+
+// The settings to save.
+message SaveVisitSettingsRequest {
+  // UUID chosen by the client; a repeated request gets the first answer.
+  string idempotency_key = 1;
+  // The version that was opened.
+  int64 expected_version = 2;
+  // Every kind there is now, in order; a kind that is missing is removed.
+  repeated VisitKind kinds = 3;
+  // When the team is reminded, "HH:MM".
+  string remind_at = 4;
+}
+
+// The saved settings.
+message SaveVisitSettingsResponse {
+  // The new version.
+  int64 version = 1;
+}

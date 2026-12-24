@@ -39,6 +39,8 @@ export const settingsRoutes: Routes = [
         resolve: { texts: () => inject(I18n).register('devices', devicesDictionary) },
         loadComponent: () => import('../devices/devices.page').then((m) => m.DevicesPage),
       },
+      // The kinds of visits and the time of their reminder (slice 7B.8, board SettingsDaily).
+      { path: 'visits', loadChildren: () => import('../visits/visits.routes').then((m) => m.visitSettingsRoutes) },
       // The master data of the daily features (slice 6C.0), each only while its feature is on.
       {
         path: 'bus',

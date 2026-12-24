@@ -104,7 +104,7 @@ func (w *walkWorld) word(name string) string {
 		return "neu." + uuid.New().String()[:8] + "@example.ch"
 	case name == "number":
 		return "+41790001122"
-	case name == "cutoff":
+	case name == "cutoff" || name == "remind_at":
 		return "08:00"
 	case name == "reference" || name == "group_name":
 		return "Rundgang 1"
@@ -343,6 +343,10 @@ var realRequests = map[string]func(w *walkWorld, who *testfx.RPC) []proto.Messag
 	},
 	"/schulkern.core.v1.PickupService/SavePickupRestriction": func(w *walkWorld, _ *testfx.RPC) []proto.Message {
 		return []proto.Message{&corev1.SavePickupRestrictionRequest{IdempotencyKey: uuid.New().String(), StudentId: w.neutral["student_id"], PersonName: "Karl Rundgang", Reference: "KESB 2026-115"}}
+	},
+	"/schulkern.core.v1.VisitService/SaveVisit": func(*walkWorld, *testfx.RPC) []proto.Message {
+		return []proto.Message{&corev1.SaveVisitRequest{IdempotencyKey: uuid.New().String(), Visit: &corev1.Visit{Day: &commonv1.LocalDate{Year: 2026, Month: 11, Day: 17}, Parts: []corev1.DayPart{corev1.DayPart_DAY_PART_MORNING},
+			FirstName: "Karl", LastName: "Rundgang", Remark: "Rundgang"}}}
 	},
 	"/schulkern.core.v1.SchoolDatesService/SaveSchoolDate": func(w *walkWorld, _ *testfx.RPC) []proto.Message {
 		return []proto.Message{&corev1.SaveSchoolDateRequest{IdempotencyKey: uuid.New().String(), YearId: w.neutral["year_id"], Date: &corev1.SchoolDate{KindId: w.neutral["kind_id"], Title: "Rundgang",

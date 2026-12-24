@@ -303,6 +303,11 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.core.v1.ChoreService/AssignChore":      choreWriters,
 	"/schulkern.core.v1.ChoreService/SetChoreCheck":    choreWriters,
 	"/schulkern.core.v1.ChoreService/RemoveChore":      choreWriters,
+	// Announced visits (slice 7B.8): ✓ teacher, care staff, secretary and school admin; their kinds the school admin alone.
+	"/schulkern.core.v1.VisitService/ListVisits":        yearReportListers,
+	"/schulkern.core.v1.VisitService/SaveVisit":         yearReportListers,
+	"/schulkern.core.v1.VisitService/CancelVisit":       yearReportListers,
+	"/schulkern.core.v1.VisitService/SaveVisitSettings": schoolAdmin,
 	// Attendance list (slice 7B.3): R teacher, care staff, secretary and school admin.
 	"/schulkern.safety.v1.AttendanceService/GetAttendance":        yearReportListers,
 	"/schulkern.safety.v1.AttendanceService/ExportAttendanceWeek": yearReportListers,

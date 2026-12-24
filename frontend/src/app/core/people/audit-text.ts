@@ -36,6 +36,8 @@ const SETTINGS_SECTIONS: Readonly<Record<string, I18nKey>> = {
   noon: 'people.audit.settings.noon',
   // Slice 7B.1: noon and the midday around it.
   day_parts: 'people.audit.settings.day_parts',
+  // Slice 7B.8: the kinds of visits and the time of their reminder.
+  visits: 'people.audit.settings.visits',
   // Slice 6C.0: the lines of the bus, the groups of the care, the prepared broadcasts.
   bus_route: 'people.audit.settings.bus_route',
   care_offer: 'people.audit.settings.care_offer',

@@ -90,6 +90,12 @@ export const shellRoutes: Routes = [
         canMatch: [listReaders],
         loadChildren: () => import('../lists/lists.routes').then((m) => withEnd(m.listsRoutes)),
       },
+      // The announced visits (slice 7B.8, board Visits): every teacher, the care staff and the office.
+      {
+        path: 'visits',
+        canMatch: [listReaders],
+        loadChildren: () => import('../visits/visits.routes').then((m) => withEnd(m.visitsRoutes)),
+      },
       // Who may collect which child (slice 9B.2): the care staff and the office.
       {
         path: 'pickup',

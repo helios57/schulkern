@@ -1,6 +1,6 @@
 package seed
 
-// The daily life of the public demo (features absences, bus, care and safety, and the pickup restriction; REQ-TECH-QA-012, REQ-CUST-OPS-001, -006, -010,
+// The daily life of the public demo (features absences, bus, care and safety, who is there, and the pickup restriction; REQ-TECH-QA-012, REQ-CUST-OPS-001, -006, -010,
 // REQ-CUST-SAFE-012): a few invented examples for each page, written with the commands of the features. The tables exist whether a feature is on or
 // not, and with it off nobody sees them. In the summer, without a school day ahead, there are the lines, the groups and the messages alone.
 
@@ -76,7 +76,7 @@ func WriteDemoDaily(ctx context.Context, conn *pgx.Conn, now time.Time) error {
 		for _, x := range []struct {
 			what  string
 			write func() error
-		}{{"the messages", d.messages}, {"the care", d.care}, {"the bus", d.bus}, {"the absences", d.absences}} {
+		}{{"the messages", d.messages}, {"the care", d.care}, {"the bus", d.bus}, {"the absences", d.absences}, {"who is there", d.onsite}} {
 			if err := x.write(); err != nil {
 				return fmt.Errorf("%s: %w", x.what, err)
 			}
@@ -317,7 +317,7 @@ func (d *daily) restriction(report func(who context.Context, student string) err
 // silent takes back what the commands would tell: the notices, their neutral emails and the live events. The trail begins empty, as after Reset.
 func (d *daily) silent() error {
 	for _, sql := range []string{
-		`DELETE FROM notifications WHERE created_at = $1 AND (kind LIKE 'absences.%' OR kind LIKE 'bus.%' OR kind LIKE 'meals.%')`,
+		`DELETE FROM notifications WHERE created_at = $1 AND (kind LIKE 'absences.%' OR kind LIKE 'bus.%' OR kind LIKE 'meals.%' OR kind LIKE 'core.staff\_%' OR kind = 'core.visit')`,
 		`DELETE FROM domain_events WHERE created_at = $1 AND type ~ '^schulkern\.(absences|bus|care|safety|meals|core)\.'`,
 	} {
 		if _, err := d.tx.Exec(d.ctx, sql, d.now); err != nil {
@@ -327,7 +327,7 @@ func (d *daily) silent() error {
 	if _, err := d.tx.Exec(d.ctx, `TRUNCATE admin_audit_log`); err != nil {
 		return err
 	}
-	_, err := d.tx.Exec(d.ctx, `DELETE FROM background_jobs WHERE feature = $1 AND kind = $2 AND status = 'QUEUED' AND created_at = $3 AND encode(payload, 'escape') ~ '(absences|bus|meals)\.'`,
+	_, err := d.tx.Exec(d.ctx, `DELETE FROM background_jobs WHERE feature = $1 AND kind = $2 AND status = 'QUEUED' AND created_at = $3 AND encode(payload, 'escape') ~ '(absences|bus|meals)\.|core\.(staff_|visit)'`,
 		jobs.FeatureCore, notify.JobNoticeEmail, d.now)
 	return err
 }

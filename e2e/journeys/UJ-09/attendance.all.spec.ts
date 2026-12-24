@@ -48,7 +48,8 @@ test.describe('UJ-09 who is here', () => {
     await expect(page.getByTestId('attendance.part')).toHaveValue('0');
     const persons = page.getByTestId('attendance.person');
     await expect(persons.filter({ hasText: 'Laura D.' })).toHaveCount(1);
-    for (const gone of ['Julia W.', 'Dario Z.', 'Leo K.']) await expect(persons.filter({ hasText: gone })).toHaveCount(0);
+    for (const gone of ['Julia W.', 'Dario Z.', 'Leo K.'])
+      await expect(persons.filter({ hasText: gone })).toHaveCount(0);
     // The adults of a level stand first, with a symbol and the word.
     const os = page.getByTestId('attendance.group').filter({ hasText: LEVEL });
     await expect(os.locator('li').first()).toContainText('Petra L.');

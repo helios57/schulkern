@@ -80,7 +80,7 @@ func TestDay(t *testing.T) {
 		{StudentID: s.student("Marco Bieri"), Day: tuesday, Halves: presence.Whole, Why: presence.OutWithSchool}})
 	h := onsite.NewHooks(p)
 	h.AddPlaces(elsewhere{{StudentID: s.student("Leo Keller"), SiteID: s.lernwil, From: "13:30", Until: "15:00"}})
-	d, err := h.On(ctx, s.pool, tuesday)
+	d, err := h.On(ctx, s.pool, s.clock.Now(), tuesday)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -114,7 +114,7 @@ func TestDay(t *testing.T) {
 		What: &corev1.SaveStaffDayRequest_Place{Place: &corev1.StaffPlace{SiteId: s.spielhausen}}}); err != nil {
 		t.Fatal(err)
 	}
-	holiday, err := h.On(ctx, s.pool, date(2, 23))
+	holiday, err := h.On(ctx, s.pool, s.clock.Now(), date(2, 23))
 	if err != nil || holiday.School || len(holiday.People) != 1 || s.timesOf(holiday, "Ruth Ammann") != "07:30-12:00 Spielhausen" || !holiday.Planned[s.spielhausen] {
 		t.Errorf("in the holidays: %+v, %v", holiday.People, err)
 	}
@@ -124,12 +124,12 @@ func TestDay(t *testing.T) {
 
 	// What cannot be read is an error, never a list without them.
 	h.AddPlaces(nowhere{})
-	if _, err := h.On(ctx, s.pool, tuesday); err == nil {
+	if _, err := h.On(ctx, s.pool, s.clock.Now(), tuesday); err == nil {
 		t.Error("a day without the places of a feature")
 	}
 	gone, cancel := context.WithCancel(ctx)
 	cancel()
-	if _, err := h.On(gone, s.pool, tuesday); err == nil {
+	if _, err := h.On(gone, s.pool, s.clock.Now(), tuesday); err == nil {
 		t.Error("a day without a database")
 	}
 }
@@ -155,7 +155,7 @@ func TestWhoCounts(t *testing.T) {
 	h := onsite.NewHooks(&presence.Hooks{})
 	asks := func(site, at, reader string) string {
 		t.Helper()
-		d, err := h.On(ctx, s.pool, tuesday)
+		d, err := h.On(ctx, s.pool, s.clock.Now(), tuesday)
 		if err != nil {
 			t.Fatal(err)
 		}
