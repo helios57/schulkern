@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"slices"
 	"testing"
 	"time"
 
@@ -153,7 +154,7 @@ func TestRestricted_onlyWhatHeSent(t *testing.T) {
 	_, err = s.svc.TakeBackReport(s.as(reto), &absencesv1.TakeBackReportRequest{IdempotencyKey: key(), RequestId: asked.Request.RequestId})
 	want(t, "taking back a report that the school has", err, codes.FailedPrecondition, "with_school")
 	s.decide(andrea, true, "Gesprochen mit Sandra Wyss")
-	// The restriction counts for the days of an absence, whatever holds today: once it covers only the 17th he reads the confirmed day, the
+	// A restriction that ends before the days of an absence changes nothing about it: once it covers only the 17th he reads the confirmed day, the
 	// declined one with its reason and the week as it counts, and a report about another day needs no call.
 	s.exec(`UPDATE pickup_restrictions SET valid_period = '[2026-11-17,2026-11-18)'`)
 	s.mustReport(reto, s.mael, days(date(2026, 12, 7), date(2026, 12, 7), whole))
@@ -482,8 +483,11 @@ func TestCalendarChanged(t *testing.T) {
 		f.Days[1].Before != presence.None || f.Days[1].After != presence.Whole {
 		t.Errorf("the fact: %+v", s.facts)
 	}
+	if len(s.together) != 1 || !slices.Equal(s.together[0], []string{s.mael}) {
+		t.Errorf("locked before: %v", s.together)
+	}
 	follow(settings.CalendarChange{Closed: []time.Time{day(2026, 12, 1)}})
-	if len(s.facts) != facts+1 || s.notices() != notices {
+	if len(s.facts) != facts+1 || s.notices() != notices || len(s.together) != 1 {
 		t.Error("a day outside every absence told somebody")
 	}
 }

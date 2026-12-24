@@ -27,6 +27,22 @@ describe('the open form of a setting', () => {
     expect(new Set(keys).size).toBe(4);
   });
 
+  it('knows whether something typed would be lost', async () => {
+    const form = new EditState<{ name: string }>();
+    expect(form.dirty()).toBe(false);
+    form.open({ name: 'a' });
+    expect(form.dirty()).toBe(false);
+    form.set({ name: 'b' });
+    expect(form.dirty()).toBe(true);
+    form.set({ name: 'a' });
+    expect(form.dirty()).toBe(false);
+    form.set({ name: 'b' });
+    await form.run(() => Promise.reject(new Error('no answer')));
+    expect(form.dirty()).toBe(true);
+    form.discard();
+    expect([form.dirty(), form.draft()]).toEqual([false, null]);
+  });
+
   it('keeps what was typed when somebody else saved', async () => {
     const form = new EditState<{ name: string }>();
     form.open({ name: 'mine' });

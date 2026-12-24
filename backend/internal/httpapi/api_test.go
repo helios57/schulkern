@@ -66,7 +66,7 @@ func newAPISite(t *testing.T, off func(string) bool) *apiSite {
 			return s.guard(ctx, method, req)
 		}
 		return ctx, nil
-	})
+	}, nil)
 	corev1.RegisterSessionServiceServer(reg, session.New(sessions, s.clock, nil))
 	accountv1.RegisterAccountServiceServer(reg, account.NewService(s.pool, s.clock, log).WithSessions(sessions))
 	corev1.RegisterChoreServiceServer(reg, chores.NewService(s.pool, s.clock, log, func() {}))

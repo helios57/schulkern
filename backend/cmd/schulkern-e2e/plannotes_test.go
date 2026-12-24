@@ -22,6 +22,7 @@ import (
 //
 // @UJ-15.E17
 func TestPlanReflections_aTeacherReadsAndAnotherStudentAndAnInfoOnlyGuardianAreDenied(t *testing.T) {
+	t.Parallel()
 	h := epochsHarness(t)
 	h.setClock(zurich(2026, 11, 13, 9))
 	h.exec(`UPDATE users SET status = 'ACTIVE' WHERE email IN ($1, 'jonas.flury@example.ch')`, seed.Nora.Email)
@@ -92,6 +93,7 @@ func TestPlanReflections_aTeacherReadsAndAnotherStudentAndAnInfoOnlyGuardianAreD
 //
 // @UJ-15.E34
 func TestPlanReflections_theThreeEarlierAnswersStay(t *testing.T) {
+	t.Parallel()
 	h := epochsHarness(t)
 	h.setClock(zurich(2026, 11, 13, 9))
 	h.exec(`UPDATE users SET status = 'ACTIVE' WHERE email = $1`, seed.Nora.Email)

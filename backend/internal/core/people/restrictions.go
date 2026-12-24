@@ -21,6 +21,15 @@ type Days struct{ From, To time.Time }
 // On is one day.
 func On(day time.Time) Days { return Days{From: day, To: day.AddDate(0, 0, 1)} }
 
+// Coming are the days for the question what somebody may know who reads or acts today: a restriction that begins after them holds from today on too
+// (REQ-CUST-SAFE-012). One that ends before them says nothing about them, and once all of them are over it counts as it held then.
+func (d Days) Coming(today time.Time) Days {
+	if d.To.Format(time.DateOnly) > today.Format(time.DateOnly) {
+		d.To = time.Time{}
+	}
+	return d
+}
+
 func (d Days) args() (from string, to any) {
 	if !d.To.IsZero() {
 		to = d.To.Format(time.DateOnly)
@@ -124,9 +133,9 @@ type Informed struct {
 }
 
 // InformedGuardians are the guardians who may learn today where the student is on the days: with custody or the academic view, not linked
-// for information only, and never one whom a pickup restriction names on one of these days, also one that begins later; by name.
+// for information only, and never one whom a pickup restriction names on one of these days or begins later; by name.
 func InformedGuardians(ctx context.Context, db Querier, today time.Time, days Days, studentID string) ([]Informed, error) {
-	from, to := days.args()
+	from, to := days.Coming(today).args()
 	rows, err := db.Query(ctx, `
 		SELECT g.user_id::text, u.first_name || ' ' || u.last_name, sg.custody
 		FROM student_guardians sg JOIN guardians g USING (guardian_id) JOIN users u ON u.user_id = g.user_id

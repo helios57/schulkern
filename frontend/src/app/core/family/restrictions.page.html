@@ -183,7 +183,7 @@
 } @else {
   <div class="sk-actions">
     @if (admin()) {
-      <button skButton variant="primary" (click)="open()" data-e2e="restrictions.record">
+      <button skButton variant="primary" [disabled]="saving()" (click)="open()" data-e2e="restrictions.record">
         <sk-icon name="plus" />{{ i18n.t('family.restriction.record') }}
       </button>
     }
@@ -222,6 +222,11 @@
                 · {{ i18n.t('family.restriction.by', { name: r.recordedByName }) }}
               }
             </div>
+            @if (r.calendarEnded) {
+              <p class="sk-notice-line" data-e2e="restrictions.row.calendar">
+                <sk-icon name="calendar" /><span>{{ i18n.t('family.restriction.calendar') }}</span>
+              </p>
+            }
             @if (r.endReason) {
               <div class="sk-sm" data-e2e="restrictions.row.reason">
                 {{ i18n.t('family.restriction.why.line', { reason: r.endReason }) }}
@@ -232,7 +237,13 @@
                 <sk-icon name="alert" />
                 <div class="sk-vstack">
                   <span>{{ i18n.t('family.restriction.match.later', { names: names(r.matches) }) }}</span>
-                  <button skButton class="sk-self-start" (click)="edit(r)" data-e2e="restrictions.row.matches.decide">
+                  <button
+                    skButton
+                    class="sk-self-start"
+                    [disabled]="saving()"
+                    (click)="edit(r)"
+                    data-e2e="restrictions.row.matches.decide"
+                  >
                     {{ i18n.t('family.restriction.match.decide') }}
                   </button>
                 </div>
@@ -288,6 +299,7 @@
               <div class="sk-actions">
                 <button
                   skButton
+                  [disabled]="saving()"
                   (click)="edit(r)"
                   [attr.aria-label]="i18n.t('family.restriction.edit.of', { person: r.personName })"
                   data-e2e="restrictions.edit"
@@ -297,6 +309,7 @@
                 <button
                   skButton
                   variant="ghost"
+                  [disabled]="saving()"
                   (click)="askEnd(r)"
                   [attr.aria-label]="i18n.t('family.restriction.end.of', { person: r.personName })"
                   data-e2e="restrictions.end"

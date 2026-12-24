@@ -172,6 +172,56 @@ func TestPickupRestriction(t *testing.T) {
 	}
 }
 
+// UJ-10.E50: the child's own calendar link ends with a restriction that is recorded, also one that begins later, or that names another account; the page
+// says so until the office has given her a new one, and no other link ends.
+func TestPickupRestriction_endsTheCalendarLink(t *testing.T) {
+	s := newSite(t)
+	mael := s.student("Mael", "Wyss")
+	reto, retoUser := s.guardian("reto@example.ch")
+	_, sandraUser := s.guardian("sandra@example.ch")
+	other := s.id(`SELECT student_id::text FROM students WHERE student_id <> $1::uuid AND user_id IS NULL ORDER BY 1 LIMIT 1`, mael)
+	link := func(student string, n int) {
+		s.exec(`INSERT INTO ical_feeds (student_id, kind, token_hash, created_at) VALUES ($1::uuid, 'STUDENT', decode(repeat($2, 32), 'hex'), $3)`, student, fmt.Sprintf("%02x", n), s.clock.Now())
+	}
+	links := func() int { return s.count(`SELECT count(*) FROM ical_feeds WHERE student_id = $1::uuid`, mael) }
+	link(mael, 1)
+	link(other, 2)
+	s.exec(`INSERT INTO ical_feeds (user_id, kind, token_hash, created_at) VALUES ($1::uuid, 'FAMILY', decode(repeat('03', 32), 'hex'), $2)`, sandraUser, s.clock.Now())
+	id, err := s.restricts(1, mael, "", func(r *corev1.SavePickupRestrictionRequest) {
+		r.PersonName, r.ValidFrom = "Peter Beispiel", ymd(2027, 3, 1)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if links() != 0 || !s.restrictions(s.as("UP-09"), mael)[0].GetCalendarEnded() || s.count(`SELECT count(*) FROM ical_feeds`) != 2 {
+		t.Errorf("after it was recorded: %d links, %v", links(), s.restrictions(s.as("UP-09"), mael))
+	}
+	link(mael, 4)
+	if s.restrictions(s.as("UP-09"), mael)[0].GetCalendarEnded() {
+		t.Error("a new link is there")
+	}
+	change := func(n int, version int64, account string) {
+		t.Helper()
+		if _, err := s.restricts(n, "", "", func(r *corev1.SavePickupRestrictionRequest) {
+			r.RestrictionId, r.RowVersion, r.UserId, r.Reference = id, version, account, fmt.Sprint("KESB ", n)
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	change(2, 1, "")
+	if links() != 1 {
+		t.Error("another reference ended the new link")
+	}
+	change(3, 2, retoUser)
+	if links() != 0 || !s.restrictions(s.as("UP-09"), mael)[0].GetCalendarEnded() {
+		t.Error("the account that is named now keeps the link")
+	}
+	if _, err := s.restricts(4, other, "", func(r *corev1.SavePickupRestrictionRequest) { r.PersonName = "Peter Beispiel" }); err != nil || s.count(`SELECT count(*) FROM ical_feeds`) != 1 {
+		t.Errorf("the other child: %v", err)
+	}
+	_ = reto
+}
+
 // REQ-CUST-SAFE-012: when a restriction holds, by its first and last day.
 func TestPickupRestriction_states(t *testing.T) {
 	s := newSite(t)
@@ -474,6 +524,23 @@ func TestSetGuardianFlags_days(t *testing.T) {
 		lastDay(g.GetValidUntil()) != "2027-07-31" || g.GetRowVersion() != 2 || g.GetChangedReason() != "Entscheid" || g.GetChangedByName() != "Karin Tobler" {
 		t.Errorf("planned: %v", g)
 	}
+	// The form shows what is planned: opened again and saved, the notices of the planned stretch stay.
+	if err := set(41, 2, func(r *req) { r.ValidFrom, r.ValidUntil, r.Informed = ymd(2027, 3, 1), ymd(2027, 7, 31), true }); err != nil {
+		t.Fatal(err)
+	}
+	again := link("UP-09")
+	if !again.GetInformed() || again.GetPlannedFlags() == nil {
+		t.Errorf("the planned notices: %v", again)
+	}
+	if err := set(42, 3, func(r *req) {
+		r.ValidFrom, r.ValidUntil, r.Informed = ymd(2027, 3, 1), ymd(2027, 7, 31), again.GetInformed()
+	}); err != nil || !link("UP-09").GetInformed() {
+		t.Errorf("saved again as shown: %v, %v", err, link("UP-09"))
+	}
+	if err := set(43, link("UP-09").GetRowVersion(), func(r *req) { r.ValidFrom, r.ValidUntil = ymd(2027, 3, 1), ymd(2027, 7, 31) }); err != nil {
+		t.Fatal(err)
+	}
+	version := link("UP-09").GetRowVersion()
 	if got := link("UP-12").GetChangedReason(); got != "" {
 		t.Errorf("the secretary reads the reason %q", got)
 	}
@@ -486,7 +553,7 @@ func TestSetGuardianFlags_days(t *testing.T) {
 	}
 	// A page opened before is refused; what was planned is replaced by a change of today.
 	s.want("an old page", set(6, 1, func(r *req) { r.Flags = &corev1.GuardianFlags{Pickup: true} }), codes.Aborted, "stale")
-	if err := set(7, 2, func(r *req) { r.ValidFrom = ymd(2027, 2, 1) }); err != nil {
+	if err := set(7, version, func(r *req) { r.ValidFrom = ymd(2027, 2, 1) }); err != nil {
 		t.Fatal(err)
 	}
 	if n := s.count(`SELECT count(*) FROM student_guardians WHERE student_id = $1::uuid AND guardian_id = $2::uuid`, mael, reto); n != 2 {
@@ -508,14 +575,14 @@ func TestSetGuardianFlags_days(t *testing.T) {
 	}
 	// The automatic notices alone are a change too, without a notice about rights.
 	told := s.count(`SELECT count(*) FROM notifications`)
-	if err := set(9, 3, func(r *req) { r.Informed = true }); err != nil {
+	if err := set(9, version+1, func(r *req) { r.Informed = true }); err != nil {
 		t.Fatal(err)
 	}
 	if !link("UP-09").GetInformed() || s.count(`SELECT count(*) FROM notifications`) != told || s.count(`SELECT count(*) FROM guardian_link_history`) != was+1 {
 		t.Errorf("informed: %v", link("UP-09"))
 	}
 	// With custody the switch means nothing and is not kept.
-	if err := set(10, 4, func(r *req) { r.Flags, r.Informed = &corev1.GuardianFlags{Custody: true}, true }); err != nil || link("UP-09").GetInformed() {
+	if err := set(10, version+2, func(r *req) { r.Flags, r.Informed = &corev1.GuardianFlags{Custody: true}, true }); err != nil || link("UP-09").GetInformed() {
 		t.Errorf("with custody: %v", err)
 	}
 	trail, _, err := audit.List(context.Background(), s.pool, audit.Filter{Actions: []audit.Action{audit.GuardianFlagsChanged}}, 10)
@@ -530,6 +597,8 @@ func TestSetGuardianFlags_days(t *testing.T) {
 		"info_only,informed → custody (Entscheid)",
 		"info_only → info_only,informed (Entscheid)",
 		"custody,academic_view,billing → info_only,from=2027-02-01 (Entscheid)",
+		"info_only,informed,from=2027-03-01,until=2027-07-31 → info_only,from=2027-03-01,until=2027-07-31 (Entscheid)",
+		"info_only,from=2027-03-01,until=2027-07-31 → info_only,informed,from=2027-03-01,until=2027-07-31 (Entscheid)",
 		"custody,academic_view,billing → info_only,from=2027-03-01,until=2027-07-31 (Entscheid)",
 	}; !slices.Equal(lines, want) {
 		t.Errorf("the trail:\n%s", strings.Join(lines, "\n"))

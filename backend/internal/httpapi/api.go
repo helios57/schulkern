@@ -155,20 +155,29 @@ func (a *API) RegisterService(sd *grpc.ServiceDesc, ss any) {
 // runs in, or the refusal.
 type Guard func(ctx context.Context, fullMethod string, req any) (context.Context, error)
 
+// Ran reports whether a command of the caller is kept under a key as she sent it, from before the keys were bound to the content (bindKey).
+type Ran func(ctx context.Context, key string) bool
+
 // Registrar registers every service with the socket's server and with the API, so a new RPC is in both, behind the guard (nil: none).
-func Registrar(ws *wsgrpc.Server, api *API, guard Guard) grpc.ServiceRegistrar {
+func Registrar(ws *wsgrpc.Server, api *API, guard Guard, ran Ran) grpc.ServiceRegistrar {
 	if guard == nil {
 		guard = unguarded
 	}
-	return both{ws, api, guard}
+	if ran == nil {
+		ran = neverRan
+	}
+	return both{ws, api, guard, ran}
 }
 
 func unguarded(ctx context.Context, _ string, _ any) (context.Context, error) { return ctx, nil }
+
+func neverRan(context.Context, string) bool { return false }
 
 type both struct {
 	ws    *wsgrpc.Server
 	api   *API
 	guard Guard
+	ran   Ran
 }
 
 func (b both) RegisterService(sd *grpc.ServiceDesc, ss any) {
@@ -176,15 +185,15 @@ func (b both) RegisterService(sd *grpc.ServiceDesc, ss any) {
 	if r := refusalsOf(b.ws); r != nil && len(r.tell) > 0 {
 		told = r.wrap(sd)
 	}
-	sd = inViews(sd, b.guard)
-	b.ws.RegisterService(inViews(told, b.guard), ss)
+	sd = inViews(sd, b.guard, b.ran)
+	b.ws.RegisterService(inViews(told, b.guard, b.ran), ss)
 	b.api.RegisterService(sd, ss)
 }
 
 // inViews is sd with every unary method run in the view its request names (session.WithView) and behind the guard. The interceptors of wsgrpc run before the
 // request is decoded, so the method's own one does it. An interceptor the caller passes runs first and decides whether the method runs at
 // all, so it does not matter which wrapper of a service is the outer one.
-func inViews(sd *grpc.ServiceDesc, guard Guard) *grpc.ServiceDesc {
+func inViews(sd *grpc.ServiceDesc, guard Guard, ran Ran) *grpc.ServiceDesc {
 	out := *sd
 	out.Methods = slices.Clone(sd.Methods)
 	for i, m := range sd.Methods {
@@ -198,7 +207,7 @@ func inViews(sd *grpc.ServiceDesc, guard Guard) *grpc.ServiceDesc {
 					if ctx, err = guard(ctx, info.FullMethod, req); err != nil {
 						return nil, err
 					}
-					bindKey(req)
+					bindKey(req, func(key string) bool { return ran(ctx, key) })
 					return handler(ctx, req)
 				}
 				if outer == nil {
@@ -219,8 +228,9 @@ func inViews(sd *grpc.ServiceDesc, guard Guard) *grpc.ServiceDesc {
 
 // bindKey binds the idempotency key of a command to everything else the command says (PROTO-CONTRACTS §4): the same request again is the same command,
 // and one with the same key and another content is another one. So a form that keeps its key after a change is never answered with what it said
-// before. A key that is no UUID stays as it is, for the method to refuse.
-func bindKey(req any) {
+// before. A key that is no UUID stays as it is, for the method to refuse, and so does one under which a command ran before the keys were bound: a repeat
+// of it across that roll-out gets its answer and does nothing twice.
+func bindKey(req any, ran func(key string) bool) {
 	m, ok := req.(proto.Message)
 	if !ok {
 		return
@@ -230,7 +240,7 @@ func bindKey(req any) {
 	if fd == nil || fd.Kind() != protoreflect.StringKind {
 		return
 	}
-	if _, err := uuid.Parse(r.Get(fd).String()); err != nil {
+	if _, err := uuid.Parse(r.Get(fd).String()); err != nil || ran(r.Get(fd).String()) {
 		return
 	}
 	content, err := proto.MarshalOptions{Deterministic: true}.Marshal(m)

@@ -28,7 +28,7 @@ type pair struct {
 	log   []string
 	seen  map[string]int
 	away  map[int]bool // November days on which he is reported absent now
-	days  []int        // the November days it is about: on each of them the restriction holds
+	days  []int        // the November days it is about: on each of them the restriction holds, or it begins later
 	names [2]map[string]string
 	// sister: his other child is reported absent.
 	sister bool
@@ -233,9 +233,9 @@ func TestPlanned_theSameWithAndWithoutAnAbsence(t *testing.T) {
 	periods := []struct {
 		period string
 		days   []int
-	}{{"[2026-11-02,)", []int{12, 13, 17}}, {"[2026-11-12,)", []int{12, 13, 17}}, {"[2026-11-02,2026-11-13)", []int{12}}, {"[2026-11-12,2026-11-13)", []int{12}}}
+	}{{"[2026-11-02,)", []int{12, 13, 17}}, {"[2026-11-12,)", []int{12, 13, 17}}, {"[2026-11-30,)", []int{12, 13, 17}}, {"[2026-11-02,2026-11-13)", []int{12}}, {"[2026-11-12,2026-11-13)", []int{12}}}
 	for n := range uint64(*plannedSequences) {
-		span := periods[n/2%4]
+		span := periods[n/2%uint64(len(periods))]
 		p := &pair{t: t, in: worlds, rnd: rand.New(rand.NewPCG(n, 12)), seen: seen, away: map[int]bool{}, days: span.days, names: [2]map[string]string{{}, {}}}
 		p.log = append(p.log, fmt.Sprintf("sequence %d, restricted in %s", n, span.period))
 		clear(worlds[0].away)

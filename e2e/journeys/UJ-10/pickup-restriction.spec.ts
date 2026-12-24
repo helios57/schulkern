@@ -141,6 +141,12 @@ test.describe('UJ-10 pickup restrictions', () => {
     const mael = await personId(page, server, PersonKind.PERSON_KIND_STUDENT, MAEL.name);
     await lukas.goto(`/student/${mael}`);
     await expect(lukas.getByTestId('people.read.name')).toHaveText(MAEL.name);
+    // His tablet lost the network before.
+    const tablet = await newPage();
+    await useSession(tablet, 'lukas');
+    await tablet.goto(`/student/${mael}`);
+    await expect(tablet.getByTestId('people.read.name')).toHaveText(MAEL.name);
+    await tablet.context().setOffline(true);
     const user = await personId(page, server, PersonKind.PERSON_KIND_STAFF, seed.people.lukas.name);
     await call(page, server, PickupServiceDefinition, 'savePickupRestriction', {
       idempotencyKey: key(),
@@ -152,6 +158,9 @@ test.describe('UJ-10 pickup restrictions', () => {
     await expect(lukas.getByTestId('people.read.missing')).toBeVisible();
     await expect(lukas.getByTestId('shell.main')).not.toContainText(MAEL.name);
     expect(await textOf(lukas)).not.toMatch(SECRET);
+    await tablet.context().setOffline(false);
+    await expect(tablet.getByTestId('people.read.missing')).toBeVisible();
+    await expect(tablet.getByTestId('shell.main')).not.toContainText(MAEL.name);
     const record = async (child: string, name: string) => {
       await page.goto('/people/restrictions');
       await page.getByTestId('restrictions.record').click();

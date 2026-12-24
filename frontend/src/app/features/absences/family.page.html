@@ -4,6 +4,7 @@
     <h1 class="sk-h1">{{ form.draft() ? i18n.t('absences.report') : i18n.t('absences.title') }}</h1>
   </div>
 </header>
+<sk-leave />
 <sk-daily-tabs current="absences" />
 
 @if (failed()) {

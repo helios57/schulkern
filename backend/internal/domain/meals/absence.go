@@ -68,6 +68,14 @@ func (s *Service) AbsenceChanged(ctx context.Context, tx pgx.Tx, fact feature.Fa
 	return announce(ctx, tx, f.At, st.id, first, last, silent...)
 }
 
+// AbsencesFollow is the handler of the fact before many: the lunches of all these children first, then their lines at once.
+func (s *Service) AbsencesFollow(ctx context.Context, tx pgx.Tx, fact feature.Fact) error {
+	if _, err := readRules(ctx, tx, true); err != nil {
+		return err
+	}
+	return holdLunches(ctx, tx, fact.(presence.AbsencesFollow).StudentIDs)
+}
+
 // follow brings the lunch of the locked student from today on in line with who is absent (core/presence): also one that was booked after the
 // report is taken away, and comes back with her.
 func (a Absences) follow(ctx context.Context, tx pgx.Tx, now time.Time, studentID string, r rules, actor string) (bool, error) {
@@ -130,7 +138,8 @@ func (st *state) absent(ctx context.Context, tx pgx.Tx, now time.Time, actor str
 
 // A guardian whom a pickup restriction names learns nothing of where the child is (REQ-CUST-SAFE-012). For her today and every coming day look as
 // planned, as if no absence existed: the lunch and what she may do about it (dayFor), the bill, what she is told and the live events. From the day
-// after on she reads what is true, because then it no longer says where the child is, and she may pay for it.
+// after on she reads what is true, because then it no longer says where the child is, and she may pay for it. A restriction that begins after a day
+// holds for that day too, from today on; one that ends before it does not.
 
 // unaware are the guardians who hear nothing of an absence on the days, nobody once they are over.
 func unaware(ctx context.Context, db querier, now time.Time, studentID string, first, last time.Time) ([]string, error) {
@@ -148,7 +157,7 @@ func unaware(ctx context.Context, db querier, now time.Time, studentID string, f
 		all = append(all, g.UserID)
 	}
 	for _, id := range slices.Compact(slices.Sorted(slices.Values(all))) {
-		named, err := people.RestrictedFor(ctx, db, people.Days{From: later(first, today), To: last.AddDate(0, 0, 1)}, id)
+		named, err := people.RestrictedFor(ctx, db, people.Days{From: later(first, today)}, id)
 		if err != nil {
 			return nil, err
 		}
@@ -174,7 +183,7 @@ func readFor(ctx context.Context, db querier, c caller, studentID string, r rule
 		if (o.AbsentAt == nil && !o.Waits) || o.Day.Before(today) {
 			continue
 		}
-		named, err := people.RestrictedFor(ctx, db, people.On(o.Day), c.UserID)
+		named, err := people.RestrictedFor(ctx, db, people.Days{From: o.Day}, c.UserID)
 		if err != nil {
 			return nil, err
 		}
@@ -188,7 +197,7 @@ func readFor(ctx context.Context, db querier, c caller, studentID string, r rule
 }
 
 // hideTakenBack leaves out the credits for days from today on that were taken back, each with the line that did it, for whom a restriction names on that
-// day: they speak of an absence that was withdrawn.
+// day or from a later one on: they speak of an absence that was withdrawn.
 func (st *state) hideTakenBack(ctx context.Context, db querier, account string, today time.Time) error {
 	gone := map[string]bool{}
 	for _, credit := range st.lines {
@@ -201,7 +210,7 @@ func (st *state) hideTakenBack(ctx context.Context, db querier, account string, 
 		if back < 0 {
 			continue
 		}
-		named, err := people.RestrictedFor(ctx, db, people.On(credit.Service.From), account)
+		named, err := people.RestrictedFor(ctx, db, people.Days{From: credit.Service.From}, account)
 		if err != nil {
 			return err
 		}

@@ -17,6 +17,7 @@ const staffMealService = "/schulkern.meals.v1.StaffMealService/"
 //
 // @UJ-03.E40
 func TestStaffMeals_onlyTheOwn(t *testing.T) {
+	t.Parallel()
 	h := apiHarness(t, "meals")
 	h.setClock(zurich(2026, 11, 13, 10))
 	mirjam, lukas, elena := h.rpcAs(seed.Mirjam), h.rpcAs(seed.Lukas), h.rpcAs(seed.Elena)

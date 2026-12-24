@@ -30,6 +30,12 @@ func (s *Service) CalendarChanged(ctx context.Context, tx pgx.Tx, c settings.Cal
 	if err != nil {
 		return err
 	}
+	if len(students) == 0 {
+		return nil
+	}
+	if err := s.Publish(ctx, tx, presence.AbsencesFollow{StudentIDs: students}); err != nil {
+		return err
+	}
 	for _, id := range students {
 		if err := s.follow(ctx, tx, now, id, days, c); err != nil {
 			return err

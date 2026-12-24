@@ -55,7 +55,7 @@ type reporter struct {
 	session.Principal
 	// office may change every absence, also days that are over with a reason.
 	office bool
-	// withSchool: a pickup restriction names her for the child on one of the days, so what she reports waits (REQ-CUST-SAFE-012).
+	// withSchool: a pickup restriction names her for the child on one of the days or later, so what she reports waits (REQ-CUST-SAFE-012).
 	withSchool bool
 }
 
@@ -71,7 +71,7 @@ func access(ctx context.Context, db command.Querier, p session.Principal, studen
 		return r, err
 	}
 	if g, ok := rel.Guardian[student]; ok && p.Roles.Has(authz.RoleGuardian) && g.Custody && !g.InfoOnly {
-		r.withSchool, err = restricted(ctx, db, days, student, p.UserID)
+		r.withSchool, err = restricted(ctx, db, today, days, student, p.UserID)
 		return r, err
 	}
 	if !r.office {
@@ -80,10 +80,20 @@ func access(ctx context.Context, db command.Querier, p session.Principal, studen
 	return r, nil
 }
 
-// restricted reports whether a pickup restriction names the account for the child on one of the days. What a guardian may report, read and
-// change about an absence, and whether somebody tells her of it, is always asked for the days of that absence, whatever holds today.
-func restricted(ctx context.Context, db command.Querier, days span, student, account string) (bool, error) {
-	held, err := people.RestrictedFor(ctx, db, days.period(), account)
+// hold takes the child's lock and asks again who the caller is: a pickup restriction that was recorded while she waited counts, and from now on
+// its command waits for this one (PickupRestricted).
+func hold(ctx context.Context, tx pgx.Tx, p session.Principal, student string, today time.Time, days span, officeToo bool) (reporter, error) {
+	if err := lockStudent(ctx, tx, student); err != nil {
+		return reporter{}, err
+	}
+	return access(ctx, tx, p, student, today, days, officeToo)
+}
+
+// restricted reports whether a pickup restriction names the account for the child on one of the days or from a later one on. What a guardian may
+// report, read and change about an absence, and whether somebody tells her of it, is always asked for the days of that absence: one that ends before
+// them changes nothing about it (UJ-03.E73).
+func restricted(ctx context.Context, db command.Querier, today time.Time, days span, student, account string) (bool, error) {
+	held, err := people.RestrictedFor(ctx, db, days.period().Coming(today), account)
 	return held[student], err
 }
 
@@ -250,14 +260,14 @@ func (s *Service) ReportAbsence(ctx context.Context, req *absencesv1.ReportAbsen
 	}
 	err = s.run.ChangeWith(ctx, p, req.GetIdempotencyKey(), "ReportAbsence", out, recall, func(tx pgx.Tx, now time.Time) error {
 		today := command.Today(now)
-		r, err := access(ctx, tx, p, rep.student, today, rep.span, false)
-		if err != nil {
+		if _, err := access(ctx, tx, p, rep.student, today, rep.span, false); err != nil {
 			return err
 		}
 		if err := checkCategory(ctx, tx, rep.category); err != nil {
 			return err
 		}
-		if err := lockStudent(ctx, tx, rep.student); err != nil {
+		r, err := hold(ctx, tx, p, rep.student, today, rep.span, false)
+		if err != nil {
 			return err
 		}
 		if r.withSchool {
@@ -345,7 +355,7 @@ func (s *Service) recalled(ctx context.Context, tx pgx.Tx, now time.Time, p sess
 		if err != nil || len(list) == 0 {
 			return a, err
 		}
-		held, err := restricted(ctx, tx, list[0].span, list[0].student, p.UserID)
+		held, err := restricted(ctx, tx, today, list[0].span, list[0].student, p.UserID)
 		return list[0].wire(held), err
 	}
 	list, err := readAbsences(ctx, tx, today, counts+`a.absence_id = $2::uuid`, a.Id)
@@ -353,7 +363,7 @@ func (s *Service) recalled(ctx context.Context, tx pgx.Tx, now time.Time, p sess
 		return a, err
 	}
 	if !office {
-		if held, err := restricted(ctx, tx, list[0].reach(), list[0].StudentID, p.UserID); err != nil || held {
+		if held, err := restricted(ctx, tx, today, list[0].reach(), list[0].StudentID, p.UserID); err != nil || held {
 			return list[0].sent(), err
 		}
 	}

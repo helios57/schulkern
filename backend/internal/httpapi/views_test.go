@@ -37,7 +37,7 @@ func TestInViews(t *testing.T) {
 	var reg oneService
 	srv := &seenRoles{}
 	epochsv1.RegisterTimetableServiceServer(&reg, srv)
-	sd := inViews(reg.sd, unguarded)
+	sd := inViews(reg.sd, unguarded, neverRan)
 	both := authz.RoleTeacher | authz.RoleGuardian
 	ctx := session.WithPrincipal(context.Background(), session.Principal{UserID: "a", SessionID: "s", Roles: both})
 	var refused error
@@ -96,10 +96,10 @@ func TestInViews_anInterceptorThatRefuses(t *testing.T) {
 	req := &epochsv1.GetTimetableRequest{EpochId: "e", View: corev1.Role_ROLE_GUARDIAN.Enum()}
 	for name, wrap := range map[string]func(refuse *bool, saw *[]proto.Message) *grpc.ServiceDesc{
 		"the refusal outside": func(refuse *bool, saw *[]proto.Message) *grpc.ServiceDesc {
-			return refusing(inViews(reg.sd, unguarded), refuse, saw)
+			return refusing(inViews(reg.sd, unguarded, neverRan), refuse, saw)
 		},
 		"the view outside": func(refuse *bool, saw *[]proto.Message) *grpc.ServiceDesc {
-			return inViews(refusing(reg.sd, refuse, saw), unguarded)
+			return inViews(refusing(reg.sd, refuse, saw), unguarded, neverRan)
 		},
 	} {
 		refuse, saw := true, []proto.Message{}
@@ -123,7 +123,7 @@ func TestInViews_anInterceptorThatRefuses(t *testing.T) {
 	}
 	// The interceptor of a caller is asked too, and first: also for a view she does not hold.
 	asked := 0
-	sd := inViews(reg.sd, unguarded)
+	sd := inViews(reg.sd, unguarded, neverRan)
 	srv := &seenRoles{}
 	i := slices.IndexFunc(sd.Methods, func(m grpc.MethodDesc) bool { return m.MethodName == "GetTimetable" })
 	_, err := sd.Methods[i].Handler(srv, ctx, func(in any) error {
@@ -141,10 +141,10 @@ func TestInViews_anInterceptorThatRefuses(t *testing.T) {
 // PROTO-CONTRACTS §4: the key of a command goes with what the command says. The same request again keeps its key, another content has another one, and a
 // key that is none is left for the method to refuse.
 func TestBindKey(t *testing.T) {
-	const key = "0198a7c2-1111-7000-8000-000000000001"
+	const key, old = "0198a7c2-1111-7000-8000-000000000001", "0198a7c2-1111-7000-8000-000000000002"
 	bound := func(name, key string) string {
 		req := &corev1.SaveClassRequest{IdempotencyKey: key, Name: name}
-		bindKey(req)
+		bindKey(req, func(k string) bool { return k == old })
 		return req.IdempotencyKey
 	}
 	first := bound("3./4. Klasse", key)
@@ -160,6 +160,10 @@ func TestBindKey(t *testing.T) {
 	if got := bound("3./4. Klasse", "x"); got != "x" {
 		t.Errorf("a key that is none became %q", got)
 	}
-	bindKey(&corev1.GetPersonRequest{Id: key})
-	bindKey("no message")
+	// A command that ran before the keys were bound is found again under the key as it was sent.
+	if got := bound("3./4. Klasse", old); got != old {
+		t.Errorf("a repeat across the roll-out runs as %q", got)
+	}
+	bindKey(&corev1.GetPersonRequest{Id: key}, nil)
+	bindKey("no message", nil)
 }

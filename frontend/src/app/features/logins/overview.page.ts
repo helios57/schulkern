@@ -23,7 +23,7 @@ import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
 import { ChildLogins, refusedFor } from './child-logins';
 import { DemoWarning } from './demo-warning';
-import { LeaveQuestion, LoginsLeave } from './leave';
+import { LeaveQuestion, Leave } from '../../core/leave';
 import { Narrowed, classesOf, fullOf, shownStudents } from './list';
 import { LoginsApi } from './logins.api';
 import { PrintHint } from './print-hint';
@@ -49,7 +49,7 @@ import { PrintHint } from './print-hint';
     RouterLink,
   ],
   templateUrl: './overview.page.html',
-  providers: [LoginsLeave],
+  providers: [Leave],
   host: { class: 'sk-page sk-lg-private', '(document:visibilitychange)': 'back()' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -69,7 +69,7 @@ export class LoginsPage {
     ...shownChoice(this.kept.picked(), this.data()?.sites ?? [], this.data()?.levels ?? [], this.readable()),
     ...this.within(),
   }));
-  private readonly leave = inject(LoginsLeave);
+  private readonly leave = inject(Leave);
   /** The child whose logins are open. */
   protected readonly open = signal('');
   /** A child was open whom she may not open any more. */

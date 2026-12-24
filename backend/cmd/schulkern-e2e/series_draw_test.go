@@ -114,6 +114,7 @@ func seriesDrawn(t *testing.T, template string) (result string, h *harness) {
 
 // @UJ-15.S43
 func TestSeriesDraw_oneDrawForAWholeYearSeries(t *testing.T) {
+	t.Parallel()
 	var random [12]byte
 	if _, err := rand.Read(random[:]); err != nil {
 		t.Fatal(err)
@@ -125,12 +126,7 @@ func TestSeriesDraw_oneDrawForAWholeYearSeries(t *testing.T) {
 	if n := world.count(`SELECT count(*) FROM enrolments WHERE offering_id = ANY($1::uuid[]) AND status = 'REQUESTED'`, offerings); n != 12 {
 		t.Fatalf("%d requests before the draw, want 12", n)
 	}
-	if code, _ := world.call("POST", "/shutdown", ""); code != 202 {
-		t.Fatalf("/shutdown: %d", code)
-	}
-	if err := <-world.done; err != nil {
-		t.Fatal(err)
-	}
+	world.save()
 	admin, err := testfx.AdminConfig()
 	if err != nil {
 		t.Fatal(err)

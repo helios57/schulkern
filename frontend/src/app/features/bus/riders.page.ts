@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   Injector,
   afterNextRender,
@@ -20,6 +21,7 @@ import {
 } from '../../../gen/schulkern/bus/v1/routes';
 import type { LocalDate } from '../../../gen/schulkern/common/v1/types';
 import { WEEKDAYS, weekdayName } from '../../core/format/weekdays';
+import { Leave, LeaveQuestion } from '../../core/leave';
 import { I18n, I18nKey } from '../../core/i18n/i18n';
 import { checked, numericDate, value } from '../../core/people/labels';
 import { SessionStore } from '../../core/rpc/session.store';
@@ -64,12 +66,14 @@ import {
  */
 @Component({
   selector: 'sk-bus-riders',
-  imports: [Button, Chip, DailyTabs, DateDots, EffectLine, Field, Icon, Input, SaveNote],
+  imports: [Button, Chip, DailyTabs, DateDots, EffectLine, Field, Icon, Input, LeaveQuestion, SaveNote],
+  providers: [Leave],
   templateUrl: './riders.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BusRidersPage {
+  private readonly leave = inject(Leave);
   protected readonly i18n = inject(I18n);
   private readonly api = inject(BusApi);
   private readonly session = inject(SessionStore);
@@ -205,7 +209,13 @@ export class BusRidersPage {
     return this.form.refusal() ? this.i18n.t('bus.error.save') : '';
   });
 
+  /** The guard of the route. */
+  mayLeave(): Promise<boolean> | boolean {
+    return this.leave.mayLeave();
+  }
+
   constructor() {
+    inject(DestroyRef).onDestroy(this.leave.watch(this.form));
     effect(() => {
       this.api.changes();
       untracked(() => void this.load());

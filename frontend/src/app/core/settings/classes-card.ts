@@ -229,6 +229,8 @@ export class ClassesCard {
   protected readonly noCoachText = computed(() => {
     const names = this.noCoach();
     if (!names) return '';
+    // Nobody is named to whom one of them is kept back.
+    if (names.length === 0) return this.i18n.t('settings.classes.noCoach.none');
     return this.i18n.t(names.length === 1 ? 'settings.classes.noCoach.one' : 'settings.classes.noCoach.other', {
       n: names.length,
       names: names.join(', '),

@@ -402,6 +402,7 @@
   "classes.error.import": "Unter diesem Namen führt der Import die Klasse «{name}».",
   "classes.error.inUse.one": "Die Klasse «{name}» hat noch 1 Schülerin oder Schüler. Teile sie zuerst einer anderen Klasse zu.",
   "classes.error.inUse.other": "Die Klasse «{name}» hat noch {n} Schülerinnen und Schüler. Teile sie zuerst einer anderen Klasse zu.",
+  "classes.noCoach.none": "Danach hat vielleicht jemand aus der Klasse keinen Coach mehr.",
   "classes.noCoach.one": "1 Schülerin oder Schüler hat dann keinen Coach: {names}.",
   "classes.noCoach.other": "{n} Schülerinnen und Schüler haben dann keinen Coach: {names}.",
   "classes.noCoach.confirm": "Trotzdem speichern",

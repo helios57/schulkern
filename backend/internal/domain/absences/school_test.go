@@ -40,6 +40,8 @@ type school struct {
 	requests *override.Service
 	// facts are the changes that a handler of another feature saw, in order.
 	facts []presence.AbsenceChanged
+	// together are the children whom a handler heard of before the facts about each (presence.AbsencesFollow).
+	together [][]string
 	// during runs inside a command, while the handler of the other feature does.
 	during    func()
 	inside    func(tx pgx.Tx) error
@@ -65,6 +67,7 @@ func newSchool(t *testing.T) *school {
 	t.Helper()
 	pool := testfx.NewPool(t)
 	s := &school{t: t, pool: pool, clock: clocktest.NewFakeClock(at(2026, 11, 17, 7, 15)), hooks: &presence.Hooks{}}
+	s.hooks.AddSource(absences.Source())
 	s.wire(pool)
 	s.leo, s.mael = s.student("Leo", "Keller"), s.student("Mael", "Wyss")
 	return s
@@ -76,6 +79,10 @@ func (s *school) wire(pool *pgxpool.Pool) {
 	s.svc = absences.NewService(command.Runner{Feature: absences.Name, Pool: pool, Clock: s.clock, Log: quiet()}, absences.Options{
 		Presence: s.hooks, Requests: reg,
 		Publish: func(_ context.Context, tx pgx.Tx, f feature.Fact) error {
+			if many, ok := f.(presence.AbsencesFollow); ok {
+				s.together = append(s.together, many.StudentIDs)
+				return nil
+			}
 			s.facts = append(s.facts, f.(presence.AbsenceChanged))
 			if s.during != nil {
 				s.during()

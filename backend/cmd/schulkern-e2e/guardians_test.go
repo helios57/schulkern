@@ -19,6 +19,7 @@ import (
 
 // @UJ-15.E7
 func TestPlans_noPlanOfAStudentWithoutARelation(t *testing.T) {
+	t.Parallel()
 	h := epochsHarness(t)
 	h.setClock(zurich(2026, 10, 6, 9))
 	h.exec(`UPDATE users SET status = 'ACTIVE' WHERE email = $1`, seed.Nora.Email)

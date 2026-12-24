@@ -192,7 +192,8 @@ func SaveClass(ctx context.Context, db TxDB, now, today time.Time, actor Actor, 
 					names = append(names, o.name)
 				}
 			}
-			if len(names) > 0 {
+			// The only child may be one of those: she still confirms, and nobody is named.
+			if len(orphans) > 0 {
 				return ClassSaved{}, &NoCoachError{Names: names}
 			}
 		}

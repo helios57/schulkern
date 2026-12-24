@@ -490,6 +490,16 @@ type DayChange struct {
 // FactName implements feature.Fact.
 func (AbsenceChanged) FactName() string { return FactAbsenceChanged }
 
+// FactAbsencesFollow is the name of AbsencesFollow.
+const FactAbsencesFollow = "AbsencesFollow"
+
+// AbsencesFollow comes before the AbsenceChanged of several children in one transaction: a feature that an absence touches locks now what it needs of
+// all of them, so it never waits for one child while it holds another.
+type AbsencesFollow struct{ StudentIDs []string }
+
+// FactName implements feature.Fact.
+func (AbsencesFollow) FactName() string { return FactAbsencesFollow }
+
 // AbsencePlan is an absence that somebody is about to report, on the school days it counts for.
 type AbsencePlan struct {
 	StudentID string
@@ -516,7 +526,7 @@ type Effects interface {
 func (h *Hooks) AddEffects(e Effects) { h.effects = append(h.effects, e) }
 
 // AbsenceEffects are the lines of every registered feature, in the order of the features. A guardian whom a pickup restriction names on one of the
-// days reads none of them (REQ-CUST-SAFE-012), whatever feature writes them.
+// days or from a later one on reads none of them (REQ-CUST-SAFE-012), whatever feature writes them.
 func (h *Hooks) AbsenceEffects(ctx context.Context, db Querier, now time.Time, p AbsencePlan) ([]Effect, error) {
 	if h == nil || len(h.effects) == 0 {
 		return nil, nil
@@ -527,7 +537,7 @@ func (h *Hooks) AbsenceEffects(ctx context.Context, db Querier, now time.Time, p
 	if len(p.Days) == 0 {
 		return nil, nil
 	}
-	named, err := people.RestrictedFor(ctx, db, people.Days{From: p.Days[0].Day, To: p.Days[len(p.Days)-1].Day.AddDate(0, 0, 1)}, p.Reader)
+	named, err := people.RestrictedFor(ctx, db, people.Days{From: p.Days[0].Day, To: p.Days[len(p.Days)-1].Day.AddDate(0, 0, 1)}.Coming(now.In(clock.Zurich)), p.Reader)
 	if err != nil || named[p.StudentID] {
 		return nil, err
 	}

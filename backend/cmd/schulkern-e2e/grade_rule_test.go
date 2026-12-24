@@ -32,6 +32,7 @@ var sandra = seed.Person{Persona: "UP-02", Email: "sandra@example.ch", FirstName
 //
 // @UJ-17.E62
 func TestGridRule_followsTheGradeOfTheSchoolYear(t *testing.T) {
+	t.Parallel()
 	h := epochsHarness(t)
 	h.setClock(zurich(2026, 12, 8, 9))
 	karin, mirjam, wyss := h.rpcAs(seed.Karin), h.rpcAs(seed.Mirjam), h.rpcAs(sandra)

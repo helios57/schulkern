@@ -13,7 +13,6 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/core/auth"
 	"github.com/helios57/schulkern/backend/internal/seed"
-	"github.com/helios57/schulkern/backend/internal/testfx"
 )
 
 // The second factor of staff on the test build (slice K5): a person signs in for real and enters
@@ -92,20 +91,10 @@ func (h *harness) fullSession(p seed.Person) []*http.Cookie {
 // lastUsedStep reads auth_totp.last_used_totp_step of a person from the server's clone.
 func (h *harness) lastUsedStep(p seed.Person) int64 {
 	h.t.Helper()
-	admin, err := testfx.AdminConfig()
-	if err != nil {
-		h.t.Fatal(err)
-	}
-	cfg := admin.Copy()
-	cfg.Database = h.ready.Database
-	conn, err := pgx.ConnectConfig(context.Background(), cfg)
-	if err != nil {
-		h.t.Fatal(err)
-	}
-	defer conn.Close(context.Background())
 	var step int64
-	if err := conn.QueryRow(context.Background(), `
-		SELECT t.last_used_totp_step FROM auth_totp t JOIN users u USING (user_id) WHERE u.email = $1`, p.Email).Scan(&step); err != nil {
+	if err := h.onClone(func(ctx context.Context, conn *pgx.Conn) error {
+		return conn.QueryRow(ctx, `SELECT t.last_used_totp_step FROM auth_totp t JOIN users u USING (user_id) WHERE u.email = $1`, p.Email).Scan(&step)
+	}); err != nil {
 		h.t.Fatal(err)
 	}
 	return step
@@ -113,6 +102,7 @@ func (h *harness) lastUsedStep(p seed.Person) int64 {
 
 // @UJ-01.E5
 func TestSecondFactor_theSameCodeReplayedWithinItsStepIsRefused(t *testing.T) {
+	t.Parallel()
 	h := socketHarness(t)
 	secret := h.setUpSecondFactor(h.signIn(seed.Lukas))
 

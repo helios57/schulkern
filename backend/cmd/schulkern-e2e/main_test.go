@@ -29,6 +29,67 @@ type harness struct {
 	t     *testing.T
 	ready ready
 	done  chan error
+	// held is the one connection of the test's own statements; mu serves them one after another.
+	mu   sync.Mutex
+	held *pgx.Conn
+	// sockets are those of the RPC clients (rpcAs).
+	sockets []*testfx.Socket
+}
+
+// stop ends the server at the end of its test. A connection that a client opened and never used is closed first: net/http waits five seconds before it
+// counts one as idle.
+func (h *harness) stop() {
+	http.DefaultClient.CloseIdleConnections()
+	h.call("POST", "/shutdown", "")
+	<-h.done
+}
+
+// save ends the server, which keeps its database as a template (SCHULKERN_E2E_SAVE_AS). Everything of the test's own is closed before: the server would
+// wait for the sockets, and a database with a connection cannot become a template.
+func (h *harness) save() {
+	h.t.Helper()
+	h.letGo()
+	for _, s := range h.sockets {
+		s.Close()
+	}
+	http.DefaultClient.CloseIdleConnections()
+	if code, _ := h.call("POST", "/shutdown", ""); code != http.StatusAccepted {
+		h.t.Fatalf("/shutdown: %d", code)
+	}
+	if err := <-h.done; err != nil {
+		h.t.Fatal(err)
+	}
+}
+
+// onClone runs a statement of the test on the server's clone.
+func (h *harness) onClone(do func(ctx context.Context, conn *pgx.Conn) error) error {
+	h.t.Helper()
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	ctx := context.Background()
+	if h.held == nil {
+		admin, err := testfx.AdminConfig()
+		if err != nil {
+			h.t.Fatal(err)
+		}
+		cfg := admin.Copy()
+		cfg.Database = h.ready.Database
+		if h.held, err = pgx.ConnectConfig(ctx, cfg); err != nil {
+			h.t.Fatal(err)
+		}
+		h.t.Cleanup(h.letGo)
+	}
+	return do(ctx, h.held)
+}
+
+// letGo closes the connection: a clone that is saved as a template must have none.
+func (h *harness) letGo() {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.held != nil {
+		_ = h.held.Close(context.Background())
+		h.held = nil
+	}
 }
 
 func startHarness(t *testing.T, extra map[string]string) *harness {
@@ -138,7 +199,7 @@ func TestRun_servesOnItsOwnCloneAndCleansUp(t *testing.T) {
 
 func TestControl_clock(t *testing.T) {
 	h := startHarness(t, map[string]string{"SCHULKERN_E2E_NOW": "2026-08-17T06:00:00Z"})
-	defer func() { h.call("POST", "/shutdown", ""); <-h.done }()
+	defer h.stop()
 
 	if code, body := h.call("GET", "/clock", ""); code != 200 || body != `{"now":"2026-08-17T08:00:00+02:00"}` {
 		t.Fatalf("start: %d %s", code, body)
@@ -162,7 +223,7 @@ func TestControl_clock(t *testing.T) {
 
 func TestControl_needsTheToken(t *testing.T) {
 	h := startHarness(t, nil)
-	defer func() { h.call("POST", "/shutdown", ""); <-h.done }()
+	defer h.stop()
 
 	for _, auth := range []string{"", "Bearer wrong", h.ready.Token} {
 		req, _ := http.NewRequest("POST", h.ready.Control+"/shutdown", nil)
@@ -394,7 +455,7 @@ func TestMail_everyRecipientCarriesTheDatabase(t *testing.T) {
 // Without an SMTP server the transport fails; it never drops mail silently.
 func TestMail_failsWithoutAServer(t *testing.T) {
 	h := startHarness(t, nil)
-	defer func() { h.call("POST", "/shutdown", ""); <-h.done }()
+	defer h.stop()
 	code, answer := h.call("POST", "/mail", `{"from":"schule@demo.schulkern.test","to":["nora@demo.schulkern.test"],"subject":"x","text":"y"}`)
 	if code != 502 || !strings.Contains(answer, "SCHULKERN_TEST_SMTP_ADDR") {
 		t.Fatalf("POST /mail without SMTP: %d %s", code, answer)
@@ -420,7 +481,7 @@ func getJSON(t *testing.T, target string, into any) {
 // test that forgets to set the clock sees the same day on every run.
 func TestRun_startsAtTheFixtureInstant(t *testing.T) {
 	h := startHarness(t, nil)
-	defer func() { h.call("POST", "/shutdown", ""); <-h.done }()
+	defer h.stop()
 
 	const want = "2027-01-11T08:00:00+01:00"
 	if got := testfx.FixtureStart().Format(time.RFC3339); got != want {
@@ -482,7 +543,7 @@ func TestCountGoroutines_leavesOutTheControlListener(t *testing.T) {
 // no goroutine of the listener outlives a call.
 func TestControl_keepsNoConnectionOpen(t *testing.T) {
 	h := startHarness(t, nil)
-	defer func() { h.call("POST", "/shutdown", ""); <-h.done }()
+	defer h.stop()
 
 	for _, path := range []string{"/stats", "/clock"} {
 		req, _ := http.NewRequest("GET", h.ready.Control+path, nil)

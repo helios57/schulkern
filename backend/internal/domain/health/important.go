@@ -227,6 +227,13 @@ func (s *EmergencyList) keep(ctx context.Context, key, method, student string, o
 		if err := people.LockStudents(ctx, tx, []string{id}); err != nil {
 			return err
 		}
+		// Under the lock: a restriction or a change of her rights may have come first.
+		if st, err = s.standingOf(ctx, tx, now, p, id); err != nil {
+			return err
+		}
+		if st.role == "" || !may(st) {
+			return errDenied
+		}
 		return do(tx, now, p, st, id)
 	})
 	if errors.Is(err, importantinfo.ErrStale) {

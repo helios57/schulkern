@@ -210,3 +210,88 @@ func TestReport_whileTheYearMoves(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// UJ-03.E73: a restriction that begins later holds from today on for what he reports, reads and hears, and what he reported before it waits.
+func TestRestricted_fromALaterDayOn(t *testing.T) {
+	s := newSchool(t) // Tuesday 2026-11-17
+	s.mustReport(sandra, s.mael, days(date(2026, 11, 19), date(2026, 11, 19), whole))
+	s.mustReport(reto, s.mael, days(date(2026, 11, 20), date(2026, 11, 20), whole))
+	s.exec(`DELETE FROM notifications`)
+	s.exec(`DELETE FROM domain_events`)
+	s.restrict(reto)
+	s.exec(`UPDATE pickup_restrictions SET valid_period = '[2026-12-07,)'`)
+	s.recorded(people.Days{From: day(2026, 12, 7)})
+	page := s.family(reto)
+	if len(page.Absences) != 1 || page.Absences[0].State != absencesv1.AbsenceState_ABSENCE_STATE_SENT {
+		t.Errorf("his page: %v", page.Absences)
+	}
+	if n := s.one(`SELECT count(*)::text FROM override_requests WHERE status = 'PENDING'`); n != "1" {
+		t.Errorf("%s reports wait, want the one from before", n)
+	}
+	if pre, err := s.preview(reto, s.mael, days(date(2026, 11, 24), date(2026, 11, 24), whole)); err != nil || !pre.WithSchool || len(pre.Days)+len(pre.Informed) != 0 {
+		t.Errorf("the preview: %v, %v", pre, err)
+	}
+	if res, err := s.report(reto, s.mael, days(date(2026, 11, 24), date(2026, 11, 24), whole), "", false); err != nil || res.Absence != nil || res.Request == nil {
+		t.Errorf("his report: %v, %v", res, err)
+	}
+	s.exec(`DELETE FROM domain_events`)
+	s.mustReport(sandra, s.mael, days(date(2026, 11, 25), date(2026, 11, 25), whole))
+	user := s.one(`SELECT user_id::text FROM users WHERE email = $1`, reto)
+	if n := s.one(`SELECT ((SELECT count(*) FROM notifications WHERE user_id = $1::uuid) + (SELECT count(*) FROM domain_events WHERE 'user:' || $1 = ANY(scopes)))::text`, user); n != "0" {
+		t.Errorf("%s notices or events of Sandra's report reached him", n)
+	}
+}
+
+// A restriction that is recorded while his command waits for the child: he is asked for again under the lock, so his report waits for the office and
+// his change is refused (UJ-10.E50).
+func TestRestricted_whileACommandWaits(t *testing.T) {
+	for _, c := range []string{"report", "change", "withdraw", "take back"} {
+		t.Run(c, func(t *testing.T) {
+			s := newSchool(t)
+			own := s.mustReport(reto, s.mael, days(date(2026, 11, 23), date(2026, 11, 25), whole))
+			past, err := s.report(reto, s.mael, days(date(2026, 11, 16), date(2026, 11, 16), whole), "", true)
+			if err != nil {
+				t.Fatal(err)
+			}
+			ctx := context.Background()
+			tx, err := s.pool.Begin(ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer func() { _ = tx.Rollback(ctx) }()
+			// The restriction holds the child, as people's command does when the absences follow it.
+			if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('absences:' || $1))`, s.mael); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := tx.Exec(ctx, `INSERT INTO pickup_restrictions (student_id, guardian_id, reference, valid_period, recorded_at)
+				SELECT $1::uuid, guardian_id, 'KESB 2026-9', '[2026-11-16,)', '2026-11-16' FROM guardians g JOIN users u USING (user_id) WHERE u.email = $2`, s.mael, reto); err != nil {
+				t.Fatal(err)
+			}
+			var res *absencesv1.ReportAbsenceResponse
+			done := make(chan error, 1)
+			go func() {
+				var err error
+				switch c {
+				case "report":
+					res, err = s.report(reto, s.mael, days(date(2026, 12, 1), date(2026, 12, 1), whole), "", false)
+				case "change":
+					_, err = s.change(reto, &absencesv1.ChangeAbsenceRequest{AbsenceId: own.Id, Version: 1, BackDay: date(2026, 11, 25)})
+				case "withdraw":
+					_, err = s.cancel(reto, own.Id, 1, "")
+				default:
+					_, err = s.svc.TakeBackReport(s.as(reto), &absencesv1.TakeBackReportRequest{IdempotencyKey: key(), RequestId: past.Request.RequestId})
+				}
+				done <- err
+			}()
+			s.waits()
+			if err := tx.Commit(ctx); err != nil {
+				t.Fatal(err)
+			}
+			if err := <-done; c != "report" {
+				want(t, "his "+c, err, codes.FailedPrecondition, "with_school")
+			} else if err != nil || res.Absence != nil || res.Request.GetState() != absencesv1.AbsenceState_ABSENCE_STATE_WITH_SCHOOL {
+				t.Errorf("his report counts at once: %v, %v", res, err)
+			}
+		})
+	}
+}

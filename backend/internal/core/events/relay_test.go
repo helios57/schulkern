@@ -41,6 +41,11 @@ func startRelay(t *testing.T, pool *pgxpool.Pool, hub *events.Hub) *events.Relay
 // appendEvent writes one event in a transaction of its own, as a change does.
 func appendEvent(t *testing.T, pool *pgxpool.Pool, scope, entity string, createdAt time.Time) {
 	t.Helper()
+	appendTyped(t, pool, "test.Thing", scope, entity, createdAt)
+}
+
+func appendTyped(t *testing.T, pool *pgxpool.Pool, eventType, scope, entity string, createdAt time.Time) {
+	t.Helper()
 	ctx := context.Background()
 	tx, err := pool.Begin(ctx)
 	if err != nil {
@@ -48,7 +53,7 @@ func appendEvent(t *testing.T, pool *pgxpool.Pool, scope, entity string, created
 		return
 	}
 	defer tx.Rollback(ctx)
-	if err := events.Append(ctx, tx, createdAt, events.New{Scopes: []string{scope}, Type: "test.Thing", EntityID: entity, RowVersion: 1, Payload: []byte{1}}); err != nil {
+	if err := events.Append(ctx, tx, createdAt, events.New{Scopes: []string{scope}, Type: eventType, EntityID: entity, RowVersion: 1, Payload: []byte{1}}); err != nil {
 		t.Error(err)
 		return
 	}

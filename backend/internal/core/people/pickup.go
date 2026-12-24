@@ -46,7 +46,8 @@ const restrictionColumns = `
 	       coalesce(u.first_name || ' ' || u.last_name, r.person_name), r.reference, lower(r.valid_period), upper(r.valid_period),
 	       CASE WHEN r.ended_at IS NOT NULL OR upper(r.valid_period) <= $2::date THEN 3 WHEN lower(r.valid_period) > $2::date THEN 2 ELSE 1 END,
 	       coalesce(b.first_name || ' ' || b.last_name, ''), r.recorded_at, r.row_version,
-	       coalesce(r.user_id::text, ''), r.other_users::text[], r.mistaken, coalesce(r.end_reason, '')
+	       coalesce(r.user_id::text, ''), r.other_users::text[], r.mistaken, coalesce(r.end_reason, ''),
+	       r.calendar_ended AND r.ended_at IS NULL AND NOT EXISTS (SELECT 1 FROM ical_feeds f WHERE f.kind = 'STUDENT' AND (f.student_id = s.student_id OR f.user_id = s.user_id))
 	FROM pickup_restrictions r JOIN students s USING (student_id)
 	LEFT JOIN guardians g ON g.guardian_id = r.guardian_id LEFT JOIN users u ON u.user_id = g.user_id
 	LEFT JOIN users b ON b.user_id = r.recorded_by
@@ -58,7 +59,7 @@ func scanRestriction(row pgx.CollectableRow) (*corev1.PickupRestriction, error) 
 	var until *time.Time
 	var state int32
 	if err := row.Scan(&out.Id, &out.StudentId, &out.StudentName, &out.GuardianId, &out.PersonName, &out.Reference, &from, &until, &state,
-		&out.RecordedByName, &at, &out.RowVersion, &out.UserId, &out.OtherUserIds, &out.Mistaken, &out.EndReason); err != nil {
+		&out.RecordedByName, &at, &out.RowVersion, &out.UserId, &out.OtherUserIds, &out.Mistaken, &out.EndReason, &out.CalendarEnded); err != nil {
 		return nil, err
 	}
 	out.ValidFrom, out.RecordedAt, out.State = dateProto(&from), timeProto(&at), corev1.PickupRestrictionState(state)
@@ -378,6 +379,11 @@ func (x *Pickup) SavePickupRestriction(ctx context.Context, req *corev1.SavePick
 			return fmt.Errorf("people: writing a pickup restriction: %w", err)
 		}
 		out.RestrictionId, named = id, r.user
+		if action == audit.PickupRestrictionRecorded || before.user != r.user && r.user != "" {
+			if err := endCalendarLinks(ctx, tx, r.student, id); err != nil {
+				return err
+			}
+		}
 		if before.user != "" && before.user != r.user {
 			// Another account is the person now: the one before reads everything again.
 			if err := s.namedAgain(ctx, tx, now, r.student, before.user); err != nil {
@@ -392,6 +398,18 @@ func (x *Pickup) SavePickupRestriction(ctx context.Context, req *corev1.SavePick
 	}
 	s.facts(named, freed)
 	return out, nil
+}
+
+// endCalendarLinks ends the child's own calendar link: whoever is named may have it from before, and it says where the child is without asking who
+// reads. The restriction says so, for the office to hand out a new one.
+func endCalendarLinks(ctx context.Context, tx pgx.Tx, student, restriction string) error {
+	_, err := tx.Exec(ctx, `
+		WITH ended AS (DELETE FROM ical_feeds f USING students s WHERE s.student_id = $1::uuid AND f.kind = 'STUDENT' AND (f.student_id = s.student_id OR f.user_id = s.user_id) RETURNING 1)
+		UPDATE pickup_restrictions SET calendar_ended = true WHERE restriction_id = $2::uuid AND EXISTS (SELECT 1 FROM ended)`, student, restriction)
+	if err != nil {
+		return fmt.Errorf("people: ending the calendar link of a child: %w", err)
+	}
+	return nil
 }
 
 // EndPickupRestriction ends a restriction the authority lifted, or one that was recorded by mistake.

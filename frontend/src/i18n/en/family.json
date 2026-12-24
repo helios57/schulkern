@@ -108,6 +108,7 @@
   "restriction.why": "What was wrong?",
   "restriction.why.help": "Only the school office reads this. Nobody is informed.",
   "restriction.why.line": "Reason: {reason}",
+  "restriction.calendar": "The calendar link of the child has ended. Give out a new one on the page of the child.",
   "restriction.ended.mistaken": "Ended and marked as recorded by mistake.",
   "restriction.error.match": "Please choose whether it is one of these people.",
   "restriction.error.why": "Please say briefly what was wrong."

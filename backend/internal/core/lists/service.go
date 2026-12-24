@@ -126,6 +126,9 @@ func (s *Service) command(ctx context.Context, p session.Principal, id, method s
 		if err := do(tx, now); err != nil {
 			return err
 		}
+		if err := people.AskAgain(ctx, tx); err != nil {
+			return err
+		}
 		_, err = tx.Exec(ctx, `INSERT INTO processed_commands (idempotency_key, user_id, method, response, created_at) VALUES ($1::uuid, $2::uuid, $3, '', $4)`,
 			id, p.UserID, method, now)
 		return err
@@ -526,7 +529,7 @@ func (s *Service) ClearContactRole(ctx context.Context, req *corev1.ClearContact
 			return err
 		}
 		today := duty.DayOf(now)
-		parents, err := people.InformedGuardians(ctx, tx, today, people.On(today), req.GetStudentId())
+		parents, err := people.InformedGuardians(ctx, tx, today, people.Days{From: today}, req.GetStudentId())
 		if err != nil {
 			return err
 		}

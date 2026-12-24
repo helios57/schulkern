@@ -113,10 +113,10 @@ test.describe('UJ-17 the logins of the children', () => {
     // Whoever leaves with something typed is asked first.
     await page.getByTestId('entry.input').nth(2).fill('mia');
     await page.getByTestId('entry.back').click();
-    await page.getByTestId('logins.leave.stay').click();
+    await page.getByTestId('shell.leave.stay').click();
     await expect(page.getByTestId('entry.input').nth(2)).toHaveValue('mia');
     await page.getByTestId('entry.back').click();
-    await page.getByTestId('logins.leave.go').click();
+    await page.getByTestId('shell.leave.go').click();
     await expect(page.locator('h1')).toHaveText('Passwörter Übersicht');
     await server.quiesce();
   });
@@ -403,8 +403,8 @@ test.describe('UJ-17 the logins of the children', () => {
     await shot('UJ-17.S138', 'Logins');
     // Another child asks before what is typed is lost.
     await row(page, 'Keller Norah').getByTestId('logins.open').click();
-    await expect(page.getByTestId('logins.leave')).toContainText('noch nicht gespeichert');
-    await page.getByTestId('logins.leave.stay').click();
+    await expect(page.getByTestId('shell.leave')).toContainText('noch nicht gespeichert');
+    await page.getByTestId('shell.leave.stay').click();
     await part.getByTestId('login.save').click();
     await expect(page.getByTestId('login.saved')).toBeVisible();
     await expect(part.getByTestId('login.text').first()).toHaveText('nicht eingetragen');

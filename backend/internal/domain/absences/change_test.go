@@ -187,6 +187,30 @@ func TestList_ofADay(t *testing.T) {
 	want(t, "no day", err, codes.InvalidArgument, "day")
 }
 
+// A child who does not attend the reported half-day is not absent: the list says what the day sheet says (core presence).
+func TestList_onlyHalfDaysSheAttends(t *testing.T) {
+	s := newSchool(t)
+	s.mustReport(mirjam, s.leo, days(date(2026, 11, 17), date(2026, 11, 19), whole))
+	s.mustReport(sandra, s.mael, days(date(2026, 11, 18), date(2026, 11, 18), am))
+	s.hooks.AddSource(absences.Source())
+	s.hooks.SetAttends(func(context.Context, presence.Querier, []string, time.Time, time.Time) (func(string, time.Time) presence.Halves, error) {
+		return func(student string, d time.Time) presence.Halves {
+			if d.Weekday() != time.Wednesday {
+				return presence.Whole
+			}
+			if student == s.leo {
+				return presence.None // his free day
+			}
+			return presence.Halves{Afternoon: true}
+		}, nil
+	})
+	for d, want := range map[int]int{17: 1, 18: 0, 19: 1} {
+		if got := s.list(lukas, date(2026, 11, d)); len(got.Absences) != want {
+			t.Errorf("on the %dth: %v", d, got.Absences)
+		}
+	}
+}
+
 type effects struct{}
 
 func (effects) AbsenceEffects(_ context.Context, _ presence.Querier, _ time.Time, p presence.AbsencePlan) ([]presence.Effect, error) {

@@ -402,6 +402,7 @@
   "classes.error.import": "The import calls the class “{name}” by this name.",
   "classes.error.inUse.one": "The class “{name}” still has 1 student. Assign her to another class first.",
   "classes.error.inUse.other": "The class “{name}” still has {n} students. Assign them to another class first.",
+  "classes.noCoach.none": "Afterwards somebody in the class may have no coach any more.",
   "classes.noCoach.one": "1 student will then have no coach: {names}.",
   "classes.noCoach.other": "{n} students will then have no coach: {names}.",
   "classes.noCoach.confirm": "Save anyway",

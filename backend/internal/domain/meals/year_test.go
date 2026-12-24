@@ -13,6 +13,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/billing"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/people"
+	"github.com/helios57/schulkern/backend/internal/core/presence"
 	"github.com/helios57/schulkern/backend/internal/domain/meals"
 	mealsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/meals/v1"
 	"github.com/helios57/schulkern/backend/internal/testfx"
@@ -498,6 +499,57 @@ func TestFeature_theSchoolYearMovesDuringABooking(t *testing.T) {
 	}
 	if y.days() != "Leo 11-10/07-09" || y.billed() != y.scratch() {
 		t.Errorf("%s, billed %s, want %s", y.days(), y.billed(), y.scratch())
+	}
+}
+
+// An export that takes the lines while the absences of several children follow the calendar: the lines are held in the order of the export before the
+// first child follows, so neither waits for the other for ever.
+func TestAbsencesFollow_duringAnExport(t *testing.T) {
+	y := newSchoolYear(t)
+	ctx := context.Background()
+	staff := y.as(thomas)
+	students := []string{y.leo, y.student("Mael", "Wyss"), y.student("Lea", "Pfister")}
+	slices.SortFunc(students, func(a, b string) int { return strings.Compare(b, a) })
+	for _, id := range students {
+		y.subscribe(staff, id, tueThu(wholeYear, day(2026, 11, 10)))
+	}
+	hold, err := y.pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = hold.Rollback(ctx) }()
+	if _, err := hold.Exec(ctx, `SELECT 1 FROM billable_lines WHERE student_id = $1::uuid FOR UPDATE`, students[1]); err != nil {
+		t.Fatal(err)
+	}
+	slices.Sort(students)
+	exported, followed := make(chan error, 1), make(chan error, 1)
+	go func() {
+		exported <- pgx.BeginFunc(ctx, y.pool, func(tx pgx.Tx) error {
+			_, err := billing.Take(ctx, tx, y.clock.Now(), billing.Selection{Feature: "meals"}, date("2026-11-02"))
+			return err
+		})
+	}()
+	y.blocked(1)
+	go func() {
+		followed <- pgx.BeginFunc(ctx, y.pool, func(tx pgx.Tx) error {
+			if err := y.svc.AbsencesFollow(ctx, tx, presence.AbsencesFollow{StudentIDs: students}); err != nil {
+				return err
+			}
+			// What the change of one child after the other does to her lines.
+			for _, id := range students {
+				if _, err := tx.Exec(ctx, `SELECT 1 FROM billable_lines WHERE student_id = $1::uuid ORDER BY line_id FOR UPDATE`, id); err != nil {
+					return err
+				}
+			}
+			return nil
+		})
+	}()
+	y.blocked(2)
+	if err := hold.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err := errors.Join(<-exported, <-followed); err != nil {
+		t.Fatal(err)
 	}
 }
 

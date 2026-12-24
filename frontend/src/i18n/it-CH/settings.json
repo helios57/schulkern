@@ -402,6 +402,7 @@
   "classes.error.import": "L’importazione chiama la classe «{name}» con questo nome.",
   "classes.error.inUse.one": "La classe «{name}» ha ancora 1 allievo. Assegnala prima a un’altra classe.",
   "classes.error.inUse.other": "La classe «{name}» ha ancora {n} allievi. Assegnali prima a un’altra classe.",
+  "classes.noCoach.none": "Dopo, forse qualcuno della classe non avrà più un coach.",
   "classes.noCoach.one": "1 allievo non avrà più un coach: {names}.",
   "classes.noCoach.other": "{n} allievi non avranno più un coach: {names}.",
   "classes.noCoach.confirm": "Salva comunque",

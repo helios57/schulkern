@@ -64,6 +64,7 @@ func (h *harness) mcpTool(key, tool string, args map[string]any) mcpReply {
 
 // @UJ-13.E11
 func TestMCP_protocolAndRightsErrors(t *testing.T) {
+	t.Parallel()
 	h := apiHarness(t, "")
 	karin := h.rpcAs(seed.Karin)
 	h.setAccess(karin, corev1.ApiAccess_API_ACCESS_ALL)
@@ -127,6 +128,7 @@ func TestMCP_protocolAndRightsErrors(t *testing.T) {
 // A command over /mcp leaves the same trace as the same command over /api/v1: the rows of the admin trail carry
 // the key's name (audit.Trace.Via) and the people concerned get the same notices.
 func TestMCP_aCallLeavesTheSameTraceAndNoticesAsTheAPI(t *testing.T) {
+	t.Parallel()
 	h := apiHarness(t, "")
 	karin := h.rpcAs(seed.Karin)
 	h.setAccess(karin, corev1.ApiAccess_API_ACCESS_ALL)

@@ -77,7 +77,7 @@ func (s *Service) GetFamilyAbsences(ctx context.Context, _ *absencesv1.GetFamily
 // nextDay is the day on which the form opens: the child's next day, but the school's for a guardian who must not learn on which half-days she comes.
 func (s *Service) nextDay(ctx context.Context, tx pgx.Tx, now time.Time, user, student string) (time.Time, bool, error) {
 	today := command.Today(now)
-	held, err := restricted(ctx, tx, span{First: today, Last: today.AddDate(1, 0, 0)}, student, user)
+	held, err := restricted(ctx, tx, today, span{First: today, Last: today.AddDate(1, 0, 0)}, student, user)
 	if err != nil {
 		return today, false, err
 	}
@@ -100,7 +100,7 @@ func family(ctx context.Context, tx pgx.Tx, now, since time.Time, user string, c
 	}
 	var sent []absence
 	for _, a := range list {
-		held, err := restricted(ctx, tx, a.reach(), c.StudentId, user)
+		held, err := restricted(ctx, tx, today, a.reach(), c.StudentId, user)
 		if err != nil {
 			return err
 		}
@@ -124,7 +124,7 @@ func family(ctx context.Context, tx pgx.Tx, now, since time.Time, user string, c
 		return err
 	}
 	for _, r := range reports {
-		held, err := restricted(ctx, tx, r.span, c.StudentId, user)
+		held, err := restricted(ctx, tx, today, r.span, c.StudentId, user)
 		if err != nil {
 			return err
 		}
@@ -185,6 +185,18 @@ func (s *Service) ListAbsences(ctx context.Context, req *absencesv1.ListAbsences
 		if err != nil {
 			return err
 		}
+		// Nor is a child who does not attend the reported half-day: the day sheet asks the same.
+		ids := make([]string, len(list))
+		for i, a := range list {
+			ids[i] = a.StudentID
+		}
+		there, err := s.Presence.On(ctx, tx, day, ids)
+		if err != nil {
+			return err
+		}
+		list = slices.DeleteFunc(list, func(a absence) bool {
+			return there[a.StudentID].AwayOn(presence.Absent).And(halves(a.Part)) == presence.None
+		})
 		// Whoever works here reads about her own child what she reads as a guardian: that the child is away, and why only when she said so herself.
 		own, err := ownChildren(ctx, tx, now, p.UserID)
 		if err != nil {

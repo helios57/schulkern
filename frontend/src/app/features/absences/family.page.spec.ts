@@ -16,8 +16,10 @@ import {
 import { I18n } from '../../core/i18n/i18n';
 import { SessionStore } from '../../core/rpc/session.store';
 import { settingsDictionary } from '../../core/settings/settings.i18n';
+import { shellDictionary } from '../../core/shell/shell.i18n';
 import { AbsencesApi } from './absences.api';
 import { absencesDictionary } from './absences.i18n';
+import { absencesRoutes } from './absences.routes';
 import { FamilyAbsencesPage } from './family.page';
 
 const day = (date: number) => ({ year: 2027, month: 1, day: date });
@@ -70,6 +72,7 @@ describe('the absences of a family', () => {
     await i18n.use('de-CH');
     await i18n.register('absences', absencesDictionary);
     await i18n.register('settings', settingsDictionary);
+    await i18n.register('shell', shellDictionary);
     const fixture = TestBed.createComponent(FamilyAbsencesPage);
     const el: HTMLElement = fixture.nativeElement;
     document.body.append(el);
@@ -80,6 +83,7 @@ describe('the absences of a family', () => {
     const at = (id: string) => el.querySelector<HTMLElement>(`[data-e2e="${id}"]`);
     return {
       api,
+      page: fixture.componentInstance,
       at,
       settle,
       live: async () => {
@@ -100,6 +104,26 @@ describe('the absences of a family', () => {
       },
     };
   }
+
+  it('asks before a report or a change with something typed in it is lost, and leaves an untouched one alone', async () => {
+    for (const r of absencesRoutes.filter((x) => x.loadComponent)) expect(r.canDeactivate).toHaveLength(1);
+    const page = await render({}, family([absence()]));
+    expect(page.page.mayLeave()).toBe(true);
+    await page.type('absences.note', 'Zahnarzt');
+    let left = page.page.mayLeave();
+    await page.settle();
+    await page.click('shell.leave.stay');
+    expect(await left).toBe(false);
+    expect((page.at('absences.note') as HTMLInputElement).value).toBe('Zahnarzt');
+    await page.click('absences.cancel');
+    expect(page.page.mayLeave()).toBe(true);
+    await page.click('absences.item.change');
+    await page.click('absences.change.why');
+    left = page.page.mayLeave();
+    await page.settle();
+    await page.click('shell.leave.go');
+    expect(await left).toBe(true);
+  });
 
   it('names what does not follow by itself also when the check of the days failed', async () => {
     const page = await render({

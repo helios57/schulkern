@@ -80,6 +80,7 @@ func (h *harness) socket(cookies []*http.Cookie) (*testfx.RPC, *testfx.Socket) {
 //
 // @UJ-11.E6
 func TestTablet_onlyItsView(t *testing.T) {
+	t.Parallel()
 	h := apiHarness(t, "meals,epochs")
 	h.setClock(zurich(2026, 11, 17, 7))
 	karin := h.rpcAs(seed.Karin)
@@ -163,6 +164,7 @@ func TestTablet_onlyItsView(t *testing.T) {
 
 // Revoking closes the tablet's socket with 1008 and leaves it nothing to come back with (UJ-11.S6).
 func TestTablet_revoked(t *testing.T) {
+	t.Parallel()
 	h := apiHarness(t, "meals")
 	karin := h.rpcAs(seed.Karin)
 	cookies := h.tablet(karin)

@@ -18,7 +18,8 @@ export function classRefusal(message: string): ClassRefusal {
   if (message === 'class_name_taken') return { kind: 'taken' };
   if (message.startsWith('class_name_taken:'))
     return { kind: 'import', name: message.slice('class_name_taken:'.length) };
-  if (message.startsWith('no_coach:')) return { kind: 'noCoach', names: message.slice('no_coach:'.length).split('|') };
+  if (message.startsWith('no_coach:'))
+    return { kind: 'noCoach', names: message.slice('no_coach:'.length).split('|').filter(Boolean) };
   if (message.startsWith('class_in_use:'))
     return { kind: 'inUse', students: Number(message.slice('class_in_use:'.length)) };
   return { kind: 'other' };

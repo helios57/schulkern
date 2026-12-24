@@ -211,7 +211,9 @@ type PickupRestriction struct {
 	// Whether it was recorded by mistake.
 	Mistaken bool `protobuf:"varint,16,opt,name=mistaken,proto3" json:"mistaken,omitempty"`
 	// Why it was ended, where the school admin said so.
-	EndReason     string `protobuf:"bytes,17,opt,name=end_reason,json=endReason,proto3" json:"end_reason,omitempty"`
+	EndReason string `protobuf:"bytes,17,opt,name=end_reason,json=endReason,proto3" json:"end_reason,omitempty"`
+	// The child's own calendar link ended with this restriction and she has no new one yet: the office hands out a new one.
+	CalendarEnded bool `protobuf:"varint,18,opt,name=calendar_ended,json=calendarEnded,proto3" json:"calendar_ended,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -363,6 +365,13 @@ func (x *PickupRestriction) GetEndReason() string {
 		return x.EndReason
 	}
 	return ""
+}
+
+func (x *PickupRestriction) GetCalendarEnded() bool {
+	if x != nil {
+		return x.CalendarEnded
+	}
+	return false
 }
 
 // An account that may be the person a restriction names.
@@ -1124,7 +1133,7 @@ const file_schulkern_core_v1_pickup_proto_rawDesc = "" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\"j\n" +
 	"\x1eListPickupRestrictionsResponse\x12H\n" +
-	"\frestrictions\x18\x01 \x03(\v2$.schulkern.core.v1.PickupRestrictionR\frestrictions\"\xc8\x05\n" +
+	"\frestrictions\x18\x01 \x03(\v2$.schulkern.core.v1.PickupRestrictionR\frestrictions\"\xef\x05\n" +
 	"\x11PickupRestriction\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1d\n" +
 	"\n" +
@@ -1151,7 +1160,8 @@ const file_schulkern_core_v1_pickup_proto_rawDesc = "" +
 	"\amatches\x18\x0f \x03(\v2$.schulkern.core.v1.PickupPersonMatchR\amatches\x12\x1a\n" +
 	"\bmistaken\x18\x10 \x01(\bR\bmistaken\x12\x1d\n" +
 	"\n" +
-	"end_reason\x18\x11 \x01(\tR\tendReason\"\x8b\x01\n" +
+	"end_reason\x18\x11 \x01(\tR\tendReason\x12%\n" +
+	"\x0ecalendar_ended\x18\x12 \x01(\bR\rcalendarEnded\"\x8b\x01\n" +
 	"\x11PickupPersonMatch\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12-\n" +

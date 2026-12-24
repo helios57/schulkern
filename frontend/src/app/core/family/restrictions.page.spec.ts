@@ -38,11 +38,12 @@ describe('RestrictionsPage', () => {
       refuse: undefined as Error | undefined,
       read: undefined as Promise<void> | undefined,
       similar: [] as PickupPersonMatch[],
+      wait: undefined as Promise<void> | undefined,
     };
     const sent: Record<string, unknown>[] = [];
     const answer = (request: Record<string, unknown>) => {
       sent.push(request);
-      return store.refuse ? Promise.reject(store.refuse) : Promise.resolve();
+      return store.refuse ? Promise.reject(store.refuse) : (store.wait ?? Promise.resolve());
     };
     TestBed.configureTestingModule({
       providers: [
@@ -102,7 +103,7 @@ describe('RestrictionsPage', () => {
       at('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
       await settle();
     };
-    return { at, click, type, save, sent, store };
+    return { at, click, type, save, sent, store, settle };
   }
 
   it('lets the secretary read and nothing else', async () => {
@@ -126,6 +127,25 @@ describe('RestrictionsPage', () => {
       rowVersion: 0n,
     });
     expect(page.at('note')!.textContent).toContain('Gespeichert');
+  });
+
+  it('opens no other form while one ends, so the answer clears nothing', async () => {
+    const page = await render(Role.ROLE_SCHOOL_ADMIN, {}, [
+      recorded('KESB 2027-014', 1n),
+      PickupRestriction.fromPartial({ ...recorded('KESB 2027-015', 1n), id: 'r2', calendarEnded: true }),
+    ]);
+    expect(page.at('row.calendar')!.textContent).toContain('Kalender-Link des Kindes wurde beendet');
+    let ended: () => void = () => undefined;
+    page.store.wait = new Promise<void>((resolve) => (ended = resolve));
+    await page.click('end');
+    await page.click('end.confirm');
+    // The other row has its buttons still; the first one is the row that ends.
+    expect(page.at('edit')!.hasAttribute('disabled')).toBe(true);
+    expect(page.at('record')!.hasAttribute('disabled')).toBe(true);
+    ended();
+    await page.settle();
+    await page.click('edit');
+    expect(page.at('form')).not.toBeNull();
   });
 
   it('takes the next click at once after a save, while the list is still read', async () => {

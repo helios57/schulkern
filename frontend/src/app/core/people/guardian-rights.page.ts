@@ -60,7 +60,6 @@ export class GuardianRightsPage {
   protected readonly invite = signal(true);
   /** Who changed the rights meanwhile, and what: the page shows the new state already. */
   protected readonly overtaken = signal<{ who: string; at: string; changes: string } | null>(null);
-  /** The restrictions that name this guardian for the child and still hold or begin later. */
   /** The pickup restrictions that name this guardian for the child; null while nobody knows. */
   protected readonly restrictions = signal<readonly PickupRestriction[] | null>(null);
   protected readonly restrictionsFailed = signal(false);

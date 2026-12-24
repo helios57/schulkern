@@ -11183,6 +11183,10 @@
       "schulkern.core.v1.PickupRestriction": {
         "description": "A decision that a person may not collect a child.",
         "properties": {
+          "calendarEnded": {
+            "description": "The child's own calendar link ended with this restriction and she has no new one yet: the office hands out a new one.",
+            "type": "boolean"
+          },
           "endReason": {
             "description": "Why it was ended, where the school admin said so.",
             "type": "string"

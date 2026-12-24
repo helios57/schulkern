@@ -191,7 +191,7 @@ func (s *Service) add(ctx context.Context, tx pgx.Tx, now time.Time, st *state, 
 			return err
 		}
 		if away[day] {
-			named, err := people.RestrictedFor(ctx, tx, people.On(day), c.UserID)
+			named, err := people.RestrictedFor(ctx, tx, people.Days{From: day}, c.UserID)
 			if err != nil {
 				return err
 			}

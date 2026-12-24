@@ -69,6 +69,12 @@ func TestNamedGuard(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// A guardian whose account no other table knows yet: her ID alone says who she is.
+	newer := s.id(`WITH u AS (INSERT INTO users (email, first_name, last_name, preferred_locale, roles, status, created_at, updated_at) SELECT 'neu@example.ch', 'Ana', 'Wyss', 'de-CH', roles, 'INVITED', $3, $3 FROM users WHERE user_id = $1::uuid RETURNING user_id),
+		g AS (INSERT INTO guardians (user_id, created_at, updated_at) SELECT user_id, $3, $3 FROM u RETURNING guardian_id),
+		l AS (INSERT INTO student_guardians (student_id, guardian_id, custody, academic_view, billing, pickup, consent_authority, info_only, valid_period)
+			SELECT $2::uuid, guardian_id, true, true, false, false, false, false, '[2026-08-17,)' FROM g)
+		SELECT user_id::text FROM u`, sandraUser, mael, s.clock.Now())
 	for _, c := range []struct {
 		what   string
 		roles  authz.Role
@@ -77,6 +83,7 @@ func TestNamedGuard(t *testing.T) {
 		closed bool
 	}{
 		{"the child", authz.RoleSchoolAdmin, person, &corev1.GetPersonRequest{Id: mael}, true},
+		{"the account of the other guardian in upper case", authz.RoleSchoolAdmin, person, &corev1.GetPersonRequest{Id: strings.ToUpper(newer)}, true},
 		{"the child, as her guardian", authz.RoleGuardian, person, &corev1.GetPersonRequest{Id: mael}, true},
 		{"the other guardian", authz.RoleSecretary, person, &corev1.GetPersonRequest{Id: sandra}, true},
 		{"the account of the other guardian", authz.RoleSecretary, person, &corev1.GetPersonRequest{Id: sandraUser}, true},
@@ -127,6 +134,40 @@ func TestNamedGuard(t *testing.T) {
 	}
 	if _, err := keeper.Reading(context.Background(), pool, session.Principal{UserID: retoUser, Roles: authz.RoleSecretary}); err == nil {
 		t.Error("a file without a database")
+	}
+}
+
+// A command that began before the restriction and waited for it: before it is kept the runner asks again and refuses it as the guard would have.
+func TestAskAgain(t *testing.T) {
+	s := newSite(t)
+	mael := s.student("Mael", "Wyss")
+	reto, retoUser := s.guardian("reto@example.ch")
+	keeper, pool := s.kept(4, nil)
+	guard := keeper.Guard(pool)
+	const link, person = "/schulkern.core.v1.MasterDataService/LinkGuardian", "/schulkern.core.v1.MasterDataService/GetPerson"
+	req := &corev1.GetPersonRequest{Id: mael}
+	command, err := guard(s.asRoles(retoUser, authz.RoleSecretary), link, req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	read, err := guard(s.asRoles(retoUser, authz.RoleSecretary), person, req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := people.AskAgain(command, pool); err != nil {
+		t.Errorf("without a restriction: %v", err)
+	}
+	if _, err := s.restricts(1, mael, reto, func(r *corev1.SavePickupRestrictionRequest) { r.ValidFrom = ymd(2027, 3, 1) }); err != nil {
+		t.Fatal(err)
+	}
+	s.want("the command", people.AskAgain(command, pool), codes.PermissionDenied, "student")
+	if err := people.AskAgain(read, pool); err != nil {
+		t.Errorf("a read: %v", err)
+	}
+	gone, cancel := context.WithCancel(command)
+	cancel()
+	if people.AskAgain(gone, pool) == nil {
+		t.Error("without a database the command is kept")
 	}
 }
 
@@ -196,6 +237,17 @@ func TestPrepareConn(t *testing.T) {
 	}
 	if n := counts(named); n != [6]int{} {
 		t.Errorf("the named person after the others: %v", n)
+	}
+	// The views are built once: his next calls and those of everybody else share the connection, each with its own school.
+	backend := func(ctx context.Context) (pid int) {
+		t.Helper()
+		if err := pool.QueryRow(ctx, `SELECT pg_backend_pid()`).Scan(&pid); err != nil {
+			t.Fatal(err)
+		}
+		return pid
+	}
+	if his, theirs, again := backend(named), backend(read(sandraUser, authz.RoleSecretary, list)), backend(named); his != theirs || his != again {
+		t.Errorf("a connection for each call: %d, %d, %d", his, theirs, again)
 	}
 	// Every table with a student is left out, also one that names her by way of another table.
 	rows, err := pool.Query(named, `

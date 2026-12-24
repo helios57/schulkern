@@ -11,25 +11,25 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { I18n } from '../../core/i18n/i18n';
-import { Unsaved } from '../../core/unsaved';
-import { Button } from '../../ui/button';
-import { Icon } from '../../ui/icon';
+import { I18n } from './i18n/i18n';
+import { Unsaved } from './unsaved';
+import { Button } from '../ui/button';
+import { Icon } from '../ui/icon';
 
-/** A form of the page with logins that are typed and not saved, also while they are being saved. */
-export interface TypedLogins {
+/** A form of the page with something typed that is not saved, also while they are being saved. */
+export interface TypedForm {
   dirty(): boolean;
   discard(): void;
 }
 
 /**
- * The one question before typed logins are lost, for a page and the forms in it: another page, another child, the sign-out, a closed window. Provide it
- * at the page and show it with `sk-logins-leave`. A session that has ended holds nobody.
+ * The one question before typed entries are lost, for a page and the forms in it: another page, another child, the sign-out, a closed window. Provide it
+ * at the page and show it with `sk-leave`. A session that has ended holds nobody.
  */
 @Injectable()
-export class LoginsLeave {
+export class Leave {
   private readonly unsaved = inject(Unsaved);
-  private readonly forms = signal<readonly TypedLogins[]>([]);
+  private readonly forms = signal<readonly TypedForm[]>([]);
   /** The question on the screen; true leaves. */
   readonly asking = signal<((leave: boolean) => void) | undefined>(undefined);
   readonly dirty = computed(() => this.forms().some((f) => f.dirty()));
@@ -46,7 +46,7 @@ export class LoginsLeave {
   }
 
   /** Adds a form; returns how it goes again. */
-  watch(form: TypedLogins): () => void {
+  watch(form: TypedForm): () => void {
     this.forms.update((all) => [...all, form]);
     return () => this.forms.update((all) => all.filter((f) => f !== form));
   }
@@ -67,20 +67,20 @@ export class LoginsLeave {
 
 /** The question, at the top of the page; it takes the focus. */
 @Component({
-  selector: 'sk-logins-leave',
+  selector: 'sk-leave',
   imports: [Button, Icon],
   template: `
     @if (leave.asking(); as answer) {
-      <div class="sk-banner" role="alertdialog" aria-labelledby="lg-t-leave" data-e2e="logins.leave">
+      <div class="sk-banner" role="alertdialog" aria-labelledby="sk-t-leave" data-e2e="shell.leave">
         <sk-icon name="alert" />
         <div class="sk-grow sk-min0 sk-vstack sk-vstack--tight">
-          <p class="sk-m0 sk-strong" id="lg-t-leave">{{ i18n.t('logins.leave') }}</p>
+          <p class="sk-m0 sk-strong" id="sk-t-leave">{{ i18n.t('shell.leave') }}</p>
           <div class="sk-actions">
-            <button #stay skButton variant="primary" (click)="answer(false)" data-e2e="logins.leave.stay">
-              {{ i18n.t('logins.leave.stay') }}
+            <button #stay skButton variant="primary" (click)="answer(false)" data-e2e="shell.leave.stay">
+              {{ i18n.t('shell.leave.stay') }}
             </button>
-            <button skButton variant="danger" (click)="answer(true)" data-e2e="logins.leave.go">
-              {{ i18n.t('logins.leave.go') }}
+            <button skButton variant="danger" (click)="answer(true)" data-e2e="shell.leave.go">
+              {{ i18n.t('shell.leave.go') }}
             </button>
           </div>
         </div>
@@ -91,7 +91,7 @@ export class LoginsLeave {
 })
 export class LeaveQuestion {
   protected readonly i18n = inject(I18n);
-  protected readonly leave = inject(LoginsLeave);
+  protected readonly leave = inject(Leave);
   private readonly stay = viewChild('stay', { read: ElementRef<HTMLElement> });
 
   constructor() {

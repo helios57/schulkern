@@ -31,19 +31,8 @@ const draws = "SELECT string_agg(en.status || ':' || coalesce(en.draw_position, 
 // text reads one value of the server's clone.
 func (h *harness) text(sql string, args ...any) string {
 	h.t.Helper()
-	admin, err := testfx.AdminConfig()
-	if err != nil {
-		h.t.Fatal(err)
-	}
-	cfg := admin.Copy()
-	cfg.Database = h.ready.Database
-	conn, err := pgx.ConnectConfig(context.Background(), cfg)
-	if err != nil {
-		h.t.Fatal(err)
-	}
-	defer conn.Close(context.Background())
 	var out *string
-	if err := conn.QueryRow(context.Background(), sql, args...).Scan(&out); err != nil {
+	if err := h.onClone(func(ctx context.Context, conn *pgx.Conn) error { return conn.QueryRow(ctx, sql, args...).Scan(&out) }); err != nil {
 		h.t.Fatalf("%s: %v", sql, err)
 	}
 	if out == nil {
@@ -55,18 +44,7 @@ func (h *harness) text(sql string, args ...any) string {
 // exec runs a statement in the server's clone (test setup that no RPC offers: the draw seed).
 func (h *harness) exec(sql string, args ...any) {
 	h.t.Helper()
-	admin, err := testfx.AdminConfig()
-	if err != nil {
-		h.t.Fatal(err)
-	}
-	cfg := admin.Copy()
-	cfg.Database = h.ready.Database
-	conn, err := pgx.ConnectConfig(context.Background(), cfg)
-	if err != nil {
-		h.t.Fatal(err)
-	}
-	defer conn.Close(context.Background())
-	if _, err := conn.Exec(context.Background(), sql, args...); err != nil {
+	if err := h.onClone(func(ctx context.Context, conn *pgx.Conn) error { _, err := conn.Exec(ctx, sql, args...); return err }); err != nil {
 		h.t.Fatalf("%s: %v", sql, err)
 	}
 }
@@ -76,7 +54,7 @@ func startFrom(t *testing.T, template string) *harness {
 	t.Helper()
 	smtpAddr := os.Getenv(testfx.EnvSMTPAddr)
 	h := startHarness(t, map[string]string{"SCHULKERN_TEST_SMTP_ADDR": smtpAddr, "SCHULKERN_FEATURES": "epochs", "SCHULKERN_E2E_TEMPLATE": template})
-	t.Cleanup(func() { h.call("POST", "/shutdown", ""); <-h.done })
+	t.Cleanup(h.stop)
 	return h
 }
 
@@ -174,6 +152,7 @@ func drawn(t *testing.T, template string, seedShift int) (result map[string]stri
 
 // @UJ-02.E11
 func TestDraw_theSameSeedAndInputGiveTheSameResult(t *testing.T) {
+	t.Parallel()
 	var random [12]byte
 	if _, err := rand.Read(random[:]); err != nil {
 		t.Fatal(err)
@@ -181,12 +160,7 @@ func TestDraw_theSameSeedAndInputGiveTheSameResult(t *testing.T) {
 	template := testfx.SessionTemplatePrefix + hex.EncodeToString(random[:])
 	world := startHarness(t, map[string]string{"SCHULKERN_TEST_SMTP_ADDR": os.Getenv(testfx.EnvSMTPAddr), "SCHULKERN_FEATURES": "epochs", "SCHULKERN_E2E_SAVE_AS": template})
 	requestPlaces(t, world)
-	if code, _ := world.call("POST", "/shutdown", ""); code != 202 {
-		t.Fatalf("/shutdown: %d", code)
-	}
-	if err := <-world.done; err != nil {
-		t.Fatal(err)
-	}
+	world.save()
 	admin, err := testfx.AdminConfig()
 	if err != nil {
 		t.Fatal(err)

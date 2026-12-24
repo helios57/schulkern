@@ -278,7 +278,7 @@ func tellPhones(ctx context.Context, tx pgx.Tx, now time.Time, actor, what strin
 	rows, err := tx.Query(ctx, `
 		SELECT DISTINCT g.user_id::text, sg.student_id::text FROM student_guardians sg JOIN guardians g USING (guardian_id)
 		WHERE sg.student_id = ANY($1::uuid[]) AND sg.valid_period @> $2::date AND sg.custody AND NOT sg.info_only AND g.user_id::text <> $3
-		  AND NOT pickup_restricted(sg.student_id, g.user_id, daterange($2::date, $2::date, '[]')) ORDER BY 2, 1`, students, iso(dayOf(now)), actor)
+		  AND NOT pickup_restricted(sg.student_id, g.user_id, daterange($2::date, NULL)) ORDER BY 2, 1`, students, iso(dayOf(now)), actor)
 	if err != nil {
 		return err
 	}

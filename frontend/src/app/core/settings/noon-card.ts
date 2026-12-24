@@ -77,6 +77,7 @@ export class NoonCard {
   protected async save(): Promise<void> {
     this.form.tried.set(true);
     if (this.wrong()) return;
+    const sent = this.form.draft()?.at;
     const done = await this.form.run(async (d, keyOf) => {
       const section = { $case: 'noon' as const, noon: d.at };
       const answer = await this.api.save({ idempotencyKey: keyOf(section), section }, this.opened);
@@ -84,7 +85,10 @@ export class NoonCard {
         answer.savedAt ? this.i18n.t('settings.saved', { time: zurichTime(answer.savedAt.toISOString()) }) : '',
       );
     });
-    if (done) this.form.close();
+    if (!done) return;
+    if (this.form.draft()?.at === sent) return this.form.close();
+    // Another time was typed meanwhile: it stays, for the next save.
+    this.opened = this.settings();
   }
 
   protected reload(): Promise<void> {

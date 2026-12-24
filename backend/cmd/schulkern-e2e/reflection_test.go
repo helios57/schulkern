@@ -20,6 +20,7 @@ const completionService = "/schulkern.epochs.v1.CompletionService/"
 //
 // @UJ-15.E16
 func TestSelfReflection_aTeacherReadsAndAnotherStudentAndAnInfoOnlyGuardianAreDenied(t *testing.T) {
+	t.Parallel()
 	h := epochsHarness(t)
 	h.setClock(zurich(2026, 10, 6, 9))
 	h.exec(`UPDATE users SET status = 'ACTIVE' WHERE email IN ($1, 'jonas.flury@example.ch')`, seed.Nora.Email)

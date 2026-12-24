@@ -19,7 +19,8 @@ func (s *Service) RightsChanged(context.Context, pgx.Tx, time.Time, people.Right
 	return nil
 }
 
-// PickupRestricted turns what the person reported for today and later into requests, when a pickup restriction names her on these days: the child
+// PickupRestricted turns what the person reported for today and later into requests, when a pickup restriction names her on these days or
+// later: the child
 // is expected again until the office has called the other guardian and confirms it (REQ-CUST-SAFE-012). What the office confirmed on such a call
 // before stays, and she reads her report as she sent it.
 func (s *Service) PickupRestricted(ctx context.Context, tx pgx.Tx, now time.Time, actor people.Actor, studentID, userID string, days people.Days) error {
@@ -27,17 +28,13 @@ func (s *Service) PickupRestricted(ctx context.Context, tx pgx.Tx, now time.Time
 		return err
 	}
 	today := command.Today(now)
-	first := today
-	if days.From.After(first) {
-		first = days.From
-	}
 	var end any
 	if !days.To.IsZero() {
 		end = command.ISO(days.To)
 	}
 	list, err := readAbsences(ctx, tx, today, counts+`a.student_id = $2::uuid AND a.reported_by = $3::uuid AND a.last_day >= $4::date AND ($5::date IS NULL OR a.first_day < $5::date)
 		AND NOT EXISTS (SELECT 1 FROM override_requests q WHERE q.request_id = a.request_id AND q.kind = $6) ORDER BY a.first_day, a.absence_id`,
-		studentID, userID, command.ISO(first), end, KindRestricted)
+		studentID, userID, command.ISO(today), end, KindRestricted)
 	if err != nil {
 		return fmt.Errorf("absences: reading what a person named reported: %w", err)
 	}

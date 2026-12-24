@@ -15,6 +15,7 @@ import (
 // The dry run of the epochs requests that have a preview (slice 1D.23; REQ-TECH-RPC-017), in the project alone-epochs.
 
 func TestDryRun_previewOfAnOfferingThroughTheAPI(t *testing.T) {
+	t.Parallel()
 	h := epochsHarness(t)
 	h.setClock(zurich(2026, 10, 6, 9))
 	karin, lukas := h.rpcAs(seed.Karin), h.rpcAs(seed.Lukas)

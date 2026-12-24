@@ -1,6 +1,16 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { BroadcastTemplate } from '../../../gen/schulkern/safety/v1/templates';
+import { Leave, LeaveQuestion } from '../../core/leave';
 import { I18n, I18nKey } from '../../core/i18n/i18n';
 import { languageKey, value } from '../../core/people/labels';
 import { newestOf } from '../../core/rpc/live-api';
@@ -19,12 +29,14 @@ import { TemplatesApi } from './templates.api';
  */
 @Component({
   selector: 'sk-broadcast-templates',
-  imports: [Button, Chip, Field, Icon, Input, RouterLink, SaveNote],
+  imports: [Button, Chip, Field, Icon, Input, LeaveQuestion, RouterLink, SaveNote],
+  providers: [Leave],
   templateUrl: './templates.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BroadcastTemplatesPage {
+  private readonly leave = inject(Leave);
   protected readonly i18n = inject(I18n);
   private readonly api = inject(TemplatesApi);
   protected readonly value = value;
@@ -62,7 +74,13 @@ export class BroadcastTemplatesPage {
     return this.names(missing(this.locales(), written));
   });
 
+  /** The guard of the route. */
+  mayLeave(): Promise<boolean> | boolean {
+    return this.leave.mayLeave();
+  }
+
   constructor() {
+    inject(DestroyRef).onDestroy(this.leave.watch(this.form));
     effect(() => {
       this.api.changes();
       untracked(() => void this.load());

@@ -157,10 +157,10 @@ func TestHooks_registered(t *testing.T) {
 	if got, err := h.HalfDayEffects(ctx, pool, day, c); err != nil || len(got) != 2 || got[1].Text != "1111111111" {
 		t.Errorf("effects: %v, %v", got, err)
 	}
-	// Whom a pickup restriction names on one of the days reads no line of any feature; for the days before it she does.
+	// Whom a pickup restriction names on one of the days or from a later one on reads no line of any feature; once it is over she does.
 	c.Reader = reto
-	if got, err := h.HalfDayEffects(ctx, pool, day, c); err != nil || len(got) != 2 {
-		t.Errorf("before the restriction: %v, %v", got, err)
+	if got, err := h.HalfDayEffects(ctx, pool, day, c); err != nil || len(got) != 0 {
+		t.Errorf("before a restriction that begins later: %v, %v", got, err)
 	}
 	c.Weeks = append(c.Weeks, halfdays.Week{From: day.AddDate(0, 0, 9), To: day.AddDate(0, 1, 0), After: halfdays.All})
 	if got, err := h.HalfDayEffects(ctx, pool, day, c); err != nil || len(got) != 0 {

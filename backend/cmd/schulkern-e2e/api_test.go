@@ -35,26 +35,17 @@ func apiHarness(t *testing.T, features string) *harness {
 		t.Fatal("SCHULKERN_TEST_SMTP_ADDR and SCHULKERN_TEST_MAILPIT_URL are not set; run the tests through ci/gates.sh or ci/dev.sh")
 	}
 	h := startHarness(t, map[string]string{"SCHULKERN_TEST_SMTP_ADDR": smtpAddr, "SCHULKERN_FEATURES": features})
-	t.Cleanup(func() { h.call("POST", "/shutdown", ""); <-h.done })
+	t.Cleanup(h.stop)
 	return h
 }
 
 // userID reads a seeded person's account ID from the clone.
 func (h *harness) userID(p seed.Person) string {
 	h.t.Helper()
-	admin, err := testfx.AdminConfig()
-	if err != nil {
-		h.t.Fatal(err)
-	}
-	cfg := admin.Copy()
-	cfg.Database = h.ready.Database
-	conn, err := pgx.ConnectConfig(context.Background(), cfg)
-	if err != nil {
-		h.t.Fatal(err)
-	}
-	defer conn.Close(context.Background())
 	var id string
-	if err := conn.QueryRow(context.Background(), `SELECT user_id::text FROM users WHERE email = $1`, p.Email).Scan(&id); err != nil {
+	if err := h.onClone(func(ctx context.Context, conn *pgx.Conn) error {
+		return conn.QueryRow(ctx, `SELECT user_id::text FROM users WHERE email = $1`, p.Email).Scan(&id)
+	}); err != nil {
 		h.t.Fatal(err)
 	}
 	return id
@@ -124,6 +115,7 @@ const createStudent = "/schulkern.core.v1.MasterDataService/CreateStudent"
 
 // @UJ-11.E24
 func TestAPI_aKeyActsWithThePersonsRightsOfTheMoment(t *testing.T) {
+	t.Parallel()
 	h := apiHarness(t, "")
 	// Karin also teaches, so a key of hers can hold the role Lehrperson alone.
 	h.exec(`UPDATE users SET roles = $2 WHERE email = $1`, seed.Karin.Email, int32(authz.RoleSchoolAdmin|authz.RoleTeacher))
@@ -170,6 +162,7 @@ func TestAPI_aKeyActsWithThePersonsRightsOfTheMoment(t *testing.T) {
 
 // @UJ-11.E25
 func TestAPI_validityAndHardStops(t *testing.T) {
+	t.Parallel()
 	h := apiHarness(t, "")
 	karin := h.rpcAs(seed.Karin)
 	h.setAccess(karin, corev1.ApiAccess_API_ACCESS_ALL)
@@ -270,6 +263,7 @@ func toStrings(v any) []string {
 // authorization matrix of REQ-TECH-QA-008): denied by authz on one, denied on the other. A key never reaches what
 // stays in the browser, and a stream is never in the API.
 func TestAPI_everyRPCTimesEveryPersonaAsOverTheSocket(t *testing.T) {
+	t.Parallel()
 	// Every feature is on: one that is off answers UNIMPLEMENTED both ways, which compares nothing.
 	h := apiHarness(t, "epochs,schedules,comm,meals,learning,health,logins,absences,bus,care,safety")
 	karin := h.rpcAs(seed.Karin)

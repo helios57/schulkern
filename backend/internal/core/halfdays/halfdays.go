@@ -13,6 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/i18n"
 )
@@ -243,7 +244,7 @@ func (h *Hooks) AtSchool(ctx context.Context, db people.Querier, studentID strin
 }
 
 // HalfDayEffects are the lines of every registered feature, in the order of the features. They say where and when the child is somewhere, so a
-// guardian whom a pickup restriction names on one of the days reads none of them (REQ-CUST-SAFE-012), whatever feature writes them.
+// guardian whom a pickup restriction names on one of the days or from a later one on reads none of them (REQ-CUST-SAFE-012), whatever feature writes them.
 func (h *Hooks) HalfDayEffects(ctx context.Context, db Querier, now time.Time, c Change) ([]Effect, error) {
 	if h == nil || len(h.effects) == 0 {
 		return nil, nil
@@ -251,7 +252,7 @@ func (h *Hooks) HalfDayEffects(ctx context.Context, db Querier, now time.Time, c
 	if c.Reader == "" {
 		return nil, errors.New("halfdays: a preview without its reader")
 	}
-	named, err := people.RestrictedFor(ctx, db, people.Days{From: c.From(), To: c.To()}, c.Reader)
+	named, err := people.RestrictedFor(ctx, db, people.Days{From: c.From(), To: c.To()}.Coming(now.In(clock.Zurich)), c.Reader)
 	if err != nil || named[c.StudentID] {
 		return nil, err
 	}

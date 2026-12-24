@@ -30,6 +30,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
@@ -339,6 +340,9 @@ func (s *Service) command(ctx context.Context, p session.Principal, key, method 
 			return err
 		}
 		if err := do(tx, now); err != nil {
+			return err
+		}
+		if err := people.AskAgain(ctx, tx); err != nil {
 			return err
 		}
 		response, err := proto.Marshal(out)

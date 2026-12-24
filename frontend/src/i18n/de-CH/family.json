@@ -108,6 +108,7 @@
   "restriction.why": "Was war falsch?",
   "restriction.why.help": "Das liest nur das Schulbüro. Niemand wird informiert.",
   "restriction.why.line": "Grund: {reason}",
+  "restriction.calendar": "Der Kalender-Link des Kindes wurde beendet. Gib ihm auf der Seite des Kindes einen neuen.",
   "restriction.ended.mistaken": "Beendet und als irrtümlich erfasst vermerkt.",
   "restriction.error.match": "Bitte wähle, ob es eine dieser Personen ist.",
   "restriction.error.why": "Bitte sag kurz, was falsch war."

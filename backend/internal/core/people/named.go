@@ -9,6 +9,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"time"
+	"uuid"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -76,6 +77,7 @@ func (k keptOut) signature() string {
 type (
 	keptOutKey struct{} // the children this very call reads without
 	keptForKey struct{} // the children kept from the caller of a command
+	askedKey   struct{} // the account of a caller from whom nobody was kept when her command began
 )
 
 // readKept reads whom the restrictions keep from the account from today on, also one that begins later.
@@ -118,8 +120,14 @@ func (x *Keeper) Guard(pool *pgxpool.Pool) func(ctx context.Context, method stri
 			return ctx, status.Error(codes.Internal, "internal")
 		}
 		k, err := readKept(ctx, pool, x.clock.Now(), p.UserID)
-		if err != nil || len(k.students) == 0 {
+		if err != nil {
 			return ctx, x.failed(err)
+		}
+		if len(k.students) == 0 {
+			if !open && !authz.Reads(method) {
+				ctx = context.WithValue(ctx, askedKey{}, asked{p.UserID, x.clock.Now().In(clock.Zurich)})
+			}
+			return ctx, nil
 		}
 		if open {
 			// Whoever works at the school too reads and does it as a guardian alone: the lists of the staff are not open to her.
@@ -144,6 +152,26 @@ func (x *Keeper) Guard(pool *pgxpool.Pool) func(ctx context.Context, method stri
 		}
 		return context.WithValue(ctx, keptForKey{}, k), nil
 	}
+}
+
+// asked is who was asked for by the Guard, and on which day.
+type asked struct {
+	user  string
+	today time.Time
+}
+
+// AskAgain asks for the caller of a command again before it is kept: what it changes is locked by now, so a restriction that was recorded while it
+// waited is found, and it is refused as the Guard would have done. Every runner of commands about children asks here.
+func AskAgain(ctx context.Context, db Querier) error {
+	who, ok := ctx.Value(askedKey{}).(asked)
+	if !ok {
+		return nil
+	}
+	kept, err := RestrictedFor(ctx, db, Days{From: who.today}, who.user)
+	if err == nil && len(kept) > 0 {
+		err = status.Error(codes.PermissionDenied, "student")
+	}
+	return err
 }
 
 // Reading is the Guard of what is read without an RPC: a file of a feature, the calendar link. It returns the context to read in. A guardian and
@@ -230,26 +258,50 @@ func (x *Keeper) hidden() map[string]Hidden {
 	return out
 }
 
-// keptConn is where a connection remembers for whom it leaves children out.
+// keptConn is where a connection remembers for whom it has views, and whether they stand in front of the tables now.
 const keptConn = "schulkern.kept"
 
+type keptViews struct {
+	signature string
+	front     bool
+}
+
+// The views stand in front of the tables, or behind them, where no name finds them: the schema of the temporary objects is the last one then. The setting
+// tells a query that somebody named reads, although the restriction itself is not there (core notify). The changed path also makes the statements the
+// connection has prepared look for their tables again.
+const (
+	viewsInFront = `SELECT set_config('schulkern.named', 'yes', false), set_config('search_path', 'pg_temp, public', false)`
+	viewsBehind  = `SELECT set_config('schulkern.named', '', false), set_config('search_path', 'public, pg_temp', false)`
+)
+
 // PrepareConn gives a read of somebody named a connection on which the children kept from her are not there: a temporary view stands in front of
-// every table about them. A connection prepared for one person never serves another call (it is closed). It is the PrepareConn of the pool.
+// every table about them. Every other call, also her own question who is kept from her, gets the tables: on a connection with views they go behind first.
+// They are built once for a connection and serve one person; for another one the connection is closed. It is the PrepareConn of the pool.
 func (x *Keeper) PrepareConn(ctx context.Context, conn *pgx.Conn) (bool, error) {
 	k, named := ctx.Value(keptOutKey{}).(keptOut)
-	prepared, _ := conn.PgConn().CustomData()[keptConn].(string)
-	switch {
-	case !named:
-		return prepared == "", nil
-	case prepared != "":
-		return prepared == k.signature(), nil
+	have, _ := conn.PgConn().CustomData()[keptConn].(keptViews)
+	if have.front == named && (!named || have.signature == k.signature()) {
+		return true, nil
 	}
-	s, err := x.schemaOf(ctx, conn)
-	if err != nil {
-		return false, err
+	if named && have.signature != "" && have.signature != k.signature() {
+		return false, nil
 	}
-	conn.PgConn().CustomData()[keptConn] = k.signature()
-	_, err = conn.Exec(ctx, s.views(k, x.hidden()))
+	sql := viewsBehind
+	if named {
+		sql = viewsInFront
+		if have.signature == "" {
+			s, err := x.schemaOf(ctx, conn)
+			if err != nil {
+				return false, err
+			}
+			sql = s.views(k, x.hidden()) + viewsInFront
+		}
+		have.signature = k.signature()
+	}
+	have.front = named
+	// Noted before it runs: a connection on which it failed is closed.
+	conn.PgConn().CustomData()[keptConn] = have
+	_, err := conn.Exec(ctx, sql)
 	return err == nil, err
 }
 
@@ -448,10 +500,15 @@ func (s *schema) views(k keptOut, more map[string]Hidden) string {
 		}
 		out.WriteString("; ")
 	}
-	// The changed path also makes the statements the connection has prepared look for their tables again.
-	// The setting tells a query that somebody named reads, although the restriction itself is not there (core notify).
-	out.WriteString(`SELECT set_config('schulkern.named', 'yes', false), set_config('search_path', 'pg_temp, public', false)`)
 	return out.String()
+}
+
+// withID adds an ID as the database spells it: an upper-case one is the same child.
+func withID(ids []string, text string) []string {
+	if id, err := uuid.Parse(text); err == nil {
+		return append(ids, id.String())
+	}
+	return ids
 }
 
 // namedIn collects the IDs a request holds, but for the key that makes it repeatable.
@@ -459,8 +516,8 @@ func namedIn(m protoreflect.Message, ids []string) []string {
 	add := func(fd protoreflect.FieldDescriptor, v protoreflect.Value) {
 		switch fd.Kind() {
 		case protoreflect.StringKind:
-			if fd.Name() != "idempotency_key" && isUUID(v.String()) {
-				ids = append(ids, v.String())
+			if fd.Name() != "idempotency_key" {
+				ids = withID(ids, v.String())
 			}
 		case protoreflect.MessageKind:
 			ids = namedIn(v.Message(), ids)
@@ -470,8 +527,8 @@ func namedIn(m protoreflect.Message, ids []string) []string {
 		switch {
 		case fd.IsMap():
 			v.Map().Range(func(k protoreflect.MapKey, x protoreflect.Value) bool {
-				if fd.MapKey().Kind() == protoreflect.StringKind && isUUID(k.String()) {
-					ids = append(ids, k.String())
+				if fd.MapKey().Kind() == protoreflect.StringKind {
+					ids = withID(ids, k.String())
 				}
 				add(fd.MapValue(), x)
 				return true

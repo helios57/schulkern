@@ -15,6 +15,7 @@ const planService = "/schulkern.epochs.v1.PlanService/"
 
 // @UJ-14.E22
 func TestPlans_aDraftCannotBeEnrolled(t *testing.T) {
+	t.Parallel()
 	h := epochsHarness(t)
 	h.setClock(zurich(2026, 10, 6, 9))
 	lukas := h.rpcAs(seed.Lukas)

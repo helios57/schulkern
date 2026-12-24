@@ -450,10 +450,10 @@ describe('the overview', () => {
     await page.type('logins.search', 'jon');
     expect(page.all('logins.row.name')).toEqual(['Flury Jonas', 'Keller Nora']);
     await page.click('logins.open');
-    await page.click('logins.leave.stay');
+    await page.click('shell.leave.stay');
     expect(page.values('login.input')).toEqual(['nora.keller', 'Neu-1']);
     await page.click('logins.open');
-    await page.click('logins.leave.go');
+    await page.click('shell.leave.go');
     expect(page.all('login.form')).toEqual([]);
     expect(page.all('logins.row.name')).toEqual(['Flury Jonas']);
   });
@@ -681,7 +681,7 @@ describe('entering for a class', () => {
     expect((page.at('entry.input') as HTMLInputElement).readOnly).toBe(true);
     expect(page.fixture.componentInstance.mayLeave()).toBeInstanceOf(Promise);
     await page.settle();
-    await page.click('logins.leave.stay');
+    await page.click('shell.leave.stay');
     done({ rows: [{}, {}] });
     await page.settle();
     expect(sent.flat().flatMap((r) => r.values)).toEqual([
@@ -733,9 +733,9 @@ describe('entering for a class', () => {
       await page.click(button);
       await left;
     };
-    await ask('logins.leave.stay');
+    await ask('shell.leave.stay');
     expect(page.values('entry.input')[3]).toBe('Neu');
-    await ask('logins.leave.go');
+    await ask('shell.leave.go');
     expect(answers).toEqual([false, true]);
     expect(page.values('entry.input')[3]).toBe('');
   });

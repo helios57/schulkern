@@ -21,6 +21,7 @@ import (
 func TestSubscribe_whoIsKeptFromHer(t *testing.T) {
 	pool, hub := testfx.NewPool(t), events.NewHub()
 	s := &streamSite{t: t, pool: pool, relay: startRelay(t, pool, hub), relayHub: hub, srv: httpapi.NewRPCServer(nil, nil, nil)}
+	const keeping = "test.Kept"
 	child, broken, kept := uuidN(1), atomic.Bool{}, atomic.Value{}
 	kept.Store([]string{child})
 	asked := sync.Map{} // who is kept from somebody else
@@ -37,7 +38,7 @@ func TestSubscribe_whoIsKeptFromHer(t *testing.T) {
 		more, _ := asked.Load(userID)
 		ids, _ := more.([]string)
 		return ids, nil
-	}, "test.Thing")
+	}, keeping)
 	eventsv1.RegisterEventServiceServer(s.srv, svc)
 	write := func(scope, id string) {
 		t.Helper()
@@ -84,8 +85,8 @@ func TestSubscribe_whoIsKeptFromHer(t *testing.T) {
 	// Another child is kept from him too. The event of his own account comes first; with it he is asked for again, before anything else of the change
 	// goes out: his pages load everything anew, and nothing of the change reaches him.
 	kept.Store([]string{child, uuidN(3)})
-	appendEvent(t, pool, "user:reto", child, at) // seq 8
-	appendEvent(t, pool, "school", uuidN(3), at) // seq 9
+	appendTyped(t, pool, keeping, "user:reto", child, at) // seq 8
+	appendEvent(t, pool, "school", uuidN(3), at)          // seq 9
 	if err := s.relay.Drain(context.Background()); err != nil {
 		t.Fatal(err)
 	}
@@ -108,15 +109,38 @@ func TestSubscribe_whoIsKeptFromHer(t *testing.T) {
 	// Somebody whom no restriction named is asked for again only with such an event: from then on the child is kept from her too.
 	her, hers, _ := s.subscribe("sandra", 11)
 	asked.Store("sandra", []string{child})
-	write("user:sandra", child) // seq 12
+	restricted := func(user string) {
+		t.Helper()
+		appendTyped(t, pool, keeping, "user:"+user, child, at)
+		if err := s.relay.Drain(context.Background()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	restricted("sandra") // seq 12
 	for again.Reset(); again.SnapshotRequired == nil; {
 		if _, ok := her.Recv(hers, again); !ok || len(again.Events) > 0 {
 			t.Fatalf("she hears %v (the stream is open: %t)", seqs(again), ok)
 		}
 	}
+	// Her stream was down while it was recorded: her pages are older than that, so they load again, and nothing is replayed.
+	if _, _, back := s.subscribe("sandra", 11); back.SnapshotRequired == nil || len(back.Events) != 0 || back.Head != 12 {
+		t.Errorf("back after the restriction she gets %v", back)
+	}
+	if _, _, back := s.subscribe("mirjam", 11); back.SnapshotRequired != nil {
+		t.Error("somebody else loads everything again")
+	}
+	// A stream that opened after the restriction, but before its event was delivered: it knows who is kept from her already, her pages do not.
+	asked.Store("karin", []string{child})
+	other, others, _ := s.subscribe("karin", 12)
+	restricted("karin") // seq 13
+	for again.Reset(); again.SnapshotRequired == nil; {
+		if _, ok := other.Recv(others, again); !ok || len(again.Events) > 0 {
+			t.Fatalf("she hears %v (the stream is open: %t)", seqs(again), ok)
+		}
+	}
 	// Nobody can say who is kept from him: his stream ends, and no new one opens.
 	broken.Store(true)
-	write("school", uuidN(2)) // seq 13
+	write("school", uuidN(2)) // seq 14
 	for open := true; open; {
 		r, ok := him.Recv(his, live)
 		if open = ok; !ok && r.Message != "subscribe again" {

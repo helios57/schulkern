@@ -322,14 +322,20 @@ func TestHooks_errorsAndEffects(t *testing.T) {
 	if got, err := h.AbsenceEffects(ctx, pool, monday, plan); err != nil || len(got) != 2 || got[0].Title+got[1].Title != "mealsbus" {
 		t.Errorf("the effects: %v, %v", got, err)
 	}
-	// Whom a pickup restriction names on one of the days reads no line of any feature; on the days before it she does.
+	// Whom a pickup restriction names on one of the days or from a later one on reads no line of any feature; about days after its end she does.
 	plan.Reader = reto
 	if got, err := h.AbsenceEffects(ctx, pool, monday, plan); err != nil || len(got) != 0 {
 		t.Errorf("a restricted guardian reads %v, %v", got, err)
 	}
 	plan.Days = plan.Days[:1]
+	if got, err := h.AbsenceEffects(ctx, pool, monday, plan); err != nil || len(got) != 0 {
+		t.Errorf("before a restriction that begins later: %v, %v", got, err)
+	}
+	if _, err := pool.Exec(ctx, `UPDATE pickup_restrictions SET valid_period = '[2027-01-04,2027-01-11)'`); err != nil {
+		t.Fatal(err)
+	}
 	if got, err := h.AbsenceEffects(ctx, pool, monday, plan); err != nil || len(got) != 2 {
-		t.Errorf("before the restriction: %v, %v", got, err)
+		t.Errorf("after the restriction: %v, %v", got, err)
 	}
 	if got, err := h.AbsenceEffects(ctx, pool, monday, presence.AbsencePlan{Reader: reto}); err != nil || got != nil {
 		t.Errorf("no days: %v, %v", got, err)

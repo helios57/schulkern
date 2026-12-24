@@ -16,6 +16,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { Absence, ListAbsencesResponse } from '../../../gen/schulkern/absences/v1/absences';
 import { LocalDate } from '../../../gen/schulkern/common/v1/types';
 import { longDate } from '../../core/format/local-date';
+import { Leave, LeaveQuestion } from '../../core/leave';
 import { I18n } from '../../core/i18n/i18n';
 import { numericDate, parseDate, value, zurichDateTime } from '../../core/people/labels';
 import { officeView } from '../../core/people/office';
@@ -38,12 +39,14 @@ import { AbsencesApi } from './absences.api';
  */
 @Component({
   selector: 'sk-absence-day',
-  imports: [AbsenceChange, Button, Chip, DailyTabs, DateDots, Field, Icon, Input, SaveNote],
+  imports: [AbsenceChange, Button, Chip, DailyTabs, DateDots, Field, Icon, Input, LeaveQuestion, SaveNote],
+  providers: [Leave],
   templateUrl: './day.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AbsenceDayPage {
+  private readonly leave = inject(Leave);
   protected readonly i18n = inject(I18n);
   private readonly api = inject(AbsencesApi);
   private readonly session = inject(SessionStore);
@@ -96,6 +99,11 @@ export class AbsenceDayPage {
     return !!open && !!list && !list.absences.some((a) => a.id === open.absence.id);
   });
   private latest = 0;
+
+  /** The guard of the route. */
+  mayLeave(): Promise<boolean> | boolean {
+    return this.leave.mayLeave();
+  }
 
   constructor() {
     effect(() => {

@@ -39,6 +39,7 @@ func (h *harness) rpcAs(p seed.Person) *testfx.RPC {
 	if socket.Status != http.StatusSwitchingProtocols {
 		h.t.Fatalf("upgrade: %d", socket.Status)
 	}
+	h.sockets = append(h.sockets, socket)
 	return testfx.NewRPC(h.t, socket)
 }
 
@@ -88,6 +89,7 @@ func send(t *testing.T, rpc *testfx.RPC, req *corev1.FeedbackServiceSendRequest)
 
 // @UJ-13.S5
 func TestFeedback_anAISessionFetchesAndClosesFeedbackOverHTTPAndTheCLI(t *testing.T) {
+	t.Parallel()
 	h := socketHarness(t)
 	rpc := h.rpcAs(seed.Karin)
 	bearer := "Bearer " + h.ready.FeedbackToken
@@ -196,6 +198,7 @@ func TestFeedback_anAISessionFetchesAndClosesFeedbackOverHTTPAndTheCLI(t *testin
 
 // @UJ-13.E5
 func TestFeedback_theRoutesNeedTheTokenAndAnUnknownItemIs404(t *testing.T) {
+	t.Parallel()
 	h := socketHarness(t)
 	rpc := h.rpcAs(seed.Karin)
 	item := send(t, rpc, &corev1.FeedbackServiceSendRequest{Note: "Vertraulicher Hinweis", Route: "/", Locale: "de-CH", Viewport: "1280 × 800"})

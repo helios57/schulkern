@@ -424,7 +424,7 @@ func getStudent(ctx context.Context, db Querier, today time.Time, id string) (Pe
 	rows, err := db.Query(ctx, `
 		SELECT g.guardian_id::text, u.first_name || ' ' || u.last_name, u.email::text, `+accountStatus+`,
 		       sg.custody, sg.academic_view, sg.billing, sg.pickup, sg.consent_authority, sg.info_only,
-		       sg.informed, CASE WHEN lower(sg.valid_period) > $2::date THEN lower(sg.valid_period) END, upper(coalesce(n.valid_period, sg.valid_period)),
+		       coalesce(n.informed, sg.informed), CASE WHEN lower(sg.valid_period) > $2::date THEN lower(sg.valid_period) END, upper(coalesce(n.valid_period, sg.valid_period)),
 		       coalesce(n.row_version, sg.row_version),
 		       lower(n.valid_period), coalesce(n.custody, false), coalesce(n.academic_view, false), coalesce(n.billing, false), coalesce(n.pickup, false),
 		       coalesce(n.consent_authority, false), coalesce(n.info_only, false),

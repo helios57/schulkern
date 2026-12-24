@@ -31,7 +31,7 @@ func epochsHarness(t *testing.T) *harness {
 		t.Fatal("SCHULKERN_TEST_SMTP_ADDR and SCHULKERN_TEST_MAILPIT_URL are not set; run the tests through ci/gates.sh or ci/dev.sh")
 	}
 	h := startHarness(t, map[string]string{"SCHULKERN_TEST_SMTP_ADDR": smtpAddr, "SCHULKERN_FEATURES": "epochs"})
-	t.Cleanup(func() { h.call("POST", "/shutdown", ""); <-h.done })
+	t.Cleanup(h.stop)
 	return h
 }
 
@@ -49,6 +49,7 @@ func osStudent(t *testing.T) seed.Person {
 
 // @UJ-14.E7
 func TestOfferings_aDraftDoesNotExistForAStudentOrAGuardian(t *testing.T) {
+	t.Parallel()
 	h := epochsHarness(t)
 	h.setClock(zurich(2026, 10, 6, 9))
 	lukas := h.rpcAs(seed.Lukas)

@@ -65,6 +65,11 @@ test.describe('UJ-10 rights', () => {
     await expect(lines.filter({ hasText: 'bis 31.07.2027' })).toHaveCount(1);
     await expect(lines.filter({ hasText: 'von Karin Tobler: Vereinbarung vom Januar' })).toHaveCount(1);
     await shot('UJ-10.S52', 'PersonDetail');
+    // Opened again and saved with another reason, the notices of the planned rights stay.
+    await expect(lines.filter({ hasText: 'bekommt Mitteilungen' })).toHaveCount(1);
+    await box.getByTestId('people.person.guardian.edit').click();
+    await expect(page.getByTestId('people.rights.informed')).toBeChecked();
+    await openChild(page, server, lina.name);
     // The secretary reads the days, not why.
     const andrea = await newPage();
     await useSession(andrea, 'andrea');

@@ -108,6 +108,7 @@
   "restriction.why": "Che cosa era sbagliato?",
   "restriction.why.help": "Lo legge solo la segreteria. Nessuno viene informato.",
   "restriction.why.line": "Motivo: {reason}",
+  "restriction.calendar": "Il link del calendario del bambino è stato chiuso. Consegnane uno nuovo dalla pagina del bambino.",
   "restriction.ended.mistaken": "Terminato e segnato come registrato per errore.",
   "restriction.error.match": "Scegli se è una di queste persone.",
   "restriction.error.why": "Indica brevemente che cosa era sbagliato."

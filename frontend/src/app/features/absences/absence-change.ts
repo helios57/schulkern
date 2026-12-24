@@ -13,6 +13,7 @@ import {
 } from '@angular/core';
 import { Absence, AbsenceCategory, AbsenceDays } from '../../../gen/schulkern/absences/v1/absences';
 import { I18n, I18nKey } from '../../core/i18n/i18n';
+import { Leave } from '../../core/leave';
 import { checked, parseDate, value } from '../../core/people/labels';
 import { SessionStore } from '../../core/rpc/session.store';
 import { EditState } from '../../core/settings/edit-state';
@@ -119,6 +120,7 @@ export class AbsenceChange implements OnInit {
   });
 
   constructor() {
+    this.ends.onDestroy(inject(Leave).watch(this.form));
     const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
     afterNextRender(() => host.querySelector<HTMLElement>('button')?.focus());
   }

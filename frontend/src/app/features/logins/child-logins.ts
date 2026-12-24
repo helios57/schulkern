@@ -30,7 +30,7 @@ import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
-import { LoginsLeave } from './leave';
+import { Leave } from '../../core/leave';
 import { LoginsApi } from './logins.api';
 import { Uncovered } from './uncovered';
 import { MAX_VALUE, madeUp, printable } from './words';
@@ -69,7 +69,7 @@ export class ChildLogins {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
-  private readonly leave = inject(LoginsLeave, { optional: true });
+  private readonly leave = inject(Leave, { optional: true });
   protected readonly value = value;
 
   readonly studentId = input.required<string>();

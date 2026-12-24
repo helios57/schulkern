@@ -243,3 +243,54 @@ func TestWithView(t *testing.T) {
 		t.Errorf("a view made a principal: %v", err)
 	}
 }
+
+// A paired tablet (slice 3A.5) is no person: WhoAmI answers with its name and its view, without an account, and nobody asks whether it writes in year
+// reports; one that is no longer paired is UNAUTHENTICATED.
+func TestWhoAmI_ofAPairedTablet(t *testing.T) {
+	pool, ctx := testfx.NewPool(t), context.Background()
+	clk := clocktest.NewFakeClock(testfx.FixtureStart())
+	svc := auth.New(auth.Options{Pool: pool, Clock: clk, Log: slog.New(slog.DiscardHandler)})
+	var id string
+	if err := pool.QueryRow(ctx, `
+		INSERT INTO device_pairings (name, scope, locale, paired_at, session_hash, session_expires_at, refresh_hash, last_seen_at)
+		VALUES ('Tablet Küche', 'kitchen', 'fr-CH', $1, decode(repeat('01', 32), 'hex'), $1::timestamptz + interval '15 minutes', decode(repeat('02', 32), 'hex'), $1)
+		RETURNING device_id::text`, clk.Now()).Scan(&id); err != nil {
+		t.Fatal(err)
+	}
+	asked := false
+	who := session.New(svc, clk, nil).WithYearReports(func(context.Context, string, authz.Role) (bool, error) { asked = true; return true, nil })
+	tablet := session.WithPrincipal(ctx, session.Principal{SessionID: id, Device: "kitchen"})
+	got, err := who.WhoAmI(tablet, &corev1.WhoAmIRequest{})
+	if err != nil || got.FirstName != "Tablet Küche" || got.Locale != "fr-CH" || got.Device != "kitchen" || got.UserId+got.Email != "" || len(got.Roles) != 0 || got.YearReports || asked {
+		t.Fatalf("WhoAmI of a tablet: %v, %v (asked %t)", got, err, asked)
+	}
+	if _, err := pool.Exec(ctx, `DELETE FROM device_pairings`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := who.WhoAmI(tablet, &corev1.WhoAmIRequest{}); status.Code(err) != codes.Unauthenticated {
+		t.Fatalf("a tablet that is not paired any more: %v", err)
+	}
+}
+
+// Whether she writes in year reports is asked for the person and the roles of the call; a read that fails is INTERNAL, never a page without the menu.
+func TestWhoAmI_whoWritesInYearReports(t *testing.T) {
+	pool, ctx := testfx.NewPool(t), context.Background()
+	clk := clocktest.NewFakeClock(testfx.FixtureStart())
+	svc := auth.New(auth.Options{Pool: pool, Clock: clk, Log: slog.New(slog.DiscardHandler)})
+	var userID string
+	if err := pool.QueryRow(ctx, `SELECT user_id::text FROM users WHERE email = $1`, seed.Karin.Email).Scan(&userID); err != nil {
+		t.Fatal(err)
+	}
+	ctx = session.WithPrincipal(ctx, session.Principal{UserID: userID, Roles: authz.RoleSchoolAdmin, APIKeyID: "key"})
+	var fail error
+	who := session.New(svc, clk, nil).WithYearReports(func(_ context.Context, user string, roles authz.Role) (bool, error) {
+		return user == userID && roles == authz.RoleSchoolAdmin, fail
+	})
+	if got, err := who.WhoAmI(ctx, &corev1.WhoAmIRequest{}); err != nil || !got.YearReports {
+		t.Fatalf("WhoAmI = %v, %v", got, err)
+	}
+	fail = context.Canceled
+	if _, err := who.WhoAmI(ctx, &corev1.WhoAmIRequest{}); status.Code(err) != codes.Internal {
+		t.Fatalf("a failing read: %v", err)
+	}
+}

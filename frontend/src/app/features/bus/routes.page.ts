@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
   AffectedRider,
@@ -11,6 +20,7 @@ import {
 } from '../../../gen/schulkern/bus/v1/routes';
 import { LocalDate } from '../../../gen/schulkern/common/v1/types';
 import { weekdayList } from '../../core/format/weekdays';
+import { Leave, LeaveQuestion } from '../../core/leave';
 import { I18n, I18nKey } from '../../core/i18n/i18n';
 import { checked, numericDate, parseDate, value } from '../../core/people/labels';
 import { SessionStore } from '../../core/rpc/session.store';
@@ -34,12 +44,14 @@ import { RouteDraft, StopDraft, checkRoute, knownAs, laterOf, moved, routeDraft,
  */
 @Component({
   selector: 'sk-bus-routes',
-  imports: [Button, DateDots, EffectLine, Field, Icon, Input, RouterLink, SaveNote, WeekdayPick],
+  imports: [Button, DateDots, EffectLine, Field, Icon, Input, LeaveQuestion, RouterLink, SaveNote, WeekdayPick],
+  providers: [Leave],
   templateUrl: './routes.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BusRoutesPage {
+  private readonly leave = inject(Leave);
   protected readonly i18n = inject(I18n);
   private readonly api = inject(BusApi);
   private readonly session = inject(SessionStore);
@@ -104,7 +116,13 @@ export class BusRoutesPage {
     return this.form.refusal() ? this.i18n.t('settings.error.save') : '';
   });
 
+  /** The guard of the route. */
+  mayLeave(): Promise<boolean> | boolean {
+    return this.leave.mayLeave();
+  }
+
   constructor() {
+    inject(DestroyRef).onDestroy(this.leave.watch(this.form));
     effect(() => {
       this.api.changes();
       untracked(() => void this.load());

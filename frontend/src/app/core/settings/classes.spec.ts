@@ -11,6 +11,7 @@ describe('the refusals of a class', () => {
       kind: 'noCoach',
       names: ['Mila Gerster', 'Leo Keller'],
     });
+    expect(classRefusal('no_coach:')).toEqual({ kind: 'noCoach', names: [] });
     expect(classRefusal('class_in_use:14')).toEqual({ kind: 'inUse', students: 14 });
     expect(classRefusal('internal')).toEqual({ kind: 'other' });
   });

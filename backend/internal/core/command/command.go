@@ -19,6 +19,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 )
@@ -173,6 +174,9 @@ func (r *Runner) once(ctx context.Context, p session.Principal, key, method stri
 			return err
 		}
 		if err := do(tx, now); err != nil {
+			return err
+		}
+		if err := people.AskAgain(ctx, tx); err != nil {
 			return err
 		}
 		answer := out

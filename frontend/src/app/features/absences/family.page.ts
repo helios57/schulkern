@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   Injector,
   afterNextRender,
@@ -22,6 +23,7 @@ import {
 } from '../../../gen/schulkern/absences/v1/absences';
 import { LocalDate } from '../../../gen/schulkern/common/v1/types';
 import { longDate } from '../../core/format/local-date';
+import { Leave, LeaveQuestion } from '../../core/leave';
 import { I18n, I18nKey } from '../../core/i18n/i18n';
 import { formatPhone } from '../../core/people/contact';
 import { value } from '../../core/people/labels';
@@ -48,12 +50,14 @@ import { DayErrors, ReportDraft, SPANS, reportDays, reportDraft } from './report
  */
 @Component({
   selector: 'sk-family-absences',
-  imports: [AbsenceChange, Button, Chip, DailyTabs, DateDots, EffectLine, Field, Icon, Input, SaveNote],
+  imports: [AbsenceChange, Button, Chip, DailyTabs, DateDots, EffectLine, Field, Icon, Input, LeaveQuestion, SaveNote],
+  providers: [Leave],
   templateUrl: './family.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FamilyAbsencesPage {
+  private readonly leave = inject(Leave);
   protected readonly i18n = inject(I18n);
   private readonly api = inject(AbsencesApi);
   private readonly session = inject(SessionStore);
@@ -125,7 +129,13 @@ export class FamilyAbsencesPage {
     return days && id ? JSON.stringify([id, days.firstDay, days.lastDay, days.half]) : '';
   });
 
+  /** The guard of the route. */
+  mayLeave(): Promise<boolean> | boolean {
+    return this.leave.mayLeave();
+  }
+
   constructor() {
+    inject(DestroyRef).onDestroy(this.leave.watch(this.form));
     effect(() => {
       this.api.changes();
       untracked(() => void this.load());

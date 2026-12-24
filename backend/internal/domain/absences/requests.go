@@ -211,12 +211,12 @@ func always(context.Context, override.Querier, time.Time, override.Request, stri
 }
 
 // held: nobody tells a guardian whom a restriction names on the days by now.
-func held(ctx context.Context, db override.Querier, _ time.Time, r override.Request, account string) (bool, error) {
+func held(ctx context.Context, db override.Querier, now time.Time, r override.Request, account string) (bool, error) {
 	rep, err := parseStored(r.Payload)
 	if err != nil {
 		return true, err
 	}
-	return restricted(ctx, db, rep.span, r.StudentID, account)
+	return restricted(ctx, db, command.Today(now), rep.span, r.StudentID, account)
 }
 
 // settled tells the family's page of a decision (a declined one changes no absence), but no guardian whom a restriction names.

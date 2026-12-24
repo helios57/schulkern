@@ -19,6 +19,7 @@ import (
 //
 // @UJ-16.E8
 func TestTeacherReads_readsEverythingAndEnrolsNobodyForAStudentOfAnotherCoach(t *testing.T) {
+	t.Parallel()
 	h := epochsHarness(t)
 	h.setClock(zurich(2026, 10, 6, 9))
 	karin := h.rpcAs(seed.Karin)

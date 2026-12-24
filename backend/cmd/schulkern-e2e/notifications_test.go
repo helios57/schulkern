@@ -50,6 +50,7 @@ func unary(t *testing.T, rpc *testfx.RPC, method string, req, res proto.Message)
 
 // @UJ-11.E15
 func TestNotifications_aStudentGetsOnlyHerOwnEntriesAndCannotMarkAParentsEntry(t *testing.T) {
+	t.Parallel()
 	h := socketHarness(t)
 	karin := h.rpcAs(seed.Karin)
 

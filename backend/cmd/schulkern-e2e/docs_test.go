@@ -40,6 +40,7 @@ func (h *harness) docsGet(path, key string, cookies []*http.Cookie) (int, []byte
 
 // @UJ-13.E10
 func TestDocs_filesNeedASessionOrAKeyAndAreTheCheckedInOnes(t *testing.T) {
+	t.Parallel()
 	h := apiHarness(t, "")
 	karin := h.rpcAs(seed.Karin)
 	h.setAccess(karin, corev1.ApiAccess_API_ACCESS_ALL)

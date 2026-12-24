@@ -188,6 +188,9 @@ func (s *Service) command(ctx context.Context, key, method, studentID string,
 		if err != nil {
 			return err
 		}
+		if err := people.AskAgain(ctx, tx); err != nil {
+			return err
+		}
 		list = l.Proto()
 		if err := Announce(ctx, tx, now, day, studentID, l.Version); err != nil {
 			return err

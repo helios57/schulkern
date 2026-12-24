@@ -23,6 +23,18 @@ func followYear(ctx context.Context, tx pgx.Tx, m people.YearMove, on bool) erro
 	return nil
 }
 
+// holdLunches locks the lunches of several children, in the order of their IDs, and then the lines of all of them at once, in the order in which an
+// export holds them.
+func holdLunches(ctx context.Context, tx pgx.Tx, students []string) error {
+	for _, id := range students {
+		if err := lockStudent(ctx, tx, id); err != nil {
+			return err
+		}
+	}
+	_, err := tx.Exec(ctx, `SELECT 1 FROM billable_lines WHERE student_id = ANY($1::uuid[]) AND kind LIKE 'meals.%' ORDER BY line_id FOR UPDATE`, students)
+	return err
+}
+
 func moveLunch(ctx context.Context, tx pgx.Tx, m people.YearMove, on bool) error {
 	y := yearMove{Was: Span{m.Was.From, m.Was.To.AddDate(0, 0, -1)}, Is: Span{m.Is.From, m.Is.To.AddDate(0, 0, -1)}}
 	// Every command on a lunch holds the settings, so none runs until this one is done, and those that ran before are seen.
@@ -41,13 +53,7 @@ func moveLunch(ctx context.Context, tx pgx.Tx, m people.YearMove, on bool) error
 	if err != nil || len(students) == 0 {
 		return err
 	}
-	for _, id := range students {
-		if err := lockStudent(ctx, tx, id); err != nil {
-			return err
-		}
-	}
-	// The lines of all of them at once, in the order in which an export holds them.
-	if _, err := tx.Exec(ctx, `SELECT 1 FROM billable_lines WHERE student_id = ANY($1::uuid[]) AND kind LIKE 'meals.%' ORDER BY line_id FOR UPDATE`, students); err != nil {
+	if err := holdLunches(ctx, tx, students); err != nil {
 		return err
 	}
 	rows, err := tx.Query(ctx, `SELECT `+subscriptionColumns+` FROM meal_subscriptions WHERE student_id = ANY($1::uuid[]) ORDER BY student_id, first_day`, students)

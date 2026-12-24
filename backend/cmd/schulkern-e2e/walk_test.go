@@ -5,14 +5,19 @@ package main
 import (
 	"archive/zip"
 	"bytes"
+	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"io"
 	"maps"
 	"net/http"
+	"os"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 	"uuid"
 
 	"google.golang.org/protobuf/proto"
@@ -22,6 +27,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/session"
+	"github.com/helios57/schulkern/backend/internal/crypto"
 	absencesv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/absences/v1"
 	accountv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/account/v1"
 	busv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/bus/v1"
@@ -197,10 +203,91 @@ type walkWorld struct {
 	neutral                                      map[string]string // IDs of records that are not about the child alone (walkWorld.full)
 }
 
-// newWalkWorld builds it; without the ban it is the twin: the same school in which no restriction was recorded.
-func newWalkWorld(t *testing.T, ban bool) *walkWorld {
+// ban is what is recorded about Reto in a school of the walk.
+type ban int
+
+const (
+	noBan       ban = iota // the twin: the same school in which no restriction was recorded
+	banned                 // from the day on which it is recorded
+	bannedLater            // from a day after everything the walk asks about: it counts from the day on which it is recorded too
+)
+
+// walkSchools are the schools of the walk as templates: the school is built once, a restriction is recorded in a clone of it once for each kind, and every
+// test starts from a clone.
+type walkSchools struct {
+	keys      string
+	templates map[ban]string
+	built     map[ban]*walkWorld
+}
+
+const walkFeatures = "epochs,schedules,comm,meals,learning,health,logins,absences,bus,care,safety"
+
+// server starts one at the instant, on a clone of a template ("" for the fixture template), and saves the clone at its end when save is given.
+func (s *walkSchools) server(t *testing.T, at time.Time, template, save string) *harness {
 	t.Helper()
-	w := &walkWorld{harness: apiHarness(t, "epochs,schedules,comm,meals,learning,health,logins,absences,bus,care,safety")}
+	env := map[string]string{"SCHULKERN_TEST_SMTP_ADDR": os.Getenv(testfx.EnvSMTPAddr), "SCHULKERN_FEATURES": walkFeatures, "SCHULKERN_E2E_FIELD_KEYS": s.keys, "SCHULKERN_E2E_SAVE_AS": save,
+		"SCHULKERN_E2E_NOW": at.Format(time.RFC3339)}
+	if template != "" {
+		env["SCHULKERN_E2E_TEMPLATE"], env["SCHULKERN_E2E_BUILT"] = template, "1"
+	}
+	return startHarness(t, env)
+}
+
+// keep ends the server of a school and keeps its database as the template of a kind.
+func (s *walkSchools) keep(kind ban, w *walkWorld) {
+	w.t.Helper()
+	w.save()
+	s.built[kind] = w
+}
+
+func newWalkSchools(t *testing.T) *walkSchools {
+	t.Helper()
+	admin, err := testfx.AdminConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := &walkSchools{keys: crypto.NewKeySpec(), templates: map[ban]string{}, built: map[ban]*walkWorld{}}
+	for _, kind := range []ban{noBan, banned, bannedLater} {
+		var random [12]byte
+		_, _ = rand.Read(random[:])
+		s.templates[kind] = testfx.SessionTemplatePrefix + hex.EncodeToString(random[:])
+	}
+	t.Cleanup(func() {
+		for _, name := range s.templates {
+			_ = testfx.DropSessionTemplate(context.Background(), admin, name)
+		}
+	})
+	s.keep(noBan, buildWalkWorld(t, s.server(t, zurich(2026, 10, 6, 9), "", s.templates[noBan])))
+	for kind, from := range map[ban]*commonv1.LocalDate{banned: nil, bannedLater: {Year: 2027, Month: 6, Day: 1}} {
+		w := s.built[noBan].on(s.server(t, zurich(2026, 10, 7, 4), s.templates[noBan], s.templates[kind]))
+		var restriction corev1.SavePickupRestrictionResponse
+		unary(t, w.again(seed.Karin), pickupService+"SavePickupRestriction", &corev1.SavePickupRestrictionRequest{IdempotencyKey: uuid.New().String(), StudentId: w.mael,
+			GuardianId: w.retoGuardian, Reference: markRestriction, ValidFrom: from}, &restriction)
+		w.ids["restriction_id"] = []string{restriction.RestrictionId}
+		s.keep(kind, w)
+	}
+	return s
+}
+
+// on is the same school on another server: a clone of the database it was built in.
+func (w *walkWorld) on(h *harness) *walkWorld {
+	out := *w
+	out.harness, out.ids, out.neutral = h, maps.Clone(w.ids), maps.Clone(w.neutral)
+	return &out
+}
+
+// world starts a school of a kind for one test.
+func (s *walkSchools) world(t *testing.T, kind ban) *walkWorld {
+	t.Helper()
+	h := s.server(t, zurich(2026, 10, 7, 6), s.templates[kind], "")
+	t.Cleanup(h.stop)
+	return s.built[kind].on(h)
+}
+
+// buildWalkWorld builds the school, without a restriction.
+func buildWalkWorld(t *testing.T, h *harness) *walkWorld {
+	t.Helper()
+	w := &walkWorld{harness: h}
 	w.setClock(zurich(2026, 10, 6, 9))
 	w.exec(`UPDATE users SET status = 'ACTIVE' WHERE email = $1`, reto.Email)
 	w.exec(`UPDATE students SET first_name = $1 WHERE first_name = 'Mael' AND last_name = 'Wyss'`, markChild)
@@ -340,12 +427,6 @@ func newWalkWorld(t *testing.T, ban bool) *walkWorld {
 			t.Fatalf("his calendar %s without the restriction: %s", name, body)
 		}
 	}
-	w.as(authz.RoleGuardian)
-	restriction := corev1.SavePickupRestrictionResponse{RestrictionId: "00000000-0000-7000-8000-000000000000"}
-	if ban {
-		unary(t, w.again(seed.Karin), pickupService+"SavePickupRestriction", &corev1.SavePickupRestrictionRequest{IdempotencyKey: key(), StudentId: w.mael, GuardianId: w.retoGuardian,
-			Reference: markRestriction}, &restriction)
-	}
 
 	one := func(sql string, args ...any) []string { return []string{w.text(sql, args...)} }
 	lukasID, nobody := w.userID(seed.Lukas), "00000000-0000-7000-8000-000000000000"
@@ -359,7 +440,7 @@ func newWalkWorld(t *testing.T, ban bool) *walkWorld {
 		"replace_enrolment_id": {""}, "enrolment_ids": {enrolled.Enrolment.Id}, "appointment_id": one(`SELECT appointment_id::text FROM coaching_appointments WHERE note = 'ZMARKCOACH'`),
 		"announcement_id": {event.Announcement.Id, both.Announcement.Id}, "slot_id": {slot}, "booking_id": one(`SELECT booking_id::text FROM conference_bookings LIMIT 1`),
 		"subscription_id": one(`SELECT subscription_id::text FROM meal_subscriptions WHERE student_id = $1::uuid`, w.mael), "withdraw_subscription_id": {""}, "resume_subscription_id": {""},
-		"request_id": {pending, approved}, "restriction_id": {restriction.RestrictionId}, "class_id": {class, ""}, "coach_user_id": {lukasID, ""}, "teacher_id": {lukasID}, "teacher_user_id": {lukasID}, "class_teacher_id": {lukasID},
+		"request_id": {pending, approved}, "restriction_id": {nobody}, "class_id": {class, ""}, "coach_user_id": {lukasID, ""}, "teacher_id": {lukasID}, "teacher_user_id": {lukasID}, "class_teacher_id": {lukasID},
 		"successor_user_id": {lukasID}, "replacement_user_id": {lukasID}, "deputy_user_id": {lukasID}, "actor_user_id": {""},
 		"grid_id": {""}, "students_grid_id": {""}, "site_id": {""}, "level_id": {"", w.text(`SELECT student_level_id($1::uuid, '2026-11-16', '2026-11-16')::text`, w.mael)},
 		"room_id": {room}, "subject_id": {subject}, "year_id": {"", w.text(`SELECT academic_year_id::text FROM academic_years WHERE period @> date '2026-11-16'`)},
@@ -388,7 +469,7 @@ func newWalkWorld(t *testing.T, ban bool) *walkWorld {
 }
 
 // markNotices writes a notice of every kind to Reto, as a change before the restriction left it: about the child, and about his own account with the
-// child as the other record or, with alone, without one (TestWalk_theNotices says of each kind why that tells nothing).
+// child as the other record or, with alone, without one (walkTheNotices says of each kind why that tells nothing).
 func (w *walkWorld) markNotices(kinds []string, alone bool) {
 	w.t.Helper()
 	w.exec(`DELETE FROM notifications WHERE user_id = $1::uuid`, w.reto)
@@ -658,11 +739,30 @@ var notAsTwin = map[string]string{
 }
 
 // @UJ-10.E50
-//
+func TestWalk(t *testing.T) {
+	t.Parallel()
+	schools := newWalkSchools(t)
+	for name, part := range map[string]func(*testing.T, *walkSchools){
+		"nothingTellsTheNamedPerson": walkNothingTellsTheNamedPerson,
+		"theNotices":                 walkTheNotices,
+		"theEmergencyList":           walkTheEmergencyList,
+		"theCalendarLinks":           walkTheCalendarLinks,
+		"theStream":                  walkTheStream,
+		"theOtherChildStays":         walkTheOtherChildStays,
+		"savingAListLosesNobody":     walkSavingAListLosesNobody,
+		"theCommandsAreCarriedOut":   walkTheCommandsAreCarriedOut,
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			part(t, schools)
+		})
+	}
+}
+
 // Every RPC in every role, reads first and then the commands, in two schools that differ by the restriction alone. What he names is refused in the
 // same words; what he gets back holds no mark; and an RPC that answers him with an error the twin does not get is a finding too, so is every
 // INTERNAL: a read that breaks on a view would only look closed.
-func TestWalk_nothingTellsTheNamedPerson(t *testing.T) {
+func walkNothingTellsTheNamedPerson(t *testing.T, schools *walkSchools) {
 	methods := walkedMethods(t)
 	names := slices.SortedFunc(maps.Keys(methods), func(a, b string) int {
 		if x, y := authz.Reads(a), authz.Reads(b); x != y {
@@ -677,10 +777,24 @@ func TestWalk_nothingTellsTheNamedPerson(t *testing.T) {
 	for _, name := range commandsToCarryOut(methods) {
 		carried[name] = true
 	}
+	type walk struct {
+		roles authz.Role
+		kind  ban
+	}
+	walks := map[string]walk{}
 	for who, roles := range walkedRoles {
+		walks[who] = walk{roles, banned}
+	}
+	// What a guardian still reads is judged by each feature, and each of them asks for its own days: the same calls while the restriction begins later.
+	// As staff alone he is stopped by the guard, before any of them.
+	for _, who := range []string{"a guardian", "a guardian and a teacher"} {
+		walks[who+", from a later day on"] = walk{walkedRoles[who], bannedLater}
+	}
+	for who, walk := range walks {
 		t.Run(who, func(t *testing.T) {
 			t.Parallel()
-			w, twin := newWalkWorld(t, true), newWalkWorld(t, false)
+			roles := walk.roles
+			w, twin := schools.world(t, walk.kind), schools.world(t, noBan)
 			for _, x := range []*walkWorld{w, twin} {
 				x.setClock(zurich(2026, 11, 16, 0))
 				x.markNotices(slices.DeleteFunc(x.noticeKinds(), func(k string) bool { return ownNotices[k] != "" })[:40], false)
@@ -798,8 +912,8 @@ func (w *walkWorld) marks(roles authz.Role) []string {
 }
 
 // Every kind of notice the installation renders, written before the restriction: about the child, and to his own account with and without her.
-func TestWalk_theNotices(t *testing.T) {
-	w := newWalkWorld(t, true)
+func walkTheNotices(t *testing.T, schools *walkSchools) {
+	w := schools.world(t, banned)
 	w.setClock(zurich(2026, 11, 16, 0))
 	kinds := w.noticeKinds()
 	for _, roles := range []authz.Role{authz.RoleGuardian, authz.RoleGuardian | authz.RoleTeacher, authz.RoleTeacher, authz.RoleSchoolAdmin} {
@@ -824,8 +938,8 @@ func TestWalk_theNotices(t *testing.T) {
 
 // The emergency list of a secretary whom a restriction names from a later day on (UJ-06.E82): the child is on it nowhere, a list that hangs does not look out
 // of date to her because the child is missing in her school, she prints none, and her colleague's still says today what holds today.
-func TestWalk_theEmergencyList(t *testing.T) {
-	w := newWalkWorld(t, false)
+func walkTheEmergencyList(t *testing.T, schools *walkSchools) {
+	w := schools.world(t, noBan)
 	class := w.neutral["class_id"]
 	karin := w.again(seed.Karin)
 	unary(t, karin, pickupService+"SavePickupRestriction", &corev1.SavePickupRestrictionRequest{IdempotencyKey: uuid.New().String(), StudentId: w.mael, GuardianId: w.retoGuardian,
@@ -859,8 +973,8 @@ func TestWalk_theEmergencyList(t *testing.T) {
 }
 
 // His calendar links, as a father and as a teacher, both from before the restriction.
-func TestWalk_theCalendarLinks(t *testing.T) {
-	w := newWalkWorld(t, true)
+func walkTheCalendarLinks(t *testing.T, schools *walkSchools) {
+	w := schools.world(t, banned)
 	w.setClock(zurich(2026, 11, 16, 0))
 	for _, roles := range []authz.Role{authz.RoleGuardian, authz.RoleTeacher | authz.RoleGuardian} {
 		w.as(roles)
@@ -876,8 +990,8 @@ func TestWalk_theCalendarLinks(t *testing.T) {
 }
 
 // The live stream of a secretary whom the restriction names: a change of the child does not reach it, one of another child does.
-func TestWalk_theStream(t *testing.T) {
-	w := newWalkWorld(t, true)
+func walkTheStream(t *testing.T, schools *walkSchools) {
+	w := schools.world(t, banned)
 	him, karin := w.as(authz.RoleSecretary), w.again(seed.Karin)
 	stream := him.Open("/schulkern.events.v1.EventService/Subscribe", &eventsv1.SubscribeRequest{})
 	next := func() []*eventsv1.Event {
@@ -911,8 +1025,8 @@ func TestWalk_theStream(t *testing.T) {
 }
 
 // Sandra has another child at the school, whom no restriction concerns: that child stays in every list, without a word about her mother.
-func TestWalk_theOtherChildStays(t *testing.T) {
-	w := newWalkWorld(t, true)
+func walkTheOtherChildStays(t *testing.T, schools *walkSchools) {
+	w := schools.world(t, banned)
 	leo := w.text(`SELECT student_id::text FROM students WHERE first_name = 'Leo' AND last_name = 'Keller'`)
 	him := w.as(authz.RoleSecretary)
 	for _, c := range []struct {
@@ -937,8 +1051,8 @@ func TestWalk_theOtherChildStays(t *testing.T) {
 }
 
 // He reads a list, changes something and saves it: the child he did not see there is still in it. A record that names her is refused as a whole.
-func TestWalk_savingAListLosesNobody(t *testing.T) {
-	w := newWalkWorld(t, true)
+func walkSavingAListLosesNobody(t *testing.T, schools *walkSchools) {
+	w := schools.world(t, banned)
 	him := w.as(authz.RoleSchoolAdmin)
 	leo := w.text(`SELECT student_id::text FROM students WHERE first_name = 'Leo' AND last_name = 'Keller'`)
 	var read commv1.GetAnnouncementResponse

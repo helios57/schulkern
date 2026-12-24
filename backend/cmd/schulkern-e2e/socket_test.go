@@ -32,7 +32,7 @@ func socketHarness(t *testing.T) *harness {
 		t.Fatal("SCHULKERN_TEST_SMTP_ADDR and SCHULKERN_TEST_MAILPIT_URL are not set; run the tests through ci/gates.sh or ci/dev.sh")
 	}
 	h := startHarness(t, map[string]string{"SCHULKERN_TEST_SMTP_ADDR": smtpAddr})
-	t.Cleanup(func() { h.call("POST", "/shutdown", ""); <-h.done })
+	t.Cleanup(h.stop)
 	return h
 }
 
@@ -139,6 +139,7 @@ func (h *harness) tickets() int {
 
 // @UJ-01.E2
 func TestSocket_aUsedOrOldTicketIsRefusedBeforeTheUpgrade(t *testing.T) {
+	t.Parallel()
 	h := socketHarness(t)
 	cookies := h.signIn(seed.Mirjam)
 	origin := h.ready.URL
@@ -174,6 +175,7 @@ func TestSocket_aUsedOrOldTicketIsRefusedBeforeTheUpgrade(t *testing.T) {
 
 // @UJ-01.E3
 func TestSocket_aForeignOriginIsRefusedBeforeTheTicketIsChecked(t *testing.T) {
+	t.Parallel()
 	h := socketHarness(t)
 	cookies := h.signIn(seed.Mirjam)
 	_, ticket := h.ticket(cookies)
@@ -198,6 +200,7 @@ func TestSocket_aForeignOriginIsRefusedBeforeTheTicketIsChecked(t *testing.T) {
 
 // @UJ-01.E4
 func TestTicket_aCrossSiteOrSameSiteRequestGets403AndNoTicket(t *testing.T) {
+	t.Parallel()
 	h := socketHarness(t)
 	cookies := h.signIn(seed.Mirjam)
 

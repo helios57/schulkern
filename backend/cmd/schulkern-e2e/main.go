@@ -38,6 +38,7 @@
 // after a clean shutdown, keeps its clone under that name instead of dropping it.
 // Optional SCHULKERN_E2E_TEMPLATE names that session template: the server clones
 // it instead of the fixture template, so a test starts with those sessions.
+// SCHULKERN_E2E_BUILT=1 says that its server had the same features on, so their data is there.
 //
 // Control listener (bearer token from the ready line):
 //
@@ -391,15 +392,17 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 			return err
 		}
 	}
-	// The half-day timetables of UJ-02 exist where their feature is on (seed.WriteHalfDays); a demo and a fresh school have none.
-	if slices.Contains(cfg.Features, schedules.Name) && !cfg.Demo && getenv("SCHULKERN_E2E_FRESH") != "1" {
+	// The data of the features below is written into a clone of the fixture template: a fresh school has none, and one that a test built and saved (SCHULKERN_E2E_BUILT) has its own.
+	written := getenv("SCHULKERN_E2E_FRESH") != "1" && getenv("SCHULKERN_E2E_BUILT") != "1"
+	// The half-day timetables of UJ-02 exist where their feature is on (seed.WriteHalfDays); a demo has none.
+	if slices.Contains(cfg.Features, schedules.Name) && !cfg.Demo && written {
 		if err := halfDays(ctx, db, fake.Now()); err != nil {
 			listener.Close()
 			return err
 		}
 	}
-	// The health data of UJ-06 exists where its feature is on (seed.WriteHealth); a demo and a fresh school have none.
-	if slices.Contains(cfg.Features, health.Name) && !cfg.Demo && getenv("SCHULKERN_E2E_FRESH") != "1" {
+	// The health data of UJ-06 exists where its feature is on (seed.WriteHealth); a demo has none.
+	if slices.Contains(cfg.Features, health.Name) && !cfg.Demo && written {
 		if err := healthData(ctx, db, cfg.FieldKeys, fake.Now(), getenv("SCHULKERN_E2E_LOST_FIELD_KEY")); err != nil {
 			listener.Close()
 			return err
@@ -413,7 +416,7 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 		}
 	}
 	// So do the logins of UJ-17.S130 to S139 (logins.WriteExample); a demo has those that its nightly reset writes (UJ-17.E139).
-	if slices.Contains(cfg.Features, logins.Name) && getenv("SCHULKERN_E2E_FRESH") != "1" {
+	if slices.Contains(cfg.Features, logins.Name) && written {
 		if err := loginsData(ctx, db, cfg.FieldKeys, fake.Now(), cfg.Demo); err != nil {
 			listener.Close()
 			return err

@@ -17,6 +17,7 @@ import { settingsDictionary } from '../../core/settings/settings.i18n';
 import { shellDictionary } from '../../core/shell/shell.i18n';
 import { BusApi } from './bus.api';
 import { busDictionary } from './bus.i18n';
+import { busRoutes } from './bus.routes';
 import { BusRidersPage } from './riders.page';
 
 // UJ-03.E71: a full trip asks for a reason, and the reason is for the trips that were read.
@@ -91,8 +92,26 @@ describe('BusRidersPage', () => {
     };
     await type('bus.riders.search', 'Leo');
     await click('bus.rider.edit');
-    return { at, type, click, sent };
+    return { at, type, click, sent, settle, page: fixture.componentInstance };
   }
+
+  it('asks before the changed week of a child is lost, by another page or a sign-out', async () => {
+    expect(busRoutes[0]!.canDeactivate).toHaveLength(1);
+    const { at, type, click, settle, page } = await render(() => Promise.reject(new Error('not saved here')));
+    expect(page.mayLeave()).toBe(true);
+    await type('bus.rider.message', 'Ab Montag');
+    let left = page.mayLeave();
+    await settle();
+    await click('shell.leave.stay');
+    expect(await left).toBe(false);
+    expect(at<HTMLInputElement>('bus.rider.message')!.value).toBe('Ab Montag');
+    left = page.mayLeave();
+    await settle();
+    await click('shell.leave.go');
+    expect(await left).toBe(true);
+    await settle();
+    expect(at('bus.rider.form')).toBeNull();
+  });
 
   it('asks again when other trips are full than those the reason was given for', async () => {
     const full = (weekday: number, key: string) =>

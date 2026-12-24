@@ -17,6 +17,7 @@ import (
 
 // @UJ-10.E3
 func TestFamily_aRemovedGuardiansTicketOpensNothing(t *testing.T) {
+	t.Parallel()
 	h := socketHarness(t)
 	const people = "/schulkern.core.v1.MasterDataService/"
 	karin := h.rpcAs(seed.Karin)

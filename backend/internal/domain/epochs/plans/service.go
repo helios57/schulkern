@@ -672,6 +672,9 @@ func (s *Service) once(ctx context.Context, p session.Principal, key, method str
 		if err := do(tx, now); err != nil {
 			return err
 		}
+		if err := people.AskAgain(ctx, tx); err != nil {
+			return err
+		}
 		response, err := proto.Marshal(out)
 		if err != nil {
 			return err

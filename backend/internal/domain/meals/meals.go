@@ -45,6 +45,7 @@ func Feature() feature.Feature {
 			if r.Presence != nil {
 				r.Presence.AddEffects(s.absences)
 			}
+			r.OnFact(presence.FactAbsencesFollow, s.AbsencesFollow)
 			r.OnFact(presence.FactAbsenceChanged, s.AbsenceChanged)
 			RegisterTopics()
 			if r.Topics != nil {

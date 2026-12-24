@@ -17,6 +17,7 @@ import (
 //
 // @UJ-16.E26
 func TestUnlock_endsWithTheSchoolYear(t *testing.T) {
+	t.Parallel()
 	h := epochsHarness(t)
 	h.setClock(zurich(2026, 12, 8, 9))
 	karin, mirjam := h.rpcAs(seed.Karin), h.rpcAs(seed.Mirjam)

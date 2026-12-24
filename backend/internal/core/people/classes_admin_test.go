@@ -235,6 +235,11 @@ func TestSaveClass_noCoach(t *testing.T) {
 	if !strings.Contains(err.Error(), name) || code(named) != codes.FailedPrecondition || strings.Contains(named.Error(), name) || strings.Count(named.Error(), "|") != follow-2 {
 		t.Errorf("somebody named reads %v", named)
 	}
+	// Also when she is the only one: somebody has to confirm, and nobody is named.
+	s.exec(`UPDATE student_enrollments SET coach_user_id = $3::uuid WHERE class_id = $1::uuid AND student_id <> $2::uuid AND coach_user_id IS NULL`, os89, kept, simon)
+	if _, only := s.saveClass(guard(ctx, "/schulkern.core.v1.MasterDataService/SaveClass", req), 6, req); code(only) != codes.FailedPrecondition || !strings.HasSuffix(only.Error(), "no_coach:") {
+		t.Errorf("the only child: %v", only)
+	}
 	if s.id(`SELECT class_teacher_user_id::text FROM classes WHERE class_id = $1::uuid`, os89) != simon || s.auditRows("class_teacher") != 0 {
 		t.Fatal("saved without the confirmation")
 	}

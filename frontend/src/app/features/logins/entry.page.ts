@@ -24,7 +24,7 @@ import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
 import { refusedFor } from './child-logins';
 import { DemoWarning } from './demo-warning';
-import { LeaveQuestion, LoginsLeave } from './leave';
+import { LeaveQuestion, Leave } from '../../core/leave';
 import { Narrowed, classesOf, shownStudents } from './list';
 import { LoginsApi } from './logins.api';
 import { PrintHint } from './print-hint';
@@ -43,14 +43,14 @@ type Typed = ReadonlyMap<string, ReadonlyMap<string, string>>;
   imports: [Button, Chip, DemoWarning, Field, Icon, Input, LeaveQuestion, PlaceFilter, PrintHint, RouterLink, SaveNote],
   templateUrl: './entry.page.html',
   host: { class: 'sk-page sk-lg-private' },
-  providers: [LoginsLeave],
+  providers: [Leave],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LoginEntryPage {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(LoginsApi);
   private readonly stepUp = inject(StepUp);
-  private readonly leave = inject(LoginsLeave);
+  private readonly leave = inject(Leave);
   protected readonly value = value;
 
   protected readonly list = signal<ListLoginsResponse | null>(null);

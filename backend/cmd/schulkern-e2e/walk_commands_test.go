@@ -143,9 +143,9 @@ func commandsToCarryOut(methods map[string]walkedMethod) []string {
 
 // Every command with a nested message or a version answers at least one request of the walk in the school without the restriction, or stands in
 // notCarriedOut with the reason why its answer can name no child. A new one fails here until somebody has written its request.
-func TestWalk_theCommandsAreCarriedOut(t *testing.T) {
+func walkTheCommandsAreCarriedOut(t *testing.T, schools *walkSchools) {
 	methods := walkedMethods(t)
-	w := newWalkWorld(t, false)
+	w := schools.world(t, noBan)
 	w.setClock(zurich(2026, 11, 16, 0))
 	roles := authz.RoleSchoolAdmin | authz.RoleTeacher | authz.RoleGuardian | authz.RoleFinanceAdmin | authz.RoleKitchenStaff
 	him := w.as(roles)

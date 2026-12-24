@@ -15,12 +15,7 @@
     }
   </div>
   @if (form.draft(); as d) {
-    <form
-      [attr.inert]="form.saving() ? '' : null"
-      class="sk-form"
-      novalidate
-      (submit)="$event.preventDefault(); save()"
-    >
+    <form class="sk-form" novalidate (submit)="$event.preventDefault(); save()">
       <sk-field
         [label]="i18n.t('settings.noon.at')"
         [help]="i18n.t('settings.noon.help')"

@@ -18,6 +18,7 @@ import (
 //
 // @UJ-16.E15
 func TestIndividualGoals_aStrangerAndTheFamilyAreDeniedAndARecordedSheetIsKept(t *testing.T) {
+	t.Parallel()
 	h := epochsHarness(t)
 	h.setClock(zurich(2026, 10, 6, 9))
 	h.exec(`UPDATE users SET status = 'ACTIVE' WHERE email IN ($1, 'jonas.flury@example.ch', 'cornelia.flury@example.ch')`, seed.Nora.Email)

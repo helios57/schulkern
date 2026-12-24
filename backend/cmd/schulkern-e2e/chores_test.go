@@ -59,19 +59,8 @@ func (h *harness) quiesce() {
 // count runs a count in the server's clone.
 func (h *harness) count(sql string, args ...any) int {
 	h.t.Helper()
-	admin, err := testfx.AdminConfig()
-	if err != nil {
-		h.t.Fatal(err)
-	}
-	cfg := admin.Copy()
-	cfg.Database = h.ready.Database
-	conn, err := pgx.ConnectConfig(context.Background(), cfg)
-	if err != nil {
-		h.t.Fatal(err)
-	}
-	defer conn.Close(context.Background())
 	var n int
-	if err := conn.QueryRow(context.Background(), sql, args...).Scan(&n); err != nil {
+	if err := h.onClone(func(ctx context.Context, conn *pgx.Conn) error { return conn.QueryRow(ctx, sql, args...).Scan(&n) }); err != nil {
 		h.t.Fatalf("%s: %v", sql, err)
 	}
 	return n
@@ -170,6 +159,7 @@ func familyChores(t *testing.T, rpc *testfx.RPC) map[string][]*corev1.ChoreAssig
 
 // @UJ-19.S1
 func TestChores_aClassTeacherKeepsAndAssignsChores(t *testing.T) {
+	t.Parallel()
 	h := socketHarness(t)
 	h.setClock(zurich(2026, 9, 21, 8))
 	lukas, mirjam, sandra := h.rpcAs(seed.Lukas), h.rpcAs(seed.Mirjam), h.rpcAs(guardian("Mael", "Wyss", 1))
@@ -230,6 +220,7 @@ func TestChores_aClassTeacherKeepsAndAssignsChores(t *testing.T) {
 
 // @UJ-19.S2
 func TestChores_theWeeklyCheck(t *testing.T) {
+	t.Parallel()
 	h := socketHarness(t)
 	h.setClock(zurich(2026, 9, 28, 8))
 	lukas, mirjam := h.rpcAs(seed.Lukas), h.rpcAs(seed.Mirjam)
@@ -298,6 +289,7 @@ func TestChores_theWeeklyCheck(t *testing.T) {
 
 // @UJ-19.S3
 func TestChores_printoutAndFamilyView(t *testing.T) {
+	t.Parallel()
 	h := socketHarness(t)
 	h.setClock(zurich(2026, 10, 6, 8))
 	lukas, mirjam, sandra, andrea := h.rpcAs(seed.Lukas), h.rpcAs(seed.Mirjam), h.rpcAs(guardian("Mael", "Wyss", 1)), h.rpcAs(seed.Andrea)
@@ -370,6 +362,7 @@ func TestChores_printoutAndFamilyView(t *testing.T) {
 
 // @UJ-19.S20
 func TestChores_aChoreWithChecksIsArchived(t *testing.T) {
+	t.Parallel()
 	h := socketHarness(t)
 	h.setClock(zurich(2026, 10, 6, 8))
 	lukas := h.rpcAs(seed.Lukas)
@@ -421,6 +414,7 @@ func TestChores_aChoreWithChecksIsArchived(t *testing.T) {
 
 // @UJ-19.E1
 func TestChores_onlyTheOwnClassAndTheSchoolAdminForEveryClass(t *testing.T) {
+	t.Parallel()
 	h := socketHarness(t)
 	h.setClock(zurich(2026, 9, 21, 8))
 	ryser := seed.TeacherNamed("Ryser").Person()

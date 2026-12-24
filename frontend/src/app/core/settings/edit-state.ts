@@ -16,6 +16,8 @@ export class EditState<D extends object> {
   readonly refusal = signal('');
   readonly stale = new StaleSave();
   private readonly attempt = new Attempt();
+  /** The draft as it was opened. */
+  private was = '';
   /** What was opened while a save ran: it takes the place of the form once that has gone through. */
   private next: D | undefined;
 
@@ -25,7 +27,23 @@ export class EditState<D extends object> {
       return;
     }
     this.reset();
+    this.start(draft);
+  }
+
+  private start(draft: D): void {
+    this.was = contentOf(draft);
     this.draft.set(draft);
+  }
+
+  /** Whether something typed would be lost now, also while it is being saved (Leave). */
+  dirty(): boolean {
+    const draft = this.draft();
+    return draft !== null && contentOf(draft) !== this.was;
+  }
+
+  /** The person leaves without saving. */
+  discard(): void {
+    this.close();
   }
 
   close(): void {
@@ -54,7 +72,7 @@ export class EditState<D extends object> {
       this.attempt.done();
       if (!this.next) return true;
       this.reset();
-      this.draft.set(this.next);
+      this.start(this.next);
       return false;
     } catch (error) {
       console.warn('saving failed', error);

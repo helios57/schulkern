@@ -38,12 +38,12 @@ func TestRestrictions_whoIsInformed(t *testing.T) {
 		SELECT $1::uuid, guardian_id, 'KESB 2027-1', '[2027-01-12,2027-01-14)', '2027-01-11' FROM guardians WHERE user_id = $2::uuid`, mael, reto); err != nil {
 		t.Fatal(err)
 	}
-	for d, want := range map[int]string{11: "Reto Wyss, Sandra Wyss", 12: "Sandra Wyss", 13: "Sandra Wyss", 14: "Reto Wyss, Sandra Wyss"} {
+	for d, want := range map[int]string{11: "Sandra Wyss", 12: "Sandra Wyss", 13: "Sandra Wyss", 14: "Reto Wyss, Sandra Wyss"} {
 		if got := names(d); got != want {
 			t.Errorf("on the %d: %q, want %q", d, got, want)
 		}
 		held, err := people.RestrictedFor(ctx, pool, people.On(day(d)), reto)
-		if err != nil || held[mael] != (want == "Sandra Wyss") {
+		if err != nil || held[mael] != (d == 12 || d == 13) {
 			t.Errorf("on the %d: %v, %v", d, held, err)
 		}
 	}
@@ -51,7 +51,7 @@ func TestRestrictions_whoIsInformed(t *testing.T) {
 	for _, c := range []struct {
 		days people.Days
 		want int
-	}{{people.Days{From: day(11)}, 1}, {people.Days{From: day(11), To: day(12)}, 2}, {people.Days{From: day(11), To: day(13)}, 1}, {people.Days{From: day(14)}, 2}} {
+	}{{people.Days{From: day(11)}, 1}, {people.Days{From: day(11), To: day(12)}, 1}, {people.Days{From: day(9), To: day(10)}, 2}, {people.Days{From: day(11), To: day(13)}, 1}, {people.Days{From: day(14)}, 2}} {
 		if list, err := people.InformedGuardians(ctx, pool, day(11), c.days, mael); err != nil || len(list) != c.want {
 			t.Errorf("%v: %v, %v", c.days, list, err)
 		}

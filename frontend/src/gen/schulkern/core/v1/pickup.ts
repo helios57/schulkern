@@ -124,6 +124,8 @@ export interface PickupRestriction {
   mistaken: boolean;
   /** Why it was ended, where the school admin said so. */
   endReason: string;
+  /** The child's own calendar link ended with this restriction and she has no new one yet: the office hands out a new one. */
+  calendarEnded: boolean;
 }
 
 /** An account that may be the person a restriction names. */
@@ -409,6 +411,7 @@ function createBasePickupRestriction(): PickupRestriction {
     matches: [],
     mistaken: false,
     endReason: "",
+    calendarEnded: false,
   };
 }
 
@@ -467,6 +470,9 @@ export const PickupRestriction: MessageFns<PickupRestriction> = {
     }
     if (message.endReason !== "") {
       writer.uint32(138).string(message.endReason);
+    }
+    if (message.calendarEnded !== false) {
+      writer.uint32(144).bool(message.calendarEnded);
     }
     return writer;
   },
@@ -620,6 +626,14 @@ export const PickupRestriction: MessageFns<PickupRestriction> = {
             message.endReason = reader.string();
             continue;
           }
+          case 18: {
+            if (tag !== 144) {
+              break;
+            }
+
+            message.calendarEnded = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -701,6 +715,11 @@ export const PickupRestriction: MessageFns<PickupRestriction> = {
         : isSet(object.end_reason)
         ? globalThis.String(object.end_reason)
         : "",
+      calendarEnded: isSet(object.calendarEnded)
+        ? globalThis.Boolean(object.calendarEnded)
+        : isSet(object.calendar_ended)
+        ? globalThis.Boolean(object.calendar_ended)
+        : false,
     };
   },
 
@@ -757,6 +776,9 @@ export const PickupRestriction: MessageFns<PickupRestriction> = {
     if (message.endReason !== "") {
       obj.endReason = message.endReason;
     }
+    if (message.calendarEnded !== false) {
+      obj.calendarEnded = message.calendarEnded;
+    }
     return obj;
   },
 
@@ -788,6 +810,7 @@ export const PickupRestriction: MessageFns<PickupRestriction> = {
     message.matches = object.matches?.map((e) => PickupPersonMatch.fromPartial(e)) || [];
     message.mistaken = object.mistaken ?? false;
     message.endReason = object.endReason ?? "";
+    message.calendarEnded = object.calendarEnded ?? false;
     return message;
   },
 };

@@ -41,7 +41,7 @@ var reto = seed.Person{Email: "reto@example.ch", FirstName: "Reto", LastName: "W
 func restrictedHarness(t *testing.T) (h *harness, karin *testfx.RPC, mael, leo, restriction string) {
 	t.Helper()
 	h = startHarness(t, map[string]string{"SCHULKERN_TEST_SMTP_ADDR": os.Getenv(testfx.EnvSMTPAddr), "SCHULKERN_FEATURES": "epochs,schedules,comm,meals"})
-	t.Cleanup(func() { h.call("POST", "/shutdown", ""); <-h.done })
+	t.Cleanup(h.stop)
 	h.setClock(zurich(2026, 10, 6, 9))
 	mael = h.text(`SELECT student_id::text FROM students WHERE first_name = 'Mael' AND last_name = 'Wyss'`)
 	leo = h.text(`SELECT student_id::text FROM students WHERE first_name = 'Leo' AND last_name = 'Keller'`)
@@ -79,6 +79,7 @@ func compare(t *testing.T, who *testfx.RPC, mael, leo string, calls []asked) {
 
 // @UJ-10.E52
 func TestRestriction_nothingTellsWhereTheChildIs(t *testing.T) {
+	t.Parallel()
 	h, _, mael, leo, _ := restrictedHarness(t)
 	father, lukas := h.rpcAs(reto), h.rpcAs(seed.Lukas)
 	day := &commonv1.LocalDate{Year: 2026, Month: 10, Day: 27}
@@ -155,6 +156,7 @@ func TestRestriction_nothingTellsWhereTheChildIs(t *testing.T) {
 
 // The restriction itself and the numbers around it, next to the walk (walk_test.go, UJ-10.E50): nothing says that there is one.
 func TestRestriction_theNamedPersonAsStaff(t *testing.T) {
+	t.Parallel()
 	h, karin, mael, leo, restriction := restrictedHarness(t)
 	h.exec(`UPDATE users SET roles = roles | $2 WHERE email = $1`, reto.Email, int32(authz.RoleTeacher|authz.RoleSchoolAdmin))
 	him := h.rpcAs(reto)

@@ -1,7 +1,17 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CareOffer, CareOfferKind, CareSite } from '../../../gen/schulkern/care/v1/offers';
 import { weekdayList } from '../../core/format/weekdays';
+import { Leave, LeaveQuestion } from '../../core/leave';
 import { I18n, I18nKey } from '../../core/i18n/i18n';
 import { numericDate, value } from '../../core/people/labels';
 import { newestOf } from '../../core/rpc/live-api';
@@ -18,12 +28,14 @@ import { OfferDraft, checkOffer, francs, offerDraft } from './offer-form';
 /** *Hort* in the settings (board CareOffers; slice 6C.0, UJ-03.S72, E72): the groups with their times, places and price. */
 @Component({
   selector: 'sk-care-offers',
-  imports: [Button, DateDots, Field, Icon, Input, RouterLink, SaveNote, WeekdayPick],
+  imports: [Button, DateDots, Field, Icon, Input, LeaveQuestion, RouterLink, SaveNote, WeekdayPick],
+  providers: [Leave],
   templateUrl: './offers.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CareOffersPage {
+  private readonly leave = inject(Leave);
   protected readonly i18n = inject(I18n);
   private readonly api = inject(CareApi);
   protected readonly value = value;
@@ -49,7 +61,13 @@ export class CareOffersPage {
     return this.form.refusal() ? this.i18n.t('settings.error.save') : '';
   });
 
+  /** The guard of the route. */
+  mayLeave(): Promise<boolean> | boolean {
+    return this.leave.mayLeave();
+  }
+
   constructor() {
+    inject(DestroyRef).onDestroy(this.leave.watch(this.form));
     effect(() => {
       this.api.changes();
       untracked(() => void this.load());

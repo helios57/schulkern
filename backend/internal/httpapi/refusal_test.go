@@ -68,13 +68,17 @@ func TestRegistrar_aRefusedCallNeverRunsAndIsTold(t *testing.T) {
 	)
 	for name, registrar := range map[string]func(srv *wsgrpc.Server) grpc.ServiceRegistrar{
 		"Registrar": func(srv *wsgrpc.Server) grpc.ServiceRegistrar {
-			return Registrar(srv, NewAPI(nil, clocktest.NewFakeClock(testfx.FixtureStart()), slog.New(slog.DiscardHandler), nil), nil)
+			return Registrar(srv, NewAPI(nil, clocktest.NewFakeClock(testfx.FixtureStart()), slog.New(slog.DiscardHandler), nil), nil, nil)
 		},
 		"the view outside": func(srv *wsgrpc.Server) grpc.ServiceRegistrar {
-			return wrapped{srv, func(sd *grpc.ServiceDesc) *grpc.ServiceDesc { return inViews(refusalsOf(srv).wrap(sd), unguarded) }}
+			return wrapped{srv, func(sd *grpc.ServiceDesc) *grpc.ServiceDesc {
+				return inViews(refusalsOf(srv).wrap(sd), unguarded, neverRan)
+			}}
 		},
 		"the refusals outside": func(srv *wsgrpc.Server) grpc.ServiceRegistrar {
-			return wrapped{srv, func(sd *grpc.ServiceDesc) *grpc.ServiceDesc { return refusalsOf(srv).wrap(inViews(sd, unguarded)) }}
+			return wrapped{srv, func(sd *grpc.ServiceDesc) *grpc.ServiceDesc {
+				return refusalsOf(srv).wrap(inViews(sd, unguarded, neverRan))
+			}}
 		},
 	} {
 		var told []string

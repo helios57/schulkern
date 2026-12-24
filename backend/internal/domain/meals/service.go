@@ -153,6 +153,9 @@ func (s *Service) command(ctx context.Context, p session.Principal, key, method 
 		if err := do(tx, now); err != nil {
 			return err
 		}
+		if err := people.AskAgain(ctx, tx); err != nil {
+			return err
+		}
 		kept := proto.Clone(out)
 		bare(kept.ProtoReflect())
 		response, err := proto.Marshal(kept)

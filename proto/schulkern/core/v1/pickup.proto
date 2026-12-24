@@ -89,6 +89,8 @@ message PickupRestriction {
   bool mistaken = 16;
   // Why it was ended, where the school admin said so.
   string end_reason = 17;
+  // The child's own calendar link ended with this restriction and she has no new one yet: the office hands out a new one.
+  bool calendar_ended = 18;
 }
 
 // An account that may be the person a restriction names.

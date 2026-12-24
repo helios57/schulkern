@@ -28,6 +28,7 @@ func rosterBody(students, staff string) string {
 
 // @UJ-13.E12
 func TestImport_limitsOfTheDryRunAndTheImport(t *testing.T) {
+	t.Parallel()
 	h := apiHarness(t, "")
 	karin := h.rpcAs(seed.Karin)
 	h.setAccess(karin, corev1.ApiAccess_API_ACCESS_ALL)

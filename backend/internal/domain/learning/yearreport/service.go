@@ -162,6 +162,9 @@ func (s base) command(ctx context.Context, p session.Principal, key, method stri
 		if err := do(tx, now); err != nil {
 			return err
 		}
+		if err := people.AskAgain(ctx, tx); err != nil {
+			return err
+		}
 		response, err := proto.Marshal(out)
 		if err != nil {
 			return err

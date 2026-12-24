@@ -34,14 +34,18 @@ func (s *Service) begin(ctx context.Context, tx pgx.Tx, p session.Principal, id 
 	if e.by, err = access(ctx, tx, p, e.StudentID, today, e.reach(), true); err != nil {
 		return e, err
 	}
-	if e.by.withSchool && !e.by.office {
-		return e, command.Refused("with_school")
-	}
 	if err := lockStudent(ctx, tx, e.StudentID); err != nil {
 		return e, err
 	}
+	// Under the lock: the absence as it is now, and whom a restriction names now.
 	if e.absence, err = one(ctx, tx, today, id); err != nil {
 		return e, err
+	}
+	if e.by, err = access(ctx, tx, p, e.StudentID, today, e.reach(), true); err != nil {
+		return e, err
+	}
+	if e.by.withSchool && !e.by.office {
+		return e, command.Refused("with_school")
 	}
 	if e.Withdrawn {
 		return e, command.Missing("absence")
@@ -286,16 +290,16 @@ func (s *Service) TakeBackReport(ctx context.Context, req *absencesv1.TakeBackRe
 		if len(list) == 0 {
 			return command.Missing("request")
 		}
-		held, err := restricted(ctx, tx, list[0].span, list[0].student, p.UserID)
+		// The secretary may decide in the same moment, and a restriction may be recorded: the child's lock comes first, as in a decision.
+		if err := lockStudent(ctx, tx, list[0].student); err != nil {
+			return err
+		}
+		held, err := restricted(ctx, tx, command.Today(now), list[0].span, list[0].student, p.UserID)
 		if err != nil {
 			return err
 		}
 		if held || list[0].kind != KindPast {
 			return command.Refused("with_school")
-		}
-		// The secretary may decide in the same moment: the child's lock comes before the request, as in a decision.
-		if err := lockStudent(ctx, tx, list[0].student); err != nil {
-			return err
 		}
 		ok, err := s.Requests.TakeBack(ctx, tx, now, req.GetRequestId(), p.UserID)
 		if err == nil && !ok {
