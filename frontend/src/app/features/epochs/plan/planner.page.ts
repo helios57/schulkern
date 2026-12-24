@@ -571,9 +571,31 @@ export class PlannerPage {
    * choice whose time overlaps). The sheet asks first when the pick clashes with something that stays, or takes more out of the plan
    * than the one choice of the cell (UJ-15.E14, E20, E63, E64).
    */
-  protected async pick(cell: Cell, o: Offering): Promise<void> {
+  protected pick(cell: Cell, o: Offering): Promise<void> {
+    // A second click on the same offering before the first was saved is a double click, not a removal.
+    if (this.asked.has(o.id)) return Promise.resolve();
+    this.asked.add(o.id);
+    const place = this.place;
+    this.turn = this.turn
+      .then(() => (place === this.place && !this.sheet() ? this.choose(cell, o) : undefined))
+      .catch((error: unknown) => {
+        console.warn('the pick was not saved', error);
+        this.error.set(true);
+      })
+      .finally(() => this.asked.delete(o.id));
+    return this.turn;
+  }
+
+  /** Picks are saved one after the other: whoever goes through the week quickly loses none. */
+  private turn: Promise<void> = Promise.resolve();
+  private readonly asked = new Set<string>();
+
+  private async choose(from: Cell, o: Offering): Promise<void> {
     const m = this.model();
     if (!m || !(this.canPick() || this.lateStaff()) || this.busy()) return;
+    // The pick before may have changed the window: it is judged as it is now.
+    const { weekday, startsAt } = from.window;
+    const cell = m.cells(weekday).find((c) => c.window.startsAt === startsAt) ?? from;
     const own = cell.held.find((h) => h.offering.id === o.id);
     // One epoch of a whole-year series is never removed alone: the way forward is the coach or the offering's teacher (the hint is on the card).
     if (own) {

@@ -56,7 +56,6 @@ export class DaySheetPage {
   protected readonly loaded = signal(false);
   protected readonly failed = signal(false);
   protected readonly error = signal('');
-  protected readonly busy = signal(false);
 
   /** The epoch picked; empty until the first answer names the epoch that holds today. */
   protected readonly epochId = signal('');
@@ -103,9 +102,14 @@ export class DaySheetPage {
     });
   }
 
+  /** Counts the loads: only the answer of the last one is shown, so never the sheet or the marks of another day. */
+  private loads = 0;
+
   private async load(q: SheetQuery): Promise<void> {
+    const mine = ++this.loads;
     try {
       const d = await this.api.sheet(q);
+      if (mine !== this.loads) return;
       this.data.set(d);
       this.epochs.set(d.epochs);
       this.grids.set(d.grids);
@@ -115,8 +119,11 @@ export class DaySheetPage {
       if (!q.epochId && d.epoch) this.epochId.set(d.epoch.id);
       if (!q.date && this.weekday() === 0 && d.weekday) this.weekday.set(d.weekday);
       if (!this.seeded && d.epoch) this.seed(d);
-      this.marks.set(q.date ? await this.api.marks(q.date) : []);
+      const marks = q.date ? await this.api.marks(q.date) : [];
+      if (mine !== this.loads) return;
+      this.marks.set(marks);
     } catch (e) {
+      if (mine !== this.loads) return;
       this.data.set(undefined);
       this.marks.set([]);
       if (e instanceof GrpcError && e.code === GrpcStatus.FAILED_PRECONDITION)
@@ -168,8 +175,12 @@ export class DaySheetPage {
   }
 
   protected isMarked(studentId: string): boolean {
-    return this.markedKeys().has(markKey(studentId, this.picked()?.id ?? ''));
+    const key = markKey(studentId, this.picked()?.id ?? '');
+    return this.unsaved().get(`${this.date()} ${key}`)?.on ?? this.markedKeys().has(key);
   }
+
+  /** The switches whose save is not answered, by day, child and window: each window shows its own, also when she goes on before the answer. */
+  private readonly unsaved = signal<ReadonlyMap<string, { on: boolean }>>(new Map());
 
   protected windowOf(m: NotThereMark): string {
     return `W${m.position}`;
@@ -197,20 +208,27 @@ export class DaySheetPage {
     });
   }
 
+  /** The switches are saved one after the other: whoever goes down the list quickly loses none. */
+  private turn: Promise<void> = Promise.resolve();
+
   /** The switch *nicht da* of a student in the window shown. */
-  protected async toggle(studentId: string, on: boolean): Promise<void> {
+  protected toggle(studentId: string, on: boolean): Promise<void> {
     const date = localDateOf(this.date());
     const window = this.picked();
-    if (!date || !window || window.fixed || this.busy()) return;
-    this.busy.set(true);
+    if (!date || !window || window.fixed) return Promise.resolve();
     this.error.set('');
-    try {
-      await (on ? this.api.mark(studentId, date, window.id) : this.api.unmark(studentId, date, window.id));
-    } catch (e) {
-      this.error.set(this.i18n.t(refusalKey(e instanceof GrpcError && e.message ? e.message : 'failed')));
-    } finally {
-      this.busy.set(false);
-    }
-    await this.load(this.query());
+    const key = `${this.date()} ${markKey(studentId, window.id)}`;
+    const mine = { on };
+    this.unsaved.update((all) => new Map(all).set(key, mine));
+    this.turn = this.turn.then(async () => {
+      try {
+        await (on ? this.api.mark(studentId, date, window.id) : this.api.unmark(studentId, date, window.id));
+      } catch (e) {
+        this.error.set(this.i18n.t(refusalKey(e instanceof GrpcError && e.message ? e.message : 'failed')));
+      }
+      await this.load(this.query());
+      if (this.unsaved().get(key) === mine) this.unsaved.update((all) => new Map([...all].filter(([k]) => k !== key)));
+    });
+    return this.turn;
   }
 }

@@ -19,7 +19,7 @@ const stored = Module.fromPartial({
 });
 
 /** The page of /modules/new (id empty) or /modules/:id; `loaded` answers GetModule. */
-async function open(id: string, state?: object) {
+async function open(id: string, state?: object, subjects?: Subject<unknown>) {
   const loaded = new Subject<{ module: Module }>();
   const saved: string[] = [];
   /** Set, it holds the answers of a save back. */
@@ -27,6 +27,7 @@ async function open(id: string, state?: object) {
   const transport = {
     request: (_service: unknown, method: { name: string }, request: { fields?: { description: string } }) => {
       if (method.name === 'GetModule') return loaded;
+      if (method.name === 'GetSchoolSettings' && subjects) return subjects;
       if (method.name !== 'UpdateModule' && method.name !== 'CreateModule')
         return of({ modules: [], settings: undefined, types: [] });
       saved.push(request.fields!.description);
@@ -79,6 +80,24 @@ async function open(id: string, state?: object) {
 }
 
 describe('ModuleEditPage', () => {
+  // UJ-14.E21: what somebody chose is never replaced by the proposal that comes later.
+  it('opens the choice of the subject once the subjects are there, and saves nothing before', async () => {
+    const subjects = new Subject<unknown>();
+    const late = await open('', undefined, subjects);
+    await late.settle();
+    expect(late.find<HTMLSelectElement>('subject')!.disabled).toBe(true);
+    late.type('title', 'Lernatelier');
+    late.type('description', 'Ruhig arbeiten.');
+    late.find('save')!.click();
+    await late.settle();
+    expect(late.saved).toEqual([]);
+    subjects.next({ settings: { subjects: [{ id: 'de', name: 'Deutsch' }] } });
+    subjects.complete();
+    await late.settle();
+    expect(late.find<HTMLSelectElement>('subject')!.disabled).toBe(false);
+    expect(late.saved).toEqual(['Ruhig arbeiten.']);
+  });
+
   it('shows the form of a module once it is loaded, so what is typed is what is saved', async () => {
     const page = await open('m');
     await page.settle();

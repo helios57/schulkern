@@ -46,7 +46,7 @@
     </button>
   </div>
   @if (!timetable()) {
-    <sk-catalog-scope [scope]="scope()" (saved)="scopeSaved($event)" />
+    <sk-catalog-scope [scope]="scope()" (chosen)="pickGrid('')" (saved)="scopeSaved($event)" />
   }
   <div class="sk-cat-epochs">
     <span class="sk-label sk-cat-epochs-label" id="cat-epoch-label">{{ i18n.t('epochs.col.epoch') }}</span>

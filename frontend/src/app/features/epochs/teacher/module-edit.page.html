@@ -41,7 +41,12 @@
 
     <div class="sk-fieldrow">
       <sk-field [label]="i18n.t('modules.subject')" [help]="i18n.t('modules.form.subject.help')">
-        <select skInput (change)="subject.set(value($event))" data-e2e="moduleEdit.subject">
+        <select
+          skInput
+          [disabled]="!subjectsKnown()"
+          (change)="subject.set(value($event))"
+          data-e2e="moduleEdit.subject"
+        >
           @for (s of subjects(); track s.id) {
             <option [value]="s.id" [selected]="subject() === s.id">{{ s.name }}</option>
           }

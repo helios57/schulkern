@@ -6,7 +6,7 @@
       <p class="sk-error sk-m0" role="alert" data-e2e="kinds.failed">{{ i18n.t('epochs.kinds.error.load') }}</p>
     }
     <ul class="sk-kinds-list" [attr.aria-label]="i18n.t('epochs.kinds.title')">
-      @for (r of rows(); track r.key) {
+      @for (r of editable() ? rows() : []; track r.key) {
         <li class="sk-kinds-row" [attr.data-kind]="r.kind" [attr.data-new]="r.added || null" data-e2e="kinds.row">
           <sk-field [label]="i18n.t('epochs.kinds.label')" [error]="errors()[r.key]">
             <input

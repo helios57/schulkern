@@ -299,9 +299,14 @@ export class MyWeekPage {
     }
   }
 
+  /** Counts the loads: only the answer of the last one is shown, so never the week of the epoch or the child she left. */
+  private loads = 0;
+
   private async load(): Promise<void> {
+    const mine = ++this.loads;
     try {
       let grid = await this.api.grid(this.picked() || this.model()?.grid.epoch?.id || '');
+      if (mine !== this.loads) return;
       this.epochs.set(grid.epochs);
       // The first look opens on the running epoch.
       if (!this.picked() && !this.model()) {
@@ -310,11 +315,13 @@ export class MyWeekPage {
         if (start && start.id !== grid.epoch?.id) grid = await this.api.grid(start.id);
       }
       const answer = await this.api.plan(grid.epoch?.id ?? '');
+      if (mine !== this.loads) return;
       this.coach.set(answer.coachName);
       this.canPlan.set(answer.canAct);
       if (answer.plan) this.model.set(new PlanModel(grid, answer.plan));
       this.failed.set(false);
     } catch (e) {
+      if (mine !== this.loads) return;
       console.warn('my week did not load', e);
       this.failed.set(true);
     }

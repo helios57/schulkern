@@ -140,7 +140,7 @@
                 <input
                   type="checkbox"
                   [checked]="isMarked(s.studentId)"
-                  [disabled]="!s.canMark || busy()"
+                  [disabled]="!s.canMark"
                   (change)="toggle(s.studentId, checked($event))"
                   data-e2e="ds.toggle"
                 /><span></span>{{ i18n.t('epochs.ds.notThere') }}

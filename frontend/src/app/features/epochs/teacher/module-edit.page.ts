@@ -90,6 +90,9 @@ export class ModuleEditPage {
 
   protected readonly title = signal('');
   protected readonly subject = signal('');
+  /** The choice opens once the subjects are there: a new module begins with the first one, and that never replaces what somebody chose. */
+  protected readonly subjectsKnown = signal(false);
+  private readonly subjectsAsked: Promise<void>;
   protected readonly kind = signal<ModuleKind>(ModuleKind.MODULE_KIND_GUIDED);
   protected readonly workload = signal(20);
   /** The *Arten* of every time grid; the field *Art* offers the names of those of the chosen Modulform. */
@@ -238,13 +241,16 @@ export class ModuleEditPage {
   });
 
   constructor() {
-    void this.api.subjects().then(
-      (subjects) => {
-        this.subjects.set(subjects);
-        if (!this.id && subjects.length > 0 && this.subject() === '') this.subject.set(subjects[0].id);
-      },
-      (error: unknown) => console.warn('the subjects did not load', error),
-    );
+    this.subjectsAsked = this.api
+      .subjects()
+      .then(
+        (subjects) => {
+          this.subjects.set(subjects);
+          if (!this.id && subjects.length > 0 && this.subject() === '') this.subject.set(subjects[0].id);
+        },
+        (error: unknown) => console.warn('the subjects did not load', error),
+      )
+      .finally(() => this.subjectsKnown.set(true));
     void this.api.all().then(
       (all) => {
         this.catalog.set(all);
@@ -446,6 +452,7 @@ export class ModuleEditPage {
     }
     if (this.loss() > 0 && !this.reason().trim()) return;
     this.saving.set(true);
+    await this.subjectsAsked;
     const sent = this.entries();
     const fields = {
       title: this.title().trim(),

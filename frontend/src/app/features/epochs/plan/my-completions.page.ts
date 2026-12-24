@@ -257,12 +257,19 @@ export class MyCompletionsPage {
     void this.load();
   }
 
+  /** Counts the loads: only the answer of the last one is shown, so never what belongs to another child or epoch. */
+  private loads = 0;
+
   private async load(): Promise<void> {
+    const mine = ++this.loads;
     try {
       await this.plan.ensureChildren();
-      this.data.set(await this.api.mine(this.plan.child(), this.asked()));
+      const data = await this.api.mine(this.plan.child(), this.asked());
+      if (mine !== this.loads) return;
+      this.data.set(data);
       this.failed.set(false);
     } catch (e) {
+      if (mine !== this.loads) return;
       console.warn('the completions did not load', e);
       this.failed.set(true);
     }

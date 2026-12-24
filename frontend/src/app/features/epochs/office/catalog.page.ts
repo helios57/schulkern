@@ -170,10 +170,15 @@ export class CatalogPage {
     });
   }
 
+  /** Counts the loads: only the answer of the last one is shown, so never the offerings of another epoch or choice. */
+  private loads = 0;
+
   private async load(epochId: string): Promise<void> {
+    const mine = ++this.loads;
     try {
       this.grids.set((await this.modules.schoolSettings().catch(() => undefined))?.timeGrids ?? []);
       const answer = await this.api.listEpochOfferings(epochId);
+      if (mine !== this.loads) return;
       this.epochs.set(answer.epochs);
       this.epochId.set(answer.epochId);
       this.offerings.set(answer.offerings);
@@ -181,6 +186,7 @@ export class CatalogPage {
       this.scopeGrids.set(answer.scopeGridIds);
       this.failed.set(false);
     } catch (error) {
+      if (mine !== this.loads) return;
       console.warn('the catalog did not load', error);
       this.failed.set(true);
     } finally {
@@ -191,7 +197,6 @@ export class CatalogPage {
   /** The server saved another level or site: the offerings follow, the filters stay. */
   protected async scopeSaved(scope: CatalogScope): Promise<void> {
     this.scope.set(scope);
-    this.pickedGrid.set('');
     await this.load(this.epochId());
   }
 

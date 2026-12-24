@@ -26,6 +26,8 @@ export class CatalogScopeBar {
 
   /** The scope the list answered with; unset for a person without one. */
   readonly scope = input<CatalogScope | undefined>();
+  /** Another level or site was chosen; the answer follows with `saved`. */
+  readonly chosen = output<void>();
   /** The scope the server saved: the page reads its list again. */
   readonly saved = output<CatalogScope>();
 
@@ -65,6 +67,7 @@ export class CatalogScopeBar {
   }
 
   private async save(levelId: string, siteId: string): Promise<void> {
+    this.chosen.emit();
     this.busy.set(true);
     this.failed.set(false);
     try {
