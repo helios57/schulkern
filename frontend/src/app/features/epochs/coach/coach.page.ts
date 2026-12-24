@@ -526,23 +526,38 @@ export class CoachPage {
 
   /**
    * The plan of the selected student: the coach's view for the coach of today and the school admin, else the
-   * read-only view every teacher has (slice 2D.9). Decisions wait only on a plan the caller acts on.
+   * read-only view every teacher has (slice 2D.9). Decisions wait only on a plan the caller acts on. The epoch is the chosen one, also while
+   * its list is still on the way, and only the newest load counts: an answer for another epoch or student never takes its place.
    */
   private async loadDetail(): Promise<void> {
-    const epoch = this.list()?.epoch?.id ?? '';
+    const call = ++this.newest;
+    const epoch = this.epochId();
     const student = this.selected();
-    let coach = true;
-    const detail = await planOrRead(
-      () => this.api.plan(student, epoch),
-      () => {
-        coach = false;
-        return this.api.readPlan(student, epoch);
-      },
-    );
-    this.asCoach.set(coach);
-    const waiting = detail && !detail.readOnly ? await this.decide.pending(epoch, '', student) : [];
-    this.detail.set(detail);
-    this.waitingList.merge(waiting);
+    try {
+      let coach = true;
+      const detail = await planOrRead(
+        () => this.api.plan(student, epoch),
+        () => {
+          coach = false;
+          return this.api.readPlan(student, epoch);
+        },
+      );
+      const waiting = detail && !detail.readOnly ? await this.decide.pending(epoch, '', student) : [];
+      if (call !== this.newest) return;
+      this.asCoach.set(coach);
+      this.detail.set(detail);
+      this.waitingList.merge(waiting);
+    } catch (e) {
+      if (call === this.newest) throw e;
+    }
+  }
+
+  private newest = 0;
+  /** No plan on the page: an answer still on its way is for one that was left. */
+  private clearDetail(): void {
+    this.newest++;
+    this.detail.set(undefined);
+    this.waitingList.items.set([]);
   }
 
   /** Writes the epoch and the student into the address without a new history entry. */
@@ -568,8 +583,7 @@ export class CoachPage {
     const id = (e.target as HTMLSelectElement).value;
     if (!id || id === this.epochId()) return;
     this.epochId.set(id);
-    this.detail.set(undefined);
-    this.waitingList.items.set([]);
+    this.clearDetail();
     this.done.set('');
     this.address();
     await this.load();
@@ -659,8 +673,7 @@ export class CoachPage {
     this.reasonMissing.set(false);
     this.noteMissing.set(false);
     this.done.set('');
-    this.detail.set(undefined);
-    this.waitingList.items.set([]);
+    this.clearDetail();
     this.address();
     try {
       await this.loadDetail();
@@ -673,8 +686,7 @@ export class CoachPage {
   /** *Alle Coachees*: back to the list on a phone. */
   protected back(): void {
     this.selected.set('');
-    this.detail.set(undefined);
-    this.waitingList.items.set([]);
+    this.clearDetail();
     this.address();
   }
 

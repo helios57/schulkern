@@ -3,7 +3,7 @@ import { NEVER } from 'rxjs';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { Coachee, ListCoacheesResponse } from '../../../../gen/schulkern/epochs/v1/coach';
+import { Coachee, GetCoacheePlanResponse, ListCoacheesResponse } from '../../../../gen/schulkern/epochs/v1/coach';
 import { I18n } from '../../../core/i18n/i18n';
 import { SessionStore } from '../../../core/rpc/session.store';
 import { RequestsApi } from '../../../core/requests/requests.api';
@@ -36,7 +36,11 @@ const answer = (own: Coachee[], deputy: Coachee[] = []): ListCoacheesResponse =>
     deputyFor: deputy.length > 0 ? [{ coachUserId: 'c2', coachName: 'Lukas Meier', coachees: deputy }] : [],
   });
 
-async function open(list: ListCoacheesResponse) {
+async function open(
+  list: ListCoacheesResponse,
+  api: object = {},
+  pending: () => Promise<[]> = () => Promise.resolve([]),
+) {
   const changes = signal(0);
   const current = { list };
   const saved: string[][] = [];
@@ -55,10 +59,13 @@ async function open(list: ListCoacheesResponse) {
       provideRouter([]),
       { provide: SessionStore, useValue: { me: signal({ today: { year: 2026, month: 11, day: 2 } }) } },
       // The texts of the plan (issue 426) are not asked for here.
-      { provide: NG_GO_RPC_CLIENT, useValue: { createTransport: () => ({ request: () => NEVER }) } },
-      { provide: CoachApi, useValue: { changes, list: () => Promise.resolve(current.list) } },
+      {
+        provide: NG_GO_RPC_CLIENT,
+        useValue: { connectionState$: NEVER, createTransport: () => ({ request: () => NEVER }) },
+      },
+      { provide: CoachApi, useValue: { changes, list: () => Promise.resolve(current.list), ...api } },
       { provide: CoachingAppointmentsApi, useValue: coaching },
-      { provide: DecideApi, useValue: {} },
+      { provide: DecideApi, useValue: { changes: signal(0), pending } },
       { provide: RequestsApi, useValue: { changes: signal(0), list: () => Promise.resolve([]) } },
       { provide: SchoolGrids, useValue: { many: () => false } },
     ],
@@ -81,6 +88,7 @@ async function open(list: ListCoacheesResponse) {
   const at = (id: string) => el.querySelector<HTMLElement>(`[data-e2e="${id}"]`);
   return {
     at,
+    row: (student: string) => el.querySelector<HTMLElement>(`[data-e2e="coach.row"][data-student="${student}"]`)!,
     saved,
     settle,
     press: async (id: string) => {
@@ -105,6 +113,70 @@ async function open(list: ListCoacheesResponse) {
     },
   };
 }
+
+// UJ-15.E29, UJ-16.S30: the plan on the page is the one of the chosen epoch and student, whichever answer comes last.
+describe('the plan while another one is on its way', () => {
+  async function slow() {
+    const plans = new Map<string, (plan: GetCoacheePlanResponse) => void>();
+    const lists: ((list: ListCoacheesResponse) => void)[] = [];
+    const of = (n: number) =>
+      ListCoacheesResponse.fromPartial({
+        epoch: { id: `e${n}`, number: n },
+        epochs: [2, 4].map((k) => ({ epoch: { id: `e${k}`, number: k }, currentYear: true })),
+        coachees: [coachee('Nora'), coachee('Tim')],
+      });
+    const page = await open(of(2), {
+      list: (epoch: string) =>
+        epoch === 'e4' ? new Promise((resolve) => lists.push(resolve)) : Promise.resolve(of(2)),
+      plan: (student: string, epoch: string) =>
+        new Promise<GetCoacheePlanResponse>((resolve) => plans.set(`${student} ${epoch}`, resolve)),
+    });
+    const land = async (key: string) => {
+      const [studentId, epoch] = key.split(' ') as [string, string];
+      plans.get(key)?.(
+        GetCoacheePlanResponse.fromPartial({
+          studentId,
+          name: studentId,
+          firstName: studentId,
+          readOnly: true,
+          hasPlan: epoch === 'e4',
+          grid: { epoch: { id: epoch } },
+          plan: { coachNote: epoch },
+        }),
+      );
+      await page.settle();
+    };
+    return { page, plans, land, listed: () => lists.forEach((answer) => answer(of(4))) };
+  }
+
+  it('asks for the chosen epoch, also while its list is on the way', async () => {
+    const { page, plans, land, listed } = await slow();
+    await page.set('coach.epoch', 'e4', 'change');
+    page.row('Nora').click();
+    await page.settle();
+    expect([...plans.keys()]).toEqual(['Nora e4']);
+    listed();
+    await page.settle();
+    await land('Nora e4');
+    expect(page.at('coach.detail.name')!.textContent).toContain('Nora');
+  });
+
+  it('drops the answer for a student who was left', async () => {
+    const { page, land } = await slow();
+    page.row('Nora').click();
+    await page.settle();
+    page.row('Tim').click();
+    await page.settle();
+    await land('Tim e2');
+    await land('Nora e2');
+    expect(page.at('coach.detail.name')!.textContent).toContain('Tim');
+    page.row('Nora').click();
+    await page.settle();
+    await page.press('coach.back');
+    await land('Nora e2');
+    expect(page.at('coach.detail.name')).toBeNull();
+  });
+});
 
 describe('several coachees for one coaching appointment (slice 2F.9e)', () => {
   it('offers Coaching eintragen only where the grid has Coaching-Termine on', async () => {
