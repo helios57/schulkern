@@ -101,6 +101,9 @@
           @if (healthRow(); as row) {
             <li><ng-container [ngComponentOutlet]="row" /></li>
           }
+          @if (emergencyListRow(); as row) {
+            <li><ng-container [ngComponentOutlet]="row" /></li>
+          }
           @if (invitations(); as row) {
             <li>
               <a

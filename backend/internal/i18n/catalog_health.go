@@ -18,6 +18,10 @@ const (
 	NoticeParentsDecide   Key = "notice.health.parents_decide"
 	NoticeEmergency       Key = "notice.health.emergency"
 	NoticeEmergencyFamily Key = "notice.health.emergency_family"
+	// NoticeImportantChanged and NoticeImportantReported take {student}, NoticeImportantDeclined {first_name}: never what the information says.
+	NoticeImportantChanged  Key = "notice.health.important_changed"
+	NoticeImportantReported Key = "notice.health.important_reported"
+	NoticeImportantDeclined Key = "notice.health.important_declined"
 	// MailAlertSubject and MailAlertBody are the alarm for the data protection officer; they take {first_name}, {problem} and {entry}, the sentence of MailAlertEntry or nothing.
 	MailAlertSubject Key = "mail.alert.subject"
 	MailAlertBody    Key = "mail.alert.body"
@@ -46,13 +50,16 @@ func init() {
 // Swiss German writes ss, never the sharp s (AGENTS.md §5).
 var healthCatalogs = map[Locale]map[Key]string{
 	DeCH: {
-		MailAlertEntry:       "Du findest es unter «Zugriffe», Eintrag {entry}.",
-		AlertRestored:        "Der Betrieb hat das Zugriffsprotokoll aus einer Sicherung zurückgeholt. Was nach der Sicherung eingetragen wurde, fehlt. Wer es war, die Sicherung und die fehlenden Einträge:",
-		AlertSettled:         "Der Betrieb hat einen Vorfall am Zugriffsprotokoll abgeschlossen. Der Eintrag nennt die betroffenen Einträge, wer es war und warum.",
-		NoticeStudentDecides: "{student} darf jetzt über die eigenen Gesundheitsangaben selbst entscheiden. Die Eltern können sie weiterhin ändern",
-		NoticeParentsDecide:  "Über die Gesundheitsangaben von {student} entscheiden jetzt nur noch die Eltern. {first_name} kann sie weiterhin lesen",
-		AlertLog:             "Das Zugriffsprotokoll fehlt in der Datenbank. Die Sicherungen enthalten es.",
-		NoticeConsentGiven:   "Die Einwilligung für deine Gesundheitsangaben ist erteilt", NoticeConsentRevoked: "Die Einwilligung für deine Gesundheitsangaben ist zurückgezogen",
+		NoticeImportantChanged:  "Die wichtigen Infos von {student} wurden geändert",
+		NoticeImportantReported: "Zu den wichtigen Infos von {student} ist eine Änderung gemeldet. Bitte prüfen",
+		NoticeImportantDeclined: "Die Schule hat deine Änderung bei den wichtigen Infos von {first_name} nicht übernommen. Bitte ruf im Sekretariat an",
+		MailAlertEntry:          "Du findest es unter «Zugriffe», Eintrag {entry}.",
+		AlertRestored:           "Der Betrieb hat das Zugriffsprotokoll aus einer Sicherung zurückgeholt. Was nach der Sicherung eingetragen wurde, fehlt. Wer es war, die Sicherung und die fehlenden Einträge:",
+		AlertSettled:            "Der Betrieb hat einen Vorfall am Zugriffsprotokoll abgeschlossen. Der Eintrag nennt die betroffenen Einträge, wer es war und warum.",
+		NoticeStudentDecides:    "{student} darf jetzt über die eigenen Gesundheitsangaben selbst entscheiden. Die Eltern können sie weiterhin ändern",
+		NoticeParentsDecide:     "Über die Gesundheitsangaben von {student} entscheiden jetzt nur noch die Eltern. {first_name} kann sie weiterhin lesen",
+		AlertLog:                "Das Zugriffsprotokoll fehlt in der Datenbank. Die Sicherungen enthalten es.",
+		NoticeConsentGiven:      "Die Einwilligung für deine Gesundheitsangaben ist erteilt", NoticeConsentRevoked: "Die Einwilligung für deine Gesundheitsangaben ist zurückgezogen",
 		NoticeConsentAsked:   "Bitte gib die Einwilligung für deine Gesundheitsangaben wieder",
 		NoticeTopicImportant: "Wichtige Mitteilung", NoticeTopicHealth: "Gesundheit und Notfall",
 		NoticeFlagOpened:      "Bitte mit den Eltern von {student} sprechen",
@@ -67,13 +74,16 @@ var healthCatalogs = map[Locale]map[Key]string{
 		AlertChain: "Die Prüfkette des Zugriffsprotokolls ist gebrochen: Ein Eintrag wurde ausserhalb der App verändert oder entfernt.",
 	},
 	FrCH: {
-		MailAlertEntry:       "Tu le trouves sous « Accès », entrée {entry}.",
-		AlertRestored:        "L'exploitation a repris le journal des accès d'une sauvegarde. Ce qui a été inscrit après la sauvegarde manque. Qui l'a fait, la sauvegarde et les entrées manquantes :",
-		AlertSettled:         "L'exploitation a clos un incident du journal des accès. L'entrée indique les entrées concernées, qui l'a fait et pourquoi.",
-		NoticeStudentDecides: "{student} peut désormais décider de ses propres données de santé. Les parents peuvent toujours les modifier",
-		NoticeParentsDecide:  "Seuls les parents décident désormais des données de santé de {student}. {first_name} peut toujours les lire",
-		AlertLog:             "Le journal des accès manque dans la base de données. Les sauvegardes le contiennent.",
-		NoticeConsentGiven:   "Le consentement pour tes données de santé est donné", NoticeConsentRevoked: "Le consentement pour tes données de santé est retiré",
+		NoticeImportantChanged:  "Les informations importantes de {student} ont été modifiées",
+		NoticeImportantReported: "Une modification des informations importantes de {student} a été annoncée. À vérifier",
+		NoticeImportantDeclined: "L'école n'a pas repris ta modification des informations importantes de {first_name}. Appelle le secrétariat",
+		MailAlertEntry:          "Tu le trouves sous « Accès », entrée {entry}.",
+		AlertRestored:           "L'exploitation a repris le journal des accès d'une sauvegarde. Ce qui a été inscrit après la sauvegarde manque. Qui l'a fait, la sauvegarde et les entrées manquantes :",
+		AlertSettled:            "L'exploitation a clos un incident du journal des accès. L'entrée indique les entrées concernées, qui l'a fait et pourquoi.",
+		NoticeStudentDecides:    "{student} peut désormais décider de ses propres données de santé. Les parents peuvent toujours les modifier",
+		NoticeParentsDecide:     "Seuls les parents décident désormais des données de santé de {student}. {first_name} peut toujours les lire",
+		AlertLog:                "Le journal des accès manque dans la base de données. Les sauvegardes le contiennent.",
+		NoticeConsentGiven:      "Le consentement pour tes données de santé est donné", NoticeConsentRevoked: "Le consentement pour tes données de santé est retiré",
 		NoticeConsentAsked:   "Merci de redonner le consentement pour tes données de santé",
 		NoticeTopicImportant: "Message important", NoticeTopicHealth: "Santé et urgence",
 		NoticeFlagOpened:      "Veuillez parler avec les parents de {student}",
@@ -88,13 +98,16 @@ var healthCatalogs = map[Locale]map[Key]string{
 		AlertChain: "La chaîne de contrôle du journal des accès est rompue : une entrée a été modifiée ou supprimée en dehors de l'application.",
 	},
 	ItCH: {
-		MailAlertEntry:       "Lo trovi in «Accessi», voce {entry}.",
-		AlertRestored:        "La gestione tecnica ha ripreso il registro degli accessi da un backup. Ciò che è stato registrato dopo il backup manca. Chi è stato, il backup e le voci mancanti:",
-		AlertSettled:         "La gestione tecnica ha chiuso un incidente del registro degli accessi. La voce indica le voci interessate, chi è stato e perché.",
-		NoticeStudentDecides: "{student} ora può decidere sui propri dati sulla salute. I genitori possono ancora modificarli",
-		NoticeParentsDecide:  "Sui dati sulla salute di {student} ora decidono solo i genitori. {first_name} può ancora leggerli",
-		AlertLog:             "Il registro degli accessi manca nella banca dati. I backup lo contengono.",
-		NoticeConsentGiven:   "Il consenso per i tuoi dati sulla salute è dato", NoticeConsentRevoked: "Il consenso per i tuoi dati sulla salute è ritirato",
+		NoticeImportantChanged:  "Le informazioni importanti di {student} sono state modificate",
+		NoticeImportantReported: "È stata segnalata una modifica delle informazioni importanti di {student}. Da verificare",
+		NoticeImportantDeclined: "La scuola non ha ripreso la tua modifica delle informazioni importanti di {first_name}. Chiama la segreteria",
+		MailAlertEntry:          "Lo trovi in «Accessi», voce {entry}.",
+		AlertRestored:           "La gestione tecnica ha ripreso il registro degli accessi da un backup. Ciò che è stato registrato dopo il backup manca. Chi è stato, il backup e le voci mancanti:",
+		AlertSettled:            "La gestione tecnica ha chiuso un incidente del registro degli accessi. La voce indica le voci interessate, chi è stato e perché.",
+		NoticeStudentDecides:    "{student} ora può decidere sui propri dati sulla salute. I genitori possono ancora modificarli",
+		NoticeParentsDecide:     "Sui dati sulla salute di {student} ora decidono solo i genitori. {first_name} può ancora leggerli",
+		AlertLog:                "Il registro degli accessi manca nella banca dati. I backup lo contengono.",
+		NoticeConsentGiven:      "Il consenso per i tuoi dati sulla salute è dato", NoticeConsentRevoked: "Il consenso per i tuoi dati sulla salute è ritirato",
 		NoticeConsentAsked:   "Per favore ridai il consenso per i tuoi dati sulla salute",
 		NoticeTopicImportant: "Messaggio importante", NoticeTopicHealth: "Salute ed emergenza",
 		NoticeFlagOpened:      "Si prega di parlare con i genitori di {student}",
@@ -109,13 +122,16 @@ var healthCatalogs = map[Locale]map[Key]string{
 		AlertChain: "La catena di controllo del registro degli accessi è interrotta: una voce è stata modificata o tolta al di fuori dell'app.",
 	},
 	En: {
-		MailAlertEntry:       "You find it under \"Accesses\", entry {entry}.",
-		AlertRestored:        "The operator brought the access log back from a backup. What was written after the backup is missing. Who did it, the backup and the missing entries:",
-		AlertSettled:         "The operator closed an incident of the access log. The entry names the entries concerned, who did it and why.",
-		NoticeStudentDecides: "{student} may now decide about the own health details. The parents can still change them",
-		NoticeParentsDecide:  "Only the parents now decide about the health details of {student}. {first_name} can still read them",
-		AlertLog:             "The access log is missing from the database. The backups hold it.",
-		NoticeConsentGiven:   "The consent for your health details is given", NoticeConsentRevoked: "The consent for your health details is withdrawn",
+		NoticeImportantChanged:  "The important information about {student} was changed",
+		NoticeImportantReported: "A change of the important information about {student} was reported. Please check it",
+		NoticeImportantDeclined: "The school did not take over your change of the important information about {first_name}. Please call the office",
+		MailAlertEntry:          "You find it under \"Accesses\", entry {entry}.",
+		AlertRestored:           "The operator brought the access log back from a backup. What was written after the backup is missing. Who did it, the backup and the missing entries:",
+		AlertSettled:            "The operator closed an incident of the access log. The entry names the entries concerned, who did it and why.",
+		NoticeStudentDecides:    "{student} may now decide about the own health details. The parents can still change them",
+		NoticeParentsDecide:     "Only the parents now decide about the health details of {student}. {first_name} can still read them",
+		AlertLog:                "The access log is missing from the database. The backups hold it.",
+		NoticeConsentGiven:      "The consent for your health details is given", NoticeConsentRevoked: "The consent for your health details is withdrawn",
 		NoticeConsentAsked:   "Please give the consent for your health details again",
 		NoticeTopicImportant: "Important message", NoticeTopicHealth: "Health and emergency",
 		NoticeFlagOpened:      "Please talk to the parents of {student}",

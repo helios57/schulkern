@@ -133,6 +133,11 @@ const (
 	// NumberListPrinted: the phone list of the parents as a PDF for the staff (feature comm; subject the school, field "number_list_pdf", after the site, the
 	// level and the number of children as JSON).
 	NumberListPrinted Action = "NUMBER_LIST_PRINTED"
+	// EmergencyListPrinted: the emergency list as a PDF (feature health; subject the school, field "emergency_list_pdf", after the site, the level, the
+	// class, whether it held only the children with important information and the number of children as JSON).
+	EmergencyListPrinted Action = "EMERGENCY_LIST_PRINTED"
+	// EmergencyListSettingsChanged: the foot of that list (subject the school, field "emergency_list_foot", before and after as text).
+	EmergencyListSettingsChanged Action = "EMERGENCY_LIST_SETTINGS_CHANGED"
 	// ContactRoleSet: what a guardian is to a student (related_id), field "contact_role", before and after the names of the roles.
 	ContactRoleSet Action = "CONTACT_ROLE_SET"
 

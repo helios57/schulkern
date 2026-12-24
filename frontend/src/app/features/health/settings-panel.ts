@@ -9,6 +9,7 @@ import { SettingsApi } from '../../core/settings/settings.api';
 import { Button } from '../../ui/button';
 import { Field, Input } from '../../ui/field';
 import { healthDictionary } from './health.i18n';
+import { EmergencyListSettings } from './list-settings';
 
 /** The grades to choose from (HarmoS): every grade of the school, the voluntary tenth year included. */
 const GRADES: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
@@ -22,7 +23,7 @@ const DEFAULT_GRADE = 9;
  */
 @Component({
   selector: 'sk-health-settings',
-  imports: [Button, Field, Input, SaveNote],
+  imports: [Button, EmergencyListSettings, Field, Input, SaveNote],
   template: `
     @if (ready()) {
       <section class="sk-card sk-st-card" aria-labelledby="st-t-health" data-e2e="settings.health">
@@ -75,6 +76,7 @@ const DEFAULT_GRADE = 9;
           (reload)="reload()"
         />
       </section>
+      <sk-emergency-list-settings />
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

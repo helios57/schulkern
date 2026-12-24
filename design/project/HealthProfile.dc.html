@@ -107,6 +107,17 @@ a{color:inherit}
           </sc-if>
         </section>
 
+        <!-- What the team knows about the child, with a change that waits for the office, and the consent to the list on the wall (slice 9B.16). -->
+        <section class="sk-card sk-vstack" aria-labelledby="hp-t-imp">
+          <h2 class="sk-h3" id="hp-t-imp">Wichtige Infos</h2>
+          <p class="sk-sm sk-muted" style="margin: 0">Das weiss das Team der Schule über Leo, zum Beispiel Krankheiten und Medikamente. Eine Änderung gilt, sobald das Sekretariat sie bestätigt hat.</p>
+          <p style="margin: 0; padding: 8px 12px; border: 2px solid var(--sk-danger); border-radius: var(--sk-r); font-weight: 650">Diabetes – Traubenzucker im Schulsack</p>
+          <div class="sk-row sk-row--info" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg><span style="flex: 1; min-width: 0">Gemeldet von Mirjam Keller am 11.01.2027, wartet auf das Sekretariat:<span class="sk-strong" style="display: block">Diabetes – Pumpe am Gurt</span></span></div>
+          <button type="button" class="sk-btn" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z"/></svg>Änderung melden</button>
+          <label class="sk-check"><input type="checkbox" checked><span>Diese Infos dürfen auf der Notfallliste stehen, die im Teamzimmer hängt.</span></label>
+          <p class="sk-xs sk-muted sk-num" style="margin: 0">Zugestimmt am 11.01.2027 von Mirjam Keller. Du kannst die Zustimmung jederzeit zurückziehen.</p>
+        </section>
+
         <section class="sk-card sk-vstack" aria-labelledby="hp-t-cont">
           <h2 class="sk-h3" id="hp-t-cont">Notfallkontakte</h2>
           <sc-if value="{{noWait}}" hint-placeholder-val="{{ true }}">

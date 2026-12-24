@@ -1303,5 +1303,12 @@
   "audit.evaluation.feedback": "retour",
   "audit.evaluation.year": "retour, dans le rapport annuel",
   "audit.evaluation.excluded": "modules qui ne comptent pas affichés sur le bilan",
-  "audit.evaluation.excludedNot": "modules qui ne comptent pas absents du bilan"
+  "audit.evaluation.excludedNot": "modules qui ne comptent pas absents du bilan",
+  "audit.list.emergency": "Liste d'urgence imprimée",
+  "audit.list.emergencyOnly": "seulement les enfants avec des informations importantes",
+  "audit.list.emergencyOne": "1 enfant",
+  "audit.list.emergencyMany": "{n} enfants",
+  "trail.action.EMERGENCY_LIST_PRINTED": "Liste d'urgence en PDF",
+  "trail.action.EMERGENCY_LIST_SETTINGS_CHANGED": "Pied de page de la liste d'urgence",
+  "trail.change.emergencyListFoot": "{before} → {after}"
 }

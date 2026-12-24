@@ -8,6 +8,7 @@ import { FIELD_KEYS, STATUS, flagKeys, gradeLabel, gradeNames, numericDate, zuri
 import { deputyDays } from './deputy-days';
 import { dateChange } from './date-audit';
 import { deviceChange } from './device-audit';
+import { emergencyListChange } from './emergency-list-audit';
 import { loginServiceChange } from './login-audit';
 import { mealChange } from './meal-audit';
 
@@ -138,6 +139,8 @@ const ACTIONS: Readonly<Record<string, I18nKey>> = {
   PHONE_LIST_EXPORTED: 'people.trail.action.PHONE_LIST_EXPORTED',
   CLASS_LIST_PRINTED: 'people.trail.action.CLASS_LIST_PRINTED',
   // Slice 9B.7: the coach list and the role coach.
+  EMERGENCY_LIST_PRINTED: 'people.trail.action.EMERGENCY_LIST_PRINTED',
+  EMERGENCY_LIST_SETTINGS_CHANGED: 'people.trail.action.EMERGENCY_LIST_SETTINGS_CHANGED',
   COACH_LIST_PRINTED: 'people.trail.action.COACH_LIST_PRINTED',
   NUMBER_LIST_PRINTED: 'people.trail.action.NUMBER_LIST_PRINTED',
   COACH_ROLE_SET: 'people.trail.action.COACH_ROLE_SET',
@@ -259,6 +262,7 @@ export const ACTION_GROUPS: readonly ActionGroup[] = [
     key: 'people.trail.group.settings',
     actions: [
       'SETTINGS_CHANGED',
+      'EMERGENCY_LIST_SETTINGS_CHANGED',
       'LOGIN_SERVICE_CHANGED',
       'SCHOOL_DATE_CHANGED',
       'STAFF_PLACES_CHANGED',
@@ -277,6 +281,7 @@ export const ACTION_GROUPS: readonly ActionGroup[] = [
       'PHONE_LIST_EXPORTED',
       'CLASS_LIST_PRINTED',
       'COACH_LIST_PRINTED',
+      'EMERGENCY_LIST_PRINTED',
       'NUMBER_LIST_PRINTED',
       'ENROLMENTS_EXPORTED',
       'CALENDAR_EXPORTED',
@@ -1244,6 +1249,7 @@ export class AuditText {
       mealChange(this.i18n, entry) ??
       deviceChange(this.i18n, entry) ??
       loginServiceChange(this.i18n, entry) ??
+      emergencyListChange(this.i18n, entry) ??
       dateChange(this.i18n, entry) ??
       entry.action
     );

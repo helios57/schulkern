@@ -1303,5 +1303,12 @@
   "audit.evaluation.feedback": "feedback",
   "audit.evaluation.year": "feedback, in the year report",
   "audit.evaluation.excluded": "modules that do not count on the reports",
-  "audit.evaluation.excludedNot": "modules that do not count not on the reports"
+  "audit.evaluation.excludedNot": "modules that do not count not on the reports",
+  "audit.list.emergency": "Emergency list printed",
+  "audit.list.emergencyOnly": "only children with important information",
+  "audit.list.emergencyOne": "1 child",
+  "audit.list.emergencyMany": "{n} children",
+  "trail.action.EMERGENCY_LIST_PRINTED": "Emergency list as PDF",
+  "trail.action.EMERGENCY_LIST_SETTINGS_CHANGED": "Foot of the emergency list",
+  "trail.change.emergencyListFoot": "{before} → {after}"
 }

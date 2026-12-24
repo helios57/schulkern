@@ -97,7 +97,8 @@ func DemoResetCommand(ctx context.Context, getenv func(string) string, c clock.C
 		return errors.New("demo-reset: SCHULKERN_BLOB_DIR cannot be opened as the blob directory; nothing was changed")
 	}
 	defer blobs.Close()
-	// The invented logins of the children (feature logins) are sealed like real ones; without the keys the demo has the services alone.
+	// The invented logins of the children (feature logins) and important information about them (feature health) are sealed like real ones; without
+	// the keys the demo has the services alone.
 	var keys *crypto.Keys
 	if spec := getenv("SCHULKERN_FIELD_KEYS"); spec != "" {
 		if keys, err = crypto.ParseKeys(spec); err != nil {
@@ -135,6 +136,9 @@ func DemoResetCommand(ctx context.Context, getenv func(string) string, c clock.C
 	}
 	if err := seed.WriteDemoLogins(ctx, conn, keys, now); err != nil {
 		return fmt.Errorf("demo-reset: the logins: %w", err)
+	}
+	if err := seed.WriteDemoEmergencyList(ctx, conn, keys, now); err != nil {
+		return fmt.Errorf("demo-reset: the emergency list: %w", err)
 	}
 	_, err = fmt.Fprintf(out, "schulkern demo-reset: the demo seed is restored (%d personas, %d bound to testers); feedback is kept.\n",
 		len(seed.People()), len(testers))

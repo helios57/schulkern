@@ -73,6 +73,15 @@ func (s *Service) GetHealthSummary(ctx context.Context, req *healthv1.GetHealthS
 				}
 			}
 		}
+		st, err := s.standingOf(ctx, tx, now, p, x.id)
+		if err != nil {
+			return err
+		}
+		if out.CanKeepImportantInfo = st.change; st.decide {
+			if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM student_important_info_reports WHERE student_id = $1::uuid)`, x.id).Scan(&out.ImportantInfoReported); err != nil {
+				return err
+			}
+		}
 		out.Allergies, out.SafetyFlag, out.CanReadSingleCase = x.allergies(), x.flag, p.Roles.Has(authz.RoleSchoolAdmin)
 		return nil
 	})

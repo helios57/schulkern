@@ -11126,7 +11126,8 @@
               "LIST_KIND_PHONES",
               "LIST_KIND_CLASSES",
               "LIST_KIND_COACHES",
-              "LIST_KIND_NUMBERS"
+              "LIST_KIND_NUMBERS",
+              "LIST_KIND_EMERGENCY"
             ],
             "type": "string"
           },
@@ -25551,6 +25552,45 @@
         },
         "type": "object"
       },
+      "schulkern.health.v1.DecideImportantInfoReportRequest": {
+        "description": "Decides about a report.",
+        "properties": {
+          "confirm": {
+            "description": "Its text holds from now on; false: it is not taken over.",
+            "type": "boolean"
+          },
+          "idempotencyKey": {
+            "description": "The key of the command (UUID).",
+            "type": "string"
+          },
+          "reportVersion": {
+            "description": "The version of the report on the screen.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "rowVersion": {
+            "description": "The version of the text on the screen.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "studentId": {
+            "description": "The id of the student (UUID).",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.health.v1.DecideImportantInfoReportResponse": {
+        "description": "The report is closed.",
+        "properties": {},
+        "type": "object"
+      },
       "schulkern.health.v1.EmergencyCard": {
         "description": "The emergency card.",
         "properties": {
@@ -25616,6 +25656,62 @@
           "substitute": {
             "description": "The teacher stands in for her class teacher or coach today.",
             "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.health.v1.GetEmergencyListSettingsRequest": {
+        "description": "Asks for the foot of the list.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.health.v1.GetEmergencyListSettingsResponse": {
+        "description": "The foot of the list.",
+        "properties": {
+          "numbers": {
+            "description": "The emergency numbers, as the list shows them.",
+            "type": "string"
+          },
+          "rowVersion": {
+            "description": "The version; a change sends the one it saw.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "schoolPhone": {
+            "description": "The telephone number of the school in E.164, empty while the school has entered none; it stands before the other numbers.",
+            "type": "string"
+          },
+          "sentence": {
+            "description": "The sentence below them.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.health.v1.GetEmergencyListTasksRequest": {
+        "description": "Asks for what the office has to do.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.health.v1.GetEmergencyListTasksResponse": {
+        "description": "What the office has to do.",
+        "properties": {
+          "outdated": {
+            "description": "The printed lists that are out of date, the oldest print first.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.health.v1.OutdatedEmergencyList"
+            },
+            "type": "array"
+          },
+          "reports": {
+            "description": "The open reports, the oldest first.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.health.v1.OpenImportantInfoReport"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -25731,6 +25827,10 @@
             },
             "type": "array"
           },
+          "canKeepImportantInfo": {
+            "description": "The caller reads and changes the important information (coach, office).",
+            "type": "boolean"
+          },
           "canOpenCard": {
             "description": "The caller opens the emergency card (class teacher, coach, substitute).",
             "type": "boolean"
@@ -25739,9 +25839,94 @@
             "description": "The caller reads in a single case with a reason (school admin).",
             "type": "boolean"
           },
+          "importantInfoReported": {
+            "description": "A guardian has reported a change of it that waits for the office. Only for the office.",
+            "type": "boolean"
+          },
           "safetyFlag": {
             "description": "Only the safety flag is left after a revoked consent: *Sicherheitskritische Allergie: Eltern kontaktieren*.",
             "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.health.v1.GetImportantInfoRequest": {
+        "description": "Asks for the important information of a child.",
+        "properties": {
+          "studentId": {
+            "description": "The id of the student (UUID).",
+            "type": "string"
+          },
+          "view": {
+            "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.health.v1.GetImportantInfoResponse": {
+        "description": "The important information of a child.",
+        "properties": {
+          "canChange": {
+            "description": "The caller changes the text directly: the coach and the office.",
+            "type": "boolean"
+          },
+          "canDecide": {
+            "description": "The caller decides about a report: the office.",
+            "type": "boolean"
+          },
+          "canReport": {
+            "description": "The caller reports a change and decides about the list: a guardian.",
+            "type": "boolean"
+          },
+          "changedAt": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When it was changed last; unset while nobody has."
+          },
+          "changedByName": {
+            "description": "Who changed it last, empty for nobody.",
+            "type": "string"
+          },
+          "consentAt": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When they agreed or, when it does not hold, took it back; unset when nobody ever did."
+          },
+          "consentByName": {
+            "description": "Who did.",
+            "type": "string"
+          },
+          "onList": {
+            "description": "The guardians agree that the text stands on the list that is hung up.",
+            "type": "boolean"
+          },
+          "report": {
+            "$ref": "#/components/schemas/schulkern.health.v1.ImportantInfoReport",
+            "description": "The open report of a guardian; unset for none."
+          },
+          "rowVersion": {
+            "description": "Its version; a change sends the one it saw. 0 while nobody has written any.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "text": {
+            "$ref": "#/components/schemas/schulkern.health.v1.SealedText",
+            "description": "The text that holds."
           }
         },
         "type": "object"
@@ -25862,6 +26047,32 @@
           "lastName": {
             "description": "Her last name.",
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.health.v1.ImportantInfoReport": {
+        "description": "How a guardian says that the text should read.",
+        "properties": {
+          "reportedAt": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When it was reported."
+          },
+          "reportedByName": {
+            "description": "Who reported it.",
+            "type": "string"
+          },
+          "rowVersion": {
+            "description": "Its version; a decision sends the one it saw.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "text": {
+            "$ref": "#/components/schemas/schulkern.health.v1.SealedText",
+            "description": "The text; empty when nothing is important any more."
           }
         },
         "type": "object"
@@ -26051,6 +26262,65 @@
         },
         "type": "object"
       },
+      "schulkern.health.v1.OpenImportantInfoReport": {
+        "description": "A report that waits for the office.",
+        "properties": {
+          "reportedAt": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When it was reported."
+          },
+          "studentId": {
+            "description": "The id of the student (UUID).",
+            "type": "string"
+          },
+          "studentName": {
+            "description": "Her name.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.health.v1.OutdatedEmergencyList": {
+        "description": "A printed list on which the important information, a number or the children have changed since.",
+        "properties": {
+          "classId": {
+            "description": "The class, empty for all.",
+            "type": "string"
+          },
+          "levelId": {
+            "description": "The level, empty for all.",
+            "type": "string"
+          },
+          "onlyImportant": {
+            "description": "Only the children with important information.",
+            "type": "boolean"
+          },
+          "places": {
+            "description": "The names of the site, the level and the class, as far as it was narrowed.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "printId": {
+            "description": "The id of the print (UUID).",
+            "type": "string"
+          },
+          "printedAt": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When it was printed."
+          },
+          "printedByName": {
+            "description": "Who printed it, empty for an account that is gone.",
+            "type": "string"
+          },
+          "siteId": {
+            "description": "The site, empty for all.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.health.v1.ReadHealthInSingleCaseRequest": {
         "description": "Reads in a single case.",
         "properties": {
@@ -26122,6 +26392,37 @@
         },
         "type": "object"
       },
+      "schulkern.health.v1.ReportImportantInfoRequest": {
+        "description": "Reports how the text should read.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "The key of the command (UUID).",
+            "type": "string"
+          },
+          "rowVersion": {
+            "description": "The version of the text on the screen.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "studentId": {
+            "description": "The id of the student (UUID).",
+            "type": "string"
+          },
+          "text": {
+            "description": "The text, at most 500 characters.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.health.v1.ReportImportantInfoResponse": {
+        "description": "The report is with the office.",
+        "properties": {},
+        "type": "object"
+      },
       "schulkern.health.v1.RevokeHealthConsentRequest": {
         "description": "Revokes the consent.",
         "properties": {
@@ -26166,6 +26467,46 @@
           "student": {
             "$ref": "#/components/schemas/schulkern.health.v1.HealthStudent",
             "description": "The student."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.health.v1.SaveEmergencyListSettingsRequest": {
+        "description": "Changes the foot of the list.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "The key of the command (UUID).",
+            "type": "string"
+          },
+          "numbers": {
+            "description": "The emergency numbers, at most 300 characters.",
+            "type": "string"
+          },
+          "rowVersion": {
+            "description": "The version on the screen.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "schoolPhone": {
+            "description": "The telephone number of the school in any usual spelling, empty for none.",
+            "type": "string"
+          },
+          "sentence": {
+            "description": "The sentence, at most 300 characters.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.health.v1.SaveEmergencyListSettingsResponse": {
+        "description": "The foot is saved.",
+        "properties": {
+          "savedAt": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When."
           }
         },
         "type": "object"
@@ -26225,6 +26566,46 @@
         },
         "type": "object"
       },
+      "schulkern.health.v1.SaveImportantInfoRequest": {
+        "description": "Changes the text.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "The key of the command (UUID).",
+            "type": "string"
+          },
+          "rowVersion": {
+            "description": "The version on the screen.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "studentId": {
+            "description": "The id of the student (UUID).",
+            "type": "string"
+          },
+          "text": {
+            "description": "The text, at most 500 characters.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.health.v1.SaveImportantInfoResponse": {
+        "description": "The text is saved.",
+        "properties": {
+          "rowVersion": {
+            "description": "The version now.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "schulkern.health.v1.SealedText": {
         "description": "A field of the health tier. A field that cannot be opened is never shown as empty.",
         "properties": {
@@ -26241,6 +26622,48 @@
             "type": "boolean"
           }
         },
+        "type": "object"
+      },
+      "schulkern.health.v1.SetEmergencyListConsentRequest": {
+        "description": "Says whether the text may stand on the list that is hung up.",
+        "properties": {
+          "agree": {
+            "description": "It may.",
+            "type": "boolean"
+          },
+          "idempotencyKey": {
+            "description": "The key of the command (UUID).",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The id of the student (UUID).",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.health.v1.SetEmergencyListConsentResponse": {
+        "description": "It is noted.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.health.v1.TakeDownEmergencyListRequest": {
+        "description": "Notes that a printed list does not hang any more.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "The key of the command (UUID).",
+            "type": "string"
+          },
+          "printId": {
+            "description": "The id of the print (UUID).",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.health.v1.TakeDownEmergencyListResponse": {
+        "description": "It is noted.",
+        "properties": {},
         "type": "object"
       },
       "schulkern.learning.v1.AddYearReportSentencesRequest": {
@@ -41033,7 +41456,7 @@
               "example": {
                 "siteId": "\u003cid from a List... answer\u003e",
                 "levelId": "\u003cid from a List... answer\u003e",
-                "list": "\u003cone of: LIST_KIND_PHONES, LIST_KIND_CLASSES, LIST_KIND_COACHES, LIST_KIND_NUMBERS\u003e"
+                "list": "\u003cone of: LIST_KIND_PHONES, LIST_KIND_CLASSES, LIST_KIND_COACHES, LIST_KIND_NUMBERS, LIST_KIND_EMERGENCY\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.SetListScopeRequest"
@@ -61486,6 +61909,738 @@
         "x-schulkern-warnings": []
       }
     },
+    "/api/v1/schulkern.health.v1.EmergencyListService/DecideImportantInfoReport": {
+      "post": {
+        "description": "The office confirms a report, then its text holds, or does not take it over; whoever reported it is told. INVALID_ARGUMENT \"student_id\" or \"idempotency_key\"; PERMISSION_DENIED \"student\"; FAILED_PRECONDITION \"STEP_UP_REQUIRED\"; ABORTED \"stale\" when the report or the text is another one than on the screen.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Important information of a child\" of PROFILES §3); browser only: a key never calls it; asks for a second factor: not through a key. Only while the feature health is on; otherwise UNIMPLEMENTED.",
+        "operationId": "EmergencyListService_DecideImportantInfoReport",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "\u003cid from a List... answer\u003e",
+                "rowVersion": "\u003cnumber\u003e",
+                "reportVersion": "\u003cnumber\u003e",
+                "confirm": "\u003ctrue or false: ask the person\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.health.v1.DecideImportantInfoReportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.health.v1.DecideImportantInfoReportResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The office confirms a report, then its text holds, or does not take it over; whoever reported it is told.",
+        "tags": [
+          "EmergencyListService"
+        ],
+        "x-schulkern-action": "health.important.decide",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "PERMISSION_DENIED",
+          "FAILED_PRECONDITION",
+          "ABORTED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "health",
+        "x-schulkern-profiles-row": "Important information of a child",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "student_id",
+          "idempotency_key",
+          "student",
+          "step_up_required",
+          "stale"
+        ],
+        "x-schulkern-roles": [
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": true,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.health.v1.EmergencyListService/GetEmergencyListSettings": {
+      "post": {
+        "description": "Reads the foot of the printed list: the emergency numbers and the sentence. PERMISSION_DENIED for everyone but the school admin.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3); browser only: a key never calls it. Only while the feature health is on; otherwise UNIMPLEMENTED.",
+        "operationId": "EmergencyListService_GetEmergencyListSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {},
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.health.v1.GetEmergencyListSettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.health.v1.GetEmergencyListSettingsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Reads the foot of the printed list: the emergency numbers and the sentence.",
+        "tags": [
+          "EmergencyListService"
+        ],
+        "x-schulkern-action": "settings.write",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "health",
+        "x-schulkern-profiles-row": "School settings, rooms, subjects",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.health.v1.EmergencyListService/GetEmergencyListTasks": {
+      "post": {
+        "description": "Reads what the office has to do: the open reports of the guardians, and the printed lists on which something has changed since. No text. PERMISSION_DENIED for everyone but the office.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Important information of a child\" of PROFILES §3); browser only: a key never calls it. Only while the feature health is on; otherwise UNIMPLEMENTED.",
+        "operationId": "EmergencyListService_GetEmergencyListTasks",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {},
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.health.v1.GetEmergencyListTasksRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.health.v1.GetEmergencyListTasksResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Reads what the office has to do: the open reports of the guardians, and the printed lists on which something has changed since.",
+        "tags": [
+          "EmergencyListService"
+        ],
+        "x-schulkern-action": "health.important.decide",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "health",
+        "x-schulkern-profiles-row": "Important information of a child",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.health.v1.EmergencyListService/GetImportantInfo": {
+      "post": {
+        "description": "Reads the important information of a child: a guardian with custody, the coach and the office. INVALID_ARGUMENT \"student_id\"; PERMISSION_DENIED \"student\" for everyone else, also for an unknown student; FAILED_PRECONDITION \"STEP_UP_REQUIRED\" for staff without a second factor of the last ten minutes.\n\nRights: roles GUARDIAN, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Important information of a child\" of PROFILES §3); browser only: a key never calls it; asks for a second factor: not through a key. Only while the feature health is on; otherwise UNIMPLEMENTED.",
+        "operationId": "EmergencyListService_GetImportantInfo",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "\u003cid from a List... answer\u003e",
+                "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.health.v1.GetImportantInfoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.health.v1.GetImportantInfoResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Reads the important information of a child: a guardian with custody, the coach and the office.",
+        "tags": [
+          "EmergencyListService"
+        ],
+        "x-schulkern-action": "health.important",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "PERMISSION_DENIED",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "health",
+        "x-schulkern-profiles-row": "Important information of a child",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "student_id",
+          "student",
+          "step_up_required"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": true,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.health.v1.EmergencyListService/ReportImportantInfo": {
+      "post": {
+        "description": "A guardian with custody reports how the text should read. It holds once the office has confirmed it, and the office is told. A new report takes the place of an open one; a report that says what holds already takes the open one back. INVALID_ARGUMENT \"student_id\", \"text\" or \"idempotency_key\"; PERMISSION_DENIED \"student\"; ABORTED \"stale\" when the text changed since she read it.\n\nRights: roles GUARDIAN (row \"Important information of a child\" of PROFILES §3); browser only: a key never calls it. Only while the feature health is on; otherwise UNIMPLEMENTED.",
+        "operationId": "EmergencyListService_ReportImportantInfo",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "\u003cid from a List... answer\u003e",
+                "rowVersion": "\u003cnumber\u003e",
+                "text": "\u003ctext\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.health.v1.ReportImportantInfoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.health.v1.ReportImportantInfoResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "A guardian with custody reports how the text should read.",
+        "tags": [
+          "EmergencyListService"
+        ],
+        "x-schulkern-action": "health.important.report",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "PERMISSION_DENIED",
+          "ABORTED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "health",
+        "x-schulkern-profiles-row": "Important information of a child",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "student_id",
+          "text",
+          "idempotency_key",
+          "student",
+          "stale"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.health.v1.EmergencyListService/SaveEmergencyListSettings": {
+      "post": {
+        "description": "Changes the foot. An empty text brings back the wording the list starts with. INVALID_ARGUMENT \"school_phone\" (no number), \"numbers\" or \"sentence\" (more than 300 characters) or \"idempotency_key\"; PERMISSION_DENIED for everyone but the school admin; ABORTED \"stale\". One audit row.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3); browser only: a key never calls it. Only while the feature health is on; otherwise UNIMPLEMENTED.",
+        "operationId": "EmergencyListService_SaveEmergencyListSettings",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "rowVersion": "\u003cnumber\u003e",
+                "numbers": "\u003cnumbers\u003e",
+                "sentence": "\u003csentence\u003e",
+                "schoolPhone": "\u003cschool phone\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.health.v1.SaveEmergencyListSettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.health.v1.SaveEmergencyListSettingsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Changes the foot.",
+        "tags": [
+          "EmergencyListService"
+        ],
+        "x-schulkern-action": "settings.write",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "PERMISSION_DENIED",
+          "ABORTED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "health",
+        "x-schulkern-profiles-row": "School settings, rooms, subjects",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "school_phone",
+          "numbers",
+          "sentence",
+          "idempotency_key",
+          "stale"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.health.v1.EmergencyListService/SaveImportantInfo": {
+      "post": {
+        "description": "Changes the text: the coach and the office. An empty text removes it. The guardians with custody and the coach are told that it changed, without the text. INVALID_ARGUMENT \"student_id\", \"text\" (more than 500 characters) or \"idempotency_key\"; PERMISSION_DENIED \"student\"; FAILED_PRECONDITION \"STEP_UP_REQUIRED\"; ABORTED \"stale\" when somebody saved meanwhile.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Important information of a child\" of PROFILES §3); browser only: a key never calls it; asks for a second factor: not through a key. Only while the feature health is on; otherwise UNIMPLEMENTED.",
+        "operationId": "EmergencyListService_SaveImportantInfo",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "\u003cid from a List... answer\u003e",
+                "rowVersion": "\u003cnumber\u003e",
+                "text": "\u003ctext\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.health.v1.SaveImportantInfoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.health.v1.SaveImportantInfoResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Changes the text: the coach and the office.",
+        "tags": [
+          "EmergencyListService"
+        ],
+        "x-schulkern-action": "health.important.write",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "PERMISSION_DENIED",
+          "FAILED_PRECONDITION",
+          "ABORTED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "health",
+        "x-schulkern-profiles-row": "Important information of a child",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "student_id",
+          "text",
+          "idempotency_key",
+          "student",
+          "step_up_required",
+          "stale"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": true,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.health.v1.EmergencyListService/SetEmergencyListConsent": {
+      "post": {
+        "description": "A guardian with custody says whether the text may stand on the list that is hung up. INVALID_ARGUMENT \"student_id\" or \"idempotency_key\"; PERMISSION_DENIED \"student\". Saying again what holds already changes nothing.\n\nRights: roles GUARDIAN (row \"Important information of a child\" of PROFILES §3); browser only: a key never calls it. Only while the feature health is on; otherwise UNIMPLEMENTED.",
+        "operationId": "EmergencyListService_SetEmergencyListConsent",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "\u003cid from a List... answer\u003e",
+                "agree": "\u003ctrue or false: ask the person\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.health.v1.SetEmergencyListConsentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.health.v1.SetEmergencyListConsentResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "A guardian with custody says whether the text may stand on the list that is hung up.",
+        "tags": [
+          "EmergencyListService"
+        ],
+        "x-schulkern-action": "health.important.report",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "health",
+        "x-schulkern-profiles-row": "Important information of a child",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "student_id",
+          "idempotency_key",
+          "student"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.health.v1.EmergencyListService/TakeDownEmergencyList": {
+      "post": {
+        "description": "A printed list does not hang any more: the office hears no more of it. INVALID_ARGUMENT \"print_id\" or \"idempotency_key\"; PERMISSION_DENIED for everyone but the office. One that is gone already is no error.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Important information of a child\" of PROFILES §3); browser only: a key never calls it. Only while the feature health is on; otherwise UNIMPLEMENTED.",
+        "operationId": "EmergencyListService_TakeDownEmergencyList",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "printId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.health.v1.TakeDownEmergencyListRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.health.v1.TakeDownEmergencyListResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "A printed list does not hang any more: the office hears no more of it.",
+        "tags": [
+          "EmergencyListService"
+        ],
+        "x-schulkern-action": "health.important.decide",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "health",
+        "x-schulkern-profiles-row": "Important information of a child",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "print_id",
+          "idempotency_key"
+        ],
+        "x-schulkern-roles": [
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
     "/api/v1/schulkern.health.v1.HealthAccessLogService/CheckAccessLog": {
       "post": {
         "description": "Checks the whole chain now. A break is mailed to the operator and the DPO once. PERMISSION_DENIED for everyone but the DPO.\n\nRights: roles DPO_AUDITOR (row \"Health-data access log\" of PROFILES §3); browser only: a key never calls it. Only while the feature health is on; otherwise UNIMPLEMENTED.",
@@ -70145,6 +71300,10 @@
     {
       "description": "The RPCs of schulkern.core.v1.EmergencyContactService.",
       "name": "EmergencyContactService"
+    },
+    {
+      "description": "The RPCs of schulkern.health.v1.EmergencyListService.",
+      "name": "EmergencyListService"
     },
     {
       "description": "The RPCs of schulkern.epochs.v1.EnrolmentAdminService.",

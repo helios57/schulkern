@@ -1,9 +1,11 @@
 import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
+import healthCss from '../../../styles/health.css' with { loader: 'file' };
 import listsCss from '../../../styles/lists.css' with { loader: 'file' };
 import { I18n } from '../i18n/i18n';
 import { officeOnly, officeOrTeacher } from '../people/office';
 import { settingsDictionary } from '../settings/settings.i18n';
+import { featureOn } from '../shell/features';
 import { loadStyles } from '../styles';
 import { ListsApi } from './lists.api';
 import { listsDictionary } from './lists.i18n';
@@ -30,6 +32,19 @@ export const listsRoutes: Routes = [
         loadComponent: () => import('./class-list.page').then((m) => m.ClassListPage),
       },
       { path: 'coaches', loadComponent: () => import('./coach-list.page').then((m) => m.CoachListPage) },
+      // The emergency list of the feature health (slice 9B.16), beside the lists it belongs to.
+      {
+        path: 'emergency',
+        canMatch: [featureOn('health')],
+        resolve: {
+          health: () => {
+            const i18n = inject(I18n);
+            return import('../../features/health/health.i18n').then((m) => i18n.register('health', m.healthDictionary));
+          },
+          healthStyles: () => loadStyles(healthCss),
+        },
+        loadComponent: () => import('../../features/health/emergency-list.page').then((m) => m.EmergencyListPage),
+      },
       {
         path: 'roles',
         canMatch: [officeOnly],

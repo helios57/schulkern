@@ -63,6 +63,7 @@ describe('the page of the class list', () => {
           provide: SessionStore,
           useValue: {
             view: signal(Role.ROLE_TEACHER),
+            features: () => [],
             me: signal(WhoAmIResponse.fromPartial({ today: { year: 2027, month: 1, day: 11 } })),
           },
         },

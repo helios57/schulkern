@@ -616,6 +616,21 @@ const ActionSafetyFlags Action = "health.flags"
 // ActionHealthLog is reading and checking the access log: the row "Health-data access log", R + verify for the DPO alone, the school admin denied.
 const ActionHealthLog Action = "health.log"
 
+// The important information of a child (EmergencyListService, slice 9B.16; REQ-CUST-GOV-070), the row "Important information of a child":
+// ActionImportantInfo is reading it on her page, ◐ a guardian with custody and the coach, ✓ the office; ActionImportantInfoWrite is changing it,
+// ◐ the coach, ✓ the office; ActionImportantInfoReport is reporting a change and deciding about the list on the wall, ◐ a guardian with custody;
+// ActionImportantInfoDecide is confirming a report and hearing of a list that is out of date, ✓ the office. The service decides which child.
+const (
+	ActionImportantInfo       Action = "health.important"
+	ActionImportantInfoWrite  Action = "health.important.write"
+	ActionImportantInfoReport Action = "health.important.report"
+	ActionImportantInfoDecide Action = "health.important.decide"
+)
+
+// ActionEmergencyList is reading and printing the emergency list (slice 9B.16; REQ-CUST-GOV-071): the row "Emergency list", R + print for teachers,
+// the care staff and the office.
+const ActionEmergencyList Action = "health.list"
+
 // NotThereFacts are the relationship facts that decide whether a teacher marks one student: she teaches an offering the student
 // is confirmed in during the epoch of the date, or she is the student's coach (also as her deputy) on the date.
 type NotThereFacts struct {
@@ -758,6 +773,16 @@ func Allow(s Subject, action Action) bool {
 		return s.Roles.Has(RoleTeacher)
 	case ActionHealthSingleCase, ActionSafetyFlags:
 		return s.Roles.Has(RoleSchoolAdmin)
+	case ActionImportantInfo:
+		return s.Roles&(RoleGuardian|RoleTeacher|Office) != 0
+	case ActionImportantInfoWrite:
+		return s.Roles&(RoleTeacher|Office) != 0
+	case ActionImportantInfoReport:
+		return s.Roles.Has(RoleGuardian)
+	case ActionImportantInfoDecide:
+		return s.Roles&Office != 0
+	case ActionEmergencyList:
+		return s.Roles&(RoleTeacher|RoleCareStaff|Office) != 0
 	case ActionHealthLog:
 		return s.Roles.Has(RoleDPOAuditor)
 	case ActionLoginsRead:

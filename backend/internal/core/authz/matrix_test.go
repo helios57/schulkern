@@ -172,8 +172,20 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.health.v1.HealthService/ReadHealthInSingleCase":       schoolAdmin,
 	"/schulkern.health.v1.HealthService/ListSafetyFlags":              schoolAdmin,
 	"/schulkern.health.v1.HealthService/CloseSafetyFlag":              schoolAdmin,
-	"/schulkern.health.v1.HealthAccessLogService/ListHealthAccess":    dpoOnly,
-	"/schulkern.health.v1.HealthAccessLogService/CheckAccessLog":      dpoOnly,
+	// The important information and the emergency list (slice 9B.16; UJ-06.E80).
+	"/schulkern.health.v1.EmergencyListService/GetImportantInfo":          importantReaders,
+	"/schulkern.health.v1.EmergencyListService/SaveImportantInfo":         personReaders,
+	"/schulkern.health.v1.EmergencyListService/ReportImportantInfo":       guardianOnly,
+	"/schulkern.health.v1.EmergencyListService/SetEmergencyListConsent":   guardianOnly,
+	"/schulkern.health.v1.EmergencyListService/DecideImportantInfoReport": office,
+	"/schulkern.health.v1.EmergencyListService/GetEmergencyListTasks":     office,
+	"/schulkern.health.v1.EmergencyListService/TakeDownEmergencyList":     office,
+	"/schulkern.health.v1.EmergencyListService/GetEmergencyList":          listReaders,
+	"/schulkern.health.v1.EmergencyListService/PrintEmergencyList":        listReaders,
+	"/schulkern.health.v1.EmergencyListService/GetEmergencyListSettings":  schoolAdmin,
+	"/schulkern.health.v1.EmergencyListService/SaveEmergencyListSettings": schoolAdmin,
+	"/schulkern.health.v1.HealthAccessLogService/ListHealthAccess":        dpoOnly,
+	"/schulkern.health.v1.HealthAccessLogService/CheckAccessLog":          dpoOnly,
 	// The dates of the school year: R everyone, which of them the service decides; ✓ UP-09 alone; the letters: UP-09, UP-12.
 	"/schulkern.core.v1.SchoolDatesService/ListSchoolDates":    everyone,
 	"/schulkern.core.v1.SchoolDatesService/SaveSchoolDate":     schoolAdmin,
@@ -747,6 +759,15 @@ var (
 	teacherOnly = map[string]bool{
 		"nobody": false, "UP-01": false, "UP-03": false, "UP-04": true, "UP-05": false, "UP-06": false,
 		"UP-07": false, "UP-08": false, "UP-09": false, "UP-10": false, "UP-12": false,
+	}
+	// importantReaders: a guardian with custody, the coach, the office; listReaders: the teachers, the care staff, the office.
+	importantReaders = map[string]bool{
+		"nobody": false, "UP-01": true, "UP-03": false, "UP-04": true, "UP-05": false, "UP-06": false,
+		"UP-07": false, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": true,
+	}
+	listReaders = map[string]bool{
+		"nobody": false, "UP-01": false, "UP-03": false, "UP-04": true, "UP-05": false, "UP-06": false,
+		"UP-07": true, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": true,
 	}
 	dpoOnly = map[string]bool{
 		"nobody": false, "UP-01": false, "UP-03": false, "UP-04": false, "UP-05": false, "UP-06": false,

@@ -11,6 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	grpcstatus "google.golang.org/grpc/status"
 
@@ -144,6 +145,26 @@ func TestStepUp_everyMarkedRPCRefuses(t *testing.T) {
 		_, err := w.health.ReadHealthInSingleCase(ctx, &healthv1.ReadHealthInSingleCaseRequest{StudentId: w.leo(), Reason: "Gespräch mit dem Rettungsdienst"})
 		return err
 	}
+	// The important information and the emergency list (UJ-06.S80, S83), for the office.
+	const listRPC = "/schulkern.health.v1.EmergencyListService/"
+	calls[listRPC+"GetImportantInfo"] = func(ctx context.Context, w *stepUpWorld) error {
+		_, err := w.health.EmergencyList().GetImportantInfo(ctx, &healthv1.GetImportantInfoRequest{StudentId: w.leo()})
+		return err
+	}
+	calls[listRPC+"SaveImportantInfo"] = func(ctx context.Context, w *stepUpWorld) error {
+		_, err := w.health.EmergencyList().SaveImportantInfo(ctx, &healthv1.SaveImportantInfoRequest{IdempotencyKey: newKey(), StudentId: w.leo(), Text: "Asthma"})
+		return err
+	}
+	calls[listRPC+"DecideImportantInfoReport"] = func(ctx context.Context, w *stepUpWorld) error {
+		_, err := w.health.EmergencyList().DecideImportantInfoReport(ctx, &healthv1.DecideImportantInfoReportRequest{IdempotencyKey: newKey(), StudentId: w.leo()})
+		return err
+	}
+	calls[listRPC+"GetEmergencyList"] = func(ctx context.Context, w *stepUpWorld) error {
+		return w.health.EmergencyList().GetEmergencyList(&healthv1.GetEmergencyListRequest{}, &dropped[healthv1.GetEmergencyListResponse]{ctx: ctx})
+	}
+	calls[listRPC+"PrintEmergencyList"] = func(ctx context.Context, w *stepUpWorld) error {
+		return w.health.EmergencyList().PrintEmergencyList(&healthv1.PrintEmergencyListRequest{}, &dropped[healthv1.PrintEmergencyListResponse]{ctx: ctx})
+	}
 	// Who calls what the school admin may not: Leo's class teacher.
 	caller := map[string]string{healthRPC + "OpenEmergencyCard": seed.Lukas.Email, healthRPC + "ReadParentsNote": seed.Lukas.Email}
 	marked := authz.StepUpRPCs()
@@ -211,6 +232,15 @@ type stepUpWorld struct {
 	health   *health.Service
 	logins   *logins.Service
 }
+
+// dropped is a stream nobody reads.
+type dropped[T any] struct {
+	grpc.ServerStream
+	ctx context.Context
+}
+
+func (d *dropped[T]) Context() context.Context { return d.ctx }
+func (d *dropped[T]) Send(*T) error            { return nil }
 
 // nora is a child whose logins the office opens.
 func (w *stepUpWorld) nora() string {

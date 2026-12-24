@@ -500,6 +500,18 @@
 - /api/v1/schulkern.epochs.v1.TimetableService/ListTimetableParticipants  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The participants of one offering of the timetable, by last name, for staff only: the confirmed students and those who asked for a place, without trials.
 - /api/v1/schulkern.epochs.v1.TimetableService/SaveTimetableSettings  [roles SCHOOL_ADMIN]: Changes that setting (the school admin).
 
+### EmergencyListService
+
+- /api/v1/schulkern.health.v1.EmergencyListService/DecideImportantInfoReport  [browser only]: The office confirms a report, then its text holds, or does not take it over; whoever reported it is told.
+- /api/v1/schulkern.health.v1.EmergencyListService/GetEmergencyListSettings  [browser only]: Reads the foot of the printed list: the emergency numbers and the sentence.
+- /api/v1/schulkern.health.v1.EmergencyListService/GetEmergencyListTasks  [browser only]: Reads what the office has to do: the open reports of the guardians, and the printed lists on which something has changed since.
+- /api/v1/schulkern.health.v1.EmergencyListService/GetImportantInfo  [browser only]: Reads the important information of a child: a guardian with custody, the coach and the office.
+- /api/v1/schulkern.health.v1.EmergencyListService/ReportImportantInfo  [browser only]: A guardian with custody reports how the text should read.
+- /api/v1/schulkern.health.v1.EmergencyListService/SaveEmergencyListSettings  [browser only]: Changes the foot.
+- /api/v1/schulkern.health.v1.EmergencyListService/SaveImportantInfo  [browser only]: Changes the text: the coach and the office.
+- /api/v1/schulkern.health.v1.EmergencyListService/SetEmergencyListConsent  [browser only]: A guardian with custody says whether the text may stand on the list that is hung up.
+- /api/v1/schulkern.health.v1.EmergencyListService/TakeDownEmergencyList  [browser only]: A printed list does not hang any more: the office hears no more of it.
+
 ### HealthAccessLogService
 
 - /api/v1/schulkern.health.v1.HealthAccessLogService/CheckAccessLog  [browser only]: Checks the whole chain now.

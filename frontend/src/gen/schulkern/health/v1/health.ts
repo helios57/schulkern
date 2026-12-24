@@ -393,6 +393,10 @@ export interface GetHealthSummaryResponse {
   canOpenCard: boolean;
   /** The caller reads in a single case with a reason (school admin). */
   canReadSingleCase: boolean;
+  /** The caller reads and changes the important information (coach, office). */
+  canKeepImportantInfo: boolean;
+  /** A guardian has reported a change of it that waits for the office. Only for the office. */
+  importantInfoReported: boolean;
 }
 
 /** Asks for the students of a teacher. */
@@ -2320,7 +2324,14 @@ export const GetHealthSummaryRequest: MessageFns<GetHealthSummaryRequest> = {
 };
 
 function createBaseGetHealthSummaryResponse(): GetHealthSummaryResponse {
-  return { allergies: [], safetyFlag: false, canOpenCard: false, canReadSingleCase: false };
+  return {
+    allergies: [],
+    safetyFlag: false,
+    canOpenCard: false,
+    canReadSingleCase: false,
+    canKeepImportantInfo: false,
+    importantInfoReported: false,
+  };
 }
 
 export const GetHealthSummaryResponse: MessageFns<GetHealthSummaryResponse> = {
@@ -2336,6 +2347,12 @@ export const GetHealthSummaryResponse: MessageFns<GetHealthSummaryResponse> = {
     }
     if (message.canReadSingleCase !== false) {
       writer.uint32(32).bool(message.canReadSingleCase);
+    }
+    if (message.canKeepImportantInfo !== false) {
+      writer.uint32(40).bool(message.canKeepImportantInfo);
+    }
+    if (message.importantInfoReported !== false) {
+      writer.uint32(48).bool(message.importantInfoReported);
     }
     return writer;
   },
@@ -2385,6 +2402,22 @@ export const GetHealthSummaryResponse: MessageFns<GetHealthSummaryResponse> = {
             message.canReadSingleCase = reader.bool();
             continue;
           }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.canKeepImportantInfo = reader.bool();
+            continue;
+          }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.importantInfoReported = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2417,6 +2450,16 @@ export const GetHealthSummaryResponse: MessageFns<GetHealthSummaryResponse> = {
         : isSet(object.can_read_single_case)
         ? globalThis.Boolean(object.can_read_single_case)
         : false,
+      canKeepImportantInfo: isSet(object.canKeepImportantInfo)
+        ? globalThis.Boolean(object.canKeepImportantInfo)
+        : isSet(object.can_keep_important_info)
+        ? globalThis.Boolean(object.can_keep_important_info)
+        : false,
+      importantInfoReported: isSet(object.importantInfoReported)
+        ? globalThis.Boolean(object.importantInfoReported)
+        : isSet(object.important_info_reported)
+        ? globalThis.Boolean(object.important_info_reported)
+        : false,
     };
   },
 
@@ -2434,6 +2477,12 @@ export const GetHealthSummaryResponse: MessageFns<GetHealthSummaryResponse> = {
     if (message.canReadSingleCase !== false) {
       obj.canReadSingleCase = message.canReadSingleCase;
     }
+    if (message.canKeepImportantInfo !== false) {
+      obj.canKeepImportantInfo = message.canKeepImportantInfo;
+    }
+    if (message.importantInfoReported !== false) {
+      obj.importantInfoReported = message.importantInfoReported;
+    }
     return obj;
   },
 
@@ -2446,6 +2495,8 @@ export const GetHealthSummaryResponse: MessageFns<GetHealthSummaryResponse> = {
     message.safetyFlag = object.safetyFlag ?? false;
     message.canOpenCard = object.canOpenCard ?? false;
     message.canReadSingleCase = object.canReadSingleCase ?? false;
+    message.canKeepImportantInfo = object.canKeepImportantInfo ?? false;
+    message.importantInfoReported = object.importantInfoReported ?? false;
     return message;
   },
 };

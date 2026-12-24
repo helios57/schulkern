@@ -326,6 +326,10 @@
         />
       </section>
 
+      @if (guardian()) {
+        <sk-important-family [studentId]="d.student?.id ?? ''" [name]="name()" />
+      }
+
       <sk-emergency-contacts [studentId]="d.student?.id ?? ''" [name]="name()" />
     </div>
 

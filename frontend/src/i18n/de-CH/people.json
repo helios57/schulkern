@@ -1303,5 +1303,12 @@
   "audit.evaluation.feedback": "Rückmeldung",
   "audit.evaluation.year": "Rückmeldung, im Jahresbericht",
   "audit.evaluation.excluded": "Module, die nicht zählen, auf der Auswertung",
-  "audit.evaluation.excludedNot": "Module, die nicht zählen, nicht auf der Auswertung"
+  "audit.evaluation.excludedNot": "Module, die nicht zählen, nicht auf der Auswertung",
+  "audit.list.emergency": "Notfallliste gedruckt",
+  "audit.list.emergencyOnly": "nur Kinder mit wichtigen Infos",
+  "audit.list.emergencyOne": "1 Kind",
+  "audit.list.emergencyMany": "{n} Kinder",
+  "trail.action.EMERGENCY_LIST_PRINTED": "Notfallliste als PDF",
+  "trail.action.EMERGENCY_LIST_SETTINGS_CHANGED": "Fusszeile der Notfallliste",
+  "trail.change.emergencyListFoot": "{before} → {after}"
 }

@@ -92,6 +92,72 @@
   white-space: pre-line;
 }
 
+/* what everybody has to see at a glance: a frame, not a colour alone */
+.sk-hp-important {
+  margin: 0;
+  padding: 8px 12px;
+  border: 2px solid var(--sk-danger);
+  border-radius: var(--sk-r);
+  font-weight: 650;
+}
+
+/* The emergency list: a block per child, one column on the phone. */
+.sk-el {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sk-el > li {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--sk-border);
+  border-radius: var(--sk-r);
+  background: var(--sk-surface);
+  break-inside: avoid;
+}
+
+.sk-el-mark {
+  color: var(--sk-danger);
+}
+
+.sk-el-person {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 14px;
+  padding-top: 6px;
+  border-top: 1px solid var(--sk-border);
+}
+
+.sk-el-who {
+  display: flex;
+  flex: 1 1 200px;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.sk-el-calls {
+  display: flex;
+  flex: 2 1 300px;
+  flex-wrap: wrap;
+  gap: 0 14px;
+}
+
+.sk-el-label {
+  margin-right: 6px;
+  color: var(--sk-muted);
+  font-size: var(--sk-fs-xs);
+}
+
 /* an allergy of the form: the list and its removal in one line, the mark below */
 .sk-hp-allergy {
   display: grid;

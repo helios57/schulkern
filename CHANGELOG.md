@@ -2,6 +2,12 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-24: the emergency list to hang up, and the important information of a child (issue 463, wish 448)
+
+*Wichtige Infos* are written down once at the child, by the secretary, the school admin or her coach, sealed like the health profile and with every access in the log. Parents report a change under *Gesundheit und Notfall*; it holds once the office has confirmed it. They also say whether the text may stand on the list on the wall.
+
+*Personen* has *Notfallliste* for teachers, the care staff and the office: whom to call about each child, from the telephone list, and the important information in a frame, or *im Sekretariat nachfragen* without the consent. The PDF has the date in the title and the emergency numbers and the sentence for the team on every page, which are settings. When something on a printed list has changed since, the office reads it on the dashboard until the list is printed anew or taken down (migrations 0430 and 0431). The demo has a few invented examples.
+
 ## 2026-12-24: the week plans of all coachees, and all of them in one PDF (issue 459, wish 457)
 
 Coaches have *Übersicht* under *Coachees*, the office *Wochenpläne* in the menu: a small table for each child with a line per day, the windows, times and noon of her own time grid, *frei* where nothing stands and grey where she is not at school. It opens with the own coachees and the running epoch; site, level, coach and class are kept for the next time. *Alle Wochenpläne als PDF* prints the week plans of the children on the page in one file, a page each, and single children can be left out.

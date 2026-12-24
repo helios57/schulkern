@@ -31,10 +31,13 @@ import { HealthAccessPage } from './access.page';
 import { EmergencyCardPage } from './card.page';
 import { SHOWN_MS, SingleCasePage } from './case.page';
 import { ContactsCard } from './contacts-card';
+import { EmergencyListApi } from './emergency-list.api';
 import { EmergencyPage } from './emergency.page';
 import { matches } from './health';
 import { Change, HealthApi } from './health.api';
 import { healthDictionary } from './health.i18n';
+import { ImportantFamily } from './important-family';
+import { EmergencyListSettings } from './list-settings';
 import { HealthProfilePage } from './profile.page';
 import { HealthSettingsPanel } from './settings-panel';
 
@@ -70,6 +73,13 @@ async function render<T>(
       },
     ],
   });
+  // The emergency list has a spec of its own (emergency-list.spec.ts): here its parts wait for their data.
+  const never = () => new Promise(() => undefined);
+  const list = { info: signal(null), changes: signal(0), important: never, settings: never };
+  for (const part of [ImportantFamily, EmergencyListSettings])
+    TestBed.overrideComponent(part as Type<unknown>, {
+      set: { providers: [{ provide: EmergencyListApi, useValue: list }] },
+    });
   const i18n = TestBed.inject(I18n);
   await i18n.use('de-CH');
   await i18n.register('health', healthDictionary);

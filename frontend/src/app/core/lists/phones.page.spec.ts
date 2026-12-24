@@ -56,6 +56,7 @@ describe('the page of the telephone list', () => {
           provide: SessionStore,
           useValue: {
             view: signal(role),
+            features: () => [],
             me: signal(WhoAmIResponse.fromPartial({ today: { year: 2027, month: 1, day: 11 } })),
           },
         },

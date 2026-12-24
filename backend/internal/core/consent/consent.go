@@ -16,8 +16,12 @@ import (
 // Purpose is what a consent covers.
 type Purpose string
 
-// Health covers allergies, the emergency hint and the parents' note.
-const Health Purpose = "HEALTH"
+const (
+	// Health covers allergies, the emergency hint and the parents' note.
+	Health Purpose = "HEALTH"
+	// EmergencyList covers that the important information (package importantinfo) stands on the emergency list the school hangs up.
+	EmergencyList Purpose = "EMERGENCY_LIST"
+)
 
 // DB is a transaction or a pool.
 type DB interface {

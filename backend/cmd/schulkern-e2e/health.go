@@ -42,6 +42,16 @@ func healthData(ctx context.Context, db *pgx.ConnConfig, keys *crypto.Keys, now 
 	return nil
 }
 
+// demoEmergencyList writes what `demo-reset` writes for the emergency list (slice 9B.16).
+func demoEmergencyList(ctx context.Context, db *pgx.ConnConfig, keys *crypto.Keys, now time.Time) error {
+	conn, err := pgx.ConnectConfig(ctx, db)
+	if err != nil {
+		return err
+	}
+	defer conn.Close(context.WithoutCancel(ctx))
+	return seed.WriteDemoEmergencyList(ctx, conn, keys, now)
+}
+
 // changeEntry flips one byte of the hash of an entry, as somebody with the rights of the schema's owner could: the app's role cannot (UJ-12.E4).
 func changeEntry(ctx context.Context, db *pgx.ConnConfig, entry int64) error {
 	conn, err := pgx.ConnectConfig(ctx, db)

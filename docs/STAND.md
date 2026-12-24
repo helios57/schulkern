@@ -143,6 +143,12 @@ Auf der Demo ist dieser Teil eingeschaltet.
 - **Übersicht:** Die Schulleitung sieht, wie viele Berichte in welcher Etappe sind, was fehlt und welches Kind keinen Coach hat.
 - **Nächstes Schuljahr:** Die Vorlage lässt sich vom letzten Jahr übernehmen. Ihre Standardtexte stehen erst in den Berichten, wenn die Schulleitung sie geprüft hat.
 
+## Notfallliste
+
+- **Wichtige Infos:** Auf der Seite des Kindes steht einmal, worauf das Team im Notfall achten muss. Sekretariat, Schulleitung und Coach ändern den Text. Eltern melden eine Änderung unter *Gesundheit und Notfall*; sie gilt, sobald das Sekretariat sie bestätigt hat.
+- **Liste zum Aufhängen:** Unter *Personen* › *Notfallliste* stehen die Bezugspersonen aus der Telefonliste und die wichtigen Infos, gefiltert nach Standort, Stufe und Klasse. *PDF zum Aufhängen* hat das Druckdatum und unten die Notrufnummern. Der Text steht nur mit Zustimmung der Eltern auf der Liste, sonst «im Sekretariat nachfragen».
+- **Nicht mehr aktuell:** Ändert sich nach dem Druck etwas auf der Liste, steht es auf der Übersicht des Sekretariats, bis neu gedruckt ist.
+
 ## Zugangsdaten der Kinder
 
 - **Passwörter Übersicht:** Unter *Zugangsdaten* stehen Benutzernamen und Passwörter der Kinder für die Dienste der Schule. Ein Passwort erscheint erst beim Aufdecken und ist nach einer Minute wieder verdeckt. Lehrpersonen sehen die Kinder, die sie in der laufenden Epoche unterrichten, und ihre Coachees.

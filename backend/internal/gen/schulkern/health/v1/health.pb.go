@@ -1129,8 +1129,12 @@ type GetHealthSummaryResponse struct {
 	CanOpenCard bool `protobuf:"varint,3,opt,name=can_open_card,json=canOpenCard,proto3" json:"can_open_card,omitempty"`
 	// The caller reads in a single case with a reason (school admin).
 	CanReadSingleCase bool `protobuf:"varint,4,opt,name=can_read_single_case,json=canReadSingleCase,proto3" json:"can_read_single_case,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	// The caller reads and changes the important information (coach, office).
+	CanKeepImportantInfo bool `protobuf:"varint,5,opt,name=can_keep_important_info,json=canKeepImportantInfo,proto3" json:"can_keep_important_info,omitempty"`
+	// A guardian has reported a change of it that waits for the office. Only for the office.
+	ImportantInfoReported bool `protobuf:"varint,6,opt,name=important_info_reported,json=importantInfoReported,proto3" json:"important_info_reported,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
 }
 
 func (x *GetHealthSummaryResponse) Reset() {
@@ -1187,6 +1191,20 @@ func (x *GetHealthSummaryResponse) GetCanOpenCard() bool {
 func (x *GetHealthSummaryResponse) GetCanReadSingleCase() bool {
 	if x != nil {
 		return x.CanReadSingleCase
+	}
+	return false
+}
+
+func (x *GetHealthSummaryResponse) GetCanKeepImportantInfo() bool {
+	if x != nil {
+		return x.CanKeepImportantInfo
+	}
+	return false
+}
+
+func (x *GetHealthSummaryResponse) GetImportantInfoReported() bool {
+	if x != nil {
+		return x.ImportantInfoReported
 	}
 	return false
 }
@@ -2919,13 +2937,15 @@ const file_schulkern_health_v1_health_proto_rawDesc = "" +
 	"\bsaved_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\asavedAt\"8\n" +
 	"\x17GetHealthSummaryRequest\x12\x1d\n" +
 	"\n" +
-	"student_id\x18\x01 \x01(\tR\tstudentId\"\xcc\x01\n" +
+	"student_id\x18\x01 \x01(\tR\tstudentId\"\xbb\x02\n" +
 	"\x18GetHealthSummaryResponse\x12:\n" +
 	"\tallergies\x18\x01 \x03(\v2\x1c.schulkern.health.v1.AllergyR\tallergies\x12\x1f\n" +
 	"\vsafety_flag\x18\x02 \x01(\bR\n" +
 	"safetyFlag\x12\"\n" +
 	"\rcan_open_card\x18\x03 \x01(\bR\vcanOpenCard\x12/\n" +
-	"\x14can_read_single_case\x18\x04 \x01(\bR\x11canReadSingleCase\"\x1b\n" +
+	"\x14can_read_single_case\x18\x04 \x01(\bR\x11canReadSingleCase\x125\n" +
+	"\x17can_keep_important_info\x18\x05 \x01(\bR\x14canKeepImportantInfo\x126\n" +
+	"\x17important_info_reported\x18\x06 \x01(\bR\x15importantInfoReported\"\x1b\n" +
 	"\x19ListEmergencyCardsRequest\"p\n" +
 	"\x1aListEmergencyCardsResponse\x129\n" +
 	"\x04rows\x18\x01 \x03(\v2%.schulkern.health.v1.EmergencyCardRowR\x04rows\x12\x17\n" +

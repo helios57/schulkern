@@ -38,6 +38,7 @@ const ACTIONS: readonly HealthAccessAction[] = [
   HealthAccessAction.HEALTH_ACCESS_ACTION_DELETE,
   HealthAccessAction.HEALTH_ACCESS_ACTION_DENIED,
   HealthAccessAction.HEALTH_ACCESS_ACTION_FAILED,
+  HealthAccessAction.HEALTH_ACCESS_ACTION_EXPORT,
 ];
 
 const ACTION_KEYS: Readonly<Record<number, I18nKey>> = {
@@ -60,6 +61,9 @@ const FIELD_KEYS: Readonly<Record<string, I18nKey>> = {
   emergency_card: 'health.log.field.emergency_card',
   health_profile: 'health.log.field.health_profile',
   access_log: 'health.log.field.access_log',
+  important_info: 'health.log.field.important_info',
+  important_info_report: 'health.log.field.important_info_report',
+  emergency_list_consent: 'health.log.field.emergency_list_consent',
 };
 const PURPOSE_KEYS: Readonly<Record<string, I18nKey>> = {
   PROFILE: 'health.log.why.PROFILE',
@@ -79,6 +83,9 @@ const PURPOSE_KEYS: Readonly<Record<string, I18nKey>> = {
   KEY_ROTATION: 'health.log.why.KEY_ROTATION',
   CONSENT_REVOKED_FOR: 'health.log.why.CONSENT_REVOKED_FOR',
   CHAIN_SETTLED: 'health.log.why.CHAIN_SETTLED',
+  IMPORTANT_INFO: 'health.log.why.IMPORTANT_INFO',
+  IMPORTANT_INFO_REPORT: 'health.log.why.IMPORTANT_INFO_REPORT',
+  EMERGENCY_LIST: 'health.log.why.EMERGENCY_LIST',
   RESTORED: 'health.log.why.RESTORED',
 };
 

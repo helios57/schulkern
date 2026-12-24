@@ -156,6 +156,9 @@ export class DashboardPage {
   /** The to-dos after a revoked health consent (slice 6A.1; UJ-06.E5), a row of the feature health: the school admin's only. */
   protected readonly healthRow = signal<Type<unknown> | null>(null);
 
+  /** The reports and printed lists of the emergency list (slice 9B.16; UJ-06.S81, S84), rows of the feature health: the office's. */
+  protected readonly emergencyListRow = signal<Type<unknown> | null>(null);
+
   /** The undeliverable addresses (UJ-17.S16); 0 hides the row. */
   protected readonly undeliverable = computed(() => this.data()?.undeliverable ?? 0);
 
@@ -174,6 +177,14 @@ export class DashboardPage {
       if (!mine) this.healthRow.set(null);
       else if (!untracked(this.healthRow)) {
         void import('../../features/health/open-flags.row').then((m) => this.healthRow.set(m.OpenSafetyFlags));
+      }
+    });
+    effect(() => {
+      if (!this.session.features().includes('health')) this.emergencyListRow.set(null);
+      else if (!untracked(this.emergencyListRow)) {
+        void import('../../features/health/list-tasks.row').then((m) =>
+          this.emergencyListRow.set(m.EmergencyListTasks),
+        );
       }
     });
     let latest = 0;

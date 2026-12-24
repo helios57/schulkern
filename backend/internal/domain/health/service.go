@@ -22,6 +22,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/duty"
 	"github.com/helios57/schulkern/backend/internal/core/events"
+	"github.com/helios57/schulkern/backend/internal/core/importantinfo"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/crypto"
@@ -187,6 +188,8 @@ func (s *Service) Denied(ctx context.Context, p session.Principal, fullMethod st
 		field = fieldCard
 	case "ReadParentsNote":
 		field = FieldNote
+	case "GetImportantInfo", methodSaveInfo, methodReportInfo, methodDecideInfo, methodListConsent:
+		field = importantinfo.Field
 	case "GetHealthSummary":
 		return // the allergies are no health tier
 	}

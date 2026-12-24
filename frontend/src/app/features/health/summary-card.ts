@@ -8,6 +8,7 @@ import { Icon } from '../../ui/icon';
 import { allergyText, refusedWith } from './health';
 import { HealthApi } from './health.api';
 import { healthDictionary } from './health.i18n';
+import { ImportantCard } from './important-card';
 
 /**
  * *Gesundheit und Notfall* on a student's page (boards PersonDetail, PersonDetailPhone; slice 6A.1; UJ-06.S21, S27): her allergies for every teacher of
@@ -16,7 +17,7 @@ import { healthDictionary } from './health.i18n';
  */
 @Component({
   selector: 'sk-health-summary',
-  imports: [Chip, Icon, RouterLink],
+  imports: [Chip, Icon, ImportantCard, RouterLink],
   providers: [HealthApi],
   template: `
     @if (ready() && data(); as d) {
@@ -56,8 +57,12 @@ import { healthDictionary } from './health.i18n';
           </div>
         }
       </section>
+      @if (d.canKeepImportantInfo) {
+        <sk-important-card [studentId]="studentId()" [reported]="d.importantInfoReported" />
+      }
     }
   `,
+  host: { class: 'sk-vstack' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HealthSummary {

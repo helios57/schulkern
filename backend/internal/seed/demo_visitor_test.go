@@ -76,6 +76,8 @@ var visitorSettings = [][2]string{
 	{"year_report_notes", `UPDATE year_report_notes SET text = 'Bemerkung der Besucher'`},
 	{"year_report_suggestions", `UPDATE year_report_suggestions SET title = 'Vorschlag der Besucher', draft = true`},
 	{"year_report_sentences", `UPDATE year_report_sentences SET text = 'x' || md5(sentence_id::text)`},
+	{"emergency_list_settings", `UPDATE emergency_list_settings SET phone = '+41440003399', numbers = 'x', sentence = 'y'`},
+	{"emergency_list_prints", `INSERT INTO emergency_list_prints (only_important, content, printed_at) VALUES (true, decode(repeat('01', 32), 'hex'), now())`},
 	{"login_services", `INSERT INTO login_services (name, all_levels) VALUES ('Dienst der Besucher', false)`},
 	{"login_service_levels", `INSERT INTO login_service_levels (service_id, level_id) SELECT service_id, level_id FROM login_services, school_levels LIMIT 1`},
 	{"login_fields", `INSERT INTO login_fields (service_id, name, secret, place) SELECT service_id, 'Passwort', true, 1 FROM login_services`},

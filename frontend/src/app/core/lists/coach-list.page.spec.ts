@@ -57,6 +57,7 @@ describe('the page of the coach list', () => {
           provide: SessionStore,
           useValue: {
             view: signal(o.role ?? Role.ROLE_SECRETARY),
+            features: () => ['health'],
             me: signal(WhoAmIResponse.fromPartial({ today: { year: 2027, month: 1, day: 11 } })),
           },
         },

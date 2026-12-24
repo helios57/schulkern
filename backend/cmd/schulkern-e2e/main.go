@@ -405,6 +405,13 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 			return err
 		}
 	}
+	// A demo has the emergency list that its nightly reset writes.
+	if slices.Contains(cfg.Features, health.Name) && cfg.Demo {
+		if err := demoEmergencyList(ctx, db, cfg.FieldKeys, fake.Now()); err != nil {
+			listener.Close()
+			return err
+		}
+	}
 	// So do the logins of UJ-17.S130 to S139 (logins.WriteExample); a demo has those that its nightly reset writes (UJ-17.E139).
 	if slices.Contains(cfg.Features, logins.Name) && getenv("SCHULKERN_E2E_FRESH") != "1" {
 		if err := loginsData(ctx, db, cfg.FieldKeys, fake.Now(), cfg.Demo); err != nil {

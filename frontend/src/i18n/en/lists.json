@@ -111,5 +111,6 @@
   "othersToday": "There are no children at your sites at the moment.",
   "forbidden": "The child is not handed over to this person.",
   "asOf": "As of {date}",
-  "persons.loadFailed": "The contact persons could not be loaded. Please reload the page."
+  "persons.loadFailed": "The contact persons could not be loaded. Please reload the page.",
+  "tab.emergencyList": "Emergency list"
 }

@@ -7,7 +7,7 @@ import { SessionStore } from '../rpc/session.store';
 import { Button } from '../../ui/button';
 
 /** The pages of *Personen* (design/AUTHORING §4): a teacher has the lists of the children, the care staff the
- * coach list, the office its own pages besides. */
+ * coach list and, while the feature health is on, everybody of them the emergency list, the office its own pages besides. */
 @Component({
   selector: 'sk-people-tabs',
   imports: [Button, RouterLink, RouterLinkActive],
@@ -36,6 +36,7 @@ export class PeopleTabs {
   private readonly all = [
     { id: 'list', link: '/people', label: 'lists.tab.list', office: true },
     { id: 'phones', link: '/lists/phones', label: 'lists.tab.phones', office: false },
+    { id: 'emergencyList', link: '/lists/emergency', label: 'lists.tab.emergencyList', office: false },
     { id: 'classList', link: '/lists/classes', label: 'lists.tab.classList', office: false },
     { id: 'coaches', link: '/lists/coaches', label: 'lists.tab.coaches', office: false },
     { id: 'classes', link: '/people/classes', label: 'lists.tab.classes', office: true },
@@ -44,7 +45,8 @@ export class PeopleTabs {
   ] as const;
   protected readonly tabs = computed(() => {
     const view = this.session.view();
-    if (view === Role.ROLE_CARE_STAFF) return this.all.filter((t) => t.id === 'coaches');
-    return this.all.filter((t) => !t.office || officeView(view));
+    const all = this.all.filter((t) => t.id !== 'emergencyList' || this.session.features().includes('health'));
+    if (view === Role.ROLE_CARE_STAFF) return all.filter((t) => t.id === 'coaches' || t.id === 'emergencyList');
+    return all.filter((t) => !t.office || officeView(view));
   });
 }

@@ -1,0 +1,201 @@
+<header class="sk-pagehead">
+  <div>
+    <h1 class="sk-h1">{{ i18n.t('health.list.title') }}</h1>
+    <div class="sk-sm sk-muted sk-num" data-e2e="emergencyList.day">{{ today() }}</div>
+  </div>
+  <div class="sk-actions">
+    <button
+      skButton
+      variant="primary"
+      [disabled]="printing() || shown().length === 0"
+      [attr.aria-busy]="printing() ? 'true' : null"
+      (click)="print()"
+      data-e2e="emergencyList.pdf"
+    >
+      <sk-icon name="download" />{{ i18n.t('health.list.pdf') }}
+    </button>
+  </div>
+</header>
+
+<sk-people-tabs />
+
+@if (office()) {
+  <sk-outdated-lists [printing]="printing()" (print)="pdf($event)" />
+}
+<div role="status">
+  @if (printed(); as text) {
+    <p class="sk-sm sk-m0" data-e2e="emergencyList.printed">{{ text }}</p>
+  }
+</div>
+@if (notPrinted()) {
+  <p class="sk-error sk-m0" role="alert" data-e2e="emergencyList.notPrinted">{{ i18n.t('lists.notPrinted') }}</p>
+}
+@if (failed()) {
+  <div class="sk-vstack">
+    <p class="sk-error sk-m0" role="alert" data-e2e="emergencyList.failed">{{ i18n.t('lists.failed') }}</p>
+    <button skButton class="sk-self-start" (click)="open()" data-e2e="emergencyList.retry">
+      {{ i18n.t('health.retry') }}
+    </button>
+  </div>
+}
+@if (old()) {
+  <div class="sk-banner" role="status" data-e2e="emergencyList.old">
+    <sk-icon name="alert" />
+    <div class="sk-grow sk-min0 sk-vstack sk-vstack--tight">
+      <span>{{ i18n.t('health.list.old') }}</span>
+      <button skButton class="sk-self-start" (click)="open()" data-e2e="emergencyList.reload">
+        {{ i18n.t('health.list.reload') }}
+      </button>
+    </div>
+  </div>
+}
+
+@if (list(); as l) {
+  <p class="sk-lp-printed">{{ printLine() }}</p>
+  <sk-place-filter
+    [sites]="l.head.sites"
+    [levels]="l.head.levels"
+    [pairs]="rows()"
+    [choice]="choice()"
+    [attr.data-kept]="kept.saved()"
+    (picked)="kept.pick($event)"
+  >
+    @if (classes().length > 1 || classId()) {
+      <sk-field class="sk-place-pick" [label]="i18n.t('lists.col.class')">
+        <select skInput (change)="classId.set(value($event))" data-e2e="emergencyList.class">
+          <option value="" [selected]="classId() === ''">{{ i18n.t('health.list.allClasses') }}</option>
+          @for (c of classes(); track c.id) {
+            <option [value]="c.id" [selected]="classId() === c.id">{{ c.name }}</option>
+          }
+        </select>
+      </sk-field>
+    }
+    <sk-field class="sk-place-pick" [label]="i18n.t('lists.sort')">
+      <select skInput (change)="byFirstName.set(value($event) === 'first')" data-e2e="emergencyList.sort">
+        <option value="last" [selected]="!byFirstName()">{{ i18n.t('lists.col.lastName') }}</option>
+        <option value="first" [selected]="byFirstName()">{{ i18n.t('lists.col.firstName') }}</option>
+      </select>
+    </sk-field>
+  </sk-place-filter>
+  <label class="sk-check"
+    ><input
+      type="checkbox"
+      [checked]="only()"
+      (change)="only.set(checked($event))"
+      data-e2e="emergencyList.only"
+    /><span>{{ i18n.t('health.list.only') }}</span></label
+  >
+  @if (kept.failed()) {
+    <p class="sk-error sk-m0" role="alert" data-e2e="emergencyList.notKept">{{ i18n.t('lists.notKept') }}</p>
+  }
+  @if (l.head.ownSiteOnly && rows().length > 0) {
+    <p class="sk-sm sk-muted sk-m0">{{ i18n.t('lists.ownSites') }}</p>
+  }
+  @if (rows().length === 0) {
+    <div class="sk-empty" data-e2e="emergencyList.none">
+      <sk-icon name="people" />
+      <div>
+        {{ i18n.t(l.head.noOwnSite ? 'lists.noOwnSite' : l.head.othersOnly ? 'lists.othersToday' : 'lists.nobody') }}
+      </div>
+    </div>
+  } @else {
+    <p class="sk-sm sk-muted sk-num sk-m0" role="status" data-e2e="emergencyList.count">{{ count() }}</p>
+    @if (shown().length === 0) {
+      <div class="sk-empty" data-e2e="emergencyList.empty">
+        <sk-icon name="search" />
+        <div>{{ i18n.t('lists.notFound') }}</div>
+        <button skButton (click)="showAll()" data-e2e="emergencyList.showAll">{{ i18n.t('lists.showAll') }}</button>
+      </div>
+    } @else {
+      <ul class="sk-el">
+        @for (r of shown(); track r.id) {
+          <li data-e2e="emergencyList.child">
+            <div class="sk-cluster">
+              @if (r.own || !childPage()) {
+                <span class="sk-lp-name" data-e2e="emergencyList.name">{{ r.name }}</span>
+              } @else {
+                <a class="sk-lp-name" [routerLink]="[childPage(), r.id]" data-e2e="emergencyList.name">{{ r.name }}</a>
+              }
+              <span class="sk-xs sk-muted">{{ r.className }}</span>
+            </div>
+            @if (r.important) {
+              <div data-e2e="emergencyList.important">
+                <span class="sk-cluster sk-strong sk-el-mark"
+                  ><sk-icon name="alert" />{{ i18n.t('health.important.title') }}</span
+                >
+                @if (r.info) {
+                  <sk-important-shown [text]="r.info" />
+                } @else {
+                  <p class="sk-hp-important sk-m0" data-e2e="emergencyList.ask">{{ i18n.t('health.list.ask') }}</p>
+                }
+              </div>
+            }
+            @for (n of r.notTo; track n) {
+              <span skChip tone="danger" class="sk-self-start" data-e2e="emergencyList.notTo"
+                ><sk-icon name="alert" />{{ i18n.t('lists.notTo', { name: n }) }}</span
+              >
+            }
+            @if (r.private.length > 0 || r.mobile.length > 0) {
+              <div class="sk-el-calls" data-e2e="emergencyList.own">
+                @for (n of r.private; track n.href) {
+                  <span
+                    ><span class="sk-el-label">{{ i18n.t('lists.col.private') }}</span
+                    ><a class="sk-lp-call sk-num" [href]="n.href">{{ n.text }}</a></span
+                  >
+                }
+                @for (n of r.mobile; track n.href) {
+                  <span
+                    ><span class="sk-el-label">{{ i18n.t('health.list.childMobile') }}</span
+                    ><a class="sk-lp-call sk-num" [href]="n.href">{{ n.text }}</a></span
+                  >
+                }
+              </div>
+            }
+            @for (p of r.persons; track p.id) {
+              <div class="sk-el-person" data-e2e="emergencyList.person">
+                <span class="sk-el-who">
+                  <span class="sk-strong">{{ p.name }}</span>
+                  <span class="sk-sm sk-muted">{{ p.role }}</span>
+                  @if (p.noCustody) {
+                    <span class="sk-xs sk-muted">{{ i18n.t('lists.noCustody') }}</span>
+                  }
+                </span>
+                <span class="sk-el-calls">
+                  @for (n of p.private; track n.href) {
+                    <span
+                      ><span class="sk-el-label">{{ i18n.t('lists.col.private') }}</span
+                      ><a class="sk-lp-call sk-num" [href]="n.href">{{ n.text }}</a></span
+                    >
+                  }
+                  @for (n of p.work; track n.href) {
+                    <span
+                      ><span class="sk-el-label">{{ i18n.t('lists.col.work') }}</span
+                      ><a class="sk-lp-call sk-num" [href]="n.href">{{ n.text }}</a></span
+                    >
+                  }
+                  @for (n of p.mobile; track n.href) {
+                    <span
+                      ><span class="sk-el-label">{{ i18n.t('lists.col.mobile') }}</span
+                      ><a class="sk-lp-call sk-num" [href]="n.href">{{ n.text }}</a></span
+                    >
+                  }
+                </span>
+              </div>
+            }
+            @if (!r.reachable) {
+              <span class="sk-error" data-e2e="emergencyList.noPhone">{{ i18n.t('health.list.noPhone') }}</span>
+            }
+          </li>
+        }
+      </ul>
+    }
+  }
+} @else if (shut()) {
+  <div class="sk-empty" data-e2e="emergencyList.shut">
+    <sk-icon name="lock" />
+    <div>{{ i18n.t('health.list.shut') }}</div>
+    <button skButton variant="primary" (click)="open()" data-e2e="emergencyList.open">
+      {{ i18n.t('health.list.open') }}
+    </button>
+  </div>
+}

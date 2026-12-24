@@ -38,6 +38,17 @@ const (
 	ListColCoach     Key = "lists.col.coach"
 	ListNoLevel      Key = "lists.no_level"
 	ListTotal        Key = "lists.total"
+	// ListEmergency* are the emergency list to hang up (slice 9B.16): the title takes {date}, ListEmergencySchool {phone}. ListEmergencyNumbers and
+	// ListEmergencySentence are the foot until the school writes its own.
+	ListEmergencyTitle    Key = "lists.emergency.title"
+	ListEmergencyFile     Key = "lists.emergency.file"
+	ListEmergencyInfo     Key = "lists.emergency.info"
+	ListEmergencyAsk      Key = "lists.emergency.ask"
+	ListEmergencyOnly     Key = "lists.emergency.only"
+	ListEmergencyNoPhone  Key = "lists.emergency.no_phone"
+	ListEmergencySchool   Key = "lists.emergency.school"
+	ListEmergencyNumbers  Key = "lists.emergency.numbers"
+	ListEmergencySentence Key = "lists.emergency.sentence"
 	// NoticeContactRole takes {student} and {role}.
 	NoticeTopicContactRole Key = "notice.topic.contact_role"
 	NoticeContactRole      Key = "notice.contact_role"
@@ -54,7 +65,10 @@ func init() {
 // Swiss German writes ss, never the sharp s (AGENTS.md §5).
 var listCatalogs = map[Locale]map[Key]string{
 	DeCH: {
-		ListCoachesTitle: "Mein Coach ist:", ListCoachesFile: "mein-coach-ist",
+		ListEmergencyTitle: "Notfallliste vom {date}", ListEmergencyFile: "notfallliste", ListEmergencyInfo: "Wichtige Infos", ListEmergencyAsk: "im Sekretariat nachfragen", ListEmergencyOnly: "nur Kinder mit wichtigen Infos", ListEmergencyNoPhone: "Es ist keine Telefonnummer erfasst.", ListEmergencySchool: "Schule {phone}",
+		ListEmergencyNumbers:  "144 Sanität · 117 Polizei · 118 Feuerwehr · 145 Tox Info Suisse",
+		ListEmergencySentence: "Vertraulich: nur für das Team. Nicht dort aufhängen, wo Eltern, Kinder oder Besuch sie lesen können.",
+		ListCoachesTitle:      "Mein Coach ist:", ListCoachesFile: "mein-coach-ist",
 		ListNumbersTitle: "Telefonnummern zum Abmachen", ListNumbersFile: "telefonnummern-zum-abmachen", ListNumbersSite: "Standort {site}",
 		ListAsOf:               "Stand: {date}",
 		NoticeTopicContactRole: "Notfallkontakte", NoticeContactRole: "Bei einem Notfallkontakt von {student} steht keine Rolle mehr: Das Schulbüro hat «{role}» entfernt. Bitte wähle eine andere.",
@@ -66,7 +80,10 @@ var listCatalogs = map[Locale]map[Key]string{
 		ListOwnChild: "Dein Kind: Hier steht, was du auch als Elternteil siehst.",
 	},
 	FrCH: {
-		ListCoachesTitle: "Mon coach est :", ListCoachesFile: "mon-coach-est",
+		ListEmergencyTitle: "Liste d'urgence du {date}", ListEmergencyFile: "liste-urgence", ListEmergencyInfo: "Informations importantes", ListEmergencyAsk: "se renseigner au secrétariat", ListEmergencyOnly: "seulement les enfants avec des informations importantes", ListEmergencyNoPhone: "Aucun numéro de téléphone n'est saisi.", ListEmergencySchool: "École {phone}",
+		ListEmergencyNumbers:  "144 Ambulance · 117 Police · 118 Pompiers · 145 Tox Info Suisse",
+		ListEmergencySentence: "Confidentiel : réservé à l'équipe. Ne pas afficher là où des parents, des enfants ou des visiteurs peuvent la lire.",
+		ListCoachesTitle:      "Mon coach est :", ListCoachesFile: "mon-coach-est",
 		ListNumbersTitle: "Numéros pour se donner rendez-vous", ListNumbersFile: "numeros-rendez-vous", ListNumbersSite: "site {site}",
 		ListAsOf:               "État au {date}",
 		NoticeTopicContactRole: "Contacts d'urgence", NoticeContactRole: "Un contact d'urgence de {student} n'a plus de rôle : le secrétariat a retiré « {role} ». Choisis-en un autre.",
@@ -78,7 +95,10 @@ var listCatalogs = map[Locale]map[Key]string{
 		ListOwnChild: "Ton enfant : tu vois ici ce que tu vois aussi comme parent.",
 	},
 	ItCH: {
-		ListCoachesTitle: "Il mio coach è:", ListCoachesFile: "il-mio-coach-e",
+		ListEmergencyTitle: "Lista di emergenza del {date}", ListEmergencyFile: "lista-emergenza", ListEmergencyInfo: "Informazioni importanti", ListEmergencyAsk: "chiedere in segreteria", ListEmergencyOnly: "solo bambini con informazioni importanti", ListEmergencyNoPhone: "Non è registrato nessun numero di telefono.", ListEmergencySchool: "Scuola {phone}",
+		ListEmergencyNumbers:  "144 Ambulanza · 117 Polizia · 118 Pompieri · 145 Tox Info Suisse",
+		ListEmergencySentence: "Confidenziale: solo per il team. Non appendere dove genitori, bambini o visitatori possono leggerla.",
+		ListCoachesTitle:      "Il mio coach è:", ListCoachesFile: "il-mio-coach-e",
 		ListNumbersTitle: "Numeri per mettersi d'accordo", ListNumbersFile: "numeri-per-accordarsi", ListNumbersSite: "sede {site}",
 		ListAsOf:               "Stato al {date}",
 		NoticeTopicContactRole: "Contatti di emergenza", NoticeContactRole: "Un contatto di emergenza di {student} non ha più un ruolo: la segreteria ha tolto «{role}». Scegline un altro.",
@@ -90,7 +110,10 @@ var listCatalogs = map[Locale]map[Key]string{
 		ListOwnChild: "Tuo figlio o tua figlia: qui vedi ciò che vedi anche come genitore.",
 	},
 	En: {
-		ListCoachesTitle: "My coach is:", ListCoachesFile: "my-coach-is",
+		ListEmergencyTitle: "Emergency list of {date}", ListEmergencyFile: "emergency-list", ListEmergencyInfo: "Important information", ListEmergencyAsk: "ask at the office", ListEmergencyOnly: "only children with important information", ListEmergencyNoPhone: "No phone number is recorded.", ListEmergencySchool: "School {phone}",
+		ListEmergencyNumbers:  "144 Ambulance · 117 Police · 118 Fire brigade · 145 Tox Info Suisse",
+		ListEmergencySentence: "Confidential: for the team only. Do not hang it where parents, children or visitors can read it.",
+		ListCoachesTitle:      "My coach is:", ListCoachesFile: "my-coach-is",
 		ListNumbersTitle: "Phone numbers to arrange to meet", ListNumbersFile: "phone-numbers-to-meet", ListNumbersSite: "site {site}",
 		ListAsOf:               "As of {date}",
 		NoticeTopicContactRole: "Emergency contacts", NoticeContactRole: "An emergency contact of {student} has no role any more: the school office removed “{role}”. Please choose another one.",

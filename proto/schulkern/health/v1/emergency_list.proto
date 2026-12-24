@@ -1,0 +1,302 @@
+// EmergencyListService: the important information of a child, entered once and used wherever the school needs it, and the emergency list to hang
+// up (feature health, slice 9B.16; REQ-CUST-GOV-070, REQ-CUST-GOV-071; UJ-06.S80 to S84, E80 to E82). The text is the health tier: stored sealed,
+// every read of it an entry of the access log. The contact persons are those of the telephone list, never a copy.
+// No answer of a command carries the text, so none is kept with its idempotency key.
+syntax = "proto3";
+
+package schulkern.health.v1;
+
+import "google/protobuf/timestamp.proto";
+import "schulkern/core/v1/lists.proto";
+import "schulkern/core/v1/session.proto";
+import "schulkern/health/v1/health.proto";
+
+option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/health/v1;healthv1";
+
+// Authorization (PROFILES §3): "Important information of a child" and "Emergency list". Staff confirm with the second factor before they read a
+// text. Whoever is a guardian of the child, or is kept from her by a restriction, reads and does here only what a guardian may.
+service EmergencyListService {
+  // Reads the important information of a child: a guardian with custody, the coach and the office. INVALID_ARGUMENT "student_id";
+  // PERMISSION_DENIED "student" for everyone else, also for an unknown student; FAILED_PRECONDITION "STEP_UP_REQUIRED" for staff without a
+  // second factor of the last ten minutes.
+  rpc GetImportantInfo(GetImportantInfoRequest) returns (GetImportantInfoResponse);
+  // Changes the text: the coach and the office. An empty text removes it. The guardians with custody and the coach are told that it changed,
+  // without the text. INVALID_ARGUMENT "student_id", "text" (more than 500 characters) or "idempotency_key"; PERMISSION_DENIED "student";
+  // FAILED_PRECONDITION "STEP_UP_REQUIRED"; ABORTED "stale" when somebody saved meanwhile.
+  rpc SaveImportantInfo(SaveImportantInfoRequest) returns (SaveImportantInfoResponse);
+  // A guardian with custody reports how the text should read. It holds once the office has confirmed it, and the office is told. A new report
+  // takes the place of an open one; a report that says what holds already takes the open one back. INVALID_ARGUMENT "student_id", "text" or
+  // "idempotency_key"; PERMISSION_DENIED "student"; ABORTED "stale" when the text changed since she read it.
+  rpc ReportImportantInfo(ReportImportantInfoRequest) returns (ReportImportantInfoResponse);
+  // The office confirms a report, then its text holds, or does not take it over; whoever reported it is told. INVALID_ARGUMENT "student_id" or
+  // "idempotency_key"; PERMISSION_DENIED "student"; FAILED_PRECONDITION "STEP_UP_REQUIRED"; ABORTED "stale" when the report or the text is
+  // another one than on the screen.
+  rpc DecideImportantInfoReport(DecideImportantInfoReportRequest) returns (DecideImportantInfoReportResponse);
+  // A guardian with custody says whether the text may stand on the list that is hung up. INVALID_ARGUMENT "student_id" or "idempotency_key";
+  // PERMISSION_DENIED "student". Saying again what holds already changes nothing.
+  rpc SetEmergencyListConsent(SetEmergencyListConsentRequest) returns (SetEmergencyListConsentResponse);
+  // Reads the emergency list, in pieces: teachers, care staff and the office. FAILED_PRECONDITION "STEP_UP_REQUIRED"; PERMISSION_DENIED for
+  // everyone else.
+  rpc GetEmergencyList(GetEmergencyListRequest) returns (stream GetEmergencyListResponse);
+  // Renders the emergency list as a PDF (A4 portrait) in pieces, with the date of the day and the foot of the school. Every print is an entry
+  // of the audit trail. INVALID_ARGUMENT "site_id", "level_id" or "class_id"; NOT_FOUND "site", "level" or "class"; FAILED_PRECONDITION
+  // "empty" without a child, "STEP_UP_REQUIRED"; PERMISSION_DENIED as above.
+  rpc PrintEmergencyList(PrintEmergencyListRequest) returns (stream PrintEmergencyListResponse);
+  // Reads what the office has to do: the open reports of the guardians, and the printed lists on which something has changed since. No text.
+  // PERMISSION_DENIED for everyone but the office.
+  rpc GetEmergencyListTasks(GetEmergencyListTasksRequest) returns (GetEmergencyListTasksResponse);
+  // A printed list does not hang any more: the office hears no more of it. INVALID_ARGUMENT "print_id" or "idempotency_key"; PERMISSION_DENIED
+  // for everyone but the office. One that is gone already is no error.
+  rpc TakeDownEmergencyList(TakeDownEmergencyListRequest) returns (TakeDownEmergencyListResponse);
+  // Reads the foot of the printed list: the emergency numbers and the sentence. PERMISSION_DENIED for everyone but the school admin.
+  rpc GetEmergencyListSettings(GetEmergencyListSettingsRequest) returns (GetEmergencyListSettingsResponse);
+  // Changes the foot. An empty text brings back the wording the list starts with. INVALID_ARGUMENT "school_phone" (no number), "numbers" or
+  // "sentence" (more than 300 characters) or "idempotency_key"; PERMISSION_DENIED for everyone but the school admin; ABORTED "stale". One audit row.
+  rpc SaveEmergencyListSettings(SaveEmergencyListSettingsRequest) returns (SaveEmergencyListSettingsResponse);
+}
+
+// Asks for the important information of a child.
+message GetImportantInfoRequest {
+  // The id of the student (UUID).
+  string student_id = 1;
+  // The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+  optional schulkern.core.v1.Role view = 2;
+}
+
+// The important information of a child.
+message GetImportantInfoResponse {
+  // The text that holds.
+  SealedText text = 1;
+  // Its version; a change sends the one it saw. 0 while nobody has written any.
+  int64 row_version = 2;
+  // When it was changed last; unset while nobody has.
+  google.protobuf.Timestamp changed_at = 3;
+  // Who changed it last, empty for nobody.
+  string changed_by_name = 4;
+  // The open report of a guardian; unset for none.
+  ImportantInfoReport report = 5;
+  // The guardians agree that the text stands on the list that is hung up.
+  bool on_list = 6;
+  // When they agreed or, when it does not hold, took it back; unset when nobody ever did.
+  google.protobuf.Timestamp consent_at = 7;
+  // Who did.
+  string consent_by_name = 8;
+  // The caller changes the text directly: the coach and the office.
+  bool can_change = 9;
+  // The caller decides about a report: the office.
+  bool can_decide = 10;
+  // The caller reports a change and decides about the list: a guardian.
+  bool can_report = 11;
+}
+
+// How a guardian says that the text should read.
+message ImportantInfoReport {
+  // The text; empty when nothing is important any more.
+  SealedText text = 1;
+  // Its version; a decision sends the one it saw.
+  int64 row_version = 2;
+  // When it was reported.
+  google.protobuf.Timestamp reported_at = 3;
+  // Who reported it.
+  string reported_by_name = 4;
+}
+
+// Changes the text.
+message SaveImportantInfoRequest {
+  // The key of the command (UUID).
+  string idempotency_key = 1;
+  // The id of the student (UUID).
+  string student_id = 2;
+  // The version on the screen.
+  int64 row_version = 3;
+  // The text, at most 500 characters.
+  string text = 4;
+}
+
+// The text is saved.
+message SaveImportantInfoResponse {
+  // The version now.
+  int64 row_version = 1;
+}
+
+// Reports how the text should read.
+message ReportImportantInfoRequest {
+  // The key of the command (UUID).
+  string idempotency_key = 1;
+  // The id of the student (UUID).
+  string student_id = 2;
+  // The version of the text on the screen.
+  int64 row_version = 3;
+  // The text, at most 500 characters.
+  string text = 4;
+}
+
+// The report is with the office.
+message ReportImportantInfoResponse {}
+
+// Decides about a report.
+message DecideImportantInfoReportRequest {
+  // The key of the command (UUID).
+  string idempotency_key = 1;
+  // The id of the student (UUID).
+  string student_id = 2;
+  // The version of the text on the screen.
+  int64 row_version = 3;
+  // The version of the report on the screen.
+  int64 report_version = 4;
+  // Its text holds from now on; false: it is not taken over.
+  bool confirm = 5;
+}
+
+// The report is closed.
+message DecideImportantInfoReportResponse {}
+
+// Says whether the text may stand on the list that is hung up.
+message SetEmergencyListConsentRequest {
+  // The key of the command (UUID).
+  string idempotency_key = 1;
+  // The id of the student (UUID).
+  string student_id = 2;
+  // It may.
+  bool agree = 3;
+}
+
+// It is noted.
+message SetEmergencyListConsentResponse {}
+
+// Asks for the emergency list.
+message GetEmergencyListRequest {}
+
+// A piece of the emergency list.
+message GetEmergencyListResponse {
+  // Only in the first piece: the sites, the levels and what the caller narrows the list to.
+  schulkern.core.v1.ListHead head = 1;
+  // The children of the piece, by last name.
+  repeated EmergencyListChild children = 2;
+}
+
+// A child of the emergency list.
+message EmergencyListChild {
+  // Who she is and whom to call, as on the telephone list; without the birth date, the addresses and the email addresses. Everybody here has a number.
+  schulkern.core.v1.PhoneListChild child = 1;
+  // The id of her class (UUID).
+  string class_id = 2;
+  // There is important information about her.
+  bool important = 3;
+  // The text; empty when it may not stand here, then the list says to ask in the office.
+  string text = 4;
+}
+
+// Prints the emergency list.
+message PrintEmergencyListRequest {
+  // The site, empty for all.
+  string site_id = 1;
+  // The level, empty for all.
+  string level_id = 2;
+  // The class, empty for all.
+  string class_id = 3;
+  // Only the children with important information.
+  bool only_important = 4;
+  // By first name; else by last name.
+  bool by_first_name = 5;
+}
+
+// A piece of the file.
+message PrintEmergencyListResponse {
+  // The file name is in the first piece.
+  schulkern.core.v1.ListFile file = 1;
+}
+
+// Asks for what the office has to do.
+message GetEmergencyListTasksRequest {}
+
+// What the office has to do.
+message GetEmergencyListTasksResponse {
+  // The open reports, the oldest first.
+  repeated OpenImportantInfoReport reports = 1;
+  // The printed lists that are out of date, the oldest print first.
+  repeated OutdatedEmergencyList outdated = 2;
+}
+
+// A report that waits for the office.
+message OpenImportantInfoReport {
+  // The id of the student (UUID).
+  string student_id = 1;
+  // Her name.
+  string student_name = 2;
+  // When it was reported.
+  google.protobuf.Timestamp reported_at = 3;
+}
+
+// A printed list on which the important information, a number or the children have changed since.
+message OutdatedEmergencyList {
+  // The id of the print (UUID).
+  string print_id = 1;
+  // The site, empty for all.
+  string site_id = 2;
+  // The level, empty for all.
+  string level_id = 3;
+  // The class, empty for all.
+  string class_id = 4;
+  // Only the children with important information.
+  bool only_important = 5;
+  // The names of the site, the level and the class, as far as it was narrowed.
+  repeated string places = 6;
+  // When it was printed.
+  google.protobuf.Timestamp printed_at = 7;
+  // Who printed it, empty for an account that is gone.
+  string printed_by_name = 8;
+}
+
+// Notes that a printed list does not hang any more.
+message TakeDownEmergencyListRequest {
+  // The key of the command (UUID).
+  string idempotency_key = 1;
+  // The id of the print (UUID).
+  string print_id = 2;
+}
+
+// It is noted.
+message TakeDownEmergencyListResponse {}
+
+// Asks for the foot of the list.
+message GetEmergencyListSettingsRequest {}
+
+// The foot of the list.
+message GetEmergencyListSettingsResponse {
+  // The emergency numbers, as the list shows them.
+  string numbers = 1;
+  // The sentence below them.
+  string sentence = 2;
+  // The version; a change sends the one it saw.
+  int64 row_version = 3;
+  // The telephone number of the school in E.164, empty while the school has entered none; it stands before the other numbers.
+  string school_phone = 4;
+}
+
+// Changes the foot of the list.
+message SaveEmergencyListSettingsRequest {
+  // The key of the command (UUID).
+  string idempotency_key = 1;
+  // The version on the screen.
+  int64 row_version = 2;
+  // The emergency numbers, at most 300 characters.
+  string numbers = 3;
+  // The sentence, at most 300 characters.
+  string sentence = 4;
+  // The telephone number of the school in any usual spelling, empty for none.
+  string school_phone = 5;
+}
+
+// The foot is saved.
+message SaveEmergencyListSettingsResponse {
+  // When.
+  google.protobuf.Timestamp saved_at = 1;
+}
+
+// The live event of a changed text, report or consent (scopes: the office, the teachers, the care staff and the guardians with custody). It names
+// the child only.
+message ImportantInfoChanged {
+  // The id of the student (UUID); empty when it is about the printed lists alone.
+  string student_id = 1;
+}

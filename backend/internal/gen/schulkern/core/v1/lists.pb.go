@@ -39,6 +39,8 @@ const (
 	ListKind_LIST_KIND_COACHES ListKind = 3
 	// The phone list of the parents (feature comm).
 	ListKind_LIST_KIND_NUMBERS ListKind = 4
+	// The emergency list (feature health).
+	ListKind_LIST_KIND_EMERGENCY ListKind = 5
 )
 
 // Enum value maps for ListKind.
@@ -49,6 +51,7 @@ var (
 		2: "LIST_KIND_CLASSES",
 		3: "LIST_KIND_COACHES",
 		4: "LIST_KIND_NUMBERS",
+		5: "LIST_KIND_EMERGENCY",
 	}
 	ListKind_value = map[string]int32{
 		"LIST_KIND_UNSPECIFIED": 0,
@@ -56,6 +59,7 @@ var (
 		"LIST_KIND_CLASSES":     2,
 		"LIST_KIND_COACHES":     3,
 		"LIST_KIND_NUMBERS":     4,
+		"LIST_KIND_EMERGENCY":   5,
 	}
 )
 
@@ -2917,13 +2921,14 @@ const file_schulkern_core_v1_lists_proto_rawDesc = "" +
 	"\rcoach_user_id\x18\x04 \x01(\tR\vcoachUserId\x12$\n" +
 	"\x0epage_per_coach\x18\x05 \x01(\bR\fpagePerCoach\"M\n" +
 	"\x1aExportCoachListPdfResponse\x12/\n" +
-	"\x04file\x18\x01 \x01(\v2\x1b.schulkern.core.v1.ListFileR\x04file*\x80\x01\n" +
+	"\x04file\x18\x01 \x01(\v2\x1b.schulkern.core.v1.ListFileR\x04file*\x99\x01\n" +
 	"\bListKind\x12\x19\n" +
 	"\x15LIST_KIND_UNSPECIFIED\x10\x00\x12\x14\n" +
 	"\x10LIST_KIND_PHONES\x10\x01\x12\x15\n" +
 	"\x11LIST_KIND_CLASSES\x10\x02\x12\x15\n" +
 	"\x11LIST_KIND_COACHES\x10\x03\x12\x15\n" +
-	"\x11LIST_KIND_NUMBERS\x10\x042\xfc\v\n" +
+	"\x11LIST_KIND_NUMBERS\x10\x04\x12\x17\n" +
+	"\x13LIST_KIND_EMERGENCY\x10\x052\xfc\v\n" +
 	"\x12ContactListService\x12a\n" +
 	"\fGetPhoneList\x12&.schulkern.core.v1.GetPhoneListRequest\x1a'.schulkern.core.v1.GetPhoneListResponse0\x01\x12_\n" +
 	"\fSetListScope\x12&.schulkern.core.v1.SetListScopeRequest\x1a'.schulkern.core.v1.SetListScopeResponse\x12j\n" +

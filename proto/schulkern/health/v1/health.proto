@@ -265,6 +265,10 @@ message GetHealthSummaryResponse {
   bool can_open_card = 3;
   // The caller reads in a single case with a reason (school admin).
   bool can_read_single_case = 4;
+  // The caller reads and changes the important information (coach, office).
+  bool can_keep_important_info = 5;
+  // A guardian has reported a change of it that waits for the office. Only for the office.
+  bool important_info_reported = 6;
 }
 
 // Asks for the students of a teacher.

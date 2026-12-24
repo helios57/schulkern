@@ -15,6 +15,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/core/accesslog"
 	"github.com/helios57/schulkern/backend/internal/core/feature"
+	"github.com/helios57/schulkern/backend/internal/core/importantinfo"
 	"github.com/helios57/schulkern/backend/internal/core/sealed"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 	healthv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/health/v1"
@@ -27,11 +28,13 @@ const Name = "health"
 func Feature() feature.Feature {
 	return feature.Feature{
 		Name:     Name,
-		Services: []*grpc.ServiceDesc{&healthv1.HealthService_ServiceDesc, &healthv1.HealthAccessLogService_ServiceDesc},
+		Services: []*grpc.ServiceDesc{&healthv1.HealthService_ServiceDesc, &healthv1.HealthAccessLogService_ServiceDesc, &healthv1.EmergencyListService_ServiceDesc},
 		Maintain: Retention,
 		Sealed: []sealed.Column{
 			{Table: "student_health_profiles", ID: "student_id", Column: "emergency_hint_sealed", Field: FieldHint, Health: true},
 			{Table: "student_health_profiles", ID: "student_id", Column: "parents_note_sealed", Field: FieldNote, Health: true},
+			{Table: "student_important_infos", ID: "student_id", Column: "text_sealed", Field: importantinfo.Field, Health: true},
+			{Table: "student_important_info_reports", ID: "student_id", Column: "text_sealed", Field: importantinfo.ReportField, Health: true},
 		},
 		Register: func(r *feature.Registrar) error {
 			// Without a key nothing could be sealed, without the access log nothing logged: the installation does not start.
@@ -46,6 +49,7 @@ func Feature() feature.Feature {
 			s := NewService(r.Pool, r.Clock, r.Log, r.FieldKeys, r.Duty)
 			r.Service(&healthv1.HealthService_ServiceDesc, s)
 			r.Service(&healthv1.HealthAccessLogService_ServiceDesc, s.Log())
+			r.Service(&healthv1.EmergencyListService_ServiceDesc, s.EmergencyList())
 			r.OnDenied(s.Denied)
 			r.OnFact(settings.CoDecideGradeChanged{}.FactName(), GradeChanged)
 			RegisterTopics()

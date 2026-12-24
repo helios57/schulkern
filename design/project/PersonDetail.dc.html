@@ -151,6 +151,16 @@ a{color:inherit}
           </dl>
         </section>
         <sc-if value="{{areas}}" hint-placeholder-val="{{ false }}">
+        <!-- The coach and the office; the text opens with the second factor (slice 9B.16). -->
+        <section class="sk-card sk-vstack" aria-labelledby="pr-imp">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><h2 class="sk-h3" id="pr-imp" style="flex: 1; margin: 0">Wichtige Infos</h2><span class="sk-chip sk-chip--accent">Änderung gemeldet</span></div>
+          <p style="margin: 0; padding: 8px 12px; border: 2px solid var(--sk-danger); border-radius: var(--sk-r); font-weight: 650">Diabetes – Traubenzucker im Schulsack</p>
+          <p class="sk-xs sk-muted sk-num" style="margin: 0">Geändert am 11.01.2027 von Andrea Brunner</p>
+          <p class="sk-xs sk-muted" style="margin: 0">Die Eltern sind einverstanden, dass der Text auf der ausgehängten Notfallliste steht.</p>
+          <button type="button" class="sk-btn" style="align-self: flex-start">Bearbeiten</button>
+          <div class="sk-sheet sk-vstack" role="group" aria-labelledby="pr-imp-r"><h3 class="sk-h3" id="pr-imp-r" style="margin: 0">Gemeldete Änderung</h3><p class="sk-xs sk-muted sk-num" style="margin: 0">Von Mirjam Keller am 11.01.2027</p><p style="margin: 0">Diabetes – Pumpe am Gurt</p><div class="sk-actions"><button type="button" class="sk-btn">Nicht übernehmen</button><button type="button" class="sk-btn sk-btn--primary">Bestätigen</button></div></div>
+        </section>
+
         <section class="sk-card sk-vstack" aria-labelledby="pr-areas"><h2 class="sk-h3" id="pr-areas">Berichte und Gesundheit</h2>
           <ul class="sk-list"><a href="LearningReport.dc.html"><span class="sk-list-main"><span class="sk-list-title">Lernbericht</span><span class="sk-list-meta">freigegeben 22.01.2027</span></span><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-muted)"><path d="M9 5l7 7-7 7"/></svg></a><a href="YearReport.dc.html"><span class="sk-list-main"><span class="sk-list-title">Jahresbericht</span><span class="sk-list-meta">noch nicht begonnen</span></span><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-muted)"><path d="M9 5l7 7-7 7"/></svg></a><a href="SupportPlan.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-muted)"><path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3"/></svg><span class="sk-list-main"><span class="sk-list-title">Förderplan</span><span class="sk-list-meta">Eltern mit Sorgerecht, Klassenlehrperson und Coach · wird protokolliert</span></span><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-muted)"><path d="M9 5l7 7-7 7"/></svg></a><a href="EmergencyCard.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-muted)"><path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3"/></svg><span class="sk-list-main"><span class="sk-list-title">Notfallkarte</span><span class="sk-list-meta">Klassenlehrperson, Coach, Vertretung, Hort, im Notfall alle im Dienst · wird protokolliert</span></span><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-muted)"><path d="M9 5l7 7-7 7"/></svg></a></ul></section>
         </sc-if>

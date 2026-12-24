@@ -1303,5 +1303,12 @@
   "audit.evaluation.feedback": "riscontro",
   "audit.evaluation.year": "riscontro, nel rapporto annuale",
   "audit.evaluation.excluded": "moduli che non contano mostrati nella valutazione",
-  "audit.evaluation.excludedNot": "moduli che non contano non mostrati nella valutazione"
+  "audit.evaluation.excludedNot": "moduli che non contano non mostrati nella valutazione",
+  "audit.list.emergency": "Lista di emergenza stampata",
+  "audit.list.emergencyOnly": "solo bambini con informazioni importanti",
+  "audit.list.emergencyOne": "1 bambino",
+  "audit.list.emergencyMany": "{n} bambini",
+  "trail.action.EMERGENCY_LIST_PRINTED": "Lista di emergenza in PDF",
+  "trail.action.EMERGENCY_LIST_SETTINGS_CHANGED": "Piè di pagina della lista di emergenza",
+  "trail.change.emergencyListFoot": "{before} → {after}"
 }

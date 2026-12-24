@@ -54,7 +54,7 @@ The export in every backup makes a change of the log detectable twice: by the ch
 | `SCHULKERN_METRICS_ADDR` | Opt | Loopback address for `/metrics` (Prometheus text); never exposed through the ingress. |
 | `SCHULKERN_DB_URL` | Yes | e.g. `postgres://schulkern_app@postgres:5432/schulkern` (own VM: `postgres:///schulkern?host=/run/postgresql`); the user is always `schulkern_app`. |
 | `SCHULKERN_BOOTSTRAP_DB_URL` | Bootstrap Job and backup jobs, never the app | The superuser's DSN for `schulkern bootstrap` (§4.4), `restore` and the restore test (§5.1), and `settle-access-log` (§5); same database as `SCHULKERN_DB_URL`. |
-| `SCHULKERN_FIELD_KEYS` | Yes | `v2:<64-hex>,v1:<64-hex>` for `AES-256-GCM` (health tier, TOTP, the signing key of Web Push, the children's logins). `demo-reset` seals the invented logins of a demo with it and leaves them out without it. First encrypts, all decrypt. Kept in the secret store plus an offline copy (§5). |
+| `SCHULKERN_FIELD_KEYS` | Yes | `v2:<64-hex>,v1:<64-hex>` for `AES-256-GCM` (health tier, TOTP, the signing key of Web Push, the children's logins). `demo-reset` seals the invented logins and the important information of a demo's children with it and leaves them out without it. First encrypts, all decrypt. Kept in the secret store plus an offline copy (§5). |
 | `SCHULKERN_BLOB_DIR` | Yes | e.g. `/data/blobs`. |
 | `SCHULKERN_BACKUP_DIR` | Yes | The backup volume, e.g. `/data/backups` (§5). |
 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASSWORD` / `SMTP_FROM` | Yes | Outgoing mail (Mailpit in tests). In `test` and `production`, mail to `@example.ch` and `@demo.schulkern.test` is recorded but never sent (`REQ-TECH-DB-007`). |
