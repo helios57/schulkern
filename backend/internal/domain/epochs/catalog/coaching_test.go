@@ -2,9 +2,11 @@ package catalog_test
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"testing"
+	"time"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -198,7 +200,13 @@ func TestCoachingSettings_failures(t *testing.T) {
 	if _, err := s.saveCoaching(&epochsv1.CoachingSettings{GridId: grid, Enabled: true}); status.Code(err) != codes.Internal {
 		t.Errorf("save without the marks: %v", err)
 	}
-	if _, err := s.pool.Exec(context.Background(), `ALTER TABLE gone_coaching_windows RENAME TO coaching_windows; ALTER TABLE coaching_grid_settings RENAME TO gone_coaching`); err != nil {
+	if _, err := s.pool.Exec(context.Background(), `ALTER TABLE gone_coaching_windows RENAME TO coaching_windows; ALTER TABLE coaching_own_windows RENAME TO gone_own`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.saveCoaching(&epochsv1.CoachingSettings{GridId: grid, Enabled: true}); status.Code(err) != codes.Internal {
+		t.Errorf("save without the own windows: %v", err)
+	}
+	if _, err := s.pool.Exec(context.Background(), `ALTER TABLE gone_own RENAME TO coaching_own_windows; ALTER TABLE coaching_grid_settings RENAME TO gone_coaching`); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := s.svc.ListCoachingSettings(s.admin, &epochsv1.ListCoachingSettingsRequest{}); status.Code(err) != codes.Internal {
@@ -218,10 +226,12 @@ func TestCoachingSettings_failingWrites(t *testing.T) {
 		}
 	}
 	exec(`CREATE FUNCTION boom() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'boom'; END $$`)
-	next := &epochsv1.CoachingSettings{GridId: grid, Enabled: true, WindowIds: []string{tue}, MaxPerWeek: 2, NotifyGuardians: true}
+	next := &epochsv1.CoachingSettings{GridId: grid, Enabled: true, WindowIds: []string{tue}, MaxPerWeek: 2, NotifyGuardians: true,
+		OwnWindows: []*epochsv1.OwnCoachingWindow{{Weekday: 2, StartsAt: "12:15", EndsAt: "12:45"}}}
 	for _, c := range []struct{ table, when string }{
 		{"coaching_grid_settings", "INSERT"},
 		{"coaching_windows", "INSERT"},
+		{"coaching_own_windows", "INSERT"},
 		{"admin_audit_log", "INSERT"},
 		{"domain_events", "INSERT"},
 		{"processed_commands", "INSERT"},
@@ -312,5 +322,24 @@ func TestCoachingSettings_ownWindowsAndColour(t *testing.T) {
 	}
 	if err := save(0); err != nil || stored() != "0" || audit() != n+1 {
 		t.Fatalf("taken away: %v %s", err, stored())
+	}
+}
+
+// What cannot be read is an error, never an empty answer: a caller whose request ended meanwhile takes nothing for "none".
+func TestReads_ofAnEndedRequest(t *testing.T) {
+	s := newSite(t)
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	day := time.Date(2026, 10, 6, 0, 0, 0, 0, time.UTC)
+	epoch := "00000000-0000-4000-8000-000000000001"
+	for name, read := range map[string]func() error{
+		"AllLevelBands": func() error { _, err := catalog.AllLevelBands(ctx, s.pool); return err },
+		"CoachingOf":    func() error { _, err := catalog.CoachingOf(ctx, s.pool, ""); return err },
+		"Get":           func() error { _, err := catalog.Get(ctx, s.pool, epoch); return err },
+		"YearOf":        func() error { _, _, err := catalog.YearOf(ctx, s.pool, day); return err },
+	} {
+		if err := read(); !errors.Is(err, context.Canceled) {
+			t.Errorf("%s: %v", name, err)
+		}
 	}
 }

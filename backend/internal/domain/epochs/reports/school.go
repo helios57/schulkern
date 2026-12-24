@@ -137,7 +137,7 @@ func (s *Service) school(ctx context.Context, user string, req schoolRequest) (*
 		}
 	}
 	slices.Sort(out.Grades)
-	stats, f, err := statistics(ctx, s.db, now, span, students)
+	stats, f, err := statistics(ctx, s.db, now, user, span, students)
 	if err != nil {
 		return nil, span, now, s.done("reading the statistics", err)
 	}

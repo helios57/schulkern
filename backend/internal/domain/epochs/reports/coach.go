@@ -137,7 +137,7 @@ func (s *Service) GetCoachStatistics(ctx context.Context, req *epochsv1.GetCoach
 	if err != nil {
 		return nil, s.done("finding the period", err)
 	}
-	stats, _, err := statistics(ctx, s.db, now, span, students)
+	stats, _, err := statistics(ctx, s.db, now, p.UserID, span, students)
 	if err != nil {
 		return nil, s.done("reading the statistics", err)
 	}

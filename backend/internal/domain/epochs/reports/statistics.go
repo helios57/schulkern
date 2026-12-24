@@ -6,6 +6,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/modules"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
@@ -95,14 +96,19 @@ func loadFeedback(ctx context.Context, db catalog.DB, epochs []catalog.Epoch, st
 	return out, err
 }
 
-// statistics are the rows of a group in the order given, and their summary.
-func statistics(ctx context.Context, db catalog.DB, now time.Time, p period, students []string) (*epochsv1.Statistics, *facts, error) {
+// statistics are the rows of a group in the order given, and their summary, as the person user reads them: a member of the staff reads no
+// target of her own child, there as little as in the child's report (wish #472).
+func statistics(ctx context.Context, db catalog.DB, now time.Time, user string, p period, students []string) (*epochsv1.Statistics, *facts, error) {
 	epochs := p.covered()
 	f, err := load(ctx, db, now, epochs, students)
 	if err != nil {
 		return nil, nil, err
 	}
 	written, err := loadFeedback(ctx, db, epochs, students)
+	if err != nil {
+		return nil, nil, err
+	}
+	rel, err := people.GuardianRelations(ctx, db, catalog.Day(now), user)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -114,6 +120,12 @@ func statistics(ctx context.Context, db catalog.DB, now time.Time, p period, stu
 	out := &epochsv1.Statistics{State: p.state(now), AsOf: catalog.DateProto(catalog.Day(now))}
 	for _, id := range students {
 		if row := f.row(p, heads[id]); row != nil {
+			if rel.GuardianOf(id) {
+				row.Target = nil
+				for _, e := range row.Epochs {
+					e.Target = nil
+				}
+			}
 			out.Rows = append(out.Rows, row)
 		}
 		fb, on := &epochsv1.FeedbackStatistics{StudentId: id, Name: heads[id].name, ClassName: heads[id].class, CoachName: heads[id].coach}, false

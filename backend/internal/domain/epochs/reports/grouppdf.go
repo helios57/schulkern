@@ -59,7 +59,7 @@ func (s *Service) groupOf(ctx context.Context, req groupRequest) (*group, error)
 	if first := span.covered(); len(first) == 0 || first[0].First.After(catalog.Day(now)) {
 		return nil, status.Error(codes.FailedPrecondition, "not_started")
 	}
-	stats, f, err := statistics(ctx, s.db, now, span, students)
+	stats, f, err := statistics(ctx, s.db, now, p.UserID, span, students)
 	if err != nil {
 		return nil, s.done("reading the statistics", err)
 	}
@@ -148,6 +148,10 @@ func (s *Service) GetCoachReportsPdf(ctx context.Context, req *epochsv1.GetCoach
 	prints, err := printTargets(ctx, s.db, students)
 	if err != nil {
 		return nil, s.done("reading what is printed", err)
+	}
+	for _, r := range g.stats.Rows {
+		// Her own child's row has no target either.
+		prints[r.StudentId] = prints[r.StudentId] && r.Target != nil
 	}
 	var data []byte
 	if e := g.period.epoch; e != nil {

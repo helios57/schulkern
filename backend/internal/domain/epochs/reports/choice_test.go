@@ -218,3 +218,40 @@ func TestTheTargetIsPrintedOrNot(t *testing.T) {
 		t.Errorf("no student: %v", err)
 	}
 }
+
+// UJ-02.S118 (#472): somebody of the staff who is the mother of a child reads no target of hers in the statistics either, the others' stay; and
+// she is not among those named below the target.
+func TestStatistics_ofTheOwnChild(t *testing.T) {
+	s := newSite(t)
+	nora := s.student("Norah Keller")
+	s.norasEpoch2(nora)
+	petra := s.user("Petra Lang")
+	read := func(whole bool) (*epochsv1.StatisticsRow, *epochsv1.StatisticsRow, *epochsv1.StatisticsSummary) {
+		t.Helper()
+		st := s.schoolStats(s.as(petra), &epochsv1.GetSchoolStatisticsRequest{EpochId: map[bool]string{false: s.epoch(2)}[whole], WholeYear: whole}).Statistics
+		return rowOf(st, "Norah Keller"), rowOf(st, "Jonas Flury"), st.Summary
+	}
+	if n, _, sum := read(false); n.Target == nil || !slices.Contains(sum.BelowTarget, "Norah Keller") {
+		t.Fatalf("a teacher reads the target of a child that is not hers: %v %v", n, sum)
+	}
+	s.exec(`UPDATE student_guardians SET guardian_id = (SELECT guardian_id FROM guardians WHERE user_id = $2::uuid) WHERE student_id = $1::uuid AND guardian_id = (
+		SELECT sg.guardian_id FROM student_guardians sg WHERE sg.student_id = $1::uuid AND NOT sg.info_only ORDER BY sg.guardian_id LIMIT 1)`, nora, s.asGuardian(petra))
+	for _, whole := range []bool{false, true} {
+		n, j, sum := read(whole)
+		if n.Target != nil || j.Target == nil || slices.Contains(sum.BelowTarget, "Norah Keller") {
+			t.Errorf("whole year %t: %v %v %v", whole, n.Target, j.Target, sum.BelowTarget)
+		}
+		for _, e := range n.Epochs {
+			if e.Target != nil {
+				t.Errorf("Epoch %d: %v", e.Number, e.Target)
+			}
+		}
+	}
+}
+
+// asGuardian gives a member of the staff an entry among the guardians and returns her account.
+func (s *site) asGuardian(user string) string {
+	s.t.Helper()
+	s.exec(`INSERT INTO guardians (user_id, created_at, updated_at) VALUES ($1::uuid, '2026-08-01', '2026-08-01')`, user)
+	return user
+}

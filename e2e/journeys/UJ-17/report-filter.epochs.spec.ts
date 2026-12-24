@@ -7,6 +7,7 @@ import { setUpLevels, setUpSites } from '../../fixtures/grids';
 import { useSession } from '../../fixtures/login';
 import { reportWorld } from '../../fixtures/reports';
 import { seed } from '../../fixtures/seed';
+import { slowAnswers } from '../../fixtures/slow-answers';
 
 // UJ-17.S151 (slice 2G.7, wish #470, feature epochs, boards CoachReports and StatisticsPdf; REQ-CUST-ACAD-026): the evaluations by site,
 // level and coach, as the lists have them.
@@ -32,6 +33,7 @@ test('Lernwil, Oberstufe, Lukas Meier: the list and the PDF hold the same childr
   });
   const karin = await newPage();
   await useSession(karin, 'karin');
+  const net = await slowAnswers(karin);
   const people = karin.getByTestId('cr.person');
   const school = async () => {
     await karin.goto('/coachees/reports');
@@ -39,8 +41,11 @@ test('Lernwil, Oberstufe, Lukas Meier: the list and the PDF hold the same childr
   };
   await school();
   await expect(people).toHaveCount(seed.roster.students.length);
+  // Two choices in a row, the second before the answer to the first: both hold.
+  net.hold();
   await filter(karin, 'site').selectOption({ label: LERNWIL });
   await filter(karin, 'level').selectOption({ label: 'Oberstufe' });
+  net.release();
   await expect(people).toHaveCount(upper.length);
   await karin.getByTestId('cr.filter.coach').selectOption({ label: 'Lukas Meier' });
   const his = upper.filter((s) => s.coach === 'Lukas Meier');
