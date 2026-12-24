@@ -263,7 +263,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-TECH-SYS-001` | MUST | Footprint | Per-release benchmark (`REQ-TECH-QA-009`) + CI idle-RSS check |
 | `REQ-TECH-SYS-002` | MUST | One binary + PostgreSQL | CI build/size gate |
 | `REQ-TECH-SYS-003` | MUST | Dependency gate | CI dependency allow-list gate |
-| `REQ-TECH-SYS-004` | MUST | Bundle | CI bundle-size gate + Lighthouse on the CI mobile profile |
+| `REQ-TECH-SYS-004` | MUST | Bundle and start | CI bundle-size gate, start gate (`ci/start-files.mjs`: files, size and waves of each start page) + `e2e/smoke/start.spec.ts` (a start page asks for nothing the lists do not name) + Lighthouse on the CI mobile profile |
 | `REQ-TECH-SYS-005` | MUST | Streaming I/O | `UJ-05.S2`, `UJ-07.S1`, `UJ-17.S11`, `UJ-04.E4`, `UJ-04.S40` |
 | `REQ-TECH-SYS-006` | MUST | Typed data | `UJ-05.S4`, `UJ-05.S1` + proto lint (`buf breaking`) in CI |
 | `REQ-TECH-SYS-007` | MUST | Time correctness | `UJ-04.E5`, `UJ-09.E7`, `UJ-09.S31`, `UJ-04.S2`, `UJ-04.S8`, `UJ-08.E2` |

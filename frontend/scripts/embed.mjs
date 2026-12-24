@@ -8,7 +8,9 @@
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { gzipSync } from 'node:zlib';
+import { promisify } from 'node:util';
+import { brotliCompress, constants, gzipSync } from 'node:zlib';
+import { writeLists } from './starts.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const build = join(root, 'frontend', 'dist', 'schulkern');
@@ -16,6 +18,7 @@ const from = join(build, 'browser');
 const to = join(root, 'backend', 'web', 'dist');
 const LIST = '.fingerprinted';
 const PACKED = '.gz';
+const BROTLI = '.br';
 /** The text files, as the server knows them (compressible in backend/internal/httpapi/compress.go). */
 const TEXT = new Set(['.html', '.js', '.css', '.svg', '.json', '.txt', '.webmanifest']);
 
@@ -28,7 +31,8 @@ if (!existsSync(statsPath)) {
   console.error('embed: dist/schulkern/browser-stats.json is missing (statsJson in angular.json)');
   process.exit(1);
 }
-const outputs = Object.keys(JSON.parse(readFileSync(statsPath, 'utf8')).outputs ?? {}).sort();
+const built = JSON.parse(readFileSync(statsPath, 'utf8')).outputs ?? {};
+const outputs = Object.keys(built).sort();
 const fingerprinted = outputs.filter((name) => !name.endsWith('.map') && existsSync(join(from, name)));
 // A name without a hash would be cached for a year and never updated.
 const unhashed = fingerprinted.filter((name) => !/-[A-Za-z0-9_-]{8}\.[a-z0-9]+$/.test(name));
@@ -41,22 +45,36 @@ if (fingerprinted.length === 0 || unhashed.length > 0) {
   process.exit(1);
 }
 
+// Into the build itself, so the bundle gate measures the boot script as it is shipped.
+writeFileSync(join(from, 'boot.js'), writeLists(from, built));
+
 mkdirSync(to, { recursive: true });
 for (const name of readdirSync(to)) {
   if (name !== '.gitkeep') rmSync(join(to, name), { recursive: true, force: true });
 }
 cpSync(from, to, { recursive: true });
 writeFileSync(join(to, LIST), fingerprinted.join('\n') + '\n');
+/** Writes one packed form of a file: .gz/<name>.gz. */
+const pack = (dir, name, packed) => {
+  const target = join(to, dir, `${name}${dir}`);
+  mkdirSync(dirname(target), { recursive: true });
+  writeFileSync(target, packed);
+};
+const brotli = [];
 for (const name of readdirSync(from, { recursive: true })) {
   if (!TEXT.has(extname(name))) continue;
   const raw = readFileSync(join(from, name));
   const packed = gzipSync(raw, { level: 9 });
   if (packed.length >= raw.length) continue;
-  const target = join(to, PACKED, `${name}.gz`);
-  mkdirSync(dirname(target), { recursive: true });
-  writeFileSync(target, packed);
+  pack(PACKED, name, packed);
+  // The browsers take Brotli over https, which is about a tenth smaller; the server cannot make it itself.
+  const params = { [constants.BROTLI_PARAM_SIZE_HINT]: raw.length };
+  brotli.push(
+    promisify(brotliCompress)(raw, { params }).then((br) => br.length < packed.length && pack(BROTLI, name, br)),
+  );
   if (name !== 'index.html') rmSync(join(to, name));
 }
+await Promise.all(brotli);
 console.log(
   `embed: ${readdirSync(from, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile()).length} files in backend/web/dist, ${fingerprinted.length} of them fingerprinted`,
 );

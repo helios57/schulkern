@@ -49,10 +49,10 @@ export const shellRoutes: Routes = [
         const router = inject(Router);
         const i18n = inject(I18n);
         const demo = inject(School).testing()?.demo;
-        if (!(await session.start())) return router.createUrlTree([demo ? '/demo' : '/login']);
-        stream.start();
         // The texts of the requests (slice 2D.4): the dashboard, the coach's and the teacher's pages show them.
-        await i18n.register('requests', requestsDictionary);
+        const [known] = await Promise.all([session.ready(), i18n.register('requests', requestsDictionary)]);
+        if (!known) return router.createUrlTree([demo ? '/demo' : '/login']);
+        stream.start();
         return true;
       },
     },

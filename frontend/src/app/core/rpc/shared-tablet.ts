@@ -1,6 +1,5 @@
 import { DOCUMENT, DestroyRef, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { exhaustMap, fromEvent, merge, throttleTime } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
 import { SessionEnd } from '../session-end';
 
@@ -28,14 +27,27 @@ export function watchSharedTablet(): (() => void) | undefined {
     void sessionEnd.end();
     document.location.assign('/');
   };
-  const used = merge(fromEvent(document, 'pointerdown'), fromEvent(document, 'keydown'))
-    .pipe(
-      throttleTime(USED_EVERY_MS),
-      exhaustMap(() => auth.stillSignedIn()),
-    )
-    .subscribe((signedIn) => {
-      if (!signedIn) leave();
+  // Plain timers: an operator of rxjs would sit in the first load of everyone (FRONTEND-AND-UX §1).
+  let rest: ReturnType<typeof setTimeout> | undefined;
+  let asking = false;
+  let over = false;
+  const used = () => {
+    if (rest !== undefined) return;
+    rest = setTimeout(() => (rest = undefined), USED_EVERY_MS);
+    if (asking) return;
+    asking = true;
+    void auth.stillSignedIn().then((signedIn) => {
+      asking = false;
+      if (!signedIn && !over) leave();
     });
-  inject(DestroyRef).onDestroy(() => used.unsubscribe());
+  };
+  document.addEventListener('pointerdown', used);
+  document.addEventListener('keydown', used);
+  inject(DestroyRef).onDestroy(() => {
+    over = true;
+    clearTimeout(rest);
+    document.removeEventListener('pointerdown', used);
+    document.removeEventListener('keydown', used);
+  });
   return leave;
 }

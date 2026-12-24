@@ -3,8 +3,10 @@ import { Routes } from '@angular/router';
 import { AuthService } from './core/auth/auth.service';
 import { sessionIn } from './core/auth/session.guard';
 import { OFFLINE_READY } from './core/offline-mark';
+import { I18n } from './core/i18n/i18n';
 import { School } from './core/school';
 import { Bare } from './core/shell/bare';
+import { loadStart } from './core/start-files';
 
 // Each area is a lazy route tree (FRONTEND-AND-UX §1): the sign-in pages and the set-up of the
 // second factor in the bare shell, and the signed-in shell with the RPC client, which someone who
@@ -49,10 +51,12 @@ export const routes: Routes = [
     canMatch: [sessionIn('FULL')],
     // A paired tablet has its one view instead of the shell. The two never share a page load: a tablet pairs, and a person signs in
     // there, with a new one.
-    loadChildren: () =>
-      inject(AuthService).person()?.device
-        ? import('./core/devices/device.routes').then((m) => m.deviceRoutes)
-        : import('./core/shell/shell.routes').then((m) => m.shellRoutes),
+    loadChildren: () => {
+      if (inject(AuthService).person()?.device)
+        return import('./core/devices/device.routes').then((m) => m.deviceRoutes);
+      loadStart('shell', inject(I18n).locale());
+      return import('./core/shell/shell.routes').then((m) => m.shellRoutes);
+    },
   },
   { path: '**', redirectTo: '' },
 ];

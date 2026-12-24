@@ -1,8 +1,6 @@
 import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { Subject, exhaustMap, switchMap, takeWhile, timer } from 'rxjs';
 import { Button } from '../../ui/button';
 import { Icon } from '../../ui/icon';
 import { AuthService } from '../auth/auth.service';
@@ -35,26 +33,33 @@ export class DevicePage {
   protected readonly state = signal<'loading' | 'code' | 'signedIn' | 'expired' | 'failed'>('loading');
   /** Who is signed in in this browser: she signs out before the device can be paired. */
   protected readonly person = signal('');
-  private readonly asking = new Subject<void>();
+  /** Asks for the code on the screen every few seconds; a new code or the end of the page stops it. */
+  private asking: ReturnType<typeof setTimeout> | undefined;
+  private turn = 0;
 
   constructor() {
-    this.asking
-      .pipe(
-        switchMap(() =>
-          timer(ASK_MS, ASK_MS).pipe(
-            exhaustMap(() => this.auth.deviceState()),
-            takeWhile((state) => state === 'waiting', true),
-          ),
-        ),
-        takeUntilDestroyed(inject(DestroyRef)),
-      )
-      .subscribe((state) => {
+    inject(DestroyRef).onDestroy(() => this.stop());
+    void this.renew();
+  }
+
+  private stop(): void {
+    this.turn++;
+    clearTimeout(this.asking);
+  }
+
+  private ask(): void {
+    this.stop();
+    const turn = this.turn;
+    this.asking = setTimeout(() => {
+      void this.auth.deviceState().then((state) => {
+        if (turn !== this.turn) return;
+        if (state === 'waiting') this.ask();
         // A new page load: what this tab held of a person before is gone.
         if (state === 'paired') this.location.assign('/');
         if (state === 'none') this.state.set('expired');
         if (state === 'signedIn') void this.renew();
       });
-    void this.renew();
+    }, ASK_MS);
   }
 
   protected async signOut(): Promise<void> {
@@ -83,7 +88,7 @@ export class DevicePage {
       this.code.set(answer.code);
       this.until.set(answer.expiresAt.slice(11, 16));
       this.state.set('code');
-      this.asking.next();
+      this.ask();
     } catch (error) {
       console.warn('no device code', error);
       this.state.set('failed');

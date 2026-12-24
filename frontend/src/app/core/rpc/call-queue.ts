@@ -1,5 +1,5 @@
 import { GrpcError, GrpcStatus, RpcInterceptor } from 'nggorpc';
-import { Observable, Subscriber, Subscription, retry, throwError, timer } from 'rxjs';
+import { Observable, Subscriber, Subscription } from 'rxjs';
 
 /**
  * How many streams one connection holds: `MaxConcurrentStreams` of the server (backend/internal/httpapi/rpc.go, AGENTS.md §5), which
@@ -86,6 +86,7 @@ export function callQueue(limit = MAX_STREAMS - 1, lostReads?: LostReads): RpcIn
     return new Observable<Uint8Array>((out) => {
       let call: Subscription | undefined;
       let holds = false;
+      let pause: ReturnType<typeof setTimeout> | undefined;
       const leave = () => {
         if (!holds) return;
         holds = false;
@@ -97,30 +98,30 @@ export function callQueue(limit = MAX_STREAMS - 1, lostReads?: LostReads): RpcIn
         send: () => {
           open++;
           holds = true;
-          const sent = next(info).pipe(
-            retry({
-              count: WAITS_MS.length,
-              delay: (error: unknown, n) =>
-                again && refused(error) ? timer(WAITS_MS[n - 1]!) : throwError(() => error),
-            }),
-          );
-          call = sent.subscribe({
-            next: (answer) => out.next(answer),
-            error: (error: unknown) => {
-              if (lost(error)) {
-                if (reads.length > 0) lostReads?.note();
-                for (const w of [...commands.splice(0), ...reads.splice(0)]) w.out.error(error);
-              }
-              leave();
-              if (lost(error) && queue === reads) lostReads?.note();
-              out.error(error);
-            },
-            complete: () => {
-              leave();
-              out.complete();
-            },
-          });
+          attempt(0);
         },
+      };
+      const attempt = (n: number): void => {
+        call = next(info).subscribe({
+          next: (answer) => out.next(answer),
+          error: (error: unknown) => {
+            if (again && refused(error) && n < WAITS_MS.length) {
+              pause = setTimeout(() => attempt(n + 1), WAITS_MS[n]);
+              return;
+            }
+            if (lost(error)) {
+              if (reads.length > 0) lostReads?.note();
+              for (const w of [...commands.splice(0), ...reads.splice(0)]) w.out.error(error);
+            }
+            leave();
+            if (lost(error) && queue === reads) lostReads?.note();
+            out.error(error);
+          },
+          complete: () => {
+            leave();
+            out.complete();
+          },
+        });
       };
       queue.push(waiting);
       advance();
@@ -128,6 +129,7 @@ export function callQueue(limit = MAX_STREAMS - 1, lostReads?: LostReads): RpcIn
       return () => {
         const at = queue.indexOf(waiting);
         if (at >= 0) queue.splice(at, 1);
+        clearTimeout(pause);
         call?.unsubscribe();
         leave();
       };

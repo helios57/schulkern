@@ -161,6 +161,8 @@ export class AuthService {
   readonly deviceEnded = signal(false);
   /** The signed-in person, once session() or confirmLink() has answered. */
   readonly person = signal<Person | null>(null);
+  /** See ahead(). */
+  private first: Promise<Response> | undefined;
   private readonly owner = inject(PageOwner);
   private readonly sessionEnd = inject(SessionEnd);
 
@@ -237,13 +239,23 @@ export class AuthService {
     return person;
   }
 
+  /** Asks for the session of the page's first navigation at once; session() takes the answer. The pages before the sign-in need none. */
+  ahead(): void {
+    if (/^\/(login|demo|invite|device)(\/|$)/.test(location.pathname)) return;
+    this.first = this.ask('/auth/session', 'GET');
+    // Nobody waits for it yet: session() meets the error.
+    this.first.catch(() => undefined);
+  }
+
   /**
    * The signed-in person, or null. When the short-lived session cookie has run out, the refresh
    * cookie renews it once (POST /auth/refresh).
    */
   async session(limitMs?: number): Promise<Person | null> {
     const over = this.sessionEnd.ended;
-    let response = await this.ask('/auth/session', 'GET', limitMs);
+    const first = this.first;
+    this.first = undefined;
+    let response = await (first ?? this.ask('/auth/session', 'GET', limitMs));
     if (response.status === 401) response = await this.ask('/auth/refresh', 'POST', limitMs);
     const person = response.status === 401 ? null : await this.json<Person>(response);
     // She signed out while the question was on its way: the answer is about a session that is over.

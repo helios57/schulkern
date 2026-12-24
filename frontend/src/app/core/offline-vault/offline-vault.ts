@@ -1,5 +1,4 @@
 import { DOCUMENT, DestroyRef, Injectable, Signal, WritableSignal, computed, inject, signal } from '@angular/core';
-import { Subscription, fromEvent, timer } from 'rxjs';
 import { deviceNow } from '../browser-clock';
 import { PageOwner } from '../page-owner';
 import { EndReason, SessionEnd } from '../session-end';
@@ -38,7 +37,7 @@ interface Held {
   readonly listed: WritableSignal<boolean>;
   /** When the list ends: by the time that has passed, and by the clock of the device; undefined once it has ended. */
   ends: { elapsed: number; clock: number } | undefined;
-  check: Subscription | undefined;
+  check: ReturnType<typeof setTimeout> | undefined;
   /** The call that was made last; the next one comes after it. */
   last: Promise<unknown>;
 }
@@ -79,17 +78,20 @@ export class OfflineVault {
     this.sessionEnd.keep({ waiting: () => this.counted(), end: async (reason) => this.sessionEnded(reason) });
     const document = inject(DOCUMENT);
     // iOS never asks: there the words of the page are all there is.
-    const closing = fromEvent(document.defaultView!, 'beforeunload').subscribe((event) => {
+    const closing = (event: Event) => {
       if (this.unsent()) event.preventDefault();
-    });
+    };
     // The page is on the screen again, perhaps after hours.
-    const back = fromEvent(document, 'visibilitychange').subscribe(() => {
+    const back = () => {
       for (const held of this.safes.values()) this.listed(held);
-    });
+    };
+    const view = document.defaultView!;
+    view.addEventListener('beforeunload', closing);
+    document.addEventListener('visibilitychange', back);
     inject(DestroyRef).onDestroy(() => {
-      closing.unsubscribe();
-      back.unsubscribe();
-      for (const held of this.safes.values()) held.check?.unsubscribe();
+      view.removeEventListener('beforeunload', closing);
+      document.removeEventListener('visibilitychange', back);
+      for (const held of this.safes.values()) clearTimeout(held.check);
     });
   }
 
@@ -198,15 +200,18 @@ export class OfflineVault {
   }
 
   private watch(held: Held): void {
-    held.check?.unsubscribe();
+    clearTimeout(held.check);
     const left = held.ends!.elapsed - performance.now();
-    held.check = timer(Math.max(Math.min(left, CHECK_MS), 0)).subscribe(() => {
-      if (this.listed(held)) this.watch(held);
-    });
+    held.check = setTimeout(
+      () => {
+        if (this.listed(held)) this.watch(held);
+      },
+      Math.max(Math.min(left, CHECK_MS), 0),
+    );
   }
 
   private endList(held: Held): void {
-    held.check?.unsubscribe();
+    clearTimeout(held.check);
     held.ends = undefined;
     held.list.clear();
     held.listed.set(false);

@@ -2,6 +2,7 @@ import { inject } from '@angular/core';
 import { CanMatchFn, Router } from '@angular/router';
 import { PushNotice } from '../account/push-notice';
 import { School } from '../school';
+import { keepStart } from '../start-files';
 import { AuthService, NoAnswer, SESSION_WAIT_MS, SessionState, homeOf } from './auth.service';
 
 /**
@@ -29,6 +30,8 @@ export const sessionIn =
       if (error instanceof NoAnswer && auth.movesOn(state)) return true;
       throw error;
     }
+    // A session that ended while no page was open, and a paired tablet: no start page to load ahead.
+    if (!person || person.device) keepStart(null);
     // A shared tablet whose pairing has ended shows a new code (UJ-11.S6, E27).
     if (!person && auth.deviceEnded()) return router.parseUrl('/device?ended=1');
     // A tapped push leads to its notice after the sign-in.

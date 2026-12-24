@@ -255,6 +255,8 @@ func TestFrontend_packedByTheBuild(t *testing.T) {
 		".gz/index.html.gz":            {Data: packed.Bytes()},
 		".gz/i18n/main-AB12CD34.js.gz": {Data: packed.Bytes()},
 		".gz/broken.js.gz":             {Data: []byte("no gzip")},
+		".br/index.html.br":            {Data: []byte("brotli page")},
+		".br/i18n/main-AB12CD34.js.br": {Data: []byte("brotli script")},
 		FingerprintList:                {Data: []byte("i18n/main-AB12CD34.js\n")},
 	}})
 	fetch := func(target, accept string, headers ...string) *httptest.ResponseRecorder {
@@ -284,10 +286,35 @@ func TestFrontend_packedByTheBuild(t *testing.T) {
 	if res := fetch("/i18n/main-AB12CD34.js", "", "Range", "bytes=0-5"); res.Code != 206 || res.Body.String() != text[:6] {
 		t.Errorf("a part of the plain file: %d %q", res.Code, res.Body)
 	}
-	for accept, want := range map[string]string{"gzip": packed.String(), "": text} {
+	// Who names Brotli gets that form, also for the page itself; "*" alone may be a tool that knows gzip only.
+	for _, accept := range []string{"gzip, deflate, br, zstd", "br"} {
+		res := fetch("/i18n/main-AB12CD34.js", accept)
+		if h := res.Header(); h.Get("Content-Encoding") != "br" || res.Body.String() != "brotli script" || h.Get("Content-Length") != "13" ||
+			h.Get("Vary") != "Accept-Encoding" || h.Get("Content-Type") != "text/javascript; charset=utf-8" || h.Get("Cache-Control") != "public, max-age=31536000, immutable" {
+			t.Errorf("Accept-Encoding %q: %v %q", accept, h, res.Body)
+		}
+	}
+	for _, accept := range []string{"gzip, br;q=0", "*"} {
+		if res := fetch("/i18n/main-AB12CD34.js", accept); res.Header().Get("Content-Encoding") != "gzip" {
+			t.Errorf("Accept-Encoding %q: %v", accept, res.Header())
+		}
+	}
+	if res := fetch("/broken.js", "br, gzip"); res.Header().Get("Content-Encoding") != "gzip" {
+		t.Errorf("a file without a Brotli form: %v", res.Header())
+	}
+	if res := fetch("/.br/i18n/main-AB12CD34.js.br", "br"); res.Body.String() == "brotli script" {
+		t.Errorf("the Brotli form is served under its own path: %d", res.Code)
+	}
+	tags := map[string]bool{}
+	for accept, want := range map[string]string{"br": "brotli page", "gzip": packed.String(), "": text} {
 		res := fetch("/some/route", accept)
 		if res.Body.String() != want || res.Header().Get("ETag") == "" {
 			t.Errorf("index.html with Accept-Encoding %q: %v", accept, res.Header())
+		}
+		if tag := res.Header().Get("ETag"); tags[tag] {
+			t.Errorf("two forms of index.html share the validator %s", tag)
+		} else {
+			tags[tag] = true
 		}
 		if again := fetch("/some/route", accept, "If-None-Match", res.Header().Get("ETag")); again.Code != 304 {
 			t.Errorf("index.html revalidated with Accept-Encoding %q: %d", accept, again.Code)

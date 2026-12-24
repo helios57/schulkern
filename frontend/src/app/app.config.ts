@@ -7,6 +7,7 @@ import {
 } from '@angular/core';
 import { provideRouter, withNavigationErrorHandler, withRouterConfig } from '@angular/router';
 import { routes } from './app.routes';
+import { AuthService } from './core/auth/auth.service';
 import { Appearance } from './core/appearance/appearance';
 import { I18n } from './core/i18n/i18n';
 import { NavigationNote } from './core/navigation-note';
@@ -28,6 +29,8 @@ export const appConfig: ApplicationConfig = {
     provideAppInitializer(() => {
       const appearance = inject(Appearance);
       const school = inject(School);
+      // Who is signed in is asked beside the texts and the school, not after them.
+      inject(AuthService).ahead();
       return Promise.all([inject(I18n).register('shell', shellDictionary), school.load()]).then(() =>
         appearance.begin(school.locales(), school.defaultLocale()),
       );

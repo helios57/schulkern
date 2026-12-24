@@ -4,7 +4,7 @@ import { provideRouter } from '@angular/router';
 import { PageOwner } from '../page-owner';
 import { fakeDocument } from '../page-owner.testing';
 import { SessionEnd } from '../session-end';
-import { AuthError, AuthService, homeOf } from './auth.service';
+import { AuthError, AuthService, NoAnswer, homeOf } from './auth.service';
 import { Passkeys } from './passkeys';
 
 // The test page is served by the Vitest server, which has none of the /auth/ endpoints: every
@@ -53,6 +53,28 @@ describe('AuthService', () => {
     answer(Response.json(mirjam));
     await expect(late).resolves.toBeNull();
     expect([auth.person(), TestBed.inject(SessionEnd).ended]).toEqual([null, true]);
+    fetched.mockRestore();
+  });
+
+  it('asks for the session of the first navigation ahead, once, and meets its error there', async () => {
+    TestBed.configureTestingModule({ providers: [{ provide: DOCUMENT, useValue: fakeDocument({ opened: [] }) }] });
+    const mirjam = { id: 'mirjam', name: 'Mirjam Keller', email: 'mirjam@example.ch', locale: 'de-CH', state: 'FULL' };
+    const asked: unknown[] = [];
+    let away = false;
+    const fetched = vi.spyOn(window, 'fetch').mockImplementation(async (path) => {
+      asked.push(path);
+      if (away) throw new TypeError('no network');
+      return Response.json(mirjam);
+    });
+    const auth = TestBed.inject(AuthService);
+    auth.ahead();
+    await expect(auth.session()).resolves.toMatchObject({ id: 'mirjam' });
+    expect(asked).toEqual(['/auth/session']);
+    await auth.session();
+    expect(asked).toHaveLength(2);
+    away = true;
+    auth.ahead();
+    await expect(auth.session()).rejects.toBeInstanceOf(NoAnswer);
     fetched.mockRestore();
   });
 

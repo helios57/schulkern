@@ -32,6 +32,8 @@ var compressible = map[string]string{
 type asset struct {
 	// packed: the build holds this text asset only in its gzip form, in packedDir; it is read from there for every answer and never copied.
 	packed bool
+	// br: beside it stands the Brotli form, in brotliDir, for the browsers that take it: about a tenth smaller.
+	br bool
 	// gz is the gzip form of a text asset the server packed itself, nil when the file is not text or does not shrink.
 	gz []byte
 	// etag is the validator of a file the build did not fingerprint (index.html, the favicon):
@@ -43,6 +45,10 @@ type asset struct {
 // name starts with a dot, so nothing in it is served under its own path. A file that is there has no plain form in the build: that would be
 // the largest part of the binary, for clients that do not take gzip. For them the server unpacks it.
 const packedDir = ".gz/"
+
+// brotliDir holds the Brotli form of the packed text assets (".br/main-AB12CD34.js.br"), which the build writes too. The standard library cannot
+// write or read it, so it is only ever sent as it is.
+const brotliDir = ".br/"
 
 // assets holds every servable file of the build, prepared once at start: the
 // bundle budget (REQ-TECH-SYS-004) is a transfer size, and the server must not
@@ -59,7 +65,7 @@ func hidden(name string) bool {
 
 func prepare(web fs.FS) assets {
 	out := assets{}
-	fingerprinted := map[string]bool{}
+	fingerprinted, brotli := map[string]bool{}, map[string]bool{}
 	if list, err := fs.ReadFile(web, FingerprintList); err == nil {
 		for _, name := range strings.Fields(string(list)) {
 			fingerprinted[name] = true
@@ -72,9 +78,14 @@ func prepare(web fs.FS) assets {
 		if err != nil || d.IsDir() {
 			return nil
 		}
+		if inner, ok := strings.CutPrefix(name, brotliDir); ok {
+			brotli[strings.TrimSuffix(inner, ".br")] = true // first in the walk
+			return nil
+		}
 		file, a := name, asset{}
 		if inner, ok := strings.CutPrefix(name, packedDir); ok {
 			name, a.packed = strings.TrimSuffix(inner, ".gz"), true
+			a.br = brotli[name]
 		}
 		if _, known := out[name]; known || hidden(name) {
 			return nil // the packed forms come first in the walk, so a plain file beside one adds nothing
@@ -113,19 +124,25 @@ func prepare(web fs.FS) assets {
 }
 
 // serve answers a request for the file name of the build: 304 when the client
-// holds the current version, the gzip form when there is one and the client
-// accepts it, else the file through fallback. The caller has set Cache-Control.
+// holds the current version, the Brotli or gzip form when there is one and the
+// client accepts it, else the file through fallback. The caller has set Cache-Control.
 func (a asset) serve(w http.ResponseWriter, r *http.Request, web fs.FS, name string, fallback http.Handler) {
 	hasZip := a.packed || a.gz != nil
-	zipped := hasZip && acceptsGzip(r)
+	encoding, dir := "", ""
+	switch {
+	case a.br && accepts(r, "br"):
+		encoding, dir = "br", brotliDir
+	case hasZip && accepts(r, "gzip"):
+		encoding, dir = "gzip", packedDir
+	}
 	if hasZip {
 		w.Header().Add("Vary", "Accept-Encoding")
 	}
 	if a.etag != "" {
-		// The two encodings are different representations and carry different validators.
+		// The encodings are different representations and carry different validators.
 		etag := `"` + a.etag + `"`
-		if zipped {
-			etag = `"` + a.etag + `-gz"`
+		if encoding != "" {
+			etag = `"` + a.etag + "-" + encoding + `"`
 		}
 		w.Header().Set("ETag", etag)
 		if noneMatch(r, etag) {
@@ -133,7 +150,7 @@ func (a asset) serve(w http.ResponseWriter, r *http.Request, web fs.FS, name str
 			return
 		}
 	}
-	if !zipped {
+	if encoding == "" {
 		if contentType, ok := compressible[path.Ext(name)]; ok {
 			w.Header().Set("Content-Type", contentType)
 		}
@@ -152,7 +169,7 @@ func (a asset) serve(w http.ResponseWriter, r *http.Request, web fs.FS, name str
 	var body io.Reader = bytes.NewReader(a.gz)
 	size := int64(len(a.gz))
 	if a.packed {
-		file, err := web.Open(packedDir + name + ".gz")
+		file, err := web.Open(dir + name + strings.TrimSuffix(dir, "/"))
 		if err != nil {
 			writeText(w, http.StatusInternalServerError, "internal error")
 			return
@@ -166,7 +183,7 @@ func (a asset) serve(w http.ResponseWriter, r *http.Request, web fs.FS, name str
 		body, size = file, info.Size()
 	}
 	w.Header().Set("Content-Type", compressible[path.Ext(name)])
-	w.Header().Set("Content-Encoding", "gzip")
+	w.Header().Set("Content-Encoding", encoding)
 	w.Header().Set("Content-Length", strconv.FormatInt(size, 10))
 	w.WriteHeader(http.StatusOK)
 	if r.Method != http.MethodHead {
@@ -199,15 +216,16 @@ func noneMatch(r *http.Request, etag string) bool {
 	return false
 }
 
-// acceptsGzip reads Accept-Encoding (RFC 9110 §12.5.3): gzip with a weight
-// above zero, or "*" with one when gzip is not named. "gzip;q=0", "gzip; q=0.0"
-// and a weight that is no number refuse it.
-func acceptsGzip(r *http.Request) bool {
-	named, gzip, wildcard := false, false, false
+// accepts reads Accept-Encoding (RFC 9110 §12.5.3): the coding with a weight
+// above zero, or "*" with one when the coding is not named (Brotli has to be named: a client that
+// says "*" may be a tool that knows gzip alone). "gzip;q=0", "gzip; q=0.0" and a weight that is no
+// number refuse it.
+func accepts(r *http.Request, want string) bool {
+	named, taken, wildcard := false, false, false
 	for _, part := range strings.Split(r.Header.Get("Accept-Encoding"), ",") {
 		coding, params, _ := strings.Cut(part, ";")
 		coding = strings.ToLower(strings.TrimSpace(coding))
-		if coding != "gzip" && coding != "*" {
+		if coding != want && coding != "*" {
 			continue
 		}
 		weight := 1.0
@@ -222,14 +240,14 @@ func acceptsGzip(r *http.Request) bool {
 			}
 			weight = q
 		}
-		if coding == "gzip" {
-			named, gzip = true, weight > 0
+		if coding == want {
+			named, taken = true, weight > 0
 		} else {
-			wildcard = weight > 0
+			wildcard = weight > 0 && want != "br"
 		}
 	}
 	if named {
-		return gzip
+		return taken
 	}
 	return wildcard
 }

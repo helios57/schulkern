@@ -1,4 +1,4 @@
-import { DOCUMENT, signal } from '@angular/core';
+import { DOCUMENT, inject, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import {
@@ -89,6 +89,31 @@ describe('SessionStore', () => {
     expect(sessionStorage.getItem('schulkern.view')).toBe(`${mirjam.userId}:${Role.ROLE_GUARDIAN}`);
     sessionStorage.removeItem('schulkern.view');
     expect(store.connection.isConnected()).toBe(false);
+  });
+
+  it('asks WhoAmI once per navigation, however many guards and resolvers need it, and keeps her start page', async () => {
+    let asked = 0;
+    const client = new AnsweringClient(() => (asked++, { ...mirjam, features: ['epochs'] }));
+    const guard = async () => (await inject(SessionStore).start()) || true;
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([
+          { path: '**', canMatch: [guard], resolve: { me: () => inject(SessionStore).ready() }, children: [] },
+        ]),
+        { provide: NG_GO_RPC_CLIENT, useValue: client },
+        SessionStore,
+      ],
+    });
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/one');
+    expect(asked).toBe(1);
+    await router.navigateByUrl('/two');
+    expect(asked).toBe(2);
+    // Outside a navigation it asks.
+    await TestBed.inject(SessionStore).ready();
+    expect(asked).toBe(3);
+    expect(localStorage.getItem('sk.start')).toBe('week');
+    localStorage.removeItem('sk.start');
   });
 
   it('loads the page anew for another person in the same tab, never for the same one', async () => {

@@ -13,6 +13,8 @@ import { Role, SessionServiceDefinition, WhoAmIResponse } from '../../../gen/sch
 import { Appearance } from '../appearance/appearance';
 import { fromWire } from '../appearance/wire';
 import { School, setOwnGradeLabels } from '../school';
+import { startPage } from '../shell/start-page';
+import { keepStart, loadStart } from '../start-files';
 import { EventStream } from './events';
 import { socketUrl } from './rpc';
 import { watchSharedTablet } from './shared-tablet';
@@ -64,6 +66,8 @@ export class SessionStore {
    */
   private readonly reached = signal(true);
   private looks = 0;
+  /** The navigation in which WhoAmI has answered last. */
+  private asked: number | undefined;
   /** The connection is gone: what the page shows is what it last heard, and what it sends waits. */
   readonly lost = computed(() => !this.reached() || this.client.connectionState() === ConnectionState.Reconnecting);
   /** Whether a call goes out now; while it is false it would wait and go out later. */
@@ -224,6 +228,7 @@ export class SessionStore {
   choose(role: Role): void {
     this.chosen.set(role);
     keepView(this.me()?.userId ?? '', role);
+    keepStart(startPage(role, this.features()));
   }
 
   /** Asks WhoAmI again: who she is now, with the appearance it reports, if newer than the one held. */
@@ -247,6 +252,12 @@ export class SessionStore {
     } catch (error) {
       console.warn('WhoAmI did not answer', error);
     }
+  }
+
+  /** Asks who is signed in, unless a guard of the same navigation has just done it: one question less before the first page. */
+  async ready(): Promise<boolean> {
+    const navigation = this.router.currentNavigation()?.id;
+    return (navigation !== undefined && navigation === this.asked && this.me() !== null) || this.start();
   }
 
   /**
@@ -304,6 +315,12 @@ export class SessionStore {
     this.i18n.setRoleNames(me.roleNames);
     this.chosen.set(keptView(me.userId));
     this.me.set(me);
+    const navigation = this.router.currentNavigation();
+    this.asked = navigation?.id;
+    // The next page load begins with the files of her start page; this one asks for them now.
+    const start = me.device ? null : startPage(this.view(), me.features);
+    keepStart(start);
+    if (start && navigation?.extractedUrl.toString() === '/') loadStart(start, this.i18n.locale());
     return true;
   }
 

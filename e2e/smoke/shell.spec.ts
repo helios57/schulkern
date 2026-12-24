@@ -173,7 +173,7 @@ test.describe('@smoke shell', () => {
   test('index.html is revalidated, fingerprinted assets are immutable', async ({ request }) => {
     const index = await request.get('/');
     const etag = index.headers()['etag'] ?? '';
-    expect(etag).toMatch(/^"[0-9a-f]{24}(-gz)?"$/);
+    expect(etag).toMatch(/^"[0-9a-f]{24}(-gzip|-br)?"$/);
     expect(index.headers()['cache-control']).toBe('no-cache');
     const again = await request.get('/', { headers: { 'If-None-Match': etag } });
     expect(again.status()).toBe(304);
@@ -196,7 +196,7 @@ test.describe('@smoke shell', () => {
     expect(linked).toContain('boot.js');
     const boot = await request.get('/boot.js');
     expect(boot.headers()['cache-control']).toBe('no-cache');
-    expect(boot.headers()['etag']).toMatch(/^"[0-9a-f]{24}(-gz)?"$/);
+    expect(boot.headers()['etag']).toMatch(/^"[0-9a-f]{24}(-gzip|-br)?"$/);
 
     // Every other script and stylesheet of the build is fingerprinted, the lazy chunks and the font included.
     const assets = linked.filter((asset) => asset !== 'theme.css' && asset !== 'boot.js');

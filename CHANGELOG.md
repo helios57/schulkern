@@ -2,6 +2,12 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-24: the app starts in one wave (issue 495)
+
+The device remembers its last start page and loads everything it needs at once, instead of one part after the other; at 100 ms latency and 10 Mbit/s the start page stands after 0.8 to 1.0 instead of 1.9 to 2.4 seconds. The files travel with Brotli, about a tenth smaller than with gzip. CI runs have shorter jobs.
+
+Whoever leaves a page while it loads causes no error in the server's log any more. On the evaluations of the coachees, a question about a typed remark goes when a newer answer has overtaken it, and the PDF is of the figures on the screen (issue 105).
+
 ## 2026-12-24: absences, the school bus, the care groups, urgent messages and the pickup restriction (issues 253, 265, 268 and 363)
 
 Guardians report an absence in one form under *Alltag*: half a day, a day or several, with a reason and a note for the teachers. The form names the school days that count and what follows; the lunch follows by itself. The other household learns the days, never the reason; days that are over go to the secretary as a request (migrations 0403 and 0408). Every teacher and the office read who is absent on a day and why, and the day sheet shows them apart from the marks *nicht da*. The office's phone number and *Mittag*, the border between morning and afternoon, are settings of the school (migrations 0404 and 0405).

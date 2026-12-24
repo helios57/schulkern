@@ -1,4 +1,5 @@
 import { Injectable, inject, signal } from '@angular/core';
+import { keepStart } from './start-files';
 import { Unsaved } from './unsaved';
 
 /** left: she signed out, or the page of another person opens. ended: the server ended the session; the same person may sign in again here. */
@@ -81,6 +82,8 @@ export class SessionEnd {
 
   async end(reason: EndReason = 'left'): Promise<void> {
     this.over.set(true);
+    // Her start page is not loaded ahead for whoever comes next.
+    keepStart(null);
     this.ends.forEach((end) => end());
     this.unsaved.release();
     await Promise.all([...this.kept].map((k) => k.end(reason)));
