@@ -3,7 +3,18 @@ import { expect, test } from '../../fixtures';
 import { withRpc } from '../../fixtures/catalog';
 import { bytesOf, downloadOf, pdfPageLines } from '../../fixtures/exports';
 import { signIn, simonEmail, useSession } from '../../fixtures/login';
-import { LEO, askAll, askPdf, block, dayOf, names, overviewWorld, setOverview } from '../../fixtures/plan-overview';
+import {
+  LEO,
+  askAll,
+  askPdf,
+  block,
+  coachOf,
+  dayOf,
+  names,
+  newChild,
+  overviewWorld,
+  setOverview,
+} from '../../fixtures/plan-overview';
 import { seed } from '../../fixtures/seed';
 import { codeOf } from '../../fixtures/weekplans';
 import { offer, moduleId } from '../../fixtures/warnings';
@@ -52,7 +63,7 @@ test.describe('UJ-16 the overview of the week plans', () => {
     ]);
     expect(await dayOf(leo, 1)).toEqual(['frei', 'frei', '', 'frei']);
     expect(await dayOf(leo, 2)).toEqual(['Werken', 'frei', 'Kochen 12:00–13:15 Oberstufe Spielhausen', 'frei']);
-    await expect(leo.getByTestId('overview.unplaced')).toHaveText('Ohne feste Zeit: Fotografie');
+    await expect(leo.getByTestId('overview.unplaced')).toHaveText('Ohne feste Zeit: Fotografie Oberstufe Spielhausen');
     // Mael holds nothing: his grid alone. Nobody of the other levels has a week.
     await expect(block(page, 'Mael W.').getByTestId('overview.column')).toHaveCount(3);
     await expect(page.getByTestId('overview.week')).toHaveCount(2);
@@ -71,6 +82,14 @@ test.describe('UJ-16 the overview of the week plans', () => {
       await enrolFor(admin, w.leo, singing);
     });
     await expect(leo.locator('[data-day="4"]').getByTestId('overview.entry')).toHaveText('Theater');
+
+    // Live for the coach too: a new child is enrolled with him as her coach, and gets another one.
+    await withRpc(w.office, server, async (admin) => {
+      const mira = await newChild(admin, 'Mira', 'Zeller');
+      await expect(block(page, 'Mira Z.').getByTestId('overview.week')).toBeVisible();
+      await coachOf(admin, mira, 'Ruth Ammann');
+      await expect(block(page, 'Mira Z.')).toHaveCount(0);
+    });
 
     await leo.getByTestId('overview.child.open').click();
     await expect(page.getByTestId('coach.detail.name')).toHaveText(LEO.name);
@@ -212,6 +231,9 @@ test.describe('UJ-16 the overview of the week plans', () => {
     await expect(andrea.getByTestId('overview.child')).toHaveCount(all.length);
     expect(all.length).toBeGreaterThan(40);
     await shot('UJ-16.E81', 'PlanOverview', andrea);
+    // Live for the office: a new child is enrolled.
+    await withRpc(w.office, server, (admin) => newChild(admin, 'Mira', 'Zeller'));
+    await expect(block(andrea, 'Mira Z.').getByTestId('overview.week')).toBeVisible();
     // She has no page of the coach: the child opens in the planner, in the child's name.
     await block(andrea, 'Leo K.').getByTestId('overview.child.open').click();
     await expect(andrea).toHaveURL(new RegExp(`/plan\\?.*student=${w.leo}`));

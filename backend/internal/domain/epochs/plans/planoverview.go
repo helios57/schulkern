@@ -39,7 +39,7 @@ const PlanOverviewAuditField = "epoch_plan_overview"
 const (
 	// overviewPiece is how many children one message of the overview holds: a full week is about 3 KB, the limit of a message 256 KiB.
 	overviewPiece = 25
-	// maxWeekPlans is the most children of one PDF.
+	// maxWeekPlans is the most children a request names.
 	maxWeekPlans = 1000
 )
 
@@ -217,6 +217,9 @@ func (o *PlanOverviewService) GetPlanOverview(req *epochsv1.GetPlanOverviewReque
 	if err := checkChoice(req.GetChoice()); err != nil {
 		return err
 	}
+	if ids := req.GetStudentIds(); len(ids) > maxWeekPlans || slices.ContainsFunc(ids, func(id string) bool { return !isUUID(id) }) {
+		return status.Error(codes.InvalidArgument, "student_ids")
+	}
 	head, children, err := o.overview(ctx, p, req)
 	if err != nil {
 		return o.s.done("reading the week plans", err)
@@ -261,6 +264,9 @@ func (o *PlanOverviewService) overview(ctx context.Context, p session.Principal,
 	list, err := o.narrow(ctx, g.list, want, head)
 	if err != nil {
 		return nil, nil, err
+	}
+	if ids := req.GetStudentIds(); len(ids) > 0 {
+		list = slices.DeleteFunc(slices.Clone(list), func(st people.ListedStudent) bool { return !slices.Contains(ids, st.ID) })
 	}
 	on, err := overviewLevels(ctx, s.pool)
 	if err != nil {
@@ -313,6 +319,10 @@ func (o *PlanOverviewService) weeks(ctx context.Context, p session.Principal, no
 	if err := s.pool.QueryRow(ctx, `SELECT preferred_locale FROM users WHERE user_id = $1::uuid`, p.UserID).Scan(&tag); err != nil {
 		return nil, err
 	}
+	taken, err := takenBy(ctx, s.pool, e, ids)
+	if err != nil {
+		return nil, err
+	}
 	pc := printouts.Context{Locale: i18n.Parse(tag), Coaching: coaching}
 	out := map[string]*epochsv1.PlanOverviewWeek{}
 	for _, v := range views {
@@ -320,7 +330,10 @@ func (o *PlanOverviewService) weeks(ctx context.Context, p session.Principal, no
 		if periods := known[v.StudentId]; len(periods) > 0 {
 			attends = periods[0].Attends
 		}
-		out[v.StudentId] = pc.PlanOverview(v, attends)
+		out[v.StudentId] = pc.PlanOverview(v, attends, func(w *epochsv1.GridWindow) bool {
+			_, free := freeIn(w, taken[v.StudentId])
+			return free
+		})
 	}
 	return out, nil
 }

@@ -243,6 +243,7 @@
   "planOverview.requested": "angefragt",
   "planOverview.waitlisted": "Warteliste",
   "planOverview.trial": "Schnuppern",
+  "planOverview.once": "einmal am {date}",
   "planOverview.setting": "Übersicht der Wochenpläne",
   "planOverview.setting.help": "Coaches sehen die Wochenpläne ihrer Coachees untereinander, eine Zeile pro Tag. Alle Wochenpläne in einem PDF gibt es auf jeder Stufe.",
   "coach.over": "Epoche {n} · {from}–{to}",

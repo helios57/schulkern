@@ -149,8 +149,21 @@
   border-top: 1px dashed var(--sk-border-strong);
 }
 
+/* What has no fixed time stands side by side. */
+.sk-po-loose .sk-po-entry {
+  display: inline-block;
+  margin: 1px 10px 1px 0;
+  padding: 0;
+  border: 0;
+}
+
+.sk-po-loose .sk-po-entry .sk-po-time,
+.sk-po-loose .sk-po-entry .sk-po-state {
+  display: inline;
+}
+
 /* An offering of another time grid (REQ-CUST-ACAD-065), the frame of the week plan. */
-.sk-po-entry.sk-po-other {
+.sk-po-week .sk-po-entry.sk-po-other {
   padding: 2px 4px;
   border: 0;
   border-radius: 3px;

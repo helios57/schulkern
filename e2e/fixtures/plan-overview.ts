@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { firstValueFrom, toArray } from 'rxjs';
+import { MasterDataServiceDefinition } from '../../frontend/src/gen/schulkern/core/v1/people';
 import { PlanOverviewServiceDefinition } from '../../frontend/src/gen/schulkern/epochs/v1/plan_overview';
 import { withRpc } from './catalog';
 import { type ExtraWorld, LEO, extraWorld } from './extra-windows';
@@ -14,6 +15,7 @@ import { enrolFor } from './week';
  * another grid over lunch and *Fotografie* without a fixed time; the *Mittelstufe* has the overview. Epoch 3 runs from 2027-01-11.
  */
 const service = PlanOverviewServiceDefinition;
+const people = MasterDataServiceDefinition;
 
 export const RUNNING_DAY = '2027-01-11T08:00:00+01:00';
 
@@ -47,6 +49,41 @@ export async function overviewWorld(
   return w;
 }
 
+/** The office enrols a new child in Leo's class, with Lukas Meier as her coach; returns her ID. */
+export async function newChild(admin: RawRpc, firstName: string, lastName: string): Promise<string> {
+  const { classes } = await firstValueFrom(admin.transport.request(people, people.methods.listClasses, {}));
+  const { coaches } = await firstValueFrom(admin.transport.request(people, people.methods.getCoaching, { siteId: '' }));
+  const made = await firstValueFrom(
+    admin.transport.request(people, people.methods.createStudent, {
+      idempotencyKey: crypto.randomUUID(),
+      firstName,
+      lastName,
+      birthDate: undefined,
+      locale: 'de-CH',
+      email: '',
+      grade: 5,
+      classId: classes.find((c) => c.name === LEO.class)!.id,
+      coachUserId: coaches.find((c) => c.name === 'Lukas Meier')!.userId,
+      guardians: [],
+    }),
+  );
+  return made.id;
+}
+
+/** The office gives a child another coach. */
+export async function coachOf(admin: RawRpc, studentId: string, coach: string): Promise<void> {
+  const { coaches } = await firstValueFrom(admin.transport.request(people, people.methods.getCoaching, { siteId: '' }));
+  await firstValueFrom(
+    admin.transport.request(people, people.methods.moveCoachees, {
+      idempotencyKey: crypto.randomUUID(),
+      studentIds: [studentId],
+      coachUserId: coaches.find((c) => c.name === coach)!.userId,
+      message: '',
+      undoable: false,
+    }),
+  );
+}
+
 /** The block of a child. */
 export const block = (page: Page, name: string): Locator =>
   page.locator(`[data-e2e="overview.child"][data-name="${name}"]`);
@@ -69,7 +106,9 @@ export async function names(page: Page): Promise<string[]> {
 export async function askAll(rpc: RawRpc): Promise<string[]> {
   const everybody = { siteId: '', levelId: '', coachUserId: '', classId: '' };
   const pieces = await firstValueFrom(
-    rpc.transport.request(service, service.methods.getPlanOverview, { epochId: '', choice: everybody }).pipe(toArray()),
+    rpc.transport
+      .request(service, service.methods.getPlanOverview, { epochId: '', choice: everybody, studentIds: [] })
+      .pipe(toArray()),
   );
   return pieces.flatMap((p) => p.children).map((c) => c.studentId);
 }

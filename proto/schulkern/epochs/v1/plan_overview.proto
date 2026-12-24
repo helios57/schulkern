@@ -4,10 +4,12 @@ syntax = "proto3";
 
 package schulkern.epochs.v1;
 
+import "schulkern/common/v1/types.proto";
 import "schulkern/epochs/v1/catalog.proto";
 import "schulkern/epochs/v1/coach.proto";
 import "schulkern/epochs/v1/exports.proto";
 import "schulkern/epochs/v1/plans.proto";
+import "schulkern/epochs/v1/self_modules.proto";
 
 option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1;epochsv1";
 
@@ -17,7 +19,7 @@ option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulker
 // The settings are the school admin's.
 service PlanOverviewService {
   // The children the caller reads, narrowed to a choice, by last name, in pieces; the first piece also says what can be chosen. A child of a level
-  // without the overview comes without a week. Reading writes nothing. INVALID_ARGUMENT "epoch_id" or "choice" (an ID that is no UUID); NOT_FOUND
+  // without the overview comes without a week. Reading writes nothing. INVALID_ARGUMENT "epoch_id", "choice" or "student_ids" (an ID that is no UUID, or too many); NOT_FOUND
   // "epoch".
   rpc GetPlanOverview(GetPlanOverviewRequest) returns (stream GetPlanOverviewResponse);
   // Keeps the caller's own choice for the next time (once per idempotency key); no audit row, nobody is told. INVALID_ARGUMENT "idempotency_key" or
@@ -61,6 +63,8 @@ message GetPlanOverviewRequest {
   string epoch_id = 1;
   // What to narrow it to. Unset: what the caller chose last, and before that her own coachees (everybody for whoever coaches nobody).
   PlanOverviewChoice choice = 2;
+  // Only these children of the choice (UUIDs, at most 1000), for the ones a live event named; empty for all of it.
+  repeated string student_ids = 3;
 }
 
 // A piece of the overview.
@@ -151,7 +155,8 @@ message PlanOverviewCell {
   string fixed_label = 4;
   // The child is not at school in the half-day of the window.
   bool absent = 5;
-  // Nothing holds the window, it takes offerings and the child is there (a place on a waitlist holds nothing).
+  // The window of the grid takes offerings, the child is there, and she is free in it as in TimetableService.ListFreeStudents: also beside a place on
+  // a waitlist or an appointment that takes place once, not beside a self module that waits.
   bool free = 6;
   // What stands in it.
   repeated PlanOverviewEntry entries = 7;
@@ -171,6 +176,12 @@ message PlanOverviewEntry {
   EnrolmentStatus status = 5;
   // A trial enrolment.
   bool trial = 6;
+  // A self module that waits for the coach (PROPOSED) or was sent back (REVISION_REQUESTED); unspecified for an approved one and everything else.
+  SelfModuleState self_state = 7;
+  // The day of a coaching appointment that takes place once; unset for one that repeats and everything else.
+  schulkern.common.v1.LocalDate once_on = 8;
+  // The ID of the offering (UUID), for its live event; empty for a self module and an appointment.
+  string offering_id = 9;
 }
 
 // Asks to keep the choice.

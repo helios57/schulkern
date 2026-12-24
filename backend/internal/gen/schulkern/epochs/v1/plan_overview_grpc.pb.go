@@ -39,7 +39,7 @@ const (
 // The settings are the school admin's.
 type PlanOverviewServiceClient interface {
 	// The children the caller reads, narrowed to a choice, by last name, in pieces; the first piece also says what can be chosen. A child of a level
-	// without the overview comes without a week. Reading writes nothing. INVALID_ARGUMENT "epoch_id" or "choice" (an ID that is no UUID); NOT_FOUND
+	// without the overview comes without a week. Reading writes nothing. INVALID_ARGUMENT "epoch_id", "choice" or "student_ids" (an ID that is no UUID, or too many); NOT_FOUND
 	// "epoch".
 	GetPlanOverview(ctx context.Context, in *GetPlanOverviewRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[GetPlanOverviewResponse], error)
 	// Keeps the caller's own choice for the next time (once per idempotency key); no audit row, nobody is told. INVALID_ARGUMENT "idempotency_key" or
@@ -143,7 +143,7 @@ func (c *planOverviewServiceClient) SavePlanOverviewLevel(ctx context.Context, i
 // The settings are the school admin's.
 type PlanOverviewServiceServer interface {
 	// The children the caller reads, narrowed to a choice, by last name, in pieces; the first piece also says what can be chosen. A child of a level
-	// without the overview comes without a week. Reading writes nothing. INVALID_ARGUMENT "epoch_id" or "choice" (an ID that is no UUID); NOT_FOUND
+	// without the overview comes without a week. Reading writes nothing. INVALID_ARGUMENT "epoch_id", "choice" or "student_ids" (an ID that is no UUID, or too many); NOT_FOUND
 	// "epoch".
 	GetPlanOverview(*GetPlanOverviewRequest, grpc.ServerStreamingServer[GetPlanOverviewResponse]) error
 	// Keeps the caller's own choice for the next time (once per idempotency key); no audit row, nobody is told. INVALID_ARGUMENT "idempotency_key" or

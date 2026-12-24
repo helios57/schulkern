@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { NG_GO_RPC_CLIENT } from 'nggorpc';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { EnrolmentStatus } from '../../../../gen/schulkern/epochs/v1/plans';
 import {
@@ -10,10 +10,12 @@ import {
   PlanOverviewChoice,
   PlanOverviewHead,
 } from '../../../../gen/schulkern/epochs/v1/plan_overview';
+import { SelfModuleState } from '../../../../gen/schulkern/epochs/v1/self_modules';
 import { Role } from '../../../../gen/schulkern/core/v1/session';
 import { I18n } from '../../../core/i18n/i18n';
 import { listsDictionary } from '../../../core/lists/lists.i18n';
 import { SessionStore } from '../../../core/rpc/session.store';
+import { planDictionary } from '../plan/plan.i18n';
 import { epochsDictionary } from '../epochs.i18n';
 import { PlanOverviewSetting } from '../office/plan-overview-setting';
 import { modulesDictionary } from '../teacher/modules.i18n';
@@ -56,11 +58,20 @@ const nora = PlanOverviewChild.fromPartial({
             entries: [{ title: 'Robotik', status: EnrolmentStatus.ENROLMENT_STATUS_WAITLISTED, trial: true }],
           },
           { window: false },
-          { window: true, free: true },
+          {
+            window: true,
+            entries: [
+              { title: 'Herbarium', selfState: SelfModuleState.SELF_MODULE_STATE_PROPOSED },
+              { title: 'Coaching', onceOn: { year: 2027, month: 1, day: 12 } },
+            ],
+          },
         ],
       },
     ],
-    unplaced: [{ title: 'Zeichnen' }, { title: 'Chor', status: EnrolmentStatus.ENROLMENT_STATUS_PENDING }],
+    unplaced: [
+      { title: 'Zeichnen', gridName: 'Atelier', offeringId: 'z' },
+      { title: 'Chor', status: EnrolmentStatus.ENROLMENT_STATUS_PENDING },
+    ],
   },
 });
 const leo = PlanOverviewChild.fromPartial({ studentId: 'leo', name: 'Leo K.', className: '3./4. Klasse' });
@@ -71,6 +82,8 @@ describe('the overview of the week plans', () => {
     const calls: { reads: unknown[]; kept: unknown[]; pdfs: unknown[] } = { reads: [], kept: [], pdfs: [] };
     let refuse = false;
     const own = o.own ?? 'lukas';
+    const live = { plans: new Subject<string>(), offerings: new Subject<string>() };
+    let gone = false;
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
@@ -79,8 +92,9 @@ describe('the overview of the week plans', () => {
           provide: PlanOverviewApi,
           useValue: {
             changes: signal(0),
-            read: (epochId: string, choice?: PlanOverviewChoice) => {
-              calls.reads.push([epochId, choice]);
+            ...live,
+            read: (epochId: string, choice?: PlanOverviewChoice, ids: string[] = []) => {
+              calls.reads.push(ids.length ? [epochId, choice, ids] : [epochId, choice]);
               if (refuse) return Promise.reject(new Error('offline'));
               const head = PlanOverviewHead.fromPartial({
                 epoch: { id: epochId || 'e2', number: 2 },
@@ -103,7 +117,8 @@ describe('the overview of the week plans', () => {
                 withoutOverview: ['Mittelstufe'],
                 readable: o.readable ?? 2,
               });
-              return Promise.resolve({ head, children: o.readable === 0 ? [] : [nora, leo] });
+              const all = o.readable === 0 ? [] : gone ? [leo] : [nora, leo];
+              return Promise.resolve({ head, children: all.filter((c) => !ids.length || ids.includes(c.studentId)) });
             },
             keep: (choice: PlanOverviewChoice) => {
               calls.kept.push(choice);
@@ -121,6 +136,7 @@ describe('the overview of the week plans', () => {
     await i18n.use('de-CH');
     await i18n.register('epochs', epochsDictionary);
     await i18n.register('modules', modulesDictionary);
+    await i18n.register('plan', planDictionary);
     await i18n.register('lists', listsDictionary);
     const fixture = TestBed.createComponent(PlanOverviewPage);
     document.body.append(fixture.nativeElement);
@@ -137,7 +153,16 @@ describe('the overview of the week plans', () => {
       }
       await fixture.whenStable();
     };
-    return { all, text, act, calls, refuse: (is: boolean) => (refuse = is) };
+    return {
+      all,
+      text,
+      act,
+      calls,
+      live,
+      settle: () => fixture.whenStable(),
+      refuse: (is: boolean) => (refuse = is),
+      leaves: () => (gone = true),
+    };
   }
 
   it('draws a line for each day with what stands in each window', async () => {
@@ -145,8 +170,8 @@ describe('the overview of the week plans', () => {
     expect(p.calls.reads).toEqual([['', undefined]]);
     expect(p.text('overview.child.open')).toEqual(['Nora K.', 'Leo K.']);
     expect(p.text('overview.child.about')).toEqual(['Lukas Meier · OS 7/8', 'Ohne Coach · 3./4. Klasse']);
-    // The first column has two times, so it says none and Tuesday says its own.
-    expect(p.text('overview.column')).toEqual(['1', '2 09:45–10:45', '12:15–13:15', '3 13:30–14:30']);
+    // The column says its times, also when a day has another one, which says its own.
+    expect(p.text('overview.column')).toEqual(['1 08:30–09:30', '2 09:45–10:45', '12:15–13:15', '3 13:30–14:30']);
     const [monday, tuesday] = p.all('overview.day');
     expect(p.text('overview.cell', monday)).toEqual([
       'frei',
@@ -158,7 +183,7 @@ describe('the overview of the week plans', () => {
       '08:45–09:45 Coaching',
       'frei Robotik Schnuppern · Warteliste',
       '',
-      'frei',
+      'Herbarium Vorgeschlagen Coaching einmal am 12.01.2027',
     ]);
     expect(p.all('overview.cell', monday).map((c) => c.classList.contains('sk-po-noon'))).toEqual([
       false,
@@ -167,7 +192,8 @@ describe('the overview of the week plans', () => {
       false,
     ]);
     expect(p.all('overview.entry')[0]!.classList).toContain('sk-po-other');
-    expect(p.text('overview.unplaced')).toEqual(['Ohne feste Zeit: Zeichnen, Chor · wartet auf Entscheid']);
+    expect(p.text('overview.unplaced')).toEqual(['Ohne feste Zeit: Zeichnen Atelier Chor wartet auf Entscheid']);
+    expect(p.all('overview.entry', p.all('overview.unplaced')[0])[0]!.classList).toContain('sk-po-other');
     // A level without the overview has the child, not her week.
     expect(p.all('overview.week')).toHaveLength(1);
     expect(p.text('overview.without')[0]).toContain('Mittelstufe');
@@ -196,6 +222,30 @@ describe('the overview of the week plans', () => {
     await p.act(p.all('overview.coach')[0]!, 'ruth');
     expect(p.all('overview.notKept')).toHaveLength(1);
     expect(p.all('overview.failed')).toHaveLength(1);
+  });
+
+  it('reads only the children whose plan or offering changed, and the whole page when one is gone', async () => {
+    const p = await render();
+    const mine = { ...NOTHING, coachUserId: 'lukas' };
+    // Neither of a child who is not here, nor of one without a week, nor of an offering nobody here holds.
+    for (const id of ['tim', 'leo']) p.live.plans.next(id);
+    p.live.offerings.next('robotik');
+    await p.settle();
+    expect(p.calls.reads).toHaveLength(1);
+    p.live.plans.next('nora');
+    await p.settle();
+    p.live.offerings.next('z');
+    await p.settle();
+    expect(p.calls.reads.slice(1)).toEqual([
+      ['e2', mine, ['nora']],
+      ['e2', mine, ['nora']],
+    ]);
+    expect(p.text('overview.child.open')).toEqual(['Nora K.', 'Leo K.']);
+    p.leaves();
+    p.live.plans.next('nora');
+    await p.settle();
+    expect(p.calls.reads.at(-1)).toEqual(['', undefined]);
+    expect(p.text('overview.child.open')).toEqual(['Leo K.']);
   });
 
   it('prints the children who are ticked', async () => {

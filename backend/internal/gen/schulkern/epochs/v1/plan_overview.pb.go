@@ -10,6 +10,7 @@
 package epochsv1
 
 import (
+	v1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -158,7 +159,9 @@ type GetPlanOverviewRequest struct {
 	// The epoch, empty for the current one: the one that runs today, else the one being planned.
 	EpochId string `protobuf:"bytes,1,opt,name=epoch_id,json=epochId,proto3" json:"epoch_id,omitempty"`
 	// What to narrow it to. Unset: what the caller chose last, and before that her own coachees (everybody for whoever coaches nobody).
-	Choice        *PlanOverviewChoice `protobuf:"bytes,2,opt,name=choice,proto3" json:"choice,omitempty"`
+	Choice *PlanOverviewChoice `protobuf:"bytes,2,opt,name=choice,proto3" json:"choice,omitempty"`
+	// Only these children of the choice (UUIDs, at most 1000), for the ones a live event named; empty for all of it.
+	StudentIds    []string `protobuf:"bytes,3,rep,name=student_ids,json=studentIds,proto3" json:"student_ids,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -203,6 +206,13 @@ func (x *GetPlanOverviewRequest) GetEpochId() string {
 func (x *GetPlanOverviewRequest) GetChoice() *PlanOverviewChoice {
 	if x != nil {
 		return x.Choice
+	}
+	return nil
+}
+
+func (x *GetPlanOverviewRequest) GetStudentIds() []string {
+	if x != nil {
+		return x.StudentIds
 	}
 	return nil
 }
@@ -676,7 +686,8 @@ type PlanOverviewCell struct {
 	FixedLabel string `protobuf:"bytes,4,opt,name=fixed_label,json=fixedLabel,proto3" json:"fixed_label,omitempty"`
 	// The child is not at school in the half-day of the window.
 	Absent bool `protobuf:"varint,5,opt,name=absent,proto3" json:"absent,omitempty"`
-	// Nothing holds the window, it takes offerings and the child is there (a place on a waitlist holds nothing).
+	// The window of the grid takes offerings, the child is there, and she is free in it as in TimetableService.ListFreeStudents: also beside a place on
+	// a waitlist or an appointment that takes place once, not beside a self module that waits.
 	Free bool `protobuf:"varint,6,opt,name=free,proto3" json:"free,omitempty"`
 	// What stands in it.
 	Entries       []*PlanOverviewEntry `protobuf:"bytes,7,rep,name=entries,proto3" json:"entries,omitempty"`
@@ -777,7 +788,13 @@ type PlanOverviewEntry struct {
 	// Where the enrolment stands; unspecified for a self module and an appointment.
 	Status EnrolmentStatus `protobuf:"varint,5,opt,name=status,proto3,enum=schulkern.epochs.v1.EnrolmentStatus" json:"status,omitempty"`
 	// A trial enrolment.
-	Trial         bool `protobuf:"varint,6,opt,name=trial,proto3" json:"trial,omitempty"`
+	Trial bool `protobuf:"varint,6,opt,name=trial,proto3" json:"trial,omitempty"`
+	// A self module that waits for the coach (PROPOSED) or was sent back (REVISION_REQUESTED); unspecified for an approved one and everything else.
+	SelfState SelfModuleState `protobuf:"varint,7,opt,name=self_state,json=selfState,proto3,enum=schulkern.epochs.v1.SelfModuleState" json:"self_state,omitempty"`
+	// The day of a coaching appointment that takes place once; unset for one that repeats and everything else.
+	OnceOn *v1.LocalDate `protobuf:"bytes,8,opt,name=once_on,json=onceOn,proto3" json:"once_on,omitempty"`
+	// The ID of the offering (UUID), for its live event; empty for a self module and an appointment.
+	OfferingId    string `protobuf:"bytes,9,opt,name=offering_id,json=offeringId,proto3" json:"offering_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -852,6 +869,27 @@ func (x *PlanOverviewEntry) GetTrial() bool {
 		return x.Trial
 	}
 	return false
+}
+
+func (x *PlanOverviewEntry) GetSelfState() SelfModuleState {
+	if x != nil {
+		return x.SelfState
+	}
+	return SelfModuleState_SELF_MODULE_STATE_UNSPECIFIED
+}
+
+func (x *PlanOverviewEntry) GetOnceOn() *v1.LocalDate {
+	if x != nil {
+		return x.OnceOn
+	}
+	return nil
+}
+
+func (x *PlanOverviewEntry) GetOfferingId() string {
+	if x != nil {
+		return x.OfferingId
+	}
+	return ""
 }
 
 // Asks to keep the choice.
@@ -1345,7 +1383,7 @@ var File_schulkern_epochs_v1_plan_overview_proto protoreflect.FileDescriptor
 
 const file_schulkern_epochs_v1_plan_overview_proto_rawDesc = "" +
 	"\n" +
-	"'schulkern/epochs/v1/plan_overview.proto\x12\x13schulkern.epochs.v1\x1a!schulkern/epochs/v1/catalog.proto\x1a\x1fschulkern/epochs/v1/coach.proto\x1a!schulkern/epochs/v1/exports.proto\x1a\x1fschulkern/epochs/v1/plans.proto\"\x87\x01\n" +
+	"'schulkern/epochs/v1/plan_overview.proto\x12\x13schulkern.epochs.v1\x1a\x1fschulkern/common/v1/types.proto\x1a!schulkern/epochs/v1/catalog.proto\x1a\x1fschulkern/epochs/v1/coach.proto\x1a!schulkern/epochs/v1/exports.proto\x1a\x1fschulkern/epochs/v1/plans.proto\x1a&schulkern/epochs/v1/self_modules.proto\"\x87\x01\n" +
 	"\x12PlanOverviewChoice\x12\x17\n" +
 	"\asite_id\x18\x01 \x01(\tR\x06siteId\x12\x19\n" +
 	"\blevel_id\x18\x02 \x01(\tR\alevelId\x12\"\n" +
@@ -1353,10 +1391,12 @@ const file_schulkern_epochs_v1_plan_overview_proto_rawDesc = "" +
 	"\bclass_id\x18\x04 \x01(\tR\aclassId\"8\n" +
 	"\x12PlanOverviewOption\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\"t\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\"\x95\x01\n" +
 	"\x16GetPlanOverviewRequest\x12\x19\n" +
 	"\bepoch_id\x18\x01 \x01(\tR\aepochId\x12?\n" +
-	"\x06choice\x18\x02 \x01(\v2'.schulkern.epochs.v1.PlanOverviewChoiceR\x06choice\"\x98\x01\n" +
+	"\x06choice\x18\x02 \x01(\v2'.schulkern.epochs.v1.PlanOverviewChoiceR\x06choice\x12\x1f\n" +
+	"\vstudent_ids\x18\x03 \x03(\tR\n" +
+	"studentIds\"\x98\x01\n" +
 	"\x17GetPlanOverviewResponse\x129\n" +
 	"\x04head\x18\x01 \x01(\v2%.schulkern.epochs.v1.PlanOverviewHeadR\x04head\x12B\n" +
 	"\bchildren\x18\x02 \x03(\v2&.schulkern.epochs.v1.PlanOverviewChildR\bchildren\"\xae\x04\n" +
@@ -1402,14 +1442,19 @@ const file_schulkern_epochs_v1_plan_overview_proto_rawDesc = "" +
 	"fixedLabel\x12\x16\n" +
 	"\x06absent\x18\x05 \x01(\bR\x06absent\x12\x12\n" +
 	"\x04free\x18\x06 \x01(\bR\x04free\x12@\n" +
-	"\aentries\x18\a \x03(\v2&.schulkern.epochs.v1.PlanOverviewEntryR\aentries\"\xd0\x01\n" +
+	"\aentries\x18\a \x03(\v2&.schulkern.epochs.v1.PlanOverviewEntryR\aentries\"\xef\x02\n" +
 	"\x11PlanOverviewEntry\x12\x14\n" +
 	"\x05title\x18\x01 \x01(\tR\x05title\x12\x1b\n" +
 	"\tstarts_at\x18\x02 \x01(\tR\bstartsAt\x12\x17\n" +
 	"\aends_at\x18\x03 \x01(\tR\x06endsAt\x12\x1b\n" +
 	"\tgrid_name\x18\x04 \x01(\tR\bgridName\x12<\n" +
 	"\x06status\x18\x05 \x01(\x0e2$.schulkern.epochs.v1.EnrolmentStatusR\x06status\x12\x14\n" +
-	"\x05trial\x18\x06 \x01(\bR\x05trial\"\x89\x01\n" +
+	"\x05trial\x18\x06 \x01(\bR\x05trial\x12C\n" +
+	"\n" +
+	"self_state\x18\a \x01(\x0e2$.schulkern.epochs.v1.SelfModuleStateR\tselfState\x127\n" +
+	"\aonce_on\x18\b \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x06onceOn\x12\x1f\n" +
+	"\voffering_id\x18\t \x01(\tR\n" +
+	"offeringId\"\x89\x01\n" +
 	"\x1dSavePlanOverviewChoiceRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12?\n" +
 	"\x06choice\x18\x02 \x01(\v2'.schulkern.epochs.v1.PlanOverviewChoiceR\x06choice\" \n" +
@@ -1479,7 +1524,9 @@ var file_schulkern_epochs_v1_plan_overview_proto_goTypes = []any{
 	(*Epoch)(nil),                          // 21: schulkern.epochs.v1.Epoch
 	(*EpochChoice)(nil),                    // 22: schulkern.epochs.v1.EpochChoice
 	(EnrolmentStatus)(0),                   // 23: schulkern.epochs.v1.EnrolmentStatus
-	(*ExportFile)(nil),                     // 24: schulkern.epochs.v1.ExportFile
+	(SelfModuleState)(0),                   // 24: schulkern.epochs.v1.SelfModuleState
+	(*v1.LocalDate)(nil),                   // 25: schulkern.common.v1.LocalDate
+	(*ExportFile)(nil),                     // 26: schulkern.epochs.v1.ExportFile
 }
 var file_schulkern_epochs_v1_plan_overview_proto_depIdxs = []int32{
 	0,  // 0: schulkern.epochs.v1.GetPlanOverviewRequest.choice:type_name -> schulkern.epochs.v1.PlanOverviewChoice
@@ -1499,25 +1546,27 @@ var file_schulkern_epochs_v1_plan_overview_proto_depIdxs = []int32{
 	9,  // 14: schulkern.epochs.v1.PlanOverviewDay.cells:type_name -> schulkern.epochs.v1.PlanOverviewCell
 	10, // 15: schulkern.epochs.v1.PlanOverviewCell.entries:type_name -> schulkern.epochs.v1.PlanOverviewEntry
 	23, // 16: schulkern.epochs.v1.PlanOverviewEntry.status:type_name -> schulkern.epochs.v1.EnrolmentStatus
-	0,  // 17: schulkern.epochs.v1.SavePlanOverviewChoiceRequest.choice:type_name -> schulkern.epochs.v1.PlanOverviewChoice
-	24, // 18: schulkern.epochs.v1.ExportWeekPlansResponse.file:type_name -> schulkern.epochs.v1.ExportFile
-	15, // 19: schulkern.epochs.v1.ListPlanOverviewLevelsResponse.levels:type_name -> schulkern.epochs.v1.PlanOverviewLevel
-	15, // 20: schulkern.epochs.v1.SavePlanOverviewLevelResponse.levels:type_name -> schulkern.epochs.v1.PlanOverviewLevel
-	2,  // 21: schulkern.epochs.v1.PlanOverviewService.GetPlanOverview:input_type -> schulkern.epochs.v1.GetPlanOverviewRequest
-	11, // 22: schulkern.epochs.v1.PlanOverviewService.SavePlanOverviewChoice:input_type -> schulkern.epochs.v1.SavePlanOverviewChoiceRequest
-	13, // 23: schulkern.epochs.v1.PlanOverviewService.ExportWeekPlans:input_type -> schulkern.epochs.v1.ExportWeekPlansRequest
-	16, // 24: schulkern.epochs.v1.PlanOverviewService.ListPlanOverviewLevels:input_type -> schulkern.epochs.v1.ListPlanOverviewLevelsRequest
-	18, // 25: schulkern.epochs.v1.PlanOverviewService.SavePlanOverviewLevel:input_type -> schulkern.epochs.v1.SavePlanOverviewLevelRequest
-	3,  // 26: schulkern.epochs.v1.PlanOverviewService.GetPlanOverview:output_type -> schulkern.epochs.v1.GetPlanOverviewResponse
-	12, // 27: schulkern.epochs.v1.PlanOverviewService.SavePlanOverviewChoice:output_type -> schulkern.epochs.v1.SavePlanOverviewChoiceResponse
-	14, // 28: schulkern.epochs.v1.PlanOverviewService.ExportWeekPlans:output_type -> schulkern.epochs.v1.ExportWeekPlansResponse
-	17, // 29: schulkern.epochs.v1.PlanOverviewService.ListPlanOverviewLevels:output_type -> schulkern.epochs.v1.ListPlanOverviewLevelsResponse
-	19, // 30: schulkern.epochs.v1.PlanOverviewService.SavePlanOverviewLevel:output_type -> schulkern.epochs.v1.SavePlanOverviewLevelResponse
-	26, // [26:31] is the sub-list for method output_type
-	21, // [21:26] is the sub-list for method input_type
-	21, // [21:21] is the sub-list for extension type_name
-	21, // [21:21] is the sub-list for extension extendee
-	0,  // [0:21] is the sub-list for field type_name
+	24, // 17: schulkern.epochs.v1.PlanOverviewEntry.self_state:type_name -> schulkern.epochs.v1.SelfModuleState
+	25, // 18: schulkern.epochs.v1.PlanOverviewEntry.once_on:type_name -> schulkern.common.v1.LocalDate
+	0,  // 19: schulkern.epochs.v1.SavePlanOverviewChoiceRequest.choice:type_name -> schulkern.epochs.v1.PlanOverviewChoice
+	26, // 20: schulkern.epochs.v1.ExportWeekPlansResponse.file:type_name -> schulkern.epochs.v1.ExportFile
+	15, // 21: schulkern.epochs.v1.ListPlanOverviewLevelsResponse.levels:type_name -> schulkern.epochs.v1.PlanOverviewLevel
+	15, // 22: schulkern.epochs.v1.SavePlanOverviewLevelResponse.levels:type_name -> schulkern.epochs.v1.PlanOverviewLevel
+	2,  // 23: schulkern.epochs.v1.PlanOverviewService.GetPlanOverview:input_type -> schulkern.epochs.v1.GetPlanOverviewRequest
+	11, // 24: schulkern.epochs.v1.PlanOverviewService.SavePlanOverviewChoice:input_type -> schulkern.epochs.v1.SavePlanOverviewChoiceRequest
+	13, // 25: schulkern.epochs.v1.PlanOverviewService.ExportWeekPlans:input_type -> schulkern.epochs.v1.ExportWeekPlansRequest
+	16, // 26: schulkern.epochs.v1.PlanOverviewService.ListPlanOverviewLevels:input_type -> schulkern.epochs.v1.ListPlanOverviewLevelsRequest
+	18, // 27: schulkern.epochs.v1.PlanOverviewService.SavePlanOverviewLevel:input_type -> schulkern.epochs.v1.SavePlanOverviewLevelRequest
+	3,  // 28: schulkern.epochs.v1.PlanOverviewService.GetPlanOverview:output_type -> schulkern.epochs.v1.GetPlanOverviewResponse
+	12, // 29: schulkern.epochs.v1.PlanOverviewService.SavePlanOverviewChoice:output_type -> schulkern.epochs.v1.SavePlanOverviewChoiceResponse
+	14, // 30: schulkern.epochs.v1.PlanOverviewService.ExportWeekPlans:output_type -> schulkern.epochs.v1.ExportWeekPlansResponse
+	17, // 31: schulkern.epochs.v1.PlanOverviewService.ListPlanOverviewLevels:output_type -> schulkern.epochs.v1.ListPlanOverviewLevelsResponse
+	19, // 32: schulkern.epochs.v1.PlanOverviewService.SavePlanOverviewLevel:output_type -> schulkern.epochs.v1.SavePlanOverviewLevelResponse
+	28, // [28:33] is the sub-list for method output_type
+	23, // [23:28] is the sub-list for method input_type
+	23, // [23:23] is the sub-list for extension type_name
+	23, // [23:23] is the sub-list for extension extendee
+	0,  // [0:23] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_epochs_v1_plan_overview_proto_init() }
@@ -1529,6 +1578,7 @@ func file_schulkern_epochs_v1_plan_overview_proto_init() {
 	file_schulkern_epochs_v1_coach_proto_init()
 	file_schulkern_epochs_v1_exports_proto_init()
 	file_schulkern_epochs_v1_plans_proto_init()
+	file_schulkern_epochs_v1_self_modules_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

@@ -70,6 +70,8 @@ export const coachRoutes: Routes = [
     providers: [PlanOverviewApi],
     resolve: {
       epochs: () => inject(I18n).register('epochs', epochsDictionary),
+      // The states of a self module.
+      plan: () => inject(I18n).register('plan', planDictionary),
       // The names of the weekdays, and the filter by site and level.
       modules: () => inject(I18n).register('modules', modulesDictionary),
       lists: () => inject(I18n).register('lists', listsDictionary),

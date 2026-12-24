@@ -243,6 +243,7 @@
   "planOverview.requested": "requested",
   "planOverview.waitlisted": "Waitlist",
   "planOverview.trial": "Trial",
+  "planOverview.once": "once on {date}",
   "planOverview.setting": "Overview of the week plans",
   "planOverview.setting.help": "Coaches see the week plans of their coachees below each other, one line per day. All week plans in one PDF exist on every level.",
   "coach.over": "Epoch {n} · {from}–{to}",

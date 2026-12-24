@@ -558,3 +558,106 @@ func (c *countingConn) QueryRow(ctx context.Context, sql string, args ...any) pg
 	c.n++
 	return c.Conn.QueryRow(ctx, sql, args...)
 }
+
+// REQ-CUST-ACAD-089: a window is free in the overview exactly when the list of who is free names the child, whatever stands in it.
+func TestPlanOverview_free(t *testing.T) {
+	t.Parallel()
+	o := newOverview(t)
+	if err := o.on(o.upper, true); err != nil {
+		t.Fatal(err)
+	}
+	grid := o.id(`SELECT time_grid_id::text FROM time_grids WHERE is_default`)
+	timetable := plans.NewTimetableService(o.site.svc)
+	// week is Norah's Tuesday, after every window of every child was compared with the list.
+	week := func(name string) (string, *epochsv1.PlanOverviewWeek) {
+		t.Helper()
+		all := &epochsv1.PlanOverviewChoice{LevelId: o.upper}
+		_, children := o.must(o.office, o.epoch, all)
+		list, err := timetable.ListFreeStudents(o.office, &epochsv1.ListFreeStudentsRequest{EpochId: o.epoch, GridId: grid})
+		if err != nil {
+			t.Fatal(err)
+		}
+		free := map[string]bool{}
+		for _, w := range list.Windows {
+			for _, f := range w.Free {
+				st := list.Students[f.Student]
+				free[fmt.Sprint(st.ClassName, st.Name[:strings.Index(st.Name, " ")+2], w.Weekday, w.Position)] = true
+			}
+		}
+		var nora *epochsv1.PlanOverviewWeek
+		for _, c := range children {
+			if c.StudentId == o.nora {
+				nora = c.Week
+			}
+			for _, d := range c.Week.Days {
+				for i, cell := range d.Cells {
+					if p := c.Week.Columns[i].Position; cell.Window && p > 0 && cell.FixedLabel == "" {
+						if want := free[fmt.Sprint(c.ClassName, c.Name[:strings.Index(c.Name, " ")+2], d.Weekday, p)]; cell.Free != want {
+							t.Errorf("%s: %s, weekday %d, window %d: free %v, the list says %v", name, c.Name, d.Weekday, p, cell.Free, want)
+						}
+					} else if cell.Free {
+						t.Errorf("%s: %s, weekday %d: free in no window of the grid", name, c.Name, d.Weekday)
+					}
+				}
+			}
+		}
+		return strings.Split(drawnWeek(nora), "\n")[1], nora
+	}
+	entry := func(w *epochsv1.PlanOverviewWeek) *epochsv1.PlanOverviewEntry { return w.Days[1].Cells[3].Entries[0] }
+
+	o.exec(`INSERT INTO self_modules (student_id, epoch_id, title, workload_ws, weekday, window_position, grid_id, submitted_at, created_at, updated_at)
+		SELECT $1::uuid, $2::uuid, 'Herbarium', 1, 2, 4, $3::uuid, $4, $4, $4`, o.nora, o.epoch, grid, o.clock.Now())
+	for state, want := range map[string]epochsv1.SelfModuleState{"PROPOSED": epochsv1.SelfModuleState_SELF_MODULE_STATE_PROPOSED,
+		"REVISION_REQUESTED": epochsv1.SelfModuleState_SELF_MODULE_STATE_REVISION_REQUESTED, "APPROVED": epochsv1.SelfModuleState_SELF_MODULE_STATE_UNSPECIFIED} {
+		o.exec(`UPDATE self_modules SET state = $1, decided_by = $2::uuid, decided_at = $3, decision_comment = 'Bitte kürzer'`, state, o.lukasID, o.clock.Now())
+		if got, w := week(state); got != "2 frei | frei | frei | / | Herbarium | frei" || entry(w).SelfState != want {
+			t.Errorf("a self module in %s: %s %v", state, got, w.Days[1].Cells[3].Entries)
+		}
+	}
+	// The paper has no self module that waits.
+	o.exec(`UPDATE self_modules SET state = 'PROPOSED', decided_by = NULL, decided_at = NULL, decision_comment = NULL`)
+	if f, err := o.export(o.lukas, o.epoch, o.nora); err != nil || strings.Contains(printed(f.Data), "Herbarium") {
+		t.Errorf("a proposal on paper: %v", err)
+	}
+	o.exec(`DELETE FROM self_modules`)
+
+	o.exec(`INSERT INTO coaching_grid_settings (grid_id, enabled, updated_at) VALUES ($1::uuid, true, $2) ON CONFLICT (grid_id) DO UPDATE SET enabled = true`, grid, o.clock.Now())
+	appointment := o.id(`INSERT INTO coaching_appointments (coach_user_id, grid_id, weekday, window_id, repeat, first_day, last_day, updated_at, row_version)
+		SELECT $2::uuid, grid_id, 2, time_window_id, 'ONCE', '2026-10-27', '2026-10-27', $3, 1 FROM time_windows WHERE grid_id = $1::uuid AND weekday = 2 AND position = 4
+		RETURNING appointment_id::text`, grid, o.lukasID, o.clock.Now())
+	o.exec(`INSERT INTO coaching_appointment_students (appointment_id, student_id) VALUES ($1::uuid, $2::uuid)`, appointment, o.nora)
+	if got, w := week("a single appointment"); got != "2 frei | frei | frei | / | frei + Coaching | frei" || entry(w).OnceOn.GetDay() != 27 {
+		t.Errorf("a single appointment: %s", got)
+	}
+	o.exec(`UPDATE coaching_appointments SET repeat = 'WEEKLY', last_day = NULL`)
+	if got, w := week("a weekly appointment"); got != "2 frei | frei | frei | / | Coaching | frei" || entry(w).OnceOn != nil {
+		t.Errorf("a weekly appointment: %s", got)
+	}
+
+	// An offering of another grid without a fixed time says whose it is.
+	other := o.id(`INSERT INTO time_grids (name, level_id) VALUES ('Atelier', $1::uuid) RETURNING time_grid_id::text`, o.primar)
+	loose := o.offer("Zeichnen", 0, 0, 0, 0, true)
+	if _, err := o.site.svc.Enrol(o.admin, &epochsv1.EnrolRequest{IdempotencyKey: key(), StudentId: o.nora, OfferingId: loose}); err != nil {
+		t.Fatal(err)
+	}
+	o.exec(`UPDATE module_offerings SET grid_id = $1::uuid WHERE offering_id = $2::uuid`, other, loose)
+	if _, w := week("without a fixed time"); len(w.Unplaced) != 1 || w.Unplaced[0].GridName != "Atelier" || w.Unplaced[0].OfferingId != loose {
+		t.Errorf("without a fixed time: %v", w.Unplaced)
+	}
+
+	// Only the children a live event named.
+	some := func(ids ...string) ([]*epochsv1.PlanOverviewChild, error) {
+		stream := &sent[epochsv1.GetPlanOverviewResponse]{ctx: o.lukas}
+		err := o.svc.GetPlanOverview(&epochsv1.GetPlanOverviewRequest{EpochId: o.epoch, StudentIds: ids}, stream)
+		if err != nil {
+			return nil, err
+		}
+		return stream.list[0].Children, nil
+	}
+	if got, err := some(o.nora, o.studentNamed("Noah Stucki")); err != nil || namesOf(got) != "Norah K." || got[0].Week == nil {
+		t.Errorf("one of his coachees and one of another coach: %s %v", namesOf(got), err)
+	}
+	if _, err := some("x"); code(err) != codes.InvalidArgument {
+		t.Errorf("no UUID: %v", err)
+	}
+}

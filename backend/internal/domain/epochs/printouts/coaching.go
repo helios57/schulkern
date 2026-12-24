@@ -38,6 +38,9 @@ func (c Context) layoutCoaching(out *plan, v *epochsv1.GetCoacheePlanResponse, c
 		}
 		wd := int(a.GetWeekday())
 		entry := &epochsv1.PlanOverviewEntry{Title: c.t(i18n.PrintCoaching, nil), StartsAt: a.GetStartsAt(), EndsAt: a.GetEndsAt()}
+		if a.GetRepeat() == epochsv1.CoachingRepeat_COACHING_REPEAT_ONCE {
+			entry.OnceOn = first
+		}
 		from, to, _ := covered(wd, 0, 0, a.GetStartsAt(), a.GetEndsAt(), true, true)
 		if from < 0 {
 			out.untimed = append(out.untimed, entry)

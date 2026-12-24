@@ -1,4 +1,6 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { EpochState } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { EpochChoice } from '../../../../gen/schulkern/epochs/v1/coach';
@@ -6,15 +8,15 @@ import { EnrolmentStatus } from '../../../../gen/schulkern/epochs/v1/plans';
 import {
   PlanOverviewChild,
   PlanOverviewChoice,
-  PlanOverviewColumn,
   PlanOverviewEntry,
   PlanOverviewWeek,
 } from '../../../../gen/schulkern/epochs/v1/plan_overview';
+import { SelfModuleState } from '../../../../gen/schulkern/epochs/v1/self_modules';
 import { Role } from '../../../../gen/schulkern/core/v1/session';
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
 import { oneAtATime } from '../../../core/lists/kept-choice';
 import { PlaceChoice, PlaceFilter } from '../../../core/lists/place-filter';
-import { value } from '../../../core/people/labels';
+import { numericDate, value } from '../../../core/people/labels';
 import { officeView } from '../../../core/people/office';
 import { SessionStore } from '../../../core/rpc/session.store';
 import { WayBack } from '../../../core/way-back';
@@ -32,6 +34,12 @@ const STATES: Partial<Record<EnrolmentStatus, I18nKey>> = {
   [EnrolmentStatus.ENROLMENT_STATUS_WAITLISTED]: 'epochs.planOverview.waitlisted',
 };
 
+/** A self module that waits, in the words of the week planner. */
+const SELF_STATES: Partial<Record<SelfModuleState, I18nKey>> = {
+  [SelfModuleState.SELF_MODULE_STATE_PROPOSED]: 'plan.self.chip.proposed',
+  [SelfModuleState.SELF_MODULE_STATE_REVISION_REQUESTED]: 'plan.self.chip.revision',
+};
+
 /**
  * *Wochenpläne* (issue 457; REQ-CUST-ACAD-091; board PlanOverview; UJ-16.S81 to S84, E81): a block for each child, a line for each day and a
  * column for each window of her own time grid. The server places everything; the page only draws. It opens with what was chosen last, and always
@@ -39,7 +47,7 @@ const STATES: Partial<Record<EnrolmentStatus, I18nKey>> = {
  */
 @Component({
   selector: 'sk-plan-overview-page',
-  imports: [Icon, PlaceFilter, PrintButton, RouterLink],
+  imports: [Icon, NgTemplateOutlet, PlaceFilter, PrintButton, RouterLink],
   templateUrl: './plan-overview.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -95,18 +103,38 @@ export class PlanOverviewPage {
       this.printed().map((c) => c.studentId),
     );
 
+  /** The whole page has to be read, or only the children whose plan or offering changed. */
+  private whole = true;
+  private readonly touched = { children: new Set<string>(), offerings: new Set<string>() };
+
   private readonly load = oneAtATime(async () => {
-    const [epochId, picked] = [this.epochId(), this.picked()];
+    const [epochId, picked, shown] = [this.epochId(), this.picked(), this.overview()];
+    const whole = this.whole || !shown;
+    const ids = whole ? [] : this.changedOf(shown);
+    this.whole = false;
+    this.touched.children.clear();
+    this.touched.offerings.clear();
+    if (!whole && ids.length === 0) return;
     this.loading.set(true);
     try {
-      const got = await this.api.read(epochId, picked);
+      const got = whole
+        ? await this.api.read(epochId, picked)
+        : await this.api.read(shown.head.epoch?.id ?? '', shown.head.choice, ids);
       // Something else was chosen meanwhile: the next load follows.
       if (epochId !== this.epochId() || picked !== this.picked()) return;
-      this.overview.set(got);
+      if (whole) this.overview.set(got);
+      else {
+        const news = new Map(got.children.map((c) => [c.studentId, c]));
+        // One who is not there any more changes the choices too: the whole page follows.
+        if (news.size < ids.length) this.reload();
+        else this.overview.set({ ...shown, children: shown.children.map((c) => news.get(c.studentId) ?? c) });
+      }
       this.answered = picked;
       this.failed.set(false);
     } catch (error) {
       console.warn('the week plans did not load', error);
+      // What was asked for is still missing: the next event reads everything.
+      this.whole = true;
       this.failed.set(true);
     } finally {
       this.loading.set(false);
@@ -121,8 +149,36 @@ export class PlanOverviewPage {
       this.api.changes();
       this.epochId();
       this.picked();
-      untracked(() => void this.load());
+      untracked(() => this.reload());
     });
+    this.api.plans.pipe(takeUntilDestroyed()).subscribe((id) => {
+      this.touched.children.add(id);
+      void this.load();
+    });
+    this.api.offerings.pipe(takeUntilDestroyed()).subscribe((id) => {
+      this.touched.offerings.add(id);
+      void this.load();
+    });
+  }
+
+  private reload(): void {
+    this.whole = true;
+    void this.load();
+  }
+
+  /** The children with a week whose plan changed, or who hold an offering that changed. */
+  private changedOf(shown: PlanOverview): string[] {
+    const { children, offerings } = this.touched;
+    const holds = (e: PlanOverviewEntry) => offerings.has(e.offeringId);
+    return shown.children
+      .filter(
+        ({ studentId, week }) =>
+          week &&
+          (children.has(studentId) ||
+            week.unplaced.some(holds) ||
+            week.days.some((d) => d.cells.some((c) => c.entries.some(holds)))),
+      )
+      .map((c) => c.studentId);
   }
 
   /** What was chosen counts at once, and is kept for the next time as the server understood it: each after the one before. */
@@ -188,18 +244,15 @@ export class PlanOverviewPage {
     return column === week.morning && column > 0;
   }
 
-  /** The columns say their times when every day with the window has the same. */
-  protected times(week: PlanOverviewWeek, column: PlanOverviewColumn, i: number): string {
-    return week.days.some((d) => d.cells[i]?.startsAt) ? '' : `${column.startsAt}–${column.endsAt}`;
-  }
-
-  /** "wartet", "Schnuppern · Warteliste"; '' for an enrolment that holds. */
+  /** "wartet", "Schnuppern · Warteliste", "einmal am 18.01.2027"; '' for what simply holds. */
   protected state(e: PlanOverviewEntry): string {
-    const key = STATES[e.status];
-    return [e.trial && this.i18n.t('epochs.planOverview.trial'), key && this.i18n.t(key)].filter(Boolean).join(' · ');
-  }
-
-  protected unplaced(week: PlanOverviewWeek): string {
-    return week.unplaced.map((e) => [e.title, this.state(e)].filter(Boolean).join(' · ')).join(', ');
+    const key = STATES[e.status] ?? SELF_STATES[e.selfState];
+    return [
+      e.trial && this.i18n.t('epochs.planOverview.trial'),
+      key && this.i18n.t(key),
+      e.onceOn && this.i18n.t('epochs.planOverview.once', { date: numericDate(e.onceOn) }),
+    ]
+      .filter(Boolean)
+      .join(' · ');
   }
 }

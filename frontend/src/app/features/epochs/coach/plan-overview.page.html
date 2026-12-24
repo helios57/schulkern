@@ -137,9 +137,7 @@
                       @if (x.position) {
                         <span class="sk-po-no">{{ x.position }}</span>
                       }
-                      @if (times(w, x, $index); as t) {
-                        <span class="sk-po-time"> {{ t }}</span>
-                      }
+                      <span class="sk-po-time"> {{ x.startsAt }}–{{ x.endsAt }}</span>
                     </th>
                   }
                 </tr>
@@ -169,25 +167,7 @@
                           <span class="sk-vh">{{ i18n.t('epochs.planOverview.away') }}</span>
                         }
                         @for (e of x.entries; track $index) {
-                          <span
-                            class="sk-po-entry"
-                            [class.sk-po-other]="e.gridName"
-                            [attr.title]="e.gridName || null"
-                            data-e2e="overview.entry"
-                          >
-                            <span data-e2e="overview.entry.title"> {{ e.title }}</span>
-                            @if (e.startsAt) {
-                              <span class="sk-po-time" data-e2e="overview.entry.time">
-                                {{ e.startsAt }}–{{ e.endsAt }}</span
-                              >
-                            }
-                            @if (state(e); as s) {
-                              <span class="sk-po-state" data-e2e="overview.entry.state"> {{ s }}</span>
-                            }
-                            @if (e.gridName) {
-                              <span class="sk-vh" data-e2e="overview.entry.grid"> {{ e.gridName }}</span>
-                            }
-                          </span>
+                          <ng-container *ngTemplateOutlet="entry; context: { $implicit: e }" />
                         }
                       </td>
                     }
@@ -195,9 +175,11 @@
                 }
                 @if (w.unplaced.length > 0) {
                   <tr data-e2e="overview.unplaced">
-                    <td [attr.colspan]="w.columns.length + 1">
+                    <td class="sk-po-loose" [attr.colspan]="w.columns.length + 1">
                       <span class="sk-muted">{{ i18n.t('epochs.planOverview.unplaced') }}</span>
-                      {{ unplaced(w) }}
+                      @for (e of w.unplaced; track $index) {
+                        <ng-container *ngTemplateOutlet="entry; context: { $implicit: e }" />
+                      }
                     </td>
                   </tr>
                 }
@@ -209,3 +191,23 @@
     </div>
   }
 }
+
+<ng-template #entry let-e>
+  <span
+    class="sk-po-entry"
+    [class.sk-po-other]="e.gridName"
+    [attr.title]="e.gridName || null"
+    data-e2e="overview.entry"
+  >
+    <span data-e2e="overview.entry.title"> {{ e.title }}</span>
+    @if (e.startsAt) {
+      <span class="sk-po-time" data-e2e="overview.entry.time"> {{ e.startsAt }}–{{ e.endsAt }}</span>
+    }
+    @if (state(e); as s) {
+      <span class="sk-po-state" data-e2e="overview.entry.state"> {{ s }}</span>
+    }
+    @if (e.gridName) {
+      <span class="sk-vh" data-e2e="overview.entry.grid"> {{ e.gridName }}</span>
+    }
+  </span>
+</ng-template>

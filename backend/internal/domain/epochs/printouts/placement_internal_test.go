@@ -61,7 +61,7 @@ func TestLayoutPlan_sharedCases(t *testing.T) {
 					ctx.Coaching["s"] = append(ctx.Coaching["s"], &epochsv1.CoachingAppointment{CoachName: f[0], Weekday: number(f[2]), StartsAt: f[3], EndsAt: f[4]})
 				}
 			}
-			pl := ctx.layoutPlan(&epochsv1.GetCoacheePlanResponse{StudentId: "s", Grid: grid, Plan: plan})
+			pl := ctx.layoutPlan(&epochsv1.GetCoacheePlanResponse{StudentId: "s", Grid: grid, Plan: plan}, false)
 			if len(pl.outside) > 0 {
 				t.Errorf("under the grid: %q", pl.outside)
 			}

@@ -600,7 +600,7 @@ func changed(ctx context.Context, tx TxDB, now time.Time, id string) error {
 	}); err != nil {
 		return err
 	}
-	return listsChanged(ctx, tx, now, events.ScopeTeachers, events.ScopeCare)
+	return AnnounceLists(ctx, tx, now)
 }
 
 // listsType is the live event of the lists of the children (REQ-CUST-GOV-049, -052).

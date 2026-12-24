@@ -146,7 +146,8 @@ func StandsIn(w *epochsv1.GridWindow, first, last int32, start, end string, byTi
 // layoutPlan places every active enrolment and approved self module of the view in the grid of the student: an own time and a self
 // module sit in each window of their weekday that they overlap, also an extra one, a module of windows in the windows it names, one
 // without a fixed time under the grid.
-func (c Context) layoutPlan(v *epochsv1.GetCoacheePlanResponse) plan {
+// waiting asks also for the self modules that are not approved, which the paper does not show.
+func (c Context) layoutPlan(v *epochsv1.GetCoacheePlanResponse, waiting bool) plan {
 	var out plan
 	windows := c.holding(v)
 	out.windows = windows
@@ -204,7 +205,7 @@ func (c Context) layoutPlan(v *epochsv1.GetCoacheePlanResponse) plan {
 		if o == nil {
 			continue
 		}
-		entry := &epochsv1.PlanOverviewEntry{Title: titleOf(o), Status: en.Status, Trial: en.Trial}
+		entry := &epochsv1.PlanOverviewEntry{Title: titleOf(o), Status: en.Status, Trial: en.Trial, OfferingId: o.GetId()}
 		if o.GetOtherGrid() {
 			entry.GridName = o.GetGridName()
 		}
@@ -283,7 +284,8 @@ func (c Context) layoutPlan(v *epochsv1.GetCoacheePlanResponse) plan {
 		out.blocks = append(out.blocks, b)
 	}
 	for _, m := range v.GetPlan().GetSelfModules() {
-		if m.GetState() != epochsv1.SelfModuleState_SELF_MODULE_STATE_APPROVED {
+		approved := m.GetState() == epochsv1.SelfModuleState_SELF_MODULE_STATE_APPROVED
+		if !approved && !waiting {
 			continue
 		}
 		f := m.GetFields()
@@ -292,6 +294,9 @@ func (c Context) layoutPlan(v *epochsv1.GetCoacheePlanResponse) plan {
 			art = c.t(i18n.PrintKindSelf, nil)
 		}
 		entry := &epochsv1.PlanOverviewEntry{Title: f.GetTitle(), StartsAt: m.GetStartsAt(), EndsAt: m.GetEndsAt()}
+		if !approved {
+			entry.SelfState = m.GetState()
+		}
 		info := []string{art + " · " + c.t(i18n.PrintWS, map[string]string{"n": c.tenths(f.GetWorkloadTenths())})}
 		from, to, when := -1, -1, ""
 		if f.GetWeekday() > 0 {
@@ -388,7 +393,7 @@ func (c Context) drawWeekPlan(e catalog.Epoch, v *epochsv1.GetCoacheePlanRespons
 		p.Text(true, 11, pdf.Margin, y-11, title)
 		y -= 22
 	}
-	pl := c.layoutPlan(v)
+	pl := c.layoutPlan(v, false)
 	pn := v.GetPlan()
 	total := c.t(i18n.PrintTotal, map[string]string{"n": strconv.Itoa(int(pn.GetModuleCount())), "ws": c.tenths(pn.GetTotalTenths()),
 		"target": c.target(pn.GetTargetMinTenths(), pn.GetTargetMaxTenths())})

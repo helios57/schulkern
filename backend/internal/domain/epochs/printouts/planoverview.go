@@ -10,9 +10,10 @@ import (
 )
 
 // PlanOverview is the week of a student as the overview of many children shows it (wish #457; REQ-CUST-ACAD-091): the same blocks in the same windows as
-// her printed week plan, a line for each day. attends are the half-days she is at school.
-func (c Context) PlanOverview(v *epochsv1.GetCoacheePlanResponse, attends halfdays.Mask) *epochsv1.PlanOverviewWeek {
-	pl := c.layoutPlan(v)
+// her printed week plan, a line for each day, and beside them the self modules that wait. attends are the half-days she is at school, free tells whether she
+// is free at the time of a window (the one definition is the caller's: plans.takenBy).
+func (c Context) PlanOverview(v *epochsv1.GetCoacheePlanResponse, attends halfdays.Mask, free func(*epochsv1.GridWindow) bool) *epochsv1.PlanOverviewWeek {
+	pl := c.layoutPlan(v, true)
 	out := &epochsv1.PlanOverviewWeek{Unplaced: pl.untimed}
 	at := map[[2]int]*epochsv1.GridWindow{}
 	for _, w := range pl.windows {
@@ -53,7 +54,7 @@ func (c Context) PlanOverview(v *epochsv1.GetCoacheePlanResponse, attends halfda
 			}
 			touched := halfdays.Touched(wd, w.StartsAt, w.EndsAt)
 			cell.Absent = touched != 0 && touched&attends == 0
-			cell.Free = !w.Fixed && !cell.Absent
+			cell.Free = w.Position > 0 && !w.Fixed && !cell.Absent && free(w)
 			for _, b := range pl.blocks {
 				if b.weekday != wd || b.entry == nil || i < b.from || b.to < i {
 					continue
@@ -64,8 +65,6 @@ func (c Context) PlanOverview(v *epochsv1.GetCoacheePlanResponse, attends halfda
 					entry.StartsAt, entry.EndsAt = "", ""
 				}
 				cell.Entries = append(cell.Entries, entry)
-				// A place on the waitlist holds no window (who is free, REQ-CUST-ACAD-089).
-				cell.Free = cell.Free && entry.Status == epochsv1.EnrolmentStatus_ENROLMENT_STATUS_WAITLISTED
 			}
 		}
 		out.Days = append(out.Days, day)

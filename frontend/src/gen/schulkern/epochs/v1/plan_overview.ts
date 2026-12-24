@@ -6,10 +6,12 @@
 
 /* eslint-disable */
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
+import { LocalDate } from "../../common/v1/types";
 import { Epoch } from "./catalog";
 import { EpochChoice } from "./coach";
 import { ExportFile } from "./exports";
 import { EnrolmentStatus, enrolmentStatusFromJSON, enrolmentStatusToJSON } from "./plans";
+import { SelfModuleState, selfModuleStateFromJSON, selfModuleStateToJSON } from "./self_modules";
 
 export const protobufPackage = "schulkern.epochs.v1";
 
@@ -45,7 +47,11 @@ export interface GetPlanOverviewRequest {
   /** The epoch, empty for the current one: the one that runs today, else the one being planned. */
   epochId: string;
   /** What to narrow it to. Unset: what the caller chose last, and before that her own coachees (everybody for whoever coaches nobody). */
-  choice: PlanOverviewChoice | undefined;
+  choice:
+    | PlanOverviewChoice
+    | undefined;
+  /** Only these children of the choice (UUIDs, at most 1000), for the ones a live event named; empty for all of it. */
+  studentIds: string[];
 }
 
 /** A piece of the overview. */
@@ -142,7 +148,10 @@ export interface PlanOverviewCell {
   fixedLabel: string;
   /** The child is not at school in the half-day of the window. */
   absent: boolean;
-  /** Nothing holds the window, it takes offerings and the child is there (a place on a waitlist holds nothing). */
+  /**
+   * The window of the grid takes offerings, the child is there, and she is free in it as in TimetableService.ListFreeStudents: also beside a place on
+   * a waitlist or an appointment that takes place once, not beside a self module that waits.
+   */
   free: boolean;
   /** What stands in it. */
   entries: PlanOverviewEntry[];
@@ -162,6 +171,14 @@ export interface PlanOverviewEntry {
   status: EnrolmentStatus;
   /** A trial enrolment. */
   trial: boolean;
+  /** A self module that waits for the coach (PROPOSED) or was sent back (REVISION_REQUESTED); unspecified for an approved one and everything else. */
+  selfState: SelfModuleState;
+  /** The day of a coaching appointment that takes place once; unset for one that repeats and everything else. */
+  onceOn:
+    | LocalDate
+    | undefined;
+  /** The ID of the offering (UUID), for its live event; empty for a self module and an appointment. */
+  offeringId: string;
 }
 
 /** Asks to keep the choice. */
@@ -449,7 +466,7 @@ export const PlanOverviewOption: MessageFns<PlanOverviewOption> = {
 };
 
 function createBaseGetPlanOverviewRequest(): GetPlanOverviewRequest {
-  return { epochId: "", choice: undefined };
+  return { epochId: "", choice: undefined, studentIds: [] };
 }
 
 export const GetPlanOverviewRequest: MessageFns<GetPlanOverviewRequest> = {
@@ -459,6 +476,9 @@ export const GetPlanOverviewRequest: MessageFns<GetPlanOverviewRequest> = {
     }
     if (message.choice !== undefined) {
       PlanOverviewChoice.encode(message.choice, writer.uint32(18).fork()).join();
+    }
+    for (const v of message.studentIds) {
+      writer.uint32(26).string(v!);
     }
     return writer;
   },
@@ -492,6 +512,14 @@ export const GetPlanOverviewRequest: MessageFns<GetPlanOverviewRequest> = {
             message.choice = PlanOverviewChoice.decode(reader, reader.uint32());
             continue;
           }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.studentIds.push(reader.string());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -512,6 +540,11 @@ export const GetPlanOverviewRequest: MessageFns<GetPlanOverviewRequest> = {
         ? globalThis.String(object.epoch_id)
         : "",
       choice: isSet(object.choice) ? PlanOverviewChoice.fromJSON(object.choice) : undefined,
+      studentIds: globalThis.Array.isArray(object?.studentIds)
+        ? object.studentIds.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.student_ids)
+        ? object.student_ids.map((e: any) => globalThis.String(e))
+        : [],
     };
   },
 
@@ -522,6 +555,9 @@ export const GetPlanOverviewRequest: MessageFns<GetPlanOverviewRequest> = {
     }
     if (message.choice !== undefined) {
       obj.choice = PlanOverviewChoice.toJSON(message.choice);
+    }
+    if (message.studentIds?.length) {
+      obj.studentIds = message.studentIds;
     }
     return obj;
   },
@@ -535,6 +571,7 @@ export const GetPlanOverviewRequest: MessageFns<GetPlanOverviewRequest> = {
     message.choice = (object.choice !== undefined && object.choice !== null)
       ? PlanOverviewChoice.fromPartial(object.choice)
       : undefined;
+    message.studentIds = object.studentIds?.map((e) => e) || [];
     return message;
   },
 };
@@ -1512,7 +1549,17 @@ export const PlanOverviewCell: MessageFns<PlanOverviewCell> = {
 };
 
 function createBasePlanOverviewEntry(): PlanOverviewEntry {
-  return { title: "", startsAt: "", endsAt: "", gridName: "", status: 0, trial: false };
+  return {
+    title: "",
+    startsAt: "",
+    endsAt: "",
+    gridName: "",
+    status: 0,
+    trial: false,
+    selfState: 0,
+    onceOn: undefined,
+    offeringId: "",
+  };
 }
 
 export const PlanOverviewEntry: MessageFns<PlanOverviewEntry> = {
@@ -1534,6 +1581,15 @@ export const PlanOverviewEntry: MessageFns<PlanOverviewEntry> = {
     }
     if (message.trial !== false) {
       writer.uint32(48).bool(message.trial);
+    }
+    if (message.selfState !== 0) {
+      writer.uint32(56).int32(message.selfState);
+    }
+    if (message.onceOn !== undefined) {
+      LocalDate.encode(message.onceOn, writer.uint32(66).fork()).join();
+    }
+    if (message.offeringId !== "") {
+      writer.uint32(74).string(message.offeringId);
     }
     return writer;
   },
@@ -1599,6 +1655,30 @@ export const PlanOverviewEntry: MessageFns<PlanOverviewEntry> = {
             message.trial = reader.bool();
             continue;
           }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.selfState = reader.int32() as any;
+            continue;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.onceOn = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 9: {
+            if (tag !== 74) {
+              break;
+            }
+
+            message.offeringId = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1631,6 +1711,21 @@ export const PlanOverviewEntry: MessageFns<PlanOverviewEntry> = {
         : "",
       status: isSet(object.status) ? enrolmentStatusFromJSON(object.status) : 0,
       trial: isSet(object.trial) ? globalThis.Boolean(object.trial) : false,
+      selfState: isSet(object.selfState)
+        ? selfModuleStateFromJSON(object.selfState)
+        : isSet(object.self_state)
+        ? selfModuleStateFromJSON(object.self_state)
+        : 0,
+      onceOn: isSet(object.onceOn)
+        ? LocalDate.fromJSON(object.onceOn)
+        : isSet(object.once_on)
+        ? LocalDate.fromJSON(object.once_on)
+        : undefined,
+      offeringId: isSet(object.offeringId)
+        ? globalThis.String(object.offeringId)
+        : isSet(object.offering_id)
+        ? globalThis.String(object.offering_id)
+        : "",
     };
   },
 
@@ -1654,6 +1749,15 @@ export const PlanOverviewEntry: MessageFns<PlanOverviewEntry> = {
     if (message.trial !== false) {
       obj.trial = message.trial;
     }
+    if (message.selfState !== 0) {
+      obj.selfState = selfModuleStateToJSON(message.selfState);
+    }
+    if (message.onceOn !== undefined) {
+      obj.onceOn = LocalDate.toJSON(message.onceOn);
+    }
+    if (message.offeringId !== "") {
+      obj.offeringId = message.offeringId;
+    }
     return obj;
   },
 
@@ -1668,6 +1772,11 @@ export const PlanOverviewEntry: MessageFns<PlanOverviewEntry> = {
     message.gridName = object.gridName ?? "";
     message.status = object.status ?? 0;
     message.trial = object.trial ?? false;
+    message.selfState = object.selfState ?? 0;
+    message.onceOn = (object.onceOn !== undefined && object.onceOn !== null)
+      ? LocalDate.fromPartial(object.onceOn)
+      : undefined;
+    message.offeringId = object.offeringId ?? "";
     return message;
   },
 };
@@ -2450,7 +2559,7 @@ export const PlanOverviewServiceDefinition = {
   methods: {
     /**
      * The children the caller reads, narrowed to a choice, by last name, in pieces; the first piece also says what can be chosen. A child of a level
-     * without the overview comes without a week. Reading writes nothing. INVALID_ARGUMENT "epoch_id" or "choice" (an ID that is no UUID); NOT_FOUND
+     * without the overview comes without a week. Reading writes nothing. INVALID_ARGUMENT "epoch_id", "choice" or "student_ids" (an ID that is no UUID, or too many); NOT_FOUND
      * "epoch".
      */
     getPlanOverview: {

@@ -243,6 +243,7 @@
   "planOverview.requested": "demandé",
   "planOverview.waitlisted": "Liste d’attente",
   "planOverview.trial": "Essai",
+  "planOverview.once": "une fois, le {date}",
   "planOverview.setting": "Aperçu des plans de semaine",
   "planOverview.setting.help": "Les coachs voient les plans de semaine de leurs coachés les uns sous les autres, une ligne par jour. Tous les plans dans un PDF existent à chaque niveau.",
   "coach.over": "Époque {n} · {from}–{to}",
