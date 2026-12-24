@@ -100,7 +100,7 @@ describe('the coaching appointments of a week (slice 2F.9d)', () => {
     );
   });
 
-  it('says for whom it is an exception and why (#469), and what it overlaps in another epoch (#466)', () => {
+  it('says for whom it is an exception and why (issue 469), and what it overlaps in another epoch (issue 466)', () => {
     const x = {
       studentId: 's1',
       studentName: 'Tim Aebi',

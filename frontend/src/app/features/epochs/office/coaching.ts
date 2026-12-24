@@ -10,9 +10,9 @@ export interface CoachingDraft {
   windowIds: ReadonlySet<string>;
   max: string;
   notify: boolean;
-  /** The coaching windows beside the grid's (wish #465), as typed. */
+  /** The coaching windows beside the grid's (wish 465), as typed. */
   own: readonly OwnCoachingWindow[];
-  /** The colour of the cards, 0 for none (wish #467). */
+  /** The colour of the cards, 0 for none (wish 467). */
   colour: number;
 }
 

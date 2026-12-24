@@ -249,7 +249,7 @@ The same plan is used by `UJ-13`, `UJ-15` and `UJ-16`. Kinds: *T* = *Treffpunkt*
 
 ### `UJ-02.S11` — Epoch Report as PDF for the Student and the Guardian
 1. **Action:** `UP-03` clicks *Als PDF exportieren* on her Epoch 2 report; `UP-01` (language `fr-CH`) opens Nora's report with the child switcher and does the same (screens: `Reports`, `ReportPdf`).
-2. **Expected:** Each download is a server PDF, A4 portrait, one page, with the school logo and theme colour; its figures, module rows and the coach's remark equal the screen (text extracted in the test). Nora's is German, `UP-01`'s French. No PDF is stored on the server *(Go)*.
+2. **Expected:** Each download is a server PDF, A4 portrait, one page, with the school logo and theme colour; its figures, module rows and the coach's remark equal the screen (text extracted in the test). Nora's is German and has her target, `UP-01`'s French and has none. No PDF is stored on the server *(Go)*.
 
 ### `UJ-02.S12` — Year Report and Its PDF
 1. **Action:** After Epoch 5 has ended (`clock.Clock`), `UP-03` switches *Auswertung* to *Schuljahr* and exports the PDF (screens: `Reports`, `ReportYearPdf`).

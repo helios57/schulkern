@@ -122,7 +122,8 @@ test.describe('UJ-15 the report of a guardian’s children', () => {
     await mirjam.goto(`/plan/report?student=${w.studentIds.nora}`);
     await expect(mirjam.getByTestId('rp.title')).toHaveText(`Auswertung von ${nora}`);
     await expect(tileOf(mirjam, 'completed').getByTestId('rp.tile.value')).toHaveText('19');
-    await expect(tileOf(mirjam, 'target').getByTestId('rp.tile.text')).toHaveText('3 WS unter dem Ziel');
+    // A guardian reads no target (UJ-02.S118).
+    await expect(tileOf(mirjam, 'target')).toHaveCount(0);
 
     await mirjam.getByTestId('rp.child').filter({ hasText: leo }).click();
     await expect(mirjam.getByTestId('rp.none.title')).toHaveText('Für Leo gibt es keine Auswertung.');

@@ -84,7 +84,7 @@
 
 ### `UJ-13.S18` — The Demo School Has Colours, Another Level's Offerings and Coaching Settings
 1. **Action:** On the public demo (`SCHULKERN_DEMO=1`, after `demo-reset`) a visitor picks *Schulleitung* (`UP-09`), opens *Zeitfenster* and reads *Oberstufe Lernwil*, *Mittelstufe Lernwil* and the default grid (screens: `TimeWindows`).
-2. **Expected:** *Oberstufe Lernwil* shows *Auch sichtbar für* *8 · 6. Klasse* at Lernwil with *Julia Widmer* among its students and *"Coaching-Termine: 2 Fenster wählbar · höchstens 1 pro Woche · Eltern werden benachrichtigt"*; *Mittelstufe Lernwil* reads *"Coaching-Termine: alle Zeiten · ohne Höchstzahl · Eltern werden benachrichtigt"* (the coach chooses a time for each child). All three grids have the same six *Arten*, one per *Modulform*, with the same colours (*Treffpunkt* green, *Treffpunkt mit Aufträgen* blue).
+2. **Expected:** *Oberstufe Lernwil* shows *Auch sichtbar für* *8 · 6. Klasse* at Lernwil with *Julia Widmer* among its students and *"Coaching-Termine: 3 Fenster wählbar · höchstens 1 pro Woche · Eltern werden benachrichtigt"* (two of the grid and one of its own over noon); *Mittelstufe Lernwil* reads *"Coaching-Termine: alle Zeiten · ohne Höchstzahl · Eltern werden benachrichtigt"* (the coach chooses a time for each child). All three grids have the same six *Arten*, one per *Modulform*, with the same colours (*Treffpunkt* green, *Treffpunkt mit Aufträgen* blue).
 
 ### `UJ-13.S19` — A Child of the 6. Klasse Finds the Offerings of Two Levels in the Demo
 1. **Action:** On the public demo after `demo-reset` `UP-09` opens the plan of *Julia Widmer* (*6. Klasse*, Lernwil) (screens: `Planner`).

@@ -104,6 +104,8 @@
   "offer.epochName": "Epoche {n}",
   "offer.changeDraft": "Zeit, Raum oder Plätze ändern",
   "offer.reopen": "Angebot bearbeiten",
+  "offer.other.open": "{offering}: {title}",
+  "offer.other.change": "Angebot bearbeiten: {title}, {offering}",
   "offer.title": "Für Epoche anbieten",
   "offer.changeTitle": "Angebot ändern",
   "offer.loadFailed": "Das Angebot konnte nicht geladen werden. Bitte die Seite neu laden.",

@@ -271,7 +271,7 @@ describe('several coachees for one coaching appointment (slice 2F.9e)', () => {
     await page.set('coaching.form.first', '2026-11-03');
     await page.press('coaching.form.save');
     expect(page.saved).toEqual([['Nora', 'Tim']]);
-    // Back in the list of all coachees (#468): the filter has gone, and the page says what was entered.
+    // Back in the list of all coachees (issue 468): the filter has gone, and the page says what was entered.
     expect(page.at('coaching.form')).toBeNull();
     expect(page.at('coach.coachingMany.done')!.textContent.trim()).toBe('Coaching für 2 Coachees eingetragen.');
     expect(page.at('coach.filter.nocoaching')!.getAttribute('aria-pressed')).toBe('false');

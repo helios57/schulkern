@@ -7,7 +7,7 @@ import { Field, Input } from '../../../ui/field';
 import { ReportsApi } from './reports.api';
 
 /**
- * The filter of the evaluations (#470; UJ-17.S151; board CoachReports): the one of the school's lists, the site first, then the levels there, and in the
+ * The filter of the evaluations (issue 470; UJ-17.S151; board CoachReports): the one of the school's lists, the site first, then the levels there, and in the
  * view of the whole school the coaches there. What is chosen is kept for the person.
  */
 @Component({

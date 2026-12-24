@@ -54,7 +54,7 @@ test.describe('UJ-13 the demo school is ready to test', () => {
   }) => {
     await pick(page, karin.persona, '/overview');
 
-    // Zeitfenster: the grid of the Oberstufe, its rule, its Arten and its two coaching windows.
+    // Zeitfenster: the grid of the Oberstufe, its rule, its Arten, its two coaching windows and its own one over noon.
     await openGrid(page, demoUpper.name);
     await expect(page.getByTestId('tw.grid.scope')).toHaveText(
       `${demoUpper.site} · ${demoUpper.level} · auch ${gradeLabel(demoAlsoGrade)}`,
@@ -63,7 +63,7 @@ test.describe('UJ-13 the demo school is ready to test', () => {
     await expect(page.getByTestId('rules.row.students')).toContainText(sixth.name);
     await expectArten(page);
     await expect(page.getByTestId('coaching.summary')).toHaveText(
-      'Coaching-Termine: 2 Fenster wählbar · höchstens 1 pro Woche · Eltern werden benachrichtigt',
+      'Coaching-Termine: 3 Fenster wählbar · höchstens 1 pro Woche · Eltern werden benachrichtigt',
     );
     await shot('UJ-13.S18', 'TimeWindows');
     // A grid of the Mittelstufe: the same colours, coaching at any time. The default grid has the colours too.

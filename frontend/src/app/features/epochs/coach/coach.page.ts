@@ -400,7 +400,7 @@ export class CoachPage {
         })
       : '';
   });
-  /** The epoch of the plan is over: it keeps its target (wish #475). */
+  /** The epoch of the plan is over: it keeps its target (wish 475). */
   protected readonly epochOver = computed(() => this.detail()?.grid?.epoch?.state === EpochState.EPOCH_STATE_DONE);
   /** The individual target of the school year before, while she has none of this year. */
   protected readonly lastTarget = computed(() => {

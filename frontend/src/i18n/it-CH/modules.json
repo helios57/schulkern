@@ -104,6 +104,8 @@
   "offer.epochName": "Epoca {n}",
   "offer.changeDraft": "Modificare orario, aula o posti",
   "offer.reopen": "Modificare l’offerta",
+  "offer.other.open": "{offering}: {title}",
+  "offer.other.change": "Modificare l’offerta: {title}, {offering}",
   "offer.title": "Offrire per un’epoca",
   "offer.changeTitle": "Modificare l’offerta",
   "offer.loadFailed": "Non è stato possibile caricare l’offerta. Ricarica la pagina.",

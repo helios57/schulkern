@@ -195,7 +195,9 @@
                           class="sk-list-title sk-md-open sk-num"
                           [routerLink]="o.status === draft ? ['/modules', m.id, 'offer'] : ['/modules/offering', o.id]"
                           [queryParams]="o.status === draft ? { offering: o.id } : null"
-                          [attr.aria-label]="`${otherText(o)}: ${m.title}`"
+                          [attr.aria-label]="
+                            i18n.t('modules.offer.other.open', { title: m.title, offering: otherText(o) })
+                          "
                           data-e2e="modules.card.other.open"
                           >{{ otherText(o) }}</a
                         >
@@ -206,7 +208,9 @@
                           variant="ghost"
                           [routerLink]="['/modules', m.id, 'offer']"
                           [queryParams]="{ offering: o.id }"
-                          [attr.aria-label]="`${i18n.t('modules.offer.reopen')}: ${otherText(o)} ${m.title}`"
+                          [attr.aria-label]="
+                            i18n.t('modules.offer.other.change', { title: m.title, offering: otherText(o) })
+                          "
                           data-e2e="modules.card.other.change"
                           >{{ i18n.t('modules.offer.reopen') }}</a
                         >

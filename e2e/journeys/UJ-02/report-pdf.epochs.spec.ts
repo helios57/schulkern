@@ -66,9 +66,11 @@ test.describe('UJ-02 the epoch report as PDF', () => {
     const french = await reportPdf(mirjam);
     expect(pdfPages(french)).toBe(1);
     const hers = pdfLines(french);
-    for (const line of ['Bilan de l’époque 2', '20,5 HS', '19 HS', '13 sur 14', '3 HS sous l’objectif']) {
+    for (const line of ['Bilan de l’époque 2', '20,5 HS', '19 HS', '13 sur 14']) {
       expect(hers).toContain(line);
     }
+    // A guardian reads no target (UJ-02.S118).
+    expect(hers.join(' ')).not.toMatch(/objectif/i);
     for (const title of await titles(mirjam)) expect(hers).toContain(title);
   });
 

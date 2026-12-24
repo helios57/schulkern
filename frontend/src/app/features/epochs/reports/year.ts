@@ -84,7 +84,7 @@ export function yearTiles(i18n: I18n, r: YearReport): Tile[] {
   ];
 }
 
-/** The bar of an epoch: its track is the share of the largest one. The target of a single epoch is not said in the year (wish #472). */
+/** The bar of an epoch: its track is the share of the largest one. The target of a single epoch is not said in the year (wish 472). */
 export interface EpochBar {
   n: number;
   name: string;
