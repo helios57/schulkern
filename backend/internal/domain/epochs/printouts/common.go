@@ -24,9 +24,11 @@ const NoCompletion = "NONE"
 
 // Context is what every printout needs: the language of the reader, the school and its theme, and the print time.
 type Context struct {
-	Locale   i18n.Locale
-	School   settings.School
-	ThemeCSS string
+	// PrintsTarget has the students of a statistic; false: her target is not printed (UJ-16.S91).
+	PrintsTarget map[string]bool
+	Locale       i18n.Locale
+	School       settings.School
+	ThemeCSS     string
 	// Logo is the school's logo in the letterhead, nil for none (slice 5A.1).
 	Logo image.Image
 	Now  time.Time

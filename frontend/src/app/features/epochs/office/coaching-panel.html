@@ -41,6 +41,117 @@
           </div>
         }
       </fieldset>
+      <fieldset class="sk-vstack" data-e2e="coaching.own">
+        <legend class="sk-label">{{ i18n.t('epochs.coaching.own.legend') }}</legend>
+        <p class="sk-help sk-m0">{{ i18n.t('epochs.coaching.own.help') }}</p>
+        @for (w of draft().own; track $index; let i = $index) {
+          <div
+            class="sk-kinds-own"
+            role="group"
+            [attr.aria-label]="i18n.t('epochs.coaching.own.group', { n: i + 1 })"
+            data-e2e="coaching.own.row"
+          >
+            <label class="sk-field">
+              <span class="sk-label">{{ i18n.t('epochs.coaching.own.day') }}</span>
+              <select
+                class="sk-input"
+                [disabled]="!editable()"
+                (change)="patchOwn(i, { weekday: +value($event) })"
+                data-e2e="coaching.own.day"
+              >
+                @for (d of weekdays; track d) {
+                  <option [value]="d" [selected]="w.weekday === d">{{ dayName(d) }}</option>
+                }
+              </select>
+            </label>
+            <label class="sk-field">
+              <span class="sk-label">{{ i18n.t('epochs.coaching.own.from') }}</span>
+              <input
+                class="sk-input sk-num"
+                type="time"
+                [value]="w.startsAt"
+                [disabled]="!editable()"
+                [attr.aria-invalid]="ownError() ? 'true' : null"
+                (input)="patchOwn(i, { startsAt: value($event) })"
+                data-e2e="coaching.own.from"
+              />
+            </label>
+            <label class="sk-field">
+              <span class="sk-label">{{ i18n.t('epochs.coaching.own.to') }}</span>
+              <input
+                class="sk-input sk-num"
+                type="time"
+                [value]="w.endsAt"
+                [disabled]="!editable()"
+                [attr.aria-invalid]="ownError() ? 'true' : null"
+                (input)="patchOwn(i, { endsAt: value($event) })"
+                data-e2e="coaching.own.to"
+              />
+            </label>
+            <button
+              type="button"
+              class="sk-btn sk-btn--ghost"
+              [disabled]="!editable()"
+              [attr.aria-label]="i18n.t('epochs.coaching.own.remove', { n: i + 1 })"
+              (click)="removeOwn(i)"
+              data-e2e="coaching.own.remove"
+            >
+              <sk-icon name="close" />
+            </button>
+          </div>
+        }
+        @if (ownError()) {
+          <p class="sk-error sk-m0" role="alert" data-e2e="coaching.own.error">{{ ownError() }}</p>
+        }
+        @if (draft().own.length < maxOwn) {
+          <button
+            skButton
+            type="button"
+            class="sk-self-start"
+            [disabled]="!editable()"
+            (click)="addOwn()"
+            data-e2e="coaching.own.add"
+          >
+            <sk-icon name="plus" />{{ i18n.t('epochs.coaching.own.add') }}
+          </button>
+        }
+      </fieldset>
+      <div class="sk-vstack sk-vstack--tight">
+        <span class="sk-label">{{ i18n.t('epochs.coaching.colour') }}</span>
+        <div class="sk-swatches" role="group" [attr.aria-label]="i18n.t('epochs.coaching.colour')">
+          <button
+            type="button"
+            class="sk-swatch sk-swatch--none"
+            [disabled]="!editable()"
+            [attr.aria-pressed]="draft().colour === 0"
+            [attr.aria-label]="paletteName(0)"
+            (click)="setColour(0)"
+            data-e2e="coaching.colour"
+            data-n="0"
+          >
+            <sk-icon name="close" />
+          </button>
+          @for (n of palette; track n) {
+            <button
+              type="button"
+              class="sk-swatch"
+              [disabled]="!editable()"
+              [attr.data-colour]="n"
+              [attr.aria-pressed]="draft().colour === n"
+              [attr.aria-label]="paletteName(n)"
+              (click)="setColour(n)"
+              data-e2e="coaching.colour"
+              [attr.data-n]="n"
+            >
+              @if (draft().colour === n) {
+                <sk-icon name="check" />
+              }
+            </button>
+          }
+        </div>
+        <p class="sk-xs sk-muted sk-m0" data-e2e="coaching.colour.name">{{ paletteName(draft().colour) }}</p>
+        <p class="sk-help sk-m0">{{ i18n.t('epochs.coaching.colour.help') }}</p>
+      </div>
       <sk-field
         [label]="i18n.t('epochs.coaching.max')"
         [help]="i18n.t('epochs.coaching.max.help')"
@@ -88,7 +199,7 @@
       badId="coaching.error"
       [saved]="note()"
       [failed]="unsaved()"
-      [jump]="!stale.is() && !!maxError()"
+      [jump]="!stale.is() && (!!maxError() || !!ownError())"
       [stale]="stale.is()"
       (reload)="reload()"
     />

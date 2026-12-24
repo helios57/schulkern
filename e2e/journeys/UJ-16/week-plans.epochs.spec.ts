@@ -109,7 +109,9 @@ test.describe('UJ-16 the week plans of every epoch and of every student', () => 
     await expect(coachCell(w.lukas, 1, 2).getByTestId('coach.cell.slot')).toHaveAttribute('data-colour', String(GREEN));
     await expect(coachCell(w.lukas, 2, 2).getByTestId('coach.cell.title')).toHaveText('Geografie: Alpen · G1');
     await expect(w.lukas.getByTestId('coach.send')).toHaveText(`Zurückgeben an ${YARA.firstName}`);
-    await expect(w.lukas.getByTestId('coach.bands')).toBeVisible();
+    // An epoch that is over keeps its target.
+    await expect(w.lukas.getByTestId('coach.band.over')).toBeVisible();
+    await expect(w.lukas.getByTestId('coach.bands')).toHaveCount(0);
     await expect(w.lukas.getByTestId('coach.enrol')).toHaveText(`Für ${YARA.firstName} einschreiben`);
     await expect(w.lukas.getByTestId('coach.detail.readonly')).toHaveCount(0);
     await expect(w.lukas).toHaveURL(new RegExp(`epoch=${w.epoch1}`));

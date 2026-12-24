@@ -19,7 +19,7 @@ import { seed } from '../../fixtures/seed';
 import { isNarrow } from '../../fixtures/viewport';
 import { createModule, epochIdOf, offer } from '../../fixtures/warnings';
 
-// UJ-16.S72, E72 (#355, feature epochs, boards TeacherWeek, TeacherModule and CoachPlans; REQ-CUST-ACAD-053, REQ-CUST-ACAD-064): the
+// UJ-16.S72, S92, E72 (#355, #483, feature epochs, boards TeacherWeek, TeacherModule and CoachPlans; REQ-CUST-ACAD-053, REQ-CUST-ACAD-064): the
 // cards of the teacher's own week open the offering, a coaching card the appointment in Coachees.
 
 /** Lukas' offerings without a window and his coaching with Mael (Wed 13:30–14:00); returns the ID of the appointment. */
@@ -91,11 +91,48 @@ test.describe('UJ-16 links of the teacher’s week', () => {
 
     // It opens once: closed, it stays closed with another load of the page.
     await expect(lukas).not.toHaveURL(/appointment=/);
-    await lukas.getByTestId('coaching.form.cancel').click();
-    await expect(lukas.getByTestId('coaching.form')).toHaveCount(0);
     await lukas.reload();
     await expect(lukas.getByTestId('coaching.item')).toHaveCount(1);
     await expect(lukas.getByTestId('coaching.form')).toHaveCount(0);
+  });
+
+  test('from the timetable the coach changes a coaching and is back at the timetable at the same place, also when he cancels @UJ-16.S92 @phone', async ({
+    page: lukas,
+    newPage,
+    server,
+    shot,
+  }) => {
+    await world(await newPage(), lukas, server);
+    await lukas.goto('/');
+    const card = lukas.getByTestId('coaching.card');
+    await expect(card).toContainText('13:30–14:00');
+    const place = () => lukas.locator('main').evaluate((m) => Math.round(m.scrollTop));
+    // The card is well down the page: there he clicks.
+    await card.evaluate((c) => c.scrollIntoView({ block: 'center' }));
+    const before = await place();
+    expect(before).toBeGreaterThan(0);
+    await card.click();
+    await expect(lukas.getByTestId('coaching.form')).toBeVisible();
+    await lukas.getByTestId('coaching.form.end').fill('14:15');
+    await lukas.getByTestId('coaching.form.save').click();
+    await expect(lukas).toHaveURL(/\/$/);
+    await expect(card).toContainText('13:30–14:15');
+    await expect(card).toBeInViewport();
+    await expect.poll(place).toBe(before);
+    await shot('UJ-16.S92', 'TeacherWeek');
+
+    await card.click();
+    await lukas.getByTestId('coaching.form.cancel').click();
+    await expect(lukas).toHaveURL(/\/$/);
+    await expect(card).toBeInViewport();
+    // In Coachees itself the window closes back to the child.
+    await lukas.goto('/coachees');
+    await lukas.getByTestId('coach.row').filter({ hasText: 'Mael Wyss' }).click();
+    await lukas.getByTestId('coaching.item.edit').click();
+    await lukas.getByTestId('coaching.form.cancel').click();
+    await expect(lukas.getByTestId('coach.detail.name')).toHaveText('Mael Wyss');
+    await expect(lukas).toHaveURL(/coachees/);
+    await shot('UJ-16.S92', 'CoachPlans');
   });
 
   test('a removed appointment leaves the week live, its old link opens the plan without a form; Petra gets no form @UJ-16.E72', async ({

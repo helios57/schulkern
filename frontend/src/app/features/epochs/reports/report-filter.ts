@@ -1,0 +1,71 @@
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ReportFilter } from '../../../../gen/schulkern/epochs/v1/reports';
+import { I18n } from '../../../core/i18n/i18n';
+import { PlaceChoice, PlaceFilter } from '../../../core/lists/place-filter';
+import { value } from '../../../core/people/labels';
+import { Field, Input } from '../../../ui/field';
+import { ReportsApi } from './reports.api';
+
+/**
+ * The filter of the evaluations (#470; UJ-17.S151; board CoachReports): the one of the school's lists, the site first, then the levels there, and in the
+ * view of the whole school the coaches there. What is chosen is kept for the person.
+ */
+@Component({
+  selector: 'sk-report-filter',
+  imports: [Field, Input, PlaceFilter],
+  template: `
+    <sk-place-filter
+      [sites]="filter().sites"
+      [levels]="filter().levels"
+      [pairs]="pairs()"
+      [choice]="choice()"
+      (picked)="pickPlace($event)"
+      data-e2e="cr.filter"
+      [attr.data-kept]="api.kept() || null"
+    >
+      @if (withCoach() && filter().coaches.length > 0) {
+        <sk-field class="sk-place-pick" [label]="i18n.t('reports.filter.coach')">
+          <select skInput (change)="pickCoach(value($event))" data-e2e="cr.filter.coach">
+            <option value="" [selected]="choice().coachUserId === ''">{{ i18n.t('reports.filter.allCoaches') }}</option>
+            @for (c of filter().coaches; track c.id) {
+              <option [value]="c.id" [selected]="choice().coachUserId === c.id">{{ c.name }}</option>
+            }
+          </select>
+        </sk-field>
+      }
+    </sk-place-filter>
+    @if (api.notKept()) {
+      <p class="sk-sm sk-muted sk-m0" role="status" data-e2e="cr.filter.notKept">
+        {{ i18n.t('lists.notKept') }}
+      </p>
+    }
+  `,
+  host: { class: 'sk-vstack sk-vstack--tight' },
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class ReportFilterBar {
+  protected readonly i18n = inject(I18n);
+  protected readonly api = inject(ReportsApi);
+  protected readonly value = value;
+  readonly filter = input.required<ReportFilter>();
+  readonly withCoach = input(false);
+
+  /** The choice made last counts, also while its answer is on the way: the next one goes on from it. */
+  protected readonly choice = computed(
+    () => this.api.choice() ?? this.filter().choice ?? { siteId: '', levelId: '', coachUserId: '' },
+  );
+  /** The levels are those of the chosen site already. */
+  protected readonly pairs = computed<PlaceChoice[]>(() =>
+    this.filter().levels.map((l) => ({ siteId: this.choice().siteId, levelId: l.id })),
+  );
+
+  /** Another site or level keeps the rest; the server drops a part that nobody has there. */
+  protected pickPlace(place: PlaceChoice): void {
+    const levelId = place.siteId === this.choice().siteId ? place.levelId : this.choice().levelId;
+    this.api.narrow({ ...this.choice(), siteId: place.siteId, levelId });
+  }
+
+  protected pickCoach(coachUserId: string): void {
+    this.api.narrow({ ...this.choice(), coachUserId });
+  }
+}

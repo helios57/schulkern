@@ -24,7 +24,7 @@ type module struct {
 	enrolment, selfModule          string
 	offering                       string
 	title, subject, teachers, kind string
-	tenths                         int32
+	tenths, colour                 int32
 	// status is the completion as the table keeps it; "" for an open module, also after *Bitte abmelden*, which stays between the teacher
 	// and the coach.
 	status, comment  string
@@ -134,7 +134,7 @@ func load(ctx context.Context, db catalog.DB, now time.Time, epochs []catalog.Ep
 	}
 	rows, err := db.Query(ctx, `
 		SELECT pl.student_id::text, pl.epoch_id::text, en.enrolment_id::text, o.offering_id::text, m.title || coalesce(' · ' || o.group_label, ''),
-		       coalesce(su.name, ''), `+modules.LivedKind+`, m.excluded_from_evaluation, coalesce((o.workload_ws * 10)::integer, 0),
+		       coalesce(su.name, ''), coalesce(su.colour, 0)::integer, `+modules.LivedKind+`, m.excluded_from_evaluation, coalesce((o.workload_ws * 10)::integer, 0),
 		       CASE WHEN mc.status = 'COMPLETED' AND mc.upgrades IS NULL AND mc.retake_on IS NOT NULL THEN 'COMPLETED_UPGRADE'
 		            WHEN mc.status = 'REMOVAL_REQUESTED' THEN '' ELSE coalesce(mc.status, '') END,
 		       coalesce(mc.comment, ''), mc.tests_percent, mc.tasks_percent, en.trial, en.status = 'CANCELLED', en.cancelled_at
@@ -152,7 +152,7 @@ func load(ctx context.Context, db catalog.DB, now time.Time, epochs []catalog.Ep
 		return nil, err
 	}
 	var m module
-	if _, err := pgx.ForEachRow(rows, []any{&m.student, &m.epoch, &m.enrolment, &m.offering, &m.title, &m.subject, &m.kind, &m.excluded, &m.tenths, &m.status, &m.comment,
+	if _, err := pgx.ForEachRow(rows, []any{&m.student, &m.epoch, &m.enrolment, &m.offering, &m.title, &m.subject, &m.colour, &m.kind, &m.excluded, &m.tenths, &m.status, &m.comment,
 		&m.tests, &m.tasks, &m.trial, &m.withdrawn, &m.endedOn}, func() error {
 		if m.status == "" {
 			m.comment, m.tests, m.tasks = "", nil, nil
@@ -244,7 +244,7 @@ func (f *facts) loadTargets(ctx context.Context, db catalog.DB, epochs []catalog
 		if len(missing) == 0 {
 			continue
 		}
-		targets, err := plans.TargetsWithoutPlan(ctx, db, missing)
+		targets, err := plans.TargetsWithoutPlan(ctx, db, e.ID, missing)
 		if err != nil {
 			return err
 		}

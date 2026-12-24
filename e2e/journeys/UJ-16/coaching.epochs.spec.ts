@@ -7,9 +7,13 @@ import {
   COACHING_DAY,
   coachingSettings,
   coachingWorld,
+  coacheeRow as row,
   deleteAppointment,
+  fillWindow,
   listAppointments,
   noraHandarbeit,
+  openCoachee as openPlan,
+  pickCoachees as pick,
   saveAppointment,
   weekly,
   windowOf,
@@ -34,51 +38,10 @@ import { newestAudit } from '../../fixtures/weekplans';
 const SANDRA = 'sandra@example.ch';
 const MIRJAM = 'mirjam@example.ch';
 
-/** The row of a coachee by name. */
-const row = (page: Page, name: string) =>
-  page.getByTestId('coach.row').filter({ has: page.getByTestId('coach.row.name').getByText(name, { exact: true }) });
-
-/** Lukas Meier's plan of a coachee, opened in *Coachees*. */
-async function openPlan(lukas: Page, name: string, epoch?: number): Promise<void> {
-  await lukas.goto('/coachees');
-  if (epoch) {
-    const option = lukas
-      .getByTestId('coach.epoch')
-      .locator('option')
-      .filter({ hasText: `Epoche ${epoch}` })
-      .first();
-    await lukas.getByTestId('coach.epoch').selectOption({ label: (await option.textContent())! });
-  }
-  await row(lukas, name).click();
-  await expect(lukas.getByTestId('coach.detail')).toBeVisible();
-  await expect(lukas.getByTestId('coach.detail.name')).toHaveText(name);
-}
-
 /** The eight OS coachees of Lukas Meier (grid *Standardraster*), and Leo and Mael (*Mittelstufe Spielhausen*). */
 const OS = seed.roster.students.filter((s) => s.coach === 'Lukas Meier' && s.grade >= 9);
 const JONAS = OS.find((s) => s.name === 'Jonas Flury')!;
 const TIM = OS.find((s) => s.name === 'Tim Aebi')!;
-
-/** *Auswählen* in *Coachees* with the coachees ticked. */
-async function pick(lukas: Page, names: readonly string[]): Promise<void> {
-  await lukas.goto('/coachees');
-  await lukas.getByTestId('coach.select').click();
-  for (const name of names) {
-    await lukas
-      .getByTestId('coach.select.row')
-      .filter({ has: lukas.getByTestId('coach.select.name').getByText(name, { exact: true }) })
-      .getByTestId('coach.select.box')
-      .check();
-  }
-}
-
-/** Fills the dialog *Coaching eintragen* with a window of the grid and a first day. */
-async function fillWindow(lukas: Page, day: string, window: string, repeat: string, first: string): Promise<void> {
-  await lukas.getByTestId('coaching.form.weekday').selectOption({ label: day });
-  await lukas.getByTestId('coaching.form.window').selectOption({ label: window });
-  await lukas.getByTestId('coaching.form.repeat').selectOption({ label: repeat });
-  await lukas.getByTestId('coaching.form.first').fill(first);
-}
 
 /** The refusal of a day a change or removal begins, next to its field. */
 const FROM_REFUSED = 'Das Datum darf nicht vor dem Montag dieser Woche und nicht nach dem letzten Termin liegen.';
@@ -391,7 +354,7 @@ test.describe('UJ-16 coaching appointments of the coach', () => {
     await lukas.getByTestId('coaching.form.save').click();
     await expect(lukas.getByTestId('coaching.form')).toHaveCount(0);
     await expect(lukas.getByTestId('coaching.card')).toHaveText([
-      'Coaching · Lukas Meier · Di 11:00–12:00Ausnahme',
+      'Coaching · Lukas Meier · Di 11:00–12:00',
       'Coaching · Lukas Meier · Do 11:00–12:00 · alle zwei Wochen',
     ]);
     await shot('UJ-16.S58', 'CoachPlans', lukas);
@@ -444,7 +407,7 @@ test.describe('UJ-16 coaching appointments of the coach', () => {
     await lukas.getByTestId('coaching.delete.from').fill('2026-10-27');
     await lukas.getByTestId('coaching.delete.one').click();
     await expect(lukas.getByTestId('coaching.delete.from.error')).toHaveText(FROM_REFUSED);
-    await expect(lukas.getByTestId('coaching.card')).toHaveText(['Coaching · Lukas Meier · Di 11:00–12:00Ausnahme']);
+    await expect(lukas.getByTestId('coaching.card')).toHaveText(['Coaching · Lukas Meier · Di 11:00–12:00']);
     await lukas.getByTestId('coaching.delete.from').fill('2026-11-03');
     await expect(lukas.getByTestId('coaching.delete.from.error')).toHaveCount(0);
     await shot('UJ-16.S58', 'CoachPlans', lukas);
@@ -455,7 +418,7 @@ test.describe('UJ-16 coaching appointments of the coach', () => {
     await lukas.getByTestId('coaching.form.save').click();
     await expect(lukas.getByTestId('coaching.form')).toHaveCount(0);
     await expect(lukas.getByTestId('coaching.card')).toHaveText([
-      'Coaching · Lukas Meier · Di 11:00–12:00 · bis 02.11.Ausnahme',
+      'Coaching · Lukas Meier · Di 11:00–12:00 · bis 02.11.',
       'Coaching · Lukas Meier · Do 11:00–12:00 · ab 05.11.',
     ]);
     await server.quiesce();

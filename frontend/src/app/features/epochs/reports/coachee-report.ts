@@ -6,6 +6,7 @@ import {
   effect,
   inject,
   input,
+  output,
   signal,
   untracked,
   viewChild,
@@ -59,6 +60,8 @@ export class CoacheeReport {
   readonly row = input.required<PersonRow>();
   readonly year = input.required<boolean>();
   readonly epochId = input.required<string>();
+  /** *Schliessen*: back to her row. */
+  readonly closed = output<void>();
   protected readonly max = MAX_REMARK;
 
   private readonly epochReport = signal<EpochReport | undefined>(undefined);
@@ -147,6 +150,30 @@ export class CoacheeReport {
     this.year() ? !!this.yearReport()?.epochs.some(hasStarted) : this.started(),
   );
 
+  /** *«Ziel» drucken* (UJ-16.S91): the choice made last while its save runs, else what the server says. Without a target there is no choice. */
+  private readonly printing = signal<boolean | undefined>(undefined);
+  protected readonly printTarget = computed(
+    () => this.printing() ?? (this.year() ? this.yearReport() : this.report())?.printTarget ?? true,
+  );
+  protected readonly hasTarget = computed(() => !!(this.year() ? this.yearReport() : this.report())?.target);
+  protected readonly printFailed = signal(false);
+
+  protected async setPrint(event: Event): Promise<void> {
+    const print = (event.target as HTMLInputElement).checked;
+    const about = this.about();
+    this.printing.set(print);
+    this.printFailed.set(false);
+    try {
+      await this.api.printTarget(this.row().id, print);
+      if (about === this.about()) await this.load();
+    } catch (e) {
+      console.warn('the print setting was not saved', e);
+      if (about === this.about()) this.printFailed.set(true);
+    } finally {
+      if (about === this.about() && this.printing() === print) this.printing.set(undefined);
+    }
+  }
+
   /** What the panel is about: another student or period is another report. */
   private readonly about = computed(() => [this.row().id, this.epochId(), this.year()].join('|'));
 
@@ -160,6 +187,8 @@ export class CoacheeReport {
         this.other.set(undefined);
         this.outcome.set('');
         this.key = '';
+        this.printing.set(undefined);
+        this.printFailed.set(false);
         this.epochReport.set(undefined);
         this.yearReport.set(undefined);
       });

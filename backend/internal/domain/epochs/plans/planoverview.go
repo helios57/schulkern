@@ -442,7 +442,7 @@ func settleTargets(ctx context.Context, db catalog.DB, now time.Time, e catalog.
 	if _, err := pgx.ForEachRow(rows, []any{&id, &level}, func() error { levels[id] = level; return nil }); err != nil {
 		return err
 	}
-	targets, err := TargetsWithoutPlan(ctx, db, levels)
+	targets, err := TargetsWithoutPlan(ctx, db, e.ID, levels)
 	for _, v := range views {
 		if t, ok := targets[v.StudentId]; ok {
 			v.Plan.TargetMinTenths, v.Plan.TargetMaxTenths, v.Plan.TargetIndividual = t.Min, t.Max, t.Individual

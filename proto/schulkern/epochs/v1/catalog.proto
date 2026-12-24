@@ -370,13 +370,28 @@ message CoachingSettings {
   string grid_id = 1;
   // Whether coaches enter coaching appointments in this grid (default off).
   bool enabled = 2;
-  // The windows that take offerings in which coaching may lie (Coaching wählbar); none marked means every window and any
+  // The windows that take offerings in which coaching may lie (Coaching wählbar); none marked and no own window means every window and any
   // own time are allowed. Window IDs (UUID) of the grid, never a fixed block.
   repeated string window_ids = 3;
   // The most appointments one student has in a week; 0 means no maximum, else 1-10.
   int32 max_per_week = 4;
   // Whether the guardians with academic view are told of an appointment (default on); the student always is.
   bool notify_guardians = 5;
+  // Coaching windows of their own, beside the windows of the grid, for example over noon (wish #465): at most 20, by weekday and
+  // start, no two the same. With one, coaching may lie in these and the marked windows. An appointment keeps its time when one goes.
+  repeated OwnCoachingWindow own_windows = 6;
+  // The colour of the coaching cards of the grid (1-12, the palette of the subjects), 0 for the look of the theme (wish #467).
+  int32 colour = 7;
+}
+
+// A coaching window that is no window of the grid.
+message OwnCoachingWindow {
+  // The weekday, 1 Monday to 5 Friday.
+  int32 weekday = 1;
+  // The start ("HH:MM").
+  string starts_at = 2;
+  // The end ("HH:MM"), after the start.
+  string ends_at = 3;
 }
 
 // Asks for the coaching settings of one grid or of every grid.

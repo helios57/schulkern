@@ -230,8 +230,10 @@
         <dl class="sk-kv">
           <dt>{{ i18n.t('plan.self.field.title') }}</dt>
           <dd class="sk-strong" data-e2e="self.read.title">{{ s.fields?.title }}</dd>
-          <dt>{{ i18n.t('plan.self.field.goals') }}</dt>
-          <dd class="sk-pre" data-e2e="self.read.goals">{{ s.fields?.goals }}</dd>
+          @if (s.fields?.goals?.trim()) {
+            <dt>{{ i18n.t('plan.self.field.goals') }}</dt>
+            <dd class="sk-pre" data-e2e="self.read.goals">{{ s.fields?.goals }}</dd>
+          }
           <dt>{{ i18n.t('plan.self.field.commit') }}</dt>
           <dd class="sk-pre" data-e2e="self.read.commit">{{ s.fields?.commitments }}</dd>
           <dt>{{ i18n.t('plan.self.field.ws') }}</dt>

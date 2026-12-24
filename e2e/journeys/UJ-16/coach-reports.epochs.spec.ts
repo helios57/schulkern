@@ -23,7 +23,7 @@ const TOLD_MIRJAM = `Zur Auswertung von ${first} in Epoche 2 gibt es eine Bemerk
 const row = (page: Page, name: string) =>
   page.getByTestId('cr.row').filter({ has: page.getByTestId('cr.row.name').getByText(name) });
 
-/** Opens the panel of a coachee; on a phone it takes the place of the list. */
+/** Opens the details of a coachee, below her row. */
 async function open(page: Page, name: string): Promise<void> {
   await row(page, name).getByTestId('cr.row.name').click();
   await expect(page.getByTestId('cr.detail.name')).toHaveText(name);
@@ -212,10 +212,11 @@ test.describe('UJ-16 the statistics of a coach', () => {
     );
     await expect(lukas.getByTestId('cr.remark')).toHaveCount(0);
     await shot('UJ-16.S19', 'CoachReports', lukas);
-    // On a tablet the open coachee takes the place of the list too, and the way back is there.
+    // On a tablet the details stand below her row too, and close back at it.
     await lukas.setViewportSize({ width: 800, height: 1000 });
-    await expect(nora).toBeHidden();
+    await expect(nora).toBeVisible();
     await lukas.getByTestId('cr.back').click();
+    await expect(lukas.getByTestId('cr.below')).toHaveCount(0);
     await expect(nora).toBeVisible();
     await lukas.setViewportSize({ width: 1280, height: 900 });
     await open(lukas, NORA.name);

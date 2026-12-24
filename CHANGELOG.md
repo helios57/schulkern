@@ -12,6 +12,14 @@ A new guardian starts without rights, or with those the school proposes, and can
 
 The demo shows all features, with a few invented examples of each. In the year reports, a text suggestion keeps what is typed while it is being saved, and closing an editor no longer asks about words that were saved meanwhile.
 
+## 2026-12-24: coaching over noon, targets from an epoch on, and the evaluations (issues 484, 485 and 486, wishes 465 to 473, 475, 476 and 483)
+
+A time grid may have windows only for coaching, for example over noon, and a colour for the coaching cards (migration 0450); such a window stands in a week plan only where a coaching takes place. The coach's week shows her module and a coaching of the same time together, and says in which epoch two of them overlap. *Ausnahme* and its reason stand only at the child they are about, with the cause (migration 0451 sorts the ones that exist); what overlaps in the coach's own week, and a child who is not at school at the time, are hints without a reason. After a coaching for several children the list of all coachees is back, and after one opened from the timetable of the start page that timetable is.
+
+A target the coach sets holds from that epoch to the end of the school year. An epoch that is over keeps the one it had. In the new school year the coach is reminded of an own target and takes it over with one click.
+
+The evaluations are filtered by site, level and coach, and the choice is kept (migration 0452). The details of a child open below her row. The coach decides for each child whether *Ziel* is printed; the parents never see it. The year evaluation has the epochs one below the other in the colours of the school and of the subjects, on the screen and in the PDF.
+
 ## 2026-12-24: the emergency list to hang up, and the important information of a child (issue 463, wish 448)
 
 *Wichtige Infos* are written down once at the child, by the secretary, the school admin or her coach, sealed like the health profile and with every access in the log. Parents report a change under *Gesundheit und Notfall*; it holds once the office has confirmed it. They also say whether the text may stand on the list on the wall.

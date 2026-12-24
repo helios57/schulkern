@@ -57,13 +57,20 @@
         @if (all().length === 0) {
           <p class="sk-sm sk-muted" data-e2e="coach.empty">{{ i18n.t('epochs.coach.empty.list') }}</p>
         }
+        @if (coachedMany(); as n) {
+          <p class="sk-notice-line sk-m0" role="status" tabindex="-1" data-e2e="coach.coachingMany.done">
+            <sk-icon name="check" /><span>{{
+              i18n.t(n === 1 ? 'epochs.coach.coachingMany.done.one' : 'epochs.coach.coachingMany.done', { n })
+            }}</span>
+          </p>
+        }
         @if (withoutCoaching() || missing() > 0) {
           <div class="sk-actions" data-e2e="coach.filter">
             <button
               skButton
               type="button"
               [attr.aria-pressed]="withoutCoaching()"
-              (click)="withoutCoaching.set(!withoutCoaching())"
+              (click)="withoutCoaching.set(!withoutCoaching()); coachedMany.set(0)"
               data-e2e="coach.filter.nocoaching"
             >
               {{ i18n.t('epochs.coach.filter.nocoaching', { n: missing() }) }}
@@ -241,9 +248,14 @@
                 </div>
               }
             </div>
-            @if (readOnly()) {
+            @if (readOnly() || epochOver()) {
               @if (d.hasPlan) {
-                <div class="sk-sm sk-num" data-e2e="coach.detail.band">{{ bandLine() }}</div>
+                <div>
+                  <div class="sk-sm sk-num" data-e2e="coach.detail.band">{{ bandLine() }}</div>
+                  @if (!readOnly()) {
+                    <div class="sk-xs sk-muted" data-e2e="coach.band.over">{{ i18n.t('epochs.coach.band.over') }}</div>
+                  }
+                </div>
               }
             } @else {
               <div class="sk-co-band">
@@ -317,9 +329,24 @@
                   </form>
                 }
               </div>
-              <div class="sk-xs sk-muted sk-co-bandnote">
-                {{ i18n.t('epochs.coach.band.note', { name: firstName() }) }}
+              <div class="sk-xs sk-muted sk-co-bandnote" data-e2e="coach.band.note">
+                {{ i18n.t('epochs.coach.band.note', { name: firstName(), n: d.grid?.epoch?.number ?? 0 }) }}
               </div>
+              @if (lastTarget()) {
+                <div class="sk-notice-line sk-co-bandnote" role="note" data-e2e="coach.band.last">
+                  <sk-icon name="info" />
+                  <span class="sk-grow">{{ lastTarget() }}</span>
+                  <button
+                    skButton
+                    type="button"
+                    [disabled]="busy()"
+                    (click)="takeLast()"
+                    data-e2e="coach.band.last.take"
+                  >
+                    {{ i18n.t('epochs.coach.band.last.take') }}
+                  </button>
+                </div>
+              }
             }
           </div>
 
@@ -392,6 +419,7 @@
             <sk-coaching-section
               [wanted]="appointmentParam()"
               (reached)="appointmentOpened()"
+              (finished)="backToWeek()"
               [appointments]="coaching.list()"
               [enabled]="coaching.enabled()"
               [studentId]="d.studentId"

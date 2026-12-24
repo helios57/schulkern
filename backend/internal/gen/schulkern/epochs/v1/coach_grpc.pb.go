@@ -74,7 +74,8 @@ type CoachServiceClient interface {
 	// school admin passes for any enrolled student); NOT_FOUND "epoch" for an epoch outside the current school year.
 	ReturnPlan(ctx context.Context, in *ReturnPlanRequest, opts ...grpc.CallOption) (*ReturnPlanResponse, error)
 	// Sets the target of a plan to one of the bands of the student's level (band 1–3) or to an individual target (target:
-	// from–to WS, *Eigene Vorgabe*, slice 2D.25; REQ-CUST-ACAD-048). INVALID_ARGUMENT "band" for a band the level does not have,
+	// from–to WS, *Eigene Vorgabe*, slice 2D.25; REQ-CUST-ACAD-048), for this epoch and every later one of the school year (wish #475): plans
+	// that exist get it, plans made later take it over. An epoch that is over keeps its target: FAILED_PRECONDITION "epoch_over". INVALID_ARGUMENT "band" for a band the level does not have,
 	// for neither or both of band and target; INVALID_ARGUMENT "target" for an individual target whose from is not above 0 or is above
 	// its to, or above 99.9 WS. The student, her guardians and her coach are told (old to new, never the caller), only when the
 	// target changes; a student without a plan for the epoch gets one with the target. INVALID_ARGUMENT
@@ -218,7 +219,8 @@ type CoachServiceServer interface {
 	// school admin passes for any enrolled student); NOT_FOUND "epoch" for an epoch outside the current school year.
 	ReturnPlan(context.Context, *ReturnPlanRequest) (*ReturnPlanResponse, error)
 	// Sets the target of a plan to one of the bands of the student's level (band 1–3) or to an individual target (target:
-	// from–to WS, *Eigene Vorgabe*, slice 2D.25; REQ-CUST-ACAD-048). INVALID_ARGUMENT "band" for a band the level does not have,
+	// from–to WS, *Eigene Vorgabe*, slice 2D.25; REQ-CUST-ACAD-048), for this epoch and every later one of the school year (wish #475): plans
+	// that exist get it, plans made later take it over. An epoch that is over keeps its target: FAILED_PRECONDITION "epoch_over". INVALID_ARGUMENT "band" for a band the level does not have,
 	// for neither or both of band and target; INVALID_ARGUMENT "target" for an individual target whose from is not above 0 or is above
 	// its to, or above 99.9 WS. The student, her guardians and her coach are told (old to new, never the caller), only when the
 	// target changes; a student without a plan for the epoch gets one with the target. INVALID_ARGUMENT

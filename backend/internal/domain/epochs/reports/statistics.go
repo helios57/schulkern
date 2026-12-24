@@ -163,7 +163,7 @@ func (f *facts) row(p period, h head) *epochsv1.StatisticsRow {
 	for i, e := range p.epochs {
 		out.Withdrawn += f.withdrawn(slot{h.id, e.ID})
 		out.Epochs = append(out.Epochs, &epochsv1.StatisticsEpoch{Number: int32(e.Number), State: y.epochs[i].State, HasReport: y.epochs[i].HasReport,
-			Figures: y.epochs[i].Figures, Target: y.epochs[i].Target})
+			Figures: y.epochs[i].Figures, Target: y.targets[i]})
 	}
 	return out
 }

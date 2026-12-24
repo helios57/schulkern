@@ -56,7 +56,8 @@ type CoachingServiceClient interface {
 	// own date, on its weekday and not before from_day. Once per idempotency key. With check_only nothing is saved, no idempotency_key is needed and the answer lists the warnings. A warning
 	// (COACHING_WINDOW_NOT_ALLOWED, COACHING_MAX_REACHED, COACHING_OVERLAP, COACHING_NO_DAY: no day outside the school holidays) is no refusal: without override_reason nothing is saved
 	// and the call answers FAILED_PRECONDITION "coaching_warnings"; with one the appointment is saved, marked as an override and
-	// audited with the reason. Where only the note or the students change, only the students that join are
+	// audited with the reason, which holds for the students the warnings are about (CoachingAppointment.exceptions). A warning with hint set
+	// (the coach's own offering overlaps, COACHING_NOT_PRESENT: a student attends no half-day around the time) needs no reason and marks nobody. Where only the note or the students change, only the students that join are
 	// checked, each for herself, and the stored reason stays; taking students out checks nothing of the others, not even their grid. INVALID_ARGUMENT names the field: "idempotency_key", "appointment_id", "student_ids" (empty, or
 	// not UUIDs), "weekday" (1-5), "window_id" (no UUID, or the window is not one of the grid and weekday), "time" (without a window_id: own start
 	// and end not HH:MM, or start not before end; with a window_id the times are those of the window and are ignored), "repeat", "first_day" (not a date,
@@ -143,7 +144,8 @@ type CoachingServiceServer interface {
 	// own date, on its weekday and not before from_day. Once per idempotency key. With check_only nothing is saved, no idempotency_key is needed and the answer lists the warnings. A warning
 	// (COACHING_WINDOW_NOT_ALLOWED, COACHING_MAX_REACHED, COACHING_OVERLAP, COACHING_NO_DAY: no day outside the school holidays) is no refusal: without override_reason nothing is saved
 	// and the call answers FAILED_PRECONDITION "coaching_warnings"; with one the appointment is saved, marked as an override and
-	// audited with the reason. Where only the note or the students change, only the students that join are
+	// audited with the reason, which holds for the students the warnings are about (CoachingAppointment.exceptions). A warning with hint set
+	// (the coach's own offering overlaps, COACHING_NOT_PRESENT: a student attends no half-day around the time) needs no reason and marks nobody. Where only the note or the students change, only the students that join are
 	// checked, each for herself, and the stored reason stays; taking students out checks nothing of the others, not even their grid. INVALID_ARGUMENT names the field: "idempotency_key", "appointment_id", "student_ids" (empty, or
 	// not UUIDs), "weekday" (1-5), "window_id" (no UUID, or the window is not one of the grid and weekday), "time" (without a window_id: own start
 	// and end not HH:MM, or start not before end; with a window_id the times are those of the window and are ignored), "repeat", "first_day" (not a date,

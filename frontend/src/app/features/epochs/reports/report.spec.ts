@@ -118,6 +118,7 @@ describe('the summary by subject', () => {
   const subject = (group: SubjectGroup, name: string, f: Partial<ReportFigures>): SubjectFigures => ({
     group,
     name,
+    colour: name === 'Deutsch' ? 4 : 0,
     figures: ReportFigures.fromPartial(f),
   });
   const list = [
@@ -133,9 +134,9 @@ describe('the summary by subject', () => {
 
   it('scales every bar to the largest subject and names the two groups without a subject', () => {
     expect(subjectBars(i18n, list, false)).toEqual([
-      { name: 'Deutsch', value: '1,5 von 3 WS', track: 100, fill: 50 },
-      { name: 'ohne Fach', value: '1 von 1 WS', track: 33.3, fill: 100 },
-      { name: 'Selbstmodule', value: '0 von 0 WS', track: 0, fill: 0 },
+      { name: 'Deutsch', value: '1,5 von 3 WS', track: 100, fill: 50, colour: 4 },
+      { name: 'ohne Fach', value: '1 von 1 WS', track: 33.3, fill: 100, colour: 0 },
+      { name: 'Selbstmodule', value: '0 von 0 WS', track: 0, fill: 0, colour: 0 },
     ]);
     expect(subjectBars(i18n, list, false, true)[0]!.value).toBe('3 WS');
   });

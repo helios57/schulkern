@@ -21,13 +21,14 @@ import (
 // The statistics of the whole school (slice 2G.6; REQ-CUST-ACAD-026; UJ-17.S56, S109, UJ-16.E14; board CoachReports): per student and per
 // subject, for some grades or all, for every teacher and the school admin.
 
-// pupil is a student enrolled in a period, with her grade in it.
+// pupil is a student enrolled in a period, with her grade in it and where she belongs.
 type pupil struct {
-	id    string
+	placed
 	grade int32
 }
 
-// pupilsIn are the students enrolled at some time of a period, by name, with the grade of the day nearest to today (as headsOf reads the class).
+// pupilsIn are the students enrolled at some time of a period, by name, with the grade, the site, the level and the coach of the day nearest to today
+// (as headsOf reads the class).
 func pupilsIn(ctx context.Context, db catalog.DB, now, first, last time.Time) ([]pupil, error) {
 	day := catalog.Day(now)
 	if day.Before(first) {
@@ -37,15 +38,20 @@ func pupilsIn(ctx context.Context, db catalog.DB, now, first, last time.Time) ([
 		day = last
 	}
 	rows, err := db.Query(ctx, `
-		SELECT st.student_id::text, se.grade
+		SELECT st.student_id::text, se.grade, coalesce(coalesce(c.site_id, (SELECT site_id FROM sites ORDER BY site_id LIMIT 1))::text, ''),
+		       coalesce(student_level_id(st.student_id, se.day, se.day)::text, ''), coalesce(u.user_id::text, ''), coalesce(u.first_name || ' ' || u.last_name, '')
 		FROM students st JOIN LATERAL (
-		    SELECT e.grade FROM student_enrollments e WHERE e.student_id = st.student_id AND e.active_period && daterange($1::date, $2::date, '[]')
+		    SELECT e.grade, e.class_id, e.coach_user_id, greatest(lower(e.active_period), least($3::date, coalesce(upper(e.active_period) - 1, $3::date))) AS day
+		    FROM student_enrollments e WHERE e.student_id = st.student_id AND e.active_period && daterange($1::date, $2::date, '[]')
 		    ORDER BY e.active_period @> $3::date DESC, lower(e.active_period) DESC LIMIT 1) se ON true
+		JOIN classes c ON c.class_id = se.class_id LEFT JOIN users u ON u.user_id = coalesce(se.coach_user_id, c.class_teacher_user_id)
 		ORDER BY st.last_name COLLATE "und-x-icu", st.first_name COLLATE "und-x-icu", st.student_id`, dayText(first), dayText(last), dayText(day))
 	if err != nil {
 		return nil, err
 	}
-	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (p pupil, err error) { return p, r.Scan(&p.id, &p.grade) })
+	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (p pupil, err error) {
+		return p, r.Scan(&p.id, &p.grade, &p.site, &p.level, &p.coach, &p.coachName)
+	})
 }
 
 // bySubjectOf are the sums by subject over the reports of a group.
@@ -85,10 +91,11 @@ type schoolRequest interface {
 	GetWholeYear() bool
 	GetYearId() string
 	GetGrades() []int32
+	GetChoice() *epochsv1.ReportChoice
 }
 
 // school reads the statistics of a request with the period they cover and when.
-func (s *Service) school(ctx context.Context, req schoolRequest) (*epochsv1.SchoolStatistics, period, time.Time, error) {
+func (s *Service) school(ctx context.Context, user string, req schoolRequest) (*epochsv1.SchoolStatistics, period, time.Time, error) {
 	now := s.clock.Now()
 	for _, g := range req.GetGrades() {
 		if g < 0 || g > 12 {
@@ -104,9 +111,24 @@ func (s *Service) school(ctx context.Context, req schoolRequest) (*epochsv1.Scho
 	if err != nil {
 		return nil, span, now, s.done("listing the students", err)
 	}
-	out := &epochsv1.SchoolStatistics{Period: span.proto(now)}
+	want, err := chosen(ctx, s.db, user, req.GetChoice())
+	if err != nil {
+		return nil, span, now, s.done("reading the choice", err)
+	}
+	all := make([]placed, len(pupils))
+	for i, p := range pupils {
+		all[i] = p.placed
+	}
+	there, filter, err := narrow(ctx, s.db, all, want)
+	if err != nil {
+		return nil, span, now, s.done("reading the sites and levels", err)
+	}
+	out := &epochsv1.SchoolStatistics{Period: span.proto(now), Filter: filter}
 	var students []string
 	for _, p := range pupils {
+		if !slices.Contains(there, p.placed) {
+			continue
+		}
 		if !slices.Contains(out.Grades, p.grade) {
 			out.Grades = append(out.Grades, p.grade)
 		}
@@ -131,10 +153,11 @@ func (s *Service) school(ctx context.Context, req schoolRequest) (*epochsv1.Scho
 
 // GetSchoolStatistics reads the statistics of the whole school. See the contract in reports.proto.
 func (s *Service) GetSchoolStatistics(ctx context.Context, req *epochsv1.GetSchoolStatisticsRequest) (*epochsv1.GetSchoolStatisticsResponse, error) {
-	if _, err := caller(ctx, authz.ActionSchoolStatistics); err != nil {
+	p, err := caller(ctx, authz.ActionSchoolStatistics)
+	if err != nil {
 		return nil, err
 	}
-	out, _, _, err := s.school(ctx, req)
+	out, _, _, err := s.school(ctx, p.UserID, req)
 	if err != nil {
 		return nil, err
 	}
@@ -165,7 +188,7 @@ func (s *Service) GetSchoolStatisticsPdf(ctx context.Context, req *epochsv1.GetS
 	if err != nil {
 		return nil, err
 	}
-	stats, span, now, err := s.school(ctx, req)
+	stats, span, now, err := s.school(ctx, p.UserID, req)
 	if err != nil {
 		return nil, err
 	}
@@ -175,6 +198,9 @@ func (s *Service) GetSchoolStatisticsPdf(ctx context.Context, req *epochsv1.GetS
 	pc, err := printouts.LoadContext(ctx, s.db, p.UserID, now)
 	if err != nil {
 		return nil, s.done("reading the school", err)
+	}
+	if pc.PrintsTarget, err = printTargets(ctx, s.db, studentsOf(stats.Statistics)); err != nil {
+		return nil, s.done("reading what is printed", err)
 	}
 	g := &group{p: p, now: now, period: span}
 	name, _ := g.name()

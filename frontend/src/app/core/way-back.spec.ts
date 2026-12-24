@@ -112,6 +112,21 @@ describe('WayBack', () => {
     expect(wayBack.from()).toBe('');
   });
 
+  it('goes back without the arrow when she is done, but only to the page she came from', async () => {
+    await go('/list?q=ada');
+    main.scrollTo(0, 240);
+    await go('/detail/1');
+    expect(wayBack.back('/other')).toBe(false);
+    expect(router().url).toBe('/detail/1');
+    expect(wayBack.back('/list')).toBe(true);
+    await harness.fixture.whenStable();
+    expect(router().url).toBe('/list?q=ada');
+    wayBack.land(main);
+    expect(main.scrollTop).toBe(240);
+    // She is where she started: there is nothing to go back to.
+    expect(wayBack.back('/list')).toBe(false);
+  });
+
   it('names the view the page showed', async () => {
     await go('/list');
     list().week.set(true);

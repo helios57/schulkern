@@ -117,7 +117,15 @@ test.describe('UJ-02 who is free', () => {
     const elin = names(page).filter({ hasText: 'Elin Bucher' });
     await expect(elin).toHaveCount(1);
     const windowId = await withRpc(office, server, async (rpc) => {
-      await saveCoaching(rpc, { gridId: w.grid, enabled: true, windowIds: [], maxPerWeek: 2, notifyGuardians: true });
+      await saveCoaching(rpc, {
+        gridId: w.grid,
+        enabled: true,
+        windowIds: [],
+        maxPerWeek: 2,
+        notifyGuardians: true,
+        ownWindows: [],
+        colour: 0,
+      });
       return windowOf(rpc, 2, '08:30');
     });
     const { appointment } = await withRpc(page, server, (rpc) =>

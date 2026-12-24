@@ -138,8 +138,8 @@ test.describe('UJ-16 the coach and the plans of her coachees', () => {
     await expect(w.nora.getByTestId('plan.target')).toHaveText('Ziel 16–18 · 13 Module');
     await expect(w.nora.getByTestId('plan.hint')).toHaveText('Ziel erreicht. 1 Platz angefragt.');
     await shot('UJ-16.S4', 'Planner', w.nora);
-    expect((await notices(w.nora))[0]).toBe(`Ziel von ${NORA.firstName}: 22–24 → 16–18 WS.`);
-    expect((await notices(mirjam))[0]).toBe(`Ziel von ${NORA.firstName}: 22–24 → 16–18 WS.`);
+    expect((await notices(w.nora))[0]).toBe(`Ziel von ${NORA.firstName} ab Epoche 2: 22–24 → 16–18 WS.`);
+    expect((await notices(mirjam))[0]).toBe(`Ziel von ${NORA.firstName} ab Epoche 2: 22–24 → 16–18 WS.`);
     await expect(w.nora.getByTestId('notifications.entry.by').first()).toContainText('Lukas Meier');
     // Her state stays: the plan is still submitted.
     await w.nora.goto('/plan');

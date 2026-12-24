@@ -2,12 +2,18 @@ package plans_test
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"log/slog"
+	"slices"
+	"strings"
 	"testing"
+	"time"
 
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
+	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
@@ -264,7 +270,7 @@ func TestTargetsWithoutPlan(t *testing.T) {
 	leo := s.id(`SELECT student_id::text FROM students WHERE first_name = 'Leo' AND last_name = 'Keller'`)
 	read := func() map[string]plans.Target {
 		t.Helper()
-		got, err := plans.TargetsWithoutPlan(context.Background(), s.pool, map[string]string{nora: level, leo: ""})
+		got, err := plans.TargetsWithoutPlan(context.Background(), s.pool, s.id(`SELECT epoch_id::text FROM epochs WHERE number = 2`), map[string]string{nora: level, leo: ""})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -278,5 +284,106 @@ func TestTargetsWithoutPlan(t *testing.T) {
 		SELECT $1::uuid, epoch_id, 18, 20, true, $2::uuid, '2026-08-17', '2026-08-17' FROM epochs WHERE number = 1`, nora, level)
 	if got := read(); got[nora] != (plans.Target{Min: 180, Max: 200, Individual: true}) || got[leo].Individual {
 		t.Errorf("after an individual target: %+v", got)
+	}
+}
+
+// UJ-16.S89, S90, E83 (#475): an individual target holds from its epoch to the end of the school year, whichever plans exist already; an epoch that is
+// over keeps its own; the next school year begins with a band of the level and names the one of the year before.
+func TestTargets_holdFromTheirEpochOn(t *testing.T) {
+	t.Parallel()
+	s := newSite(t)
+	s.clock.Set(time.Date(2026, 10, 20, 9, 0, 0, 0, clock.Zurich))
+	coach := plans.NewCoachService(s.svc)
+	ctx := s.as(s.id(`SELECT user_id::text FROM users WHERE first_name = 'Lukas' AND last_name = 'Meier'`))
+	mael := s.id(`SELECT student_id::text FROM students WHERE first_name = 'Mael' AND last_name = 'Wyss'`)
+	level := s.id(`SELECT student_level_id($1::uuid, '2026-10-06', '2026-10-06')::text`, mael)
+	epochs := map[int]string{}
+	for n := 1; n <= 5; n++ {
+		epochs[n] = s.id(`SELECT epoch_id::text FROM epochs WHERE number = $1`, n)
+	}
+	epoch := func(n int) string { return epochs[n] }
+	plan := func(n, from, to int, own bool) {
+		s.exec(`INSERT INTO epoch_plans (student_id, epoch_id, target_min_ws, target_max_ws, target_individual, target_level_id, created_at, updated_at)
+			VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6::uuid, $7, $7)`, mael, epoch(n), from, to, own, level, s.clock.Now())
+	}
+	s.exec(`DELETE FROM epoch_plans WHERE student_id = $1::uuid`, mael)
+	// Epoch 1 is over, Epoch 4 has a plan already; it was made last, and says nothing about Epoch 3.
+	plan(1, 16, 18, false)
+	plan(4, 22, 24, false)
+	set := func(n int, req *epochsv1.SetTargetBandRequest) error {
+		req.IdempotencyKey, req.StudentId, req.EpochId = key(), mael, epoch(n)
+		_, err := coach.SetTargetBand(ctx, req)
+		return err
+	}
+	read := func(want ...string) {
+		t.Helper()
+		var got []string
+		for n := 1; n <= 5; n++ {
+			v, err := coach.GetCoacheePlan(ctx, &epochsv1.GetCoacheePlanRequest{StudentId: mael, EpochId: epoch(n)})
+			if err != nil {
+				t.Fatal(err)
+			}
+			x := fmt.Sprintf("%d-%d", v.Plan.TargetMinTenths/10, v.Plan.TargetMaxTenths/10)
+			if v.Plan.TargetIndividual {
+				x += "!"
+			}
+			got = append(got, x)
+		}
+		if !slices.Equal(got, want) {
+			t.Errorf("%v, want %v", got, want)
+		}
+	}
+	read("16-18", "16-18", "16-18", "22-24", "22-24")
+	own := &epochsv1.SetTargetBandRequest{Target: &epochsv1.TargetRange{FromTenths: 120, ToTenths: 140}}
+	if err := set(2, own); err != nil {
+		t.Fatal(err)
+	}
+	read("16-18", "12-14!", "12-14!", "12-14!", "12-14!")
+	guardian := s.id(`SELECT g.user_id::text FROM student_guardians sg JOIN guardians g ON g.guardian_id = sg.guardian_id WHERE sg.student_id = $1::uuid ORDER BY g.user_id LIMIT 1`, mael)
+	if n := s.notices(guardian, plans.KindPlanBandOwn); n != 1 {
+		t.Errorf("%d notices for one change", n)
+	}
+	// Back to a band from Epoch 5 on.
+	if err := set(5, &epochsv1.SetTargetBandRequest{Band: 1}); err != nil {
+		t.Fatal(err)
+	}
+	read("16-18", "12-14!", "12-14!", "12-14!", "16-18")
+	if err := set(1, own); code(err) != codes.FailedPrecondition || status.Convert(err).Message() != "epoch_over" {
+		t.Errorf("an epoch that is over: %v", err)
+	}
+	// Only a later plan differs: it changes, and the family is told from which epoch.
+	s.exec(`UPDATE epoch_plans SET target_min_ws = 22, target_max_ws = 24, target_individual = false WHERE student_id = $1::uuid AND epoch_id = $2::uuid`, mael, epoch(4))
+	if err := set(2, own); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.id(`SELECT encode(payload, 'escape') FROM notifications WHERE user_id = $1::uuid AND kind = $2 ORDER BY notification_id DESC LIMIT 1`, guardian, plans.KindPlanBandOwn); !strings.Contains(got, "220-240") || !strings.HasSuffix(got, "4") {
+		t.Errorf("the notice: %q", got)
+	}
+
+	// The next school year.
+	next := s.id(`WITH y AS (INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-08-01)') RETURNING academic_year_id)
+		INSERT INTO epochs (academic_year_id, number, active_period, enrolment_window, closing_week, draw_seed)
+		SELECT academic_year_id, 1, '[2027-08-16,2027-10-02)', tstzrange('2027-08-16T00:00+02', '2027-08-25T12:00+02'), '[2027-09-27,2027-10-02)', 1 FROM y RETURNING epoch_id::text`)
+	s.exec(`INSERT INTO student_enrollments (student_id, class_id, grade, active_period, coach_user_id) SELECT student_id, class_id, grade, daterange('2027-08-16', '2028-07-08'), coach_user_id
+		FROM student_enrollments WHERE student_id = $1::uuid LIMIT 1`, mael)
+	s.clock.Set(time.Date(2027, 8, 17, 9, 0, 0, 0, clock.Zurich))
+	view := func() *epochsv1.GetCoacheePlanResponse {
+		t.Helper()
+		v, err := coach.GetCoacheePlan(ctx, &epochsv1.GetCoacheePlanRequest{StudentId: mael, EpochId: next})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return v
+	}
+	v := view()
+	if v.Plan.TargetIndividual || v.Plan.TargetMinTenths != 160 || v.LastYearTarget.GetFromTenths() != 120 || v.LastYearTarget.GetToTenths() != 140 {
+		t.Errorf("the new year: %v, the year before %v", v.Plan, v.LastYearTarget)
+	}
+	own.IdempotencyKey, own.EpochId = key(), next
+	if _, err := coach.SetTargetBand(ctx, own); err != nil {
+		t.Fatal(err)
+	}
+	if v = view(); !v.Plan.TargetIndividual || v.LastYearTarget != nil {
+		t.Errorf("taken over: %v, %v", v.Plan, v.LastYearTarget)
 	}
 }

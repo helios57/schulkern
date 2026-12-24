@@ -186,6 +186,8 @@ export interface Bar {
   value: string;
   track: number;
   fill: number;
+  /** The colour of the subject, 0 for none. */
+  colour: number;
 }
 
 const oneDecimal = (part: number, whole: number) => (whole > 0 ? Math.round((1000 * part) / whole) / 10 : 0);
@@ -213,6 +215,7 @@ export function subjectBars(i18n: I18n, list: readonly SubjectFigures[], byModul
       value: planned ? whole : amount(i18n, f),
       track: oneDecimal(all(f), longest),
       fill: oneDecimal(byModules ? f.completedModules : f.completedTenths, all(f)),
+      colour: s.colour,
     };
   });
 }

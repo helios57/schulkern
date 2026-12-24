@@ -11,6 +11,9 @@ import { CoachingSection } from './coaching-section';
 
 // Slice 2F.9e: a day the server refuses (UJ-16.S58, E48) stands next to its field, in the form and in *Entfernen ab*.
 
+/** The coaching windows beside the grid's. */
+let OWN: { weekday: number; startsAt: string; endsAt: string }[] = [];
+
 const ONCE: CoachingAppointment = {
   id: 'a1',
   coachUserId: 'c1',
@@ -33,6 +36,9 @@ const ONCE: CoachingAppointment = {
   inHolidays: false,
   startsInEpoch: false,
   endsInEpoch: false,
+  colour: 0,
+  exceptions: [],
+  elsewhere: [],
 };
 const FROM = 'Das Datum darf nicht vor dem Montag dieser Woche und nicht nach dem letzten Termin liegen.';
 const FIRST = 'Der Termin muss auf den gewählten Wochentag fallen und darf nicht vor dem Tag unter «Ab» liegen.';
@@ -61,7 +67,7 @@ async function setup(api: object) {
         provide: CoachingAppointmentsApi,
         useValue: {
           windows: () => Promise.resolve([]),
-          list: () => Promise.resolve({ markedWindowIds: [] }),
+          list: () => Promise.resolve({ markedWindowIds: [], ownWindows: OWN }),
           ...api,
         },
       },
@@ -294,5 +300,80 @@ describe('a refused day of a coaching appointment (slice 2F.9e)', () => {
     expect((at(f, 'coaching.form.last') as HTMLInputElement).value).toBe('');
     await press(f, 'coaching.form.save');
     expect(saved.at(-1)).toMatchObject({ repeat: CoachingRepeat.COACHING_REPEAT_WEEKLY, lastDay: undefined });
+  });
+
+  it('offers the coaching windows beside the grid, and Eigene Zeit after one begins empty', async () => {
+    OWN = [{ weekday: 2, startsAt: '12:15', endsAt: '12:45' }];
+    const saved: CoachingAppointment[] = [];
+    await setup({ save: (_k: string, a: CoachingAppointment) => (saved.push(a), Promise.resolve({ warnings: [] })) });
+    const f = TestBed.createComponent(CoachingForm);
+    f.componentRef.setInput('studentIds', ['s1']);
+    f.componentRef.setInput('studentNames', ['Nora Keller']);
+    f.componentRef.setInput('gridId', 'g1');
+    await settle(f);
+    const choose = async (id: string, value: string) => {
+      const select = at(f, id) as HTMLSelectElement;
+      select.value = value;
+      select.dispatchEvent(new Event('change'));
+      await settle(f);
+    };
+    expect(at(f, 'coaching.form.marked')!.textContent.trim()).toBe('Coaching-Fenster: Dienstag 12:15–12:45');
+    await choose('coaching.form.weekday', '2');
+    expect((at(f, 'coaching.form.window') as HTMLSelectElement).selectedOptions[0]!.textContent.trim()).toBe(
+      '12:15–12:45 (Coaching-Fenster)',
+    );
+    expect(at(f, 'coaching.form.start')).toBeNull();
+    await choose('coaching.form.window', '');
+    expect((at(f, 'coaching.form.start') as HTMLInputElement).value).toBe('');
+    await choose('coaching.form.window', '12:15-12:45');
+    await type(f, 'coaching.form.first', '2026-11-03');
+    await press(f, 'coaching.form.save');
+    expect(saved.at(-1)).toMatchObject({ windowId: '', startsAt: '12:15', endsAt: '12:45' });
+    OWN = [];
+  });
+
+  it('saves over hints without a reason, and says them beside a warning that asks for one', async () => {
+    const hint = CoachingWarning.fromPartial({
+      code: 'COACHING_OVERLAP',
+      title: 'Prozentrechnen',
+      weekday: 2,
+      startsAt: '11:00',
+      endsAt: '12:00',
+      hint: true,
+    });
+    const absent = CoachingWarning.fromPartial({
+      code: 'COACHING_NOT_PRESENT',
+      studentId: 's1',
+      studentName: 'Nora Keller',
+      weekday: 2,
+      startsAt: '12:15',
+      endsAt: '12:45',
+      hint: true,
+    });
+    const reasons: (string | undefined)[] = [];
+    let list = [hint, absent];
+    const f = await form(() => Promise.resolve({ warnings: list }));
+    const api = TestBed.inject(CoachingAppointmentsApi) as unknown as {
+      save: (k: string, a: object, o: { checkOnly?: boolean; overrideReason?: string }) => Promise<object>;
+    };
+    api.save = (_k, _a, o) => {
+      if (!o.checkOnly) reasons.push(o.overrideReason);
+      return Promise.resolve({ warnings: list });
+    };
+    await press(f, 'coaching.form.save');
+    expect(at(f, 'coaching.sheet.reason')).toBeNull();
+    expect(at(f, 'coaching.sheet.hints')!.textContent).toContain('Eigenes Modul des Coaches: Prozentrechnen (');
+    expect(at(f, 'coaching.sheet.hints')!.textContent).toContain(
+      'Nora Keller ist am Dienstag 12:15–12:45 laut Belegung nicht an der Schule.',
+    );
+    await press(f, 'coaching.sheet.confirm');
+    expect(reasons).toEqual(['']);
+    list = [CoachingWarning.fromPartial({ code: 'COACHING_WINDOW_NOT_ALLOWED' }), hint];
+    await press(f, 'coaching.sheet.back');
+    await press(f, 'coaching.form.save');
+    expect(f.nativeElement.querySelectorAll('[data-e2e="coaching.sheet.warning"]')).toHaveLength(1);
+    await press(f, 'coaching.sheet.confirm');
+    expect(at(f, 'coaching.sheet.reason.error')).not.toBeNull();
+    expect(reasons).toHaveLength(1);
   });
 });

@@ -18,6 +18,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/command"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
@@ -30,11 +31,15 @@ type Service struct {
 	db    catalog.DB
 	clock clock.Clock
 	log   *slog.Logger
+	// run runs the two commands of the service; a service on another handle than the pool only reads.
+	run command.Runner
 }
 
 // NewService returns the service.
 func NewService(pool *pgxpool.Pool, c clock.Clock, log *slog.Logger) *Service {
-	return NewServiceOn(pool, c, log)
+	s := NewServiceOn(pool, c, log)
+	s.run = command.Runner{Feature: "epochs", Pool: pool, Clock: c, Log: log}
+	return s
 }
 
 // NewServiceOn returns the service on any database handle, for example one that counts the queries.
@@ -72,32 +77,33 @@ func caller(ctx context.Context, a authz.Action) (session.Principal, error) {
 
 // readable is the student whose report the caller reads (PROFILES §3, *Epoch and year reports*): her own, for "" or her ID; her child's
 // for a guardian with custody or academic view who is not information only; any student's for the school admin; for a teacher every
-// student enrolled in the school year that began last (ADR-27, *Every teacher reads every student's school data*).
-func readable(ctx context.Context, db catalog.DB, now time.Time, p session.Principal, requested string) (string, error) {
+// student enrolled in the school year that began last (ADR-27, *Every teacher reads every student's school data*). guardian tells that she is a
+// guardian of the student, also when she works at the school: she reads no target (wish #472).
+func readable(ctx context.Context, db catalog.DB, now time.Time, p session.Principal, requested string) (student string, guardian bool, err error) {
 	if requested != "" && !isUUID(requested) {
-		return "", status.Error(codes.InvalidArgument, "student_id")
+		return "", false, status.Error(codes.InvalidArgument, "student_id")
 	}
 	denied := status.Error(codes.PermissionDenied, "student")
 	var own string
-	err := db.QueryRow(ctx, `SELECT student_id::text FROM students WHERE user_id = $1::uuid`, p.UserID).Scan(&own)
+	err = db.QueryRow(ctx, `SELECT student_id::text FROM students WHERE user_id = $1::uuid`, p.UserID).Scan(&own)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-		return "", err
+		return "", false, err
 	}
 	if requested == "" || requested == own {
 		if own == "" {
-			return "", denied
+			return "", false, denied
 		}
-		return own, nil
+		return own, false, nil
 	}
 	rel, err := people.Relations(ctx, db, catalog.Day(now), p.UserID)
 	if err != nil {
-		return "", err
+		return "", false, err
 	}
 	if rel.ActsFor(requested) {
-		return requested, nil
+		return requested, true, nil
 	}
 	if p.Roles&(authz.RoleTeacher|authz.RoleSchoolAdmin) == 0 {
-		return "", denied
+		return "", false, denied
 	}
 	var known, current bool
 	if err := db.QueryRow(ctx, `
@@ -105,15 +111,15 @@ func readable(ctx context.Context, db catalog.DB, now time.Time, p session.Princ
 		       EXISTS (SELECT 1 FROM student_enrollments se WHERE se.student_id = $1::uuid AND (se.active_period @> $2::date OR se.active_period &&
 		               (SELECT y.period FROM academic_years y WHERE lower(y.period) <= $2::date ORDER BY lower(y.period) DESC LIMIT 1)))`,
 		requested, dayText(catalog.Day(now))).Scan(&known, &current); err != nil {
-		return "", err
+		return "", false, err
 	}
 	switch {
 	case !known:
-		return "", status.Error(codes.NotFound, "student")
+		return "", false, status.Error(codes.NotFound, "student")
 	case !current && !p.Roles.Has(authz.RoleSchoolAdmin):
-		return "", denied
+		return "", false, denied
 	}
-	return requested, nil
+	return requested, rel.GuardianOf(requested), nil
 }
 
 // head is who a report is about: her name, and her class and coach in the time of the report.

@@ -8,6 +8,7 @@
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { LocalDate } from "../../common/v1/types";
 import { Role, roleFromJSON, roleToJSON } from "../../core/v1/session";
+import { OwnCoachingWindow } from "./catalog";
 
 export const protobufPackage = "schulkern.epochs.v1";
 
@@ -99,7 +100,10 @@ export interface CoachingAppointment {
     | undefined;
   /** The note, at most 120 characters (e.g. the room); empty for none. */
   note: string;
-  /** The reason given for its warnings; empty when it had none (the *Ausnahme* badge). Read by the coach and the school admin only. */
+  /**
+   * The reason of the exception of the student asked for, in a coach's list the first one; empty when there is none. Read by the coach and
+   * the school admin only; exceptions says whom it is about and why.
+   */
   overrideReason: string;
   /** The students (UUIDs). */
   studentIds: string[];
@@ -126,6 +130,38 @@ export interface CoachingAppointment {
    * card says *bis* and the last day).
    */
   endsInEpoch: boolean;
+  /** The colour of the card (CoachingSettings.colour of its grid), 0 for none. */
+  colour: number;
+  /**
+   * The students for whom it is an exception (the badge *Ausnahme*), in the list of a student hers alone. Read by the coach and the school
+   * admin only.
+   */
+  exceptions: CoachingException[];
+  /**
+   * In a list of an epoch: what it overlaps in the other epochs it still runs in, for the student or coach listed. overlap and
+   * overlap_offering_ids are about the epoch listed alone, whose week shows both.
+   */
+  elsewhere: CoachingOverlap[];
+}
+
+/** A student for whom an appointment was saved over a warning. */
+export interface CoachingException {
+  /** The student (UUID). */
+  studentId: string;
+  /** Her name. */
+  studentName: string;
+  /** The codes of the warnings about her (CoachingWarning.code); empty for an exception saved before the causes were kept. */
+  codes: string[];
+  /** The reason given. */
+  reason: string;
+}
+
+/** An offering an appointment overlaps in another epoch. */
+export interface CoachingOverlap {
+  /** The number of the epoch. */
+  epochNumber: number;
+  /** The title of the offering. */
+  title: string;
 }
 
 /** Asks for appointments. */
@@ -146,15 +182,20 @@ export interface ListCoachingAppointmentsResponse {
   appointments: CoachingAppointment[];
   /** The grid of the student has Coaching-Termine on (the dialog *Coaching eintragen* is offered); false for a coach's list. */
   enabled: boolean;
-  /** The windows of the student's grid marked *Coaching wählbar* (UUIDs; none marked: every window is allowed); empty for a coach's list. */
+  /**
+   * The windows of the student's grid marked *Coaching wählbar* (UUIDs; none marked and no own window: every window is allowed); empty for
+   * a coach's list.
+   */
   markedWindowIds: string[];
+  /** The coaching windows of the grid beside its own (an appointment in one has no window_id, but its time); empty for a coach's list. */
+  ownWindows: OwnCoachingWindow[];
 }
 
 /** A warning of a save. */
 export interface CoachingWarning {
-  /** COACHING_WINDOW_NOT_ALLOWED, COACHING_MAX_REACHED, COACHING_OVERLAP or COACHING_NO_DAY. */
+  /** COACHING_WINDOW_NOT_ALLOWED, COACHING_MAX_REACHED, COACHING_OVERLAP, COACHING_NO_DAY or COACHING_NOT_PRESENT. */
   code: string;
-  /** The student the warning concerns (UUID) and her name. */
+  /** The student the warning concerns (UUID); empty when it concerns all of them, or with hint set the coach. */
   studentId: string;
   /** The student's display name. */
   studentName: string;
@@ -177,6 +218,10 @@ export interface CoachingWarning {
   count: number;
   /** The grid's maximum per student and week. */
   max: number;
+  /** Only a hint to whoever saves: it needs no reason and marks nobody. */
+  hint: boolean;
+  /** For COACHING_OVERLAP with an offering of another epoch than the one the appointment begins in: the number of that epoch. */
+  epochNumber: number;
 }
 
 /** Saves an appointment. */
@@ -255,6 +300,9 @@ function createBaseCoachingAppointment(): CoachingAppointment {
     inHolidays: false,
     startsInEpoch: false,
     endsInEpoch: false,
+    colour: 0,
+    exceptions: [],
+    elsewhere: [],
   };
 }
 
@@ -325,6 +373,15 @@ export const CoachingAppointment: MessageFns<CoachingAppointment> = {
     }
     if (message.endsInEpoch !== false) {
       writer.uint32(168).bool(message.endsInEpoch);
+    }
+    if (message.colour !== 0) {
+      writer.uint32(176).int32(message.colour);
+    }
+    for (const v of message.exceptions) {
+      CoachingException.encode(v!, writer.uint32(186).fork()).join();
+    }
+    for (const v of message.elsewhere) {
+      CoachingOverlap.encode(v!, writer.uint32(194).fork()).join();
     }
     return writer;
   },
@@ -510,6 +567,30 @@ export const CoachingAppointment: MessageFns<CoachingAppointment> = {
             message.endsInEpoch = reader.bool();
             continue;
           }
+          case 22: {
+            if (tag !== 176) {
+              break;
+            }
+
+            message.colour = reader.int32();
+            continue;
+          }
+          case 23: {
+            if (tag !== 186) {
+              break;
+            }
+
+            message.exceptions.push(CoachingException.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 24: {
+            if (tag !== 194) {
+              break;
+            }
+
+            message.elsewhere.push(CoachingOverlap.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -609,6 +690,13 @@ export const CoachingAppointment: MessageFns<CoachingAppointment> = {
         : isSet(object.ends_in_epoch)
         ? globalThis.Boolean(object.ends_in_epoch)
         : false,
+      colour: isSet(object.colour) ? globalThis.Number(object.colour) : 0,
+      exceptions: globalThis.Array.isArray(object?.exceptions)
+        ? object.exceptions.map((e: any) => CoachingException.fromJSON(e))
+        : [],
+      elsewhere: globalThis.Array.isArray(object?.elsewhere)
+        ? object.elsewhere.map((e: any) => CoachingOverlap.fromJSON(e))
+        : [],
     };
   },
 
@@ -677,6 +765,15 @@ export const CoachingAppointment: MessageFns<CoachingAppointment> = {
     if (message.endsInEpoch !== false) {
       obj.endsInEpoch = message.endsInEpoch;
     }
+    if (message.colour !== 0) {
+      obj.colour = Math.round(message.colour);
+    }
+    if (message.exceptions?.length) {
+      obj.exceptions = message.exceptions.map((e) => CoachingException.toJSON(e));
+    }
+    if (message.elsewhere?.length) {
+      obj.elsewhere = message.elsewhere.map((e) => CoachingOverlap.toJSON(e));
+    }
     return obj;
   },
 
@@ -712,6 +809,223 @@ export const CoachingAppointment: MessageFns<CoachingAppointment> = {
     message.inHolidays = object.inHolidays ?? false;
     message.startsInEpoch = object.startsInEpoch ?? false;
     message.endsInEpoch = object.endsInEpoch ?? false;
+    message.colour = object.colour ?? 0;
+    message.exceptions = object.exceptions?.map((e) => CoachingException.fromPartial(e)) || [];
+    message.elsewhere = object.elsewhere?.map((e) => CoachingOverlap.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseCoachingException(): CoachingException {
+  return { studentId: "", studentName: "", codes: [], reason: "" };
+}
+
+export const CoachingException: MessageFns<CoachingException> = {
+  encode(message: CoachingException, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.studentId !== "") {
+      writer.uint32(10).string(message.studentId);
+    }
+    if (message.studentName !== "") {
+      writer.uint32(18).string(message.studentName);
+    }
+    for (const v of message.codes) {
+      writer.uint32(26).string(v!);
+    }
+    if (message.reason !== "") {
+      writer.uint32(34).string(message.reason);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CoachingException {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseCoachingException();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.studentName = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.codes.push(reader.string());
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.reason = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): CoachingException {
+    return {
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+      studentName: isSet(object.studentName)
+        ? globalThis.String(object.studentName)
+        : isSet(object.student_name)
+        ? globalThis.String(object.student_name)
+        : "",
+      codes: globalThis.Array.isArray(object?.codes) ? object.codes.map((e: any) => globalThis.String(e)) : [],
+      reason: isSet(object.reason) ? globalThis.String(object.reason) : "",
+    };
+  },
+
+  toJSON(message: CoachingException): unknown {
+    const obj: any = {};
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    if (message.studentName !== "") {
+      obj.studentName = message.studentName;
+    }
+    if (message.codes?.length) {
+      obj.codes = message.codes;
+    }
+    if (message.reason !== "") {
+      obj.reason = message.reason;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<CoachingException>): CoachingException {
+    return CoachingException.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<CoachingException>): CoachingException {
+    const message = createBaseCoachingException();
+    message.studentId = object.studentId ?? "";
+    message.studentName = object.studentName ?? "";
+    message.codes = object.codes?.map((e) => e) || [];
+    message.reason = object.reason ?? "";
+    return message;
+  },
+};
+
+function createBaseCoachingOverlap(): CoachingOverlap {
+  return { epochNumber: 0, title: "" };
+}
+
+export const CoachingOverlap: MessageFns<CoachingOverlap> = {
+  encode(message: CoachingOverlap, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.epochNumber !== 0) {
+      writer.uint32(8).int32(message.epochNumber);
+    }
+    if (message.title !== "") {
+      writer.uint32(18).string(message.title);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CoachingOverlap {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseCoachingOverlap();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.epochNumber = reader.int32();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.title = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): CoachingOverlap {
+    return {
+      epochNumber: isSet(object.epochNumber)
+        ? globalThis.Number(object.epochNumber)
+        : isSet(object.epoch_number)
+        ? globalThis.Number(object.epoch_number)
+        : 0,
+      title: isSet(object.title) ? globalThis.String(object.title) : "",
+    };
+  },
+
+  toJSON(message: CoachingOverlap): unknown {
+    const obj: any = {};
+    if (message.epochNumber !== 0) {
+      obj.epochNumber = Math.round(message.epochNumber);
+    }
+    if (message.title !== "") {
+      obj.title = message.title;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<CoachingOverlap>): CoachingOverlap {
+    return CoachingOverlap.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<CoachingOverlap>): CoachingOverlap {
+    const message = createBaseCoachingOverlap();
+    message.epochNumber = object.epochNumber ?? 0;
+    message.title = object.title ?? "";
     return message;
   },
 };
@@ -846,7 +1160,7 @@ export const ListCoachingAppointmentsRequest: MessageFns<ListCoachingAppointment
 };
 
 function createBaseListCoachingAppointmentsResponse(): ListCoachingAppointmentsResponse {
-  return { appointments: [], enabled: false, markedWindowIds: [] };
+  return { appointments: [], enabled: false, markedWindowIds: [], ownWindows: [] };
 }
 
 export const ListCoachingAppointmentsResponse: MessageFns<ListCoachingAppointmentsResponse> = {
@@ -859,6 +1173,9 @@ export const ListCoachingAppointmentsResponse: MessageFns<ListCoachingAppointmen
     }
     for (const v of message.markedWindowIds) {
       writer.uint32(26).string(v!);
+    }
+    for (const v of message.ownWindows) {
+      OwnCoachingWindow.encode(v!, writer.uint32(34).fork()).join();
     }
     return writer;
   },
@@ -900,6 +1217,14 @@ export const ListCoachingAppointmentsResponse: MessageFns<ListCoachingAppointmen
             message.markedWindowIds.push(reader.string());
             continue;
           }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.ownWindows.push(OwnCoachingWindow.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -923,6 +1248,11 @@ export const ListCoachingAppointmentsResponse: MessageFns<ListCoachingAppointmen
         : globalThis.Array.isArray(object?.marked_window_ids)
         ? object.marked_window_ids.map((e: any) => globalThis.String(e))
         : [],
+      ownWindows: globalThis.Array.isArray(object?.ownWindows)
+        ? object.ownWindows.map((e: any) => OwnCoachingWindow.fromJSON(e))
+        : globalThis.Array.isArray(object?.own_windows)
+        ? object.own_windows.map((e: any) => OwnCoachingWindow.fromJSON(e))
+        : [],
     };
   },
 
@@ -937,6 +1267,9 @@ export const ListCoachingAppointmentsResponse: MessageFns<ListCoachingAppointmen
     if (message.markedWindowIds?.length) {
       obj.markedWindowIds = message.markedWindowIds;
     }
+    if (message.ownWindows?.length) {
+      obj.ownWindows = message.ownWindows.map((e) => OwnCoachingWindow.toJSON(e));
+    }
     return obj;
   },
 
@@ -948,6 +1281,7 @@ export const ListCoachingAppointmentsResponse: MessageFns<ListCoachingAppointmen
     message.appointments = object.appointments?.map((e) => CoachingAppointment.fromPartial(e)) || [];
     message.enabled = object.enabled ?? false;
     message.markedWindowIds = object.markedWindowIds?.map((e) => e) || [];
+    message.ownWindows = object.ownWindows?.map((e) => OwnCoachingWindow.fromPartial(e)) || [];
     return message;
   },
 };
@@ -964,6 +1298,8 @@ function createBaseCoachingWarning(): CoachingWarning {
     week: undefined,
     count: 0,
     max: 0,
+    hint: false,
+    epochNumber: 0,
   };
 }
 
@@ -998,6 +1334,12 @@ export const CoachingWarning: MessageFns<CoachingWarning> = {
     }
     if (message.max !== 0) {
       writer.uint32(80).int32(message.max);
+    }
+    if (message.hint !== false) {
+      writer.uint32(88).bool(message.hint);
+    }
+    if (message.epochNumber !== 0) {
+      writer.uint32(96).int32(message.epochNumber);
     }
     return writer;
   },
@@ -1095,6 +1437,22 @@ export const CoachingWarning: MessageFns<CoachingWarning> = {
             message.max = reader.int32();
             continue;
           }
+          case 11: {
+            if (tag !== 88) {
+              break;
+            }
+
+            message.hint = reader.bool();
+            continue;
+          }
+          case 12: {
+            if (tag !== 96) {
+              break;
+            }
+
+            message.epochNumber = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1135,6 +1493,12 @@ export const CoachingWarning: MessageFns<CoachingWarning> = {
       week: isSet(object.week) ? LocalDate.fromJSON(object.week) : undefined,
       count: isSet(object.count) ? globalThis.Number(object.count) : 0,
       max: isSet(object.max) ? globalThis.Number(object.max) : 0,
+      hint: isSet(object.hint) ? globalThis.Boolean(object.hint) : false,
+      epochNumber: isSet(object.epochNumber)
+        ? globalThis.Number(object.epochNumber)
+        : isSet(object.epoch_number)
+        ? globalThis.Number(object.epoch_number)
+        : 0,
     };
   },
 
@@ -1170,6 +1534,12 @@ export const CoachingWarning: MessageFns<CoachingWarning> = {
     if (message.max !== 0) {
       obj.max = Math.round(message.max);
     }
+    if (message.hint !== false) {
+      obj.hint = message.hint;
+    }
+    if (message.epochNumber !== 0) {
+      obj.epochNumber = Math.round(message.epochNumber);
+    }
     return obj;
   },
 
@@ -1188,6 +1558,8 @@ export const CoachingWarning: MessageFns<CoachingWarning> = {
     message.week = (object.week !== undefined && object.week !== null) ? LocalDate.fromPartial(object.week) : undefined;
     message.count = object.count ?? 0;
     message.max = object.max ?? 0;
+    message.hint = object.hint ?? false;
+    message.epochNumber = object.epochNumber ?? 0;
     return message;
   },
 };
@@ -1714,7 +2086,8 @@ export const CoachingServiceDefinition = {
      * own date, on its weekday and not before from_day. Once per idempotency key. With check_only nothing is saved, no idempotency_key is needed and the answer lists the warnings. A warning
      * (COACHING_WINDOW_NOT_ALLOWED, COACHING_MAX_REACHED, COACHING_OVERLAP, COACHING_NO_DAY: no day outside the school holidays) is no refusal: without override_reason nothing is saved
      * and the call answers FAILED_PRECONDITION "coaching_warnings"; with one the appointment is saved, marked as an override and
-     * audited with the reason. Where only the note or the students change, only the students that join are
+     * audited with the reason, which holds for the students the warnings are about (CoachingAppointment.exceptions). A warning with hint set
+     * (the coach's own offering overlaps, COACHING_NOT_PRESENT: a student attends no half-day around the time) needs no reason and marks nobody. Where only the note or the students change, only the students that join are
      * checked, each for herself, and the stored reason stays; taking students out checks nothing of the others, not even their grid. INVALID_ARGUMENT names the field: "idempotency_key", "appointment_id", "student_ids" (empty, or
      * not UUIDs), "weekday" (1-5), "window_id" (no UUID, or the window is not one of the grid and weekday), "time" (without a window_id: own start
      * and end not HH:MM, or start not before end; with a window_id the times are those of the window and are ignored), "repeat", "first_day" (not a date,

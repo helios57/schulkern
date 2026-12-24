@@ -111,7 +111,8 @@ type CoachingAppointment struct {
 	LastDay *v1.LocalDate `protobuf:"bytes,11,opt,name=last_day,json=lastDay,proto3" json:"last_day,omitempty"`
 	// The note, at most 120 characters (e.g. the room); empty for none.
 	Note string `protobuf:"bytes,12,opt,name=note,proto3" json:"note,omitempty"`
-	// The reason given for its warnings; empty when it had none (the *Ausnahme* badge). Read by the coach and the school admin only.
+	// The reason of the exception of the student asked for, in a coach's list the first one; empty when there is none. Read by the coach and
+	// the school admin only; exceptions says whom it is about and why.
 	OverrideReason string `protobuf:"bytes,13,opt,name=override_reason,json=overrideReason,proto3" json:"override_reason,omitempty"`
 	// The students (UUIDs).
 	StudentIds []string `protobuf:"bytes,14,rep,name=student_ids,json=studentIds,proto3" json:"student_ids,omitempty"`
@@ -131,7 +132,15 @@ type CoachingAppointment struct {
 	StartsInEpoch bool `protobuf:"varint,20,opt,name=starts_in_epoch,json=startsInEpoch,proto3" json:"starts_in_epoch,omitempty"`
 	// In a list of an epoch: it ends while the epoch runs, so that a further day of it in the epoch falls away, and is no one-off (the
 	// card says *bis* and the last day).
-	EndsInEpoch   bool `protobuf:"varint,21,opt,name=ends_in_epoch,json=endsInEpoch,proto3" json:"ends_in_epoch,omitempty"`
+	EndsInEpoch bool `protobuf:"varint,21,opt,name=ends_in_epoch,json=endsInEpoch,proto3" json:"ends_in_epoch,omitempty"`
+	// The colour of the card (CoachingSettings.colour of its grid), 0 for none.
+	Colour int32 `protobuf:"varint,22,opt,name=colour,proto3" json:"colour,omitempty"`
+	// The students for whom it is an exception (the badge *Ausnahme*), in the list of a student hers alone. Read by the coach and the school
+	// admin only.
+	Exceptions []*CoachingException `protobuf:"bytes,23,rep,name=exceptions,proto3" json:"exceptions,omitempty"`
+	// In a list of an epoch: what it overlaps in the other epochs it still runs in, for the student or coach listed. overlap and
+	// overlap_offering_ids are about the epoch listed alone, whose week shows both.
+	Elsewhere     []*CoachingOverlap `protobuf:"bytes,24,rep,name=elsewhere,proto3" json:"elsewhere,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -313,6 +322,155 @@ func (x *CoachingAppointment) GetEndsInEpoch() bool {
 	return false
 }
 
+func (x *CoachingAppointment) GetColour() int32 {
+	if x != nil {
+		return x.Colour
+	}
+	return 0
+}
+
+func (x *CoachingAppointment) GetExceptions() []*CoachingException {
+	if x != nil {
+		return x.Exceptions
+	}
+	return nil
+}
+
+func (x *CoachingAppointment) GetElsewhere() []*CoachingOverlap {
+	if x != nil {
+		return x.Elsewhere
+	}
+	return nil
+}
+
+// A student for whom an appointment was saved over a warning.
+type CoachingException struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The student (UUID).
+	StudentId string `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	// Her name.
+	StudentName string `protobuf:"bytes,2,opt,name=student_name,json=studentName,proto3" json:"student_name,omitempty"`
+	// The codes of the warnings about her (CoachingWarning.code); empty for an exception saved before the causes were kept.
+	Codes []string `protobuf:"bytes,3,rep,name=codes,proto3" json:"codes,omitempty"`
+	// The reason given.
+	Reason        string `protobuf:"bytes,4,opt,name=reason,proto3" json:"reason,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CoachingException) Reset() {
+	*x = CoachingException{}
+	mi := &file_schulkern_epochs_v1_coaching_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CoachingException) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CoachingException) ProtoMessage() {}
+
+func (x *CoachingException) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_coaching_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CoachingException.ProtoReflect.Descriptor instead.
+func (*CoachingException) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_coaching_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *CoachingException) GetStudentId() string {
+	if x != nil {
+		return x.StudentId
+	}
+	return ""
+}
+
+func (x *CoachingException) GetStudentName() string {
+	if x != nil {
+		return x.StudentName
+	}
+	return ""
+}
+
+func (x *CoachingException) GetCodes() []string {
+	if x != nil {
+		return x.Codes
+	}
+	return nil
+}
+
+func (x *CoachingException) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
+// An offering an appointment overlaps in another epoch.
+type CoachingOverlap struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The number of the epoch.
+	EpochNumber int32 `protobuf:"varint,1,opt,name=epoch_number,json=epochNumber,proto3" json:"epoch_number,omitempty"`
+	// The title of the offering.
+	Title         string `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CoachingOverlap) Reset() {
+	*x = CoachingOverlap{}
+	mi := &file_schulkern_epochs_v1_coaching_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CoachingOverlap) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CoachingOverlap) ProtoMessage() {}
+
+func (x *CoachingOverlap) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_coaching_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CoachingOverlap.ProtoReflect.Descriptor instead.
+func (*CoachingOverlap) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_coaching_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *CoachingOverlap) GetEpochNumber() int32 {
+	if x != nil {
+		return x.EpochNumber
+	}
+	return 0
+}
+
+func (x *CoachingOverlap) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
 // Asks for appointments.
 type ListCoachingAppointmentsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -330,7 +488,7 @@ type ListCoachingAppointmentsRequest struct {
 
 func (x *ListCoachingAppointmentsRequest) Reset() {
 	*x = ListCoachingAppointmentsRequest{}
-	mi := &file_schulkern_epochs_v1_coaching_proto_msgTypes[1]
+	mi := &file_schulkern_epochs_v1_coaching_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -342,7 +500,7 @@ func (x *ListCoachingAppointmentsRequest) String() string {
 func (*ListCoachingAppointmentsRequest) ProtoMessage() {}
 
 func (x *ListCoachingAppointmentsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_coaching_proto_msgTypes[1]
+	mi := &file_schulkern_epochs_v1_coaching_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -355,7 +513,7 @@ func (x *ListCoachingAppointmentsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListCoachingAppointmentsRequest.ProtoReflect.Descriptor instead.
 func (*ListCoachingAppointmentsRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_coaching_proto_rawDescGZIP(), []int{1}
+	return file_schulkern_epochs_v1_coaching_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *ListCoachingAppointmentsRequest) GetStudentId() string {
@@ -393,15 +551,18 @@ type ListCoachingAppointmentsResponse struct {
 	Appointments []*CoachingAppointment `protobuf:"bytes,1,rep,name=appointments,proto3" json:"appointments,omitempty"`
 	// The grid of the student has Coaching-Termine on (the dialog *Coaching eintragen* is offered); false for a coach's list.
 	Enabled bool `protobuf:"varint,2,opt,name=enabled,proto3" json:"enabled,omitempty"`
-	// The windows of the student's grid marked *Coaching wählbar* (UUIDs; none marked: every window is allowed); empty for a coach's list.
+	// The windows of the student's grid marked *Coaching wählbar* (UUIDs; none marked and no own window: every window is allowed); empty for
+	// a coach's list.
 	MarkedWindowIds []string `protobuf:"bytes,3,rep,name=marked_window_ids,json=markedWindowIds,proto3" json:"marked_window_ids,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// The coaching windows of the grid beside its own (an appointment in one has no window_id, but its time); empty for a coach's list.
+	OwnWindows    []*OwnCoachingWindow `protobuf:"bytes,4,rep,name=own_windows,json=ownWindows,proto3" json:"own_windows,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ListCoachingAppointmentsResponse) Reset() {
 	*x = ListCoachingAppointmentsResponse{}
-	mi := &file_schulkern_epochs_v1_coaching_proto_msgTypes[2]
+	mi := &file_schulkern_epochs_v1_coaching_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -413,7 +574,7 @@ func (x *ListCoachingAppointmentsResponse) String() string {
 func (*ListCoachingAppointmentsResponse) ProtoMessage() {}
 
 func (x *ListCoachingAppointmentsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_coaching_proto_msgTypes[2]
+	mi := &file_schulkern_epochs_v1_coaching_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -426,7 +587,7 @@ func (x *ListCoachingAppointmentsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListCoachingAppointmentsResponse.ProtoReflect.Descriptor instead.
 func (*ListCoachingAppointmentsResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_coaching_proto_rawDescGZIP(), []int{2}
+	return file_schulkern_epochs_v1_coaching_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *ListCoachingAppointmentsResponse) GetAppointments() []*CoachingAppointment {
@@ -450,12 +611,19 @@ func (x *ListCoachingAppointmentsResponse) GetMarkedWindowIds() []string {
 	return nil
 }
 
+func (x *ListCoachingAppointmentsResponse) GetOwnWindows() []*OwnCoachingWindow {
+	if x != nil {
+		return x.OwnWindows
+	}
+	return nil
+}
+
 // A warning of a save.
 type CoachingWarning struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// COACHING_WINDOW_NOT_ALLOWED, COACHING_MAX_REACHED, COACHING_OVERLAP or COACHING_NO_DAY.
+	// COACHING_WINDOW_NOT_ALLOWED, COACHING_MAX_REACHED, COACHING_OVERLAP, COACHING_NO_DAY or COACHING_NOT_PRESENT.
 	Code string `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`
-	// The student the warning concerns (UUID) and her name.
+	// The student the warning concerns (UUID); empty when it concerns all of them, or with hint set the coach.
 	StudentId string `protobuf:"bytes,2,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
 	// The student's display name.
 	StudentName string `protobuf:"bytes,3,opt,name=student_name,json=studentName,proto3" json:"student_name,omitempty"`
@@ -473,14 +641,18 @@ type CoachingWarning struct {
 	// For COACHING_MAX_REACHED: how many appointments the student would have in that week, and the grid's maximum.
 	Count int32 `protobuf:"varint,9,opt,name=count,proto3" json:"count,omitempty"`
 	// The grid's maximum per student and week.
-	Max           int32 `protobuf:"varint,10,opt,name=max,proto3" json:"max,omitempty"`
+	Max int32 `protobuf:"varint,10,opt,name=max,proto3" json:"max,omitempty"`
+	// Only a hint to whoever saves: it needs no reason and marks nobody.
+	Hint bool `protobuf:"varint,11,opt,name=hint,proto3" json:"hint,omitempty"`
+	// For COACHING_OVERLAP with an offering of another epoch than the one the appointment begins in: the number of that epoch.
+	EpochNumber   int32 `protobuf:"varint,12,opt,name=epoch_number,json=epochNumber,proto3" json:"epoch_number,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *CoachingWarning) Reset() {
 	*x = CoachingWarning{}
-	mi := &file_schulkern_epochs_v1_coaching_proto_msgTypes[3]
+	mi := &file_schulkern_epochs_v1_coaching_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -492,7 +664,7 @@ func (x *CoachingWarning) String() string {
 func (*CoachingWarning) ProtoMessage() {}
 
 func (x *CoachingWarning) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_coaching_proto_msgTypes[3]
+	mi := &file_schulkern_epochs_v1_coaching_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -505,7 +677,7 @@ func (x *CoachingWarning) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CoachingWarning.ProtoReflect.Descriptor instead.
 func (*CoachingWarning) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_coaching_proto_rawDescGZIP(), []int{3}
+	return file_schulkern_epochs_v1_coaching_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *CoachingWarning) GetCode() string {
@@ -578,6 +750,20 @@ func (x *CoachingWarning) GetMax() int32 {
 	return 0
 }
 
+func (x *CoachingWarning) GetHint() bool {
+	if x != nil {
+		return x.Hint
+	}
+	return false
+}
+
+func (x *CoachingWarning) GetEpochNumber() int32 {
+	if x != nil {
+		return x.EpochNumber
+	}
+	return 0
+}
+
 // Saves an appointment.
 type SaveCoachingAppointmentRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -598,7 +784,7 @@ type SaveCoachingAppointmentRequest struct {
 
 func (x *SaveCoachingAppointmentRequest) Reset() {
 	*x = SaveCoachingAppointmentRequest{}
-	mi := &file_schulkern_epochs_v1_coaching_proto_msgTypes[4]
+	mi := &file_schulkern_epochs_v1_coaching_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -610,7 +796,7 @@ func (x *SaveCoachingAppointmentRequest) String() string {
 func (*SaveCoachingAppointmentRequest) ProtoMessage() {}
 
 func (x *SaveCoachingAppointmentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_coaching_proto_msgTypes[4]
+	mi := &file_schulkern_epochs_v1_coaching_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -623,7 +809,7 @@ func (x *SaveCoachingAppointmentRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveCoachingAppointmentRequest.ProtoReflect.Descriptor instead.
 func (*SaveCoachingAppointmentRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_coaching_proto_rawDescGZIP(), []int{4}
+	return file_schulkern_epochs_v1_coaching_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *SaveCoachingAppointmentRequest) GetIdempotencyKey() string {
@@ -674,7 +860,7 @@ type SaveCoachingAppointmentResponse struct {
 
 func (x *SaveCoachingAppointmentResponse) Reset() {
 	*x = SaveCoachingAppointmentResponse{}
-	mi := &file_schulkern_epochs_v1_coaching_proto_msgTypes[5]
+	mi := &file_schulkern_epochs_v1_coaching_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -686,7 +872,7 @@ func (x *SaveCoachingAppointmentResponse) String() string {
 func (*SaveCoachingAppointmentResponse) ProtoMessage() {}
 
 func (x *SaveCoachingAppointmentResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_coaching_proto_msgTypes[5]
+	mi := &file_schulkern_epochs_v1_coaching_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -699,7 +885,7 @@ func (x *SaveCoachingAppointmentResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveCoachingAppointmentResponse.ProtoReflect.Descriptor instead.
 func (*SaveCoachingAppointmentResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_coaching_proto_rawDescGZIP(), []int{5}
+	return file_schulkern_epochs_v1_coaching_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *SaveCoachingAppointmentResponse) GetWarnings() []*CoachingWarning {
@@ -732,7 +918,7 @@ type DeleteCoachingAppointmentRequest struct {
 
 func (x *DeleteCoachingAppointmentRequest) Reset() {
 	*x = DeleteCoachingAppointmentRequest{}
-	mi := &file_schulkern_epochs_v1_coaching_proto_msgTypes[6]
+	mi := &file_schulkern_epochs_v1_coaching_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -744,7 +930,7 @@ func (x *DeleteCoachingAppointmentRequest) String() string {
 func (*DeleteCoachingAppointmentRequest) ProtoMessage() {}
 
 func (x *DeleteCoachingAppointmentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_coaching_proto_msgTypes[6]
+	mi := &file_schulkern_epochs_v1_coaching_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -757,7 +943,7 @@ func (x *DeleteCoachingAppointmentRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteCoachingAppointmentRequest.ProtoReflect.Descriptor instead.
 func (*DeleteCoachingAppointmentRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_coaching_proto_rawDescGZIP(), []int{6}
+	return file_schulkern_epochs_v1_coaching_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *DeleteCoachingAppointmentRequest) GetAppointmentId() string {
@@ -790,7 +976,7 @@ type DeleteCoachingAppointmentResponse struct {
 
 func (x *DeleteCoachingAppointmentResponse) Reset() {
 	*x = DeleteCoachingAppointmentResponse{}
-	mi := &file_schulkern_epochs_v1_coaching_proto_msgTypes[7]
+	mi := &file_schulkern_epochs_v1_coaching_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -802,7 +988,7 @@ func (x *DeleteCoachingAppointmentResponse) String() string {
 func (*DeleteCoachingAppointmentResponse) ProtoMessage() {}
 
 func (x *DeleteCoachingAppointmentResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_coaching_proto_msgTypes[7]
+	mi := &file_schulkern_epochs_v1_coaching_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -815,7 +1001,7 @@ func (x *DeleteCoachingAppointmentResponse) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use DeleteCoachingAppointmentResponse.ProtoReflect.Descriptor instead.
 func (*DeleteCoachingAppointmentResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_coaching_proto_rawDescGZIP(), []int{7}
+	return file_schulkern_epochs_v1_coaching_proto_rawDescGZIP(), []int{9}
 }
 
 // The live event of a change of an appointment (scope: its students and their guardians, and the coach): the IDs only. Open
@@ -830,7 +1016,7 @@ type CoachingAppointmentChanged struct {
 
 func (x *CoachingAppointmentChanged) Reset() {
 	*x = CoachingAppointmentChanged{}
-	mi := &file_schulkern_epochs_v1_coaching_proto_msgTypes[8]
+	mi := &file_schulkern_epochs_v1_coaching_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -842,7 +1028,7 @@ func (x *CoachingAppointmentChanged) String() string {
 func (*CoachingAppointmentChanged) ProtoMessage() {}
 
 func (x *CoachingAppointmentChanged) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_coaching_proto_msgTypes[8]
+	mi := &file_schulkern_epochs_v1_coaching_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -855,7 +1041,7 @@ func (x *CoachingAppointmentChanged) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CoachingAppointmentChanged.ProtoReflect.Descriptor instead.
 func (*CoachingAppointmentChanged) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_coaching_proto_rawDescGZIP(), []int{8}
+	return file_schulkern_epochs_v1_coaching_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *CoachingAppointmentChanged) GetAppointmentId() string {
@@ -869,7 +1055,7 @@ var File_schulkern_epochs_v1_coaching_proto protoreflect.FileDescriptor
 
 const file_schulkern_epochs_v1_coaching_proto_rawDesc = "" +
 	"\n" +
-	"\"schulkern/epochs/v1/coaching.proto\x12\x13schulkern.epochs.v1\x1a\x1fschulkern/common/v1/types.proto\x1a\x1fschulkern/core/v1/session.proto\"\x80\x06\n" +
+	"\"schulkern/epochs/v1/coaching.proto\x12\x13schulkern.epochs.v1\x1a\x1fschulkern/common/v1/types.proto\x1a\x1fschulkern/core/v1/session.proto\x1a!schulkern/epochs/v1/catalog.proto\"\xa4\a\n" +
 	"\x13CoachingAppointment\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\"\n" +
 	"\rcoach_user_id\x18\x02 \x01(\tR\vcoachUserId\x12\x1d\n" +
@@ -896,18 +1082,34 @@ const file_schulkern_epochs_v1_coaching_proto_rawDesc = "" +
 	"\vin_holidays\x18\x13 \x01(\bR\n" +
 	"inHolidays\x12&\n" +
 	"\x0fstarts_in_epoch\x18\x14 \x01(\bR\rstartsInEpoch\x12\"\n" +
-	"\rends_in_epoch\x18\x15 \x01(\bR\vendsInEpoch\"\xba\x01\n" +
+	"\rends_in_epoch\x18\x15 \x01(\bR\vendsInEpoch\x12\x16\n" +
+	"\x06colour\x18\x16 \x01(\x05R\x06colour\x12F\n" +
+	"\n" +
+	"exceptions\x18\x17 \x03(\v2&.schulkern.epochs.v1.CoachingExceptionR\n" +
+	"exceptions\x12B\n" +
+	"\telsewhere\x18\x18 \x03(\v2$.schulkern.epochs.v1.CoachingOverlapR\telsewhere\"\x83\x01\n" +
+	"\x11CoachingException\x12\x1d\n" +
+	"\n" +
+	"student_id\x18\x01 \x01(\tR\tstudentId\x12!\n" +
+	"\fstudent_name\x18\x02 \x01(\tR\vstudentName\x12\x14\n" +
+	"\x05codes\x18\x03 \x03(\tR\x05codes\x12\x16\n" +
+	"\x06reason\x18\x04 \x01(\tR\x06reason\"J\n" +
+	"\x0fCoachingOverlap\x12!\n" +
+	"\fepoch_number\x18\x01 \x01(\x05R\vepochNumber\x12\x14\n" +
+	"\x05title\x18\x02 \x01(\tR\x05title\"\xba\x01\n" +
 	"\x1fListCoachingAppointmentsRequest\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\"\n" +
 	"\rcoach_user_id\x18\x02 \x01(\tR\vcoachUserId\x12\x19\n" +
 	"\bepoch_id\x18\x03 \x01(\tR\aepochId\x120\n" +
 	"\x04view\x18\x04 \x01(\x0e2\x17.schulkern.core.v1.RoleH\x00R\x04view\x88\x01\x01B\a\n" +
-	"\x05_view\"\xb6\x01\n" +
+	"\x05_view\"\xff\x01\n" +
 	" ListCoachingAppointmentsResponse\x12L\n" +
 	"\fappointments\x18\x01 \x03(\v2(.schulkern.epochs.v1.CoachingAppointmentR\fappointments\x12\x18\n" +
 	"\aenabled\x18\x02 \x01(\bR\aenabled\x12*\n" +
-	"\x11marked_window_ids\x18\x03 \x03(\tR\x0fmarkedWindowIds\"\xa9\x02\n" +
+	"\x11marked_window_ids\x18\x03 \x03(\tR\x0fmarkedWindowIds\x12G\n" +
+	"\vown_windows\x18\x04 \x03(\v2&.schulkern.epochs.v1.OwnCoachingWindowR\n" +
+	"ownWindows\"\xe0\x02\n" +
 	"\x0fCoachingWarning\x12\x12\n" +
 	"\x04code\x18\x01 \x01(\tR\x04code\x12\x1d\n" +
 	"\n" +
@@ -920,7 +1122,9 @@ const file_schulkern_epochs_v1_coaching_proto_rawDesc = "" +
 	"\x04week\x18\b \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x04week\x12\x14\n" +
 	"\x05count\x18\t \x01(\x05R\x05count\x12\x10\n" +
 	"\x03max\x18\n" +
-	" \x01(\x05R\x03max\"\x98\x02\n" +
+	" \x01(\x05R\x03max\x12\x12\n" +
+	"\x04hint\x18\v \x01(\bR\x04hint\x12!\n" +
+	"\fepoch_number\x18\f \x01(\x05R\vepochNumber\"\x98\x02\n" +
 	"\x1eSaveCoachingAppointmentRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12J\n" +
 	"\vappointment\x18\x02 \x01(\v2(.schulkern.epochs.v1.CoachingAppointmentR\vappointment\x12\x1d\n" +
@@ -961,44 +1165,50 @@ func file_schulkern_epochs_v1_coaching_proto_rawDescGZIP() []byte {
 }
 
 var file_schulkern_epochs_v1_coaching_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_schulkern_epochs_v1_coaching_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
+var file_schulkern_epochs_v1_coaching_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
 var file_schulkern_epochs_v1_coaching_proto_goTypes = []any{
 	(CoachingRepeat)(0),                       // 0: schulkern.epochs.v1.CoachingRepeat
 	(*CoachingAppointment)(nil),               // 1: schulkern.epochs.v1.CoachingAppointment
-	(*ListCoachingAppointmentsRequest)(nil),   // 2: schulkern.epochs.v1.ListCoachingAppointmentsRequest
-	(*ListCoachingAppointmentsResponse)(nil),  // 3: schulkern.epochs.v1.ListCoachingAppointmentsResponse
-	(*CoachingWarning)(nil),                   // 4: schulkern.epochs.v1.CoachingWarning
-	(*SaveCoachingAppointmentRequest)(nil),    // 5: schulkern.epochs.v1.SaveCoachingAppointmentRequest
-	(*SaveCoachingAppointmentResponse)(nil),   // 6: schulkern.epochs.v1.SaveCoachingAppointmentResponse
-	(*DeleteCoachingAppointmentRequest)(nil),  // 7: schulkern.epochs.v1.DeleteCoachingAppointmentRequest
-	(*DeleteCoachingAppointmentResponse)(nil), // 8: schulkern.epochs.v1.DeleteCoachingAppointmentResponse
-	(*CoachingAppointmentChanged)(nil),        // 9: schulkern.epochs.v1.CoachingAppointmentChanged
-	(*v1.LocalDate)(nil),                      // 10: schulkern.common.v1.LocalDate
-	(v11.Role)(0),                             // 11: schulkern.core.v1.Role
+	(*CoachingException)(nil),                 // 2: schulkern.epochs.v1.CoachingException
+	(*CoachingOverlap)(nil),                   // 3: schulkern.epochs.v1.CoachingOverlap
+	(*ListCoachingAppointmentsRequest)(nil),   // 4: schulkern.epochs.v1.ListCoachingAppointmentsRequest
+	(*ListCoachingAppointmentsResponse)(nil),  // 5: schulkern.epochs.v1.ListCoachingAppointmentsResponse
+	(*CoachingWarning)(nil),                   // 6: schulkern.epochs.v1.CoachingWarning
+	(*SaveCoachingAppointmentRequest)(nil),    // 7: schulkern.epochs.v1.SaveCoachingAppointmentRequest
+	(*SaveCoachingAppointmentResponse)(nil),   // 8: schulkern.epochs.v1.SaveCoachingAppointmentResponse
+	(*DeleteCoachingAppointmentRequest)(nil),  // 9: schulkern.epochs.v1.DeleteCoachingAppointmentRequest
+	(*DeleteCoachingAppointmentResponse)(nil), // 10: schulkern.epochs.v1.DeleteCoachingAppointmentResponse
+	(*CoachingAppointmentChanged)(nil),        // 11: schulkern.epochs.v1.CoachingAppointmentChanged
+	(*v1.LocalDate)(nil),                      // 12: schulkern.common.v1.LocalDate
+	(v11.Role)(0),                             // 13: schulkern.core.v1.Role
+	(*OwnCoachingWindow)(nil),                 // 14: schulkern.epochs.v1.OwnCoachingWindow
 }
 var file_schulkern_epochs_v1_coaching_proto_depIdxs = []int32{
 	0,  // 0: schulkern.epochs.v1.CoachingAppointment.repeat:type_name -> schulkern.epochs.v1.CoachingRepeat
-	10, // 1: schulkern.epochs.v1.CoachingAppointment.first_day:type_name -> schulkern.common.v1.LocalDate
-	10, // 2: schulkern.epochs.v1.CoachingAppointment.last_day:type_name -> schulkern.common.v1.LocalDate
-	11, // 3: schulkern.epochs.v1.ListCoachingAppointmentsRequest.view:type_name -> schulkern.core.v1.Role
-	1,  // 4: schulkern.epochs.v1.ListCoachingAppointmentsResponse.appointments:type_name -> schulkern.epochs.v1.CoachingAppointment
-	10, // 5: schulkern.epochs.v1.CoachingWarning.week:type_name -> schulkern.common.v1.LocalDate
-	1,  // 6: schulkern.epochs.v1.SaveCoachingAppointmentRequest.appointment:type_name -> schulkern.epochs.v1.CoachingAppointment
-	10, // 7: schulkern.epochs.v1.SaveCoachingAppointmentRequest.from_day:type_name -> schulkern.common.v1.LocalDate
-	4,  // 8: schulkern.epochs.v1.SaveCoachingAppointmentResponse.warnings:type_name -> schulkern.epochs.v1.CoachingWarning
-	1,  // 9: schulkern.epochs.v1.SaveCoachingAppointmentResponse.appointment:type_name -> schulkern.epochs.v1.CoachingAppointment
-	10, // 10: schulkern.epochs.v1.DeleteCoachingAppointmentRequest.from_day:type_name -> schulkern.common.v1.LocalDate
-	2,  // 11: schulkern.epochs.v1.CoachingService.ListCoachingAppointments:input_type -> schulkern.epochs.v1.ListCoachingAppointmentsRequest
-	5,  // 12: schulkern.epochs.v1.CoachingService.SaveCoachingAppointment:input_type -> schulkern.epochs.v1.SaveCoachingAppointmentRequest
-	7,  // 13: schulkern.epochs.v1.CoachingService.DeleteCoachingAppointment:input_type -> schulkern.epochs.v1.DeleteCoachingAppointmentRequest
-	3,  // 14: schulkern.epochs.v1.CoachingService.ListCoachingAppointments:output_type -> schulkern.epochs.v1.ListCoachingAppointmentsResponse
-	6,  // 15: schulkern.epochs.v1.CoachingService.SaveCoachingAppointment:output_type -> schulkern.epochs.v1.SaveCoachingAppointmentResponse
-	8,  // 16: schulkern.epochs.v1.CoachingService.DeleteCoachingAppointment:output_type -> schulkern.epochs.v1.DeleteCoachingAppointmentResponse
-	14, // [14:17] is the sub-list for method output_type
-	11, // [11:14] is the sub-list for method input_type
-	11, // [11:11] is the sub-list for extension type_name
-	11, // [11:11] is the sub-list for extension extendee
-	0,  // [0:11] is the sub-list for field type_name
+	12, // 1: schulkern.epochs.v1.CoachingAppointment.first_day:type_name -> schulkern.common.v1.LocalDate
+	12, // 2: schulkern.epochs.v1.CoachingAppointment.last_day:type_name -> schulkern.common.v1.LocalDate
+	2,  // 3: schulkern.epochs.v1.CoachingAppointment.exceptions:type_name -> schulkern.epochs.v1.CoachingException
+	3,  // 4: schulkern.epochs.v1.CoachingAppointment.elsewhere:type_name -> schulkern.epochs.v1.CoachingOverlap
+	13, // 5: schulkern.epochs.v1.ListCoachingAppointmentsRequest.view:type_name -> schulkern.core.v1.Role
+	1,  // 6: schulkern.epochs.v1.ListCoachingAppointmentsResponse.appointments:type_name -> schulkern.epochs.v1.CoachingAppointment
+	14, // 7: schulkern.epochs.v1.ListCoachingAppointmentsResponse.own_windows:type_name -> schulkern.epochs.v1.OwnCoachingWindow
+	12, // 8: schulkern.epochs.v1.CoachingWarning.week:type_name -> schulkern.common.v1.LocalDate
+	1,  // 9: schulkern.epochs.v1.SaveCoachingAppointmentRequest.appointment:type_name -> schulkern.epochs.v1.CoachingAppointment
+	12, // 10: schulkern.epochs.v1.SaveCoachingAppointmentRequest.from_day:type_name -> schulkern.common.v1.LocalDate
+	6,  // 11: schulkern.epochs.v1.SaveCoachingAppointmentResponse.warnings:type_name -> schulkern.epochs.v1.CoachingWarning
+	1,  // 12: schulkern.epochs.v1.SaveCoachingAppointmentResponse.appointment:type_name -> schulkern.epochs.v1.CoachingAppointment
+	12, // 13: schulkern.epochs.v1.DeleteCoachingAppointmentRequest.from_day:type_name -> schulkern.common.v1.LocalDate
+	4,  // 14: schulkern.epochs.v1.CoachingService.ListCoachingAppointments:input_type -> schulkern.epochs.v1.ListCoachingAppointmentsRequest
+	7,  // 15: schulkern.epochs.v1.CoachingService.SaveCoachingAppointment:input_type -> schulkern.epochs.v1.SaveCoachingAppointmentRequest
+	9,  // 16: schulkern.epochs.v1.CoachingService.DeleteCoachingAppointment:input_type -> schulkern.epochs.v1.DeleteCoachingAppointmentRequest
+	5,  // 17: schulkern.epochs.v1.CoachingService.ListCoachingAppointments:output_type -> schulkern.epochs.v1.ListCoachingAppointmentsResponse
+	8,  // 18: schulkern.epochs.v1.CoachingService.SaveCoachingAppointment:output_type -> schulkern.epochs.v1.SaveCoachingAppointmentResponse
+	10, // 19: schulkern.epochs.v1.CoachingService.DeleteCoachingAppointment:output_type -> schulkern.epochs.v1.DeleteCoachingAppointmentResponse
+	17, // [17:20] is the sub-list for method output_type
+	14, // [14:17] is the sub-list for method input_type
+	14, // [14:14] is the sub-list for extension type_name
+	14, // [14:14] is the sub-list for extension extendee
+	0,  // [0:14] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_epochs_v1_coaching_proto_init() }
@@ -1006,14 +1216,15 @@ func file_schulkern_epochs_v1_coaching_proto_init() {
 	if File_schulkern_epochs_v1_coaching_proto != nil {
 		return
 	}
-	file_schulkern_epochs_v1_coaching_proto_msgTypes[1].OneofWrappers = []any{}
+	file_schulkern_epochs_v1_catalog_proto_init()
+	file_schulkern_epochs_v1_coaching_proto_msgTypes[3].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_schulkern_epochs_v1_coaching_proto_rawDesc), len(file_schulkern_epochs_v1_coaching_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   9,
+			NumMessages:   11,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

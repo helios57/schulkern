@@ -59,8 +59,18 @@ type appt struct {
 	note, reason                       string
 	version                            int64
 	students, names                    []string
+	// exceptions are the students of *Ausnahme*, by ID; colour is that of the cards of the grid.
+	exceptions map[string]exception
+	colour     int32
 	// leaves is, on a copy read by the notices, the day students left out of a group stop having it.
 	leaves time.Time
+}
+
+// exception is why an appointment was saved over warnings about a student: their codes (none for one from before the codes were kept) and the
+// reason given.
+type exception struct {
+	codes  []string
+	reason string
 }
 
 const apptSelect = `
@@ -68,7 +78,8 @@ const apptSelect = `
 	       coalesce(a.window_id::text, ''), coalesce(to_char(coalesce(a.starts_at, w.starts_at), 'HH24:MI'), ''),
 	       coalesce(to_char(coalesce(a.ends_at, w.ends_at), 'HH24:MI'), ''), a.repeat, a.first_day, a.last_day,
 	       coalesce(a.last_day, (SELECT upper(y.period) - 1 FROM academic_years y WHERE y.period @> a.first_day), a.first_day),
-	       a.note, coalesce(a.override_reason, ''), a.row_version
+	       a.note, coalesce(a.override_reason, ''), a.row_version,
+	       coalesce((SELECT g.colour FROM coaching_grid_settings g WHERE g.grid_id = a.grid_id), 0)::integer
 	FROM coaching_appointments a JOIN users u ON u.user_id = a.coach_user_id
 	LEFT JOIN time_windows w ON w.time_window_id = a.window_id `
 
@@ -87,7 +98,7 @@ func loadAppts(ctx context.Context, db querier, where string, lock bool, args ..
 		var a appt
 		var stored *time.Time
 		err := r.Scan(&a.id, &a.coach, &a.coachName, &a.grid, &a.weekday, &a.window, &a.starts, &a.ends, &a.repeat, &a.first, &stored,
-			&a.last, &a.note, &a.reason, &a.version)
+			&a.last, &a.note, &a.reason, &a.version, &a.colour)
 		a.lastSet = stored != nil
 		return &a, err
 	})
@@ -99,15 +110,18 @@ func loadAppts(ctx context.Context, db querier, where string, lock bool, args ..
 		ids[i] = a.id
 	}
 	rows, err = db.Query(ctx, `
-		SELECT s.appointment_id::text, s.student_id::text, st.first_name || ' ' || st.last_name
+		SELECT s.appointment_id::text, s.student_id::text, st.first_name || ' ' || st.last_name, coalesce(s.override_reason, ''), s.override_codes
 		FROM coaching_appointment_students s JOIN students st ON st.student_id = s.student_id
 		WHERE s.appointment_id = ANY($1::uuid[]) ORDER BY st.last_name, st.first_name, st.student_id`, ids)
 	if err != nil {
 		return nil, err
 	}
-	type member struct{ appt, student, name string }
+	type member struct {
+		appt, student, name string
+		exception
+	}
 	members, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (m member, err error) {
-		err = r.Scan(&m.appt, &m.student, &m.name)
+		err = r.Scan(&m.appt, &m.student, &m.name, &m.reason, &m.codes)
 		return
 	})
 	if err != nil {
@@ -117,23 +131,41 @@ func loadAppts(ctx context.Context, db querier, where string, lock bool, args ..
 		for _, a := range list {
 			if a.id == m.appt {
 				a.students, a.names = append(a.students, m.student), append(a.names, m.name)
+				if m.reason != "" {
+					if a.exceptions == nil {
+						a.exceptions = map[string]exception{}
+					}
+					a.exceptions[m.student] = m.exception
+				}
 			}
 		}
 	}
 	return list, nil
 }
 
-// proto is the appointment on the wire; the reason is read by the coach and the school admin only.
+// proto is the appointment on the wire; the exceptions with their reasons are read by the coach and the school admin only.
 func (a *appt) proto(withReason bool) *epochsv1.CoachingAppointment {
 	out := &epochsv1.CoachingAppointment{
 		Id: a.id, CoachUserId: a.coach, CoachName: a.coachName, GridId: a.grid, Weekday: int32(a.weekday), WindowId: a.window,
 		StartsAt: a.starts, EndsAt: a.ends, Repeat: repeatEnum[a.repeat], FirstDay: catalog.DateProto(a.first),
-		LastDay: catalog.DateProto(a.last), Note: a.note, StudentIds: a.students, StudentNames: a.names, RowVersion: a.version,
+		LastDay: catalog.DateProto(a.last), Note: a.note, StudentIds: a.students, StudentNames: a.names, RowVersion: a.version, Colour: a.colour,
 	}
 	if withReason {
-		out.OverrideReason = a.reason
+		for i, s := range a.students {
+			if x, ok := a.exceptions[s]; ok {
+				out.Exceptions = append(out.Exceptions, &epochsv1.CoachingException{StudentId: s, StudentName: a.names[i], Codes: x.codes, Reason: x.reason})
+			}
+		}
+		out.OverrideReason = firstReason(out)
 	}
 	return out
+}
+
+func firstReason(a *epochsv1.CoachingAppointment) string {
+	if len(a.Exceptions) == 0 {
+		return ""
+	}
+	return a.Exceptions[0].Reason
 }
 
 // span is a first and last day, both inclusive.
@@ -186,14 +218,9 @@ func (a *appt) endsIn(off []span, e catalog.Epoch) bool {
 	return slices.ContainsFunc(on.days(off), func(d time.Time) bool { return d.After(a.last) })
 }
 
-// meets tells whether two appointments, or an appointment and an item, share a day: some day of a is in the days of b.
-func share(a, b []time.Time) bool {
-	for _, d := range a {
-		if slices.ContainsFunc(b, d.Equal) {
-			return true
-		}
-	}
-	return false
+// within are the days that lie in a span.
+func within(days []time.Time, s span) []time.Time {
+	return slices.DeleteFunc(slices.Clone(days), func(d time.Time) bool { return d.Before(s.first) || d.After(s.last) })
 }
 
 // timesOverlap tells whether two times of one day overlap: each starts before the other ends (touching ends do not).
@@ -294,7 +321,7 @@ func (c *CoachingService) ListCoachingAppointments(ctx context.Context, req *epo
 		if err != nil {
 			return nil, s.done("reading the settings", err)
 		}
-		out.Enabled, out.MarkedWindowIds = g.enabled, g.marked
+		out.Enabled, out.MarkedWindowIds, out.OwnWindows = g.enabled, g.marked, g.own
 	}
 	list, err := loadAppts(ctx, s.pool, where, false, args...)
 	if err != nil {
@@ -324,6 +351,9 @@ func (c *CoachingService) ListCoachingAppointments(ctx context.Context, req *epo
 		students := a.students
 		if student != "" {
 			students = []string{student}
+			// An exception is a mark of the student it is about, whoever else is in the group.
+			pa.Exceptions = slices.DeleteFunc(pa.Exceptions, func(x *epochsv1.CoachingException) bool { return x.StudentId != student })
+			pa.OverrideReason = firstReason(pa)
 			// A family reads its child only: the other students of a group appointment stay unnamed.
 			if !staff {
 				pa.StudentIds, pa.StudentNames = []string{student}, nil
@@ -336,12 +366,21 @@ func (c *CoachingService) ListCoachingAppointments(ctx context.Context, req *epo
 		if err != nil {
 			return nil, s.done("checking the overlaps", err)
 		}
-		pa.Overlap = len(found) > 0
 		for _, f := range found {
+			// The week shows this epoch alone, so the mark stands only where the other card stands too; an overlap in another epoch is named.
+			if len(within(f.days, span{e.First, e.Last})) == 0 {
+				x := &epochsv1.CoachingOverlap{EpochNumber: int32(f.epoch), Title: f.title}
+				if f.epoch > 0 && !slices.ContainsFunc(pa.Elsewhere, func(o *epochsv1.CoachingOverlap) bool { return o.EpochNumber == x.EpochNumber && o.Title == x.Title }) {
+					pa.Elsewhere = append(pa.Elsewhere, x)
+				}
+				continue
+			}
+			pa.Overlap = true
 			if f.offering != "" && f.student == student && !slices.Contains(pa.OverlapOfferingIds, f.offering) {
 				pa.OverlapOfferingIds = append(pa.OverlapOfferingIds, f.offering)
 			}
 		}
+		slices.SortStableFunc(pa.Elsewhere, func(a, b *epochsv1.CoachingOverlap) int { return int(a.EpochNumber - b.EpochNumber) })
 		out.Appointments = append(out.Appointments, pa)
 	}
 	return out, nil

@@ -8,6 +8,9 @@
     <span skChip [tone]="row().stand.tone" data-e2e="cr.detail.stand"
       ><sk-icon [name]="row().stand.icon" />{{ i18n.t(row().stand.key) }}</span
     >
+    <button type="button" class="sk-btn sk-btn--ghost" (click)="closed.emit()" data-e2e="cr.back">
+      <sk-icon name="close" />{{ i18n.t('reports.stat.close') }}
+    </button>
   </div>
 
   @if (failed()) {
@@ -61,9 +64,6 @@
                       ><span class="sk-bar-fill" [style.width.%]="b.fill"></span
                     ></span>
                   }
-                  @if (b.tick !== undefined) {
-                    <span class="sk-bar-tick" [style.left.%]="b.tick"></span>
-                  }
                 </span>
               </li>
             }
@@ -103,6 +103,27 @@
         </div>
       } @else if (epochId()) {
         <p class="sk-sm sk-muted sk-m0" data-e2e="cr.remark.later">{{ i18n.t('reports.remark.later') }}</p>
+      }
+      @if (printable() && hasTarget()) {
+        <div class="sk-vstack sk-vstack--tight">
+          <label class="sk-check"
+            ><input
+              type="checkbox"
+              [checked]="printTarget()"
+              aria-describedby="cr-print-help"
+              (change)="setPrint($event)"
+              data-e2e="cr.print.target"
+            />{{ i18n.t('reports.print.target') }}</label
+          >
+          <p class="sk-help sk-m0" id="cr-print-help">
+            {{ i18n.t('reports.print.target.help', { name: row().name }) }}
+          </p>
+          @if (printFailed()) {
+            <p class="sk-error sk-m0" role="alert" data-e2e="cr.print.failed">
+              <sk-icon name="alert" />{{ i18n.t('reports.print.target.failed') }}
+            </p>
+          }
+        </div>
       }
       <div class="sk-actions">
         @if (!year() && started()) {

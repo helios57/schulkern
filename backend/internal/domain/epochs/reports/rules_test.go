@@ -64,14 +64,14 @@ func TestWhoIsInTheAverageOfAYear(t *testing.T) {
 
 // An epoch that is over and in which a student held no module counts with 0, because she had a target in it; one whose modules have no weekly
 // hours is left out. By hand: Epoch 1 nothing, Epoch 2 with 21 of 21 WS, Epoch 3 only modules without hours: (0 + 21) / 2 = 10.5 WS against
-// 22-24, 11.5 below.
+// the average of the targets, 8.5 below: 22-24 of the plan of Epoch 2, and 16-18 of Epoch 1, for which nobody set another one.
 func TestAnEpochWithoutAModule(t *testing.T) {
 	s := newSite(t)
 	jonas := s.student("Jonas Flury")
 	s.take(jonas, 2, mod{"A2", "", "", 210}, done)
 	s.take(jonas, 3, mod{"Kochen", "", "", 0}, done)
 	s.at(2027, 3, 1)
-	if r := s.mustYear(jonas); r.AverageTenths != 105 || target(r.Target) != "220-240 UNDER 115" || r.Epochs[0].Target.GetStanding() != epochsv1.TargetStanding_TARGET_STANDING_UNDER {
+	if r := s.mustYear(jonas); r.AverageTenths != 105 || target(r.Target) != "190-210 UNDER 85" || r.Epochs[0].Target != nil {
 		t.Errorf("average %d, %s, Epoch 1 %s", r.AverageTenths, target(r.Target), target(r.Epochs[0].Target))
 	}
 }

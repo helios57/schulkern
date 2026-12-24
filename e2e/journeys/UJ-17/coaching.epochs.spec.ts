@@ -151,7 +151,15 @@ test.describe('UJ-17 coaching settings of a time grid', () => {
         .filter((w) => !w.fixed && w.start === '11:00' && [2, 4].includes(w.weekday))
         .map((w) => w.id);
       const grid = await gridId(rpc, standard);
-      await saveCoaching(rpc, { gridId: grid, enabled: true, windowIds: third, maxPerWeek: 2, notifyGuardians: true });
+      await saveCoaching(rpc, {
+        gridId: grid,
+        enabled: true,
+        windowIds: third,
+        maxPerWeek: 2,
+        notifyGuardians: true,
+        ownWindows: [],
+        colour: 0,
+      });
       return { grid, fixed: windows.find((w) => w.fixed)!.id, third };
     });
     await server.quiesce();
@@ -185,7 +193,15 @@ test.describe('UJ-17 coaching settings of a time grid', () => {
             rpc.transport.request(catalog, catalog.methods.saveCoachingSettings, {
               idempotencyKey: crypto.randomUUID(),
               opened: undefined,
-              settings: { gridId: set.grid, enabled: true, windowIds, maxPerWeek: max, notifyGuardians: true },
+              settings: {
+                gridId: set.grid,
+                enabled: true,
+                windowIds,
+                maxPerWeek: max,
+                notifyGuardians: true,
+                ownWindows: [],
+                colour: 0,
+              },
             }),
           ),
         );
@@ -207,7 +223,15 @@ test.describe('UJ-17 coaching settings of a time grid', () => {
             rpc.transport.request(catalog, catalog.methods.saveCoachingSettings, {
               idempotencyKey: crypto.randomUUID(),
               opened: undefined,
-              settings: { gridId: set.grid, enabled: false, windowIds: [], maxPerWeek: 0, notifyGuardians: true },
+              settings: {
+                gridId: set.grid,
+                enabled: false,
+                windowIds: [],
+                maxPerWeek: 0,
+                notifyGuardians: true,
+                ownWindows: [],
+                colour: 0,
+              },
             }),
           ),
         );
@@ -223,6 +247,8 @@ test.describe('UJ-17 coaching settings of a time grid', () => {
       enabled: true,
       maxPerWeek: 2,
       notifyGuardians: true,
+      ownWindows: [],
+      colour: 0,
     });
     await page.getByTestId('shell.nav.overview').click();
     await expect(page.getByTestId('people.dashboard.audit.what').filter({ hasText: 'Coaching-Termine' })).toHaveCount(

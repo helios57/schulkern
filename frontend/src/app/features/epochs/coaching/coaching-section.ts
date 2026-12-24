@@ -16,7 +16,7 @@ import { Button } from '../../../ui/button';
 import { Chip } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
 import { SessionStore } from '../../../core/rpc/session.store';
-import { FIELD_REFUSALS, cardLine, isoDay, parseIso } from './coaching';
+import { FIELD_REFUSALS, cardLine, elsewhereLines, exceptionsOf, isoDay, parseIso } from './coaching';
 import { CoachingAppointmentsApi } from './coaching.api';
 import { CoachingForm } from './coaching-form';
 
@@ -51,14 +51,14 @@ import { CoachingForm } from './coaching-form';
                       i18n.t('plan.coaching.holidays')
                     }}</span>
                   }
-                  @if (a.overrideReason) {
-                    <span
-                      skChip
-                      tone="accent"
-                      [attr.title]="i18n.t('plan.coaching.badge.override.label', { reason: a.overrideReason })"
-                      data-e2e="coaching.item.override"
-                      >{{ i18n.t('plan.coaching.badge.override') }}</span
-                    >
+                  @for (line of elsewhere(a); track line) {
+                    <span class="sk-xs sk-muted sk-block" data-e2e="coaching.item.elsewhere">{{ line }}</span>
+                  }
+                  @for (x of exceptions(a); track $index) {
+                    <span skChip tone="accent" data-e2e="coaching.item.override">{{ x.text }}</span>
+                    <span class="sk-xs sk-muted sk-block sk-wrap-anywhere" data-e2e="coaching.item.reason">{{
+                      x.reason
+                    }}</span>
                   }
                 </span>
                 @if (!readOnly()) {
@@ -208,6 +208,8 @@ export class CoachingSection {
   /** The appointment the coach came for from her own week (UJ-16.S72): its form opens once it is listed, and once only. */
   readonly wanted = input('');
   readonly reached = output();
+  /** The form she came for is closed, saved or not: what she came to do is done (UJ-16.S92). */
+  readonly finished = output();
 
   protected readonly open = signal(false);
   protected readonly editing = signal<CoachingAppointment | undefined>(undefined);
@@ -222,6 +224,9 @@ export class CoachingSection {
   /** The server refused the day: before the current week, or after the last day of the appointment. */
   protected readonly fromRefused = signal(false);
 
+  /** The open form is the one she came for. */
+  private came = false;
+
   constructor() {
     effect(() => {
       const id = this.wanted();
@@ -229,6 +234,7 @@ export class CoachingSection {
       if (!found) return;
       untracked(() => {
         this.edit(found);
+        this.came = true;
         this.reached.emit();
       });
     });
@@ -250,12 +256,21 @@ export class CoachingSection {
     return cardLine(this.i18n, a, 'coach');
   }
 
+  protected exceptions(a: CoachingAppointment) {
+    return exceptionsOf(this.i18n, a, 'coach');
+  }
+
+  protected elsewhere(a: CoachingAppointment): string[] {
+    return elsewhereLines(this.i18n, a);
+  }
+
   protected add(): void {
     this.editing.set(undefined);
     this.open.set(true);
   }
 
   protected edit(a: CoachingAppointment): void {
+    this.came = false;
     this.editing.set(a);
     this.open.set(true);
   }
@@ -263,6 +278,8 @@ export class CoachingSection {
   protected close(): void {
     this.open.set(false);
     this.editing.set(undefined);
+    if (this.came) this.finished.emit();
+    this.came = false;
   }
 
   protected askRemove(a: CoachingAppointment): void {

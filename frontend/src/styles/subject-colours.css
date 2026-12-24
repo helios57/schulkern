@@ -177,6 +177,33 @@
   gap: 8px;
 }
 
+/* A coaching window beside the grid's (UJ-17.S150): the weekday over the times on a phone. */
+.sk-kinds-own {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px;
+  align-items: end;
+  gap: 8px;
+}
+
+.sk-kinds-own > .sk-field:first-child {
+  grid-column: 1 / -1;
+}
+
+.sk-kinds-own > .sk-btn {
+  padding: 0;
+}
+
+@media (min-width: 700px) {
+  .sk-kinds-own {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) 44px;
+    max-width: 560px;
+  }
+
+  .sk-kinds-own > .sk-field:first-child {
+    grid-column: auto;
+  }
+}
+
 .sk-swatch[data-colour='1'] {
   background: var(--sk-subject-1);
 }

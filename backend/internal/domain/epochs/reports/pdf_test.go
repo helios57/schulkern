@@ -96,7 +96,11 @@ func TestTheEpochPDF(t *testing.T) {
 		t.Fatal(err)
 	}
 	keep(t, "epoch-fr.pdf", f.Data)
-	has(t, linesOf(f.Data), "Bilan de l’époque 2", "20,5 HS", "13 sur 14", "Non terminé", "3 HS sous l’objectif", "Page 1 sur 1")
+	has(t, linesOf(f.Data), "Bilan de l’époque 2", "20,5 HS", "13 sur 14", "Non terminé", "Page 1 sur 1")
+	// The parents never read the target (wish #472).
+	if text := strings.Join(linesOf(f.Data), " "); strings.Contains(text, "bjectif") {
+		t.Errorf("the target in the parents' PDF: %s", text)
+	}
 	if n := s.n(`SELECT count(*) FROM admin_audit_log`); n != files {
 		t.Errorf("a download by the family writes no audit row: %d", n-files)
 	}
@@ -127,7 +131,8 @@ func TestPreliminaryAndPlannedPDF(t *testing.T) {
 	}
 }
 
-// UJ-02.S12: the PDF of the year has two pages with the figures of the screen: every module once, its hours in the column of its status.
+// UJ-02.S12, S118: the PDF of the year has the figures of the screen: every module once, its hours in the column of its status, the epochs below each
+// other and none of them on two pages.
 func TestTheYearPDF(t *testing.T) {
 	s := newSite(t)
 	nora := s.student("Norah Keller")
@@ -144,13 +149,25 @@ func TestTheYearPDF(t *testing.T) {
 		t.Fatal(err)
 	}
 	keep(t, "year-de.pdf", f.Data)
-	if f.FileName != "jahresauswertung-2026-27.pdf" || pagesOf(f.Data) != 2 || f.Rows != 66 {
+	if f.FileName != "jahresauswertung-2026-27.pdf" || pagesOf(f.Data) != 4 || f.Rows != 66 {
 		t.Errorf("%s with %d pages, %d rows", f.FileName, pagesOf(f.Data), f.Rows)
 	}
 	// 4 × 26 + 20.5 = 124.5 WS, 1.5 of them not completed: 123, 98.8 %; the average is 123 / 5 = 24.6.
 	lines := linesOf(f.Data)
 	has(t, lines, "Jahresauswertung 2026/27", "124,5 WS", "123 WS", "65 von 66", "24,6 WS", "Ganzes Schuljahr", "99 % der WS abgeschlossen (123 von 124,5 WS)", "93 % der WS abgeschlossen (19 von 20,5 WS)",
-		"Nicht gezählt: Lernzeit · ohne WS.", "Seite 2 von 2", "Nicht abgeschlossene Module")
+		"Nicht gezählt: Lernzeit · ohne WS.", "Seite 4 von 4", "Nicht abgeschlossene Module")
+	// On every page each list that begins ends too.
+	begun := 0
+	for _, l := range lines {
+		switch {
+		case l == "Modul · Fach":
+			begun++
+		case l == "Summe":
+			begun--
+		case strings.HasPrefix(l, "Gedruckt am") && begun != 0:
+			t.Errorf("a page ends within an epoch: %q", lines)
+		}
+	}
 	if n := len(slices.DeleteFunc(slices.Clone(lines), func(l string) bool { return !strings.HasPrefix(l, "Holzwerkstatt · ") })); n != 4 {
 		t.Errorf("Holzwerkstatt stands in %d epochs", n)
 	}

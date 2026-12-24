@@ -39,7 +39,7 @@ import (
 const (
 	KindPlanConfirmed = "epochs.plan_confirmed"
 	KindPlanReturned  = "epochs.plan_returned"
-	// KindPlanBand: before and after are the band as "min-max" in tenths of a WS ("220-240").
+	// KindPlanBand: before and after are the band as "min-max" in tenths of a WS ("220-240"), from is the number of the epoch it holds from.
 	KindPlanBand = "epochs.plan_band"
 	// KindPlanBandOwn: the same for a change to an individual target (*Eigene Vorgabe*, slice 2D.25).
 	KindPlanBandOwn = "epochs.plan_band_individual"
@@ -319,6 +319,9 @@ func (c *CoachService) GetCoacheePlan(ctx context.Context, req *epochsv1.GetCoac
 		if out.GridUnlocks, err = gridUnlocksOf(ctx, c.s.pool, now, req.GetStudentId(), e, true); err != nil {
 			return nil, c.s.done("reading the grid unlocks", err)
 		}
+		if out.LastYearTarget, err = lastYearTarget(ctx, c.s.pool, req.GetStudentId(), e.ID); err != nil {
+			return nil, c.s.done("reading the target of the year before", err)
+		}
 	}
 	// What a teacher asked with *Bitte abmelden* in this plan, for the coach's *Abmelden* (slice 2F.9); never part of what the family reads.
 	removals, err := removalsOf(ctx, c.s.pool, []string{req.GetStudentId()})
@@ -596,7 +599,8 @@ func (c *CoachService) ReturnPlan(ctx context.Context, req *epochsv1.ReturnPlanR
 // maxTarget is the highest value of a target: 99.9 WS, what numeric(3,1) holds.
 const maxTarget = 999
 
-// SetTargetBand sets the target of a plan to one of the bands of the student's level or to an individual target.
+// SetTargetBand sets the target of a plan, and of the plans of the later epochs of the school year, to one of the bands of the student's level
+// or to an individual target.
 func (c *CoachService) SetTargetBand(ctx context.Context, req *epochsv1.SetTargetBandRequest) (*epochsv1.SetTargetBandResponse, error) {
 	p, err := principal(ctx)
 	if err != nil {
@@ -617,6 +621,9 @@ func (c *CoachService) SetTargetBand(ctx context.Context, req *epochsv1.SetTarge
 		e, err := epochOf(ctx, tx, now, req.GetEpochId())
 		if err != nil {
 			return err
+		}
+		if e.Last.Before(catalog.Day(now)) {
+			return status.Error(codes.FailedPrecondition, "epoch_over")
 		}
 		level, err := levelOf(ctx, tx, now, req.GetStudentId(), e.ID)
 		if err != nil {
@@ -640,6 +647,10 @@ func (c *CoachService) SetTargetBand(ctx context.Context, req *epochsv1.SetTarge
 		if err != nil {
 			return err
 		}
+		from, was, err := targetFrom(ctx, tx, now, req.GetStudentId(), e.ID, target{lo: int(lo), hi: int(hi), individual: individual, level: level})
+		if err != nil {
+			return err
+		}
 		before, err := planOf(ctx, tx, now, req.GetStudentId(), e.ID)
 		if err != nil {
 			return err
@@ -651,12 +662,16 @@ func (c *CoachService) SetTargetBand(ctx context.Context, req *epochsv1.SetTarge
 				WHERE plan_id = $1::uuid`, planID, lo, hi, individual, level, now); err != nil {
 				return err
 			}
+			from, was = e.Number, target{lo: int(before.TargetMinTenths), hi: int(before.TargetMaxTenths)}
+		}
+		// One notice, from the first epoch that changes.
+		if from > 0 {
 			kind := KindPlanBand
 			if individual {
 				kind = KindPlanBandOwn
 			}
 			if err := c.tell(ctx, tx, p, now, req.GetStudentId(), notify.Notice{Kind: kind, Params: notify.Params{
-				Before: fmt.Sprintf("%d-%d", before.TargetMinTenths, before.TargetMaxTenths), After: fmt.Sprintf("%d-%d", lo, hi)}}); err != nil {
+				Before: fmt.Sprintf("%d-%d", was.lo, was.hi), After: fmt.Sprintf("%d-%d", lo, hi), From: strconv.Itoa(from)}}); err != nil {
 				return err
 			}
 		}
@@ -739,6 +754,9 @@ func CoachRenderers() map[string]notify.Renderer {
 				if !v.Student.Sight.Own {
 					t.Link += "&student=" + v.Student.ID
 				}
+			}
+			if v.Params.From != "" {
+				name = i18n.T(l, i18n.NoticePlanBandFrom, map[string]string{"student": name, "epoch": v.Params.From})
 			}
 			k := key
 			if k == i18n.NoticePlanConfirmed && v.Params.Message != "" {

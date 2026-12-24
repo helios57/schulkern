@@ -84,7 +84,7 @@ export function yearTiles(i18n: I18n, r: YearReport): Tile[] {
   ];
 }
 
-/** The bar of an epoch: its track is the share of the largest one or of the highest target, the tick stands at the target's lowest value. */
+/** The bar of an epoch: its track is the share of the largest one. The target of a single epoch is not said in the year (wish #472). */
 export interface EpochBar {
   n: number;
   name: string;
@@ -93,7 +93,6 @@ export interface EpochBar {
   hasBar: boolean;
   track: number;
   fill: number;
-  tick: number | undefined;
 }
 
 const share = (part: number, whole: number) => (whole > 0 ? Math.round((1000 * part) / whole) / 10 : 0);
@@ -101,16 +100,12 @@ const share = (part: number, whole: number) => (whole > 0 ? Math.round((1000 * p
 export function epochBars(i18n: I18n, r: YearReport): EpochBar[] {
   const byModules = !!r.figures?.byModules;
   const size = (f: ReportFigures | undefined) => (byModules ? (f?.modules ?? 0) : (f?.enrolledTenths ?? 0));
-  const scale = Math.max(
-    1,
-    ...r.epochs.map((e) => size(e.figures)),
-    ...(byModules ? [] : r.epochs.map((e) => e.target?.maxTenths ?? 0)),
-  );
+  const scale = Math.max(1, ...r.epochs.map((e) => size(e.figures)));
   return r.epochs.map((e) => {
     const f = e.figures;
     const n = e.epoch?.number ?? 0;
     const name = i18n.t('reports.epoch', { n });
-    const none = { n, name, value: '–', hasBar: false, track: 0, fill: 0, tick: undefined };
+    const none = { n, name, value: '–', hasBar: false, track: 0, fill: 0 };
     if (!e.hasReport) return { ...none, sub: i18n.t('reports.year.none') };
     if (!f || e.state === ReportState.REPORT_STATE_EMPTY)
       return { ...none, sub: i18n.t(enrolmentAhead(e.epoch, r.asOf) ? 'reports.year.closed' : 'reports.year.empty') };
@@ -122,7 +117,6 @@ export function epochBars(i18n: I18n, r: YearReport): EpochBar[] {
       hasBar: true,
       track: share(size(f), scale),
       fill: byModules ? share(f.completedModules, f.modules) : share(f.completedTenths, f.enrolledTenths),
-      tick: !byModules && e.target ? share(e.target.minTenths, scale) : undefined,
     };
     if (e.state === ReportState.REPORT_STATE_PLANNED)
       return {

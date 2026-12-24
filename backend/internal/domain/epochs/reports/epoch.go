@@ -147,6 +147,11 @@ func readEpochReport(ctx context.Context, db catalog.DB, now time.Time, student,
 	if report.Remark, err = plans.RemarkOf(ctx, db, student, e.ID); err != nil {
 		return nil, err
 	}
+	prints, err := printTargets(ctx, db, []string{student})
+	if err != nil {
+		return nil, err
+	}
+	report.PrintTarget = prints[student]
 	out := &epochsv1.GetEpochReportResponse{Report: report, YearFirst: catalog.DateProto(year.First), YearLast: catalog.DateProto(year.Last)}
 	for _, x := range epochs {
 		out.Epochs = append(out.Epochs, catalog.EpochProto(x, now))
@@ -161,13 +166,16 @@ func (s *Service) GetEpochReport(ctx context.Context, req *epochsv1.GetEpochRepo
 		return nil, err
 	}
 	now := s.clock.Now()
-	student, err := readable(ctx, s.db, now, p, req.GetStudentId())
+	student, guardian, err := readable(ctx, s.db, now, p, req.GetStudentId())
 	if err != nil {
 		return nil, s.done("finding the student", err)
 	}
 	out, err := readEpochReport(ctx, s.db, now, student, req.GetEpochId())
 	if err != nil {
 		return nil, s.done("reading a report", err)
+	}
+	if guardian {
+		out.Report.Target = nil
 	}
 	return out, nil
 }

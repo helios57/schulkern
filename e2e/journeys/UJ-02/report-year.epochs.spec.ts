@@ -74,10 +74,8 @@ test.describe('UJ-02 the year report', () => {
     await expect(nora.getByTestId('ry.epoch.2').getByTestId('ry.epoch.sub')).toHaveText('13 von 14 Modulen');
     await expect(nora.getByTestId('ry.epoch.4').getByTestId('ry.epoch.value')).toHaveText('2 von 2 WS');
 
-    // The last epoch is open; Epoch 2 opens: each module once, its hours in the column of its status.
-    await nora.getByTestId('ry.list.5').getByTestId('ry.list.toggle').click();
+    // Every epoch that has started is open: each module once, its hours in the column of its status.
     const second = nora.getByTestId('ry.list.2');
-    await second.getByTestId('ry.list.toggle').click();
     await expect(second.getByTestId('ry.row')).toHaveCount(14);
     await expect(second).toContainText('Lernzeit');
     expect(await columns(nora, 'Deutsch: Rechtschreibung')).toEqual(['', '', '', '1,5']);
@@ -92,14 +90,15 @@ test.describe('UJ-02 the year report', () => {
 
     const file = await reportPdf(nora);
     const lines = pdfLines(file);
-    expect(pdfPages(file)).toBe(1);
+    // The epochs stand below each other, each one whole on its page.
+    expect(pdfPages(file)).toBe(2);
     for (const line of [
       'Jahresauswertung 2026/27',
       '26,5 WS',
       '25 WS',
       '93 % der WS abgeschlossen (19 von 20,5 WS)',
       '94 % der WS abgeschlossen (25 von 26,5 WS)',
-      'Seite 1 von 1',
+      'Seite 1 von 2',
     ]) {
       expect(lines).toContain(line);
     }

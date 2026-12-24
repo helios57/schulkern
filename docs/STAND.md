@@ -67,6 +67,8 @@ Die öffentliche Demo läuft auf **[schulkern.ch](https://schulkern.ch)**. Ein K
 - Sie schicken einen Plan mit Notiz zurück oder bestätigen ihn.
 - **Ein bestätigter Plan ist verbindlich:** Die Schüler:in kann ihn nicht mehr selbst ändern. Wer etwas ändern möchte, spricht mit dem Coach. Der Coach kann den Plan zurückschicken oder für die Schüler:in ändern.
 - Nach Anmeldeschluss wird das Entfernen eines Moduls zur Anfrage an den Coach, solange der Plan nicht bestätigt ist. Sagt eine Lehrperson ein Angebot mit Eingeschriebenen ab, entscheidet die Schulleitung unter *Anfragen*.
+- **Coaching-Termine:** Coaches tragen sie für ein Kind oder für mehrere ein. Die Schulleitung legt pro Zeitraster fest, in welchen Zeitfenstern sie liegen dürfen, auch mit eigenen Fenstern über Mittag, und wählt eine Farbe für den Wochenplan. Eine *Ausnahme* steht nur bei dem Kind, das sie betrifft, mit dem Grund.
+- **Ziel in Wochenstunden:** Es gilt ab der gewählten Epoche für den Rest des Schuljahres. Hatte ein Kind im letzten Schuljahr eine eigene Vorgabe, erinnert Schulkern den Coach daran.
 
 ### Epochen: Abschlüsse, Rückmeldungen und Reflexion
 
@@ -77,9 +79,9 @@ Die öffentliche Demo läuft auf **[schulkern.ch](https://schulkern.ch)**. Ein K
 
 ### Epochen: Auswertungen und Statistiken
 
-- **Epochen- und Jahresauswertung:** Wochenstunden (WS) und Module eines Kindes, abgeschlossen und offen, im Vergleich zum Ziel, dazu die Summen pro Fach. Kind, Eltern, Coach und Lehrpersonen lesen sie, auch als PDF.
-- **Statistik für Coaches:** eine Zeile pro Coachee, wer unter dem Ziel ist, eine Bemerkung des Coachs zur Auswertung und die ganze Gruppe als PDF.
-- **Statistik der Schule** pro Schüler:in und pro Fach, für alle oder einzelne Klassenstufen, und die Schüler:innen einer Lehrperson im Schuljahr, auch als Datei.
+- **Epochen- und Jahresauswertung:** Wochenstunden (WS) und Module eines Kindes, abgeschlossen und offen, dazu die Summen pro Fach. Kind, Eltern, Coach und Lehrpersonen lesen sie, auch als PDF. Die Jahresauswertung zeigt die Epochen untereinander in den Farben der Schule. Das *Ziel* sehen Eltern nie; der Coach entscheidet pro Kind, ob es auf dem Ausdruck steht.
+- **Statistik für Coaches:** eine Zeile pro Coachee, wer unter dem Ziel ist, eine Bemerkung des Coachs zur Auswertung und die ganze Gruppe als PDF. Die Einzelheiten öffnen sich direkt beim Kind.
+- **Statistik der Schule** pro Schüler:in und pro Fach, gefiltert nach Standort, Stufe, Coach oder Klassenstufe, und die Schüler:innen einer Lehrperson im Schuljahr, auch als Datei.
 - **Module, die nicht zählen**, zum Beispiel der Klassenrat, stehen auf keiner Auswertung und in keiner Summe. Die Schule kann pro Stufe einstellen, dass die Auswertung sie trotzdem aufführt.
 
 ### Epochen: Befragungen

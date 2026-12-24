@@ -46,7 +46,7 @@ func (s *Service) GetEpochReportPdf(ctx context.Context, req *epochsv1.GetEpochR
 		return nil, err
 	}
 	now := s.clock.Now()
-	student, err := readable(ctx, s.db, now, p, req.GetStudentId())
+	student, guardian, err := readable(ctx, s.db, now, p, req.GetStudentId())
 	if err != nil {
 		return nil, s.done("finding the student", err)
 	}
@@ -56,6 +56,9 @@ func (s *Service) GetEpochReportPdf(ctx context.Context, req *epochsv1.GetEpochR
 	r, err := readEpochReport(ctx, s.db, now, student, req.GetEpochId())
 	if err != nil {
 		return nil, s.done("reading a report", err)
+	}
+	if guardian || !r.Report.PrintTarget {
+		r.Report.Target = nil
 	}
 	if !started(r.Report.State) {
 		return nil, status.Error(codes.FailedPrecondition, "not_started")
@@ -82,13 +85,16 @@ func (s *Service) GetYearReportPdf(ctx context.Context, req *epochsv1.GetYearRep
 		return nil, err
 	}
 	now := s.clock.Now()
-	student, err := readable(ctx, s.db, now, p, req.GetStudentId())
+	student, guardian, err := readable(ctx, s.db, now, p, req.GetStudentId())
 	if err != nil {
 		return nil, s.done("finding the student", err)
 	}
 	r, err := readYearReport(ctx, s.db, now, student, req.GetYearId())
 	if err != nil {
 		return nil, s.done("reading a year report", err)
+	}
+	if guardian || !r.PrintTarget {
+		r.Target = nil
 	}
 	if len(r.Epochs) == 0 || !started(r.Epochs[0].State) {
 		return nil, status.Error(codes.FailedPrecondition, "not_started")

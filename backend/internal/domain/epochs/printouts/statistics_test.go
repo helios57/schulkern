@@ -37,7 +37,7 @@ func groupStatistics() *epochsv1.Statistics {
 
 func TestGroupOverview(t *testing.T) {
 	lukas := &epochsv1.StatisticsCoach{UserId: "u", Name: "Lukas Meier", Coachees: 5}
-	doc := printouts.GroupOverview(newContext(i18n.DeCH), lukas, statPeriod("e2"), groupStatistics())
+	doc := printouts.GroupOverview(newContext(i18n.DeCH), lukas, statPeriod("e2"), groupStatistics(), nil)
 	golden(t, "statistics-group", doc)
 	all := lines(doc)
 	noCut(t, all)
@@ -47,7 +47,7 @@ func TestGroupOverview(t *testing.T) {
 	st := groupStatistics()
 	st.State, st.Feedback, st.Summary = epochsv1.ReportState_REPORT_STATE_RUNNING, nil, &epochsv1.StatisticsSummary{Students: 4, WithHours: 3, OpenModules: 2}
 	lukas.Coachees = 1
-	all = lines(printouts.GroupOverview(newContext(i18n.DeCH), lukas, statPeriod(""), st))
+	all = lines(printouts.GroupOverview(newContext(i18n.DeCH), lukas, statPeriod(""), st, nil))
 	has(t, all, "Gruppenübersicht Schuljahr 2026/27", "1 Coachee", "Vorläufig · Stand 19.12.2026", "2 offen", "19 (Ø 19)", "nach dem Ende der Epoche")
 	if count(all, "0 WS") != 0 {
 		t.Error("an average of nobody")
@@ -56,13 +56,13 @@ func TestGroupOverview(t *testing.T) {
 		t.Error("a table of nobody")
 	}
 	st.Rows, st.Summary = nil, &epochsv1.StatisticsSummary{}
-	has(t, lines(printouts.GroupOverview(newContext(i18n.FrCH), lukas, statPeriod("e2"), st)), "pas de modules")
+	has(t, lines(printouts.GroupOverview(newContext(i18n.FrCH), lukas, statPeriod("e2"), st, nil)), "pas de modules")
 
 	// A group whose modules have no weekly hours: no average and no target, and not one that comes later.
 	mael := groupStatistics().Rows[3]
 	st = &epochsv1.Statistics{State: epochsv1.ReportState_REPORT_STATE_ENDED, AsOf: day(2026, 12, 19), Rows: []*epochsv1.StatisticsRow{mael},
 		Summary: &epochsv1.StatisticsSummary{Students: 1, NotCompletedModules: 1, NotCompletedStudents: 1}}
-	all = lines(printouts.GroupOverview(newContext(i18n.DeCH), lukas, statPeriod("e2"), st))
+	all = lines(printouts.GroupOverview(newContext(i18n.DeCH), lukas, statPeriod("e2"), st, nil))
 	if count(all, "ohne Wochenstunden") != 2 || count(all, "nach dem Ende der Epoche") != 0 || count(all, "mit Wochenstunden") != 0 {
 		t.Errorf("without weekly hours: %q", all)
 	}

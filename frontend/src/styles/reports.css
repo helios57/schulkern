@@ -183,7 +183,7 @@
   padding: 12px;
 }
 
-/* The statistics of a coach: the list, and on the phone the coachee in its place. */
+/* The statistics of a coach. */
 .sk-cr-list {
   gap: 16px;
 }
@@ -217,17 +217,120 @@
   gap: 14px;
 }
 
-@media (max-width: 899.98px) {
-  .sk-cr-hidden {
-    display: none;
+/* The open coachee stands in the table right below her row, over its whole width (UJ-16.S88). */
+.sk-table--cards .sk-cr-detail > td {
+  color: var(--sk-text);
+  font-weight: 400;
+  text-align: left;
+}
+
+/* What stands in the details, a remark while she types, never makes the table wider. */
+.sk-table--cards .sk-cr-detail > td > * {
+  contain: inline-size;
+}
+
+@media (max-width: 699px) {
+  .sk-table--cards .sk-cr-detail > td {
+    display: block;
+    flex: 1 1 100%;
+    width: 100%;
   }
 }
 
-/* The way back to the list stands as long as the open coachee takes its place. */
-@media (min-width: 900px) {
-  .sk-cr-back {
-    display: none;
+/* The report of a school year (UJ-02.S118): its overview in the colours of the school, the subjects in their own; the lists stay plain. */
+.sk-rp-year .sk-stat {
+  border-color: transparent;
+  border-left: 4px solid var(--sk-primary);
+  background: var(--sk-primary-soft);
+  gap: 6px;
+  padding: 14px 16px;
+}
+
+.sk-rp-year .sk-stat-value {
+  color: var(--sk-primary-text);
+}
+
+.sk-ry-top {
+  gap: 20px;
+}
+
+.sk-ry-top .sk-rp-bars {
+  gap: 16px;
+}
+
+.sk-ry-top .sk-bar {
+  height: 16px;
+}
+
+.sk-ry-epochs > li:nth-child(odd) {
+  border-radius: var(--sk-r);
+  background: var(--sk-primary-soft);
+}
+
+.sk-ry-epochs > li {
+  padding: 10px 12px;
+}
+
+@media (max-width: 699px) {
+  .sk-ry-epochs .sk-rp-bar-value {
+    text-align: left;
   }
+}
+
+.sk-ry-top .sk-bar[data-subject='1'] {
+  --sk-ry-subject: var(--sk-subject-1);
+}
+
+.sk-ry-top .sk-bar[data-subject='2'] {
+  --sk-ry-subject: var(--sk-subject-2);
+}
+
+.sk-ry-top .sk-bar[data-subject='3'] {
+  --sk-ry-subject: var(--sk-subject-3);
+}
+
+.sk-ry-top .sk-bar[data-subject='4'] {
+  --sk-ry-subject: var(--sk-subject-4);
+}
+
+.sk-ry-top .sk-bar[data-subject='5'] {
+  --sk-ry-subject: var(--sk-subject-5);
+}
+
+.sk-ry-top .sk-bar[data-subject='6'] {
+  --sk-ry-subject: var(--sk-subject-6);
+}
+
+.sk-ry-top .sk-bar[data-subject='7'] {
+  --sk-ry-subject: var(--sk-subject-7);
+}
+
+.sk-ry-top .sk-bar[data-subject='8'] {
+  --sk-ry-subject: var(--sk-subject-8);
+}
+
+.sk-ry-top .sk-bar[data-subject='9'] {
+  --sk-ry-subject: var(--sk-subject-9);
+}
+
+.sk-ry-top .sk-bar[data-subject='10'] {
+  --sk-ry-subject: var(--sk-subject-10);
+}
+
+.sk-ry-top .sk-bar[data-subject='11'] {
+  --sk-ry-subject: var(--sk-subject-11);
+}
+
+.sk-ry-top .sk-bar[data-subject='12'] {
+  --sk-ry-subject: var(--sk-subject-12);
+}
+
+.sk-ry-top .sk-bar[data-subject] > .sk-bar-track {
+  background: var(--sk-ry-subject);
+}
+
+.sk-ry-top .sk-bar[data-subject] .sk-bar-fill {
+  background: color-mix(in oklch, var(--sk-ry-subject) 55%, var(--sk-text));
 }
 
 /* The students of a teacher in the school year. */

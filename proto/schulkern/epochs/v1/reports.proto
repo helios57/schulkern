@@ -52,9 +52,9 @@ service ReportService {
   // whoever reads GetCoachStatistics. A file the school admin downloads writes an audit row. Errors: those of GetCoachOverviewPdf;
   // FAILED_PRECONDITION "empty" also when no coachee has a report.
   rpc GetCoachReportsPdf(GetCoachReportsPdfRequest) returns (GetCoachReportsPdfResponse);
-  // The statistics of the whole school for an epoch or a school year, per student and per subject, for some grades or all (slice 2G.6;
-  // REQ-CUST-ACAD-026; UJ-17.S56, S109, UJ-16.E14), for every teacher and the school admin. The figures are those of the students' reports;
-  // the students whose level has feedback stand apart. Errors: INVALID_ARGUMENT "epoch_id", "year_id" or "grades"; NOT_FOUND "epoch" or
+  // The statistics of the whole school for an epoch or a school year, per student and per subject, for some grades or all, narrowed to a
+  // site, a level and a coach (slices 2G.6, 2G.7; REQ-CUST-ACAD-026; UJ-17.S56, S109, S151, UJ-16.E14), for every teacher and the school admin. The figures are those of the students' reports;
+  // the students whose level has feedback stand apart. Errors: INVALID_ARGUMENT "epoch_id", "year_id", "grades" or "choice"; NOT_FOUND "epoch" or
   // "year"; PERMISSION_DENIED "permission denied".
   rpc GetSchoolStatistics(GetSchoolStatisticsRequest) returns (GetSchoolStatisticsResponse);
   // One view of these statistics as an A4 PDF in the reader's language (slice 2G.6; UJ-17.S56). A file the school admin downloads writes an
@@ -71,7 +71,68 @@ service ReportService {
   // The first part writes one row of the export history; a later part writes it when the caller has none for this list within the last
   // hour. Errors: those of ListTeacherYear, for example NOT_FOUND "teacher".
   rpc ExportTeacherYear(ExportTeacherYearRequest) returns (ExportTeacherYearResponse);
+  // Keeps what the caller narrowed the evaluations to for the next time (slice 2G.7; UJ-17.S151), for every teacher and the school admin.
+  // INVALID_ARGUMENT "choice" or "idempotency_key"; NOT_FOUND "choice" when a site, level or coach is gone.
+  rpc SaveReportChoice(SaveReportChoiceRequest) returns (SaveReportChoiceResponse);
+  // Sets whether the box *Ziel* is printed on the reports of a student (slice 2G.7; UJ-16.S91), for this and the epochs to come, until
+  // somebody changes it: her coach, the coach's deputy during her period and the school admin; in the summer her coach at the end of the
+  // school year. It tells nobody. INVALID_ARGUMENT "student_id" or "idempotency_key"; PERMISSION_DENIED "coachee".
+  rpc SetReportTargetPrint(SetReportTargetPrintRequest) returns (SetReportTargetPrintResponse);
 }
+
+// What the evaluations are narrowed to; an empty part is all.
+message ReportChoice {
+  // The site (UUID).
+  string site_id = 1;
+  // The level (UUID).
+  string level_id = 2;
+  // The coach (UUID of the user).
+  string coach_user_id = 3;
+}
+
+// A site, a level or a coach to choose.
+message ReportOption {
+  // Its UUID.
+  string id = 1;
+  // Its name.
+  string name = 2;
+}
+
+// The filter of the evaluations: what there is, and what is chosen.
+message ReportFilter {
+  // The sites with a student of the period.
+  repeated ReportOption sites = 1;
+  // The levels of the students at the chosen site.
+  repeated ReportOption levels = 2;
+  // The coaches of the students at the chosen site and level; empty in the statistics of a coach.
+  repeated ReportOption coaches = 3;
+  // What applies: a part that fits nobody (any more) is all.
+  ReportChoice choice = 4;
+}
+
+// The request of SaveReportChoice.
+message SaveReportChoiceRequest {
+  // A UUID per command.
+  string idempotency_key = 1;
+  // The choice.
+  ReportChoice choice = 2;
+}
+
+// The answer of SaveReportChoice.
+message SaveReportChoiceResponse {}
+
+// The request of SetReportTargetPrint.
+message SetReportTargetPrintRequest {
+  // A UUID per command.
+  string idempotency_key = 1;
+  // The student (UUID).
+  string student_id = 2;
+  // The box is printed.
+  bool print = 3;
+}
+
+// The answer of SetReportTargetPrint.
+message SetReportTargetPrintResponse {}
 
 // How far an epoch is for a report.
 enum ReportState {
@@ -216,6 +277,8 @@ message SubjectFigures {
   string name = 2;
   // The sums of its modules.
   ReportFigures figures = 3;
+  // The colour of the subject (1-12, the palette of the school), 0 for none.
+  int32 colour = 4;
 }
 
 // The report of one epoch of one student.
@@ -237,7 +300,7 @@ message EpochReport {
   ReportState state = 7;
   // The sums of the counted modules.
   ReportFigures figures = 8;
-  // The target; unset when the figures count modules and while nothing is planned for an epoch that has not started.
+  // The target; unset when the figures count modules, while nothing is planned for an epoch that has not started, and always for a guardian.
   ReportTarget target = 9;
   // The counted modules in the order of the week, then the self modules.
   repeated ReportModule modules = 10;
@@ -249,6 +312,8 @@ message EpochReport {
   schulkern.common.v1.LocalDate as_of = 13;
   // The coach's remark; unset for none.
   CoachRemark remark = 14;
+  // The target is printed on the PDFs of this student (SetReportTargetPrint).
+  bool print_target = 15;
 }
 
 // The remark on the report of an epoch, the only stored part of a report (CoachService.SetCoachRemark).
@@ -273,8 +338,8 @@ message YearEpoch {
   bool has_report = 3;
   // The sums of its counted modules.
   ReportFigures figures = 4;
-  // The target of its plan and where the student stands.
-  ReportTarget target = 5;
+  // No longer filled: the report of a year has the target of the whole year alone.
+  ReportTarget target = 5 [deprecated = true];
   // The counted modules in the order of the week, then the self modules.
   repeated ReportModule modules = 6;
   // The modules that are listed and not counted.
@@ -310,10 +375,12 @@ message YearReport {
   // The average weekly hours completed per epoch, in tenths, of the epochs that are over: one in which her modules have no weekly hours is left
   // out, one in which she held no module counts with 0. It means nothing (0) while the target is unset or its standing is OPEN.
   int32 average_tenths = 13;
-  // The average of the targets of those epochs and where the average stands; unset without one.
+  // The average of the targets of those epochs and where the average stands; unset without one, and always for a guardian.
   ReportTarget target = 14;
   // The sums by subject of the epochs that have started.
   repeated SubjectFigures subjects = 15;
+  // The target is printed on the PDFs of this student (SetReportTargetPrint).
+  bool print_target = 16;
 }
 
 // The request of GetYearReport.
@@ -519,6 +586,8 @@ message GetCoachStatisticsRequest {
   bool whole_year = 3;
   // The school year for whole_year; empty for the one that began last.
   string year_id = 4;
+  // The site and the level of the coachees; unset for the choice kept last. Its coach is not read: coach_user_id names her.
+  ReportChoice choice = 5;
 }
 
 // The answer of GetCoachStatistics.
@@ -531,6 +600,8 @@ message GetCoachStatisticsResponse {
   StatisticsPeriod period = 3;
   // The figures.
   Statistics statistics = 4;
+  // The filter by site and level; the coaches to choose are those with coachees there.
+  ReportFilter filter = 5;
 }
 
 // The request of GetCoachOverviewPdf: the fields of GetCoachStatisticsRequest.
@@ -543,6 +614,8 @@ message GetCoachOverviewPdfRequest {
   bool whole_year = 3;
   // The school year for whole_year; empty for the one that began last.
   string year_id = 4;
+  // The site and the level of the coachees; unset for the choice kept last. Its coach is not read: coach_user_id names her.
+  ReportChoice choice = 5;
 }
 
 // The answer of GetCoachOverviewPdf.
@@ -561,6 +634,8 @@ message GetCoachReportsPdfRequest {
   bool whole_year = 3;
   // The school year for whole_year; empty for the one that began last.
   string year_id = 4;
+  // The site and the level of the coachees; unset for the choice kept last. Its coach is not read: coach_user_id names her.
+  ReportChoice choice = 5;
 }
 
 // The answer of GetCoachReportsPdf.
@@ -591,6 +666,8 @@ message SchoolStatistics {
   Statistics statistics = 3;
   // The same enrolments by subject.
   repeated SubjectStatistics subjects = 4;
+  // The filter by site, level and coach.
+  ReportFilter filter = 5;
 }
 
 // The request of GetSchoolStatistics.
@@ -603,6 +680,8 @@ message GetSchoolStatisticsRequest {
   string year_id = 3;
   // The grades 0 to 12; empty for all.
   repeated int32 grades = 4;
+  // What to narrow the figures to; unset for the choice kept last.
+  ReportChoice choice = 5;
 }
 
 // The answer of GetSchoolStatistics.
@@ -623,6 +702,8 @@ message GetSchoolStatisticsPdfRequest {
   repeated int32 grades = 4;
   // The view per subject instead of per student.
   bool by_subject = 5;
+  // What to narrow the figures to; unset for the choice kept last.
+  ReportChoice choice = 6;
 }
 
 // The answer of GetSchoolStatisticsPdf.

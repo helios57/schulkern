@@ -59,7 +59,9 @@ export const coachRoutes: Routes = [
       // The names of the grades (*Ganze Schule*).
       people: () => inject(I18n).register('people', peopleDictionary),
       modules: () => inject(I18n).register('modules', modulesDictionary),
-      styles: () => loadStyles(planCss, reportsCss),
+      // The filter by site and level.
+      lists: () => inject(I18n).register('lists', listsDictionary),
+      styles: () => loadStyles(planCss, reportsCss, listsCss),
     },
     loadComponent: () => import('../reports/coach-reports.page').then((m) => m.CoachReportsPage),
   },

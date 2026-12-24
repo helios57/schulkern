@@ -5,6 +5,7 @@ import { ROLE_KEYS } from '../shell/shell';
 import { CURRICULA, PHONE_KINDS, SEXES, countryName, formatPhone, languageName } from './contact';
 import { daysText } from '../requests/request';
 import { PALETTE_NAMES } from '../settings/palette';
+import { DAY_SHORT } from '../settings/time-windows';
 import { FIELD_KEYS, STATUS, flagKeys, gradeLabel, gradeNames, numericDate, zurichDateTime } from './labels';
 import { deputyDays } from './deputy-days';
 import { dateChange } from './date-audit';
@@ -402,6 +403,9 @@ interface CoachingAudit {
   windows: number;
   max: number;
   notify: boolean;
+  /** The coaching windows beside the grid's: "2 12:15-12:45". */
+  own: string[];
+  colour: number;
 }
 
 /** The evaluations as the trail stores them (slice 2F.12), in words. */
@@ -455,9 +459,11 @@ function coached(value: string): CoachingAudit {
       windows: Number(p.windows ?? 0),
       max: Number(p.max ?? 0),
       notify: p.notify !== false,
+      own: Array.isArray(p.own) ? p.own.map(String) : [],
+      colour: Number(p.colour ?? 0),
     };
   } catch {
-    return { grid: '', enabled: false, windows: 0, max: 0, notify: true };
+    return { grid: '', enabled: false, windows: 0, max: 0, notify: true, own: [], colour: 0 };
   }
 }
 
@@ -997,13 +1003,27 @@ export class AuditText {
     if (entry.field === 'coaching_settings') {
       const was = coached(entry.before);
       const is = coached(entry.after);
+      const own = (c: CoachingAudit) =>
+        c.own
+          .map((w) => {
+            const [day, time] = w.split(' ');
+            return `${this.i18n.t(DAY_SHORT[Number(day)] ?? DAY_SHORT[1]!)} ${(time ?? '').replace('-', '–')}`;
+          })
+          .join(', ');
       const state = (c: CoachingAudit) =>
         c.enabled
           ? this.i18n.t('people.audit.coaching.on', {
-              windows:
-                c.windows > 0
+              windows: [
+                c.windows > 0 || c.own.length > 0
                   ? this.i18n.t('people.audit.coaching.windows', { n: c.windows })
                   : this.i18n.t('people.audit.coaching.allTimes'),
+                c.own.length > 0 ? this.i18n.t('people.audit.coaching.own', { list: own(c) }) : '',
+                c.colour > 0
+                  ? this.i18n.t('people.audit.coaching.colour', { colour: this.i18n.t(PALETTE_NAMES[c.colour]!) })
+                  : '',
+              ]
+                .filter(Boolean)
+                .join(' · '),
               max:
                 c.max > 0
                   ? this.i18n.t('people.audit.coaching.max', { n: c.max })
@@ -1108,6 +1128,11 @@ export class AuditText {
 
   /** The change, before → after where the entry has both. */
   change(entry: AuditEntry): string {
+    // Wish 472: whether the target is printed on the evaluations of a student.
+    if (entry.field === 'report_print_target') {
+      const said = (v: string) => this.i18n.t(v === 'true' ? 'people.audit.yes' : 'people.audit.no');
+      return this.i18n.t('people.audit.printTarget', { before: said(entry.before), after: said(entry.after) });
+    }
     const child = this.named(entry.relatedName);
     switch (entry.action) {
       case 'API_CALL':

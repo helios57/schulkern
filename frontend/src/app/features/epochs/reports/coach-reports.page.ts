@@ -27,6 +27,7 @@ import { PrintButton } from '../exports/print-button';
 import { CoacheeReport } from './coachee-report';
 import { FeedbackTable } from './feedback-table';
 import { PeriodBar } from './period-bar';
+import { ReportFilterBar } from './report-filter';
 import { counted, yearLabel } from './report';
 import { ReportTiles } from './report-tiles';
 import { ReportsApi } from './reports.api';
@@ -36,7 +37,8 @@ import { coachLabel, feedbackRows, groupTiles, personRows } from './statistics';
 /**
  * *Auswertungen* (board CoachReports, slice 2G.3; REQ-CUST-ACAD-019; UJ-16.S15, S16, S19, S20, S76, S77, E9): a coach, the coach's deputy
  * during her period or the school admin sees one row per coachee for an epoch or the school year, who is below the target, the coachees
- * whose level has feedback apart from them, and for the coachee she opens the modules not completed and the remark on her report.
+ * whose level has feedback apart from them, and for the coachee she opens, right below her row, the modules not completed and the remark on
+ * her report (UJ-16.S88).
  */
 @Component({
   selector: 'sk-coach-reports-page',
@@ -46,6 +48,7 @@ import { coachLabel, feedbackRows, groupTiles, personRows } from './statistics';
     Icon,
     PeriodBar,
     PrintButton,
+    ReportFilterBar,
     ReportTiles,
     RouterLink,
     SchoolStatisticsView,
@@ -71,7 +74,7 @@ export class CoachReportsPage {
   protected readonly school = signal(false);
   private readonly coach = signal('');
   private readonly epoch = signal('');
-  /** The coachee whose report is open below the list; on the phone it replaces the list. */
+  /** The coachee whose report is open right below her row. */
   protected readonly opened = signal('');
   private readonly panel = viewChild(CoacheeReport);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -144,6 +147,7 @@ export class CoachReportsPage {
     wayBack.keep('coachReports.school', this.school);
     effect(() => {
       this.api.changes();
+      this.api.choice();
       untracked(() => void this.load());
     });
   }
@@ -196,10 +200,10 @@ export class CoachReportsPage {
     this.school.set(school);
   }
 
-  /** Opens a coachee, or with an empty ID goes back to the list; the focus follows. */
-  protected async open(id: string): Promise<void> {
+  /** Opens a coachee below her row; the same one again, or an empty ID, closes her. The focus follows, and after closing it is on her row. */
+  protected async open(wanted: string): Promise<void> {
     const before = this.opened();
-    if (id === before) return this.panel()?.focus();
+    const id = wanted === before ? '' : wanted;
     if (!(await this.mayLeave())) return;
     this.opened.set(id);
     if (id) afterNextRender(() => this.panel()?.focus(), { injector: this.injector });
@@ -214,6 +218,9 @@ export class CoachReportsPage {
       if (turn !== this.turn) return;
       this.data.set(answer);
       this.failed.set(false);
+      this.api.understood(
+        answer.filter?.choice && { ...answer.filter.choice, coachUserId: this.api.choice()?.coachUserId ?? '' },
+      );
     } catch (e) {
       if (turn !== this.turn) return;
       console.warn('the statistics did not load', e);

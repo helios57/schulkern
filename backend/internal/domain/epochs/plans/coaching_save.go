@@ -3,6 +3,7 @@ package plans
 import (
 	"context"
 	"errors"
+	"maps"
 	"slices"
 	"strings"
 	"time"
@@ -398,19 +399,43 @@ func (r resolved) base() *appt {
 	return r.prev
 }
 
-// warnings lists the warnings the change creates. Where the appointment itself stays, only the students who join are checked, each for
+// warnings lists the warnings the change creates (ask), and all there are about its students. Where the appointment itself stays, only the students who join are checked, each for
 // herself: what concerns the appointment (its window, its days, the coach's own offerings) and the others was answered when it was
 // entered, and a note or a student taken out creates none.
-func (c *CoachingService) warnings(ctx context.Context, tx querier, r resolved) ([]*epochsv1.CoachingWarning, error) {
+func (c *CoachingService) warnings(ctx context.Context, tx querier, r resolved) (ask, all []*epochsv1.CoachingWarning, err error) {
 	if !r.keeps {
-		return c.warningsOf(ctx, tx, r.next, r.grid, r.names, r.off)
+		all, err = c.warningsOf(ctx, tx, r.next, r.grid, r.names, r.off)
+		return all, all, err
 	}
 	a := *r.next
 	if a.students = r.joining(); len(a.students) == 0 {
-		return nil, nil
+		return nil, nil, nil
 	}
-	list, err := c.warningsOf(ctx, tx, &a, r.grid, r.names, r.off)
-	return slices.DeleteFunc(list, func(w *epochsv1.CoachingWarning) bool { return w.StudentId == "" }), err
+	all, err = c.warningsOf(ctx, tx, &a, r.grid, r.names, r.off)
+	return slices.DeleteFunc(slices.Clone(all), func(w *epochsv1.CoachingWarning) bool { return w.StudentId == "" }), all, err
+}
+
+// exceptions are the students for whom the saved appointment is an exception. Where the appointment itself stays, everybody keeps what she had, and
+// one who joins gets what is about her; what is about the appointment was answered with its own reason. fresh are those this save makes.
+func (r resolved) exceptions(all []*epochsv1.CoachingWarning, reason string) (now, fresh map[string]exception) {
+	if !r.keeps {
+		now = exceptionsOf(all, r.next.students, reason)
+		return now, now
+	}
+	if reason == "" {
+		reason = r.prev.reason
+	}
+	if reason != "" {
+		fresh = exceptionsOf(all, r.joining(), reason)
+	}
+	now = map[string]exception{}
+	for _, s := range r.next.students {
+		if x, ok := r.prev.exceptions[s]; ok {
+			now[s] = x
+		}
+	}
+	maps.Copy(now, fresh)
+	return now, fresh
 }
 
 // weekOf is the Monday of the week of a day: a change from a day on never reaches before the current week.
@@ -481,7 +506,7 @@ func (c *CoachingService) SaveCoachingAppointment(ctx context.Context, req *epoc
 			if err := c.endStored(ctx, tx, now, r); err != nil {
 				return err
 			}
-			out.Warnings, err = c.warnings(ctx, tx, r)
+			out.Warnings, _, err = c.warnings(ctx, tx, r)
 			return err
 		})
 		if err != nil {
@@ -498,32 +523,39 @@ func (c *CoachingService) SaveCoachingAppointment(ctx context.Context, req *epoc
 		if err := c.endStored(ctx, tx, now, r); err != nil {
 			return err
 		}
-		if out.Warnings, err = c.warnings(ctx, tx, r); err != nil {
+		ask, all, err := c.warnings(ctx, tx, r)
+		if err != nil {
 			return err
 		}
-		if len(out.Warnings) > 0 && reason == "" {
+		out.Warnings = ask
+		if reason == "" && slices.ContainsFunc(ask, func(w *epochsv1.CoachingWarning) bool { return !w.Hint }) {
 			return status.Error(codes.FailedPrecondition, "coaching_warnings")
 		}
 		next := r.next
-		next.version, next.reason = now.UnixMicro(), reason
-		if len(out.Warnings) == 0 {
-			reason, next.reason = "", "" // no override now
+		var fresh map[string]exception
+		next.version, next.colour = now.UnixMicro(), r.grid.colour
+		next.exceptions, fresh = r.exceptions(all, reason)
+		for _, s := range next.students {
+			// The row keeps one reason, for the binary before.
+			if x, ok := next.exceptions[s]; ok && next.reason == "" {
+				next.reason = x.reason
+			}
 		}
 		if r.keeps && r.prev.reason != "" {
-			// An appointment that stays as it is keeps the reason it was entered with; that of a student who joins is in her audit row.
+			// An appointment that stays as it is keeps the reason it was entered with.
 			next.reason = r.prev.reason
 		}
 		before := r.before()
-		if err := c.store(ctx, tx, now, p, next, splitPrev(r)); err != nil {
-			return err
-		}
 		if r.tail {
 			leavers := slices.DeleteFunc(slices.Clone(r.prev.students), func(x string) bool { return slices.Contains(next.students, x) })
 			if _, err := splitOff(ctx, tx, now, r.prev, leavers, r.view.first); err != nil {
 				return err
 			}
 		}
-		if err := c.audited(ctx, tx, now, p, next, before, reason); err != nil {
+		if err := c.store(ctx, tx, now, p, next, splitPrev(r)); err != nil {
+			return err
+		}
+		if err := c.audited(ctx, tx, now, p, next, before, fresh); err != nil {
 			return err
 		}
 		if err := c.tellStudents(ctx, tx, now, p, next, before, r.grid); err != nil {
@@ -532,7 +564,9 @@ func (c *CoachingService) SaveCoachingAppointment(ctx context.Context, req *epoc
 		if err := c.changed(ctx, tx, now, next, r.prev); err != nil {
 			return err
 		}
-		next.coachName = r.next.coachName
+		for _, s := range next.students {
+			next.names = append(next.names, r.names[s])
+		}
 		out.Appointment = next.proto(true)
 		return nil
 	})
@@ -571,7 +605,10 @@ func splitOff(ctx context.Context, tx execQuerier, now time.Time, stored *appt, 
 	if err != nil {
 		return "", err
 	}
-	_, err = tx.Exec(ctx, `INSERT INTO coaching_appointment_students (appointment_id, student_id) SELECT $1::uuid, unnest($2::uuid[])`, id, leavers)
+	_, err = tx.Exec(ctx, `
+		INSERT INTO coaching_appointment_students (appointment_id, student_id, override_reason, override_codes)
+		SELECT $1::uuid, student_id, override_reason, override_codes FROM coaching_appointment_students WHERE appointment_id = $3::uuid AND student_id = ANY($2::uuid[])`,
+		id, leavers, stored.id)
 	return id, err
 }
 
@@ -630,9 +667,15 @@ func (c *CoachingService) store(ctx context.Context, tx pgx.Tx, now time.Time, p
 		}
 	}
 	// The new students first: the appointment goes with its last student row (migration 0154).
-	if _, err := tx.Exec(ctx, `
-		INSERT INTO coaching_appointment_students (appointment_id, student_id) SELECT $1::uuid, unnest($2::uuid[]) ON CONFLICT DO NOTHING`, a.id, a.students); err != nil {
-		return err
+	for _, s := range a.students {
+		x := a.exceptions[s]
+		if _, err := tx.Exec(ctx, `
+			INSERT INTO coaching_appointment_students (appointment_id, student_id, override_reason, override_codes)
+			VALUES ($1::uuid, $2::uuid, nullif($3, ''), coalesce($4::text[], '{}'))
+			ON CONFLICT (appointment_id, student_id) DO UPDATE SET override_reason = EXCLUDED.override_reason, override_codes = EXCLUDED.override_codes`,
+			a.id, s, x.reason, x.codes); err != nil {
+			return err
+		}
 	}
 	if prev == nil {
 		return nil
@@ -642,8 +685,8 @@ func (c *CoachingService) store(ctx context.Context, tx pgx.Tx, now time.Time, p
 }
 
 // audited writes one row per student concerned, the removed ones included: before and after as text. A student whose appointment stays
-// as it was (another one joins or leaves the group) gets none.
-func (c *CoachingService) audited(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, a, prev *appt, reason string) error {
+// as it was (another one joins or leaves the group) gets none. A reason stands with those the change makes an exception.
+func (c *CoachingService) audited(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, a, prev *appt, fresh map[string]exception) error {
 	all := slices.Clone(a.students)
 	if prev != nil {
 		for _, s := range prev.students {
@@ -667,6 +710,7 @@ func (c *CoachingService) audited(ctx context.Context, tx pgx.Tx, now time.Time,
 		if slices.Contains(a.students, s) {
 			after = a.text()
 		}
+		reason := fresh[s].reason
 		if err := audit.Append(ctx, tx, now, audit.Entry{ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.CoachingChanged,
 			SubjectKind: audit.KindStudent, SubjectID: s, RelatedID: a.id, Field: CoachingAuditField, Before: before, After: after,
 			Reason: reason, Override: reason != ""}); err != nil {
@@ -732,7 +776,7 @@ func (c *CoachingService) DeleteCoachingAppointment(ctx context.Context, req *ep
 			return err
 		}
 		gone := &appt{id: prev.id}
-		if err := c.audited(ctx, tx, now, p, gone, view, ""); err != nil {
+		if err := c.audited(ctx, tx, now, p, gone, view, nil); err != nil {
 			return err
 		}
 		if err := c.tellStudents(ctx, tx, now, p, gone, view, g); err != nil {

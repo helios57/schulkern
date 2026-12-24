@@ -1,6 +1,6 @@
 import { TimeWindow, TimeWindowKind } from '../../../../gen/schulkern/core/v1/settings';
 import { CoachingSettings } from '../../../../gen/schulkern/epochs/v1/catalog';
-import { draftOf, isDirty, parseMax, switched, toSettings, windowRows, windowsKey } from './coaching';
+import { draftOf, isDirty, ownValid, parseMax, switched, toSettings, windowRows, windowsKey } from './coaching';
 
 const stored = (extra: Partial<CoachingSettings> = {}): CoachingSettings => ({
   gridId: 'g1',
@@ -8,6 +8,8 @@ const stored = (extra: Partial<CoachingSettings> = {}): CoachingSettings => ({
   windowIds: ['w2', 'w1'],
   maxPerWeek: 2,
   notifyGuardians: false,
+  ownWindows: [],
+  colour: 0,
   ...extra,
 });
 
@@ -28,8 +30,22 @@ const window = (id: string, weekday: number, position: number, kind: TimeWindowK
 
 describe('the coaching settings of a grid (slice 2F.9c)', () => {
   it('starts as off with the guardians told for a grid without settings', () => {
-    expect(draftOf(undefined)).toEqual({ enabled: false, windowIds: new Set(), max: '', notify: true });
-    expect(draftOf(stored())).toEqual({ enabled: true, windowIds: new Set(['w1', 'w2']), max: '2', notify: false });
+    expect(draftOf(undefined)).toEqual({
+      enabled: false,
+      windowIds: new Set(),
+      max: '',
+      notify: true,
+      own: [],
+      colour: 0,
+    });
+    expect(draftOf(stored())).toEqual({
+      enabled: true,
+      windowIds: new Set(['w1', 'w2']),
+      max: '2',
+      notify: false,
+      own: [],
+      colour: 0,
+    });
     expect(draftOf(stored({ maxPerWeek: 0 })).max).toBe('');
   });
 
@@ -53,6 +69,22 @@ describe('the coaching settings of a grid (slice 2F.9c)', () => {
     expect(toSettings('g1', off)?.enabled).toBe(false);
     expect(switched({ ...saved, max: '3' }, false, saved).max).toBe('3');
     expect(switched({ ...saved, enabled: false, max: '0' }, true, saved).max).toBe('0');
+  });
+
+  it('takes a window of its own with a time from–to, each once, and gives a bad one up when it is switched off', () => {
+    const noon = { weekday: 2, startsAt: '12:15', endsAt: '12:45' };
+    const saved = draftOf(stored());
+    expect(ownValid([noon, { ...noon, weekday: 4 }])).toBe(true);
+    for (const bad of [[{ ...noon, endsAt: '' }], [{ ...noon, startsAt: '13:00' }], [noon, noon]]) {
+      expect(ownValid(bad)).toBe(false);
+      expect(toSettings('g1', { ...saved, own: bad })).toBeNull();
+      expect(switched({ ...saved, own: bad }, false, saved).own).toEqual([]);
+    }
+    const two = { ...saved, own: [{ ...noon, weekday: 4 }, noon], colour: 5 };
+    expect(toSettings('g1', two)).toMatchObject({ ownWindows: [noon, { ...noon, weekday: 4 }], colour: 5 });
+    expect(isDirty(two, { ...two, own: [noon, { ...noon, weekday: 4 }] })).toBe(false);
+    expect(isDirty(two, saved)).toBe(true);
+    expect(isDirty({ ...saved, colour: 5 }, saved)).toBe(true);
   });
 
   it('says one window in the singular', () => {

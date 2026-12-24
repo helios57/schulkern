@@ -1,10 +1,13 @@
 package catalog
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"slices"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"google.golang.org/grpc/codes"
@@ -41,7 +44,16 @@ type coachingAudit struct {
 	Windows int    `json:"windows"`
 	Max     int32  `json:"max"`
 	Notify  bool   `json:"notify"`
+	// Own are the coaching windows beside the grid ("2 12:15-12:45"), and Colour the colour of the cards.
+	Own    []string `json:"own,omitempty"`
+	Colour int32    `json:"colour,omitempty"`
 }
+
+// MaxOwnCoachingWindows is the most coaching windows a grid has beside its own.
+const MaxOwnCoachingWindows = 20
+
+// maxColour is the last colour of the palette (--sk-subject-1 … -12).
+const maxColour = 12
 
 // CoachingOf reads the settings of one grid, or of every grid for an empty gridID: the default grid first, then by name. A grid
 // without a row is off with the guardians told; the marked windows are those of kind MODULE, by weekday and position.
@@ -49,7 +61,8 @@ func CoachingOf(ctx context.Context, db interface {
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
 }, gridID string) ([]*epochsv1.CoachingSettings, error) {
 	rows, err := db.Query(ctx, `
-		SELECT g.time_grid_id::text, coalesce(s.enabled, false), coalesce(s.max_per_week, 0)::int, coalesce(s.notify_guardians, true)
+		SELECT g.time_grid_id::text, coalesce(s.enabled, false), coalesce(s.max_per_week, 0)::int, coalesce(s.notify_guardians, true),
+		       coalesce(s.colour, 0)::int
 		FROM time_grids g LEFT JOIN coaching_grid_settings s ON s.grid_id = g.time_grid_id
 		WHERE $1 = '' OR g.time_grid_id::text = $1
 		ORDER BY g.is_default DESC, g.name COLLATE "und-x-icu", g.time_grid_id`, gridID)
@@ -58,7 +71,7 @@ func CoachingOf(ctx context.Context, db interface {
 	}
 	list, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (*epochsv1.CoachingSettings, error) {
 		var c epochsv1.CoachingSettings
-		return &c, r.Scan(&c.GridId, &c.Enabled, &c.MaxPerWeek, &c.NotifyGuardians)
+		return &c, r.Scan(&c.GridId, &c.Enabled, &c.MaxPerWeek, &c.NotifyGuardians, &c.Colour)
 	})
 	if err != nil {
 		return nil, err
@@ -84,7 +97,54 @@ func CoachingOf(ctx context.Context, db interface {
 			}
 		}
 	}
-	return list, nil
+	rows, err = db.Query(ctx, `
+		SELECT grid_id::text, weekday::int, to_char(starts_at, 'HH24:MI'), to_char(ends_at, 'HH24:MI') FROM coaching_own_windows
+		WHERE $1 = '' OR grid_id::text = $1 ORDER BY weekday, starts_at, ends_at`, gridID)
+	if err != nil {
+		return nil, err
+	}
+	var grid string
+	var w epochsv1.OwnCoachingWindow
+	_, err = pgx.ForEachRow(rows, []any{&grid, &w.Weekday, &w.StartsAt, &w.EndsAt}, func() error {
+		for _, c := range list {
+			if c.GridId == grid {
+				c.OwnWindows = append(c.OwnWindows, &epochsv1.OwnCoachingWindow{Weekday: w.Weekday, StartsAt: w.StartsAt, EndsAt: w.EndsAt})
+			}
+		}
+		return nil
+	})
+	return list, err
+}
+
+// ownWindows are the own windows of a request by weekday and start: INVALID_ARGUMENT "own_windows" for a day or a time that is none, one
+// that ends before it starts, two the same or too many.
+func ownWindows(list []*epochsv1.OwnCoachingWindow) ([]*epochsv1.OwnCoachingWindow, error) {
+	bad := status.Error(codes.InvalidArgument, "own_windows")
+	if len(list) > MaxOwnCoachingWindows {
+		return nil, bad
+	}
+	out := make([]*epochsv1.OwnCoachingWindow, len(list))
+	for i, w := range list {
+		if w.GetWeekday() < 1 || w.GetWeekday() > 5 || !clockTime(w.GetStartsAt()) || !clockTime(w.GetEndsAt()) || w.GetStartsAt() >= w.GetEndsAt() {
+			return nil, bad
+		}
+		out[i] = &epochsv1.OwnCoachingWindow{Weekday: w.Weekday, StartsAt: w.StartsAt, EndsAt: w.EndsAt}
+	}
+	slices.SortFunc(out, compareOwn)
+	if len(slices.CompactFunc(slices.Clone(out), func(a, b *epochsv1.OwnCoachingWindow) bool { return compareOwn(a, b) == 0 })) < len(out) {
+		return nil, bad
+	}
+	return out, nil
+}
+
+func compareOwn(a, b *epochsv1.OwnCoachingWindow) int {
+	return cmp.Or(cmp.Compare(a.GetWeekday(), b.GetWeekday()), cmp.Compare(a.GetStartsAt(), b.GetStartsAt()), cmp.Compare(a.GetEndsAt(), b.GetEndsAt()))
+}
+
+// clockTime tells whether a text is a time of day, "HH:MM".
+func clockTime(s string) bool {
+	t, err := time.Parse("15:04", s)
+	return err == nil && t.Format("15:04") == s
 }
 
 // ListCoachingSettings returns the settings of one grid or of every grid. Every signed-in role reads them.
@@ -124,6 +184,13 @@ func (s *Service) SaveCoachingSettings(ctx context.Context, req *epochsv1.SaveCo
 	if want.GetMaxPerWeek() < 0 || want.GetMaxPerWeek() > MaxCoachingPerWeek {
 		return nil, status.Error(codes.InvalidArgument, "max_per_week")
 	}
+	if want.GetColour() < 0 || want.GetColour() > maxColour {
+		return nil, status.Error(codes.InvalidArgument, "colour")
+	}
+	own, err := ownWindows(want.GetOwnWindows())
+	if err != nil {
+		return nil, err
+	}
 	marked := slices.Clone(want.GetWindowIds())
 	slices.Sort(marked)
 	marked = slices.Compact(marked)
@@ -134,7 +201,7 @@ func (s *Service) SaveCoachingSettings(ctx context.Context, req *epochsv1.SaveCo
 	}
 	now := s.clock.Now()
 	out := &epochsv1.SaveCoachingSettingsResponse{SavedAt: timestamppb.New(now)}
-	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('command:' || $1))`, key); err != nil {
 			return err
 		}
@@ -180,7 +247,8 @@ func (s *Service) SaveCoachingSettings(ctx context.Context, req *epochsv1.SaveCo
 				return status.Error(codes.InvalidArgument, "coaching_fixed_block")
 			}
 		}
-		after := &epochsv1.CoachingSettings{GridId: grid, Enabled: want.GetEnabled(), WindowIds: marked, MaxPerWeek: want.GetMaxPerWeek(), NotifyGuardians: want.GetNotifyGuardians()}
+		after := &epochsv1.CoachingSettings{GridId: grid, Enabled: want.GetEnabled(), WindowIds: marked, MaxPerWeek: want.GetMaxPerWeek(), NotifyGuardians: want.GetNotifyGuardians(),
+			OwnWindows: own, Colour: want.GetColour()}
 		ordered, err := orderedWindows(ctx, tx, grid, marked)
 		if err != nil {
 			return err
@@ -188,11 +256,11 @@ func (s *Service) SaveCoachingSettings(ctx context.Context, req *epochsv1.SaveCo
 		after.WindowIds = ordered
 		if !sameCoaching(before, after) {
 			if _, err := tx.Exec(ctx, `
-				INSERT INTO coaching_grid_settings (grid_id, enabled, max_per_week, notify_guardians, updated_by, updated_at)
-				VALUES ($1::uuid, $2, nullif($3, 0), $4, $5::uuid, $6)
+				INSERT INTO coaching_grid_settings (grid_id, enabled, max_per_week, notify_guardians, updated_by, updated_at, colour)
+				VALUES ($1::uuid, $2, nullif($3, 0), $4, $5::uuid, $6, nullif($7, 0))
 				ON CONFLICT (grid_id) DO UPDATE SET enabled = $2, max_per_week = nullif($3, 0), notify_guardians = $4,
-					updated_by = $5::uuid, updated_at = $6`,
-				grid, after.Enabled, after.MaxPerWeek, after.NotifyGuardians, p.UserID, now); err != nil {
+					updated_by = $5::uuid, updated_at = $6, colour = nullif($7, 0)`,
+				grid, after.Enabled, after.MaxPerWeek, after.NotifyGuardians, p.UserID, now, after.Colour); err != nil {
 				return err
 			}
 			if _, err := tx.Exec(ctx, `DELETE FROM coaching_windows WHERE window_id IN (SELECT time_window_id FROM time_windows WHERE grid_id = $1::uuid)`, grid); err != nil {
@@ -200,6 +268,15 @@ func (s *Service) SaveCoachingSettings(ctx context.Context, req *epochsv1.SaveCo
 			}
 			for _, w := range marked {
 				if _, err := tx.Exec(ctx, `INSERT INTO coaching_windows (window_id) VALUES ($1::uuid)`, w); err != nil {
+					return err
+				}
+			}
+			if _, err := tx.Exec(ctx, `DELETE FROM coaching_own_windows WHERE grid_id = $1::uuid`, grid); err != nil {
+				return err
+			}
+			for _, w := range own {
+				if _, err := tx.Exec(ctx, `INSERT INTO coaching_own_windows (grid_id, weekday, starts_at, ends_at) VALUES ($1::uuid, $2, $3::time, $4::time)`,
+					grid, w.Weekday, w.StartsAt, w.EndsAt); err != nil {
 					return err
 				}
 			}
@@ -282,9 +359,15 @@ func sameCoaching(a, b *epochsv1.CoachingSettings) bool {
 	slices.Sort(x)
 	slices.Sort(y)
 	return a.GetEnabled() == b.GetEnabled() && a.GetMaxPerWeek() == b.GetMaxPerWeek() &&
-		a.GetNotifyGuardians() == b.GetNotifyGuardians() && slices.Equal(x, y)
+		a.GetNotifyGuardians() == b.GetNotifyGuardians() && slices.Equal(x, y) && a.GetColour() == b.GetColour() &&
+		slices.EqualFunc(a.GetOwnWindows(), b.GetOwnWindows(), func(v, w *epochsv1.OwnCoachingWindow) bool { return compareOwn(v, w) == 0 })
 }
 
 func coachingAuditOf(name string, c *epochsv1.CoachingSettings) coachingAudit {
-	return coachingAudit{Grid: name, Enabled: c.GetEnabled(), Windows: len(c.GetWindowIds()), Max: c.GetMaxPerWeek(), Notify: c.GetNotifyGuardians()}
+	out := coachingAudit{Grid: name, Enabled: c.GetEnabled(), Windows: len(c.GetWindowIds()), Max: c.GetMaxPerWeek(), Notify: c.GetNotifyGuardians(),
+		Colour: c.GetColour()}
+	for _, w := range c.GetOwnWindows() {
+		out.Own = append(out.Own, fmt.Sprintf("%d %s-%s", w.GetWeekday(), w.GetStartsAt(), w.GetEndsAt()))
+	}
+	return out
 }

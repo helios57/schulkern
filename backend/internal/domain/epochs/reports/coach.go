@@ -50,52 +50,76 @@ func coachChoices(ctx context.Context, db catalog.DB, day, today time.Time, p se
 }
 
 // coachGroup resolves the coach of a request ("" for the caller herself, or for a school admin who coaches nobody the first coach) and reads
-// her coachees of today by name. PERMISSION_DENIED "coach" for a coach the caller does not act for.
-func coachGroup(ctx context.Context, db catalog.DB, now time.Time, p session.Principal, requested string) (coach *epochsv1.StatisticsCoach, choices []*epochsv1.StatisticsCoach, students []string, err error) {
+// her coachees of today by name, both narrowed to the site and the level chosen (want, unset for the choice made last). A coach without a coachee
+// there gives way to the first one. PERMISSION_DENIED "coach" for a coach the caller does not act for.
+func coachGroup(ctx context.Context, db catalog.DB, now time.Time, p session.Principal, requested string, want *epochsv1.ReportChoice) (coach *epochsv1.StatisticsCoach, choices []*epochsv1.StatisticsCoach, students []string, filter *epochsv1.ReportFilter, err error) {
+	refuse := func(err error) (*epochsv1.StatisticsCoach, []*epochsv1.StatisticsCoach, []string, *epochsv1.ReportFilter, error) {
+		return nil, nil, nil, nil, err
+	}
 	if requested != "" && !isUUID(requested) {
-		return nil, nil, nil, status.Error(codes.InvalidArgument, "coach_user_id")
+		return refuse(status.Error(codes.InvalidArgument, "coach_user_id"))
 	}
 	// In the summer nobody is enrolled: the coachees are those of the last school day.
 	day, err := catalog.SchoolDay(ctx, db, catalog.Day(now))
 	if err != nil {
-		return nil, nil, nil, err
+		return refuse(err)
 	}
 	if choices, err = coachChoices(ctx, db, day, catalog.Day(now), p); err != nil {
-		return nil, nil, nil, err
+		return refuse(err)
 	}
 	if p.Roles.Has(authz.RoleSchoolAdmin) {
 		choices = slices.DeleteFunc(choices, func(c *epochsv1.StatisticsCoach) bool { return c.Own && c.Coachees == 0 })
 	}
-	at := slices.IndexFunc(choices, func(c *epochsv1.StatisticsCoach) bool { return c.UserId == requested })
-	if requested == "" && len(choices) > 0 {
-		at = 0
+	if requested != "" && !slices.ContainsFunc(choices, func(c *epochsv1.StatisticsCoach) bool { return c.UserId == requested }) {
+		return refuse(status.Error(codes.PermissionDenied, "coach"))
 	}
-	if at < 0 {
-		if requested == "" {
-			return nil, choices, nil, nil // a school without a coach
-		}
-		return nil, nil, nil, status.Error(codes.PermissionDenied, "coach")
-	}
-	coach = choices[at]
-	rows, err := db.Query(ctx, `
-		SELECT st.student_id::text FROM student_enrollments se JOIN students st ON st.student_id = se.student_id JOIN classes c ON c.class_id = se.class_id
-		WHERE se.active_period @> $2::date AND coalesce(se.coach_user_id, c.class_teacher_user_id) = $1::uuid
-		ORDER BY st.last_name COLLATE "und-x-icu", st.first_name COLLATE "und-x-icu", st.student_id`, coach.UserId, dayText(day))
+	enrolled, err := people.EnrolledStudents(ctx, db, day)
 	if err != nil {
-		return nil, nil, nil, err
+		return refuse(err)
 	}
-	if students, err = pgx.CollectRows(rows, pgx.RowTo[string]); err != nil {
-		return nil, nil, nil, err
+	var all []placed
+	for _, st := range enrolled {
+		if slices.ContainsFunc(choices, func(c *epochsv1.StatisticsCoach) bool { return c.UserId == st.CoachID }) {
+			all = append(all, placed{id: st.ID, site: st.SiteID, level: st.LevelID, coach: st.CoachID, coachName: st.CoachName})
+		}
+	}
+	if want, err = chosen(ctx, db, p.UserID, want); err != nil {
+		return refuse(err)
+	}
+	narrowed, filter, err := narrow(ctx, db, all, &epochsv1.ReportChoice{SiteId: want.GetSiteId(), LevelId: want.GetLevelId()})
+	if err != nil {
+		return refuse(err)
+	}
+	filter.Coaches = nil // the coaches to choose are choices
+	for _, c := range choices {
+		c.Coachees = 0
+		for _, st := range narrowed {
+			if st.coach == c.UserId {
+				c.Coachees++
+			}
+		}
+	}
+	if filter.Choice.SiteId+filter.Choice.LevelId != "" {
+		choices = slices.DeleteFunc(choices, func(c *epochsv1.StatisticsCoach) bool { return c.Coachees == 0 })
+	}
+	if len(choices) == 0 {
+		return nil, nil, nil, filter, nil // a school without a coach
+	}
+	coach = choices[max(0, slices.IndexFunc(choices, func(c *epochsv1.StatisticsCoach) bool { return c.UserId == requested }))]
+	for _, st := range narrowed {
+		if st.coach == coach.UserId {
+			students = append(students, st.id)
+		}
 	}
 	if !p.Roles.Has(authz.RoleSchoolAdmin) {
 		// authz decides who acts as the coach of each student (authz.Relations.CoachOf).
 		rel, err := people.CoachRelationsAt(ctx, db, day, catalog.Day(now), p.UserID)
 		if err != nil {
-			return nil, nil, nil, err
+			return refuse(err)
 		}
 		students = slices.DeleteFunc(students, func(id string) bool { return !rel.CoachOf(id) })
 	}
-	return coach, choices, students, nil
+	return coach, choices, students, filter, nil
 }
 
 // GetCoachStatistics reads the statistics of a coach's coachees. See the contract in reports.proto.
@@ -105,7 +129,7 @@ func (s *Service) GetCoachStatistics(ctx context.Context, req *epochsv1.GetCoach
 		return nil, err
 	}
 	now := s.clock.Now()
-	coach, choices, students, err := coachGroup(ctx, s.db, now, p, req.GetCoachUserId())
+	coach, choices, students, filter, err := coachGroup(ctx, s.db, now, p, req.GetCoachUserId(), req.GetChoice())
 	if err != nil {
 		return nil, s.done("finding the coachees", err)
 	}
@@ -117,7 +141,7 @@ func (s *Service) GetCoachStatistics(ctx context.Context, req *epochsv1.GetCoach
 	if err != nil {
 		return nil, s.done("reading the statistics", err)
 	}
-	out := &epochsv1.GetCoachStatisticsResponse{Coach: coach, Coaches: choices, Statistics: stats}
+	out := &epochsv1.GetCoachStatisticsResponse{Coach: coach, Coaches: choices, Statistics: stats, Filter: filter}
 	out.Period = span.proto(now)
 	return out, nil
 }

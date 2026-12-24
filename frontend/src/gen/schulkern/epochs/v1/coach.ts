@@ -214,6 +214,11 @@ export interface GetCoacheePlanResponse {
    * sees the comment beside the cell and takes the student out with *Abmelden*. Never shown to the student or her guardians.
    */
   removalRequests: RemovalRequest[];
+  /**
+   * The individual target the student had at the end of the school year before (wish #475), for the coach and the school admin: unset when
+   * she had none, when a plan of this school year has an individual one, and when read_only.
+   */
+  lastYearTarget: TargetRange | undefined;
 }
 
 /** A teacher's request to take a student out of a module: *Bitte abmelden* on the completion sheet (slice 2F.9). */
@@ -1471,6 +1476,7 @@ function createBaseGetCoacheePlanResponse(): GetCoacheePlanResponse {
     level: undefined,
     gridUnlocks: undefined,
     removalRequests: [],
+    lastYearTarget: undefined,
   };
 }
 
@@ -1520,6 +1526,9 @@ export const GetCoacheePlanResponse: MessageFns<GetCoacheePlanResponse> = {
     }
     for (const v of message.removalRequests) {
       RemovalRequest.encode(v!, writer.uint32(122).fork()).join();
+    }
+    if (message.lastYearTarget !== undefined) {
+      TargetRange.encode(message.lastYearTarget, writer.uint32(130).fork()).join();
     }
     return writer;
   },
@@ -1657,6 +1666,14 @@ export const GetCoacheePlanResponse: MessageFns<GetCoacheePlanResponse> = {
             message.removalRequests.push(RemovalRequest.decode(reader, reader.uint32()));
             continue;
           }
+          case 16: {
+            if (tag !== 130) {
+              break;
+            }
+
+            message.lastYearTarget = TargetRange.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1724,6 +1741,11 @@ export const GetCoacheePlanResponse: MessageFns<GetCoacheePlanResponse> = {
         : globalThis.Array.isArray(object?.removal_requests)
         ? object.removal_requests.map((e: any) => RemovalRequest.fromJSON(e))
         : [],
+      lastYearTarget: isSet(object.lastYearTarget)
+        ? TargetRange.fromJSON(object.lastYearTarget)
+        : isSet(object.last_year_target)
+        ? TargetRange.fromJSON(object.last_year_target)
+        : undefined,
     };
   },
 
@@ -1774,6 +1796,9 @@ export const GetCoacheePlanResponse: MessageFns<GetCoacheePlanResponse> = {
     if (message.removalRequests?.length) {
       obj.removalRequests = message.removalRequests.map((e) => RemovalRequest.toJSON(e));
     }
+    if (message.lastYearTarget !== undefined) {
+      obj.lastYearTarget = TargetRange.toJSON(message.lastYearTarget);
+    }
     return obj;
   },
 
@@ -1803,6 +1828,9 @@ export const GetCoacheePlanResponse: MessageFns<GetCoacheePlanResponse> = {
       ? GridUnlocks.fromPartial(object.gridUnlocks)
       : undefined;
     message.removalRequests = object.removalRequests?.map((e) => RemovalRequest.fromPartial(e)) || [];
+    message.lastYearTarget = (object.lastYearTarget !== undefined && object.lastYearTarget !== null)
+      ? TargetRange.fromPartial(object.lastYearTarget)
+      : undefined;
     return message;
   },
 };
@@ -3093,7 +3121,8 @@ export const CoachServiceDefinition = {
     },
     /**
      * Sets the target of a plan to one of the bands of the student's level (band 1–3) or to an individual target (target:
-     * from–to WS, *Eigene Vorgabe*, slice 2D.25; REQ-CUST-ACAD-048). INVALID_ARGUMENT "band" for a band the level does not have,
+     * from–to WS, *Eigene Vorgabe*, slice 2D.25; REQ-CUST-ACAD-048), for this epoch and every later one of the school year (wish #475): plans
+     * that exist get it, plans made later take it over. An epoch that is over keeps its target: FAILED_PRECONDITION "epoch_over". INVALID_ARGUMENT "band" for a band the level does not have,
      * for neither or both of band and target; INVALID_ARGUMENT "target" for an individual target whose from is not above 0 or is above
      * its to, or above 99.9 WS. The student, her guardians and her coach are told (old to new, never the caller), only when the
      * target changes; a student without a plan for the epoch gets one with the target. INVALID_ARGUMENT

@@ -24,8 +24,19 @@ async function page(coachees = 2) {
   let hold: Promise<void> | undefined;
   const asked: string[] = [];
   let fails = false;
+  const prints: boolean[] = [];
+  let printed = true;
   const api = {
     changes: signal(0),
+    choice: signal(undefined),
+    kept: signal(''),
+    notKept: signal(false),
+    understood: () => undefined,
+    printTarget: async (_student: string, print: boolean) => {
+      prints.push(print);
+      if (fails) throw new Error('offline');
+      printed = print;
+    },
     coach: async (_coach: string, epoch: string, year: boolean) => {
       asked.push(year ? 'year' : epoch);
       if (fails) throw new Error('offline');
@@ -55,7 +66,12 @@ async function page(coachees = 2) {
         },
       });
     },
-    epoch: () => Promise.resolve(GetEpochReportResponse.fromPartial({ report: { state: ENDED } })),
+    epoch: () =>
+      Promise.resolve(
+        GetEpochReportResponse.fromPartial({
+          report: { state: ENDED, printTarget: printed, target: { minTenths: 220, maxTenths: 240 } },
+        }),
+      ),
     year: () => Promise.resolve(undefined),
   };
   TestBed.configureTestingModule({
@@ -92,6 +108,7 @@ async function page(coachees = 2) {
     leave: () => fixture.componentInstance.mayLeave(),
     hold: (p: Promise<void> | undefined) => (hold = p),
     asked,
+    prints,
     fail: (now: boolean) => (fails = now),
     text: (id: string) => at(id)?.textContent?.replace(/\s+/g, ' ').trim(),
     click: async (id: string, n = 0) => (all(id)[n]!.click(), await settle()),
@@ -112,6 +129,28 @@ describe('the statistics of a coach', () => {
     expect(p.text('cr.detail.name')).toBe('Jonas Flury');
     await p.click('cr.back');
     expect(document.activeElement).toBe(p.all('cr.row.name')[1]);
+  });
+
+  it('opens a coachee right below her own row and closes her with the same click', async () => {
+    const p = await page();
+    await p.click('cr.row.name', 0);
+    expect(p.at('cr.below').closest('tr')!.previousElementSibling).toBe(p.all('cr.row')[0]);
+    await p.click('cr.row.name', 0);
+    expect(p.all('cr.below')).toHaveLength(0);
+    expect(document.activeElement).toBe(p.all('cr.row.name')[0]);
+  });
+
+  it('keeps whether the target is printed, and says when that was not saved', async () => {
+    const p = await page();
+    await p.click('cr.row.name');
+    const box = () => p.at('cr.print.target') as HTMLInputElement;
+    expect(box().checked).toBe(true);
+    await p.click('cr.print.target');
+    expect([p.prints, box().checked]).toEqual([[false], false]);
+    p.fail(true);
+    await p.click('cr.print.target');
+    expect(p.text('cr.print.failed')).toContain('nicht gespeichert');
+    expect(box().checked).toBe(false);
   });
 
   it('asks once when the person signs out or changes her view, and never holds a session that has ended', async () => {

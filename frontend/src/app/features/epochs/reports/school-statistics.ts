@@ -9,17 +9,18 @@ import { Icon } from '../../../ui/icon';
 import { PrintButton } from '../exports/print-button';
 import { FeedbackTable } from './feedback-table';
 import { PeriodBar } from './period-bar';
+import { ReportFilterBar } from './report-filter';
 import { ReportTiles } from './report-tiles';
 import { ReportsApi } from './reports.api';
 import { feedbackRows, groupTiles, personRows, subjectRows } from './statistics';
 
 /**
- * *Ganze Schule* (board CoachReports, slice 2G.6; REQ-CUST-ACAD-026; UJ-17.S56, S109): the students of the grades chosen, or the subjects, for an
- * epoch or the school year, with the PDF of the view on the screen; the students whose level has feedback stand apart.
+ * *Ganze Schule* (board CoachReports, slices 2G.6, 2G.7; REQ-CUST-ACAD-026; UJ-17.S56, S109, S151): the students of the site, the level, the coach
+ * and the grades chosen, or the subjects, for an epoch or the school year, with the PDF of the view on the screen; the students whose level has feedback stand apart.
  */
 @Component({
   selector: 'sk-school-statistics',
-  imports: [Chip, FeedbackTable, Icon, PeriodBar, PrintButton, ReportTiles, RouterLink],
+  imports: [Chip, FeedbackTable, Icon, PeriodBar, PrintButton, ReportFilterBar, ReportTiles, RouterLink],
   templateUrl: './school-statistics.html',
   host: { class: 'sk-vstack sk-cr-list' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -79,6 +80,7 @@ export class SchoolStatisticsView {
   constructor() {
     effect(() => {
       this.api.changes();
+      this.api.choice();
       untracked(() => void this.load());
     });
   }
@@ -114,6 +116,7 @@ export class SchoolStatisticsView {
       this.data.set(answer);
       this.grades.set(grades);
       this.failed.set(false);
+      this.api.understood(answer.filter?.choice);
     } catch (e) {
       if (turn !== this.turn) return;
       console.warn('the statistics of the school did not load', e);

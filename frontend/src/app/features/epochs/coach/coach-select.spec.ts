@@ -55,7 +55,7 @@ async function open(
     windows: () => Promise.resolve([]),
     list: (by: object) => {
       asked.push(by);
-      return Promise.resolve({ appointments: [], enabled: true, markedWindowIds: [] });
+      return Promise.resolve({ appointments: [], enabled: true, markedWindowIds: [], ownWindows: [] });
     },
     save: (_key: string, a: { studentIds: string[] }, opts: { checkOnly?: boolean }) => {
       if (!opts.checkOnly) saved.push(a.studentIds);
@@ -271,9 +271,13 @@ describe('several coachees for one coaching appointment (slice 2F.9e)', () => {
     await page.set('coaching.form.first', '2026-11-03');
     await page.press('coaching.form.save');
     expect(page.saved).toEqual([['Nora', 'Tim']]);
-    // Back in the list the filter hides Nora again.
+    // Back in the list of all coachees (#468): the filter has gone, and the page says what was entered.
+    expect(page.at('coaching.form')).toBeNull();
+    expect(page.at('coach.coachingMany.done')!.textContent.trim()).toBe('Coaching für 2 Coachees eingetragen.');
+    expect(page.at('coach.filter.nocoaching')!.getAttribute('aria-pressed')).toBe('false');
     await page.press('coach.select');
-    expect(page.names()).toEqual(['Tim', 'Elin']);
+    expect(page.at('coach.coachingMany.done')).toBeNull();
+    expect(page.names()).toEqual(['Nora', 'Tim', 'Elin']);
   });
 
   it('says so when the filter ohne Coaching leaves no one', async () => {

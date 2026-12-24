@@ -1,23 +1,27 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { TimeWindow } from '../../../../gen/schulkern/core/v1/settings';
-import { CoachingSettings } from '../../../../gen/schulkern/epochs/v1/catalog';
+import { CoachingSettings, OwnCoachingWindow } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { zurichTime } from '../../../core/format/zurich-time';
 import { I18n } from '../../../core/i18n/i18n';
 import { value } from '../../../core/people/labels';
 import { CoachingNotes } from '../../../core/settings/coaching-notes';
 import { SaveNote } from '../../../core/settings/save-note';
 import { StaleSave } from '../../../core/settings/stale';
+import { PALETTE, PALETTE_NAMES } from '../../../core/settings/palette';
 import { DAY_LONG, WEEKDAYS } from '../../../core/settings/time-windows';
 import { Button } from '../../../ui/button';
 import { Field, Input } from '../../../ui/field';
+import { Icon } from '../../../ui/icon';
 import { epochsDictionary } from '../epochs.i18n';
 import { CoachingApi } from './coaching.api';
 import {
   CoachingDraft,
+  MAX_OWN,
   WindowRow,
   draftOf,
   isDirty,
+  ownValid,
   parseMax,
   switched,
   toSettings,
@@ -28,13 +32,13 @@ import {
 /**
  * The coaching settings of one time grid on the page *Zeitfenster* (board TimeWindows, slice 2F.9c; UJ-17.S90, E74;
  * REQ-CUST-ACAD-054): *Coaching-Termine* on or off, the windows that take offerings in which coaching may lie (*Coaching
- * wählbar*; a fixed block is listed without a choice), *Höchstens pro Woche* (1 to 10 or empty), *Eltern benachrichtigen*, and
- * the summary line of the saved settings. *Speichern* saves the grid. The settings page loads this component only when the
+ * wählbar*; a fixed block is listed without a choice), the coaching windows beside the grid's (*Eigene Coaching-Fenster*, UJ-17.S150),
+ * *Höchstens pro Woche* (1 to 10 or empty), the colour of the cards, *Eltern benachrichtigen*, and the summary line of the saved settings. *Speichern* saves the grid. The settings page loads this component only when the
  * feature epochs is on.
  */
 @Component({
   selector: 'sk-coaching-panel',
-  imports: [Button, Field, Input, SaveNote],
+  imports: [Button, Field, Icon, Input, SaveNote],
   templateUrl: './coaching-panel.html',
   providers: [CoachingApi],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -57,11 +61,15 @@ export class CoachingPanel {
   protected readonly note = signal('');
   protected readonly error = signal('');
   protected readonly maxError = signal('');
+  protected readonly ownError = signal('');
+  protected readonly palette = PALETTE;
+  protected readonly weekdays = WEEKDAYS;
+  protected readonly maxOwn = MAX_OWN;
   /** What stands at the button when nothing was saved. */
   protected readonly unsaved = computed(() => {
     const stale = this.stale.text();
     if (stale) return this.i18n.t(stale);
-    return this.maxError() ? this.i18n.t('settings.error.entry') : this.error();
+    return this.maxError() || this.ownError() ? this.i18n.t('settings.error.entry') : this.error();
   });
   protected readonly stale = new StaleSave();
   /** The settings the draft was typed on: a live change replaces `saved`, never this while something is typed. */
@@ -121,6 +129,7 @@ export class CoachingPanel {
     this.opened = stored;
     this.draft.set(draftOf(stored));
     this.maxError.set('');
+    this.ownError.set('');
     this.stale.clear();
   }
 
@@ -149,7 +158,7 @@ export class CoachingPanel {
   /** "Coaching-Termine: 2 Fenster wählbar · höchstens 2 pro Woche · Eltern werden benachrichtigt", or "…: aus". */
   protected summaryOf(c: CoachingSettings | undefined): string {
     if (!c?.enabled) return this.i18n.t('epochs.coaching.summary.off');
-    const n = c.windowIds.length;
+    const n = c.windowIds.length + c.ownWindows.length;
     return this.i18n.t('epochs.coaching.summary', {
       windows: n === 0 ? this.i18n.t('epochs.coaching.allTimes') : this.i18n.t(windowsKey(n), { n }),
       max:
@@ -188,6 +197,32 @@ export class CoachingPanel {
   protected setEnabled(enabled: boolean): void {
     this.change(switched(this.draft(), enabled, draftOf(this.saved())));
     this.maxError.set('');
+    this.ownError.set('');
+  }
+
+  protected paletteName(n: number): string {
+    return this.i18n.t(PALETTE_NAMES[n]!);
+  }
+
+  protected setColour(colour: number): void {
+    this.change({ colour });
+  }
+
+  protected addOwn(): void {
+    this.changeOwn([...this.draft().own, { weekday: 1, startsAt: '', endsAt: '' }]);
+  }
+
+  protected removeOwn(i: number): void {
+    this.changeOwn(this.draft().own.filter((_, x) => x !== i));
+  }
+
+  protected patchOwn(i: number, patch: Partial<OwnCoachingWindow>): void {
+    this.changeOwn(this.draft().own.map((w, x) => (x === i ? { ...w, ...patch } : w)));
+  }
+
+  private changeOwn(own: readonly OwnCoachingWindow[]): void {
+    this.change({ own });
+    this.ownError.set('');
   }
 
   protected setNotify(notify: boolean): void {
@@ -208,8 +243,9 @@ export class CoachingPanel {
   protected async save(): Promise<void> {
     if (this.saving() || !this.dirty() || !this.editable()) return;
     const settings = toSettings(this.gridId(), this.draft());
-    if (!settings || parseMax(this.draft().max) === null) {
-      this.maxError.set(this.i18n.t('epochs.coaching.max.error'));
+    if (!settings) {
+      this.maxError.set(parseMax(this.draft().max) === null ? this.i18n.t('epochs.coaching.max.error') : '');
+      this.ownError.set(ownValid(this.draft().own) ? '' : this.i18n.t('epochs.coaching.own.error'));
       return;
     }
     this.saving.set(true);

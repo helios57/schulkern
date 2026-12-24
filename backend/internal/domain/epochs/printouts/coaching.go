@@ -47,8 +47,10 @@ func (c Context) layoutCoaching(out *plan, v *epochsv1.GetCoacheePlanResponse, c
 			out.outside = append(out.outside, c.t(i18n.PrintCoaching, nil)+" · "+c.weekday(wd)+" "+a.GetStartsAt()+"–"+a.GetEndsAt()+" · "+strings.Join(lines, " · "))
 			continue
 		}
-		out.blocks = append(out.blocks, &planBlock{weekday: wd, from: from, to: to, lead: c.t(i18n.PrintCoaching, nil),
-			when: a.GetStartsAt() + "–" + a.GetEndsAt(), info: lines, entry: entry})
+		b := &planBlock{weekday: wd, from: from, to: to, lead: c.t(i18n.PrintCoaching, nil),
+			when: a.GetStartsAt() + "–" + a.GetEndsAt(), info: lines, entry: entry}
+		b.fill, b.tinted = Tint(a.GetColour())
+		out.blocks = append(out.blocks, b)
 	}
 }
 

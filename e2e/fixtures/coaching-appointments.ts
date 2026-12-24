@@ -1,3 +1,5 @@
+import type { Page } from '@playwright/test';
+import { expect } from '@playwright/test';
 import { firstValueFrom } from 'rxjs';
 import { CatalogServiceDefinition } from '../../frontend/src/gen/schulkern/epochs/v1/catalog';
 import {
@@ -44,6 +46,8 @@ export async function coachingSettings(admin: RawRpc): Promise<void> {
     windowIds: windows.map((w) => w.id),
     maxPerWeek: 2,
     notifyGuardians: true,
+    ownWindows: [],
+    colour: 0,
   });
   const spielhausen = await gridId(admin, seed.grids.grids[0]!.name);
   await saveCoaching(admin, {
@@ -52,6 +56,8 @@ export async function coachingSettings(admin: RawRpc): Promise<void> {
     windowIds: [],
     maxPerWeek: 0,
     notifyGuardians: false,
+    ownWindows: [],
+    colour: 0,
   });
   await coachingOf(admin, spielhausen);
 }
@@ -112,6 +118,9 @@ export function weekly(
     inHolidays: false,
     startsInEpoch: false,
     endsInEpoch: false,
+    colour: 0,
+    exceptions: [],
+    elsewhere: [],
   };
 }
 
@@ -162,14 +171,66 @@ export async function withoutLernzeit(
   admin: RawRpc,
   world: CoachingWorld | { offerings: Record<string, string> },
 ): Promise<void> {
+  await cancel(admin, world.offerings['lernzeit']!);
+}
+
+/** The school admin cancels a released offering. */
+export async function cancel(admin: RawRpc, offeringId: string): Promise<void> {
   await firstValueFrom(
     admin.transport.request(CatalogServiceDefinition, CatalogServiceDefinition.methods.cancelOffering, {
       idempotencyKey: crypto.randomUUID(),
-      offeringId: world.offerings['lernzeit']!,
+      offeringId,
       overrideReason: '',
       message: '',
       preview: false,
       onlyIfEmpty: false,
     }),
   );
+}
+
+/** The row of a coachee by name. */
+export const coacheeRow = (page: Page, name: string) =>
+  page.getByTestId('coach.row').filter({ has: page.getByTestId('coach.row.name').getByText(name, { exact: true }) });
+
+/** Lukas Meier's plan of a coachee, opened in *Coachees*. */
+export async function openCoachee(lukas: Page, name: string, epoch?: number): Promise<void> {
+  await lukas.goto('/coachees');
+  if (epoch) {
+    const option = lukas
+      .getByTestId('coach.epoch')
+      .locator('option')
+      .filter({ hasText: `Epoche ${epoch}` })
+      .first();
+    await lukas.getByTestId('coach.epoch').selectOption({ label: (await option.textContent())! });
+  }
+  await coacheeRow(lukas, name).click();
+  await expect(lukas.getByTestId('coach.detail')).toBeVisible();
+  await expect(lukas.getByTestId('coach.detail.name')).toHaveText(name);
+}
+
+/** *Auswählen* in *Coachees* with the coachees ticked. */
+export async function pickCoachees(lukas: Page, names: readonly string[]): Promise<void> {
+  await lukas.goto('/coachees');
+  await lukas.getByTestId('coach.select').click();
+  for (const name of names) {
+    await lukas
+      .getByTestId('coach.select.row')
+      .filter({ has: lukas.getByTestId('coach.select.name').getByText(name, { exact: true }) })
+      .getByTestId('coach.select.box')
+      .check();
+  }
+}
+
+/** Fills the dialog *Coaching eintragen* with a window of the grid and a first day. */
+export async function fillWindow(
+  lukas: Page,
+  day: string,
+  window: string,
+  repeat: string,
+  first: string,
+): Promise<void> {
+  await lukas.getByTestId('coaching.form.weekday').selectOption({ label: day });
+  await lukas.getByTestId('coaching.form.window').selectOption({ label: window });
+  await lukas.getByTestId('coaching.form.repeat').selectOption({ label: repeat });
+  await lukas.getByTestId('coaching.form.first').fill(first);
 }

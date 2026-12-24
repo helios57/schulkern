@@ -55,7 +55,7 @@ func norasReport() *epochsv1.EpochReport {
 			{Title: "Robotik-Labor", Reason: epochsv1.UncountedReason_UNCOUNTED_REASON_TRIAL}, {Title: "Lernzeit", Reason: epochsv1.UncountedReason_UNCOUNTED_REASON_STUDY_TIME}},
 		Figures: &epochsv1.ReportFigures{Modules: 6, CompletedModules: 5, NotCompletedModules: 1, EnrolledTenths: 75, CompletedTenths: 60, NotCompletedTenths: 15, Percent: 80},
 		Target:  &epochsv1.ReportTarget{MinTenths: 220, MaxTenths: 240, Individual: true, Standing: epochsv1.TargetStanding_TARGET_STANDING_UNDER, MissingTenths: 160},
-		Subjects: []*epochsv1.SubjectFigures{{Name: "Werken", Group: epochsv1.SubjectGroup_SUBJECT_GROUP_SUBJECT, Figures: &epochsv1.ReportFigures{EnrolledTenths: 20, CompletedTenths: 20}},
+		Subjects: []*epochsv1.SubjectFigures{{Name: "Werken", Colour: 2, Group: epochsv1.SubjectGroup_SUBJECT_GROUP_SUBJECT, Figures: &epochsv1.ReportFigures{EnrolledTenths: 20, CompletedTenths: 20}},
 			{Name: "Deutsch", Group: epochsv1.SubjectGroup_SUBJECT_GROUP_SUBJECT, Figures: &epochsv1.ReportFigures{EnrolledTenths: 15}},
 			{Group: epochsv1.SubjectGroup_SUBJECT_GROUP_NONE, Figures: &epochsv1.ReportFigures{EnrolledTenths: 15, CompletedTenths: 15}},
 			{Group: epochsv1.SubjectGroup_SUBJECT_GROUP_SELF, Figures: &epochsv1.ReportFigures{EnrolledTenths: 15, CompletedTenths: 15}}}}
@@ -152,7 +152,7 @@ func TestYearReport(t *testing.T) {
 	all := lines(doc)
 	noCut(t, all)
 	has(t, all, "Jahresauswertung 2026/27", "Vorläufig · Stand 08.03.2027", "Ø pro Epoche", "Schuljahr bisher", "keine Auswertung", "Alle Module im Schuljahr",
-		"13 WS unter dem Ziel 19–21", "Nicht abgeschlossene Module", "geplant")
+		"13 WS unter dem Ziel", "Nicht abgeschlossene Module", "geplant")
 	r.Complete = true
 	for _, y := range r.Epochs {
 		y.State = epochsv1.ReportState_REPORT_STATE_ENDED

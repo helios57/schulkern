@@ -1,6 +1,6 @@
 <sk-report-tiles [tiles]="tiles()" />
 
-<div class="sk-rp-cols">
+<div class="sk-vstack sk-ry-top">
   <section class="sk-card sk-rp-main" aria-labelledby="ry-epochs">
     <div>
       <h3 class="sk-h3" id="ry-epochs">
@@ -8,7 +8,7 @@
       </h3>
       <div class="sk-xs sk-muted">{{ i18n.t('reports.subjects.hint') }}</div>
     </div>
-    <ul class="sk-rp-bars" data-e2e="ry.epochs">
+    <ul class="sk-rp-bars sk-ry-epochs" data-e2e="ry.epochs">
       @for (b of bars(); track b.n) {
         <li [attr.data-e2e]="`ry.epoch.${b.n}`">
           <span class="sk-rp-bar-name">
@@ -22,9 +22,6 @@
                 ><span class="sk-bar-fill" [style.width.%]="b.fill"></span
               ></span>
             }
-            @if (b.tick !== undefined) {
-              <span class="sk-bar-tick" [style.left.%]="b.tick"></span>
-            }
           </span>
         </li>
       }
@@ -32,9 +29,6 @@
     <div class="sk-legend">
       <span><span class="sk-key" aria-hidden="true"></span>{{ i18n.t('reports.legend.done') }}</span>
       <span><span class="sk-key sk-key--track" aria-hidden="true"></span>{{ i18n.t('reports.legend.enrolled') }}</span>
-      @if (ticks()) {
-        <span><span class="sk-key sk-key--tick" aria-hidden="true"></span>{{ i18n.t('reports.legend.target') }}</span>
-      }
     </div>
   </section>
 
@@ -50,7 +44,7 @@
         <li data-e2e="ry.subject">
           <span class="sk-sm sk-strong sk-rp-bar-name" data-e2e="ry.subject.name">{{ b.name }}</span>
           <span class="sk-sm sk-num sk-rp-bar-value" data-e2e="ry.subject.value">{{ b.value }}</span>
-          <span class="sk-bar" aria-hidden="true">
+          <span class="sk-bar" aria-hidden="true" [attr.data-subject]="b.colour || null">
             <span class="sk-bar-track" [style.width.%]="b.track"
               ><span class="sk-bar-fill" [style.width.%]="b.fill"></span
             ></span>
@@ -82,7 +76,7 @@
       </button>
       @if (opened().has(y.n)) {
         <div class="sk-vstack sk-rp-fold-body">
-          <table class="sk-table sk-table--cards sk-table--compact">
+          <table class="sk-table sk-table--cards">
             <caption class="sk-vh">
               {{
                 y.title

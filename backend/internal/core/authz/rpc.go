@@ -243,6 +243,8 @@ var rpcRules = map[string]Action{
 	"/schulkern.epochs.v1.CoachService/ReturnPlan":                   ActionCoachPlans,
 	"/schulkern.epochs.v1.CoachService/SetTargetBand":                ActionCoachPlans,
 	"/schulkern.epochs.v1.CoachService/SetCoachRemark":               ActionCoachPlans,
+	"/schulkern.epochs.v1.ReportService/SetReportTargetPrint":        ActionCoachPlans,
+	"/schulkern.epochs.v1.ReportService/SaveReportChoice":            ActionSchoolStatistics,
 	// The offerings of another level for one student (slice 2D.13): her coach, the secretary and the school admin.
 	"/schulkern.epochs.v1.PlanService/SetGridUnlock":         ActionGridUnlock,
 	"/schulkern.epochs.v1.PlanService/UnlockGridForStudents": ActionGridUnlock,

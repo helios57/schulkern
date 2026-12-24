@@ -37,6 +37,8 @@ const (
 	ReportService_GetSchoolStatisticsPdf_FullMethodName = "/schulkern.epochs.v1.ReportService/GetSchoolStatisticsPdf"
 	ReportService_ListTeacherYear_FullMethodName        = "/schulkern.epochs.v1.ReportService/ListTeacherYear"
 	ReportService_ExportTeacherYear_FullMethodName      = "/schulkern.epochs.v1.ReportService/ExportTeacherYear"
+	ReportService_SaveReportChoice_FullMethodName       = "/schulkern.epochs.v1.ReportService/SaveReportChoice"
+	ReportService_SetReportTargetPrint_FullMethodName   = "/schulkern.epochs.v1.ReportService/SetReportTargetPrint"
 )
 
 // ReportServiceClient is the client API for ReportService service.
@@ -78,9 +80,9 @@ type ReportServiceClient interface {
 	// whoever reads GetCoachStatistics. A file the school admin downloads writes an audit row. Errors: those of GetCoachOverviewPdf;
 	// FAILED_PRECONDITION "empty" also when no coachee has a report.
 	GetCoachReportsPdf(ctx context.Context, in *GetCoachReportsPdfRequest, opts ...grpc.CallOption) (*GetCoachReportsPdfResponse, error)
-	// The statistics of the whole school for an epoch or a school year, per student and per subject, for some grades or all (slice 2G.6;
-	// REQ-CUST-ACAD-026; UJ-17.S56, S109, UJ-16.E14), for every teacher and the school admin. The figures are those of the students' reports;
-	// the students whose level has feedback stand apart. Errors: INVALID_ARGUMENT "epoch_id", "year_id" or "grades"; NOT_FOUND "epoch" or
+	// The statistics of the whole school for an epoch or a school year, per student and per subject, for some grades or all, narrowed to a
+	// site, a level and a coach (slices 2G.6, 2G.7; REQ-CUST-ACAD-026; UJ-17.S56, S109, S151, UJ-16.E14), for every teacher and the school admin. The figures are those of the students' reports;
+	// the students whose level has feedback stand apart. Errors: INVALID_ARGUMENT "epoch_id", "year_id", "grades" or "choice"; NOT_FOUND "epoch" or
 	// "year"; PERMISSION_DENIED "permission denied".
 	GetSchoolStatistics(ctx context.Context, in *GetSchoolStatisticsRequest, opts ...grpc.CallOption) (*GetSchoolStatisticsResponse, error)
 	// One view of these statistics as an A4 PDF in the reader's language (slice 2G.6; UJ-17.S56). A file the school admin downloads writes an
@@ -97,6 +99,13 @@ type ReportServiceClient interface {
 	// The first part writes one row of the export history; a later part writes it when the caller has none for this list within the last
 	// hour. Errors: those of ListTeacherYear, for example NOT_FOUND "teacher".
 	ExportTeacherYear(ctx context.Context, in *ExportTeacherYearRequest, opts ...grpc.CallOption) (*ExportTeacherYearResponse, error)
+	// Keeps what the caller narrowed the evaluations to for the next time (slice 2G.7; UJ-17.S151), for every teacher and the school admin.
+	// INVALID_ARGUMENT "choice" or "idempotency_key"; NOT_FOUND "choice" when a site, level or coach is gone.
+	SaveReportChoice(ctx context.Context, in *SaveReportChoiceRequest, opts ...grpc.CallOption) (*SaveReportChoiceResponse, error)
+	// Sets whether the box *Ziel* is printed on the reports of a student (slice 2G.7; UJ-16.S91), for this and the epochs to come, until
+	// somebody changes it: her coach, the coach's deputy during her period and the school admin; in the summer her coach at the end of the
+	// school year. It tells nobody. INVALID_ARGUMENT "student_id" or "idempotency_key"; PERMISSION_DENIED "coachee".
+	SetReportTargetPrint(ctx context.Context, in *SetReportTargetPrintRequest, opts ...grpc.CallOption) (*SetReportTargetPrintResponse, error)
 }
 
 type reportServiceClient struct {
@@ -217,6 +226,26 @@ func (c *reportServiceClient) ExportTeacherYear(ctx context.Context, in *ExportT
 	return out, nil
 }
 
+func (c *reportServiceClient) SaveReportChoice(ctx context.Context, in *SaveReportChoiceRequest, opts ...grpc.CallOption) (*SaveReportChoiceResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SaveReportChoiceResponse)
+	err := c.cc.Invoke(ctx, ReportService_SaveReportChoice_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *reportServiceClient) SetReportTargetPrint(ctx context.Context, in *SetReportTargetPrintRequest, opts ...grpc.CallOption) (*SetReportTargetPrintResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SetReportTargetPrintResponse)
+	err := c.cc.Invoke(ctx, ReportService_SetReportTargetPrint_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ReportServiceServer is the server API for ReportService service.
 // All implementations must embed UnimplementedReportServiceServer
 // for forward compatibility.
@@ -256,9 +285,9 @@ type ReportServiceServer interface {
 	// whoever reads GetCoachStatistics. A file the school admin downloads writes an audit row. Errors: those of GetCoachOverviewPdf;
 	// FAILED_PRECONDITION "empty" also when no coachee has a report.
 	GetCoachReportsPdf(context.Context, *GetCoachReportsPdfRequest) (*GetCoachReportsPdfResponse, error)
-	// The statistics of the whole school for an epoch or a school year, per student and per subject, for some grades or all (slice 2G.6;
-	// REQ-CUST-ACAD-026; UJ-17.S56, S109, UJ-16.E14), for every teacher and the school admin. The figures are those of the students' reports;
-	// the students whose level has feedback stand apart. Errors: INVALID_ARGUMENT "epoch_id", "year_id" or "grades"; NOT_FOUND "epoch" or
+	// The statistics of the whole school for an epoch or a school year, per student and per subject, for some grades or all, narrowed to a
+	// site, a level and a coach (slices 2G.6, 2G.7; REQ-CUST-ACAD-026; UJ-17.S56, S109, S151, UJ-16.E14), for every teacher and the school admin. The figures are those of the students' reports;
+	// the students whose level has feedback stand apart. Errors: INVALID_ARGUMENT "epoch_id", "year_id", "grades" or "choice"; NOT_FOUND "epoch" or
 	// "year"; PERMISSION_DENIED "permission denied".
 	GetSchoolStatistics(context.Context, *GetSchoolStatisticsRequest) (*GetSchoolStatisticsResponse, error)
 	// One view of these statistics as an A4 PDF in the reader's language (slice 2G.6; UJ-17.S56). A file the school admin downloads writes an
@@ -275,6 +304,13 @@ type ReportServiceServer interface {
 	// The first part writes one row of the export history; a later part writes it when the caller has none for this list within the last
 	// hour. Errors: those of ListTeacherYear, for example NOT_FOUND "teacher".
 	ExportTeacherYear(context.Context, *ExportTeacherYearRequest) (*ExportTeacherYearResponse, error)
+	// Keeps what the caller narrowed the evaluations to for the next time (slice 2G.7; UJ-17.S151), for every teacher and the school admin.
+	// INVALID_ARGUMENT "choice" or "idempotency_key"; NOT_FOUND "choice" when a site, level or coach is gone.
+	SaveReportChoice(context.Context, *SaveReportChoiceRequest) (*SaveReportChoiceResponse, error)
+	// Sets whether the box *Ziel* is printed on the reports of a student (slice 2G.7; UJ-16.S91), for this and the epochs to come, until
+	// somebody changes it: her coach, the coach's deputy during her period and the school admin; in the summer her coach at the end of the
+	// school year. It tells nobody. INVALID_ARGUMENT "student_id" or "idempotency_key"; PERMISSION_DENIED "coachee".
+	SetReportTargetPrint(context.Context, *SetReportTargetPrintRequest) (*SetReportTargetPrintResponse, error)
 	mustEmbedUnimplementedReportServiceServer()
 }
 
@@ -317,6 +353,12 @@ func (UnimplementedReportServiceServer) ListTeacherYear(context.Context, *ListTe
 }
 func (UnimplementedReportServiceServer) ExportTeacherYear(context.Context, *ExportTeacherYearRequest) (*ExportTeacherYearResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ExportTeacherYear not implemented")
+}
+func (UnimplementedReportServiceServer) SaveReportChoice(context.Context, *SaveReportChoiceRequest) (*SaveReportChoiceResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SaveReportChoice not implemented")
+}
+func (UnimplementedReportServiceServer) SetReportTargetPrint(context.Context, *SetReportTargetPrintRequest) (*SetReportTargetPrintResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SetReportTargetPrint not implemented")
 }
 func (UnimplementedReportServiceServer) mustEmbedUnimplementedReportServiceServer() {}
 func (UnimplementedReportServiceServer) testEmbeddedByValue()                       {}
@@ -537,6 +579,42 @@ func _ReportService_ExportTeacherYear_Handler(srv interface{}, ctx context.Conte
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ReportService_SaveReportChoice_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SaveReportChoiceRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ReportServiceServer).SaveReportChoice(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ReportService_SaveReportChoice_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ReportServiceServer).SaveReportChoice(ctx, req.(*SaveReportChoiceRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ReportService_SetReportTargetPrint_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SetReportTargetPrintRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ReportServiceServer).SetReportTargetPrint(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ReportService_SetReportTargetPrint_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ReportServiceServer).SetReportTargetPrint(ctx, req.(*SetReportTargetPrintRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // ReportService_ServiceDesc is the grpc.ServiceDesc for ReportService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -587,6 +665,14 @@ var ReportService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ExportTeacherYear",
 			Handler:    _ReportService_ExportTeacherYear_Handler,
+		},
+		{
+			MethodName: "SaveReportChoice",
+			Handler:    _ReportService_SaveReportChoice_Handler,
+		},
+		{
+			MethodName: "SetReportTargetPrint",
+			Handler:    _ReportService_SetReportTargetPrint_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

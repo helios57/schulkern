@@ -16,7 +16,7 @@
   <p class="sk-error" role="alert" data-e2e="cr.failed"><sk-icon name="alert" />{{ i18n.t('reports.stat.failed') }}</p>
 }
 
-<div class="sk-rp-switch" [class.sk-cr-hidden]="selected() && !school()">
+<div class="sk-rp-switch">
   <div class="sk-seg" role="group" [attr.aria-label]="i18n.t('reports.scope')">
     <button type="button" [attr.aria-pressed]="!school()" (click)="showSchool(false)" data-e2e="cr.scope.group">
       {{ i18n.t(admin() ? 'reports.scope.coach' : 'reports.scope.own') }}
@@ -35,7 +35,10 @@
 @if (school()) {
   <sk-school-statistics />
 } @else if (data(); as d) {
-  <div class="sk-vstack sk-cr-list" [class.sk-cr-hidden]="selected()">
+  <div class="sk-vstack sk-cr-list">
+    @if (d.filter; as f) {
+      <sk-report-filter [filter]="f" />
+    }
     @if (choosable() && coaches().length > 0) {
       <div class="sk-field sk-cr-coach">
         <label class="sk-label" for="cr-coach">{{ i18n.t('reports.stat.coach.label') }}</label>
@@ -114,13 +117,13 @@
                   <button
                     type="button"
                     class="sk-btn sk-btn--ghost sk-cr-name"
-                    [attr.aria-pressed]="r.id === opened()"
+                    [attr.aria-expanded]="r.id === opened()"
                     [attr.aria-label]="i18n.t('reports.stat.open.label', { name: r.name })"
                     [attr.data-student]="r.id"
                     (click)="open(r.id)"
                     data-e2e="cr.row.name"
                   >
-                    {{ r.name }}<sk-icon name="chevron" />
+                    {{ r.name }}<sk-icon [name]="r.id === opened() ? 'up' : 'down'" />
                   </button>
                 </td>
                 <td [attr.data-label]="i18n.t('reports.stat.col.class')" data-e2e="cr.row.class">{{ r.className }}</td>
@@ -155,6 +158,36 @@
                   >
                 </td>
               </tr>
+              @if (r.id === opened()) {
+                <tr class="sk-cr-detail">
+                  <td colspan="7">
+                    <div class="sk-vstack" data-e2e="cr.below">
+                      @if (asking(); as answer) {
+                        <div class="sk-banner" role="alert" data-e2e="cr.ask">
+                          <sk-icon name="alert" />
+                          <div class="sk-grow sk-vstack sk-vstack--tight">
+                            <span>{{ i18n.t('reports.remark.ask', { name: r.name }) }}</span>
+                            <div class="sk-actions">
+                              <button
+                                type="button"
+                                class="sk-btn sk-btn--primary"
+                                (click)="answer(false)"
+                                data-e2e="cr.ask.stay"
+                              >
+                                {{ i18n.t('reports.remark.ask.stay') }}
+                              </button>
+                              <button type="button" class="sk-btn" (click)="answer(true)" data-e2e="cr.ask.leave">
+                                {{ i18n.t('reports.remark.ask.leave') }}
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      }
+                      <sk-coachee-report [row]="r" [year]="year()" [epochId]="epochId()" (closed)="open('')" />
+                    </div>
+                  </td>
+                </tr>
+              }
             }
           </tbody>
         </table>
@@ -176,29 +209,4 @@
       <sk-feedback-table [rows]="feedback()" [epochId]="epochId()" />
     }
   </div>
-
-  @if (selected(); as r) {
-    <div class="sk-cr-back">
-      <button type="button" class="sk-btn sk-btn--ghost sk-rp-back" (click)="open('')" data-e2e="cr.back">
-        <sk-icon name="back" />{{ i18n.t('reports.stat.back') }}
-      </button>
-    </div>
-    @if (asking(); as answer) {
-      <div class="sk-banner" role="alert" data-e2e="cr.ask">
-        <sk-icon name="alert" />
-        <div class="sk-grow sk-vstack sk-vstack--tight">
-          <span>{{ i18n.t('reports.remark.ask', { name: r.name }) }}</span>
-          <div class="sk-actions">
-            <button type="button" class="sk-btn sk-btn--primary" (click)="answer(false)" data-e2e="cr.ask.stay">
-              {{ i18n.t('reports.remark.ask.stay') }}
-            </button>
-            <button type="button" class="sk-btn" (click)="answer(true)" data-e2e="cr.ask.leave">
-              {{ i18n.t('reports.remark.ask.leave') }}
-            </button>
-          </div>
-        </div>
-      </div>
-    }
-    <sk-coachee-report [row]="r" [year]="year()" [epochId]="epochId()" />
-  }
 }

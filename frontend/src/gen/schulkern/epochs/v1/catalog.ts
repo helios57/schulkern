@@ -206,7 +206,7 @@ export interface CoachingSettings {
   /** Whether coaches enter coaching appointments in this grid (default off). */
   enabled: boolean;
   /**
-   * The windows that take offerings in which coaching may lie (Coaching wählbar); none marked means every window and any
+   * The windows that take offerings in which coaching may lie (Coaching wählbar); none marked and no own window means every window and any
    * own time are allowed. Window IDs (UUID) of the grid, never a fixed block.
    */
   windowIds: string[];
@@ -214,6 +214,23 @@ export interface CoachingSettings {
   maxPerWeek: number;
   /** Whether the guardians with academic view are told of an appointment (default on); the student always is. */
   notifyGuardians: boolean;
+  /**
+   * Coaching windows of their own, beside the windows of the grid, for example over noon (wish #465): at most 20, by weekday and
+   * start, no two the same. With one, coaching may lie in these and the marked windows. An appointment keeps its time when one goes.
+   */
+  ownWindows: OwnCoachingWindow[];
+  /** The colour of the coaching cards of the grid (1-12, the palette of the subjects), 0 for the look of the theme (wish #467). */
+  colour: number;
+}
+
+/** A coaching window that is no window of the grid. */
+export interface OwnCoachingWindow {
+  /** The weekday, 1 Monday to 5 Friday. */
+  weekday: number;
+  /** The start ("HH:MM"). */
+  startsAt: string;
+  /** The end ("HH:MM"), after the start. */
+  endsAt: string;
 }
 
 /** Asks for the coaching settings of one grid or of every grid. */
@@ -2056,7 +2073,15 @@ export const SaveGridGradeRulesResponse: MessageFns<SaveGridGradeRulesResponse> 
 };
 
 function createBaseCoachingSettings(): CoachingSettings {
-  return { gridId: "", enabled: false, windowIds: [], maxPerWeek: 0, notifyGuardians: false };
+  return {
+    gridId: "",
+    enabled: false,
+    windowIds: [],
+    maxPerWeek: 0,
+    notifyGuardians: false,
+    ownWindows: [],
+    colour: 0,
+  };
 }
 
 export const CoachingSettings: MessageFns<CoachingSettings> = {
@@ -2075,6 +2100,12 @@ export const CoachingSettings: MessageFns<CoachingSettings> = {
     }
     if (message.notifyGuardians !== false) {
       writer.uint32(40).bool(message.notifyGuardians);
+    }
+    for (const v of message.ownWindows) {
+      OwnCoachingWindow.encode(v!, writer.uint32(50).fork()).join();
+    }
+    if (message.colour !== 0) {
+      writer.uint32(56).int32(message.colour);
     }
     return writer;
   },
@@ -2132,6 +2163,22 @@ export const CoachingSettings: MessageFns<CoachingSettings> = {
             message.notifyGuardians = reader.bool();
             continue;
           }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.ownWindows.push(OwnCoachingWindow.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.colour = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2167,6 +2214,12 @@ export const CoachingSettings: MessageFns<CoachingSettings> = {
         : isSet(object.notify_guardians)
         ? globalThis.Boolean(object.notify_guardians)
         : false,
+      ownWindows: globalThis.Array.isArray(object?.ownWindows)
+        ? object.ownWindows.map((e: any) => OwnCoachingWindow.fromJSON(e))
+        : globalThis.Array.isArray(object?.own_windows)
+        ? object.own_windows.map((e: any) => OwnCoachingWindow.fromJSON(e))
+        : [],
+      colour: isSet(object.colour) ? globalThis.Number(object.colour) : 0,
     };
   },
 
@@ -2187,6 +2240,12 @@ export const CoachingSettings: MessageFns<CoachingSettings> = {
     if (message.notifyGuardians !== false) {
       obj.notifyGuardians = message.notifyGuardians;
     }
+    if (message.ownWindows?.length) {
+      obj.ownWindows = message.ownWindows.map((e) => OwnCoachingWindow.toJSON(e));
+    }
+    if (message.colour !== 0) {
+      obj.colour = Math.round(message.colour);
+    }
     return obj;
   },
 
@@ -2200,6 +2259,117 @@ export const CoachingSettings: MessageFns<CoachingSettings> = {
     message.windowIds = object.windowIds?.map((e) => e) || [];
     message.maxPerWeek = object.maxPerWeek ?? 0;
     message.notifyGuardians = object.notifyGuardians ?? false;
+    message.ownWindows = object.ownWindows?.map((e) => OwnCoachingWindow.fromPartial(e)) || [];
+    message.colour = object.colour ?? 0;
+    return message;
+  },
+};
+
+function createBaseOwnCoachingWindow(): OwnCoachingWindow {
+  return { weekday: 0, startsAt: "", endsAt: "" };
+}
+
+export const OwnCoachingWindow: MessageFns<OwnCoachingWindow> = {
+  encode(message: OwnCoachingWindow, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.weekday !== 0) {
+      writer.uint32(8).int32(message.weekday);
+    }
+    if (message.startsAt !== "") {
+      writer.uint32(18).string(message.startsAt);
+    }
+    if (message.endsAt !== "") {
+      writer.uint32(26).string(message.endsAt);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): OwnCoachingWindow {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseOwnCoachingWindow();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.weekday = reader.int32();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.startsAt = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.endsAt = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): OwnCoachingWindow {
+    return {
+      weekday: isSet(object.weekday) ? globalThis.Number(object.weekday) : 0,
+      startsAt: isSet(object.startsAt)
+        ? globalThis.String(object.startsAt)
+        : isSet(object.starts_at)
+        ? globalThis.String(object.starts_at)
+        : "",
+      endsAt: isSet(object.endsAt)
+        ? globalThis.String(object.endsAt)
+        : isSet(object.ends_at)
+        ? globalThis.String(object.ends_at)
+        : "",
+    };
+  },
+
+  toJSON(message: OwnCoachingWindow): unknown {
+    const obj: any = {};
+    if (message.weekday !== 0) {
+      obj.weekday = Math.round(message.weekday);
+    }
+    if (message.startsAt !== "") {
+      obj.startsAt = message.startsAt;
+    }
+    if (message.endsAt !== "") {
+      obj.endsAt = message.endsAt;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<OwnCoachingWindow>): OwnCoachingWindow {
+    return OwnCoachingWindow.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<OwnCoachingWindow>): OwnCoachingWindow {
+    const message = createBaseOwnCoachingWindow();
+    message.weekday = object.weekday ?? 0;
+    message.startsAt = object.startsAt ?? "";
+    message.endsAt = object.endsAt ?? "";
     return message;
   },
 };

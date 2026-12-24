@@ -68,7 +68,7 @@ func bySubject(list []module) []*epochsv1.SubjectFigures {
 	}
 	out := make([]*epochsv1.SubjectFigures, 0, len(groups))
 	for key, ms := range groups {
-		s := &epochsv1.SubjectFigures{Group: epochsv1.SubjectGroup_SUBJECT_GROUP_SUBJECT, Name: key, Figures: sum(ms)}
+		s := &epochsv1.SubjectFigures{Group: epochsv1.SubjectGroup_SUBJECT_GROUP_SUBJECT, Name: key, Figures: sum(ms), Colour: ms[0].colour}
 		switch key {
 		case none:
 			s.Group, s.Name = epochsv1.SubjectGroup_SUBJECT_GROUP_NONE, ""

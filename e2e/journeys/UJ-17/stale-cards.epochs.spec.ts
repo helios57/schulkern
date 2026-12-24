@@ -52,7 +52,15 @@ test.describe('UJ-17 two admins on one card of the epochs settings', () => {
         }),
       );
       expect(await ruleRefusal(rpc, grid, [{ grade: 5, siteId: '' }])).toBeUndefined();
-      await saveCoaching(rpc, { gridId: grid, enabled: true, windowIds: [], maxPerWeek: 3, notifyGuardians: true });
+      await saveCoaching(rpc, {
+        gridId: grid,
+        enabled: true,
+        windowIds: [],
+        maxPerWeek: 3,
+        notifyGuardians: true,
+        ownWindows: [],
+        colour: 0,
+      });
     });
 
     for (const card of ['kinds', 'rules', 'coaching']) {

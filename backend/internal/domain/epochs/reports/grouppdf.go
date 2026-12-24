@@ -28,6 +28,7 @@ type group struct {
 	period period
 	stats  *epochsv1.Statistics
 	facts  *facts
+	filter *epochsv1.ReportFilter
 }
 
 type groupRequest interface {
@@ -35,6 +36,7 @@ type groupRequest interface {
 	GetEpochId() string
 	GetWholeYear() bool
 	GetYearId() string
+	GetChoice() *epochsv1.ReportChoice
 }
 
 func (s *Service) groupOf(ctx context.Context, req groupRequest) (*group, error) {
@@ -43,7 +45,7 @@ func (s *Service) groupOf(ctx context.Context, req groupRequest) (*group, error)
 		return nil, err
 	}
 	now := s.clock.Now()
-	coach, _, students, err := coachGroup(ctx, s.db, now, p, req.GetCoachUserId())
+	coach, _, students, filter, err := coachGroup(ctx, s.db, now, p, req.GetCoachUserId(), req.GetChoice())
 	if err != nil {
 		return nil, s.done("finding the coachees", err)
 	}
@@ -61,7 +63,7 @@ func (s *Service) groupOf(ctx context.Context, req groupRequest) (*group, error)
 	if err != nil {
 		return nil, s.done("reading the statistics", err)
 	}
-	return &group{p: p, now: now, coach: coach, period: span, stats: stats, facts: f}, nil
+	return &group{p: p, now: now, coach: coach, period: span, stats: stats, facts: f, filter: filter}, nil
 }
 
 // name is the period in a file name and in the audit trail.
@@ -88,6 +90,15 @@ func (s *Service) exportedGroup(ctx context.Context, g *group) error {
 		SubjectKind: audit.KindStaff, SubjectID: g.coach.UserId, RelatedID: related, Field: "report", After: trail})
 }
 
+// studentsOf are the students with a row of figures, in the order of the rows.
+func studentsOf(st *epochsv1.Statistics) []string {
+	out := make([]string, len(st.Rows))
+	for i, r := range st.Rows {
+		out[i] = r.StudentId
+	}
+	return out
+}
+
 // GetCoachOverviewPdf is the overview of a coach's group as an A4 PDF. See the contract in reports.proto.
 func (s *Service) GetCoachOverviewPdf(ctx context.Context, req *epochsv1.GetCoachOverviewPdfRequest) (*epochsv1.GetCoachOverviewPdfResponse, error) {
 	g, err := s.groupOf(ctx, req)
@@ -98,8 +109,11 @@ func (s *Service) GetCoachOverviewPdf(ctx context.Context, req *epochsv1.GetCoac
 	if err != nil {
 		return nil, s.done("reading the school", err)
 	}
+	if pc.PrintsTarget, err = printTargets(ctx, s.db, studentsOf(g.stats)); err != nil {
+		return nil, s.done("reading what is printed", err)
+	}
 	name, _ := g.name()
-	file, err := pdfFile("gruppenuebersicht-"+name+".pdf", printouts.GroupOverview(pc, g.coach, g.period.proto(g.now), g.stats), len(g.stats.Rows)+len(g.stats.Feedback))
+	file, err := pdfFile("gruppenuebersicht-"+name+".pdf", printouts.GroupOverview(pc, g.coach, g.period.proto(g.now), g.stats, g.filter), len(g.stats.Rows)+len(g.stats.Feedback))
 	if err != nil {
 		return nil, err
 	}
@@ -125,14 +139,15 @@ func (s *Service) GetCoachReportsPdf(ctx context.Context, req *epochsv1.GetCoach
 	if err != nil {
 		return nil, s.done("reading the school", err)
 	}
-	students := make([]string, len(g.stats.Rows))
-	for i, r := range g.stats.Rows {
-		students[i] = r.StudentId
-	}
+	students := studentsOf(g.stats)
 	first, last := g.period.days()
 	heads, err := headsOf(ctx, s.db, g.now, first, last, students)
 	if err != nil {
 		return nil, s.done("reading the students", err)
+	}
+	prints, err := printTargets(ctx, s.db, students)
+	if err != nil {
+		return nil, s.done("reading what is printed", err)
 	}
 	var data []byte
 	if e := g.period.epoch; e != nil {
@@ -144,12 +159,18 @@ func (s *Service) GetCoachReportsPdf(ctx context.Context, req *epochsv1.GetCoach
 		for i, id := range students {
 			list[i] = g.facts.epochReport(heads[id], *e)
 			list[i].Remark = remarks[id]
+			if !prints[id] {
+				list[i].Target = nil
+			}
 		}
 		data = printouts.EpochReports(pc, list, catalog.DateProto(g.period.year.First), catalog.DateProto(g.period.year.Last))
 	} else {
 		list := make([]*epochsv1.YearReport, len(students))
 		for i, id := range students {
 			list[i] = g.facts.yearReport(heads[id], g.period.year, g.period.epochs)
+			if !prints[id] {
+				list[i].Target = nil
+			}
 		}
 		data = printouts.YearReports(pc, list)
 	}

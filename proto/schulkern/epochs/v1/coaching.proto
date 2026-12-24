@@ -7,6 +7,7 @@ package schulkern.epochs.v1;
 
 import "schulkern/common/v1/types.proto";
 import "schulkern/core/v1/session.proto";
+import "schulkern/epochs/v1/catalog.proto";
 
 option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1;epochsv1";
 
@@ -34,7 +35,8 @@ service CoachingService {
   // own date, on its weekday and not before from_day. Once per idempotency key. With check_only nothing is saved, no idempotency_key is needed and the answer lists the warnings. A warning
   // (COACHING_WINDOW_NOT_ALLOWED, COACHING_MAX_REACHED, COACHING_OVERLAP, COACHING_NO_DAY: no day outside the school holidays) is no refusal: without override_reason nothing is saved
   // and the call answers FAILED_PRECONDITION "coaching_warnings"; with one the appointment is saved, marked as an override and
-  // audited with the reason. Where only the note or the students change, only the students that join are
+  // audited with the reason, which holds for the students the warnings are about (CoachingAppointment.exceptions). A warning with hint set
+  // (the coach's own offering overlaps, COACHING_NOT_PRESENT: a student attends no half-day around the time) needs no reason and marks nobody. Where only the note or the students change, only the students that join are
   // checked, each for herself, and the stored reason stays; taking students out checks nothing of the others, not even their grid. INVALID_ARGUMENT names the field: "idempotency_key", "appointment_id", "student_ids" (empty, or
   // not UUIDs), "weekday" (1-5), "window_id" (no UUID, or the window is not one of the grid and weekday), "time" (without a window_id: own start
   // and end not HH:MM, or start not before end; with a window_id the times are those of the window and are ignored), "repeat", "first_day" (not a date,
@@ -93,7 +95,8 @@ message CoachingAppointment {
   schulkern.common.v1.LocalDate last_day = 11;
   // The note, at most 120 characters (e.g. the room); empty for none.
   string note = 12;
-  // The reason given for its warnings; empty when it had none (the *Ausnahme* badge). Read by the coach and the school admin only.
+  // The reason of the exception of the student asked for, in a coach's list the first one; empty when there is none. Read by the coach and
+  // the school admin only; exceptions says whom it is about and why.
   string override_reason = 13;
   // The students (UUIDs).
   repeated string student_ids = 14;
@@ -114,6 +117,34 @@ message CoachingAppointment {
   // In a list of an epoch: it ends while the epoch runs, so that a further day of it in the epoch falls away, and is no one-off (the
   // card says *bis* and the last day).
   bool ends_in_epoch = 21;
+  // The colour of the card (CoachingSettings.colour of its grid), 0 for none.
+  int32 colour = 22;
+  // The students for whom it is an exception (the badge *Ausnahme*), in the list of a student hers alone. Read by the coach and the school
+  // admin only.
+  repeated CoachingException exceptions = 23;
+  // In a list of an epoch: what it overlaps in the other epochs it still runs in, for the student or coach listed. overlap and
+  // overlap_offering_ids are about the epoch listed alone, whose week shows both.
+  repeated CoachingOverlap elsewhere = 24;
+}
+
+// A student for whom an appointment was saved over a warning.
+message CoachingException {
+  // The student (UUID).
+  string student_id = 1;
+  // Her name.
+  string student_name = 2;
+  // The codes of the warnings about her (CoachingWarning.code); empty for an exception saved before the causes were kept.
+  repeated string codes = 3;
+  // The reason given.
+  string reason = 4;
+}
+
+// An offering an appointment overlaps in another epoch.
+message CoachingOverlap {
+  // The number of the epoch.
+  int32 epoch_number = 1;
+  // The title of the offering.
+  string title = 2;
 }
 
 // Asks for appointments.
@@ -134,15 +165,18 @@ message ListCoachingAppointmentsResponse {
   repeated CoachingAppointment appointments = 1;
   // The grid of the student has Coaching-Termine on (the dialog *Coaching eintragen* is offered); false for a coach's list.
   bool enabled = 2;
-  // The windows of the student's grid marked *Coaching wählbar* (UUIDs; none marked: every window is allowed); empty for a coach's list.
+  // The windows of the student's grid marked *Coaching wählbar* (UUIDs; none marked and no own window: every window is allowed); empty for
+  // a coach's list.
   repeated string marked_window_ids = 3;
+  // The coaching windows of the grid beside its own (an appointment in one has no window_id, but its time); empty for a coach's list.
+  repeated OwnCoachingWindow own_windows = 4;
 }
 
 // A warning of a save.
 message CoachingWarning {
-  // COACHING_WINDOW_NOT_ALLOWED, COACHING_MAX_REACHED, COACHING_OVERLAP or COACHING_NO_DAY.
+  // COACHING_WINDOW_NOT_ALLOWED, COACHING_MAX_REACHED, COACHING_OVERLAP, COACHING_NO_DAY or COACHING_NOT_PRESENT.
   string code = 1;
-  // The student the warning concerns (UUID) and her name.
+  // The student the warning concerns (UUID); empty when it concerns all of them, or with hint set the coach.
   string student_id = 2;
   // The student's display name.
   string student_name = 3;
@@ -161,6 +195,10 @@ message CoachingWarning {
   int32 count = 9;
   // The grid's maximum per student and week.
   int32 max = 10;
+  // Only a hint to whoever saves: it needs no reason and marks nobody.
+  bool hint = 11;
+  // For COACHING_OVERLAP with an offering of another epoch than the one the appointment begins in: the number of that epoch.
+  int32 epoch_number = 12;
 }
 
 // Saves an appointment.

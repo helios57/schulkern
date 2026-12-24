@@ -192,7 +192,7 @@ test.describe('UJ-16 the target of a plan follows the level of the student', () 
     // Reto's open planner follows live; both parents get the notice from Lukas Meier, who gets none himself.
     await expect(reto.getByTestId('plan.target')).toHaveText('Ziel 20–21 (eigene Vorgabe) · 4 Module');
     await shot('UJ-16.S41', 'Planner', reto);
-    const text = 'Ziel von Mael: 16–18 → 20–21 WS (eigene Vorgabe).';
+    const text = 'Ziel von Mael ab Epoche 3: 16–18 → 20–21 WS (eigene Vorgabe).';
     for (const parent of [reto, sandra]) {
       expect((await noticeList(parent))[0]).toBe(text);
       await expect(parent.getByTestId('notifications.entry.by').first()).toContainText('Lukas Meier');

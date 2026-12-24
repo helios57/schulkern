@@ -2,6 +2,8 @@ package catalog_test
 
 import (
 	"context"
+	"fmt"
+	"strings"
 	"testing"
 
 	"google.golang.org/grpc/codes"
@@ -250,5 +252,65 @@ func TestCoachingSettings_failingWrites(t *testing.T) {
 	exec(`ALTER TABLE gone_commands RENAME TO processed_commands; ALTER TABLE time_windows RENAME TO gone_windows`)
 	if _, err := s.saveCoaching(next); status.Code(err) != codes.Internal {
 		t.Errorf("without the windows: %v", err)
+	}
+}
+
+// UJ-17.S150: the windows a grid has only for coaching and the colour of its cards are saved with the other settings, by weekday and
+// start, and a wrong one saves nothing.
+func TestCoachingSettings_ownWindowsAndColour(t *testing.T) {
+	s := newSite(t)
+	grid := s.defaultGrid()
+	own := func(day int32, from, to string) *epochsv1.OwnCoachingWindow {
+		return &epochsv1.OwnCoachingWindow{Weekday: day, StartsAt: from, EndsAt: to}
+	}
+	save := func(colour int32, windows ...*epochsv1.OwnCoachingWindow) error {
+		_, err := s.saveCoaching(&epochsv1.CoachingSettings{GridId: grid, Enabled: true, NotifyGuardians: true, Colour: colour, OwnWindows: windows})
+		return err
+	}
+	if err := save(5, own(4, "12:15", "12:45"), own(2, "12:15", "12:45"), own(2, "07:45", "08:15")); err != nil {
+		t.Fatal(err)
+	}
+	stored := func() string {
+		c := s.coaching(grid)
+		out := fmt.Sprint(c.Colour)
+		for _, w := range c.OwnWindows {
+			out += fmt.Sprintf(" %d/%s-%s", w.Weekday, w.StartsAt, w.EndsAt)
+		}
+		return out
+	}
+	const want = "5 2/07:45-08:15 2/12:15-12:45 4/12:15-12:45"
+	if got := stored(); got != want {
+		t.Fatalf("stored: %s", got)
+	}
+	audit := func() int {
+		return s.count(`SELECT count(*) FROM admin_audit_log WHERE field = $1 AND related_id = $2::uuid`, catalog.CoachingAuditField, grid)
+	}
+	n := audit()
+	if err := save(5, own(2, "07:45", "08:15"), own(2, "12:15", "12:45"), own(4, "12:15", "12:45")); err != nil || audit() != n {
+		t.Fatalf("the same in another order writes nothing: %v", err)
+	}
+	many := make([]*epochsv1.OwnCoachingWindow, catalog.MaxOwnCoachingWindows+1)
+	for i := range many {
+		many[i] = own(1, fmt.Sprintf("12:%02d", i), "13:00")
+	}
+	for name, err := range map[string]error{
+		"colour 13":           save(13),
+		"colour -1":           save(-1),
+		"own_windows weekend": save(0, own(6, "12:15", "12:45")),
+		"own_windows no time": save(0, own(2, "12.15", "12:45")),
+		"own_windows no end":  save(0, own(2, "12:15", "25:00")),
+		"own_windows turned":  save(0, own(2, "12:45", "12:15")),
+		"own_windows twice":   save(0, own(2, "12:15", "12:45"), own(2, "12:15", "12:45")),
+		"own_windows many":    save(0, many...),
+	} {
+		if status.Code(err) != codes.InvalidArgument || !strings.HasPrefix(name, status.Convert(err).Message()) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	if got := stored(); got != want || audit() != n {
+		t.Fatalf("a refused save changed something: %s", got)
+	}
+	if err := save(0); err != nil || stored() != "0" || audit() != n+1 {
+		t.Fatalf("taken away: %v %s", err, stored())
 	}
 }

@@ -5,7 +5,9 @@ import {
   cardLine,
   checkDraft,
   draftOf,
+  elsewhereLines,
   emptyDraft,
+  exceptionsOf,
   firstAfterChange,
   isoDay,
   overlappedOfferings,
@@ -37,6 +39,9 @@ const appointment = (extra: Partial<CoachingAppointment> = {}): CoachingAppointm
   inHolidays: false,
   startsInEpoch: false,
   endsInEpoch: false,
+  colour: 0,
+  exceptions: [],
+  elsewhere: [],
   ...extra,
 });
 
@@ -95,6 +100,29 @@ describe('the coaching appointments of a week (slice 2F.9d)', () => {
     );
   });
 
+  it('says for whom it is an exception and why (#469), and what it overlaps in another epoch (#466)', () => {
+    const x = {
+      studentId: 's1',
+      studentName: 'Tim Aebi',
+      codes: ['COACHING_OVERLAP', 'COACHING_MAX_REACHED'],
+      reason: 'Abgesprochen',
+    };
+    const one = appointment({ exceptions: [x] });
+    expect(exceptionsOf(i18n, one, 'coach')).toEqual([
+      {
+        text: 'plan.coaching.exception(Tim Aebi,plan.coaching.why.overlap, plan.coaching.why.max)',
+        reason: 'plan.coaching.exception.reason(Abgesprochen)',
+      },
+    ]);
+    const group = appointment({ studentIds: ['s1', 's2'], exceptions: [{ ...x, codes: [] }] });
+    expect(exceptionsOf(i18n, group, 'start')[0]!.text).toContain('plan.coaching.exception.plain.of(Tim Aebi');
+    expect(exceptionsOf(i18n, group, 'coach')[0]!.text).toContain('plan.coaching.badge.override');
+    expect(exceptionsOf(i18n, appointment(), 'coach')).toEqual([]);
+    expect(elsewhereLines(i18n, appointment({ elsewhere: [{ epochNumber: 4, title: 'Prozentrechnen' }] }))).toEqual([
+      'plan.coaching.elsewhere(4,Prozentrechnen)',
+    ]);
+  });
+
   it('says the warnings of a save', () => {
     const w = (extra: Partial<CoachingWarning>): CoachingWarning => ({
       code: 'COACHING_OVERLAP',
@@ -107,6 +135,8 @@ describe('the coaching appointments of a week (slice 2F.9d)', () => {
       week: undefined,
       count: 0,
       max: 0,
+      hint: false,
+      epochNumber: 0,
       ...extra,
     });
     expect(warningLine(i18n, w({}))).toBe(

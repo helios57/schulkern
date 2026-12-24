@@ -40,6 +40,7 @@ var visitorSettings = [][2]string{
 	{"offering_types", `INSERT INTO offering_types (grid_id, label, kind, colour, position) SELECT time_grid_id, 'Eigene Art', 'GUIDED', 1, 9 FROM time_grids WHERE is_default`},
 	{"coaching_grid_settings", `INSERT INTO coaching_grid_settings (grid_id, enabled, updated_at) SELECT time_grid_id, true, now() FROM time_grids WHERE is_default`},
 	{"coaching_windows", `INSERT INTO coaching_windows (window_id) SELECT time_window_id FROM time_windows WHERE kind = 'MODULE' ON CONFLICT DO NOTHING`},
+	{"coaching_own_windows", `INSERT INTO coaching_own_windows (grid_id, weekday, starts_at, ends_at) SELECT time_grid_id, 1, '07:00', '07:30' FROM time_grids WHERE is_default`},
 	{"epoch_year_settings", `INSERT INTO epoch_year_settings (academic_year_id, year_planning_from, updated_at) SELECT academic_year_id, '2000-01-01', now() FROM academic_years
 		ON CONFLICT (academic_year_id) DO UPDATE SET year_planning_from = excluded.year_planning_from`},
 	{"epoch_timetable_settings", `INSERT INTO epoch_timetable_settings (families) VALUES (false)`},
@@ -47,6 +48,8 @@ var visitorSettings = [][2]string{
 	{"level_enrolment_rules", `UPDATE level_enrolment_rules SET student = NOT student, guardians = NOT guardians`},
 	{"plan_overview_levels", `UPDATE plan_overview_levels SET enabled = NOT enabled`},
 	{"plan_overview_choices", `INSERT INTO plan_overview_choices (user_id, updated_at) SELECT user_id, now() FROM demo_personas LIMIT 1`},
+	{"report_choices", `INSERT INTO report_choices (user_id, updated_at) SELECT user_id, now() FROM demo_personas LIMIT 1`},
+	{"report_print_settings", `INSERT INTO report_print_settings (student_id, print_target, updated_at) SELECT student_id, false, now() FROM students LIMIT 1`},
 	{"reflection_catalogs", `INSERT INTO reflection_catalogs (version, payload, created_at) VALUES (1, '\x00', now())`},
 	{"completion_reminder_settings", `INSERT INTO completion_reminder_settings (count, first_days, second_days, third_days, updated_at) VALUES (1, 2, 3, 4, now())`},
 	{"level_evaluations", `UPDATE level_evaluations SET mode = 'COMPLETION_SHEET'`},

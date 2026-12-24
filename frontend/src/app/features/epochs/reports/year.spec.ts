@@ -103,9 +103,9 @@ describe('the year report', () => {
   it('draws a bar per epoch on one scale; an epoch without a report or modules has none', () => {
     const [first, second, third, fourth] = epochBars(i18n, year);
     expect([first!.hasBar, fourth!.hasBar]).toEqual([false, false]);
-    // The scale is the highest target, 24 WS.
-    expect(second).toMatchObject({ value: '19 von 20,5 WS', track: 85.4, fill: 92.7, tick: 91.7 });
-    expect(third).toMatchObject({ value: '2 WS', fill: 0, tick: undefined });
+    // The scale is the largest epoch; the target of a single epoch is not said in the year.
+    expect(second).toMatchObject({ value: '19 von 20,5 WS', track: 100, fill: 92.7 });
+    expect(third).toMatchObject({ value: '2 WS', fill: 0 });
   });
 
   it('puts the hours of a module into the column of its status and sums the columns', () => {

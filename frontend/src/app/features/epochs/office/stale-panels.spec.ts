@@ -134,7 +134,9 @@ describe('a card of the settings that somebody else saved meanwhile', () => {
 
   it('keeps the typed coaching settings', async () => {
     const settings = (maxPerWeek: number) => ({
-      settings: [{ gridId: 'g', enabled: true, windowIds: [], maxPerWeek, notifyGuardians: true }],
+      settings: [
+        { gridId: 'g', enabled: true, windowIds: [], maxPerWeek, notifyGuardians: true, ownWindows: [], colour: 0 },
+      ],
     });
     const state = { now: settings(2) as unknown, stale: true };
     const page = await render(CoachingPanel, 'ListCoachingSettings', 'SaveCoachingSettings', state);

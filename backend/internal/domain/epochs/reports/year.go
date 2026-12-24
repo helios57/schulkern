@@ -21,6 +21,8 @@ func started(s epochsv1.ReportState) bool {
 // yearSums are the figures of a student's year, for her report and for the statistics.
 type yearSums struct {
 	epochs []*epochsv1.YearEpoch
+	// targets are those of the epochs, in their order; the report of the year does not show them (wish #472).
+	targets []*epochsv1.ReportTarget
 	// all are the counted modules of the epochs that have started, whose sums figures holds.
 	all     []module
 	figures *epochsv1.ReportFigures
@@ -47,14 +49,14 @@ func (f *facts) yearOf(student string, epochs []catalog.Epoch) yearSums {
 	for _, e := range epochs {
 		k := slot{student, e.ID}
 		if !f.hasReport(k) {
-			out.epochs = append(out.epochs, &epochsv1.YearEpoch{Epoch: catalog.EpochProto(e, f.now), State: f.stateOf(e, 0)})
+			out.epochs, out.targets = append(out.epochs, &epochsv1.YearEpoch{Epoch: catalog.EpochProto(e, f.now), State: f.stateOf(e, 0)}), append(out.targets, nil)
 			continue
 		}
 		out.reported = true
 		list := f.counted(k)
 		y := &epochsv1.YearEpoch{Epoch: catalog.EpochProto(e, f.now), State: f.stateOf(e, len(list)), HasReport: true, Figures: sum(list)}
-		y.Target = judge(y.State, y.Figures, f.targets[k])
-		out.epochs = append(out.epochs, y)
+		t := judge(y.State, y.Figures, f.targets[k])
+		out.epochs, out.targets = append(out.epochs, y), append(out.targets, t)
 		if !started(y.State) {
 			continue
 		}
@@ -63,13 +65,13 @@ func (f *facts) yearOf(student string, epochs []catalog.Epoch) yearSums {
 			running = true
 			continue
 		}
-		if y.Target == nil {
+		if t == nil {
 			continue
 		}
 		n++
 		enrolled += y.Figures.EnrolledTenths
-		done, lo, hi = done+y.Figures.CompletedTenths, lo+y.Target.MinTenths, hi+y.Target.MaxTenths
-		individual = individual || y.Target.Individual
+		done, lo, hi = done+y.Figures.CompletedTenths, lo+t.MinTenths, hi+t.MaxTenths
+		individual = individual || t.Individual
 	}
 	out.figures = sum(out.all)
 	switch {
@@ -82,9 +84,9 @@ func (f *facts) yearOf(student string, epochs []catalog.Epoch) yearSums {
 			out.target.Standing, out.target.MissingTenths = epochsv1.TargetStanding_TARGET_STANDING_UNDER, max(1, roundedDiv(lo-done, n))
 		}
 	case running:
-		for _, y := range out.epochs {
+		for i, y := range out.epochs {
 			if y.State == epochsv1.ReportState_REPORT_STATE_RUNNING {
-				out.target = y.Target
+				out.target = out.targets[i]
 			}
 		}
 	}
@@ -162,7 +164,13 @@ func readYearReport(ctx context.Context, db catalog.DB, now time.Time, student, 
 	if err != nil {
 		return nil, err
 	}
-	return f.yearReport(heads[student], year, epochs), nil
+	prints, err := printTargets(ctx, db, []string{student})
+	if err != nil {
+		return nil, err
+	}
+	out := f.yearReport(heads[student], year, epochs)
+	out.PrintTarget = prints[student]
+	return out, nil
 }
 
 // GetYearReport reads the report of a school year. See the contract in reports.proto.
@@ -172,13 +180,16 @@ func (s *Service) GetYearReport(ctx context.Context, req *epochsv1.GetYearReport
 		return nil, err
 	}
 	now := s.clock.Now()
-	student, err := readable(ctx, s.db, now, p, req.GetStudentId())
+	student, guardian, err := readable(ctx, s.db, now, p, req.GetStudentId())
 	if err != nil {
 		return nil, s.done("finding the student", err)
 	}
 	report, err := readYearReport(ctx, s.db, now, student, req.GetYearId())
 	if err != nil {
 		return nil, s.done("reading a year report", err)
+	}
+	if guardian {
+		report.Target = nil
 	}
 	return &epochsv1.GetYearReportResponse{Report: report}, nil
 }

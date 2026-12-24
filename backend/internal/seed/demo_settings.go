@@ -33,6 +33,11 @@ const UpperCoachingWindow = 3
 // UpperCoachingDays are the weekdays of the two coaching windows of UpperGrid: Tuesday and Thursday.
 var UpperCoachingDays = []int{2, 4}
 
+// UpperOwnCoaching is the window UpperGrid has only for coaching, over noon on Tuesday, and UpperCoachingColour the colour of its cards.
+var UpperOwnCoaching = &epochsv1.OwnCoachingWindow{Weekday: 2, StartsAt: "12:15", EndsAt: "12:45"}
+
+const UpperCoachingColour = 9
+
 // UpperCoachingMax is the most coaching appointments a student on UpperGrid has per week.
 const UpperCoachingMax = 1
 
@@ -61,8 +66,8 @@ type DemoAppointment struct {
 var DemoAppointments = []DemoAppointment{
 	{Coach: "Meier", Grid: "Oberstufe Lernwil", Pupils: []string{"Norah Keller"}, Day: 2, Window: UpperCoachingWindow, Repeat: weekly, Note: "Zimmer 5"},
 	{Coach: "Meier", Grid: "Oberstufe Lernwil", Pupils: []string{"Elin Bucher", "Lara Wenger", "Tim Aebi"}, Day: 4, Window: UpperCoachingWindow, Repeat: weekly, Note: "Gruppencoaching, Lernraum"},
-	{Coach: "Lang", Grid: "Oberstufe Lernwil", Pupils: []string{"Noah Stucki"}, Day: 2, Window: UpperCoachingWindow, Repeat: everySecond},
-	{Coach: "Lang", Grid: "Oberstufe Lernwil", Pupils: []string{"Ronja Zürcher"}, Day: 2, Window: UpperCoachingWindow, Repeat: everySecond, Week: 1},
+	{Coach: "Lang", Grid: "Oberstufe Lernwil", Pupils: []string{"Noah Stucki"}, Day: 2, Start: UpperOwnCoaching.StartsAt, End: UpperOwnCoaching.EndsAt, Repeat: everySecond},
+	{Coach: "Lang", Grid: "Oberstufe Lernwil", Pupils: []string{"Ronja Zürcher"}, Day: 2, Start: UpperOwnCoaching.StartsAt, End: UpperOwnCoaching.EndsAt, Repeat: everySecond, Week: 1},
 	{Coach: "Hunziker", Grid: "Oberstufe Lernwil", Pupils: []string{"Sofia Berisha", "Jana Hofmann"}, Day: 4, Window: UpperCoachingWindow, Repeat: weekly, Note: "Labor"},
 	{Coach: "Meier", Grid: "Mittelstufe Spielhausen", Pupils: []string{"Leo Keller"}, Day: 3, Window: 3, Repeat: weekly},
 	{Coach: "Meier", Grid: "Mittelstufe Spielhausen", Pupils: []string{"Mael Wyss"}, Day: 3, Start: "13:30", End: "14:00", Repeat: weekly, Note: "Zimmer 4"},
@@ -132,7 +137,8 @@ func (y *year) coaching(grids map[string]string) error {
 	window := func(grid string, day, position int) string {
 		return windows[fmt.Sprintf("%s/%d/%d", grid, day, position)]
 	}
-	settings := []*epochsv1.CoachingSettings{{GridId: grids[UpperGrid.Name], Enabled: true, MaxPerWeek: UpperCoachingMax, NotifyGuardians: true}}
+	settings := []*epochsv1.CoachingSettings{{GridId: grids[UpperGrid.Name], Enabled: true, MaxPerWeek: UpperCoachingMax, NotifyGuardians: true,
+		OwnWindows: []*epochsv1.OwnCoachingWindow{UpperOwnCoaching}, Colour: UpperCoachingColour}}
 	for _, d := range UpperCoachingDays {
 		settings[0].WindowIds = append(settings[0].WindowIds, window(UpperGrid.Name, d, UpperCoachingWindow))
 	}

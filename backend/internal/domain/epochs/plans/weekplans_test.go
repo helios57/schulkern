@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
@@ -131,9 +132,13 @@ func TestWeekPlans_coachInEveryEpoch(t *testing.T) {
 	if s.count(`SELECT count(*) FROM notifications`) != notices {
 		t.Fatal("a refused command told somebody")
 	}
-	// The coach of today acts on a past epoch of the current school year (no extra stop, REQ-CUST-ACAD-040).
-	if got, err := coach.SetTargetBand(s.as(lukas), &epochsv1.SetTargetBandRequest{IdempotencyKey: key(), StudentId: yara, EpochId: epoch1, Band: 2}); err != nil || got.Plan.TargetMinTenths != 220 {
-		t.Fatalf("Lukas sets the band of Epoch 1: %v %v", got, err)
+	// The coach of today acts on a past epoch of the current school year (no extra stop, REQ-CUST-ACAD-040); only its target stays as it
+	// was (UJ-16.E83).
+	if _, err := coach.SetTargetBand(s.as(lukas), &epochsv1.SetTargetBandRequest{IdempotencyKey: key(), StudentId: yara, EpochId: epoch1, Band: 2}); code(err) != codes.FailedPrecondition || status.Convert(err).Message() != "epoch_over" {
+		t.Fatalf("Lukas sets the band of Epoch 1: %v", err)
+	}
+	if _, err := coach.ReturnPlan(s.as(lukas), &epochsv1.ReturnPlanRequest{IdempotencyKey: key(), StudentId: yara, EpochId: epoch1, Note: "Bitte ansehen"}); err != nil {
+		t.Fatalf("Lukas returns the plan of Epoch 1: %v", err)
 	}
 }
 

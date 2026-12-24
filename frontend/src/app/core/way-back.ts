@@ -97,6 +97,18 @@ export class WayBack {
     });
   }
 
+  /**
+   * Goes back to the page she came from, as the arrow back does, when it is the one at `path`: for something she opened there and is done
+   * with here. False when she came from elsewhere; the page then stays.
+   */
+  back(path: string): boolean {
+    const visit = this.current?.from;
+    if (visit?.path !== path) return false;
+    this.asked = visit;
+    void this.router.navigateByUrl(visit.url);
+    return true;
+  }
+
   /** A new page starts at its top; one she came back to at the place she left, as soon as its content is there. */
   land(main: HTMLElement): void {
     this.stop();

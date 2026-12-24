@@ -123,6 +123,8 @@ const (
 	NoticePlanConfirmedNote Key = "notice.plan_confirmed_note"
 	NoticePlanBand          Key = "notice.plan_band"
 	NoticePlanBandOwn       Key = "notice.plan_band_individual"
+	// NoticePlanBandFrom stands in place of {student} in the two: from which {epoch} the target holds.
+	NoticePlanBandFrom Key = "notice.plan_band_from"
 	// A pending enrolment was accepted, put on the waitlist or rejected (slice 2C.2; UJ-16.S7, S8, E3), told
 	// to the student, her guardians and the coach: {student}, {module} and {note} (the comment in « », or empty).
 	NoticeTopicEnrolmentDecision Key = "notice.topic.enrolment_decision"
@@ -272,6 +274,7 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticePlanConfirmedNote:            "Plan bestätigt: {student}, Epoche {epoch}. «{note}»",
 		NoticePlanBand:                     "Ziel von {student}: {before} → {after} WS.",
 		NoticePlanBandOwn:                  "Ziel von {student}: {before} → {after} WS (eigene Vorgabe).",
+		NoticePlanBandFrom:                 "{student} ab Epoche {epoch}",
 		NoticeTopicPlanReminder:            "Erinnerung zum Epochenplan",
 		NoticePlanReminderOwn:              "Dein Plan für Epoche {epoch} fehlt noch oder ist ein Entwurf. Bitte reiche ihn ein, damit der Coach ihn bestätigen kann.",
 		NoticePlanReminder:                 "Der Plan von {student} für Epoche {epoch} fehlt noch oder ist ein Entwurf. Bitte reicht ihn ein, damit der Coach ihn bestätigen kann.",
@@ -389,6 +392,7 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticePlanConfirmedNote:            "Plan confirmé : {student}, époque {epoch}. « {note} »",
 		NoticePlanBand:                     "Objectif de {student} : {before} → {after} HS.",
 		NoticePlanBandOwn:                  "Objectif de {student} : {before} → {after} HS (cible individuelle).",
+		NoticePlanBandFrom:                 "{student} dès l'époque {epoch}",
 		NoticeTopicPlanReminder:            "Rappel du plan d'époque",
 		NoticePlanReminderOwn:              "Ton plan pour l'époque {epoch} manque encore ou n'est qu'un brouillon. Merci de le soumettre, afin que le coach puisse le confirmer.",
 		NoticePlanReminder:                 "Le plan de {student} pour l'époque {epoch} manque encore ou n'est qu'un brouillon. Merci de le soumettre, afin que le coach puisse le confirmer.",
@@ -506,6 +510,7 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticePlanConfirmedNote:            "Piano confermato: {student}, epoca {epoch}. «{note}»",
 		NoticePlanBand:                     "Obiettivo di {student}: {before} → {after} OS.",
 		NoticePlanBandOwn:                  "Obiettivo di {student}: {before} → {after} OS (obiettivo individuale).",
+		NoticePlanBandFrom:                 "{student} dall’epoca {epoch}",
 		NoticeTopicPlanReminder:            "Promemoria del piano dell'epoca",
 		NoticePlanReminderOwn:              "Il tuo piano per l'epoca {epoch} manca ancora o è solo una bozza. Invialo perché il coach possa confermarlo.",
 		NoticePlanReminder:                 "Il piano di {student} per l'epoca {epoch} manca ancora o è solo una bozza. Inviatelo perché il coach possa confermarlo.",
@@ -623,6 +628,7 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticePlanConfirmedNote:            "Plan confirmed: {student}, epoch {epoch}. “{note}”",
 		NoticePlanBand:                     "Target of {student}: {before} → {after} WS.",
 		NoticePlanBandOwn:                  "Target of {student}: {before} → {after} WS (individual target).",
+		NoticePlanBandFrom:                 "{student} from epoch {epoch}",
 		NoticeTopicPlanReminder:            "Epoch plan reminder",
 		NoticePlanReminderOwn:              "Your plan for epoch {epoch} is still missing or a draft. Please submit it so that the coach can confirm it.",
 		NoticePlanReminder:                 "The plan of {student} for epoch {epoch} is still missing or a draft. Please submit it so that the coach can confirm it.",

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { GrpcError, GrpcStatus } from 'nggorpc';
+import { OwnCoachingWindow } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { CoachingAppointment, CoachingRepeat, CoachingWarning } from '../../../../gen/schulkern/epochs/v1/coaching';
 import { TimeWindow } from '../../../../gen/schulkern/core/v1/settings';
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
@@ -19,6 +20,7 @@ import {
   emptyDraft,
   firstAfterChange,
   isoDay,
+  longDay,
   parseIso,
   shortDay,
   warningLine,
@@ -26,8 +28,6 @@ import {
   withKnownWindow,
 } from './coaching';
 import { CoachingAppointmentsApi } from './coaching.api';
-
-const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3', 'plan.day.4', 'plan.day.5'];
 
 /**
  * The refusals the form shows as its own text at its foot; those that name a field stand next to it (FIELD_REFUSALS), any other
@@ -42,7 +42,8 @@ const REFUSALS: Readonly<Record<string, I18nKey>> = {
 /**
  * The dialog *Coaching eintragen* and the sheet *Überschneidung* (board CoachPlans, slice 2F.9d; UJ-16.S56, E46; ADR-23): the
  * coach enters or changes an appointment for one child (a group appointment keeps its students). *Speichern* checks first; with
- * warnings the sheet lists them and *Trotzdem speichern* saves with a reason (stored, audited, badged).
+ * warnings the sheet lists them and *Trotzdem speichern* saves with a reason (stored, audited, badged). What is only a hint to the coach
+ * (her own module at that time, a child who is not at school then) stands there too and asks for none.
  */
 @Component({
   selector: 'sk-coaching-form',
@@ -78,7 +79,7 @@ const REFUSALS: Readonly<Record<string, I18nKey>> = {
                 {{ i18n.t('plan.coaching.form.weekday.pick') }}
               </option>
               @for (d of days; track d) {
-                <option [value]="d" [selected]="draft().weekday === d">{{ i18n.t(dayKey(d)) }}</option>
+                <option [value]="d" [selected]="draft().weekday === d">{{ dayName(d) }}</option>
               }
             </select>
             @if (error() === 'weekday') {
@@ -91,7 +92,12 @@ const REFUSALS: Readonly<Record<string, I18nKey>> = {
               @for (w of windowsOfDay(); track w.position) {
                 <option [value]="w.id" [selected]="draft().windowId === w.id">{{ w.startsAt }}–{{ w.endsAt }}</option>
               }
-              <option value="" [selected]="draft().windowId === ''">
+              @for (w of ownOfDay(); track $index) {
+                <option [value]="ownValue(w)" [selected]="ownChosen() === w" data-e2e="coaching.form.window.coaching">
+                  {{ i18n.t('plan.coaching.form.window.coaching', { from: w.startsAt, to: w.endsAt }) }}
+                </option>
+              }
+              <option value="" [selected]="draft().windowId === '' && !ownChosen()">
                 {{ i18n.t('plan.coaching.form.window.own') }}
               </option>
             </select>
@@ -102,7 +108,7 @@ const REFUSALS: Readonly<Record<string, I18nKey>> = {
               <div class="sk-error" role="alert" data-e2e="coaching.form.error">{{ errorText() }}</div>
             }
           </div>
-          @if (!draft().windowId) {
+          @if (!draft().windowId && !ownChosen()) {
             <div class="sk-row">
               <div class="sk-field">
                 <label class="sk-label" for="cf-start">{{ i18n.t('plan.coaching.form.start') }}</label>
@@ -226,31 +232,48 @@ const REFUSALS: Readonly<Record<string, I18nKey>> = {
           aria-labelledby="coaching-sheet-title"
           data-e2e="coaching.sheet"
         >
-          <h2 class="sk-h3 sk-m0" id="coaching-sheet-title">{{ i18n.t('plan.coaching.sheet.title') }}</h2>
-          <ul class="sk-pl-warns" data-e2e="coaching.sheet.warnings">
-            @for (line of warningLines(); track $index) {
-              <li data-e2e="coaching.sheet.warning">{{ line }}</li>
+          <h2 class="sk-h3 sk-m0" id="coaching-sheet-title">
+            {{ i18n.t(asks() ? 'plan.coaching.sheet.title' : 'plan.coaching.hint.title') }}
+          </h2>
+          @if (asks()) {
+            <ul class="sk-pl-warns" data-e2e="coaching.sheet.warnings">
+              @for (line of warningLines(); track $index) {
+                <li data-e2e="coaching.sheet.warning">{{ line }}</li>
+              }
+            </ul>
+            <p class="sk-sm sk-m0">{{ i18n.t('plan.coaching.sheet.intro') }}</p>
+            <div class="sk-field">
+              <label class="sk-label" for="cf-reason">{{ i18n.t('plan.coaching.sheet.reason') }}</label>
+              <textarea
+                class="sk-input"
+                id="cf-reason"
+                rows="3"
+                [attr.maxlength]="reasonMax"
+                [attr.aria-invalid]="reasonMissing()"
+                [value]="reason()"
+                (input)="setReason($event)"
+                data-e2e="coaching.sheet.reason"
+              ></textarea>
+              @if (reasonMissing()) {
+                <div class="sk-error" role="alert" data-e2e="coaching.sheet.reason.error">
+                  {{ i18n.t('plan.coaching.sheet.reason.missing') }}
+                </div>
+              }
+            </div>
+          }
+          @if (hintLines().length > 0) {
+            @if (asks()) {
+              <h3 class="sk-sm sk-strong sk-m0">{{ i18n.t('plan.coaching.hint.also') }}</h3>
             }
-          </ul>
-          <p class="sk-sm sk-m0">{{ i18n.t('plan.coaching.sheet.intro') }}</p>
-          <div class="sk-field">
-            <label class="sk-label" for="cf-reason">{{ i18n.t('plan.coaching.sheet.reason') }}</label>
-            <textarea
-              class="sk-input"
-              id="cf-reason"
-              rows="3"
-              [attr.maxlength]="reasonMax"
-              [attr.aria-invalid]="reasonMissing()"
-              [value]="reason()"
-              (input)="setReason($event)"
-              data-e2e="coaching.sheet.reason"
-            ></textarea>
-            @if (reasonMissing()) {
-              <div class="sk-error" role="alert" data-e2e="coaching.sheet.reason.error">
-                {{ i18n.t('plan.coaching.sheet.reason.missing') }}
-              </div>
+            <ul class="sk-sm sk-m0" data-e2e="coaching.sheet.hints">
+              @for (line of hintLines(); track $index) {
+                <li data-e2e="coaching.sheet.hint">{{ line }}</li>
+              }
+            </ul>
+            @if (!asks()) {
+              <p class="sk-sm sk-m0">{{ i18n.t('plan.coaching.hint.intro') }}</p>
             }
-          </div>
+          }
           @if (failed()) {
             <p class="sk-error sk-m0" role="alert" data-e2e="coaching.sheet.failed">{{ failedText() }}</p>
           }
@@ -272,7 +295,7 @@ const REFUSALS: Readonly<Record<string, I18nKey>> = {
               (click)="confirm()"
               data-e2e="coaching.sheet.confirm"
             >
-              {{ i18n.t('plan.coaching.sheet.confirm') }}
+              {{ i18n.t(asks() ? 'plan.coaching.sheet.confirm' : 'plan.coaching.form.save') }}
             </button>
           </div>
         </section>
@@ -318,15 +341,19 @@ export class CoachingForm implements OnInit {
   protected readonly failed = signal<I18nKey | undefined>(undefined);
   private readonly key = crypto.randomUUID();
   private readonly windows = signal<readonly TimeWindow[]>([]);
-  /** The windows marked *Coaching wählbar* (none marked: every window is allowed). */
+  /** The windows marked *Coaching wählbar* (none marked and no own one: every window is allowed). */
   private readonly marked = signal<readonly string[]>([]);
+  /** The coaching windows beside the grid's: an appointment in one has its time as its own. */
+  private readonly own = signal<readonly OwnCoachingWindow[]>([]);
   /** "Coaching-Fenster: Dienstag 11:00–12:00, Donnerstag 11:00–12:00". */
   protected readonly markedText = computed(() => {
-    const list = this.windows().filter((w) => this.marked().includes(w.id));
+    const list = [...this.windows().filter((w) => this.marked().includes(w.id)), ...this.own()].sort(
+      (a, b) => a.weekday - b.weekday || a.startsAt.localeCompare(b.startsAt),
+    );
     return list.length === 0
       ? ''
       : this.i18n.t('plan.coaching.form.marked', {
-          list: list.map((w) => `${this.i18n.t(this.dayKey(w.weekday))} ${w.startsAt}–${w.endsAt}`).join(', '),
+          list: list.map((w) => `${this.dayName(w.weekday)} ${w.startsAt}–${w.endsAt}`).join(', '),
         });
   });
 
@@ -343,19 +370,31 @@ export class CoachingForm implements OnInit {
     const first = firstAfterChange(a, d);
     return first
       ? this.i18n.t('plan.coaching.form.next', {
-          day: this.i18n.t(this.dayKey(d.weekday)),
+          day: this.dayName(d.weekday),
           date: shortDay(first, true),
         })
       : '';
   });
   protected readonly windowsOfDay = computed(() => this.windows().filter((w) => w.weekday === this.draft().weekday));
-  protected readonly warningLines = computed(() => (this.warnings() ?? []).map((w) => warningLine(this.i18n, w)));
+  protected readonly ownOfDay = computed(() => this.own().filter((w) => w.weekday === this.draft().weekday));
+  /** The own window the time of the form is. */
+  protected readonly ownChosen = computed(() => {
+    const d = this.draft();
+    return d.windowId ? undefined : this.ownOfDay().find((w) => w.startsAt === d.start && w.endsAt === d.end);
+  });
+  /** The warnings that ask for a reason, and the hints that do not. */
+  private readonly asking = computed(() => (this.warnings() ?? []).filter((w) => !w.hint));
+  protected readonly asks = computed(() => this.asking().length > 0);
+  protected readonly warningLines = computed(() => this.asking().map((w) => warningLine(this.i18n, w)));
+  protected readonly hintLines = computed(() =>
+    (this.warnings() ?? []).filter((w) => w.hint).map((w) => warningLine(this.i18n, w)),
+  );
   protected readonly errorText = computed(() => {
     const e = this.error();
     if (!e) return '';
     const first = parseIso(this.draft().first);
     return this.i18n.t(this.refused() ?? DRAFT_ERROR_KEY[e], {
-      day: this.i18n.t(this.dayKey(this.draft().weekday || (first ? weekdayOfDate(first) : 1))),
+      day: this.dayName(this.draft().weekday || (first ? weekdayOfDate(first) : 1)),
     });
   });
   protected readonly failedText = computed(() => {
@@ -378,14 +417,22 @@ export class CoachingForm implements OnInit {
     const first = this.studentIds()[0];
     if (first) {
       this.api.list({ studentId: first }).then(
-        (answer) => this.marked.set(answer.markedWindowIds),
+        (answer) => {
+          this.marked.set(answer.markedWindowIds);
+          this.own.set(answer.ownWindows);
+        },
         (error: unknown) => console.warn('the marked windows did not load', error),
       );
     }
   }
 
-  protected dayKey(d: number): I18nKey {
-    return LONG_DAYS[d - 1] ?? LONG_DAYS[0];
+  protected dayName(d: number): string {
+    return longDay(this.i18n, d);
+  }
+
+  /** What the choice of the window holds for an own one: its times, which are no ID. */
+  protected ownValue(w: OwnCoachingWindow): string {
+    return `${w.startsAt}-${w.endsAt}`;
   }
 
   protected value(event: Event): string {
@@ -405,13 +452,22 @@ export class CoachingForm implements OnInit {
 
   protected setWeekday(text: string): void {
     const weekday = Number(text);
-    // The first window of the new day stands in; a day without windows takes an own time.
-    const first = this.windows().find((w) => w.weekday === weekday);
-    this.patch({ weekday, windowId: first?.id ?? '' });
+    // A coaching window of the new day stands in, else its first window; a day without windows takes an own time.
+    const there = this.windows().filter((w) => w.weekday === weekday);
+    const own = this.own().find((w) => w.weekday === weekday);
+    const window = there.find((w) => this.marked().includes(w.id)) ?? (own ? undefined : there[0]);
+    this.patch(
+      window || !own
+        ? { weekday, windowId: window?.id ?? '' }
+        : { weekday, windowId: '', start: own.startsAt, end: own.endsAt },
+    );
   }
 
-  protected setWindow(id: string): void {
-    this.patch({ windowId: id });
+  protected setWindow(value: string): void {
+    const own = this.ownOfDay().find((w) => this.ownValue(w) === value);
+    if (own) this.patch({ windowId: '', start: own.startsAt, end: own.endsAt });
+    // *Eigene Zeit* after an own window begins empty, else it would be that window again.
+    else this.patch(value === '' && this.ownChosen() ? { windowId: '', start: '', end: '' } : { windowId: value });
   }
 
   protected setRepeat(text: string): void {
@@ -451,17 +507,20 @@ export class CoachingForm implements OnInit {
     return this.appointment() ? parseIso(this.draft().from) : undefined;
   }
 
-  /** *Trotzdem speichern*: saves over the warnings with the reason. */
+  /** *Trotzdem speichern*: saves over the warnings with the reason; hints alone need none. */
   protected async confirm(): Promise<void> {
     if (this.busy()) return;
-    if (!this.reason().trim()) {
+    if (this.asks() && !this.reason().trim()) {
       this.reasonMissing.set(true);
       return;
     }
     this.busy.set(true);
     this.failed.set(undefined);
     try {
-      await this.api.save(this.key, this.request(), { overrideReason: this.reason().trim(), fromDay: this.fromDay() });
+      await this.api.save(this.key, this.request(), {
+        overrideReason: this.asks() ? this.reason().trim() : '',
+        fromDay: this.fromDay(),
+      });
       this.saved.emit();
     } catch (error) {
       this.fail(error);

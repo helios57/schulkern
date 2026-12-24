@@ -28,6 +28,8 @@ test.describe('UJ-16 extra windows', () => {
         windowIds: [],
         maxPerWeek: 0,
         notifyGuardians: false,
+        ownWindows: [],
+        colour: 0,
       });
     } finally {
       admin.close();

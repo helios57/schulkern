@@ -240,6 +240,62 @@ export function subjectGroupToJSON(object: SubjectGroup): string {
   }
 }
 
+/** What the evaluations are narrowed to; an empty part is all. */
+export interface ReportChoice {
+  /** The site (UUID). */
+  siteId: string;
+  /** The level (UUID). */
+  levelId: string;
+  /** The coach (UUID of the user). */
+  coachUserId: string;
+}
+
+/** A site, a level or a coach to choose. */
+export interface ReportOption {
+  /** Its UUID. */
+  id: string;
+  /** Its name. */
+  name: string;
+}
+
+/** The filter of the evaluations: what there is, and what is chosen. */
+export interface ReportFilter {
+  /** The sites with a student of the period. */
+  sites: ReportOption[];
+  /** The levels of the students at the chosen site. */
+  levels: ReportOption[];
+  /** The coaches of the students at the chosen site and level; empty in the statistics of a coach. */
+  coaches: ReportOption[];
+  /** What applies: a part that fits nobody (any more) is all. */
+  choice: ReportChoice | undefined;
+}
+
+/** The request of SaveReportChoice. */
+export interface SaveReportChoiceRequest {
+  /** A UUID per command. */
+  idempotencyKey: string;
+  /** The choice. */
+  choice: ReportChoice | undefined;
+}
+
+/** The answer of SaveReportChoice. */
+export interface SaveReportChoiceResponse {
+}
+
+/** The request of SetReportTargetPrint. */
+export interface SetReportTargetPrintRequest {
+  /** A UUID per command. */
+  idempotencyKey: string;
+  /** The student (UUID). */
+  studentId: string;
+  /** The box is printed. */
+  print: boolean;
+}
+
+/** The answer of SetReportTargetPrint. */
+export interface SetReportTargetPrintResponse {
+}
+
 /** The sums of some modules. Study time, trials and withdrawn modules are in none of them. */
 export interface ReportFigures {
   /** The number of modules. */
@@ -338,7 +394,11 @@ export interface SubjectFigures {
   /** The subject's name; empty for the two other groups. */
   name: string;
   /** The sums of its modules. */
-  figures: ReportFigures | undefined;
+  figures:
+    | ReportFigures
+    | undefined;
+  /** The colour of the subject (1-12, the palette of the school), 0 for none. */
+  colour: number;
 }
 
 /** The report of one epoch of one student. */
@@ -366,7 +426,7 @@ export interface EpochReport {
   figures:
     | ReportFigures
     | undefined;
-  /** The target; unset when the figures count modules and while nothing is planned for an epoch that has not started. */
+  /** The target; unset when the figures count modules, while nothing is planned for an epoch that has not started, and always for a guardian. */
   target:
     | ReportTarget
     | undefined;
@@ -381,7 +441,11 @@ export interface EpochReport {
     | LocalDate
     | undefined;
   /** The coach's remark; unset for none. */
-  remark: CoachRemark | undefined;
+  remark:
+    | CoachRemark
+    | undefined;
+  /** The target is printed on the PDFs of this student (SetReportTargetPrint). */
+  printTarget: boolean;
 }
 
 /** The remark on the report of an epoch, the only stored part of a report (CoachService.SetCoachRemark). */
@@ -412,7 +476,11 @@ export interface YearEpoch {
   figures:
     | ReportFigures
     | undefined;
-  /** The target of its plan and where the student stands. */
+  /**
+   * No longer filled: the report of a year has the target of the whole year alone.
+   *
+   * @deprecated
+   */
   target:
     | ReportTarget
     | undefined;
@@ -461,12 +529,14 @@ export interface YearReport {
    * out, one in which she held no module counts with 0. It means nothing (0) while the target is unset or its standing is OPEN.
    */
   averageTenths: number;
-  /** The average of the targets of those epochs and where the average stands; unset without one. */
+  /** The average of the targets of those epochs and where the average stands; unset without one, and always for a guardian. */
   target:
     | ReportTarget
     | undefined;
   /** The sums by subject of the epochs that have started. */
   subjects: SubjectFigures[];
+  /** The target is printed on the PDFs of this student (SetReportTargetPrint). */
+  printTarget: boolean;
 }
 
 /** The request of GetYearReport. */
@@ -692,6 +762,8 @@ export interface GetCoachStatisticsRequest {
   wholeYear: boolean;
   /** The school year for whole_year; empty for the one that began last. */
   yearId: string;
+  /** The site and the level of the coachees; unset for the choice kept last. Its coach is not read: coach_user_id names her. */
+  choice: ReportChoice | undefined;
 }
 
 /** The answer of GetCoachStatistics. */
@@ -707,7 +779,11 @@ export interface GetCoachStatisticsResponse {
     | StatisticsPeriod
     | undefined;
   /** The figures. */
-  statistics: Statistics | undefined;
+  statistics:
+    | Statistics
+    | undefined;
+  /** The filter by site and level; the coaches to choose are those with coachees there. */
+  filter: ReportFilter | undefined;
 }
 
 /** The request of GetCoachOverviewPdf: the fields of GetCoachStatisticsRequest. */
@@ -720,6 +796,8 @@ export interface GetCoachOverviewPdfRequest {
   wholeYear: boolean;
   /** The school year for whole_year; empty for the one that began last. */
   yearId: string;
+  /** The site and the level of the coachees; unset for the choice kept last. Its coach is not read: coach_user_id names her. */
+  choice: ReportChoice | undefined;
 }
 
 /** The answer of GetCoachOverviewPdf. */
@@ -738,6 +816,8 @@ export interface GetCoachReportsPdfRequest {
   wholeYear: boolean;
   /** The school year for whole_year; empty for the one that began last. */
   yearId: string;
+  /** The site and the level of the coachees; unset for the choice kept last. Its coach is not read: coach_user_id names her. */
+  choice: ReportChoice | undefined;
 }
 
 /** The answer of GetCoachReportsPdf. */
@@ -772,6 +852,8 @@ export interface SchoolStatistics {
     | undefined;
   /** The same enrolments by subject. */
   subjects: SubjectStatistics[];
+  /** The filter by site, level and coach. */
+  filter: ReportFilter | undefined;
 }
 
 /** The request of GetSchoolStatistics. */
@@ -784,6 +866,8 @@ export interface GetSchoolStatisticsRequest {
   yearId: string;
   /** The grades 0 to 12; empty for all. */
   grades: number[];
+  /** What to narrow the figures to; unset for the choice kept last. */
+  choice: ReportChoice | undefined;
 }
 
 /** The answer of GetSchoolStatistics. */
@@ -804,6 +888,8 @@ export interface GetSchoolStatisticsPdfRequest {
   grades: number[];
   /** The view per subject instead of per student. */
   bySubject: boolean;
+  /** What to narrow the figures to; unset for the choice kept last. */
+  choice: ReportChoice | undefined;
 }
 
 /** The answer of GetSchoolStatisticsPdf. */
@@ -931,6 +1017,629 @@ export interface ExportTeacherYearResponse {
   /** The offset of the call that reads the next part; 0 when the file is complete. */
   next: number;
 }
+
+function createBaseReportChoice(): ReportChoice {
+  return { siteId: "", levelId: "", coachUserId: "" };
+}
+
+export const ReportChoice: MessageFns<ReportChoice> = {
+  encode(message: ReportChoice, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.siteId !== "") {
+      writer.uint32(10).string(message.siteId);
+    }
+    if (message.levelId !== "") {
+      writer.uint32(18).string(message.levelId);
+    }
+    if (message.coachUserId !== "") {
+      writer.uint32(26).string(message.coachUserId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ReportChoice {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseReportChoice();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.siteId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.levelId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.coachUserId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ReportChoice {
+    return {
+      siteId: isSet(object.siteId)
+        ? globalThis.String(object.siteId)
+        : isSet(object.site_id)
+        ? globalThis.String(object.site_id)
+        : "",
+      levelId: isSet(object.levelId)
+        ? globalThis.String(object.levelId)
+        : isSet(object.level_id)
+        ? globalThis.String(object.level_id)
+        : "",
+      coachUserId: isSet(object.coachUserId)
+        ? globalThis.String(object.coachUserId)
+        : isSet(object.coach_user_id)
+        ? globalThis.String(object.coach_user_id)
+        : "",
+    };
+  },
+
+  toJSON(message: ReportChoice): unknown {
+    const obj: any = {};
+    if (message.siteId !== "") {
+      obj.siteId = message.siteId;
+    }
+    if (message.levelId !== "") {
+      obj.levelId = message.levelId;
+    }
+    if (message.coachUserId !== "") {
+      obj.coachUserId = message.coachUserId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ReportChoice>): ReportChoice {
+    return ReportChoice.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ReportChoice>): ReportChoice {
+    const message = createBaseReportChoice();
+    message.siteId = object.siteId ?? "";
+    message.levelId = object.levelId ?? "";
+    message.coachUserId = object.coachUserId ?? "";
+    return message;
+  },
+};
+
+function createBaseReportOption(): ReportOption {
+  return { id: "", name: "" };
+}
+
+export const ReportOption: MessageFns<ReportOption> = {
+  encode(message: ReportOption, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.id !== "") {
+      writer.uint32(10).string(message.id);
+    }
+    if (message.name !== "") {
+      writer.uint32(18).string(message.name);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ReportOption {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseReportOption();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.id = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ReportOption {
+    return {
+      id: isSet(object.id) ? globalThis.String(object.id) : "",
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+    };
+  },
+
+  toJSON(message: ReportOption): unknown {
+    const obj: any = {};
+    if (message.id !== "") {
+      obj.id = message.id;
+    }
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ReportOption>): ReportOption {
+    return ReportOption.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ReportOption>): ReportOption {
+    const message = createBaseReportOption();
+    message.id = object.id ?? "";
+    message.name = object.name ?? "";
+    return message;
+  },
+};
+
+function createBaseReportFilter(): ReportFilter {
+  return { sites: [], levels: [], coaches: [], choice: undefined };
+}
+
+export const ReportFilter: MessageFns<ReportFilter> = {
+  encode(message: ReportFilter, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.sites) {
+      ReportOption.encode(v!, writer.uint32(10).fork()).join();
+    }
+    for (const v of message.levels) {
+      ReportOption.encode(v!, writer.uint32(18).fork()).join();
+    }
+    for (const v of message.coaches) {
+      ReportOption.encode(v!, writer.uint32(26).fork()).join();
+    }
+    if (message.choice !== undefined) {
+      ReportChoice.encode(message.choice, writer.uint32(34).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ReportFilter {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseReportFilter();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.sites.push(ReportOption.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.levels.push(ReportOption.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.coaches.push(ReportOption.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.choice = ReportChoice.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ReportFilter {
+    return {
+      sites: globalThis.Array.isArray(object?.sites) ? object.sites.map((e: any) => ReportOption.fromJSON(e)) : [],
+      levels: globalThis.Array.isArray(object?.levels) ? object.levels.map((e: any) => ReportOption.fromJSON(e)) : [],
+      coaches: globalThis.Array.isArray(object?.coaches)
+        ? object.coaches.map((e: any) => ReportOption.fromJSON(e))
+        : [],
+      choice: isSet(object.choice) ? ReportChoice.fromJSON(object.choice) : undefined,
+    };
+  },
+
+  toJSON(message: ReportFilter): unknown {
+    const obj: any = {};
+    if (message.sites?.length) {
+      obj.sites = message.sites.map((e) => ReportOption.toJSON(e));
+    }
+    if (message.levels?.length) {
+      obj.levels = message.levels.map((e) => ReportOption.toJSON(e));
+    }
+    if (message.coaches?.length) {
+      obj.coaches = message.coaches.map((e) => ReportOption.toJSON(e));
+    }
+    if (message.choice !== undefined) {
+      obj.choice = ReportChoice.toJSON(message.choice);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ReportFilter>): ReportFilter {
+    return ReportFilter.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ReportFilter>): ReportFilter {
+    const message = createBaseReportFilter();
+    message.sites = object.sites?.map((e) => ReportOption.fromPartial(e)) || [];
+    message.levels = object.levels?.map((e) => ReportOption.fromPartial(e)) || [];
+    message.coaches = object.coaches?.map((e) => ReportOption.fromPartial(e)) || [];
+    message.choice = (object.choice !== undefined && object.choice !== null)
+      ? ReportChoice.fromPartial(object.choice)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseSaveReportChoiceRequest(): SaveReportChoiceRequest {
+  return { idempotencyKey: "", choice: undefined };
+}
+
+export const SaveReportChoiceRequest: MessageFns<SaveReportChoiceRequest> = {
+  encode(message: SaveReportChoiceRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.choice !== undefined) {
+      ReportChoice.encode(message.choice, writer.uint32(18).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SaveReportChoiceRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSaveReportChoiceRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.choice = ReportChoice.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SaveReportChoiceRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      choice: isSet(object.choice) ? ReportChoice.fromJSON(object.choice) : undefined,
+    };
+  },
+
+  toJSON(message: SaveReportChoiceRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.choice !== undefined) {
+      obj.choice = ReportChoice.toJSON(message.choice);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SaveReportChoiceRequest>): SaveReportChoiceRequest {
+    return SaveReportChoiceRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SaveReportChoiceRequest>): SaveReportChoiceRequest {
+    const message = createBaseSaveReportChoiceRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.choice = (object.choice !== undefined && object.choice !== null)
+      ? ReportChoice.fromPartial(object.choice)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseSaveReportChoiceResponse(): SaveReportChoiceResponse {
+  return {};
+}
+
+export const SaveReportChoiceResponse: MessageFns<SaveReportChoiceResponse> = {
+  encode(_: SaveReportChoiceResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SaveReportChoiceResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSaveReportChoiceResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): SaveReportChoiceResponse {
+    return {};
+  },
+
+  toJSON(_: SaveReportChoiceResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create(base?: DeepPartial<SaveReportChoiceResponse>): SaveReportChoiceResponse {
+    return SaveReportChoiceResponse.fromPartial(base ?? {});
+  },
+  fromPartial(_: DeepPartial<SaveReportChoiceResponse>): SaveReportChoiceResponse {
+    const message = createBaseSaveReportChoiceResponse();
+    return message;
+  },
+};
+
+function createBaseSetReportTargetPrintRequest(): SetReportTargetPrintRequest {
+  return { idempotencyKey: "", studentId: "", print: false };
+}
+
+export const SetReportTargetPrintRequest: MessageFns<SetReportTargetPrintRequest> = {
+  encode(message: SetReportTargetPrintRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.studentId !== "") {
+      writer.uint32(18).string(message.studentId);
+    }
+    if (message.print !== false) {
+      writer.uint32(24).bool(message.print);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SetReportTargetPrintRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSetReportTargetPrintRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.print = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SetReportTargetPrintRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+      print: isSet(object.print) ? globalThis.Boolean(object.print) : false,
+    };
+  },
+
+  toJSON(message: SetReportTargetPrintRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    if (message.print !== false) {
+      obj.print = message.print;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SetReportTargetPrintRequest>): SetReportTargetPrintRequest {
+    return SetReportTargetPrintRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SetReportTargetPrintRequest>): SetReportTargetPrintRequest {
+    const message = createBaseSetReportTargetPrintRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.studentId = object.studentId ?? "";
+    message.print = object.print ?? false;
+    return message;
+  },
+};
+
+function createBaseSetReportTargetPrintResponse(): SetReportTargetPrintResponse {
+  return {};
+}
+
+export const SetReportTargetPrintResponse: MessageFns<SetReportTargetPrintResponse> = {
+  encode(_: SetReportTargetPrintResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SetReportTargetPrintResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSetReportTargetPrintResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): SetReportTargetPrintResponse {
+    return {};
+  },
+
+  toJSON(_: SetReportTargetPrintResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create(base?: DeepPartial<SetReportTargetPrintResponse>): SetReportTargetPrintResponse {
+    return SetReportTargetPrintResponse.fromPartial(base ?? {});
+  },
+  fromPartial(_: DeepPartial<SetReportTargetPrintResponse>): SetReportTargetPrintResponse {
+    const message = createBaseSetReportTargetPrintResponse();
+    return message;
+  },
+};
 
 function createBaseReportFigures(): ReportFigures {
   return {
@@ -1778,7 +2487,7 @@ export const UncountedModule: MessageFns<UncountedModule> = {
 };
 
 function createBaseSubjectFigures(): SubjectFigures {
-  return { group: 0, name: "", figures: undefined };
+  return { group: 0, name: "", figures: undefined, colour: 0 };
 }
 
 export const SubjectFigures: MessageFns<SubjectFigures> = {
@@ -1791,6 +2500,9 @@ export const SubjectFigures: MessageFns<SubjectFigures> = {
     }
     if (message.figures !== undefined) {
       ReportFigures.encode(message.figures, writer.uint32(26).fork()).join();
+    }
+    if (message.colour !== 0) {
+      writer.uint32(32).int32(message.colour);
     }
     return writer;
   },
@@ -1832,6 +2544,14 @@ export const SubjectFigures: MessageFns<SubjectFigures> = {
             message.figures = ReportFigures.decode(reader, reader.uint32());
             continue;
           }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.colour = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1849,6 +2569,7 @@ export const SubjectFigures: MessageFns<SubjectFigures> = {
       group: isSet(object.group) ? subjectGroupFromJSON(object.group) : 0,
       name: isSet(object.name) ? globalThis.String(object.name) : "",
       figures: isSet(object.figures) ? ReportFigures.fromJSON(object.figures) : undefined,
+      colour: isSet(object.colour) ? globalThis.Number(object.colour) : 0,
     };
   },
 
@@ -1863,6 +2584,9 @@ export const SubjectFigures: MessageFns<SubjectFigures> = {
     if (message.figures !== undefined) {
       obj.figures = ReportFigures.toJSON(message.figures);
     }
+    if (message.colour !== 0) {
+      obj.colour = Math.round(message.colour);
+    }
     return obj;
   },
 
@@ -1876,6 +2600,7 @@ export const SubjectFigures: MessageFns<SubjectFigures> = {
     message.figures = (object.figures !== undefined && object.figures !== null)
       ? ReportFigures.fromPartial(object.figures)
       : undefined;
+    message.colour = object.colour ?? 0;
     return message;
   },
 };
@@ -1896,6 +2621,7 @@ function createBaseEpochReport(): EpochReport {
     subjects: [],
     asOf: undefined,
     remark: undefined,
+    printTarget: false,
   };
 }
 
@@ -1942,6 +2668,9 @@ export const EpochReport: MessageFns<EpochReport> = {
     }
     if (message.remark !== undefined) {
       CoachRemark.encode(message.remark, writer.uint32(114).fork()).join();
+    }
+    if (message.printTarget !== false) {
+      writer.uint32(120).bool(message.printTarget);
     }
     return writer;
   },
@@ -2071,6 +2800,14 @@ export const EpochReport: MessageFns<EpochReport> = {
             message.remark = CoachRemark.decode(reader, reader.uint32());
             continue;
           }
+          case 15: {
+            if (tag !== 120) {
+              break;
+            }
+
+            message.printTarget = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2125,6 +2862,11 @@ export const EpochReport: MessageFns<EpochReport> = {
         ? LocalDate.fromJSON(object.as_of)
         : undefined,
       remark: isSet(object.remark) ? CoachRemark.fromJSON(object.remark) : undefined,
+      printTarget: isSet(object.printTarget)
+        ? globalThis.Boolean(object.printTarget)
+        : isSet(object.print_target)
+        ? globalThis.Boolean(object.print_target)
+        : false,
     };
   },
 
@@ -2172,6 +2914,9 @@ export const EpochReport: MessageFns<EpochReport> = {
     if (message.remark !== undefined) {
       obj.remark = CoachRemark.toJSON(message.remark);
     }
+    if (message.printTarget !== false) {
+      obj.printTarget = message.printTarget;
+    }
     return obj;
   },
 
@@ -2200,6 +2945,7 @@ export const EpochReport: MessageFns<EpochReport> = {
     message.remark = (object.remark !== undefined && object.remark !== null)
       ? CoachRemark.fromPartial(object.remark)
       : undefined;
+    message.printTarget = object.printTarget ?? false;
     return message;
   },
 };
@@ -2536,6 +3282,7 @@ function createBaseYearReport(): YearReport {
     averageTenths: 0,
     target: undefined,
     subjects: [],
+    printTarget: false,
   };
 }
 
@@ -2585,6 +3332,9 @@ export const YearReport: MessageFns<YearReport> = {
     }
     for (const v of message.subjects) {
       SubjectFigures.encode(v!, writer.uint32(122).fork()).join();
+    }
+    if (message.printTarget !== false) {
+      writer.uint32(128).bool(message.printTarget);
     }
     return writer;
   },
@@ -2722,6 +3472,14 @@ export const YearReport: MessageFns<YearReport> = {
             message.subjects.push(SubjectFigures.decode(reader, reader.uint32()));
             continue;
           }
+          case 16: {
+            if (tag !== 128) {
+              break;
+            }
+
+            message.printTarget = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2791,6 +3549,11 @@ export const YearReport: MessageFns<YearReport> = {
       subjects: globalThis.Array.isArray(object?.subjects)
         ? object.subjects.map((e: any) => SubjectFigures.fromJSON(e))
         : [],
+      printTarget: isSet(object.printTarget)
+        ? globalThis.Boolean(object.printTarget)
+        : isSet(object.print_target)
+        ? globalThis.Boolean(object.print_target)
+        : false,
     };
   },
 
@@ -2841,6 +3604,9 @@ export const YearReport: MessageFns<YearReport> = {
     if (message.subjects?.length) {
       obj.subjects = message.subjects.map((e) => SubjectFigures.toJSON(e));
     }
+    if (message.printTarget !== false) {
+      obj.printTarget = message.printTarget;
+    }
     return obj;
   },
 
@@ -2872,6 +3638,7 @@ export const YearReport: MessageFns<YearReport> = {
       ? ReportTarget.fromPartial(object.target)
       : undefined;
     message.subjects = object.subjects?.map((e) => SubjectFigures.fromPartial(e)) || [];
+    message.printTarget = object.printTarget ?? false;
     return message;
   },
 };
@@ -4913,7 +5680,7 @@ export const StatisticsCoach: MessageFns<StatisticsCoach> = {
 };
 
 function createBaseGetCoachStatisticsRequest(): GetCoachStatisticsRequest {
-  return { coachUserId: "", epochId: "", wholeYear: false, yearId: "" };
+  return { coachUserId: "", epochId: "", wholeYear: false, yearId: "", choice: undefined };
 }
 
 export const GetCoachStatisticsRequest: MessageFns<GetCoachStatisticsRequest> = {
@@ -4929,6 +5696,9 @@ export const GetCoachStatisticsRequest: MessageFns<GetCoachStatisticsRequest> = 
     }
     if (message.yearId !== "") {
       writer.uint32(34).string(message.yearId);
+    }
+    if (message.choice !== undefined) {
+      ReportChoice.encode(message.choice, writer.uint32(42).fork()).join();
     }
     return writer;
   },
@@ -4978,6 +5748,14 @@ export const GetCoachStatisticsRequest: MessageFns<GetCoachStatisticsRequest> = 
             message.yearId = reader.string();
             continue;
           }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.choice = ReportChoice.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -5012,6 +5790,7 @@ export const GetCoachStatisticsRequest: MessageFns<GetCoachStatisticsRequest> = 
         : isSet(object.year_id)
         ? globalThis.String(object.year_id)
         : "",
+      choice: isSet(object.choice) ? ReportChoice.fromJSON(object.choice) : undefined,
     };
   },
 
@@ -5029,6 +5808,9 @@ export const GetCoachStatisticsRequest: MessageFns<GetCoachStatisticsRequest> = 
     if (message.yearId !== "") {
       obj.yearId = message.yearId;
     }
+    if (message.choice !== undefined) {
+      obj.choice = ReportChoice.toJSON(message.choice);
+    }
     return obj;
   },
 
@@ -5041,12 +5823,15 @@ export const GetCoachStatisticsRequest: MessageFns<GetCoachStatisticsRequest> = 
     message.epochId = object.epochId ?? "";
     message.wholeYear = object.wholeYear ?? false;
     message.yearId = object.yearId ?? "";
+    message.choice = (object.choice !== undefined && object.choice !== null)
+      ? ReportChoice.fromPartial(object.choice)
+      : undefined;
     return message;
   },
 };
 
 function createBaseGetCoachStatisticsResponse(): GetCoachStatisticsResponse {
-  return { coach: undefined, coaches: [], period: undefined, statistics: undefined };
+  return { coach: undefined, coaches: [], period: undefined, statistics: undefined, filter: undefined };
 }
 
 export const GetCoachStatisticsResponse: MessageFns<GetCoachStatisticsResponse> = {
@@ -5062,6 +5847,9 @@ export const GetCoachStatisticsResponse: MessageFns<GetCoachStatisticsResponse> 
     }
     if (message.statistics !== undefined) {
       Statistics.encode(message.statistics, writer.uint32(34).fork()).join();
+    }
+    if (message.filter !== undefined) {
+      ReportFilter.encode(message.filter, writer.uint32(42).fork()).join();
     }
     return writer;
   },
@@ -5111,6 +5899,14 @@ export const GetCoachStatisticsResponse: MessageFns<GetCoachStatisticsResponse> 
             message.statistics = Statistics.decode(reader, reader.uint32());
             continue;
           }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.filter = ReportFilter.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -5131,6 +5927,7 @@ export const GetCoachStatisticsResponse: MessageFns<GetCoachStatisticsResponse> 
         : [],
       period: isSet(object.period) ? StatisticsPeriod.fromJSON(object.period) : undefined,
       statistics: isSet(object.statistics) ? Statistics.fromJSON(object.statistics) : undefined,
+      filter: isSet(object.filter) ? ReportFilter.fromJSON(object.filter) : undefined,
     };
   },
 
@@ -5147,6 +5944,9 @@ export const GetCoachStatisticsResponse: MessageFns<GetCoachStatisticsResponse> 
     }
     if (message.statistics !== undefined) {
       obj.statistics = Statistics.toJSON(message.statistics);
+    }
+    if (message.filter !== undefined) {
+      obj.filter = ReportFilter.toJSON(message.filter);
     }
     return obj;
   },
@@ -5166,12 +5966,15 @@ export const GetCoachStatisticsResponse: MessageFns<GetCoachStatisticsResponse> 
     message.statistics = (object.statistics !== undefined && object.statistics !== null)
       ? Statistics.fromPartial(object.statistics)
       : undefined;
+    message.filter = (object.filter !== undefined && object.filter !== null)
+      ? ReportFilter.fromPartial(object.filter)
+      : undefined;
     return message;
   },
 };
 
 function createBaseGetCoachOverviewPdfRequest(): GetCoachOverviewPdfRequest {
-  return { coachUserId: "", epochId: "", wholeYear: false, yearId: "" };
+  return { coachUserId: "", epochId: "", wholeYear: false, yearId: "", choice: undefined };
 }
 
 export const GetCoachOverviewPdfRequest: MessageFns<GetCoachOverviewPdfRequest> = {
@@ -5187,6 +5990,9 @@ export const GetCoachOverviewPdfRequest: MessageFns<GetCoachOverviewPdfRequest> 
     }
     if (message.yearId !== "") {
       writer.uint32(34).string(message.yearId);
+    }
+    if (message.choice !== undefined) {
+      ReportChoice.encode(message.choice, writer.uint32(42).fork()).join();
     }
     return writer;
   },
@@ -5236,6 +6042,14 @@ export const GetCoachOverviewPdfRequest: MessageFns<GetCoachOverviewPdfRequest> 
             message.yearId = reader.string();
             continue;
           }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.choice = ReportChoice.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -5270,6 +6084,7 @@ export const GetCoachOverviewPdfRequest: MessageFns<GetCoachOverviewPdfRequest> 
         : isSet(object.year_id)
         ? globalThis.String(object.year_id)
         : "",
+      choice: isSet(object.choice) ? ReportChoice.fromJSON(object.choice) : undefined,
     };
   },
 
@@ -5287,6 +6102,9 @@ export const GetCoachOverviewPdfRequest: MessageFns<GetCoachOverviewPdfRequest> 
     if (message.yearId !== "") {
       obj.yearId = message.yearId;
     }
+    if (message.choice !== undefined) {
+      obj.choice = ReportChoice.toJSON(message.choice);
+    }
     return obj;
   },
 
@@ -5299,6 +6117,9 @@ export const GetCoachOverviewPdfRequest: MessageFns<GetCoachOverviewPdfRequest> 
     message.epochId = object.epochId ?? "";
     message.wholeYear = object.wholeYear ?? false;
     message.yearId = object.yearId ?? "";
+    message.choice = (object.choice !== undefined && object.choice !== null)
+      ? ReportChoice.fromPartial(object.choice)
+      : undefined;
     return message;
   },
 };
@@ -5373,7 +6194,7 @@ export const GetCoachOverviewPdfResponse: MessageFns<GetCoachOverviewPdfResponse
 };
 
 function createBaseGetCoachReportsPdfRequest(): GetCoachReportsPdfRequest {
-  return { coachUserId: "", epochId: "", wholeYear: false, yearId: "" };
+  return { coachUserId: "", epochId: "", wholeYear: false, yearId: "", choice: undefined };
 }
 
 export const GetCoachReportsPdfRequest: MessageFns<GetCoachReportsPdfRequest> = {
@@ -5389,6 +6210,9 @@ export const GetCoachReportsPdfRequest: MessageFns<GetCoachReportsPdfRequest> = 
     }
     if (message.yearId !== "") {
       writer.uint32(34).string(message.yearId);
+    }
+    if (message.choice !== undefined) {
+      ReportChoice.encode(message.choice, writer.uint32(42).fork()).join();
     }
     return writer;
   },
@@ -5438,6 +6262,14 @@ export const GetCoachReportsPdfRequest: MessageFns<GetCoachReportsPdfRequest> = 
             message.yearId = reader.string();
             continue;
           }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.choice = ReportChoice.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -5472,6 +6304,7 @@ export const GetCoachReportsPdfRequest: MessageFns<GetCoachReportsPdfRequest> = 
         : isSet(object.year_id)
         ? globalThis.String(object.year_id)
         : "",
+      choice: isSet(object.choice) ? ReportChoice.fromJSON(object.choice) : undefined,
     };
   },
 
@@ -5489,6 +6322,9 @@ export const GetCoachReportsPdfRequest: MessageFns<GetCoachReportsPdfRequest> = 
     if (message.yearId !== "") {
       obj.yearId = message.yearId;
     }
+    if (message.choice !== undefined) {
+      obj.choice = ReportChoice.toJSON(message.choice);
+    }
     return obj;
   },
 
@@ -5501,6 +6337,9 @@ export const GetCoachReportsPdfRequest: MessageFns<GetCoachReportsPdfRequest> = 
     message.epochId = object.epochId ?? "";
     message.wholeYear = object.wholeYear ?? false;
     message.yearId = object.yearId ?? "";
+    message.choice = (object.choice !== undefined && object.choice !== null)
+      ? ReportChoice.fromPartial(object.choice)
+      : undefined;
     return message;
   },
 };
@@ -5694,7 +6533,7 @@ export const SubjectStatistics: MessageFns<SubjectStatistics> = {
 };
 
 function createBaseSchoolStatistics(): SchoolStatistics {
-  return { period: undefined, grades: [], statistics: undefined, subjects: [] };
+  return { period: undefined, grades: [], statistics: undefined, subjects: [], filter: undefined };
 }
 
 export const SchoolStatistics: MessageFns<SchoolStatistics> = {
@@ -5714,6 +6553,9 @@ export const SchoolStatistics: MessageFns<SchoolStatistics> = {
     }
     for (const v of message.subjects) {
       SubjectStatistics.encode(v!, writer.uint32(34).fork()).join();
+    }
+    if (message.filter !== undefined) {
+      ReportFilter.encode(message.filter, writer.uint32(42).fork()).join();
     }
     return writer;
   },
@@ -5773,6 +6615,14 @@ export const SchoolStatistics: MessageFns<SchoolStatistics> = {
             message.subjects.push(SubjectStatistics.decode(reader, reader.uint32()));
             continue;
           }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.filter = ReportFilter.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -5793,6 +6643,7 @@ export const SchoolStatistics: MessageFns<SchoolStatistics> = {
       subjects: globalThis.Array.isArray(object?.subjects)
         ? object.subjects.map((e: any) => SubjectStatistics.fromJSON(e))
         : [],
+      filter: isSet(object.filter) ? ReportFilter.fromJSON(object.filter) : undefined,
     };
   },
 
@@ -5810,6 +6661,9 @@ export const SchoolStatistics: MessageFns<SchoolStatistics> = {
     if (message.subjects?.length) {
       obj.subjects = message.subjects.map((e) => SubjectStatistics.toJSON(e));
     }
+    if (message.filter !== undefined) {
+      obj.filter = ReportFilter.toJSON(message.filter);
+    }
     return obj;
   },
 
@@ -5826,12 +6680,15 @@ export const SchoolStatistics: MessageFns<SchoolStatistics> = {
       ? Statistics.fromPartial(object.statistics)
       : undefined;
     message.subjects = object.subjects?.map((e) => SubjectStatistics.fromPartial(e)) || [];
+    message.filter = (object.filter !== undefined && object.filter !== null)
+      ? ReportFilter.fromPartial(object.filter)
+      : undefined;
     return message;
   },
 };
 
 function createBaseGetSchoolStatisticsRequest(): GetSchoolStatisticsRequest {
-  return { epochId: "", wholeYear: false, yearId: "", grades: [] };
+  return { epochId: "", wholeYear: false, yearId: "", grades: [], choice: undefined };
 }
 
 export const GetSchoolStatisticsRequest: MessageFns<GetSchoolStatisticsRequest> = {
@@ -5851,6 +6708,9 @@ export const GetSchoolStatisticsRequest: MessageFns<GetSchoolStatisticsRequest> 
         writer.int32(v);
       }
       writer.join();
+    }
+    if (message.choice !== undefined) {
+      ReportChoice.encode(message.choice, writer.uint32(42).fork()).join();
     }
     return writer;
   },
@@ -5910,6 +6770,14 @@ export const GetSchoolStatisticsRequest: MessageFns<GetSchoolStatisticsRequest> 
 
             break;
           }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.choice = ReportChoice.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -5940,6 +6808,7 @@ export const GetSchoolStatisticsRequest: MessageFns<GetSchoolStatisticsRequest> 
         ? globalThis.String(object.year_id)
         : "",
       grades: globalThis.Array.isArray(object?.grades) ? object.grades.map((e: any) => globalThis.Number(e)) : [],
+      choice: isSet(object.choice) ? ReportChoice.fromJSON(object.choice) : undefined,
     };
   },
 
@@ -5957,6 +6826,9 @@ export const GetSchoolStatisticsRequest: MessageFns<GetSchoolStatisticsRequest> 
     if (message.grades?.length) {
       obj.grades = message.grades.map((e) => Math.round(e));
     }
+    if (message.choice !== undefined) {
+      obj.choice = ReportChoice.toJSON(message.choice);
+    }
     return obj;
   },
 
@@ -5969,6 +6841,9 @@ export const GetSchoolStatisticsRequest: MessageFns<GetSchoolStatisticsRequest> 
     message.wholeYear = object.wholeYear ?? false;
     message.yearId = object.yearId ?? "";
     message.grades = object.grades?.map((e) => e) || [];
+    message.choice = (object.choice !== undefined && object.choice !== null)
+      ? ReportChoice.fromPartial(object.choice)
+      : undefined;
     return message;
   },
 };
@@ -6043,7 +6918,7 @@ export const GetSchoolStatisticsResponse: MessageFns<GetSchoolStatisticsResponse
 };
 
 function createBaseGetSchoolStatisticsPdfRequest(): GetSchoolStatisticsPdfRequest {
-  return { epochId: "", wholeYear: false, yearId: "", grades: [], bySubject: false };
+  return { epochId: "", wholeYear: false, yearId: "", grades: [], bySubject: false, choice: undefined };
 }
 
 export const GetSchoolStatisticsPdfRequest: MessageFns<GetSchoolStatisticsPdfRequest> = {
@@ -6066,6 +6941,9 @@ export const GetSchoolStatisticsPdfRequest: MessageFns<GetSchoolStatisticsPdfReq
     }
     if (message.bySubject !== false) {
       writer.uint32(40).bool(message.bySubject);
+    }
+    if (message.choice !== undefined) {
+      ReportChoice.encode(message.choice, writer.uint32(50).fork()).join();
     }
     return writer;
   },
@@ -6133,6 +7011,14 @@ export const GetSchoolStatisticsPdfRequest: MessageFns<GetSchoolStatisticsPdfReq
             message.bySubject = reader.bool();
             continue;
           }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.choice = ReportChoice.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -6168,6 +7054,7 @@ export const GetSchoolStatisticsPdfRequest: MessageFns<GetSchoolStatisticsPdfReq
         : isSet(object.by_subject)
         ? globalThis.Boolean(object.by_subject)
         : false,
+      choice: isSet(object.choice) ? ReportChoice.fromJSON(object.choice) : undefined,
     };
   },
 
@@ -6188,6 +7075,9 @@ export const GetSchoolStatisticsPdfRequest: MessageFns<GetSchoolStatisticsPdfReq
     if (message.bySubject !== false) {
       obj.bySubject = message.bySubject;
     }
+    if (message.choice !== undefined) {
+      obj.choice = ReportChoice.toJSON(message.choice);
+    }
     return obj;
   },
 
@@ -6201,6 +7091,9 @@ export const GetSchoolStatisticsPdfRequest: MessageFns<GetSchoolStatisticsPdfReq
     message.yearId = object.yearId ?? "";
     message.grades = object.grades?.map((e) => e) || [];
     message.bySubject = object.bySubject ?? false;
+    message.choice = (object.choice !== undefined && object.choice !== null)
+      ? ReportChoice.fromPartial(object.choice)
+      : undefined;
     return message;
   },
 };
@@ -7566,9 +8459,9 @@ export const ReportServiceDefinition = {
       options: {},
     },
     /**
-     * The statistics of the whole school for an epoch or a school year, per student and per subject, for some grades or all (slice 2G.6;
-     * REQ-CUST-ACAD-026; UJ-17.S56, S109, UJ-16.E14), for every teacher and the school admin. The figures are those of the students' reports;
-     * the students whose level has feedback stand apart. Errors: INVALID_ARGUMENT "epoch_id", "year_id" or "grades"; NOT_FOUND "epoch" or
+     * The statistics of the whole school for an epoch or a school year, per student and per subject, for some grades or all, narrowed to a
+     * site, a level and a coach (slices 2G.6, 2G.7; REQ-CUST-ACAD-026; UJ-17.S56, S109, S151, UJ-16.E14), for every teacher and the school admin. The figures are those of the students' reports;
+     * the students whose level has feedback stand apart. Errors: INVALID_ARGUMENT "epoch_id", "year_id", "grades" or "choice"; NOT_FOUND "epoch" or
      * "year"; PERMISSION_DENIED "permission denied".
      */
     getSchoolStatistics: {
@@ -7617,6 +8510,31 @@ export const ReportServiceDefinition = {
       requestType: ExportTeacherYearRequest as typeof ExportTeacherYearRequest,
       requestStream: false,
       responseType: ExportTeacherYearResponse as typeof ExportTeacherYearResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Keeps what the caller narrowed the evaluations to for the next time (slice 2G.7; UJ-17.S151), for every teacher and the school admin.
+     * INVALID_ARGUMENT "choice" or "idempotency_key"; NOT_FOUND "choice" when a site, level or coach is gone.
+     */
+    saveReportChoice: {
+      name: "SaveReportChoice",
+      requestType: SaveReportChoiceRequest as typeof SaveReportChoiceRequest,
+      requestStream: false,
+      responseType: SaveReportChoiceResponse as typeof SaveReportChoiceResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Sets whether the box *Ziel* is printed on the reports of a student (slice 2G.7; UJ-16.S91), for this and the epochs to come, until
+     * somebody changes it: her coach, the coach's deputy during her period and the school admin; in the summer her coach at the end of the
+     * school year. It tells nobody. INVALID_ARGUMENT "student_id" or "idempotency_key"; PERMISSION_DENIED "coachee".
+     */
+    setReportTargetPrint: {
+      name: "SetReportTargetPrint",
+      requestType: SetReportTargetPrintRequest as typeof SetReportTargetPrintRequest,
+      requestStream: false,
+      responseType: SetReportTargetPrintResponse as typeof SetReportTargetPrintResponse,
       responseStream: false,
       options: {},
     },

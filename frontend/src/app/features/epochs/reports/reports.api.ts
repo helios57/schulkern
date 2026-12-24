@@ -5,6 +5,7 @@ import { CoachServiceDefinition } from '../../../../gen/schulkern/epochs/v1/coac
 import { ExportFile } from '../../../../gen/schulkern/epochs/v1/exports';
 import {
   CoachRemark,
+  ReportChoice,
   GetCoachStatisticsResponse,
   GetEpochReportResponse,
   ReportServiceDefinition,
@@ -25,6 +26,11 @@ const EVENTS = [
   'schulkern.epochs.v1.OfferingChanged',
 ];
 
+/** Whether two choices name the same. */
+export function sameChoice(a: ReportChoice, b: ReportChoice): boolean {
+  return a.siteId === b.siteId && a.levelId === b.levelId && a.coachUserId === b.coachUserId;
+}
+
 /**
  * ReportService (milestone 2G; REQ-CUST-ACAD-019): the reports of a student, computed by the server when they are asked for. `changes`
  * moves with every event that may change a figure and every reload the stream asks for, so the pages load again ("live").
@@ -34,6 +40,13 @@ export class ReportsApi {
   private readonly transport = inject(NG_GO_RPC_CLIENT).createTransport();
   private readonly service = ReportServiceDefinition;
   readonly changes = signal(0);
+  /** What the statistics are narrowed to (UJ-17.S151): the choice made on this page; without one the server says what was chosen last. */
+  readonly choice = signal<ReportChoice | undefined>(undefined);
+  /** The last choice could not be kept: it holds on this page alone. */
+  readonly notKept = signal(false);
+  /** The choice the server has kept last, its IDs; '' before the first. */
+  readonly kept = signal('');
+  private keeping: Promise<void> = Promise.resolve();
 
   constructor() {
     const events = inject(EventStream, { optional: true });
@@ -68,6 +81,49 @@ export class ReportsApi {
     ).then((r) => r.file!);
   }
 
+  /** What was chosen counts at once, and is kept for the next time: each after the one before. */
+  narrow(choice: ReportChoice): void {
+    this.choice.set(choice);
+    this.keep(choice);
+  }
+
+  /** The answer has what applies: a part of the choice that fits nobody (any more) is all, and is not to come back later. */
+  understood(answered: ReportChoice | undefined): void {
+    const mine = this.choice();
+    if (!mine || !answered || sameChoice(mine, answered)) return;
+    this.choice.set(answered);
+    this.keep(answered);
+  }
+
+  private keep(choice: ReportChoice): void {
+    this.notKept.set(false);
+    this.keeping = this.keeping.then(async () => {
+      try {
+        await firstValueFrom(
+          this.transport.request(this.service, this.service.methods.saveReportChoice, {
+            idempotencyKey: crypto.randomUUID(),
+            choice,
+          }),
+        );
+        this.kept.set([choice.siteId, choice.levelId, choice.coachUserId].join(' '));
+      } catch (error) {
+        console.warn('the choice was not kept', error);
+        if (this.choice() === choice) this.notKept.set(true);
+      }
+    });
+  }
+
+  /** Whether the target is printed on the PDFs of a student. */
+  async printTarget(studentId: string, print: boolean): Promise<void> {
+    await firstValueFrom(
+      this.transport.request(this.service, this.service.methods.setReportTargetPrint, {
+        idempotencyKey: crypto.randomUUID(),
+        studentId,
+        print,
+      }),
+    );
+  }
+
   /** The statistics of a coach ("" for one's own) for an epoch ("" for the last one that started) or the school year. */
   coach(coachUserId: string, epochId: string, wholeYear: boolean): Promise<GetCoachStatisticsResponse> {
     return firstValueFrom(
@@ -76,6 +132,7 @@ export class ReportsApi {
         epochId,
         wholeYear,
         yearId: '',
+        choice: this.choice(),
       }),
     );
   }
@@ -107,6 +164,7 @@ export class ReportsApi {
         epochId,
         wholeYear,
         yearId: '',
+        choice: this.choice(),
       }),
     ).then((r) => r.file!);
   }
@@ -119,6 +177,7 @@ export class ReportsApi {
         epochId,
         wholeYear,
         yearId: '',
+        choice: this.choice(),
       }),
     ).then((r) => r.file!);
   }
@@ -131,6 +190,7 @@ export class ReportsApi {
         wholeYear,
         yearId: '',
         grades,
+        choice: this.choice(),
       }),
     ).then((r) => r.statistics!);
   }
@@ -143,6 +203,7 @@ export class ReportsApi {
         yearId: '',
         grades,
         bySubject,
+        choice: this.choice(),
       }),
     ).then((r) => r.file!);
   }

@@ -1,7 +1,18 @@
 import { OwnText } from '../plan/own-text';
 import { PlanTexts } from '../plan/plan-texts';
 import { TextWeek } from '../plan/text-week';
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  Injector,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
+import { focusAfterRender } from '../../../core/focus';
 import { NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
@@ -51,6 +62,7 @@ import { DecisionList } from '../decide/decisions';
 import { formatWs, parseWs } from '../../../core/settings/bands';
 import { RequestList } from '../../../core/requests/request-list';
 import { RequestsApi } from '../../../core/requests/requests.api';
+import { WayBack } from '../../../core/way-back';
 import { CoachingAppointmentsApi } from '../coaching/coaching.api';
 import { CoachingUnplaced } from '../coaching/coaching-unplaced';
 import { CoachingCard } from '../coaching/coaching-card';
@@ -146,6 +158,7 @@ export class CoachPage {
   private readonly api = inject(CoachApi);
   /** The coaching appointments of the selected child (slice 2F.9d): the cards of the week and the list below the notes. */
   private readonly coachingApi = inject(CoachingAppointmentsApi);
+  private readonly wayBack = inject(WayBack);
   protected readonly coaching = coachingFeed(this.coachingApi, () => {
     const studentId = this.selected();
     return studentId ? { studentId, epochId: this.planEpoch() } : null;
@@ -156,6 +169,8 @@ export class CoachPage {
   private readonly requests = inject(RequestsApi);
   /** The open requests to the coach per student (slice 2D.4): *1 Anfrage offen* in the list. */
   private readonly asked = signal<ReadonlyMap<string, number>>(new Map());
+  private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly go = injectOwnNavigation();
   private readonly route = inject(ActivatedRoute);
   /** The epoch named in the address (`?epoch=`): the epoch choice writes it, so a reload keeps it. */
@@ -170,6 +185,12 @@ export class CoachPage {
     this.appointmentParam.set('');
     this.address();
   }
+
+  /** She opened the appointment from the timetable of *Start*: it is there again, where she left it (UJ-16.S92). */
+  protected backToWeek(): void {
+    this.wayBack.back('/');
+  }
+
   /** The enrolments of the open plan that wait for her decision, and the ones she decided here (slice 2C.2). */
   protected readonly waitingList = new DecisionList();
 
@@ -376,6 +397,18 @@ export class CoachPage {
     return p
       ? this.i18n.t(p.targetIndividual ? 'epochs.coach.band.read.own' : 'epochs.coach.band.read', {
           band: bandText(p.targetMinTenths, p.targetMaxTenths, this.decimal()),
+        })
+      : '';
+  });
+  /** The epoch of the plan is over: it keeps its target (wish #475). */
+  protected readonly epochOver = computed(() => this.detail()?.grid?.epoch?.state === EpochState.EPOCH_STATE_DONE);
+  /** The individual target of the school year before, while she has none of this year. */
+  protected readonly lastTarget = computed(() => {
+    const t = this.detail()?.lastYearTarget;
+    return t
+      ? this.i18n.t('epochs.coach.band.last', {
+          name: this.firstName(),
+          band: bandText(t.fromTenths, t.toTenths, this.decimal()),
         })
       : '';
   });
@@ -598,6 +631,7 @@ export class CoachPage {
   }
 
   protected startSelecting(): void {
+    this.coachedMany.set(0);
     this.selecting.set(true);
     this.picked.set(new Set());
     this.unlocking.set(false);
@@ -634,10 +668,19 @@ export class CoachPage {
   /** The dialog *Coaching eintragen* for the ticked coachees is open. */
   protected readonly coachingMany = signal(false);
 
-  /** The coaching appointment was saved: back to the list. */
+  /** For how many coachees a coaching was entered last, said above the list until the next choice. */
+  protected readonly coachedMany = signal(0);
+
+  /**
+   * The coaching appointment was saved: back to all coachees. The filter *ohne Coaching* goes too: under it those who have one now are gone, and
+   * after the last of them the list was empty.
+   */
   protected readonly leaveCoaching = (): void => {
-    this.coachingMany.set(false);
+    const n = this.picked().size;
     this.stopSelecting();
+    this.withoutCoaching.set(false);
+    this.coachedMany.set(n);
+    focusAfterRender(this.injector, this.host, '[data-e2e="coach.coachingMany.done"]');
   };
 
   /** The closing of the panel of several students: back to the list. */
@@ -833,6 +876,18 @@ export class CoachPage {
         throw e;
       }
       this.ownRefused.set(false);
+      this.ownOpen.set(false);
+      this.done.set('epochs.coach.status.band');
+    });
+  }
+
+  /** *Wieder übernehmen*: the individual target of the school year before, from this epoch on. */
+  protected async takeLast(): Promise<void> {
+    const d = this.detail();
+    const t = d?.lastYearTarget;
+    if (!d || !t || this.busy()) return;
+    await this.act(async () => {
+      await this.api.setTarget(crypto.randomUUID(), d.studentId, d.grid?.epoch?.id ?? '', t.fromTenths, t.toTenths);
       this.ownOpen.set(false);
       this.done.set('epochs.coach.status.band');
     });

@@ -16,6 +16,8 @@ describe('the statistics of the school', () => {
     const files: number[][] = [];
     const api = {
       changes: signal(0),
+      choice: signal(undefined),
+      understood: () => undefined,
       school: (epoch: string, year: boolean, grades: number[]) =>
         fails
           ? Promise.reject(new Error('offline'))

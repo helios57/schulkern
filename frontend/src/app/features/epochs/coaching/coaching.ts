@@ -93,7 +93,39 @@ export function cardLine(i18n: I18n, a: CoachingAppointment, mode: CardMode, tim
   return parts.join(' · ');
 }
 
-/** One warning of a save as the sheet says it. */
+const WHY: Readonly<Record<string, I18nKey>> = {
+  COACHING_WINDOW_NOT_ALLOWED: 'plan.coaching.why.window',
+  COACHING_MAX_REACHED: 'plan.coaching.why.max',
+  COACHING_OVERLAP: 'plan.coaching.why.overlap',
+  COACHING_NO_DAY: 'plan.coaching.why.noday',
+};
+
+/**
+ * The marks *Ausnahme* of an appointment with their causes, and the reason beside each: "Ausnahme: Überschneidung". The coach's own week shows
+ * a whole group, so there the child is named. One from before the causes were kept has none.
+ */
+export function exceptionsOf(i18n: I18n, a: CoachingAppointment, mode: CardMode): { text: string; reason: string }[] {
+  const named = mode === 'start' && a.studentIds.length > 1;
+  return a.exceptions.map((x) => {
+    const why = x.codes
+      .map((c) => WHY[c])
+      .filter((k) => !!k)
+      .map((k) => i18n.t(k!))
+      .join(', ');
+    const params = { name: x.studentName, why };
+    const text = named
+      ? i18n.t(why ? 'plan.coaching.exception.of' : 'plan.coaching.exception.plain.of', params)
+      : i18n.t(why ? 'plan.coaching.exception' : 'plan.coaching.badge.override', params);
+    return { text, reason: x.reason ? i18n.t('plan.coaching.exception.reason', { reason: x.reason }) : '' };
+  });
+}
+
+/** What the appointment overlaps in other epochs: "Epoche 4: Überschneidung mit Prozentrechnen". The week shows one epoch, so it is said in words. */
+export function elsewhereLines(i18n: I18n, a: CoachingAppointment): string[] {
+  return a.elsewhere.map((o) => i18n.t('plan.coaching.elsewhere', { n: o.epochNumber, title: o.title }));
+}
+
+/** One warning or hint of a save as the sheet says it. */
 export function warningLine(i18n: I18n, w: CoachingWarning): string {
   switch (w.code) {
     case 'COACHING_WINDOW_NOT_ALLOWED':
@@ -108,12 +140,24 @@ export function warningLine(i18n: I18n, w: CoachingWarning): string {
         max: String(w.max),
       });
     default: {
-      const when = { title: w.title, day: i18n.t(DAYS[w.weekday - 1] ?? DAYS[0]), from: w.startsAt, to: w.endsAt };
+      const weekday = i18n.t(DAYS[w.weekday - 1] ?? DAYS[0]);
+      const day = w.epochNumber ? i18n.t('plan.coaching.warn.epochDay', { n: w.epochNumber, day: weekday }) : weekday;
+      const when = { title: w.title, day, from: w.startsAt, to: w.endsAt };
+      if (w.code === 'COACHING_NOT_PRESENT')
+        return i18n.t('plan.coaching.warn.absent', { ...when, name: w.studentName, day: longDay(i18n, w.weekday) });
+      if (w.hint) return i18n.t('plan.coaching.warn.coach', when);
       return w.studentName
         ? i18n.t('plan.coaching.warn.overlap', { name: w.studentName, ...when })
         : i18n.t('plan.coaching.warn.overlap.anon', when);
     }
   }
+}
+
+const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3', 'plan.day.4', 'plan.day.5'];
+
+/** "Dienstag" of 1 (Monday) to 5 (Friday). */
+export function longDay(i18n: I18n, weekday: number): string {
+  return i18n.t(LONG_DAYS[weekday - 1] ?? LONG_DAYS[0]!);
 }
 
 /** What the form edits. */
@@ -253,6 +297,9 @@ export function appointmentOf(d: CoachingDraft, studentIds: readonly string[]): 
     inHolidays: false,
     startsInEpoch: false,
     endsInEpoch: false,
+    colour: 0,
+    exceptions: [],
+    elsewhere: [],
   };
 }
 
