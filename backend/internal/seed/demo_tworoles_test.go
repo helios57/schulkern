@@ -6,14 +6,16 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/seed"
-	"github.com/helios57/schulkern/backend/internal/testfx"
 )
 
 // UJ-11.S5: the demo has a persona with two views, and a second reset has him once.
 func TestDemo_twoRoles(t *testing.T) {
-	pool := testfx.NewPool(t)
-	for range 2 {
-		resetAt(t, pool, townsDay)
+	t.Parallel()
+	pool := demoPool(t)
+	for resets := range 2 {
+		if resets > 0 {
+			resetAt(t, pool, townsDay)
+		}
 		if got := scalar[int32](t, pool, `SELECT u.roles FROM users u JOIN demo_personas d USING (user_id) WHERE d.persona = 'UP-04'`); got != int32(authz.RoleTeacher|authz.RoleGuardian) {
 			t.Fatalf("his roles: %d", got)
 		}
@@ -28,8 +30,8 @@ func TestDemo_twoRoles(t *testing.T) {
 
 // The reset after a recovery and an exit in every state, also of a tester's persona: nothing of them is left, and no plan runs later.
 func TestDemo_afterRecoveriesAndExits(t *testing.T) {
-	pool := testfx.NewPool(t)
-	resetAt(t, pool, townsDay)
+	t.Parallel()
+	pool := demoPool(t)
 	ctx := context.Background()
 	for _, sql := range []string{
 		`INSERT INTO staff_exits (user_id, last_day, successor_id, state, planned_by, planned_at, ended_at, row_version)

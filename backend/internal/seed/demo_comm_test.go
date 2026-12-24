@@ -9,15 +9,13 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/core/blob"
 	"github.com/helios57/schulkern/backend/internal/seed"
-	"github.com/helios57/schulkern/backend/internal/testfx"
 )
 
 // REQ-TECH-QA-012: the reset clears what visitors did in the communication (feature comm): announcements with their files, slots,
 // sendings and the settings. The personas keep their accounts, so nothing of it goes by itself.
 func TestReset_theCommunicationOfAVisitorGoes(t *testing.T) {
 	t.Parallel()
-	pool, ctx := testfx.NewPool(t), context.Background()
-	resetAt(t, pool, townsDay)
+	pool, ctx := demoPool(t), context.Background()
 	blobs, err := blob.Open(t.TempDir())
 	if err != nil {
 		t.Fatal(err)

@@ -5,14 +5,13 @@ import (
 	"testing"
 
 	"github.com/helios57/schulkern/backend/internal/seed"
-	"github.com/helios57/schulkern/backend/internal/testfx"
 )
 
 // REQ-TECH-QA-012: the demo has a template of the year report with the texts Schulkern brings along and begun reports that every visitor
 // can go on writing; the reset puts them back also after somebody wrote, finished nothing and told nobody.
 func TestReset_theDemoHasBegunYearReports(t *testing.T) {
 	t.Parallel()
-	pool := testfx.NewPool(t)
+	pool := demoPool(t)
 	check := func() {
 		t.Helper()
 		if n := scalar[int](t, pool, `SELECT count(*) FROM year_report_templates t JOIN school_levels l USING (level_id) WHERE l.name = '`+seed.ReportLevel+`' AND t.site_id IS NULL AND t.opens_on < '2026-10-05'`); n != 2 {
@@ -61,7 +60,6 @@ func TestReset_theDemoHasBegunYearReports(t *testing.T) {
 			t.Errorf("the reset left %d notices, audit rows and events", n)
 		}
 	}
-	resetAt(t, pool, townsDay)
 	check()
 	// A visitor writes for a child without a report and changes a begun one.
 	if _, err := pool.Exec(context.Background(), `

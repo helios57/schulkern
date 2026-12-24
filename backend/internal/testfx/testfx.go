@@ -469,6 +469,17 @@ func NewPool(t testing.TB) *pgxpool.Pool {
 	return poolFor(t, admin, name, cfg)
 }
 
+// NewPool returns a pool on a fresh clone of the derived template, which the first caller builds.
+func (d DerivedTemplate) NewPool(t testing.TB) *pgxpool.Pool {
+	t.Helper()
+	admin := adminOrSkip(t)
+	name, cfg, err := d.CreateClone(context.Background(), admin)
+	if err != nil {
+		t.Fatalf("%v", err)
+	}
+	return poolFor(t, admin, name, cfg)
+}
+
 // NewEmpty returns a pool on a fresh empty database (no migrations), for tests
 // of the migration runner itself.
 func NewEmpty(t testing.TB) *pgxpool.Pool {

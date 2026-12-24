@@ -283,6 +283,7 @@ frontend_build() {
   # What is shipped, not only what is declared: every package in the bundle is on the allowed list.
   node ci/check-deps.mjs --bundle
   node ci/bundle-size.mjs > "$OUT/bundle.txt"
+  node ci/start-files.mjs >> "$OUT/bundle.txt"
   cat "$OUT/bundle.txt"
 }
 
@@ -396,8 +397,11 @@ journeys() {
     # One anchored pattern per file (Playwright reads a /…/ argument as a regular expression on the
     # path), so a file never also selects another whose name ends the same way.
     sed -e 's/[.]/\\./g' -e 's|^|/(^\|/)|' -e 's|$|$/|' "$OUT/shard-files.txt" > "$OUT/shard-filters.txt"
+    # Only the part with the specs of the demo builds the demo templates (ci/shard-plan.mjs keeps them together).
+    demo=0
+    if [ -n "$(xargs grep -lE '\bdemo: true' < "$OUT/shard-files.txt" || true)" ]; then demo=1; fi
     # The paths hold no blanks: one argument per line.
-    PLAYWRIGHT_BLOB_OUTPUT_FILE="$OUT/blob/report-$shard_i.zip" npx playwright test $(cat "$OUT/shard-filters.txt")
+    SCHULKERN_E2E_DEMO_TEMPLATES=$demo PLAYWRIGHT_BLOB_OUTPUT_FILE="$OUT/blob/report-$shard_i.zip" npx playwright test $(cat "$OUT/shard-filters.txt")
   else
     PLAYWRIGHT_JSON_OUTPUT_NAME="$OUT/playwright.json" npx playwright test
   fi

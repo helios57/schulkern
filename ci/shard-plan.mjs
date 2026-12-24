@@ -12,10 +12,13 @@
 //
 // Every item of the input goes into exactly one part (greedy: the longest item first, into the part
 // with the least time so far; ties by name and part number, so every job computes the same plan).
+// The specs that start a demo server stay together in one part, as one item: only that part builds the demo
+// templates, a whole school year each, before its tests (e2e/fixtures/global-setup.ts). Spread over the parts they
+// made every part wait for them.
 // An item without a recorded duration counts with the median, so a new package or spec still runs.
 // The durations only balance the parts: a stale file makes a part longer, never drops a test, and the
 // gate journeys-report still demands every collected test and every part's Go report.
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -27,17 +30,29 @@ const fail = (message) => {
   process.exit(2);
 };
 
+/** What the demo templates cost before the first test, in the seconds of the two workers that wait for them. */
+const DEMO_SECONDS = 120;
+/** Whether a spec file starts a demo server; its global setup needs the demo templates (ci/gates-inner.sh asks the same). */
+const demo = (spec) => {
+  const path = join(dirname(FILE), '..', 'e2e', spec);
+  return existsSync(path) && /\bdemo: true/.test(readFileSync(path, 'utf8'));
+};
+
 export function plan(items, durations, n) {
   const known = Object.values(durations).sort((a, b) => a - b);
   const median = known.length ? known[Math.floor(known.length / 2)] : 1;
-  const weight = (item) => durations[item] ?? median;
-  const sorted = [...new Set(items)].sort((a, b) => weight(b) - weight(a) || (a < b ? -1 : a > b ? 1 : 0));
+  const demos = items.filter(demo);
+  const group = demos.length > 1 && n > 1 ? demos[0] : undefined;
+  const single = (item) => durations[item] ?? median;
+  const weight = (item) => (item === group ? demos.reduce((sum, d) => sum + single(d), DEMO_SECONDS) : single(item));
+  const alone = [...new Set(items)].filter((item) => !group || item === group || !demos.includes(item));
+  const sorted = alone.sort((a, b) => weight(b) - weight(a) || (a < b ? -1 : a > b ? 1 : 0));
   const parts = Array.from({ length: n }, () => ({ load: 0, items: [] }));
   for (const item of sorted) {
     let best = parts[0];
     for (const p of parts) if (p.load < best.load) best = p;
     best.load += weight(item);
-    best.items.push(item);
+    best.items.push(...(item === group ? demos : [item]));
   }
   return parts.map((p) => p.items.sort());
 }

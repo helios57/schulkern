@@ -2,8 +2,11 @@ package seed_test
 
 import (
 	"context"
+	"crypto/sha256"
 	"fmt"
 	"log/slog"
+	"os"
+	"sync"
 	"testing"
 	"time"
 
@@ -30,6 +33,50 @@ type yearCounts struct {
 	study             []int
 	plans, enrolments int
 	sheets, feedbacks int
+}
+
+// testBuild is the checksum of this build of the tests.
+var testBuild = sync.OnceValues(func() (string, error) {
+	path, err := os.Executable()
+	if err != nil {
+		return "", err
+	}
+	build, err := os.ReadFile(path)
+	return fmt.Sprintf("%x", sha256.Sum256(build)), err
+})
+
+// demoPool is a clone of a database that a first reset at townsDay has filled. The tests of what a second reset does to it share that first
+// one, which takes seconds; the template belongs to this build of the tests.
+func demoPool(t *testing.T) *pgxpool.Pool {
+	t.Helper()
+	build, err := testBuild()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return testfx.DerivedTemplate{
+		Variant: "seed tests, the demo at townsDay, build " + build,
+		Fill: func(ctx context.Context, db *pgx.ConnConfig) error {
+			conn, err := pgx.ConnectConfig(ctx, db)
+			if err != nil {
+				return err
+			}
+			defer conn.Close(ctx)
+			dir, err := os.MkdirTemp("", "demo-blobs")
+			if err != nil {
+				return err
+			}
+			defer os.RemoveAll(dir)
+			blobs, err := blob.Open(dir)
+			if err != nil {
+				return err
+			}
+			defer blobs.Close()
+			if _, err := conn.Exec(ctx, `INSERT INTO demo_seed (seeded_at) VALUES ($1) ON CONFLICT DO NOTHING`, townsDay); err != nil {
+				return err
+			}
+			return seed.Reset(ctx, conn, blobs, townsDay, nil, "")
+		},
+	}.NewPool(t)
 }
 
 func resetAt(t *testing.T, pool *pgxpool.Pool, now time.Time) time.Duration {
@@ -541,6 +588,7 @@ func checkOpenPlans(t *testing.T, pool *pgxpool.Pool, now time.Time) int {
 // the plans of the open epoch (REQ-TECH-QA-011).
 // A visitor's paired tablet is paired no more, and the times without use are the ones of the start.
 func TestReset_unpairsTheTablets(t *testing.T) {
+	t.Parallel()
 	pool, ctx := testfx.NewPool(t), context.Background()
 	now := testfx.FixtureStart()
 	for _, sql := range []string{
@@ -614,6 +662,7 @@ func TestReset_everyEpochCombination(t *testing.T) {
 
 // Visitors who used the lunch do not stop the next reset, and leave nothing behind.
 func TestReset_afterTheLunchWasUsed(t *testing.T) {
+	t.Parallel()
 	pool := testfx.NewPool(t)
 	now := time.Date(2026, 11, 2, 8, 0, 0, 0, time.UTC)
 	resetAt(t, pool, now)

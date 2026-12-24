@@ -17,7 +17,8 @@ import { BINARY, DEMO_MAIL_DOMAINS, REPO, sessionDirOf } from './harness';
  *    and builds to a path of its own (SCHULKERN_E2E_BINARY, fixtures/harness.ts).
  *    Then it builds the demo templates (`schulkern-e2e demo-templates`, DEMO_MAIL_DOMAINS): the demo
  *    reset writes a whole school year through the services and takes seconds, so it runs once per
- *    build and domain here, and a demo test's server only clones its result.
+ *    build and domain here, and a demo test's server only clones its result. A part of a sharded run without a
+ *    demo spec says that it needs none (SCHULKERN_E2E_DEMO_TEMPLATES=0, ci/gates-inner.sh).
  * 3. Names the run's two session templates (the second for the servers with the lunch) and generates the field key of all its servers (AGENTS.md
  *    §6.8 Sessions): the setup project (setup/sessions.setup.ts) signs the staff personas in for
  *    real once and keeps that database under the name; every test's server clones its one. The workers
@@ -37,7 +38,8 @@ export default function globalSetup(): () => void {
     stdio: 'inherit',
     env: { ...process.env, CGO_ENABLED: race ? '1' : '0' },
   });
-  execFileSync(BINARY, ['demo-templates', ...DEMO_MAIL_DOMAINS], { cwd: backend, stdio: 'inherit' });
+  if (process.env['SCHULKERN_E2E_DEMO_TEMPLATES'] !== '0')
+    execFileSync(BINARY, ['demo-templates', ...DEMO_MAIL_DOMAINS], { cwd: backend, stdio: 'inherit' });
 
   // Starts with the run's ID when the gates name one, so their leftover check sees it (testfx.Leftover).
   const run = /^[0-9a-f]{8}$/.test(process.env['SCHULKERN_TEST_RUN_ID'] ?? '')

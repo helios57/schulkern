@@ -1,6 +1,6 @@
 # Runs the same gates as a developer machine (ci/gates.sh, every gate inside pinned containers),
 # split into parallel jobs: the journey suite in JOURNEY_SHARDS parts, the Go tests in GO_SHARDS parts,
-# and every other gate. Both are split by recorded duration (ci/shard-plan.mjs, ci/shard-durations.json).
+# the release image with the self-test of the gates, and every other gate. Both are split by recorded duration (ci/shard-plan.mjs, ci/shard-durations.json).
 # The last job, "gates", merges the journey parts with the Go test parts and judges them with
 # the step gate exactly as an unsharded run does (ci/gates-inner.sh, gate journeys-report); it fails
 # when any job failed or any part is missing. The runner needs only Docker; there is no setup-go or
@@ -23,8 +23,8 @@ env:
   # The number of journey parts; the job "shards" derives the matrix of the job "journeys" (1 … JOURNEY_SHARDS) from it.
   JOURNEY_SHARDS: "12"
   # The number of Go test parts; the matrix of the job "go-test" is 1 … GO_SHARDS (job "shards").
-  # Two: a third part cost its set-up of about two and a half minutes and ended no run sooner, the longest journey part does.
-  GO_SHARDS: "2"
+  # Three: with two, the longer part took up to 21 minutes and ended last (issue 495).
+  GO_SHARDS: "3"
   # Two journey workers per job: with four, the race-enabled servers and browsers overload the 4-core runner.
   SCHULKERN_E2E_WORKERS: "2"
   # The base the step gate compares PLAN's Finished slices with (it may only grow): the commit
@@ -33,7 +33,7 @@ env:
   SCHULKERN_STEPS_BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
 
 jobs:
-  # Every gate except the Go tests and the journeys, and the release image.
+  # Every gate except the Go tests, the journeys, the self-test and the release image.
   static:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -48,7 +48,7 @@ jobs:
           go-cache: static
       - name: Gates except go-test and the journeys
         # Through sh: the scripts need no executable bit on the runner.
-        run: sh ci/gates.sh --except "go-test journeys log-scan"
+        run: sh ci/gates.sh --except "go-test journeys log-scan selftest image"
         env:
           # The privacy gate's denylist, kept outside the repository (AGENTS.md §9). Without it the
           # gate fails here (CI=true); the checker never prints a match or a pattern.
@@ -59,6 +59,21 @@ jobs:
         with:
           path: ${{ runner.temp }}/schulkern-cache
           key: ${{ steps.toolchain.outputs.cache-key }}
+
+  # The planted violations, and the release image, which builds everything once more in containers of its own. Beside the other gates they
+  # made "static" the job that ended a run (issue 495).
+  selftest-image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the self-test plants violations in the history too
+      - uses: ./.github/actions/toolchain
+        with:
+          go-cache: static
+      - name: The self-test of the gates and the release image
+        run: sh ci/gates.sh --only "install selftest image"
 
   # The Go tests in GO_SHARDS parts; like the journey parts, the job "gates" merges their reports and fails when one is missing.
   go-test:
@@ -165,7 +180,7 @@ jobs:
   # The name the workflow "image" and every reader of the checks know: green only when every job
   # above is green and the merged results pass the step gate.
   gates:
-    needs: [static, go-test, journeys]
+    needs: [static, selftest-image, go-test, journeys]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -175,7 +190,7 @@ jobs:
           RESULTS: ${{ toJSON(needs) }}
         run: |
           echo "$RESULTS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
-          echo "$RESULTS" | jq -e 'to_entries | length == 3 and all(.value.result == "success")' > /dev/null
+          echo "$RESULTS" | jq -e 'to_entries | length == 4 and all(.value.result == "success")' > /dev/null
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0 # the step gate reads the history of PLAN Status

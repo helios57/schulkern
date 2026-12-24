@@ -571,6 +571,26 @@ echo '{"inputs":{},"outputs":{"main-ABCD1234.js":{"inputs":{"node_modules/@angul
 must_fail "a package in the bundle that no dependency declares" 'bundle holds axe-core' node "$T/ci/check-deps.mjs" --bundle
 restore frontend/dist
 
+# --- the start pages (ci/start-files.mjs, frontend/scripts/starts.mjs) -----------------------------
+# A small build with every start page: a chunk for each source it names, and a boot.js with the lists the build writes.
+START="$TMP/start-build"
+start_build() { node "$T/ci/selftest-fixtures/start-build.mjs" "$START" "$@"; }
+start_gate() { node "$T/ci/start-files.mjs" "$START"; }
+start_build
+must_pass "start pages that load in one wave" start_gate
+start_build unlisted
+must_fail "a file of a start page that no list names" 'start: teacher \(de-CH\) needs 4 waves, at most 3: no list names chunk-.*week-page' start_gate
+start_build chain
+must_fail "files of a start page that are found one after the other" 'start: week \(en\) needs 5 waves, at most 3' start_gate
+start_build many
+must_fail "a start page in too many files" 'start: overview loads [0-9]+ files, at most [0-9]+' start_gate
+start_build large
+must_fail "a start page that is too large" 'start: kitchen loads [0-9]+ bytes, at most [0-9]+' start_gate
+start_build nolists
+must_fail "a boot.js without the lists" 'start: not measured: boot\.js holds no lists' start_gate
+start_build gone
+must_fail "a start page whose source is gone" 'starts: the build holds no src/app/core/people/dashboard\.page\.ts' start_gate
+
 # --- coverage and go test report -----------------------------------------------------------------
 MODULE=github.com/helios57/schulkern/backend
 for scope in internal/core/auth internal/domain/epochs internal/qr internal/qrbill internal/iso20022; do
@@ -1347,16 +1367,22 @@ must_fail "log-scan: server logs without a line" 'not measured: the 1 server log
 # --- privacy (ci/check-privacy.mjs) ---------------------------------------------------------------
 # The denylist comes through the environment, as in CI; the term is made up, and no literal in this
 # file has a number shape the check judges (each is put together at run time).
-PRIV="$T/docs/selftest-privacy.md"
+# The clean run judges the whole tree. Every planted file is judged in a small one: reading 1,700 files again for each of thirty
+# violations was more than half of this gate, and grew with the repository.
+PT="$TMP/privacy-tree"
+mkdir -p "$PT/docs"
+cp "$ORIG/docs/PLAN.md" "$PT/docs/"
+PRIV="$PT/docs/selftest-privacy.md"
 NOHOME="$TMP/no-home"
 mkdir -p "$NOHOME"
-privacy() { env HOME="$NOHOME" SCHULKERN_PRIVACY_DENYLIST="$1" node "$T/ci/check-privacy.mjs" --tree "$T"; }
+privacy() { env HOME="$NOHOME" SCHULKERN_PRIVACY_DENYLIST="$1" node "$T/ci/check-privacy.mjs" --tree "$PT"; }
 # The made-up term is put together at run time too, so this file does not hit its own patterns.
 f=f
 term="Zebra${f}ink Geheim"
 privacy_list='# a comment
 zebra[f]ink[- ]geheim'
-must_pass "privacy on the clean tree" privacy "$privacy_list"
+must_pass "privacy on the clean tree" env HOME="$NOHOME" SCHULKERN_PRIVACY_DENYLIST="$privacy_list" node "$T/ci/check-privacy.mjs" --tree "$T"
+must_pass "privacy on the small tree" privacy "$privacy_list"
 echo "Die Schule heisst $term." > "$PRIV"
 must_fail "privacy: a denylisted term" 'privacy: docs/selftest-privacy\.md:1: denylist pattern #1$' privacy "$privacy_list"
 if grep -qiE "zebra${f}ink|zebra\[f\]" "$TMP/out.txt"; then
@@ -1368,10 +1394,10 @@ allow: nothing-of-this
 drop: schule heisst zebr[a]"
 must_pass "privacy: an allow: line exempts its match" privacy "zebra[f]ink
 allow: heisst zebra[f]ink geheim"
-restore docs/selftest-privacy.md
-echo 'harmless' > "$T/docs/zebra${f}ink-geheim.md"
+rm -f "$PRIV"
+echo 'harmless' > "$PT/docs/zebra${f}ink-geheim.md"
 must_fail "privacy: a denylisted term in a path" 'privacy: \(file #[0-9]+\):0: denylist pattern #1 in the path' privacy "$privacy_list"
-rm -f "$T/docs/zebra${f}ink-geheim.md"
+rm -f "$PT/docs/zebra${f}ink-geheim.md"
 # --staged: a path without a `+++` line (a pure rename, a new empty file) and a binary file.
 PG="$TMP/privgit"
 mkdir -p "$PG"
@@ -1423,18 +1449,18 @@ must_pass "privacy --staged: deleting and moving away denylisted paths" privacy_
 must_pass "privacy fallback: deleting and moving away denylisted paths" privacy_patch "$privacy_list"
 pgit reset -q --hard
 # A line longer than a window is judged to its end, not cut.
-{ head -c 30000 /dev/zero | tr '\0' a; echo "$term"; } > "$T/docs/selftest-long.md"
+{ head -c 30000 /dev/zero | tr '\0' a; echo "$term"; } > "$PT/docs/selftest-long.md"
 must_fail "privacy: a term after 30,000 characters of one line" 'privacy: docs/selftest-long\.md:1: denylist pattern #1$' privacy "$privacy_list"
-rm -f "$T/docs/selftest-long.md"
+rm -f "$PT/docs/selftest-long.md"
 must_fail "privacy --staged: a failing git call prints a fixed message" 'privacy: FAIL: a git call failed' sh -c "cd '$NOHOME' && env GIT_DIR='$NOHOME/none' HOME='$NOHOME' SCHULKERN_PRIVACY_DENYLIST='$privacy_list' node '$T/ci/check-privacy.mjs' --staged"
-echo 'harmless' > "$T/docs/zebra${f}ink-geheim.md"
-echo "$term" >> "$T/docs/zebra${f}ink-geheim.md"
+echo 'harmless' > "$PT/docs/zebra${f}ink-geheim.md"
+echo "$term" >> "$PT/docs/zebra${f}ink-geheim.md"
 must_fail "privacy: a denylisted path does not print its name with the content hit" 'privacy: \(file #[0-9]+\):2: denylist pattern #1$' privacy "$privacy_list"
 if grep -qi "zebra${f}ink-geheim" "$TMP/out.txt"; then
   echo "selftest: privacy prints a denylisted path with a content hit"
   bad=1
 fi
-rm -f "$T/docs/zebra${f}ink-geheim.md"
+rm -f "$PT/docs/zebra${f}ink-geheim.md"
 # A file line that starts with `++` shows up as `+++ …` in the diff: judged, never taken for a header.
 printf '++ %s\nsecond line %s\n' "$term" "$term" > "$PG/plus.txt"
 pgit add .
@@ -1451,12 +1477,12 @@ pgit add .
 must_fail "privacy --staged: a UTF-16 file" 'privacy: u16\.txt:[0-9]+: denylist pattern #1$' privacy_staged "$privacy_list"
 pgit reset -q --hard
 rm -f "$PG/u16.txt"
-printf 'bin\000 %s \n' "$term" > "$T/docs/selftest-bin.bin"
+printf 'bin\000 %s \n' "$term" > "$PT/docs/selftest-bin.bin"
 must_fail "privacy: a binary file in the tree" 'privacy: docs/selftest-bin\.bin:1: denylist pattern #1$' privacy "$privacy_list"
-rm -f "$T/docs/selftest-bin.bin"
-node -e 'require("fs").writeFileSync(process.argv[1], Buffer.from("﻿" + process.argv[2] + "\n", "utf16le"))' "$T/docs/selftest-u16.txt" "$term"
+rm -f "$PT/docs/selftest-bin.bin"
+node -e 'require("fs").writeFileSync(process.argv[1], Buffer.from("﻿" + process.argv[2] + "\n", "utf16le"))' "$PT/docs/selftest-u16.txt" "$term"
 must_fail "privacy: a UTF-16 file in the tree" 'privacy: docs/selftest-u16\.txt:1: denylist pattern #1$' privacy "$privacy_list"
-rm -f "$T/docs/selftest-u16.txt"
+rm -f "$PT/docs/selftest-u16.txt"
 # The full check in a repository without origin/main judges and says that the authors were not.
 PF="$TMP/privfull"
 mkdir -p "$PF"
@@ -1474,9 +1500,9 @@ must_pass "privacy commit-msg: a clean message" privacy_msg "$privacy_list"
 printf 'feat: something\n\nabout %s\n' "$term" > "$TMP/msg.txt"
 must_fail "privacy commit-msg: a denylisted term in the message" 'privacy: \(commit message\):3: denylist pattern #1$' privacy_msg "$privacy_list"
 # Text in another encoding: Windows-1252 (the umlaut is one byte) and UTF-16LE.
-printf 'a;gr\374n-geheim;b\n' > "$T/docs/selftest-cp.csv"
+printf 'a;gr\374n-geheim;b\n' > "$PT/docs/selftest-cp.csv"
 must_fail "privacy: a Windows-1252 file in the tree" 'privacy: docs/selftest-cp\.csv:1: denylist pattern #2$' privacy "$umlist"
-rm -f "$T/docs/selftest-cp.csv"
+rm -f "$PT/docs/selftest-cp.csv"
 printf 'a;gr\374n-geheim;b\n' > "$PG/cp.csv"
 pgit add .
 must_fail "privacy --staged: a Windows-1252 file" 'privacy: cp\.csv:1: denylist pattern #2$' privacy_staged "$umlist"
@@ -1511,9 +1537,9 @@ rm -f "$PF/gates-a.log"
 # Decomposed letters (u + combining diaeresis), a letter beyond latin1 in UTF-16, a Windows-1252
 # typographic apostrophe, and a hit counted once however many views of the bytes show it.
 nfd=$(printf 'u\314\210')
-printf 'a;gr%sn-geheim;b\n' "$nfd" > "$T/docs/selftest-nfd.csv"
+printf 'a;gr%sn-geheim;b\n' "$nfd" > "$PT/docs/selftest-nfd.csv"
 must_fail "privacy: a decomposed letter in content" 'privacy: docs/selftest-nfd\.csv:1: denylist pattern #2$' privacy "$umlist"
-rm -f "$T/docs/selftest-nfd.csv"
+rm -f "$PT/docs/selftest-nfd.csv"
 echo harmless > "$PG/gr${nfd}n-geheim.txt"
 pgit add .
 must_fail "privacy --staged: a decomposed letter in a path" 'privacy: \(a path in the patch #[0-9]+\):0: denylist pattern #2 in the path' privacy_staged "$umlist"
@@ -1529,12 +1555,12 @@ pgit add .
 must_fail "privacy --staged: UTF-16 with a letter beyond latin1" 'privacy: u16c\.txt:[0-9]+: denylist pattern #2$' privacy_staged "$extra"
 pgit reset -q --hard
 rm -f "$PG/u16c.txt"
-node -e 'require("fs").writeFileSync(process.argv[1], Buffer.from("﻿cačka-geheim\n", "utf16le"))' "$T/docs/selftest-u16c.txt"
+node -e 'require("fs").writeFileSync(process.argv[1], Buffer.from("﻿cačka-geheim\n", "utf16le"))' "$PT/docs/selftest-u16c.txt"
 must_fail "privacy: UTF-16 with a letter beyond latin1 in the tree" 'privacy: docs/selftest-u16c\.txt:[0-9]+: denylist pattern #2$' privacy "$extra"
-rm -f "$T/docs/selftest-u16c.txt"
-printf 'x;don\222t-geheim;y\n' > "$T/docs/selftest-ap.csv"
+rm -f "$PT/docs/selftest-u16c.txt"
+printf 'x;don\222t-geheim;y\n' > "$PT/docs/selftest-ap.csv"
 must_fail "privacy: a Windows-1252 apostrophe" 'privacy: docs/selftest-ap\.csv:1: denylist pattern #3$' privacy "$extra"
-rm -f "$T/docs/selftest-ap.csv"
+rm -f "$PT/docs/selftest-ap.csv"
 printf '%s\n' "$term" > "$PG/gr${uml}n.txt"
 pgit add .
 must_fail "privacy --staged: one hit in a file with a non-ASCII name counts once" 'privacy: FAIL: 1 hits in the staged diff' privacy_staged "$privacy_list"
@@ -1592,19 +1618,19 @@ must_fail "privacy: a term added and removed again in unpushed commits" 'privacy
 # Invisible characters and Unicode spaces inside a term.
 shy=$(printf '\302\255')
 nbsp=$(printf '\302\240')
-echo "Die Schule heisst zebra${f}${shy}ink geheim." > "$T/docs/selftest-shy.md"
+echo "Die Schule heisst zebra${f}${shy}ink geheim." > "$PT/docs/selftest-shy.md"
 must_fail "privacy: a soft hyphen inside a term" 'privacy: docs/selftest-shy\.md:1: denylist pattern #1$' privacy "$privacy_list"
-echo "Die Schule heisst zebra${f}ink${nbsp}geheim." > "$T/docs/selftest-shy.md"
+echo "Die Schule heisst zebra${f}ink${nbsp}geheim." > "$PT/docs/selftest-shy.md"
 must_fail "privacy: a no-break space inside a term" 'privacy: docs/selftest-shy\.md:1: denylist pattern #1$' privacy "$privacy_list"
-rm -f "$T/docs/selftest-shy.md"
+rm -f "$PT/docs/selftest-shy.md"
 # A term wrapped over two lines is one hit, in a file and in a patch.
-printf 'Die Schule heisst zebra%sink\ngeheim und so weiter.\n' "$f" > "$T/docs/selftest-wrap.md"
+printf 'Die Schule heisst zebra%sink\ngeheim und so weiter.\n' "$f" > "$PT/docs/selftest-wrap.md"
 must_fail "privacy: a term wrapped over two lines" 'privacy: docs/selftest-wrap\.md:1: denylist pattern #1$' privacy "$privacy_list"
 if [ "$(grep -c 'denylist pattern #1$' "$TMP/out.txt")" -ne 1 ]; then
   echo "selftest: a wrapped term is not reported as exactly one hit"
   bad=1
 fi
-rm -f "$T/docs/selftest-wrap.md"
+rm -f "$PT/docs/selftest-wrap.md"
 printf 'Die Schule heisst zebra%sink\ngeheim und so weiter.\n' "$f" > "$PG/wrap.txt"
 pgit add .
 must_fail "privacy --staged: a term wrapped over two added lines" 'privacy: wrap\.txt:1: denylist pattern #1$' privacy_staged "$privacy_list"
@@ -1690,15 +1716,15 @@ privacy_full4() { (cd "$PF4" && unset GIT_DIR GIT_WORK_TREE && env HOME="$NOHOME
 must_fail "privacy: a term completed by a replacing line in an unpushed commit, restored later" 'privacy: ctx2\.txt:1: denylist pattern #1$' privacy_full4 "$privacy_list"
 # A name in Windows-1252 (not valid UTF-8) is judged through that view, and not printed.
 oe=$(printf '\374')
-: > "$T/docs/gr${oe}n-geheim.md"
+: > "$PT/docs/gr${oe}n-geheim.md"
 must_fail "privacy: a Windows-1252 file name in the tree" 'privacy: \(file #[0-9]+\):0: denylist pattern #2 in the path' privacy "$umlist"
 if grep -qi "geheim" "$TMP/out.txt"; then
   echo "selftest: privacy prints a denylisted Windows-1252 file name"
   bad=1
 fi
-rm -f "$T/docs/gr${oe}n-geheim.md"
-must_fail "privacy: CI without a denylist" 'privacy: FAIL: no denylist' env HOME="$NOHOME" CI=true SCHULKERN_PRIVACY_DENYLIST= node "$T/ci/check-privacy.mjs" --tree "$T"
-must_pass "privacy: no denylist outside CI" env HOME="$NOHOME" CI= SCHULKERN_PRIVACY_DENYLIST= node "$T/ci/check-privacy.mjs" --tree "$T"
+rm -f "$PT/docs/gr${oe}n-geheim.md"
+must_fail "privacy: CI without a denylist" 'privacy: FAIL: no denylist' env HOME="$NOHOME" CI=true SCHULKERN_PRIVACY_DENYLIST= node "$T/ci/check-privacy.mjs" --tree "$PT"
+must_pass "privacy: no denylist outside CI" env HOME="$NOHOME" CI= SCHULKERN_PRIVACY_DENYLIST= node "$T/ci/check-privacy.mjs" --tree "$PT"
 cc=CH
 ahv=756
 cc41=+41
@@ -1716,7 +1742,7 @@ for planted in "IBAN|an IBAN that is no published example|${cc}66 0076 2011 6238
 done
 echo "QR-IBAN ${cc}44 3199 9123 0008 8901 2, AHV 756.1234.5678.97, Tel. +41 44 012 34 56" > "$PRIV"
 must_pass "privacy: the published example numbers" privacy "$privacy_list"
-restore docs/selftest-privacy.md
+rm -f "$PRIV"
 
 # --- API documentation (buf comment rules, backend/tools/apidocs; slice 1D.21, REQ-TECH-RPC-015) ---
 # Every service, RPC, message, field, enum, value and oneof carries a comment (buf lint); every RPC has a rule in authz;
