@@ -66,9 +66,9 @@ test.describe('UJ-13 core alone: the roster from the existing system', () => {
       await expect(page.getByTestId('shell.account.appearance')).toHaveText('Darstellung');
       await expect(page.getByTestId('shell.account.appearance')).toHaveAttribute('href', '/account/appearance');
       await page.getByTestId('shell.account.open').click();
-      // Core alone: the office's navigation is Übersicht, Personen, Termine and Einstellungen.
+      // Core alone: the office's navigation is Übersicht, Personen, Besuche, Termine and Einstellungen.
       const settings = testInfo.project.name === 'phone' ? 'Schule' : 'Einstellungen';
-      await expect.poll(() => navigation(page)).toEqual(['Übersicht', 'Personen', 'Termine', settings]);
+      await expect.poll(() => navigation(page)).toEqual(['Übersicht', 'Personen', 'Besuche', 'Termine', settings]);
 
       // Upload, dry run, commit.
       await openImport(page);

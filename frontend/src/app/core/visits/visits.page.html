@@ -26,7 +26,7 @@
   >
     <h2 class="sk-h2 sk-m0">{{ i18n.t(d.id ? 'visits.edit' : 'visits.add') }}</h2>
     <div class="sk-fieldrow">
-      <sk-field [label]="i18n.t('visits.firstName')" [error]="error('firstName')">
+      <sk-field [label]="i18n.t('visits.firstName')" [error]="wrong().firstName">
         <input
           skInput
           type="text"
@@ -37,7 +37,7 @@
           data-e2e="visits.firstName"
         />
       </sk-field>
-      <sk-field [label]="i18n.t('visits.lastName')" [error]="error('lastName')">
+      <sk-field [label]="i18n.t('visits.lastName')" [error]="wrong().lastName">
         <input
           skInput
           type="text"
@@ -49,7 +49,7 @@
         />
       </sk-field>
     </div>
-    <sk-field [label]="i18n.t('visits.day')" [error]="error('day')">
+    <sk-field [label]="i18n.t('visits.day')" [error]="wrong().day">
       <input
         skInput
         skDate
@@ -102,7 +102,7 @@
           </button>
         }
       </div>
-      @if (error('parts'); as text) {
+      @if (wrong().parts; as text) {
         <p class="sk-error"><sk-icon name="alert" />{{ text }}</p>
       }
     </fieldset>
@@ -121,7 +121,7 @@
         </select>
       </sk-field>
       @if (d.kind === OWN_WORDS) {
-        <sk-field [label]="i18n.t('visits.remark')" [error]="error('remark')">
+        <sk-field [label]="i18n.t('visits.remark')" [error]="wrong().remark">
           <input
             skInput
             type="text"

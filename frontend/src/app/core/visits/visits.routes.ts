@@ -10,25 +10,33 @@ import { visitsDictionary } from './visits.i18n';
 
 const mayLeave = afterLoading((page: { mayLeave(): Promise<boolean> | boolean } | null) => page?.mayLeave() ?? true);
 
-const shared = {
-  path: '',
-  pathMatch: 'full' as const,
-  providers: [VisitsApi],
-  resolve: {
-    visits: () => inject(I18n).register('visits', visitsDictionary),
-    // The save note speaks with the texts of the settings.
-    settings: () => inject(I18n).register('settings', settingsDictionary),
-    styles: () => loadStyles(dailyCss),
-  },
-  canDeactivate: [mayLeave],
+const texts = {
+  visits: () => inject(I18n).register('visits', visitsDictionary),
+  // The save note speaks with the texts of the settings.
+  settings: () => inject(I18n).register('settings', settingsDictionary),
+  styles: () => loadStyles(dailyCss),
 };
 
 /** The announced visits, under /visits (slice 7B.8, board Visits). */
 export const visitsRoutes: Routes = [
-  { ...shared, loadComponent: () => import('./visits.page').then((m) => m.VisitsPage) },
+  {
+    path: '',
+    pathMatch: 'full',
+    providers: [VisitsApi],
+    resolve: texts,
+    canDeactivate: [mayLeave],
+    loadComponent: () => import('./visits.page').then((m) => m.VisitsPage),
+  },
 ];
 
 /** The kinds of visits and the time of their reminder, under /settings/visits (board SettingsDaily). */
 export const visitSettingsRoutes: Routes = [
-  { ...shared, loadComponent: () => import('./visit-settings.page').then((m) => m.VisitSettingsPage) },
+  {
+    path: '',
+    pathMatch: 'full',
+    providers: [VisitsApi],
+    resolve: texts,
+    canDeactivate: [mayLeave],
+    loadComponent: () => import('./visit-settings.page').then((m) => m.VisitSettingsPage),
+  },
 ];

@@ -88,17 +88,19 @@ export class AttendancePage {
     const [a, level] = [this.answer(), this.level()];
     return (a?.groups ?? [])
       .filter((g) => !level || g.levelId === level)
-      .map((g) => ({
-        id: g.visits ? 'visits' : g.levelId || 'none',
-        name: this.i18n.t(g.visits ? 'attendance.visits' : 'attendance.noLevel'),
-        ...(g.levelId ? { name: g.name } : {}),
-        count: peopleText(this.i18n, [g]),
-        split: splitText(this.i18n, [g]),
-        people: g.people.map((p) => ({
-          ...p,
-          text: [p.remark, noteText(this.i18n, p, a!.now)].filter(Boolean).join(', '),
-        })),
-      }));
+      .map((g) => {
+        const name = g.levelId ? g.name : this.i18n.t(g.visits ? 'attendance.visits' : 'attendance.noLevel');
+        return {
+          id: g.visits ? 'visits' : g.levelId || 'none',
+          name,
+          head: this.numbers() ? `${name}: ${peopleText(this.i18n, [g])}` : name,
+          split: splitText(this.i18n, [g]),
+          people: g.people.map((p) => ({
+            ...p,
+            text: [p.remark, noteText(this.i18n, p, a!.now)].filter(Boolean).join(', '),
+          })),
+        };
+      });
   });
   private readonly counted = computed(() => {
     const level = this.level();
@@ -195,13 +197,19 @@ export class AttendancePage {
     this.part.set(DayPart.DAY_PART_UNSPECIFIED);
   }
 
+  /** The site whose week the button prints: the chosen one, also while its list is still on the way. */
+  protected readonly printSite = computed(() => {
+    const a = this.answer();
+    return a?.sites.find((s) => s.id === this.siteId()) ?? a?.site;
+  });
   protected async print(): Promise<void> {
     const a = this.answer();
-    if (!a?.day || this.printing()) return;
+    const day = this.day() ?? this.today() ?? a?.day;
+    if (!a || !day || this.printing()) return;
     this.printing.set(true);
     this.printFailed.set(false);
     try {
-      saveFile(this.document, await this.api.week(folderWeek(a.day), a.site?.id ?? ''));
+      saveFile(this.document, await this.api.week(folderWeek(day), this.printSite()?.id ?? ''));
     } catch (error) {
       console.warn('the week was not made', error);
       this.printFailed.set(true);

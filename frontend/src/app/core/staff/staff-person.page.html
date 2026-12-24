@@ -20,7 +20,7 @@
   <div class="sk-card sk-empty" data-e2e="staff.unknown">{{ i18n.t('staff.unknown') }}</div>
 }
 @if (form.draft(); as d) {
-  <form class="sk-form sk-staff-form" novalidate (submit)="$event.preventDefault(); save()" data-e2e="staff.form">
+  <form class="sk-form sk-staff-fields" novalidate (submit)="$event.preventDefault(); save()" data-e2e="staff.form">
     <div class="sk-fieldrow">
       <sk-field [label]="i18n.t('staff.from')" [error]="wrongFrom()">
         <input

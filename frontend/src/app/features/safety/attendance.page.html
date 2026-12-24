@@ -142,7 +142,7 @@
     <section class="sk-card sk-vstack" [attr.aria-label]="g.name" data-e2e="attendance.group">
       <div>
         <h2 class="sk-h3 sk-m0" data-e2e="attendance.group.head">
-          {{ numbers() ? `${g.name}: ${g.count}` : g.name }}
+          {{ g.head }}
         </h2>
         @if (numbers()) {
           <p class="sk-sm sk-muted sk-m0" data-e2e="attendance.group.split">
@@ -175,7 +175,7 @@
     <section
       class="sk-card sk-vstack sk-at-beside"
       [attr.aria-label]="x.name"
-      [attr.data-e2e]="'attendance.beside.' + x.id"
+      [attr.data-e2e]="`attendance.beside.${x.id}`"
     >
       <div>
         <h2 class="sk-h3 sk-m0">{{ x.name }}</h2>
@@ -199,7 +199,7 @@
     <p class="sk-m0">{{ i18n.t('attendance.print.text') }}</p>
     <button skButton class="sk-self-start" [disabled]="printing()" (click)="print()" data-e2e="attendance.print">
       <sk-icon name="download" />{{
-        a.site ? i18n.t('attendance.print.site', { site: a.site.name }) : i18n.t('attendance.print')
+        printSite() ? i18n.t('attendance.print.site', { site: printSite()!.name }) : i18n.t('attendance.print')
       }}
     </button>
     @if (printFailed()) {

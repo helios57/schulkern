@@ -24,7 +24,9 @@ test.describe('UJ-09 the day of the visit', () => {
     await useSession(karin, 'karin');
     await twoSites(karin, server);
     await withRpc(karin, server, async (rpc) => {
-      const { places, kinds } = await firstValueFrom(rpc.transport.request(service, service.methods.listVisits, { day: undefined }));
+      const { places, kinds } = await firstValueFrom(
+        rpc.transport.request(service, service.methods.listVisits, { day: undefined }),
+      );
       const visit = Visit.fromPartial({
         day: { year: 2027, month: 1, day: 14 },
         siteId: places!.sites.find((s) => s.name === 'Lernwil')!.id,

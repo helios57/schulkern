@@ -100,8 +100,13 @@ describe('AttendancePage', () => {
     const asked: GetAttendanceRequest[] = [];
     const answers: ((a: Partial<GetAttendanceResponse> | null) => void)[] = [];
     const changes = signal(0);
+    const printed: unknown[] = [];
     const api = {
       changes,
+      week: (...of: unknown[]) => {
+        printed.push(of);
+        return Promise.reject(new Error('gone'));
+      },
       get: (r: GetAttendanceRequest) => {
         asked.push(r);
         return new Promise<GetAttendanceResponse>((resolve, reject) =>
@@ -134,7 +139,7 @@ describe('AttendancePage', () => {
     };
     await settle();
     const text = (id: string) => el.querySelector(`[data-e2e="${id}"]`)?.textContent?.replace(/\s+/g, ' ').trim();
-    return { asked, answers, changes, el, settle, text };
+    return { asked, answers, changes, el, printed, settle, text };
   }
   const list = (name: string, more: Partial<GetAttendanceResponse> = {}): Partial<GetAttendanceResponse> => ({
     day: { year: 2027, month: 1, day: 12 },
@@ -175,7 +180,7 @@ describe('AttendancePage', () => {
   });
 
   it('reads another day from its morning on, and nothing for a day that does not exist', async () => {
-    const { asked, answers, el, settle } = await setup();
+    const { asked, answers, el, printed, settle, text } = await setup();
     answers[0]!(list('Lena M.'));
     await settle();
     const day = el.querySelector<HTMLInputElement>('[data-e2e="attendance.day"]')!;
@@ -193,6 +198,18 @@ describe('AttendancePage', () => {
     el.querySelector<HTMLButtonElement>('[data-e2e="attendance.toNow"]')!.click();
     await settle();
     expect(asked.at(-1)).toEqual({ day: undefined, part: 0, siteId: '' });
+
+    // The file is of the week and the site that were chosen, although their list is still on the way.
+    await type('23.02.2027');
+    const site = el.querySelector<HTMLSelectElement>('[data-e2e="attendance.site"]')!;
+    site.value = 's';
+    site.dispatchEvent(new Event('change'));
+    await settle();
+    expect(text('attendance.print')).toContain('Spielhausen');
+    el.querySelector<HTMLButtonElement>('[data-e2e="attendance.print"]')!.click();
+    await settle();
+    expect(printed).toEqual([[{ year: 2027, month: 2, day: 22 }, 's']]);
+    expect(text('attendance.print.failed')).toBeTruthy();
   });
 
   it('shows no number to a reader who does not see everybody, after school nobody counts, and a failed read keeps the last list', async () => {

@@ -24,7 +24,7 @@ import { SessionStore } from '../rpc/session.store';
 import { EditState } from '../settings/edit-state';
 import { SaveNote } from '../settings/save-note';
 import { DailyTabs } from '../shell/daily-tabs';
-import { OWN_WORDS, PARTS, VisitDraft, checkVisit, visitDraft, whenText, whereText } from './visit-form';
+import { OWN_WORDS, PARTS, VisitDraft, VisitErrors, checkVisit, visitDraft, whenText, whereText } from './visit-form';
 import { VisitsApi } from './visits.api';
 
 /**
@@ -84,9 +84,21 @@ export class VisitsPage {
   protected readonly kinds = computed(() =>
     (this.answer()?.kinds ?? []).filter((k) => !k.removed || k.id === this.form.draft()?.kind),
   );
-  private readonly errors = computed(() => {
+  private readonly errors = computed<VisitErrors>(() => {
     const d = this.form.draft();
     return d && this.form.tried() ? checkVisit(d, this.today()).errors : {};
+  });
+  /** The sentence at each field that is wrong. */
+  protected readonly wrong = computed(() => {
+    const e = this.errors();
+    const text = (key: I18nKey | undefined) => (key ? this.i18n.t(key) : '');
+    return {
+      firstName: text(e.firstName),
+      lastName: text(e.lastName),
+      day: text(e.day),
+      parts: text(e.parts),
+      remark: text(e.remark),
+    };
   });
   /** Who is told and when: nobody of a visit today, the team on the last school day before. */
   protected readonly told = computed(() => {
@@ -146,11 +158,6 @@ export class VisitsPage {
     } catch (error) {
       console.warn('the day was not asked for', error);
     }
-  }
-
-  protected error(field: 'firstName' | 'lastName' | 'day' | 'parts' | 'remark'): string {
-    const key: I18nKey | undefined = this.errors()[field];
-    return key ? this.i18n.t(key) : '';
   }
 
   protected edit(v?: Visit): void {

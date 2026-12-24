@@ -11,20 +11,18 @@ import { staffDictionary } from './staff.i18n';
 
 const mayLeave = afterLoading((page: { mayLeave(): Promise<boolean> | boolean } | null) => page?.mayLeave() ?? true);
 
-const shared = {
-  providers: [StaffApi],
-  resolve: {
-    staff: () => inject(I18n).register('staff', staffDictionary),
-    lists: () => inject(I18n).register('lists', listsDictionary),
-    staffStyles: () => Promise.all([loadStyles(listsCss), loadStyles(staffCss)]),
-  },
+const texts = {
+  staff: () => inject(I18n).register('staff', staffDictionary),
+  lists: () => inject(I18n).register('lists', listsDictionary),
+  staffStyles: () => Promise.all([loadStyles(listsCss), loadStyles(staffCss)]),
 };
 
 /** The staff plan of the office (board StaffPlan, slice 7B.2), under /people/staff-plan. */
 export const staffPlanRoutes: Routes = [
   {
     path: '',
-    ...shared,
+    providers: [StaffApi],
+    resolve: texts,
     children: [
       { path: '', pathMatch: 'full', loadComponent: () => import('./staff-plan.page').then((m) => m.StaffPlanPage) },
       {
@@ -50,7 +48,8 @@ export const staffPlanRoutes: Routes = [
 export const myStaffRoutes: Routes = [
   {
     path: '',
-    ...shared,
+    providers: [StaffApi],
+    resolve: texts,
     canDeactivate: [mayLeave],
     loadComponent: () => import('./my-week.page').then((m) => m.MyStaffWeekPage),
   },
