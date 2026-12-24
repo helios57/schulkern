@@ -75,6 +75,38 @@ func TestToCall(t *testing.T) {
 	}
 }
 
+// What a print is compared by (UJ-06.S84): the numbers, the names, the text and whether it is shown, in any order of the children.
+func TestDigest(t *testing.T) {
+	t.Parallel()
+	s := newSchool(t)
+	s.exec(`INSERT INTO guardian_phones (guardian_id, kind, number) VALUES ($1::uuid, 'PRIVATE', '+41330004345')`, s.guardian("Sandra Wyss"))
+	digest := func(rows []lists.EmergencyRow) string {
+		t.Helper()
+		b, err := lists.Digest(rows)
+		if err != nil || len(b) != 32 {
+			t.Fatalf("%x, %v", b, err)
+		}
+		return string(b)
+	}
+	rows := s.toCall(lists.Everybody)
+	was := digest(rows)
+	slices.Reverse(rows)
+	if digest(rows) != was {
+		t.Error("the order counts")
+	}
+	at := slices.IndexFunc(rows, func(r lists.EmergencyRow) bool { return r.ID == s.mael })
+	rows[at].Important, rows[at].Version = true, 1
+	asked := digest(rows)
+	rows[at].Text = "Diabetes"
+	if shown := digest(rows); asked == was || shown == asked {
+		t.Error("the text, or the consent to it, does not count")
+	}
+	s.exec(`UPDATE guardian_phones SET number = '+41330004399' WHERE number = '+41330004345'`)
+	if digest(s.toCall(lists.Everybody)) == was {
+		t.Error("another number does not count")
+	}
+}
+
 // The page (UJ-06.S83): legible, the important information in a box, the foot on every page, a child never torn over two pages. SCHULKERN_SHEET_DIR keeps
 // the files to look at.
 func TestEmergencyPDF(t *testing.T) {

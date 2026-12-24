@@ -38,6 +38,7 @@ test('Andrea writes it down once, Lukas goes on, and the parents hear that it ch
   await coach.goto(`/student/${leo}`);
   await coach.getByTestId('important.show').click();
   await expect(coach.getByTestId('important.shown')).toHaveText(DIABETES);
+  await expect(coach.getByTestId('important.shown')).toHaveCSS('border-top-width', '2px'); // seen without colour too
   await expect(coach.getByTestId('important.meta')).toHaveText('Geändert am 11.01.2027 von Andrea Brunner');
   await coach.getByTestId('important.edit').click();
   await coach.getByTestId('important.text').fill(`${DIABETES}, Test im Etui`);
