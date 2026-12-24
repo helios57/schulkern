@@ -6,9 +6,15 @@ import type { Mail, Message } from './mail';
 import { seed } from './seed';
 import { totpCode, totpStep } from './totp';
 
+const LINK = /https?:\/\/[^\s/]+\/login\/confirm#[\w-]{43}(?=\s|$)/;
+
+/** The mails with a sign-in link, newest first: a notice about something done before may still be on its way to the same person. */
+const linksTo = async (mail: Mail, email: string): Promise<Message[]> =>
+  (await mail.to(email)).filter((m) => LINK.test(m.text));
+
 /** The sign-in link of a mail: the app's confirm page with the token as the fragment. */
 export function linkIn(message: Message): string {
-  const link = /https?:\/\/[^\s/]+\/login\/confirm#[\w-]{43}(?=\s|$)/.exec(message.text);
+  const link = LINK.exec(message.text);
   expect(link, `the mail holds a sign-in link:\n${message.text}`).not.toBeNull();
   return link![0];
 }
@@ -25,11 +31,11 @@ export async function signInByLink(
   mail: Mail,
   email: string,
 ): Promise<string> {
-  const before = (await mail.to(email)).length;
+  const before = (await linksTo(mail, email)).length;
   const asked = await page.request.post('/auth/magic-link', { data: { email } });
   expect(asked.ok(), `the link for ${email} is sent`).toBe(true);
   await server.quiesce();
-  const mails = await mail.to(email);
+  const mails = await linksTo(mail, email);
   expect(mails, 'one new sign-in link').toHaveLength(before + 1);
   const token = new URL(linkIn(mails[0]!)).hash.slice(1);
   const confirmed = await page.request.post('/auth/magic-link/confirm', { data: { token } });
@@ -60,13 +66,13 @@ export function factorOf(server: Server, email: string): Factor | undefined {
  * the code prompt.
  */
 export async function confirmLink(page: Page, server: Server, mail: Mail, email: string): Promise<void> {
-  const before = (await mail.to(email)).length;
+  const before = (await linksTo(mail, email)).length;
   await page.goto('/login');
   await page.getByTestId('auth.login.email').fill(email);
   await page.getByTestId('auth.login.send').click();
   await expect(page).toHaveURL('/login/sent');
   await server.quiesce();
-  const mails = await mail.to(email);
+  const mails = await linksTo(mail, email);
   expect(mails, 'one new sign-in link').toHaveLength(before + 1);
   await page.goto(linkIn(mails[0]!));
   await page.getByTestId('auth.confirm.submit').click();
