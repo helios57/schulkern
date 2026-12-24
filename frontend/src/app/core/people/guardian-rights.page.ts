@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { GuardianFlags, GuardianLink, Person } from '../../../gen/schulkern/core/v1/people';
 import { BackLink } from '../back-link';
@@ -14,6 +14,7 @@ import { I18n, I18nKey } from '../i18n/i18n';
 import { PickupApi } from '../family/pickup.api';
 import { restrictionDays } from '../family/restriction-text';
 import { NoFlags, FLAGS, checked, numericDate, parseDate, plausibleEmail, value, zurichDateTime } from './labels';
+import { injectOwnNavigation } from '../own-navigation';
 import { Attempt, contentOf } from '../rpc/attempt';
 import { PeopleApi } from './people.api';
 
@@ -34,7 +35,8 @@ export class GuardianRightsPage {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(PeopleApi);
   private readonly pickup = inject(PickupApi);
-  private readonly router = inject(Router);
+  /** The way back after the save, which never calls off a link she clicked meanwhile. */
+  private readonly lead = injectOwnNavigation();
   private readonly params = inject(ActivatedRoute).snapshot.paramMap;
   protected readonly id = this.params.get('id') ?? '';
   /** The guardian; "new" links one. */
@@ -233,7 +235,7 @@ export class GuardianRightsPage {
         };
         await this.api.setGuardianFlags({ ...request, idempotencyKey: this.keyFor(request) });
       }
-      await this.router.navigate(['/people', this.id], { replaceUrl: true });
+      await this.lead(() => ({ commands: ['/people', this.id], extras: { replaceUrl: true } }));
     } catch (error) {
       console.warn('saving the rights failed', error);
       if (error instanceof GrpcError && error.message === 'restricted_person') {

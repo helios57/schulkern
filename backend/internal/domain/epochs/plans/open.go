@@ -206,7 +206,7 @@ func DrawRenderers() map[string]notify.Renderer {
 			return t
 		}},
 		// Told to a teacher of the offering once for a whole run of several students (slice 2D.5).
-		KindStaffEnrolments: {Render: func(l i18n.Locale, v notify.View) notify.Text {
+		KindStaffEnrolments: {Children: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
 			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicStaffEnrolment, nil), Link: "/",
 				What: staffEnrolments(l, v)}
 		}},

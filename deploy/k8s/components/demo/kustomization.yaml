@@ -1,6 +1,6 @@
 # The public demo instance (REQ-TECH-QA-012): a test instance with SCHULKERN_DEMO=1. Visitors pick a
 # demo profile on /demo and are signed in as that persona without password, link or second factor.
-# This component only sets the switch: the demo is overlays/test (which already brings the nightly
+# This component only sets the switch and the features: the demo is overlays/test (which already brings the nightly
 # reset, component demo-reset, 03:00 Europe/Zurich, that restores the demo seed and keeps the
 # feedback) plus this component. The hosting side's demo overlay:
 #
@@ -23,6 +23,9 @@
 #   SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM  Secret schulkern: the demo's real
 #                              sender; mail to @example.ch and @demo.schulkern.test is never sent.
 #   SCHULKERN_FEEDBACK_TOKEN   Secret schulkern, as on every test instance.
+# The demo shows every feature there is: SCHULKERN_FEATURES below names them all, and a new feature is added here with its
+# first slice (a Go test of internal/app compares the list with the catalog). A list the hosting side sets itself wins, so
+# it leaves the variable out.
 # The server refuses to boot with SCHULKERN_DEMO=1 and SCHULKERN_ENV=production, so this component
 # never belongs in overlays/production.
 apiVersion: kustomize.config.k8s.io/v1alpha1
@@ -32,3 +35,4 @@ configMapGenerator:
     behavior: merge
     literals:
       - SCHULKERN_DEMO=1
+      - SCHULKERN_FEATURES=epochs,schedules,comm,meals,learning,health,logins,absences,bus,care,safety

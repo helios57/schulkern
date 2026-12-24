@@ -63,12 +63,18 @@ func TestTouched(t *testing.T) {
 	}
 }
 
-type owner struct{ err error }
+type owner struct {
+	err     error
+	attends halfdays.Mask // 0: all of them
+}
 
 var day = time.Date(2027, 2, 1, 0, 0, 0, 0, time.UTC)
 
 func (o owner) Attended(context.Context, halfdays.Querier, []string, time.Time, time.Time) (map[string][]halfdays.Period, error) {
-	return map[string][]halfdays.Period{"leo": {{From: day, To: day.AddDate(0, 1, 0), Attends: halfdays.All}}}, o.err
+	if o.attends == 0 {
+		o.attends = halfdays.All
+	}
+	return map[string][]halfdays.Period{"leo": {{From: day, To: day.AddDate(0, 1, 0), Attends: o.attends}}}, o.err
 }
 
 func (o owner) HalfDayEffects(_ context.Context, _ halfdays.Querier, _ time.Time, c halfdays.Change) ([]halfdays.Effect, error) {
@@ -111,6 +117,28 @@ func TestHooks_registered(t *testing.T) {
 	h.SetTerms(owner{})
 	if got, err := h.Attended(ctx, nil, []string{"leo"}, day, day); err != nil || len(got["leo"]) != 1 {
 		t.Errorf("presence: %v, %v", got, err)
+	}
+	// A pupil at school on Monday morning and nothing else; of somebody nobody knows the week she is there all day (people.WeekAttendance).
+	monday := owner{attends: halfdays.HalfDay{Weekday: 1}.Mask()}
+	for _, c := range []struct {
+		student            string
+		by                 owner
+		on                 time.Time
+		morning, afternoon bool
+	}{{"leo", monday, day, true, false}, {"leo", monday, day.AddDate(0, 0, 1), false, false}, {"leo", owner{}, day, true, true}, {"norah", monday, day, true, true}} {
+		k := &halfdays.Hooks{}
+		k.SetPresence(c.by)
+		if m, a, err := k.AtSchool(ctx, nil, c.student, c.on); err != nil || m != c.morning || a != c.afternoon {
+			t.Errorf("%s on %s: %v, %v, %v", c.student, c.on.Format("Mon"), m, a, err)
+		}
+	}
+	broken := &halfdays.Hooks{}
+	broken.SetPresence(owner{err: errors.New("no answer")})
+	if m, a, err := broken.AtSchool(ctx, nil, "leo", day); err == nil || m || a {
+		t.Errorf("a failed read says %v, %v", m, a)
+	}
+	if !halfdays.BeforeNoon("11:59", "12:15") || halfdays.BeforeNoon("12:15", "12:15") {
+		t.Error("the border between the halves of a day")
 	}
 	if got, err := h.Attended(ctx, nil, nil, day, day); err != nil || got != nil {
 		t.Errorf("nobody asked for: %v, %v", got, err)

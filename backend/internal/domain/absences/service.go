@@ -218,6 +218,8 @@ func (s *Service) effects(ctx context.Context, tx pgx.Tx, now time.Time, p sessi
 type report struct {
 	span
 	student, category, note string
+	// was is the absence it was before a pickup restriction named whoever reported it.
+	was string
 }
 
 // ReportAbsence reports a child absent.
@@ -292,14 +294,14 @@ func (s *Service) ReportAbsence(ctx context.Context, req *absencesv1.ReportAbsen
 			return command.ErrNothing
 		}
 		if pastOpen {
-			if out.Request, err = s.ask(ctx, tx, now, KindPast, p, report{*past, rep.student, rep.category, rep.note}); err != nil {
+			if out.Request, err = s.ask(ctx, tx, now, KindPast, p, report{span: *past, student: rep.student, category: rep.category, note: rep.note}); err != nil {
 				return err
 			}
 		}
 		if !restOpen {
 			return nil
 		}
-		id, d, err := s.save(ctx, tx, now, saving{report: report{*rest, rep.student, rep.category, rep.note}, reporter: p.UserID, reportedAt: now, actor: p})
+		id, d, err := s.save(ctx, tx, now, saving{report: report{span: *rest, student: rep.student, category: rep.category, note: rep.note}, reporter: p.UserID, reportedAt: now, actor: p})
 		if err != nil {
 			return err
 		}

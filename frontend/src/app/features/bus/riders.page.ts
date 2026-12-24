@@ -23,6 +23,7 @@ import { WEEKDAYS, weekdayName } from '../../core/format/weekdays';
 import { I18n, I18nKey } from '../../core/i18n/i18n';
 import { checked, numericDate, value } from '../../core/people/labels';
 import { SessionStore } from '../../core/rpc/session.store';
+import { newestOf } from '../../core/rpc/live-api';
 import { EditState } from '../../core/settings/edit-state';
 import { SaveNote } from '../../core/settings/save-note';
 import { DailyTabs } from '../../core/shell/daily-tabs';
@@ -207,16 +208,20 @@ export class BusRidersPage {
     });
   }
 
+  private readonly loads = newestOf();
+
   private async load(): Promise<void> {
+    const newest = this.loads();
     try {
       const [riders, routes] = await Promise.all([this.api.riders(), this.api.routes()]);
+      if (!newest()) return;
       this.riders.set(riders.riders);
       this.years.set(riders.years);
       this.routes.set(routes.routes);
       this.failed.set(false);
     } catch (error) {
       console.warn('the riders did not load', error);
-      this.failed.set(true);
+      if (newest()) this.failed.set(true);
     }
   }
 

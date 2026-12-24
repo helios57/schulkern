@@ -284,7 +284,7 @@ func TestPlanned_theSameWithAndWithoutAnAbsence(t *testing.T) {
 			p.log = append(p.log, now.Format("Mon 02.01. 15:04"))
 		}
 	}
-	for _, what := range []string{"an absence", "a waiver", "the office signs in", "the other child", "Cancel", "Cancel refused", "SignIn", "SignIn refused", "Quote", "Change", "Subscribe", "End"} {
+	for _, what := range []string{"an absence", "a waiver", "the office signs in", "the other child", "Cancel refused", "SignIn refused", "Quote refused", "Change refused", "Subscribe refused", "End refused"} {
 		if seen[what] == 0 {
 			t.Errorf("no sequence had: %s", what)
 		}
@@ -347,16 +347,18 @@ func TestAbsence_aCreditFromBeforeTheRestriction(t *testing.T) {
 	s.leo = s.student("Mael", "Wyss")
 	s.subscribe(s.as(karin), s.leo, tueThu(christmas, day(2026, 11, 3)))
 	s.clock.Set(at(2026, 11, 9, 7, 0))
+	s.exec(`INSERT INTO pickup_restrictions (student_id, guardian_id, reference, valid_period, recorded_at)
+		SELECT $1::uuid, g.guardian_id, 'Entscheid', '[2026-11-09,)', '2026-11-09' FROM guardians g JOIN users u USING (user_id) WHERE u.email = $2`, s.leo, reto)
 	planned, thu := s.view(reto), day(2026, 11, 12)
+	s.exec(`UPDATE pickup_restrictions SET ended_at = '2026-11-09'`) // not recorded yet
 	s.report(s.leo, wholeDay, thu)
 	if err := s.waive(s.as(thomas), thu, "x"); err != nil {
 		t.Fatal(err)
 	}
-	if s.view(reto) == planned {
+	if !strings.Contains(s.view(reto), "waived:true") {
 		t.Fatal("without a restriction he reads the credit")
 	}
-	s.exec(`INSERT INTO pickup_restrictions (student_id, guardian_id, reference, valid_period, recorded_at)
-		SELECT $1::uuid, g.guardian_id, 'Entscheid', '[2026-11-09,)', '2026-11-09' FROM guardians g JOIN users u USING (user_id) WHERE u.email = $2`, s.leo, reto)
+	s.exec(`UPDATE pickup_restrictions SET ended_at = NULL`)
 	s.quiet()
 	same := func(what string) {
 		t.Helper()

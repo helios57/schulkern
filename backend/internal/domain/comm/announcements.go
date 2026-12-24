@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strconv"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -202,7 +203,7 @@ func (s *Service) readerOf(ctx context.Context, tx pgx.Tx, p session.Principal, 
 // sees is the SQL condition on an announcement a that the reader may read it: a published one that reached a child of hers or a
 // student a teacher looks after, one to an offering she teaches, one to the whole school for every teacher, any for the office. Its arguments are args.
 func (r reader) sees(first int) (string, []any) {
-	n := func(i int) string { return "$" + string(rune('0'+first+i)) }
+	n := func(i int) string { return "$" + strconv.Itoa(first+i) }
 	return `a.state <> 'DRAFT' AND (` + n(0) + `::boolean OR (` + n(1) + `::boolean AND a.audience_kind = 'SCHOOL') OR EXISTS (
 			SELECT 1 FROM announcement_students x WHERE x.announcement_id = a.announcement_id AND x.student_id = ANY(` + n(2) + `::uuid[])
 			AND (a.kind <> 'EVENT' OR x.student_id <> ALL(` + n(3) + `::uuid[]))) OR EXISTS (
@@ -403,7 +404,7 @@ func (s AnnouncementService) ListAnnouncements(ctx context.Context, req *commv1.
 			}
 		}
 		cond, args := r.sees(3)
-		got, more, err := collect(` WHERE NOT ($2 AND (a.author_user_id IS NOT DISTINCT FROM $1::uuid OR $7)) AND `+cond+` ORDER BY a.published_at DESC, a.announcement_id DESC LIMIT $8`,
+		got, more, err := collect(` WHERE NOT ($2 AND (a.author_user_id IS NOT DISTINCT FROM $1::uuid OR $8)) AND `+cond+` ORDER BY a.published_at DESC, a.announcement_id DESC LIMIT $9`,
 			append(append([]any{p.UserID, out.MayWrite}, args...), isAdmin(p), limit+1)...)
 		if err != nil {
 			return err

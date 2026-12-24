@@ -39,13 +39,7 @@ async function publish(teacher: Page, server: Server, title: string, event: bool
 }
 
 test.describe('UJ-10 a pickup restriction in the post', () => {
-  test('no event, no phone list and no notice @UJ-10.S51 @phone', async ({
-    page,
-    server,
-    mail,
-    newPage,
-    shot,
-  }) => {
+  test('no event, no phone list and no notice @UJ-10.S51 @phone', async ({ page, server, mail, newPage, shot }) => {
     const karin = await newPage();
     await useSession(karin, 'karin');
     await guardianAccepts(karin, page, server, mail, RETO);
@@ -72,12 +66,13 @@ test.describe('UJ-10 a pickup restriction in the post', () => {
     await publish(lukas, server, 'Neue Lesebücher', false);
     await publish(lukas, server, 'Waldmorgen', true);
 
-    // Before: he reads both, both numbers, and was told twice.
+    // Before: he reads both, both numbers, and was told.
     const rows = page.getByTestId('comm.received').getByRole('link');
     await page.goto('/post');
     await expect(rows).toHaveCount(2);
     await expect(page.getByTestId('comm.received')).toContainText('Waldmorgen');
-    await expect(page.getByTestId('shell.bell.count')).toHaveText('2');
+    // The letter, the event, and that Sandra released a number of Mael.
+    await expect(page.getByTestId('shell.bell.count')).toHaveText('3');
     await page.getByTestId('comm.tab.phones').click();
     await expect(page.getByTestId('phones.pupil.name')).toHaveText([LEO.name, MAEL.name]);
 

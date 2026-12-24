@@ -18,7 +18,13 @@
 }
 
 @if (draft(); as d) {
-  <form class="sk-form" novalidate (submit)="$event.preventDefault(); save()" data-e2e="restrictions.form">
+  <form
+    [attr.inert]="saving() ? '' : null"
+    class="sk-form"
+    novalidate
+    (submit)="$event.preventDefault(); save()"
+    data-e2e="restrictions.form"
+  >
     <h2 class="sk-h2 sk-m0">
       {{ i18n.t(d.recorded ? 'family.restriction.change' : 'family.restriction.record') }}
     </h2>

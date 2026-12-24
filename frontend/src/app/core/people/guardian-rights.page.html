@@ -35,6 +35,7 @@
     </div>
   }
   <form
+    [attr.inert]="saving() ? '' : null"
     class="sk-vstack sk-pe-col"
     [attr.aria-label]="i18n.t('people.rights.legend', { child: childName() })"
     (submit)="$event.preventDefault(); save()"

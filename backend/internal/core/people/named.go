@@ -92,9 +92,9 @@ func readKept(ctx context.Context, db Querier, now time.Time, userID string) (ke
 			SELECT DISTINCT g.guardian_id, g.user_id FROM student_guardians sg JOIN guardians g USING (guardian_id)
 			WHERE sg.student_id = ANY($1::uuid[]) AND g.user_id IS DISTINCT FROM $2::uuid)
 		SELECT ARRAY(SELECT guardian_id::text FROM others ORDER BY 1),
-		       ARRAY(SELECT user_id::text FROM users WHERE roles & $3 = 0 AND user_id <> $2::uuid
+		       ARRAY(SELECT user_id::text FROM users WHERE roles_at(user_id, roles, $4) & $3 = 0 AND user_id <> $2::uuid
 		             AND (user_id IN (SELECT user_id FROM others) OR user_id IN (SELECT user_id FROM students WHERE student_id = ANY($1::uuid[]))) ORDER BY 1)`,
-		k.students, userID, int32(staffMask)).Scan(&k.guardians, &k.users)
+		k.students, userID, int32(staffMask), now).Scan(&k.guardians, &k.users)
 	return k, err
 }
 
@@ -127,6 +127,9 @@ func (x *Keeper) Guard(pool *pgxpool.Pool) func(ctx context.Context, method stri
 				p = p.InView(corev1.Role_ROLE_GUARDIAN)
 			}
 			return session.WithPrincipal(ctx, p), nil
+		}
+		if authz.ClosedToNamed(method) {
+			return ctx, status.Error(codes.PermissionDenied, "student")
 		}
 		reads := authz.Reads(method)
 		named, err := x.names(ctx, pool, k, namedIn(m.ProtoReflect(), nil), !reads)
@@ -440,7 +443,8 @@ func (s *schema) views(k keptOut, more map[string]Hidden) string {
 		out.WriteString("; ")
 	}
 	// The changed path also makes the statements the connection has prepared look for their tables again.
-	out.WriteString(`SELECT set_config('search_path', 'pg_temp, public', false)`)
+	// The setting tells a query that somebody named reads, although the restriction itself is not there (core notify).
+	out.WriteString(`SELECT set_config('schulkern.named', 'yes', false), set_config('search_path', 'pg_temp, public', false)`)
 	return out.String()
 }
 

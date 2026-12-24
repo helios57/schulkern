@@ -17,6 +17,7 @@
 
 @if (form.draft(); as d) {
   <form
+    [attr.inert]="form.saving() ? '' : null"
     class="sk-card sk-form sk-dl-form"
     novalidate
     (submit)="$event.preventDefault(); send()"

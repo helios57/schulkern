@@ -66,7 +66,10 @@ type Renderer struct {
 	// Whereabouts: the entry tells when or where a student is without naming her (an offering of her plan moved). It disappears for a guardian
 	// whom a pickup restriction names for any student.
 	Whereabouts bool
-	Render      func(l i18n.Locale, v View) Text
+	// Children: the text holds the names of several students, for a member of the staff. It disappears for a reader whom a pickup restriction names
+	// for any student, in every role.
+	Children bool
+	Render   func(l i18n.Locale, v View) Text
 	// View is the role the notice is for, when it is for one alone (the coach's notice of a submitted plan), or the roles of the office: a
 	// reader with several roles opens it in that view, the first of them she has. Without it an entry about a child of hers opens in her view as a guardian.
 	View authz.Role

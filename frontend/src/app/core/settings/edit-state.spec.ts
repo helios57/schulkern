@@ -1,4 +1,5 @@
 import { GrpcError, GrpcStatus } from 'nggorpc';
+import { newestOf } from '../rpc/live-api';
 import { EditState } from './edit-state';
 
 describe('the open form of a setting', () => {
@@ -31,5 +32,36 @@ describe('the open form of a setting', () => {
     form.close();
     expect(form.draft()).toBeNull();
     expect(await form.run(() => Promise.resolve())).toBe(false);
+  });
+
+  it('opens what was clicked while a save ran once it has gone through, and never over a refusal', async () => {
+    const form = new EditState<{ name: string }>();
+    const slow = async (answer: 'saved' | 'refused') => {
+      form.open({ name: 'first' });
+      let end: (ok: boolean) => void = () => undefined;
+      const run = form.run(
+        () =>
+          new Promise<void>(
+            (resolve, reject) => (end = (ok) => (ok ? resolve() : reject(new GrpcError(GrpcStatus.INTERNAL, 'x')))),
+          ),
+      );
+      form.open({ name: 'second' });
+      expect(form.draft()?.name).toBe('first');
+      end(answer === 'saved');
+      // The caller closes the form it saved only when that one is still open.
+      expect(await run).toBe(false);
+      return [form.draft()?.name, form.refusal()];
+    };
+    expect(await slow('saved')).toEqual(['second', '']);
+    expect(await slow('refused')).toEqual(['first', 'x']);
+    expect(await form.run(() => Promise.resolve())).toBe(true);
+  });
+});
+
+describe('the loads of a page', () => {
+  it('know which of them is the newest', () => {
+    const loads = newestOf();
+    const [first, second] = [loads(), loads()];
+    expect([first(), second()]).toEqual([false, true]);
   });
 });

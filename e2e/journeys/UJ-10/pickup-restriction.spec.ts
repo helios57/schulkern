@@ -97,6 +97,7 @@ test.describe('UJ-10 pickup restrictions', () => {
       idempotencyKey: key(),
       id: await personId(page, server, PersonKind.PERSON_KIND_STAFF, ruth.name),
       roles: [Role.ROLE_TEACHER, Role.ROLE_SCHOOL_ADMIN],
+      seen: 'TEACHER',
     });
     const other = await newPage();
     await signIn(other, server, mail, ruth.email);
@@ -159,6 +160,7 @@ test.describe('UJ-10 pickup restrictions', () => {
     await page.getByTestId('people.new.firstName').fill('Peter');
     await page.getByTestId('people.new.lastName').fill('Muster');
     await page.getByTestId('people.new.email').fill('peter.muster@example.ch');
+    await page.getByTestId(`people.new.role.${Role.ROLE_TEACHER}`).check();
     await page.getByTestId('people.new.save').click();
     await expect(page.getByTestId('people.new.restricted')).toContainText('der ein Kind nicht abholen darf');
     await shot('UJ-10.E53', 'PersonEdit');
@@ -197,7 +199,9 @@ test.describe('UJ-10 pickup restrictions', () => {
     await page.getByTestId('shell.stepUp.submit').click();
     await expect(page.getByTestId('restrictions.note')).toHaveText('Beendet und als irrtümlich erfasst vermerkt.');
     await expect(row(page, RETO.name).getByTestId('restrictions.row.state')).toHaveText('Irrtümlich erfasst');
-    await expect(row(page, RETO.name).getByTestId('restrictions.row.reason')).toHaveText('Grund: Falsches Kind gewählt');
+    await expect(row(page, RETO.name).getByTestId('restrictions.row.reason')).toHaveText(
+      'Grund: Falsches Kind gewählt',
+    );
     await shot('UJ-10.E54', 'PickupRestrictions');
   });
 });

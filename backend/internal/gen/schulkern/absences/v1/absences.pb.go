@@ -1669,7 +1669,9 @@ type StoredReport struct {
 	// The category.
 	CategoryId string `protobuf:"bytes,2,opt,name=category_id,json=categoryId,proto3" json:"category_id,omitempty"`
 	// The note.
-	Note          string `protobuf:"bytes,3,opt,name=note,proto3" json:"note,omitempty"`
+	Note string `protobuf:"bytes,3,opt,name=note,proto3" json:"note,omitempty"`
+	// The absence that this was before a pickup restriction named whoever reported it; empty for a report that waited from the start.
+	WasAbsenceId  string `protobuf:"bytes,4,opt,name=was_absence_id,json=wasAbsenceId,proto3" json:"was_absence_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1721,6 +1723,13 @@ func (x *StoredReport) GetCategoryId() string {
 func (x *StoredReport) GetNote() string {
 	if x != nil {
 		return x.Note
+	}
+	return ""
+}
+
+func (x *StoredReport) GetWasAbsenceId() string {
+	if x != nil {
+		return x.WasAbsenceId
 	}
 	return ""
 }
@@ -1904,12 +1913,13 @@ const file_schulkern_absences_v1_absences_proto_rawDesc = "" +
 	"\x03day\x18\x01 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x03day\x12:\n" +
 	"\babsences\x18\x02 \x03(\v2\x1e.schulkern.absences.v1.AbsenceR\babsences\x12=\n" +
 	"\aclasses\x18\x03 \x03(\v2#.schulkern.absences.v1.AbsenceClassR\aclasses\x12\x1b\n" +
-	"\tno_school\x18\x04 \x01(\bR\bnoSchool\"{\n" +
+	"\tno_school\x18\x04 \x01(\bR\bnoSchool\"\xa1\x01\n" +
 	"\fStoredReport\x126\n" +
 	"\x04days\x18\x01 \x01(\v2\".schulkern.absences.v1.AbsenceDaysR\x04days\x12\x1f\n" +
 	"\vcategory_id\x18\x02 \x01(\tR\n" +
 	"categoryId\x12\x12\n" +
-	"\x04note\x18\x03 \x01(\tR\x04note\"0\n" +
+	"\x04note\x18\x03 \x01(\tR\x04note\x12$\n" +
+	"\x0ewas_absence_id\x18\x04 \x01(\tR\fwasAbsenceId\"0\n" +
 	"\x0fAbsencesChanged\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId*w\n" +

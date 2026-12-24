@@ -1,10 +1,14 @@
-import { ChangeDetectionStrategy, Component, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import type { GetPickupListResponse } from '../../../gen/schulkern/core/v1/pickup';
+import { Role } from '../../../gen/schulkern/core/v1/session';
 import type { Phone } from '../../../gen/schulkern/core/v1/people';
 import { Field, Input } from '../../ui/field';
 import { I18n } from '../i18n/i18n';
 import { formatPhone, phoneKey } from '../people/contact';
 import { numericDate, value } from '../people/labels';
+import { ReportSlot } from '../people/report-slot';
+import { injectLive } from '../rpc/connects';
+import { SessionStore } from '../rpc/session.store';
 import { PickupApi } from './pickup.api';
 import { RestrictionBanner } from './restriction-banner';
 
@@ -14,7 +18,7 @@ import { RestrictionBanner } from './restriction-banner';
  */
 @Component({
   selector: 'sk-pickup-list-page',
-  imports: [Field, Input, RestrictionBanner],
+  imports: [Field, Input, ReportSlot, RestrictionBanner],
   templateUrl: './pickup-list.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -27,6 +31,10 @@ export class PickupListPage {
   protected readonly query = signal('');
   protected readonly data = signal<GetPickupListResponse | null>(null);
   protected readonly failed = signal(false);
+  protected readonly live = injectLive(this.failed);
+  private readonly session = inject(SessionStore);
+  /** The care staff start here, so the line with their open fields of the year reports stands here (UJ-02.S88). */
+  protected readonly starts = computed(() => this.session.view() === Role.ROLE_CARE_STAFF);
 
   constructor() {
     let latest = 0;

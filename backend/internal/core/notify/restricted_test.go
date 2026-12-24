@@ -27,6 +27,7 @@ func TestList_restricted(t *testing.T) {
 	registry.Register("x.about", about("about", notify.Renderer{AboutStudent: true}))
 	registry.Register("x.where", about("where", notify.Renderer{Whereabouts: true}))
 	registry.Register("x.school", about("school", notify.Renderer{}))
+	registry.Register("x.several", about("several", notify.Renderer{Children: true}))
 	registry.Register("x.own", about("own", notify.Renderer{AboutStudent: true, Own: true}))
 	mark := func(at int, kind, subject, id, related string) {
 		for _, user := range []string{reto, sandra} {
@@ -41,6 +42,7 @@ func TestList_restricted(t *testing.T) {
 	mark(3, "x.school", notify.SubjectAccount, "", "")
 	mark(4, "x.own", notify.SubjectAccount, "", mael)
 	mark(5, "x.own", notify.SubjectStudent, mael, "")
+	mark(6, "x.several", notify.SubjectAccount, "", "")
 	rd := notify.NewReader(registry)
 	list := func(user string, roles authz.Role) []string {
 		t.Helper()
@@ -50,7 +52,7 @@ func TestList_restricted(t *testing.T) {
 		}
 		return whats(got)
 	}
-	all := []string{"own", "own", "school", "where", "about"}
+	all := []string{"several", "own", "own", "school", "where", "about"}
 	if got := list(reto, authz.RoleGuardian); !slices.Equal(got, all) {
 		t.Fatalf("before: %q", got)
 	}

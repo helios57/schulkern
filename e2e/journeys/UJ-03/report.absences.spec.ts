@@ -235,6 +235,8 @@ test.describe('UJ-03 a guardian reports an absence', () => {
       const row = rows.filter({ hasText: `${who} meldet` });
       if (!(await row.isVisible())) await andrea.getByTestId('requests.back').click();
       await row.click();
+      // The card of the request before stays until the new one is drawn: what is typed belongs to the one that is shown.
+      await expect(card.getByTestId('request.what')).toContainText(`${who} meldet`);
     };
     await open('Reto Wyss');
     await expect(andrea.getByTestId('requests.same')).toContainText(

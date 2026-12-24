@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { BroadcastTemplate } from '../../../gen/schulkern/safety/v1/templates';
 import { I18n, I18nKey } from '../../core/i18n/i18n';
 import { languageKey, value } from '../../core/people/labels';
+import { newestOf } from '../../core/rpc/live-api';
 import { EditState } from '../../core/settings/edit-state';
 import { SaveNote } from '../../core/settings/save-note';
 import { Button } from '../../ui/button';
@@ -68,16 +69,20 @@ export class BroadcastTemplatesPage {
     });
   }
 
+  private readonly loads = newestOf();
+
   private async load(): Promise<void> {
+    const newest = this.loads();
     try {
       const answer = await this.api.list();
+      if (!newest()) return;
       this.locales.set(answer.locales);
       this.defaultLocale.set(answer.defaultLocale);
       this.templates.set(answer.templates);
       this.failed.set(false);
     } catch (error) {
       console.warn('the templates did not load', error);
-      this.failed.set(true);
+      if (newest()) this.failed.set(true);
     }
   }
 

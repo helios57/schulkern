@@ -94,7 +94,8 @@ func calendarChildren(ctx context.Context, tx pgx.Tx, p session.Principal, today
 			return nil, err
 		}
 		for id := range rel.Guardian {
-			if rel.SeesCalendarOf(id) {
+			// Whom a pickup restriction names finds the child here too, and reads that the school tells it by phone.
+			if rel.SeesCalendarOf(id) || rel.WhereaboutsWithheld(id) {
 				ids = append(ids, id)
 			}
 		}

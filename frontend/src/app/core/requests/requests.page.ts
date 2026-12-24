@@ -57,7 +57,10 @@ export class RequestsPage {
         this.api.list({ decided }).then(
           (list) => {
             if (call !== latest) return;
+            // The live event of a decision can be here before the answer to it: then the card is gone before it could say so.
+            const gone = decided ? undefined : this.current();
             this.items.set(grouped(list));
+            if (gone && !list.some((r) => r.id === gone.id)) this.done(gone);
             this.left.update((left) => left.filter((l) => list.some((r) => r.id === l.id)));
             this.loaded.set(true);
             this.failed.set(false);

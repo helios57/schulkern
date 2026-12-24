@@ -426,7 +426,7 @@ func TestLists_withoutTheDatabase(t *testing.T) {
 	list, file, page, roles, classes, printed := "the list", "the file", "a page", "the roles", "the classes", "their file"
 	for table, broken := range map[string][]string{
 		"contact_list_scopes": {list, classes}, "contact_list_settings": {list, file, roles, classes, printed}, "sites": {list, file, roles, classes, printed}, "emergency_contacts": {list, file, page, roles},
-		"emergency_contact_lists": {list, file, page}, "guardian_phones": {list, file, page}, "pickup_restrictions": {list, file, page}, "contact_roles": {list, file, page, roles},
+		"emergency_contact_lists": {list, file, page}, "guardian_phones": {list, file, page}, "pickup_restrictions": {list, file, page, classes, printed}, "contact_roles": {list, file, page, roles},
 		"academic_years": {list, file, classes, printed}, "student_enrollments": {list, file, classes, printed}, "admin_audit_log": {file, printed}, "school_settings": {file, printed}, "coach_deputies": {list, file, classes, printed},
 		"student_guardians": {list, file, page, roles}, "students": {list, file, page, classes, printed},
 	} {

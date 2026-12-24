@@ -6,7 +6,7 @@ kind: Kustomization
 resources:
   - ../../base
 # The nightly reset of the demo seed (slice K10). The public demo instance is this overlay plus components/demo,
-# which only sets SCHULKERN_DEMO=1.
+# which sets SCHULKERN_DEMO=1 and the features the demo shows.
 components:
   - ../../components/demo-reset
 images:

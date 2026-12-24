@@ -143,7 +143,11 @@ func unaware(ctx context.Context, db querier, now time.Time, studentID string, f
 		return nil, err
 	}
 	var out []string
-	for _, id := range slices.Compact(slices.Sorted(slices.Values(append(ids(booking), ids(billing)...)))) {
+	var all []string // also those who are Kept: they are the ones
+	for _, g := range append(booking, billing...) {
+		all = append(all, g.UserID)
+	}
+	for _, id := range slices.Compact(slices.Sorted(slices.Values(all))) {
 		named, err := people.RestrictedFor(ctx, db, people.Days{From: later(first, today), To: last.AddDate(0, 0, 1)}, id)
 		if err != nil {
 			return nil, err

@@ -26,6 +26,11 @@ Die öffentliche Demo läuft auf **[schulkern.ch](https://schulkern.ch)**. Ein K
 - **Mein Coach ist:** Unter *Personen* › *Coaches* stehen die Kinder unter ihrem Coach, auch für die Betreuung und als PDF zum Aufhängen. Das Büro wechselt den Coach direkt in der Zeile; eine Minute lang lässt sich das rückgängig machen, erst danach werden alle informiert. Die Schule stellt ein, ob jede Lehrperson Coach sein kann oder nur Personen mit der Rolle *Coach*.
 - **Wochenpläne aller Coachees:** Unter *Coachees* › *Übersicht* stehen die Wochenpläne untereinander, pro Kind eine kleine Tabelle mit einer Zeile pro Tag. Leere Blockzeiten fallen als «frei» auf. *Alle Wochenpläne als PDF* druckt alle auf einmal, einzelne Kinder lassen sich abwählen. Filtern kann man nach Standort, Stufe, Coach, Klasse und Epoche. Coaches sehen die Kinder der Stufen und Standorte, an denen sie Coachees haben; Schulleitung und Sekretariat finden alle unter *Wochenpläne* im Menü. Für welche Stufen es die Übersicht gibt, stellt die Schulleitung unter *Epochen* ein.
 - **Telefonnummern zum Abmachen:** Eltern geben unter *Post* Nummern mit einer Bezeichnung frei, höchstens drei pro Kind, und ziehen sie jederzeit zurück. Die Eltern der gleichen Stufe am gleichen Standort und das Team sehen sie. Das Büro kann Nummern für Eltern eintragen, die zugestimmt haben; die Eltern erfahren es. Ob eine Liste für eine Stufe oder eine Klasse gilt und wie viele Nummern möglich sind, stellt die Schule ein. Freigaben für die frühere Klassenliste gelten nicht weiter.
+- **Absenzen:** Eltern melden ihr Kind unter *Alltag* mit einem Formular ab, für einen halben Tag, einen Tag oder mehrere, mit Grund und einer Notiz für die Lehrpersonen. Das Mittagessen wird automatisch abgemeldet. Der andere Elternteil erfährt die Tage, nie den Grund. Für vergangene Tage entscheidet das Sekretariat. Alle Lehrpersonen und das Büro sehen, wer heute fehlt und warum.
+- **Schulbus und Hort:** Die Schulleitung erfasst die Linien mit Haltestellen und Zeiten sowie die Hortgruppen mit Plätzen und Preisen. Das Büro trägt ein, welches Kind wann mitfährt; die Eltern und die Fahrerin oder der Fahrer erfahren es. Die Fahrt selbst mit der Liste im Bus und das Buchen im Hort kommen später.
+- **Texte für dringende Nachrichten:** Die Schulleitung bereitet sie in allen Sprachen vor, zum Beispiel *Schule geschlossen*. Das Verschicken kommt später.
+- **Neue Bezugsperson und Sorgerecht:** Eine neue Person bekommt nur die Rechte, die man ihr gibt, auf Wunsch erst ab einem Datum. Eine Änderung gilt sofort, auch auf offenen Seiten.
+- **Abholverbot:** Die Schulleitung erfasst es in einem Formular. Büro und Betreuung sehen es rot, auch auf der neuen Liste, wer welches Kind abholen darf. Die genannte Person findet nirgends mehr, wo das Kind ist, und erfährt nicht, weshalb.
 - **Schuljahr geändert:** Verschiebt die Schulleitung den ersten oder letzten Schultag, passen sich Einschreibungen, Halbtage und Mittagessen an.
 - **Ohne Netz:** Schon geöffnete Bereiche lassen sich weiter ansehen, und die Verbindung ist sofort wieder da, sobald das Gerät Netz hat. Abmelden geht auch ohne Netz.
 - Feedback mit Screenshot direkt aus der App.
@@ -168,7 +173,7 @@ Beim Kind sieht die Schulleitung neben der Klasse der Schule die offizielle Klas
 
 ## Was als Nächstes kommt
 
-Die erste Testversion mit den Epochen ist damit vollständig, und die Demo hat die Grösse einer echten Schule: Vergangene Epochen haben bestätigte Pläne, Abschlüsse und Rückmeldungen. Als Nächstes kommen die Lernberichte und Förderangaben, danach die Absenzen mit dem Bus, die Löhne und die Rechnungen.
+Die erste Testversion mit den Epochen ist damit vollständig, und die Demo hat die Grösse einer echten Schule: Vergangene Epochen haben bestätigte Pläne, Abschlüsse und Rückmeldungen. Als Nächstes kommen die Lernberichte und Förderangaben, danach die Fahrten mit dem Bus und das Buchen im Hort, die Löhne und die Rechnungen.
 
 ### Weitere Funktionen der Grundlagen
 

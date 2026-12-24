@@ -78,7 +78,7 @@ export const peopleRoutes: Routes = [
       {
         path: ':id',
         // Where a member of the staff works (sk-staff-places).
-        resolve: { ...familyTexts, styles: () => loadStyles(datesCss) },
+        resolve: { ...familyTexts, styles: () => loadStyles(datesCss, familyCss) },
         loadComponent: () => import('./person.page').then((m) => m.PersonPage),
       },
       { path: ':id/edit', loadComponent: () => import('./person-edit.page').then((m) => m.PersonEditPage) },

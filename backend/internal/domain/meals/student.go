@@ -320,7 +320,7 @@ func (s *Service) GetFamilyMeals(ctx context.Context, _ *mealsv1.GetFamilyMealsR
 		rows, err := tx.Query(ctx, `
 			SELECT s.student_id::text, bool_or(sg.billing), pickup_restricted(s.student_id, $1::uuid, daterange($2::date, NULL)) FROM students s JOIN student_guardians sg USING (student_id) JOIN guardians g USING (guardian_id)
 			WHERE g.user_id = $1::uuid AND sg.valid_period @> $2::date AND NOT sg.info_only AND (sg.custody OR sg.academic_view)
-			GROUP BY s.student_id ORDER BY s.first_name, s.last_name, s.student_id`, p.UserID, iso(dayOf(now)))
+			GROUP BY s.student_id, s.first_name, s.last_name ORDER BY s.first_name, s.last_name, s.student_id`, p.UserID, iso(dayOf(now)))
 		if err != nil {
 			return err
 		}
@@ -336,7 +336,7 @@ func (s *Service) GetFamilyMeals(ctx context.Context, _ *mealsv1.GetFamilyMealsR
 			kids = nil
 		}
 		for _, k := range kids {
-			c := caller{Principal: p, billing: k.Billing}
+			c := caller{Principal: p, billing: k.Billing, byPhone: k.ByPhone}
 			st, err := readFor(ctx, tx, c, k.ID, r, dayOf(now))
 			if err != nil {
 				return err

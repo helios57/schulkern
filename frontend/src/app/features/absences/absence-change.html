@@ -1,5 +1,11 @@
 @if (form.draft(); as d) {
-  <form class="sk-form sk-card" novalidate (submit)="$event.preventDefault(); save()" data-e2e="absences.change.form">
+  <form
+    [attr.inert]="form.saving() ? '' : null"
+    class="sk-form sk-card"
+    novalidate
+    (submit)="$event.preventDefault(); save()"
+    data-e2e="absences.change.form"
+  >
     <div class="sk-dl-choices" role="group" [attr.aria-label]="i18n.t('absences.change')">
       @for (k of kinds(); track k.id) {
         <button

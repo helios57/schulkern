@@ -270,7 +270,7 @@ func ReminderRenderers() map[string]notify.Renderer {
 			t.What = i18n.T(l, key, map[string]string{"student": name, "epoch": v.Params.Before})
 			return t
 		}},
-		KindPlansWaiting: {Render: func(l i18n.Locale, v notify.View) notify.Text {
+		KindPlansWaiting: {Children: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
 			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicPlanReminder, nil), Link: "/coachees",
 				What: i18n.T(l, i18n.NoticePlansWaiting, map[string]string{"n": v.Params.After, "epoch": v.Params.Before})}
 		}},

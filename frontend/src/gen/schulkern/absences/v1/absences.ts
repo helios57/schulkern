@@ -433,6 +433,8 @@ export interface StoredReport {
   categoryId: string;
   /** The note. */
   note: string;
+  /** The absence that this was before a pickup restriction named whoever reported it; empty for a report that waited from the start. */
+  wasAbsenceId: string;
 }
 
 /** The live event of a change of a child's absences, to the teachers, the office and her guardians: the pages read again. */
@@ -3091,7 +3093,7 @@ export const ListAbsencesResponse: MessageFns<ListAbsencesResponse> = {
 };
 
 function createBaseStoredReport(): StoredReport {
-  return { days: undefined, categoryId: "", note: "" };
+  return { days: undefined, categoryId: "", note: "", wasAbsenceId: "" };
 }
 
 export const StoredReport: MessageFns<StoredReport> = {
@@ -3104,6 +3106,9 @@ export const StoredReport: MessageFns<StoredReport> = {
     }
     if (message.note !== "") {
       writer.uint32(26).string(message.note);
+    }
+    if (message.wasAbsenceId !== "") {
+      writer.uint32(34).string(message.wasAbsenceId);
     }
     return writer;
   },
@@ -3145,6 +3150,14 @@ export const StoredReport: MessageFns<StoredReport> = {
             message.note = reader.string();
             continue;
           }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.wasAbsenceId = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3166,6 +3179,11 @@ export const StoredReport: MessageFns<StoredReport> = {
         ? globalThis.String(object.category_id)
         : "",
       note: isSet(object.note) ? globalThis.String(object.note) : "",
+      wasAbsenceId: isSet(object.wasAbsenceId)
+        ? globalThis.String(object.wasAbsenceId)
+        : isSet(object.was_absence_id)
+        ? globalThis.String(object.was_absence_id)
+        : "",
     };
   },
 
@@ -3180,6 +3198,9 @@ export const StoredReport: MessageFns<StoredReport> = {
     if (message.note !== "") {
       obj.note = message.note;
     }
+    if (message.wasAbsenceId !== "") {
+      obj.wasAbsenceId = message.wasAbsenceId;
+    }
     return obj;
   },
 
@@ -3193,6 +3214,7 @@ export const StoredReport: MessageFns<StoredReport> = {
       : undefined;
     message.categoryId = object.categoryId ?? "";
     message.note = object.note ?? "";
+    message.wasAbsenceId = object.wasAbsenceId ?? "";
     return message;
   },
 };

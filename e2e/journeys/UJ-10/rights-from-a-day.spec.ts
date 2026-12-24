@@ -76,7 +76,7 @@ test.describe('UJ-10 rights', () => {
     // Daniel is told the day; until then nothing changes.
     await father.getByTestId('shell.bell').click();
     await expect(father.getByTestId('notifications.entry.what').first()).toHaveText(
-      'Deine Rechte für Lina Graf: Nur Information → Abholen, Nur Information (ab 14.01.2027)',
+      'Deine Rechte für Lina Graf: Nur Information → Abholen, Nur Information (ab 14.01.2027) (bis 31.07.2027)',
     );
     await father.goto('/');
     await expect(father.getByTestId('shell.child.name')).toBeVisible();

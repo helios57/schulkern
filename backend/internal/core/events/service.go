@@ -89,7 +89,7 @@ func (s *Service) WithKept(f func(ctx context.Context, userID string) ([]string,
 
 // readKept reads who is kept from the account: when a stream of hers opens, and when what she may see changed.
 func (s *Service) readKept(ctx context.Context, userID string) error {
-	if s.keptFrom == nil {
+	if s.keptFrom == nil || userID == "" { // a shared tablet is no person
 		return nil
 	}
 	ids, err := s.keptFrom(ctx, userID)

@@ -17,7 +17,7 @@
   </div>
   <p class="sk-help sk-m0">{{ i18n.t('settings.guardianDefaults.help') }}</p>
   @if (draft(); as d) {
-    <form class="sk-form" novalidate (submit)="$event.preventDefault(); save()">
+    <form [attr.inert]="saving() ? '' : null" class="sk-form" novalidate (submit)="$event.preventDefault(); save()">
       <fieldset class="sk-st-set">
         <legend class="sk-label">{{ i18n.t('settings.guardianDefaults.rights') }}</legend>
         @for (f of list; track f.flag) {

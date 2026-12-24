@@ -385,6 +385,7 @@ test.describe('UJ-03 the lines of the school bus and who rides', () => {
     // The bus of this Monday morning has left: a change of today holds from the next trip on.
     const form = page.getByTestId('bus.route.form');
     await form.getByTestId('bus.stop').nth(0).getByTestId('bus.stop.remove').click();
+    await expect(form.getByTestId('bus.stop.name').first()).toHaveValue('Dorfplatz');
     await form.getByTestId('bus.stop').nth(0).getByTestId('bus.stop.out').fill('07:30');
     await form.getByTestId('bus.route.save').click();
     await expect(form.getByTestId('bus.affected.rider')).toHaveText([

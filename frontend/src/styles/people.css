@@ -335,3 +335,8 @@
   margin: 0;
   padding-left: 20px;
 }
+
+/* The whole sentence on a phone: a chip keeps its words on one line. */
+.sk-pd-forbidden {
+  white-space: normal;
+}

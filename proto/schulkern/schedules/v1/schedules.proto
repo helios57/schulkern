@@ -194,13 +194,10 @@ message ScheduleRequest {
   string override_reason = 17;
   // The preview on the timetable of now; only in the school admin's list of open requests.
   SchedulePreview preview = 18;
-  // The guardians who are told when the request is approved, by name; only in the school admin's list of open requests. A guardian whom a pickup
-  // restriction names is not told where the child will be.
+  // The guardians who are told of the decision, by name; only in the school admin's list of open requests.
   repeated string family_names = 19;
   // The class teacher and the coach who are told of the decision, by name; only in the school admin's list of open requests.
   repeated string staff_names = 20;
-  // The guardians who are told when it is declined, by name; only in the school admin's list of open requests.
-  repeated string declined_family_names = 21;
 }
 
 // Asks for the timetable of a student.

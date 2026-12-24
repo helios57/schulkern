@@ -598,15 +598,12 @@ type ScheduleRequest struct {
 	OverrideReason string `protobuf:"bytes,17,opt,name=override_reason,json=overrideReason,proto3" json:"override_reason,omitempty"`
 	// The preview on the timetable of now; only in the school admin's list of open requests.
 	Preview *SchedulePreview `protobuf:"bytes,18,opt,name=preview,proto3" json:"preview,omitempty"`
-	// The guardians who are told when the request is approved, by name; only in the school admin's list of open requests. A guardian whom a pickup
-	// restriction names is not told where the child will be.
+	// The guardians who are told of the decision, by name; only in the school admin's list of open requests.
 	FamilyNames []string `protobuf:"bytes,19,rep,name=family_names,json=familyNames,proto3" json:"family_names,omitempty"`
 	// The class teacher and the coach who are told of the decision, by name; only in the school admin's list of open requests.
-	StaffNames []string `protobuf:"bytes,20,rep,name=staff_names,json=staffNames,proto3" json:"staff_names,omitempty"`
-	// The guardians who are told when it is declined, by name; only in the school admin's list of open requests.
-	DeclinedFamilyNames []string `protobuf:"bytes,21,rep,name=declined_family_names,json=declinedFamilyNames,proto3" json:"declined_family_names,omitempty"`
-	unknownFields       protoimpl.UnknownFields
-	sizeCache           protoimpl.SizeCache
+	StaffNames    []string `protobuf:"bytes,20,rep,name=staff_names,json=staffNames,proto3" json:"staff_names,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ScheduleRequest) Reset() {
@@ -775,13 +772,6 @@ func (x *ScheduleRequest) GetFamilyNames() []string {
 func (x *ScheduleRequest) GetStaffNames() []string {
 	if x != nil {
 		return x.StaffNames
-	}
-	return nil
-}
-
-func (x *ScheduleRequest) GetDeclinedFamilyNames() []string {
-	if x != nil {
-		return x.DeclinedFamilyNames
 	}
 	return nil
 }
@@ -2146,7 +2136,7 @@ const file_schulkern_schedules_v1_schedules_proto_rawDesc = "" +
 	"\x04from\x18\x01 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x04from\x128\n" +
 	"\athrough\x18\x02 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\athrough\x12\x1b\n" +
 	"\thalf_days\x18\x03 \x01(\tR\bhalfDays\x12\x14\n" +
-	"\x05unset\x18\x04 \x01(\bR\x05unset\"\xea\x06\n" +
+	"\x05unset\x18\x04 \x01(\bR\x05unset\"\xb6\x06\n" +
 	"\x0fScheduleRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1d\n" +
 	"\n" +
@@ -2172,8 +2162,7 @@ const file_schulkern_schedules_v1_schedules_proto_rawDesc = "" +
 	"\apreview\x18\x12 \x01(\v2'.schulkern.schedules.v1.SchedulePreviewR\apreview\x12!\n" +
 	"\ffamily_names\x18\x13 \x03(\tR\vfamilyNames\x12\x1f\n" +
 	"\vstaff_names\x18\x14 \x03(\tR\n" +
-	"staffNames\x122\n" +
-	"\x15declined_family_names\x18\x15 \x03(\tR\x13declinedFamilyNames\"n\n" +
+	"staffNames\"n\n" +
 	"\x12GetScheduleRequest\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x120\n" +

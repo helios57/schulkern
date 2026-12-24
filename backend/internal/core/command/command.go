@@ -13,7 +13,6 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
@@ -30,10 +29,23 @@ type Querier interface {
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
 
+// DB begins the transactions of a runner: the pool, or one transaction in which several commands run together (InTx).
+type DB interface {
+	Begin(ctx context.Context) (pgx.Tx, error)
+	BeginTx(ctx context.Context, options pgx.TxOptions) (pgx.Tx, error)
+}
+
+// InTx runs every command inside one transaction, which the caller commits: a seed that is there as a whole or not at all.
+func InTx(tx pgx.Tx) DB { return inTx{tx} }
+
+type inTx struct{ pgx.Tx }
+
+func (t inTx) BeginTx(ctx context.Context, _ pgx.TxOptions) (pgx.Tx, error) { return t.Begin(ctx) }
+
 // Runner runs the RPCs of one feature.
 type Runner struct {
 	Feature string
-	Pool    *pgxpool.Pool
+	Pool    DB
 	Clock   clock.Clock
 	Log     *slog.Logger
 	// Wake starts the job runner after a commit that queued the neutral emails of notices; nil for none.

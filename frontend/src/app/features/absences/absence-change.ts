@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   OnInit,
   afterNextRender,
@@ -58,6 +59,7 @@ export class AbsenceChange implements OnInit {
   protected readonly form = new EditState<ChangeDraft>();
   private readonly opened = signal<Absence | undefined>(undefined);
   private readonly warned = signal(false);
+  private readonly ends = inject(DestroyRef);
 
   protected readonly today = computed(() => this.session.me()?.today ?? { year: 1970, month: 1, day: 1 });
   /** The days that are over stay: only the office takes them back too. */
@@ -180,7 +182,7 @@ export class AbsenceChange implements OnInit {
       );
       ({ warnings, freed, stillAbsent: still } = answer);
     });
-    if (!done) return;
+    if (!done || this.ends.destroyed) return; // another day was chosen meanwhile
     if (warnings.length > 0) {
       this.warned.set(true);
       return;

@@ -366,20 +366,11 @@ func TestAbsence_aRestrictedGuardian(t *testing.T) {
 		}
 		credits("0") // nothing of it can leave with an export
 		_, err := s.svc.AddMeal(s.as(reto), &mealsv1.AddMealRequest{IdempotencyKey: key(), StudentId: s.leo, Day: thu, Menu: veg})
-		if want(t, "signing in after the cutoff", err, codes.FailedPrecondition, "after_cutoff"); s.heard(reto) != "0 0" {
+		if want(t, "signing in", err, codes.PermissionDenied, "student"); s.heard(reto) != "0 0" {
 			t.Error("a refusal is heard")
 		}
 		if got := s.heard(sandra); got != "3 1" {
 			t.Errorf("Sandra heard %s", got)
-		}
-		// He signs him in for a day on which he is planned already: nothing happens for anybody.
-		rows := s.one(`SELECT string_agg(meal_date || ' ' || row_version || (absent_at IS NOT NULL), ',' ORDER BY meal_date) FROM meal_day_overrides`)
-		if _, err := s.svc.AddMeal(s.as(reto), &mealsv1.AddMealRequest{IdempotencyKey: key(), StudentId: s.leo, Day: fri, Menu: veg}); err != nil {
-			t.Errorf("signing in answers Reto %v", err)
-		}
-		same("signing in")
-		if now := s.one(`SELECT string_agg(meal_date || ' ' || row_version || (absent_at IS NOT NULL), ',' ORDER BY meal_date) FROM meal_day_overrides`); now != rows || s.count(fri) != 0 {
-			t.Errorf("the rows are %s, were %s", now, rows)
 		}
 		// The nightly run in between tells nothing either; it is Friday now, and Thursday is over.
 		s.quiet()
@@ -396,13 +387,13 @@ func TestAbsence_aRestrictedGuardian(t *testing.T) {
 		if got := s.get(reto, s.leo).TotalRappen; got != 13300 {
 			t.Errorf("exported %v: without the waived meal, with the one of Friday, the bill is %d", exported, got)
 		}
-		if n := s.one(`SELECT count(*)::text FROM notifications WHERE position(convert_to('Bis bald.', 'UTF8') IN payload) > 0`); n != "1" {
+		if n := s.one(`SELECT count(*)::text FROM notifications WHERE position(convert_to('Bis bald.', 'UTF8') IN payload) > 0`); n != "0" { // she reads it on her page: no notice about the child reaches her
 			t.Errorf("exported %v: %s notices with the message", exported, n)
 		}
 		if n := s.one(`SELECT count(*)::text FROM meal_day_overrides WHERE waiver_message IS NOT NULL OR waiver_untold IS NOT NULL`); n != "0" {
 			t.Errorf("exported %v: the message is kept in %s rows", exported, n)
 		}
-		if got := s.told(meals.KindWaived); got != "Reto" {
+		if got := s.told(meals.KindWaived); got != "" {
 			t.Errorf("exported %v: told of the waiver when the day is over: %s", exported, got)
 		}
 		s.clock.Set(at(2026, 11, 14, 0, 10))
@@ -413,20 +404,29 @@ func TestAbsence_aRestrictedGuardian(t *testing.T) {
 	}
 }
 
-// What the restricted guardian cancels himself he reads as he did it, also when the absence is withdrawn; whoever may know reads the first of both
-// instants. A single meal that he takes back in time is gone for everybody, as without an absence.
+// lifted runs what somebody did before the restriction was recorded.
+func (s *school) lifted(do func()) {
+	s.exec(`UPDATE pickup_restrictions SET ended_at = '2026-11-02'`)
+	do()
+	s.exec(`UPDATE pickup_restrictions SET ended_at = NULL`)
+}
+
+// What the guardian cancelled himself before a restriction named him he reads as he did it, also when the absence is withdrawn; whoever may know reads
+// the first of both instants. A single meal that he takes back in time is gone for everybody, as without an absence.
 func TestAbsence_aRestrictedGuardianCancels(t *testing.T) {
 	s := restricted(t)
 	thu, fri := day(2026, 11, 12), day(2026, 11, 13)
 	s.report(s.leo, wholeDay, thu, fri)
 	s.clock.Set(at(2026, 11, 11, 18, 0))
 	mine := s.clock.Now()
-	for _, d := range []*commonv1.LocalDate{thu, fri} {
-		if err := s.cancel(s.as(reto), s.leo, d); err != nil {
-			t.Fatal(err)
+	s.lifted(func() {
+		for _, d := range []*commonv1.LocalDate{thu, fri} {
+			if err := s.cancel(s.as(reto), s.leo, d); err != nil {
+				t.Fatal(err)
+			}
 		}
-	}
-	if m := s.meal(reto, thu); m.State != off || !m.CancelledAt.AsTime().Equal(mine) || !m.CanSignIn {
+	})
+	if m := s.meal(reto, thu); m.State != off || !m.CancelledAt.AsTime().Equal(mine) || m.CanSignIn {
 		t.Errorf("Reto reads %v", m)
 	}
 	if m := s.meal(sandra, thu); m.State != off || m.CancelledAt.AsTime().Equal(mine) || m.CanSignIn {
@@ -444,12 +444,12 @@ func TestAbsence_aRestrictedGuardianCancels(t *testing.T) {
 			t.Errorf("expected again, %s reads %v", who, m)
 		}
 	}
-	if _, err := s.svc.AddMeal(s.as(reto), &mealsv1.AddMealRequest{IdempotencyKey: key(), StudentId: s.leo, Day: thu, Menu: veg}); err != nil || s.count(thu) != 1 {
+	if _, err := s.svc.AddMeal(s.as(sandra), &mealsv1.AddMealRequest{IdempotencyKey: key(), StudentId: s.leo, Day: thu, Menu: veg}); err != nil || s.count(thu) != 1 {
 		t.Errorf("signed in again: %v, %d eat", err, s.count(thu))
 	}
 }
 
-// Waived because of the absence, then cancelled by himself: he reads his own cancellation and nothing of the waiver, also when the absence is
+// Waived because of the absence, and cancelled by himself before the restriction: he reads his own cancellation and nothing of the waiver, also when the absence is
 // withdrawn.
 func TestAbsence_aRestrictedGuardianCancelsAWaivedMeal(t *testing.T) {
 	s := restricted(t)
@@ -459,11 +459,13 @@ func TestAbsence_aRestrictedGuardianCancelsAWaivedMeal(t *testing.T) {
 	if err := s.waive(s.as(thomas), thu, "x"); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.cancel(s.as(reto), s.leo, thu); err != nil {
-		t.Fatal(err)
-	}
+	s.lifted(func() {
+		if err := s.cancel(s.as(reto), s.leo, thu); err != nil {
+			t.Fatal(err)
+		}
+	})
 	for _, what := range []string{"while he is absent", "expected again"} {
-		if m := s.meal(reto, thu); m.State != off || m.Waived || !m.CanSignIn {
+		if m := s.meal(reto, thu); m.State != off || m.Waived || m.CanSignIn {
 			t.Errorf("%s Reto reads %v", what, m)
 		}
 		if m := s.meal(sandra, thu); m.State != off || !m.Waived {

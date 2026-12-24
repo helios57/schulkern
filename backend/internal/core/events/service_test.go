@@ -43,9 +43,13 @@ func (s *streamSite) publish(scope string, n int) {
 	}
 }
 
+func claims(user string) *wsgrpc.TicketClaims {
+	return &wsgrpc.TicketClaims{Subject: user, SessionID: "s-" + user, Roles: []string{"GUARDIAN"}}
+}
+
 func (s *streamSite) subscribe(user string, last int64) (*testfx.RPC, uint32, *eventsv1.SubscribeResponse) {
 	s.t.Helper()
-	rpc, _ := testfx.ServePipe(s.t, s.srv, &wsgrpc.TicketClaims{Subject: user, SessionID: "s-" + user, Roles: []string{"GUARDIAN"}})
+	rpc, _ := testfx.ServePipe(s.t, s.srv, claims(user))
 	stream := rpc.Open(subscribe, &eventsv1.SubscribeRequest{LastSeenPubSeq: last})
 	first := &eventsv1.SubscribeResponse{}
 	if r, ok := rpc.Recv(stream, first); !ok {

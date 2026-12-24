@@ -140,6 +140,9 @@ func DemoResetCommand(ctx context.Context, getenv func(string) string, c clock.C
 	if err := seed.WriteDemoEmergencyList(ctx, conn, keys, now); err != nil {
 		return fmt.Errorf("demo-reset: the emergency list: %w", err)
 	}
+	if err := seed.WriteDemoDaily(ctx, conn, now); err != nil {
+		return fmt.Errorf("demo-reset: the daily life: %w", err)
+	}
 	_, err = fmt.Fprintf(out, "schulkern demo-reset: the demo seed is restored (%d personas, %d bound to testers); feedback is kept.\n",
 		len(seed.People()), len(testers))
 	return err

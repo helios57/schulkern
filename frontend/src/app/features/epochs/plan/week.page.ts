@@ -311,6 +311,7 @@ export class MyWeekPage {
     const mine = ++this.loads;
     try {
       await this.api.ensureChildren();
+      if (mine !== this.loads) return;
       if (this.noWeek()) {
         this.model.set(undefined);
         this.failed.set(false);

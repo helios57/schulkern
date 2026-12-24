@@ -14,6 +14,7 @@ import { weekdayList } from '../../core/format/weekdays';
 import { I18n, I18nKey } from '../../core/i18n/i18n';
 import { checked, numericDate, parseDate, value } from '../../core/people/labels';
 import { SessionStore } from '../../core/rpc/session.store';
+import { newestOf } from '../../core/rpc/live-api';
 import { EditState } from '../../core/settings/edit-state';
 import { SaveNote } from '../../core/settings/save-note';
 import { WeekdayPick } from '../../core/settings/weekday-pick';
@@ -109,16 +110,20 @@ export class BusRoutesPage {
     });
   }
 
+  private readonly loads = newestOf();
+
   private async load(): Promise<void> {
+    const newest = this.loads();
     try {
       const answer = await this.api.routes();
+      if (!newest()) return;
       this.routes.set(answer.routes);
       this.drivers.set(answer.drivers);
       this.sites.set(answer.sites);
       this.failed.set(false);
     } catch (error) {
       console.warn('the lines did not load', error);
-      this.failed.set(true);
+      if (newest()) this.failed.set(true);
     }
   }
 

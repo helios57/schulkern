@@ -127,6 +127,9 @@ func family(ctx context.Context, tx pgx.Tx, now, since time.Time, user string, c
 		if err != nil {
 			return err
 		}
+		if held && r.was != "" {
+			continue // it stands among her absences as she sent it: that it waits now would tell her of the restriction
+		}
 		// An approved report is an absence and stands among them.
 		if held || r.status != override.Approved {
 			out.Absences = append(out.Absences, r.wire(held))

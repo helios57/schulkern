@@ -335,6 +335,8 @@ message StoredReport {
   string category_id = 2;
   // The note.
   string note = 3;
+  // The absence that this was before a pickup restriction named whoever reported it; empty for a report that waited from the start.
+  string was_absence_id = 4;
 }
 
 // The live event of a change of a child's absences, to the teachers, the office and her guardians: the pages read again.

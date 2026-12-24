@@ -327,6 +327,12 @@ var judgesEverybody = map[string]bool{
 // JudgesEverybody reports whether an RPC judges for itself what somebody finds whom a pickup restriction names, whatever she is at the school.
 func JudgesEverybody(fullMethod string) bool { return judgesEverybody[fullMethod] }
 
+// ClosedToNamed reports whether an RPC is refused to anybody at the school whom a pickup restriction names for a child, whatever the request says: it
+// writes who pays, for every child at once, so it can neither leave the child out nor tell nothing about her. Somebody else at the school does it.
+func ClosedToNamed(fullMethod string) bool {
+	return fullMethod == "/schulkern.meals.v1.MealBillingService/ExportMealLines"
+}
+
 // JudgesNamed reports whether an RPC of openToNamed judges for itself what it shows her, in all her roles.
 func JudgesNamed(fullMethod string) bool {
 	return fullMethod == "/schulkern.account.v1.AccountService/ListNotifications"

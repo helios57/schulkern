@@ -25,6 +25,7 @@ import { longDate } from '../../core/format/local-date';
 import { I18n, I18nKey } from '../../core/i18n/i18n';
 import { formatPhone } from '../../core/people/contact';
 import { value } from '../../core/people/labels';
+import { newestOf } from '../../core/rpc/live-api';
 import { SessionStore } from '../../core/rpc/session.store';
 import { EditState } from '../../core/settings/edit-state';
 import { SaveNote } from '../../core/settings/save-note';
@@ -166,14 +167,19 @@ export class FamilyAbsencesPage {
     );
   }
 
-  /** Reads the page; a failed call throws. */
-  private async read(): Promise<void> {
+  private readonly loads = newestOf();
+
+  /** Reads the page; a failed call throws. An answer that a later call has overtaken shows nothing. */
+  private async read(): Promise<readonly Absence[]> {
+    const newest = this.loads();
     const answer = await this.api.family();
+    if (!newest()) return answer.absences;
     this.children.set(answer.children);
     this.categories.set(answer.categories);
     this.absences.set(answer.absences);
     this.phone.set(answer.schoolPhone);
     this.failed.set(false);
+    return answer.absences;
   }
 
   protected async load(): Promise<void> {
@@ -181,7 +187,7 @@ export class FamilyAbsencesPage {
     try {
       await this.read();
       // The page opens on the report, like the board; afterwards it opens only on a click.
-      if (opening && !this.form.draft()) this.open(this.children()![0]);
+      if (opening && !this.form.draft()) this.open(this.children()?.[0]);
     } catch (error) {
       console.warn('the absences did not load', error);
       this.failed.set(true);
@@ -190,8 +196,7 @@ export class FamilyAbsencesPage {
 
   /** For *Neuen Stand laden* in an open change. */
   protected readonly fresh = async (id: string): Promise<Absence | undefined> => {
-    await this.read();
-    return this.absences().find((a) => a.id === id);
+    return (await this.read()).find((a) => a.id === id);
   };
 
   private open(child: AbsenceChild | undefined, like?: ReportDraft): void {

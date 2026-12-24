@@ -403,6 +403,9 @@ func (s *Service) GetModule(ctx context.Context, req *epochsv1.GetModuleRequest)
 }
 
 func fieldsOf(f *epochsv1.ModuleFields) Fields {
+	if f == nil {
+		f = &epochsv1.ModuleFields{}
+	}
 	return Fields{Title: f.GetTitle(), SubjectID: f.GetSubjectId(), Kind: f.GetKind(), Workload: int(f.GetWorkloadTenths()), Description: f.GetDescription(),
 		CompletionCriteria: f.GetCompletionCriteria(), LearningGoals: f.GetLearningGoals(), AdditionalInfo: f.GetAdditionalInfo(), Code: f.GetCode(),
 		TypeLabel: f.GetTypeLabel(), TypeBuiltin: f.GetTypeBuiltin(), Excluded: f.ExcludedFromEvaluation}

@@ -35972,19 +35972,12 @@
             "description": "Who decided or withdrew it; empty while it is open.",
             "type": "string"
           },
-          "declinedFamilyNames": {
-            "description": "The guardians who are told when it is declined, by name; only in the school admin's list of open requests.",
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          },
           "effectiveFrom": {
             "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
             "description": "The first day of the change."
           },
           "familyNames": {
-            "description": "The guardians who are told when the request is approved, by name; only in the school admin's list of open requests. A guardian whom a pickup restriction names is not told where the child will be.",
+            "description": "The guardians who are told of the decision, by name; only in the school admin's list of open requests.",
             "items": {
               "type": "string"
             },

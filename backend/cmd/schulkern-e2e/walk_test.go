@@ -21,12 +21,16 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/core/session"
+	absencesv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/absences/v1"
 	accountv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/account/v1"
+	busv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/bus/v1"
 	commv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/comm/v1"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 	eventsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/events/v1"
+	loginsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/logins/v1"
 	mealsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/meals/v1"
 	schedulesv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/schedules/v1"
 	"github.com/helios57/schulkern/backend/internal/pdf/pdftest"
@@ -45,6 +49,7 @@ const (
 	markStreet            = "Zmarkweg"
 	markRoom              = "Zimmer Marks"
 	markModule            = "Marksmodul"
+	markPersonal          = "Einzelstunde Marks" // the title of the module of her personal offering
 	markRestriction       = "KESB 2026-114"
 	markPlace             = "ZMARK" // begins everything that says where the child is: a room, a title, a note, an event
 )
@@ -65,28 +70,110 @@ var ownNotices = map[string]string{
 }
 
 // noChild are the notices to an account that name no child and are about none: about the work of a teacher, or the school.
-var noChild = map[string]string{}
+var noChild = map[string]string{
+	"comm.message_waits":               "during her own absence a message waits for her",
+	"bus.driver_ends":                  "her work as the driver, no child",
+	"bus.driver_rides":                 "about a child it is hidden; without one it names none",
+	"bus.driver_route":                 "her work as the driver, no child",
+	"bus.driver_set":                   "her work as the driver, no child",
+	"bus.driver_unset":                 "her work as the driver, no child",
+	"comm.back":                        "who stands in for whom, no child",
+	"comm.delegate_away":               "who stands in for whom, no child",
+	"comm.delegate_gone":               "who stands in for whom, no child",
+	"comm.delegate_gone_office":        "who stands in for whom, no child",
+	"comm.message":                     "about a child it is hidden; without one it names none",
+	"comm.message_for":                 "about a child it is hidden; without one it names none",
+	"comm.message_urgent":              "about a child it is hidden; without one it names none",
+	"comm.quiet_hours":                 "who stands in for whom, no child",
+	"comm.stand_in":                    "who stands in for whom, no child",
+	"comm.stand_in_over":               "who stands in for whom, no child",
+	"core.api_access_narrowed":         "accounts, roles and classes of the school, no child",
+	"core.api_key_revoked":             "accounts, roles and classes of the school, no child",
+	"core.calendar_renewed":            "accounts, roles and classes of the school, no child",
+	"core.class_teacher_changed":       "accounts, roles and classes of the school, no child",
+	"core.coach_deputy":                "accounts, roles and classes of the school, no child",
+	"core.language_off":                "accounts, roles and classes of the school, no child",
+	"core.provider_off":                "accounts, roles and classes of the school, no child",
+	"core.recovery_decided":            "accounts, roles and classes of the school, no child",
+	"core.recovery_opened":             "accounts, roles and classes of the school, no child",
+	"core.recovery_own":                "accounts, roles and classes of the school, no child",
+	"core.role_days":                   "accounts, roles and classes of the school, no child",
+	"core.roles_changed":               "accounts, roles and classes of the school, no child",
+	"core.staff_exit":                  "accounts, roles and classes of the school, no child",
+	"core.staff_handover":              "accounts, roles and classes of the school, no child",
+	"dates.cancelled":                  "a date of the school",
+	"dates.moved":                      "a date of the school",
+	"epochs.cancel_decided":            "an offering by its title, no child",
+	"epochs.cancel_requested":          "an offering by its title, no child",
+	"epochs.completions_open":          "an offering by its title, no child",
+	"epochs.enrolment_open":            "the epochs and surveys of the school",
+	"epochs.epoch_changed":             "the epochs and surveys of the school",
+	"epochs.feedback_open":             "an offering by its title, no child",
+	"epochs.module_hours_gone":         "an offering by its title, no child",
+	"epochs.offering_cancelled":        "an offering by its title, no child",
+	"epochs.offering_cancelled_plan":   "an offering by its title, no child",
+	"epochs.offering_changed":          "an offering by its title, no child",
+	"epochs.offerings_copied":          "an offering by its title, no child",
+	"epochs.offerings_created":         "an offering by its title, no child",
+	"epochs.offerings_imported":        "an offering by its title, no child",
+	"epochs.series_loosened_staff":     "an offering by its title, no child",
+	"epochs.survey_moved":              "the epochs and surveys of the school",
+	"epochs.survey_open":               "the epochs and surveys of the school",
+	"epochs.survey_reminder":           "the epochs and surveys of the school",
+	"epochs.survey_results":            "the epochs and surveys of the school",
+	"epochs.teacher_added":             "an offering by its title, no child",
+	"epochs.teacher_lead":              "an offering by its title, no child",
+	"epochs.teacher_removed":           "an offering by its title, no child",
+	"epochs.teacher_second":            "an offering by its title, no child",
+	"epochs.window_changed":            "the epochs and surveys of the school",
+	"epochs.year_planning_open":        "the epochs and surveys of the school",
+	"health.emergency":                 "about a child it is hidden; without one it names none",
+	"learning.year_report_due":         "how many reports wait, without a name",
+	"learning.year_report_due_finish":  "how many reports wait, without a name",
+	"learning.year_report_due_reading": "how many reports wait, without a name",
+	"learning.year_report_handed_on":   "how many reports wait, without a name",
+	"learning.year_report_opens":       "how many reports wait, without a name",
+	"learning.year_report_read":        "how many reports wait, without a name",
+	"learning.year_report_reminded":    "how many reports wait, without a name",
+}
 
 // openAnswers are the answers that hold a mark and still tell nothing about the child, with the reason.
 var openAnswers = map[string]map[string]string{
-	"/schulkern.epochs.v1.ModuleService/ListAllModules":      {markModule: "the catalog"},
-	"/schulkern.epochs.v1.ModuleService/ListMyModules":       {markModule: "the catalog"},
-	"/schulkern.epochs.v1.ModuleService/GetModule":           {markModule: "the catalog"},
-	"/schulkern.core.v1.SettingsService/GetSchoolSettings":   {markRoom: "the rooms of the school"},
-	"/schulkern.epochs.v1.CatalogService/GetOffering":        {markModule: "the catalog", markRoom: "an offering of the catalog, without who is in it"},
-	"/schulkern.epochs.v1.CatalogService/ListEpochOfferings": {markModule: "the catalog", markRoom: "the catalog"},
-	"/schulkern.epochs.v1.TimetableService/GetTimetable":     {markModule: "the catalog", markRoom: "the timetable of the school, without who is in it"},
-	"/schulkern.epochs.v1.TimetableService/GetTimetablePdf":  {markModule: "the catalog", markRoom: "the timetable of the school, without who is in it"},
-	"/schulkern.epochs.v1.TeacherService/GetTeacherOffering": {markModule: "the offering itself", markRoom: "the offering itself"},
-	"/schulkern.core.v1.FamilyService/ListMyChildren":        {markChild: "his own child, by name", "ID": "his own child, by name"},
-	"/schulkern.core.v1.ChoreService/ListFamilyChores":       {markChild: "the chores of his own child, no day and no place", "ID": "the chores of his own child"},
-	"/schulkern.account.v1.AccountService/ListNotifications": {"ID": "his own rights link to the child"},
+	"/schulkern.epochs.v1.ReportService/GetEpochReport":                {markModule: "what the child learns, without a time or a place"},
+	"/schulkern.epochs.v1.ReportService/GetEpochReportPdf":             {markModule: "what the child learns, without a time or a place"},
+	"/schulkern.epochs.v1.ReportService/GetYearReport":                 {markModule: "what the child learns, without a time or a place"},
+	"/schulkern.epochs.v1.ReportService/GetYearReportPdf":              {markModule: "what the child learns, without a time or a place"},
+	"/schulkern.epochs.v1.ModuleService/ListAllModules":                {markModule: "the catalog", markPersonal: "the catalog"},
+	"/schulkern.epochs.v1.ModuleService/ListMyModules":                 {markModule: "the catalog", markPersonal: "the catalog"},
+	"/schulkern.epochs.v1.ModuleService/GetModule":                     {markModule: "the catalog"},
+	"/schulkern.epochs.v1.ModuleService/ArchiveModule":                 {markModule: "the catalog"},
+	"/schulkern.epochs.v1.ModuleService/RestoreModule":                 {markModule: "the catalog"},
+	"/schulkern.epochs.v1.ModuleService/SetModuleRules":                {markModule: "the catalog"},
+	"/schulkern.epochs.v1.CatalogService/CancelOffering":               {markModule: "the offering itself", markRoom: "the offering itself"},
+	"/schulkern.epochs.v1.CatalogService/CopyOffering":                 {markModule: "the offering itself", markRoom: "the offering itself"},
+	"/schulkern.epochs.v1.CatalogService/ReleaseOffering":              {markModule: "the offering itself", markRoom: "the offering itself"},
+	"/schulkern.epochs.v1.DaySheetService/GetDaySheetPdf":              {markModule: "the offerings of a day, without her"},
+	"/schulkern.epochs.v1.EnrolmentAdminService/GetOfferingEnrolments": {markModule: "the offering itself, without her", markRoom: "the offering itself, without her"},
+	"/schulkern.epochs.v1.EvaluationService/GetOfferingFeedback":       {markModule: "the offering itself, without her"},
+	"/schulkern.epochs.v1.ExportService/ExportControlSheet":            {markModule: "the offering itself, without her", markRoom: "the offering itself, without her"},
+	"/schulkern.epochs.v1.ExportService/ExportParticipants":            {markModule: "the offering itself, without her", markRoom: "the offering itself, without her"},
+	"/schulkern.epochs.v1.ExportService/GetExports":                    {markModule: "the offerings of the epoch", markRoom: "the offerings of the epoch"},
+	"/schulkern.comm.v1.ConferenceService/GetConferenceForm":           {markRoom: "the rooms of the school"},
+	"/schulkern.core.v1.SettingsService/GetSchoolSettings":             {markRoom: "the rooms of the school"},
+	"/schulkern.epochs.v1.CatalogService/GetOffering":                  {markModule: "the catalog", markRoom: "an offering of the catalog, without who is in it"},
+	"/schulkern.epochs.v1.CatalogService/ListEpochOfferings":           {markModule: "the catalog", markRoom: "the catalog"},
+	"/schulkern.epochs.v1.TimetableService/GetTimetable":               {markModule: "the catalog", markRoom: "the timetable of the school, without who is in it"},
+	"/schulkern.epochs.v1.TimetableService/GetTimetablePdf":            {markModule: "the catalog", markRoom: "the timetable of the school, without who is in it"},
+	"/schulkern.epochs.v1.TeacherService/GetTeacherOffering":           {markModule: "the offering itself", markRoom: "the offering itself"},
+	"/schulkern.core.v1.FamilyService/ListMyChildren":                  {markChild: "his own child, by name", "ID": "his own child, by name"},
+	"/schulkern.core.v1.ChoreService/ListFamilyChores":                 {markChild: "the chores of his own child, no day and no place", "ID": "the chores of his own child"},
+	"/schulkern.account.v1.AccountService/ListNotifications":           {"ID": "his own rights link to the child"},
 }
 
 // notWalked are the RPCs the walk cannot call, with the reason.
 var notWalked = map[string]string{
-	"/schulkern.events.v1.EventService/Subscribe":            "the live stream; its scopes are tested in core/events",
-	"/schulkern.epochs.v1.SurveyService/ExportSurveyResults": "a stream of answers without persons",
+	"/schulkern.account.v1.AccountService/EndAllSessions": "it signs her out and says nothing",
+	"/schulkern.events.v1.EventService/Subscribe":         "the live stream; its scopes are tested in core/events",
 }
 
 // walkWorld is a school in which everything there is about Mael exists.
@@ -100,7 +187,7 @@ type walkWorld struct {
 // newWalkWorld builds it; without the ban it is the twin: the same school in which no restriction was recorded.
 func newWalkWorld(t *testing.T, ban bool) *walkWorld {
 	t.Helper()
-	w := &walkWorld{harness: apiHarness(t, "epochs,schedules,comm,meals,learning,health")}
+	w := &walkWorld{harness: apiHarness(t, "epochs,schedules,comm,meals,learning,health,logins,absences,bus,care,safety")}
 	w.setClock(zurich(2026, 10, 6, 9))
 	w.exec(`UPDATE users SET status = 'ACTIVE' WHERE email = $1`, reto.Email)
 	w.exec(`UPDATE students SET first_name = $1 WHERE first_name = 'Mael' AND last_name = 'Wyss'`, markChild)
@@ -143,7 +230,7 @@ func newWalkWorld(t *testing.T, ban bool) *walkWorld {
 		return m.Module.Id, o.Offering.Id
 	}
 	module, offering := offer(markModule, 3, false)
-	_, personal := offer("ZMARKPERSONAL", 4, true)
+	_, personal := offer(markPersonal, 4, true)
 	var enrolled epochsv1.EnrolResponse
 	unary(t, karin, planService+"Enrol", &epochsv1.EnrolRequest{IdempotencyKey: key(), StudentId: w.mael, OfferingId: offering}, &enrolled)
 	w.exec(`UPDATE enrolments SET student_note = 'ZMARKNOTE' WHERE enrolment_id = $1::uuid`, enrolled.Enrolment.Id)
@@ -194,6 +281,29 @@ func newWalkWorld(t *testing.T, ban bool) *walkWorld {
 	unary(t, lukas, postService+"SaveAnnouncement", &commv1.SaveAnnouncementRequest{IdempotencyKey: key(), Publish: true, Content: &commv1.AnnouncementContent{
 		Kind: commv1.AnnouncementKind_ANNOUNCEMENT_KIND_LETTER, Title: "Theatergruppe", Text: "Kostüme mitbringen.",
 		Audience: &commv1.Audience{Kind: commv1.AudienceKind_AUDIENCE_KIND_GROUP, GroupName: "Theater", Ids: []string{w.mael, leo}}}}, &both)
+	// Sandra reports her absent, writes to a teacher about her, and the office enters her bus and her access to a service.
+	unary(t, sandra, "/schulkern.absences.v1.AbsenceService/ReportAbsence", &absencesv1.ReportAbsenceRequest{IdempotencyKey: key(), StudentId: w.mael, Note: "ZMARKABSENCE",
+		Days:       &absencesv1.AbsenceDays{FirstDay: &commonv1.LocalDate{Year: 2026, Month: 11, Day: 16}, LastDay: &commonv1.LocalDate{Year: 2026, Month: 11, Day: 18}, Half: absencesv1.AbsenceHalf_ABSENCE_HALF_DAY},
+		CategoryId: w.text(`SELECT category_id::text FROM absence_categories WHERE builtin = 'ILLNESS'`)}, &absencesv1.ReportAbsenceResponse{})
+	var thread commv1.StartThreadResponse
+	unary(t, sandra, "/schulkern.comm.v1.MessageService/StartThread", &commv1.StartThreadRequest{IdempotencyKey: key(), StudentId: w.mael, Topic: "ZMARKTHREAD", Text: "ZMARKTEXT",
+		Recipient: &commv1.Recipient{Kind: commv1.RecipientKind_RECIPIENT_KIND_TEACHER, UserId: w.userID(seed.Lukas)}}, &thread)
+	var line busv1.SaveBusRouteResponse
+	unary(t, karin, "/schulkern.bus.v1.BusRouteService/SaveBusRoute", &busv1.SaveBusRouteRequest{IdempotencyKey: key(), Route: &busv1.BusRoute{Name: "Route Nord", Seats: 8, DriverUserId: w.userID(seed.Beat),
+		Timetables: []*busv1.BusTimetable{{OutWeekdays: []int32{1, 2, 3, 4, 5}, ArrivesAt: "07:50", HomeWeekdays: []int32{1, 2, 4, 5}, DepartsAt: "15:50",
+			Stops: []*busv1.BusStop{{Name: "Hofmatt", OutTime: "07:20", HomeTime: "16:10"}}}}}}, &line)
+	unary(t, karin, "/schulkern.bus.v1.BusRouteService/SetStudentRides", &busv1.SetStudentRidesRequest{IdempotencyKey: key(), StudentId: w.mael, FromDay: &commonv1.LocalDate{Year: 2026, Month: 11, Day: 2},
+		Rides: []*busv1.StudentRide{{Weekday: 1, Direction: busv1.BusDirection_BUS_DIRECTION_OUT, StopId: line.Route.Timetables[0].Stops[0].Id}}}, &busv1.SetStudentRidesResponse{})
+	unary(t, karin, "/schulkern.logins.v1.LoginServicesService/SaveLoginService", &loginsv1.SaveLoginServiceRequest{IdempotencyKey: key(),
+		Service: &loginsv1.LoginServiceSettings{Name: "Leseclub", AllLevels: true, Fields: []*loginsv1.LoginField{{Name: "Konto"}}}}, &loginsv1.SaveLoginServiceResponse{})
+	service, field := w.text(`SELECT service_id::text FROM login_services WHERE name = 'Leseclub'`), w.text(`SELECT field_id::text FROM login_fields f JOIN login_services s USING (service_id) WHERE s.name = 'Leseclub'`)
+	unary(t, karin, "/schulkern.logins.v1.LoginsService/SaveLogins", &loginsv1.SaveLoginsRequest{IdempotencyKey: key(), ServiceId: service,
+		Rows: []*loginsv1.NewLogin{{StudentId: w.mael, Values: []*loginsv1.NewLoginValue{{FieldId: field, Text: "ZMARKLOGIN"}}}}}, &loginsv1.SaveLoginsResponse{})
+	// The overview of the week plans is on for every level, and a date of the school is for hers.
+	w.exec(`INSERT INTO plan_overview_levels (level_id, enabled, updated_at) SELECT level_id, true, '2026-10-01' FROM school_levels ON CONFLICT (level_id) DO UPDATE SET enabled = true`)
+	w.exec(`WITH d AS (INSERT INTO school_dates (academic_year_id, kind_id, title, first_day, last_day) SELECT (SELECT academic_year_id FROM academic_years WHERE period @> date '2026-11-16'),
+			(SELECT kind_id FROM date_kinds WHERE NOT day_off LIMIT 1), 'Stufenabend', '2026-11-19', '2026-11-19' RETURNING date_id)
+		INSERT INTO school_date_places (date_id, level_id) SELECT date_id, student_level_id($1::uuid, '2026-11-16', '2026-11-16') FROM d`, w.mael)
 	// He teaches her personal offering, and has the links of both his calendars.
 	w.exec(`INSERT INTO module_offering_teachers (offering_id, user_id) VALUES ($1::uuid, $2::uuid)`, personal, w.reto)
 	w.feeds = map[string]string{}
@@ -203,7 +313,7 @@ func newWalkWorld(t *testing.T, ban bool) *walkWorld {
 		var feed accountv1.CreateCalendarFeedResponse
 		unary(t, him, calendarService+"CreateCalendarFeed", &accountv1.CreateCalendarFeedRequest{Kind: kind}, &feed)
 		w.feeds[name] = feed.Path
-		if body := w.calendar(feed.Path); !strings.Contains(body, "ZMARK") && !strings.Contains(body, markModule) {
+		if body := w.calendar(feed.Path); !strings.Contains(body, "ZMARK") && !strings.Contains(body, markModule) && !strings.Contains(body, markPersonal) {
 			t.Fatalf("his calendar %s without the restriction: %s", name, body)
 		}
 	}
@@ -233,24 +343,32 @@ func newWalkWorld(t *testing.T, ban bool) *walkWorld {
 		"academic_year_id": {w.text(`SELECT academic_year_id::text FROM academic_years WHERE period @> date '2026-11-16'`)},
 		"window_id":        {w.text(`SELECT w.time_window_id::text FROM time_windows w JOIN time_grids g ON g.time_grid_id = w.grid_id WHERE g.is_default AND w.weekday = 1 AND w.position = 3`)},
 		"idempotency_key":  nil, // a new one for each call
+		"absence_id":       one(`SELECT absence_id::text FROM absences WHERE note = 'ZMARKABSENCE'`), "route_id": {line.Route.Id}, "service_id": {service}, "field_id": {field}, "field_ids": {field},
+		"category_id": one(`SELECT category_id::text FROM absence_categories WHERE builtin = 'ILLNESS'`), "list_id": {w.text(`SELECT student_level_id($1::uuid, '2026-11-16', '2026-11-16')::text`, w.mael), ""}, "role_id": one(`SELECT role_id::text FROM contact_roles ORDER BY 1 LIMIT 1`), "thread_id": one(`SELECT thread_id::text FROM threads WHERE topic = 'ZMARKTHREAD'`),
+		"driver_user_id": {w.userID(seed.Beat)}, "co_teacher_id": {""}, "responsible_user_id": {lukasID}, "reader_user_id": {lukasID}, "seen_user_id": {""}, "date_ids": one(`SELECT date_id::text FROM school_dates WHERE title = 'Stufenabend'`), "date_id": one(`SELECT date_id::text FROM school_dates WHERE title = 'Stufenabend'`),
+		"level_ids": one(`SELECT student_level_id($1::uuid, '2026-11-16', '2026-11-16')::text`, w.mael),
 	}
 	// Nothing of these exists about the child here; the walk names nobody with them.
 	for _, name := range []string{"survey_id", "template_id", "self_module_id", "run_id", "recovery_id", "block_id", "sentence_id", "section_id", "key_id", "entry_id",
-		"deputy_id", "chore_id", "catalog_id", "wave_id", "takedown_id", "staff_meal_id", "session_id", "removal_id", "passkey_id", "check_id", "assignment_id", "flag_id", "contact_id"} {
+		"deputy_id", "chore_id", "catalog_id", "wave_id", "takedown_id", "staff_meal_id", "session_id", "removal_id", "passkey_id", "check_id", "assignment_id", "flag_id", "contact_id", "print_id", "attachment_ids", "extra_id", "message_id", "move_id", "note_id", "offer_id", "other_user_ids",
+		"suggestion_id"} {
 		w.ids[name] = []string{nobody}
 	}
 	return w
 }
 
 // markNotices writes a notice of every kind to Reto, as a change before the restriction left it: about the child, and about his own account with the
-// child as the other record or without one.
-func (w *walkWorld) markNotices(kinds []string) {
+// child as the other record or, with alone, without one (TestWalk_theNotices says of each kind why that tells nothing).
+func (w *walkWorld) markNotices(kinds []string, alone bool) {
 	w.t.Helper()
 	w.exec(`DELETE FROM notifications WHERE user_id = $1::uuid`, w.reto)
 	mark := "ZMARKNOTICE"
 	payload := notify.Params{Before: mark, After: mark, Message: mark, Subject: mark, From: "16.11.2026"}.Marshal()
 	for i, kind := range kinds {
 		for j, about := range [][3]string{{"STUDENT", w.mael, ""}, {"ACCOUNT", w.reto, w.mael}, {"ACCOUNT", w.reto, ""}} {
+			if j == 2 && !alone {
+				continue
+			}
 			w.exec(`INSERT INTO notifications (user_id, created_at, category, kind, subject_kind, subject_id, related_id, payload)
 				VALUES ($1::uuid, $2::timestamptz, 'people', $3, $4, $5::uuid, NULLIF($6, '')::uuid, $7)`,
 				w.reto, fmt.Sprintf("2026-11-10 08:%02d:%02d+01", i, j), kind, about[0], about[1], about[2], payload)
@@ -359,8 +477,8 @@ func plain(data []byte) string {
 	return string(data)
 }
 
-// requests are the requests of a method that the walk sends: every known ID of each field in turn.
-func (w *walkWorld) requests(input protoreflect.MessageType) (out []proto.Message, unknown []string) {
+// requests are the requests of a method that the walk sends: every known ID of each field in turn, in every view the caller has.
+func (w *walkWorld) requests(input protoreflect.MessageType, roles authz.Role) (out []proto.Message, unknown []string) {
 	type choice struct {
 		set func(protoreflect.Message)
 		id  bool
@@ -407,6 +525,12 @@ func (w *walkWorld) requests(input protoreflect.MessageType) (out []proto.Messag
 				variants = append(variants, choice{put(protoreflect.ValueOfString(markChild[:5])), false})
 			}
 		case protoreflect.EnumKind:
+			if name == "view" {
+				for _, view := range session.Roles(roles) {
+					variants = append(variants, choice{put(protoreflect.ValueOfEnum(view.Number())), false})
+				}
+				continue
+			}
 			values := fd.Enum().Values()
 			for n := 1; n < values.Len(); n++ {
 				v := protoreflect.ValueOfEnum(values.Get(n).Number())
@@ -454,7 +578,7 @@ func (w *walkWorld) requests(input protoreflect.MessageType) (out []proto.Messag
 // hers are the IDs that are about the child or the other parent alone.
 func (w *walkWorld) hers() []string {
 	out := []string{w.mael, w.sandra, w.sandraUser}
-	for _, name := range []string{"enrolment_id", "appointment_id", "booking_id", "subscription_id", "request_id"} {
+	for _, name := range []string{"enrolment_id", "appointment_id", "booking_id", "subscription_id", "request_id", "absence_id", "thread_id"} {
 		out = append(out, w.ids[name]...)
 	}
 	return append(out, w.ids["restriction_id"][0], w.ids["announcement_id"][0], w.ids["offering_id"][1])
@@ -463,7 +587,6 @@ func (w *walkWorld) hers() []string {
 // again signs a person in once more, later on the same or another day.
 func (w *walkWorld) again(p seed.Person) *testfx.RPC {
 	w.exec(`DELETE FROM auth_totp WHERE user_id = $1::uuid`, w.userID(p)) // the app is set up again, as the first time
-	w.call("POST", "/quiesce", "")                                        // the mail of a notice would come between
 	w.call("POST", "/clock", `{"advance":"61m"}`)                         // only a few sign-in links an hour
 	return w.rpcAs(p)
 }
@@ -492,7 +615,15 @@ var walkedRoles = map[string]authz.Role{
 }
 
 // notAsTwin are the RPCs whose answer differs from the twin's for a reason that is no error of the program, with the reason.
-var notAsTwin = map[string]string{}
+var notAsTwin = map[string]string{
+	"/schulkern.account.v1.CalendarService/CreateCalendarFeed": "a family calendar without a child is none, for whomever",
+	"/schulkern.account.v1.CalendarService/RenewCalendarFeed":  "a family calendar without a child is none, for whomever",
+	"/schulkern.comm.v1.AnnouncementService/GetAnnouncement":   "a teacher reads the letters to the children she looks after: this one reached none she has here",
+	"/schulkern.core.v1.ChoreService/GetClassChores":           "whoever works at the school too asks as a guardian alone, for her child's class",
+	"/schulkern.account.v1.CalendarService/ExportCalendar":     "a family calendar without a child is none, for whomever",
+	"/schulkern.epochs.v1.CatalogService/GetOffering":          "a guardian reads the offerings of the grids of the children she has here",
+	"/schulkern.epochs.v1.CatalogService/GetWeekProgramme":     "a guardian reads the offerings of the grids of the children she has here",
+}
 
 // @UJ-10.E50
 //
@@ -516,21 +647,27 @@ func TestWalk_nothingTellsTheNamedPerson(t *testing.T) {
 			w, twin := newWalkWorld(t, true), newWalkWorld(t, false)
 			for _, x := range []*walkWorld{w, twin} {
 				x.setClock(zurich(2026, 11, 16, 0))
-				x.markNotices(x.noticeKinds()[:40])
+				x.markNotices(slices.DeleteFunc(x.noticeKinds(), func(k string) bool { return ownNotices[k] != "" })[:40], false)
 			}
 			marks := w.marks(roles)
 			him, his := w.as(roles), twin.as(roles)
 			subject := authz.Subject{UserID: w.reto, Roles: roles}
 			guardian, calls, findings := roles.Has(authz.RoleGuardian), 0, 0
+			said := map[string]bool{}
 			find := func(where, format string, args ...any) {
 				t.Helper()
+				if text := fmt.Sprintf(where+format, args...); said[text] {
+					return
+				} else {
+					said[text] = true
+				}
 				findings++
 				t.Errorf("%s: "+format, append([]any{where}, args...)...)
 			}
 			for _, name := range names {
 				m := methods[name]
-				reqs, unknown := w.requests(m.input)
-				same, _ := twin.requests(m.input)
+				reqs, unknown := w.requests(m.input, roles)
+				same, _ := twin.requests(m.input, roles)
 				if len(unknown) > 0 {
 					find(name, "the walk does not know what %v are: add them to walkWorld.ids", unknown)
 				}
@@ -539,11 +676,10 @@ func TestWalk_nothingTellsTheNamedPerson(t *testing.T) {
 				}
 				told := map[string]bool{}
 				for i, req := range reqs {
-					res := m.output.New().Interface()
-					code, msg := him.Unary(name, req, res)
+					code, msg, res := ask(him, name, req, m.output)
 					if code == codeUnauthenticated { // a command of his locked him out
 						him = w.as(roles)
-						code, msg = him.Unary(name, req, res)
+						code, msg, res = ask(him, name, req, m.output)
 					}
 					calls++
 					where := fmt.Sprintf("%s(%s)", name, shortRequest(req))
@@ -557,16 +693,16 @@ func TestWalk_nothingTellsTheNamedPerson(t *testing.T) {
 							find(where, "%d %q for what is hers", code, msg)
 						}
 					default:
-						twinCode, twinMsg := his.Unary(name, same[i], m.output.New().Interface())
+						twinCode, twinMsg, _ := ask(his, name, same[i], m.output)
 						if twinCode == codeUnauthenticated {
 							his = twin.as(roles)
-							twinCode, twinMsg = his.Unary(name, same[i], m.output.New().Interface())
+							twinCode, twinMsg, _ = ask(his, name, same[i], m.output)
 						}
 						if (code != twinCode || msg != twinMsg) && notAsTwin[name] == "" {
 							find(where, "%d %q, the twin %d %q", code, msg, twinCode, twinMsg)
 						}
 					}
-					if hits := w.told(name, scan(res, marks)); code == 0 && len(hits) > 0 && !told[name] {
+					if hits := w.told(name, scanAll(res, marks)); code == 0 && len(hits) > 0 && !told[name] {
 						told[name] = true
 						find(where, "%s", strings.Join(hits, "; "))
 					}
@@ -577,10 +713,36 @@ func TestWalk_nothingTellsTheNamedPerson(t *testing.T) {
 	}
 }
 
+// ask calls an RPC and returns what it answers with, one message or the messages of a stream.
+func ask(who *testfx.RPC, name string, req proto.Message, output protoreflect.MessageType) (code int, msg string, answers []proto.Message) {
+	stream := who.Open(name, req)
+	for {
+		m := output.New().Interface()
+		r, ok := who.Recv(stream, m)
+		if !ok {
+			return r.Code, r.Message, answers
+		}
+		answers = append(answers, m)
+	}
+}
+
+// scanAll is scan for the messages of an answer; a file that comes in pieces is looked at as a whole.
+func scanAll(answers []proto.Message, marks []string) (hits []string) {
+	var file []byte
+	for _, m := range answers {
+		if fd := m.ProtoReflect().Descriptor().Fields().ByName("data"); len(answers) > 1 && fd != nil && fd.Kind() == protoreflect.BytesKind {
+			file = append(file, m.ProtoReflect().Get(fd).Bytes()...)
+			m.ProtoReflect().Clear(fd)
+		}
+		hits = append(hits, scan(m, marks)...)
+	}
+	return append(hits, scan(&corev1.ExportChoreGridResponse{Pdf: file}, marks)...)
+}
+
 // marks are what nothing may hold that somebody with the roles gets back.
 func (w *walkWorld) marks(roles authz.Role) []string {
 	// The first day of the new half-days, as an answer or a text writes it, stands for the days.
-	out := []string{markPlace, "2026-12-02", "02.12.2026", "2. Dezember", markRoom, markModule, markRestriction, markParent, markMail, markPhone, markStreet, "sandra@example.ch"}
+	out := []string{markPlace, "2026-12-02", "02.12.2026", "2. Dezember", markRoom, markModule, markPersonal, markRestriction, markParent, markMail, markPhone, markStreet, "sandra@example.ch"}
 	if !roles.Has(authz.RoleGuardian) {
 		out = append(out, markChild, w.mael)
 	}
@@ -595,7 +757,7 @@ func TestWalk_theNotices(t *testing.T) {
 	for _, roles := range []authz.Role{authz.RoleGuardian, authz.RoleGuardian | authz.RoleTeacher, authz.RoleTeacher, authz.RoleSchoolAdmin} {
 		him := w.as(roles)
 		for some := range slices.Chunk(kinds, 60) {
-			w.markNotices(some)
+			w.markNotices(some, true)
 			var list accountv1.ListNotificationsResponse
 			unary(t, him, "/schulkern.account.v1.AccountService/ListNotifications", &accountv1.ListNotificationsRequest{Locale: "de-CH", Limit: 200}, &list)
 			for _, n := range list.Notifications {
@@ -649,6 +811,9 @@ func TestWalk_theStream(t *testing.T) {
 	}
 	for seen := false; !seen; {
 		for _, e := range next() {
+			if e.Type == "schulkern.core.v1.ChildrenChanged" {
+				continue // to his own account: the card of his child, which he reads by name and class
+			}
 			if e.EntityId == w.mael || bytes.Contains(e.Payload, []byte(w.mael)) {
 				t.Errorf("%s about the child", e.Type)
 			}
@@ -674,7 +839,7 @@ func TestWalk_theOtherChildStays(t *testing.T) {
 		{"/schulkern.meals.v1.MealService/ListMealSubscriptions", &mealsv1.ListMealSubscriptionsRequest{}, &mealsv1.ListMealSubscriptionsResponse{}},
 	} {
 		unary(t, him, c.method, c.req, c.res)
-		if len(scan(c.res, []string{leo})) == 0 {
+		if len(scan(c.res, []string{leo, "Keller"})) == 0 {
 			t.Errorf("%s: Leo is missing: %v", c.method, c.res)
 		}
 		if hits := scan(c.res, w.marks(authz.RoleSecretary)); len(hits) > 0 {
@@ -715,6 +880,9 @@ func TestWalk_savingAListLosesNobody(t *testing.T) {
 
 // namesHer reports whether the request holds an ID that is about the child or the other parent alone; for a command also of the group with her in it.
 func (w *walkWorld) namesHer(name string, req proto.Message) bool {
+	if authz.ClosedToNamed(name) {
+		return true
+	}
 	text, hers := fmt.Sprint(req), w.hers()
 	if !authz.Reads(name) {
 		hers = append(hers, w.ids["announcement_id"][1])
@@ -780,9 +948,6 @@ func walkedMethods(t *testing.T) map[string]walkedMethod {
 		res, err := protoregistry.GlobalTypes.FindMessageByName(rpc.Output().FullName())
 		if err != nil {
 			t.Fatal(err)
-		}
-		if rpc.IsStreamingServer() && notWalked[name] == "" {
-			t.Errorf("%s is a stream: say in notWalked why it needs no walk", name)
 		}
 		out[name] = walkedMethod{in, res}
 	}

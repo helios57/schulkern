@@ -229,7 +229,7 @@ func CoachesOn(ctx context.Context, db Querier, day, today time.Time, choice boo
 			WHERE y.period @> $2::date AND c.archived_at IS NULL)
 		SELECT u.user_id::text, u.first_name, u.last_name, coalesce(array_agg(DISTINCT k.site::text) FILTER (WHERE k.site IS NOT NULL), '{}'), may_coach(u.user_id)
 		FROM users u LEFT JOIN known k ON k.coach = u.user_id
-		GROUP BY u.user_id HAVING bool_or(k.shown) OR $3 AND may_coach(u.user_id)
+		GROUP BY u.user_id, u.first_name, u.last_name HAVING bool_or(k.shown) OR $3 AND may_coach(u.user_id)
 		ORDER BY u.first_name COLLATE "und-x-icu", u.last_name COLLATE "und-x-icu", u.user_id`, day.Format(time.DateOnly), today.Format(time.DateOnly), choice)
 	if err != nil {
 		return nil, fmt.Errorf("people: listing the coaches: %w", err)

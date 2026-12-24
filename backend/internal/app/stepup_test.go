@@ -58,6 +58,15 @@ func TestStepUp_everyMarkedRPCRefuses(t *testing.T) {
 			_, err := w.people.SaveCoachSettings(ctx, &corev1.SaveCoachSettingsRequest{IdempotencyKey: newKey(), ExpectedVersion: 1, RoleRequired: true})
 			return err
 		},
+		"/schulkern.core.v1.PickupService/SavePickupRestriction": func(ctx context.Context, w *stepUpWorld) error { // on fewer days than before
+			_, err := w.people.Pickup().SavePickupRestriction(ctx, &corev1.SavePickupRestrictionRequest{IdempotencyKey: newKey(), RestrictionId: w.restriction(), StudentId: w.leo(),
+				PersonName: "Peter Muster", Reference: "KESB 2026-1", ValidFrom: &commonv1.LocalDate{Year: 2027, Month: 1, Day: 11}, ValidUntil: &commonv1.LocalDate{Year: 2027, Month: 1, Day: 31}, RowVersion: 1})
+			return err
+		},
+		"/schulkern.core.v1.PickupService/EndPickupRestriction": func(ctx context.Context, w *stepUpWorld) error {
+			_, err := w.people.Pickup().EndPickupRestriction(ctx, &corev1.EndPickupRestrictionRequest{IdempotencyKey: newKey(), RestrictionId: w.restriction(), RowVersion: 1})
+			return err
+		},
 		"/schulkern.core.v1.StaffService/OpenStaffRecovery": func(ctx context.Context, w *stepUpWorld) error {
 			_, err := w.staff.OpenStaffRecovery(ctx, &corev1.OpenStaffRecoveryRequest{IdempotencyKey: newKey(), UserId: w.user(ruth), CheckedInPerson: true, Reason: "geprüft"})
 			return err
@@ -301,6 +310,13 @@ func (w *stepUpWorld) user(email string) string {
 func (w *stepUpWorld) leo() string {
 	w.t.Helper()
 	return w.text(`SELECT student_id::text FROM students WHERE first_name = 'Leo'`)
+}
+
+// restriction is a pickup restriction of Leo without an end.
+func (w *stepUpWorld) restriction() string {
+	w.t.Helper()
+	return w.text(`INSERT INTO pickup_restrictions (student_id, person_name, reference, valid_period, recorded_at) VALUES ($1::uuid, 'Peter Muster', 'KESB 2026-1', '[2027-01-11,)', $2)
+		RETURNING restriction_id::text`, w.leo(), w.clock.Now())
 }
 
 func (w *stepUpWorld) exit(email, state string) {

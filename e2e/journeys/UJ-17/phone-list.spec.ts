@@ -364,8 +364,9 @@ test.describe('UJ-17 the telephone list', () => {
       if (person === nora) await acceptInvitation(who, server, mail, nora.email);
       else await signIn(who, server, mail, person.email);
       await who.goto('/lists/phones');
-      await expect(who, person.name).toHaveURL('/');
-      await expect(who.getByTestId('shell.nav.start')).toBeAttached();
+      // The care staff start on the list of who may collect whom (UJ-10.S3).
+      await expect(who, person.name).toHaveURL(person === claudia ? '/pickup' : '/');
+      await expect(who.getByTestId(person === claudia ? 'shell.nav.pickup' : 'shell.nav.start')).toBeAttached();
       // The care staff have the menu entry for the coach list only (UJ-17.E129).
       await expect(who.getByTestId('shell.nav.lists')).toHaveCount(person === claudia ? 1 : 0);
       const codes = await withRpc(who, server, (rpc) => tryLists(rpc, mael));

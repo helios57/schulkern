@@ -116,8 +116,8 @@ func TestRestriction_nothingTellsWhereTheChildIs(t *testing.T) {
 		if code, msg := father.Unary(postService+"GetAnnouncement", &commv1.GetAnnouncementRequest{AnnouncementId: id}, &commv1.GetAnnouncementResponse{}); code != want {
 			t.Errorf("the event: %d %s, want %d", code, msg, want)
 		}
-		if code, msg := father.Unary(postService+"RegisterChild", &commv1.RegisterChildRequest{IdempotencyKey: uuid.New().String(), AnnouncementId: id, StudentId: child, Coming: true}, &commv1.RegisterChildResponse{}); code != want {
-			t.Errorf("the registration: %d %s, want %d", code, msg, want)
+		if code, msg := father.Unary(postService+"RegisterChild", &commv1.RegisterChildRequest{IdempotencyKey: uuid.New().String(), AnnouncementId: id, StudentId: child, Coming: true}, &commv1.RegisterChildResponse{}); child == leo && code != 0 || child == mael && (code != codePermissionDenied || msg != "student") {
+			t.Errorf("the registration: %d %s", code, msg)
 		}
 	}
 	// The calendar, as a link his phone reads: Leo's event, nothing of Mael.
@@ -164,7 +164,9 @@ func TestRestriction_theNamedPersonAsStaff(t *testing.T) {
 	}{{"Karin", karin, 1}, {"Reto", him, 0}} {
 		var all, own corev1.ListPickupRestrictionsResponse
 		unary(t, c.rpc, pickupService+"ListPickupRestrictions", &corev1.ListPickupRestrictionsRequest{}, &all)
-		unary(t, c.rpc, pickupService+"ListPickupRestrictions", &corev1.ListPickupRestrictionsRequest{StudentId: mael}, &own)
+		if code, msg := c.rpc.Unary(pickupService+"ListPickupRestrictions", &corev1.ListPickupRestrictionsRequest{StudentId: mael}, &own); (code == 0) != (c.want == 1) || code != 0 && msg != "student" {
+			t.Errorf("%s asks about Mael: %d %s", c.who, code, msg)
+		}
 		var trail corev1.ListAuditEntriesResponse
 		unary(t, c.rpc, "/schulkern.core.v1.GovernanceService/ListAuditEntries", &corev1.ListAuditEntriesRequest{Actions: []string{"PICKUP_RESTRICTION_RECORDED"}}, &trail)
 		var list corev1.GetPickupListResponse

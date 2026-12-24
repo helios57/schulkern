@@ -12,6 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
@@ -32,7 +33,7 @@ func runner(t *testing.T) (command.Runner, *bytes.Buffer, *int) {
 // has to be confirmed first leaves the key free.
 func TestChange_oncePerKey(t *testing.T) {
 	r, log, woken := runner(t)
-	ctx := testfx.As(t, r.Pool, "karin.tobler@example.ch")
+	ctx := testfx.As(t, r.Pool.(*pgxpool.Pool), "karin.tobler@example.ch")
 	p, err := command.Principal(ctx)
 	if err != nil || command.Subject(p).UserID != p.UserID {
 		t.Fatal(err)
@@ -57,7 +58,7 @@ func TestChange_oncePerKey(t *testing.T) {
 	if err := change("B", nil); status.Convert(err).Message() != "idempotency_key" {
 		t.Errorf("the key of another method: %v", err)
 	}
-	other, _ := command.Principal(testfx.As(t, r.Pool, "andrea.brunner@example.ch"))
+	other, _ := command.Principal(testfx.As(t, r.Pool.(*pgxpool.Pool), "andrea.brunner@example.ch"))
 	if err := r.Change(ctx, other, key, "A", out, nil); status.Convert(err).Message() != "idempotency_key" {
 		t.Errorf("somebody else's key: %v", err)
 	}
@@ -82,9 +83,9 @@ func TestChange_oncePerKey(t *testing.T) {
 
 func TestChange_aLostDatabase(t *testing.T) {
 	r, _, _ := runner(t)
-	ctx := testfx.As(t, r.Pool, "karin.tobler@example.ch")
+	ctx := testfx.As(t, r.Pool.(*pgxpool.Pool), "karin.tobler@example.ch")
 	p, _ := command.Principal(ctx)
-	healthy := r.Pool
+	healthy := r.Pool.(*pgxpool.Pool)
 	pool, cut := testfx.Faulty(t, healthy)
 	r.Pool = pool
 	state := `SELECT count(*)::text FROM processed_commands`

@@ -10,7 +10,6 @@ import (
 	"github.com/jackc/pgx/v5"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
-	"google.golang.org/protobuf/proto"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/halfdays"
@@ -75,52 +74,29 @@ func TestReject(t *testing.T) {
 	}
 }
 
-// The half-days say where a child is planned to be: a guardian whom a pickup restriction names from a later day on is not told of new ones, and the
-// school admin reads before she decides who is (REQ-CUST-SAFE-012). That her own request was declined she is told: it changes nothing.
+// The half-days say where a child is planned to be (REQ-CUST-SAFE-012): whom a pickup restriction names, also from a later day on, reads and asks nothing
+// about them, hears nothing of a request of hers from before, and the school admin reads before she decides who is told.
 func TestDecision_aRestrictedGuardian(t *testing.T) {
 	s := newSite(t)
 	mirjam, leo := s.as("Mirjam Keller"), s.student("Leo", "Keller")
+	req := s.mustAsk(mirjam, leo, leoPlus, date(2026, 10, 19))
 	s.exec(`INSERT INTO pickup_restrictions (student_id, guardian_id, reference, valid_period, recorded_at)
 		SELECT $1::uuid, guardian_id, 'Entscheid', '[2026-12-01,)', '2026-10-05' FROM guardians WHERE user_id = $2::uuid`, leo, s.user("Mirjam Keller"))
-	first := s.mustAsk(mirjam, leo, "1111001000", date(2026, 10, 19))
-	if _, err := s.reject(s.as("Karin Tobler"), first.Id, "Pflicht-Halbtag"); err != nil {
-		t.Fatal(err)
-	}
-	if told := s.told(schedules.KindRejected); told != "Lukas Meier, Mirjam Keller" {
-		t.Errorf("told of the rejection: %s", told)
-	}
-	second := s.mustAsk(mirjam, leo, leoPlus, date(2026, 10, 19))
-	if open := s.open(second.Id); len(open.FamilyNames) != 0 || strings.Join(open.DeclinedFamilyNames, ",") != "Mirjam Keller" || strings.Join(open.StaffNames, ",") != "Lukas Meier" {
-		t.Errorf("the school admin reads that %v and %v are told, %v when she declines", open.FamilyNames, open.StaffNames, open.DeclinedFamilyNames)
-	}
-	planned := s.get(mirjam, leo)
-	preview := s.preview(mirjam, leo, "1111001000", date(2026, 11, 2))
 	s.exec(`DELETE FROM domain_events`)
-	s.mustApprove(second.Id, "")
+	if open := s.open(req.Id); len(open.FamilyNames) != 0 || strings.Join(open.StaffNames, ",") != "Lukas Meier" {
+		t.Errorf("the school admin reads that %v and %v are told", open.FamilyNames, open.StaffNames)
+	}
+	s.mustApprove(req.Id, "")
 	if told := s.told(schedules.KindApproved); told != "Lukas Meier" {
 		t.Errorf("told of the approval: %s", told)
-	}
-	// Until the first day her pages are what they were, and no live event says otherwise.
-	if got := s.get(mirjam, leo); !proto.Equal(got, planned) {
-		t.Errorf("before the first day she reads\n%v\nwant\n%v", got, planned)
-	}
-	if got := s.preview(mirjam, leo, "1111001000", date(2026, 11, 2)); !proto.Equal(got, preview) {
-		t.Errorf("before the first day the preview says\n%v\nwant\n%v", got, preview)
-	}
-	if _, err := s.ask(mirjam, leo, "1111001000", date(2026, 11, 2)); status.Convert(err).Message() != "open_request" {
-		t.Errorf("another request: %v", err)
-	}
-	if _, err := s.ask(mirjam, leo, "1111001000", date(2026, 8, 24)); status.Convert(err).Message() != "effective_from" {
-		t.Errorf("another request with a day that is over: %v", err)
 	}
 	if n := s.text(`SELECT count(*)::text FROM domain_events WHERE 'user:' || $1 = ANY(scopes)`, s.user("Mirjam Keller")); n != "0" {
 		t.Errorf("%s live events", n)
 	}
-	// On it the new week is the regular one.
-	s.clock.Set(time.Date(2026, 10, 19, 0, 0, 0, 0, clock.Zurich))
-	if got := s.get(mirjam, leo); weeks(got) != "2026-10-19..2027-07-02 "+leoPlus || got.Requests[0].State != schedulesv1.ScheduleRequestState_SCHEDULE_REQUEST_STATE_APPROVED {
-		t.Errorf("on the first day she reads %v", got)
-	}
+	_, err := s.svc.GetSchedule(mirjam, &schedulesv1.GetScheduleRequest{StudentId: leo})
+	want(t, err, codes.PermissionDenied, "student")
+	_, err = s.ask(mirjam, leo, "1111001000", date(2026, 11, 2))
+	want(t, err, codes.PermissionDenied, "student")
 }
 
 // UJ-02.S13, S14, E14 (Go): only the guardian who sent a request withdraws it, only while it is open, and nobody gets a notice.

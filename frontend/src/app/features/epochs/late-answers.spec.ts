@@ -240,6 +240,7 @@ describe('a week', () => {
   it('of an epoch she left never takes the place of the chosen one', async () => {
     const plans = new Late<object>();
     const page = await open(MyWeekPage, {
+      ensureChildren: () => Promise.resolve(),
       grid: (id: string) => Promise.resolve(grid(id || 'e1')),
       plan: (id: string) => plans.ask(id),
     });

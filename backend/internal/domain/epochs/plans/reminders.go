@@ -283,11 +283,11 @@ func CoachReminderRenderers() map[string]notify.Renderer {
 		return l
 	}
 	return map[string]notify.Renderer{
-		KindTrialUndecided: {Render: func(l i18n.Locale, v notify.View) notify.Text {
+		KindTrialUndecided: {Children: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
 			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicPlanReminder, nil), Link: link(v),
 				What: i18n.T(l, i18n.NoticeTrialUndecided, map[string]string{"epoch": v.Params.Before, "list": v.Params.After})}
 		}},
-		KindPlansUnconfirmed: {Render: func(l i18n.Locale, v notify.View) notify.Text {
+		KindPlansUnconfirmed: {Children: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
 			number, date, _ := strings.Cut(v.Params.Before, "|")
 			key := i18n.NoticePlansUnconfirmed
 			if v.Params.Message == "1" {

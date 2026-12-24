@@ -59,6 +59,7 @@ func (h *harness) post(path string, body string, cookies []*http.Cookie, headers
 // signIn asks for a sign-in link, reads it from Mailpit and confirms it: the session's cookies.
 func (h *harness) signIn(p seed.Person) []*http.Cookie {
 	h.t.Helper()
+	h.call("POST", "/quiesce", "") // a notice that is still to be mailed would come after the link
 	if res := h.post("/auth/magic-link", `{"email":"`+p.Email+`"}`, nil); res.StatusCode != http.StatusOK {
 		h.t.Fatalf("POST /auth/magic-link: %d", res.StatusCode)
 	}

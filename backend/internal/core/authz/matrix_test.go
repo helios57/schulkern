@@ -111,6 +111,7 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.core.v1.PickupService/ListPickupRestrictions":      office,
 	"/schulkern.core.v1.PickupService/SavePickupRestriction":       schoolAdmin,
 	"/schulkern.core.v1.PickupService/EndPickupRestriction":        schoolAdmin,
+	"/schulkern.core.v1.PickupService/FindPickupPersons":           schoolAdmin,
 	"/schulkern.core.v1.PickupService/GetPickupList":               pickupReaders,
 	"/schulkern.core.v1.FamilyChangeService/ListFamilyChanges":     familyChecks,
 	"/schulkern.core.v1.FamilyChangeService/CompleteContractCheck": familyChecks,

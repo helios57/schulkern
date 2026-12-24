@@ -3,10 +3,15 @@
     <h1 class="sk-h1" data-e2e="pickup.title">{{ i18n.t('family.pickup.title') }}</h1>
     <p class="sk-sm sk-muted sk-m0">{{ i18n.t('family.pickup.lead') }}</p>
   </div>
-  <span class="sk-xs sk-muted sk-live-label"
-    ><span class="sk-live" aria-hidden="true"></span>{{ i18n.t('family.live') }}</span
-  >
+  @if (live()) {
+    <span class="sk-xs sk-muted sk-live-label"
+      ><span class="sk-live" aria-hidden="true"></span>{{ i18n.t('family.live') }}</span
+    >
+  }
 </header>
+@if (starts()) {
+  <sk-report-slot />
+}
 
 <sk-field [label]="i18n.t('family.pickup.search')" class="sk-pk-search">
   <input

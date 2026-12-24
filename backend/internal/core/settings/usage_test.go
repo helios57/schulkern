@@ -3,6 +3,7 @@ package settings_test
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -34,6 +35,13 @@ func (u byName) ListUses(ctx context.Context, db settings.Querier, _ time.Time) 
 	}
 	out.Rooms[room], out.Subjects[subject], out.Windows[window] = u.n, u.n, u.n
 	return out, nil
+}
+
+// bySite is a feature that uses one site (the lines of the bus name the site they drive to).
+type bySite string
+
+func (id bySite) ListUses(context.Context, settings.Querier, time.Time) (settings.Uses, error) {
+	return settings.Uses{Sites: map[string]int{string(id): 1}}, nil
 }
 
 func TestUsages_countAndFill(t *testing.T) {
@@ -70,6 +78,30 @@ func TestUsages_countAndFill(t *testing.T) {
 	for _, w := range a.Windows {
 		if want := w.Weekday == 1 && w.Position == 4; w.InUse != want || (want && w.Uses != 3) {
 			t.Errorf("window %+v", w)
+		}
+	}
+
+	// A site a feature uses is not taken off the list; one nobody uses is, and a new one comes.
+	var used, free string
+	for name, id := range map[string]*string{"Spielhausen": &used, "Lernwil": &free} {
+		if err := pool.QueryRow(ctx, `INSERT INTO sites (name) VALUES ($1) RETURNING site_id::text`, name).Scan(id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	u.Add(bySite(used))
+	if err := u.KeepSites(ctx, pool, []settings.Site{{ID: used}, {Name: "Neu"}}, time.Time{}); err != nil {
+		t.Errorf("without the site nobody uses: %v", err)
+	}
+	if err := u.KeepSites(ctx, pool, []settings.Site{{ID: free}}, time.Time{}); err == nil || !strings.Contains(err.Error(), "site_in_use:Spielhausen") {
+		t.Errorf("without the site in use: %v", err)
+	}
+	a = read(t, pool)
+	if err := u.Fill(ctx, pool, &a, time.Time{}); err != nil {
+		t.Fatal(err)
+	}
+	for _, x := range a.Sites {
+		if x.InUse != (x.ID == used) {
+			t.Errorf("site %+v", x)
 		}
 	}
 

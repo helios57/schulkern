@@ -46,7 +46,7 @@ import { value } from './labels';
               >
               <span class="sk-xs sk-muted sk-num sk-block">{{ facts(p) }}</span>
               @if (p.forbidden) {
-                <span skChip tone="danger" data-e2e="people.persons.forbidden"
+                <span skChip tone="danger" class="sk-pd-forbidden" data-e2e="people.persons.forbidden"
                   ><sk-icon name="alert" />{{ i18n.t('lists.forbidden') }}</span
                 >
               }

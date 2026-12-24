@@ -59,6 +59,10 @@ func Feature() feature.Feature {
 				r.Duty.Absences = allDay{r.Presence}
 			}
 			s.RegisterRequests(r.Overrides)
+			// What a guardian reported whom a pickup restriction names from now on waits for the office.
+			if r.People != nil {
+				r.People.AddFamilies(s)
+			}
 			if r.Usages != nil {
 				r.Usages.AddCalendar(s)
 			}

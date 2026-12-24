@@ -33,7 +33,12 @@ const recorded = (reference: string, rowVersion: bigint, state = active) =>
 
 describe('RestrictionsPage', () => {
   async function render(view: Role, address: Record<string, string> = {}, first = [recorded('KESB 2027-014', 1n)]) {
-    const store = { list: first, refuse: undefined as Error | undefined, similar: [] as PickupPersonMatch[] };
+    const store = {
+      list: first,
+      refuse: undefined as Error | undefined,
+      read: undefined as Promise<void> | undefined,
+      similar: [] as PickupPersonMatch[],
+    };
     const sent: Record<string, unknown>[] = [];
     const answer = (request: Record<string, unknown>) => {
       sent.push(request);
@@ -51,7 +56,7 @@ describe('RestrictionsPage', () => {
           provide: PickupApi,
           useValue: {
             changes: signal(0),
-            restrictions: () => Promise.resolve(store.list),
+            restrictions: () => (store.read ?? Promise.resolve()).then(() => store.list),
             save: answer,
             similar: () => Promise.resolve(store.similar),
             end: (r: PickupRestriction, mistaken: boolean, reason: string) =>
@@ -121,6 +126,16 @@ describe('RestrictionsPage', () => {
       rowVersion: 0n,
     });
     expect(page.at('note')!.textContent).toContain('Gespeichert');
+  });
+
+  it('takes the next click at once after a save, while the list is still read', async () => {
+    const page = await render(Role.ROLE_SCHOOL_ADMIN);
+    await page.click('edit');
+    page.store.read = new Promise<void>(() => undefined);
+    await page.save();
+    expect(page.at('note')!.textContent).toContain('Gespeichert');
+    await page.click('edit');
+    expect(page.at('form.save')!.hasAttribute('disabled')).toBe(false);
   });
 
   it('sends the name of somebody without an account, and nothing before every field is right', async () => {

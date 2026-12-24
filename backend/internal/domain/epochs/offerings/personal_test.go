@@ -12,6 +12,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/offerings"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
+	"github.com/helios57/schulkern/backend/internal/testfx/namedfx"
 )
 
 // A personal offering (slice 2B.4; UJ-14.S13, E11; DATA-MODEL §4): only the student, her guardians and
@@ -78,6 +79,11 @@ func TestOfferings_personal(t *testing.T) {
 	}
 	if n := s.count(`SELECT count(*) FROM notifications WHERE kind = $1 AND user_id = $2::uuid`, offerings.KindPersonalOffering, stranger); n != 0 {
 		t.Errorf("notices of a stranger: %d", n)
+	}
+	// It says when and where the student is: a teacher whom a pickup restriction names for her finds none (REQ-CUST-SAFE-012).
+	namedfx.Named(t, s.as(uninvolved), s.pool, s.clk, finn)
+	if _, err := s.svc.GetOffering(s.as(uninvolved), &epochsv1.GetOfferingRequest{OfferingId: id}); code(err) != codes.NotFound {
+		t.Errorf("released for a teacher a restriction names: %v", err)
 	}
 	// The live event reaches the circle, not everyone.
 	var scopes []string

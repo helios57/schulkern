@@ -124,7 +124,7 @@ func TestDocs_stepUpMarksCoverTheCallers(t *testing.T) {
 	byService := map[string]string{
 		"MasterDataService": "core/people", "AdapterService": "core/adapters", "AccountService": "core/auth",
 		"CatalogImportService": "domain/epochs/importer", "StaffService": "core/staff", "DeviceService": "core/account", "MealImportService": "domain/meals", "HealthService": "domain/health", "EmergencyListService": "domain/health",
-		"LoginsService": "domain/logins",
+		"LoginsService": "domain/logins", "PickupService": "core/people",
 	}
 	want := map[string]bool{}
 	for _, m := range authz.StepUpRPCs() {

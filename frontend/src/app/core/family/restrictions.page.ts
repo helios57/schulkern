@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { map } from 'rxjs';
 import { GuardianLink, PersonKind, PersonRow, PersonStatus } from '../../../gen/schulkern/core/v1/people';
@@ -12,6 +12,8 @@ import { DateDots } from '../../ui/date-input';
 import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
 import { StepUpCancelled } from '../auth/step-up';
+import { newestOf } from '../rpc/live-api';
+import { injectOwnNavigation } from '../own-navigation';
 import { I18n, I18nKey } from '../i18n/i18n';
 import { checked, numericDate, parseDate, value } from '../people/labels';
 import { PeopleApi } from '../people/people.api';
@@ -47,7 +49,8 @@ export class RestrictionsPage {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(PickupApi);
   private readonly people = inject(PeopleApi);
-  private readonly router = inject(Router);
+  /** Its own address, which never calls off a link she clicked meanwhile. */
+  private readonly lead = injectOwnNavigation();
   private readonly session = inject(SessionStore);
   private readonly query = toSignal(inject(ActivatedRoute).queryParamMap.pipe(map((p) => p)), { requireSync: true });
   protected readonly value = value;
@@ -125,11 +128,9 @@ export class RestrictionsPage {
   });
 
   constructor() {
-    let latest = 0;
     effect(() => {
       this.api.changes();
-      const call = ++latest;
-      untracked(() => void this.load(() => call === latest));
+      untracked(() => void this.load());
     });
     // The guardians of the chosen child; a choice for the child before goes.
     let asked = 0;
@@ -158,20 +159,32 @@ export class RestrictionsPage {
     if (params.has('student') && this.admin()) this.open(params.get('student') ?? '', params.get('guardian') ?? '');
   }
 
-  private async load(current: () => boolean = () => true): Promise<void> {
+  private readonly loads = newestOf();
+
+  /** Reads the restrictions; an older answer never replaces a newer one. It returns what it read, undefined when that failed. */
+  private async load(): Promise<readonly PickupRestriction[] | undefined> {
+    const newest = this.loads();
     try {
       const list = await this.api.restrictions();
-      if (!current()) return;
+      if (!newest()) return list;
       this.list.set(list);
       this.failed.set(false);
+      return list;
     } catch (error) {
       console.warn('the pickup restrictions did not load', error);
-      if (current()) this.failed.set(true);
+      if (newest()) this.failed.set(true);
+      return undefined;
     }
   }
 
   protected days(r: PickupRestriction): string {
     return restrictionDays(this.i18n, r);
+  }
+
+  /** The save is over: the buttons work again at once, while the list is read. */
+  private settled(saved: boolean): void {
+    this.saving.set(false);
+    if (saved) void this.load();
   }
 
   protected open(student = '', guardian = ''): void {
@@ -253,7 +266,8 @@ export class RestrictionsPage {
 
   /** The address no longer opens the form when the page loads again. */
   private clearAddress(): void {
-    if (this.query().has('student')) void this.router.navigate([], { queryParams: {}, replaceUrl: true });
+    if (this.query().has('student'))
+      void this.lead(() => ({ commands: [], extras: { queryParams: {}, replaceUrl: true } }));
   }
 
   protected async save(): Promise<void> {
@@ -280,11 +294,10 @@ export class RestrictionsPage {
       this.reset();
       this.clearAddress();
       this.note.set('family.restriction.saved');
-      await this.load();
+      this.settled(true);
     } catch (error) {
       await this.refused(error);
-    } finally {
-      this.saving.set(false);
+      this.settled(false);
     }
   }
 
@@ -302,11 +315,10 @@ export class RestrictionsPage {
       await this.api.end(r, mistaken, mistaken ? this.reason().trim() : '');
       this.reset();
       this.note.set(mistaken ? 'family.restriction.ended.mistaken' : 'family.restriction.ended');
-      await this.load();
+      this.settled(true);
     } catch (error) {
       await this.refused(error);
-    } finally {
-      this.saving.set(false);
+      this.settled(false);
     }
   }
 
@@ -332,9 +344,9 @@ export class RestrictionsPage {
   protected async reload(): Promise<void> {
     const id = (this.draft()?.recorded ?? this.ending())?.id;
     const wasEnding = this.ending() !== null;
-    await this.load();
-    if (this.failed()) return;
-    const now = this.list()?.find((r) => r.id === id);
+    const list = await this.load();
+    if (!list) return;
+    const now = list.find((r) => r.id === id);
     this.reset();
     if (!now || now.state === this.over) this.note.set('family.restriction.gone');
     else if (wasEnding) this.askEnd(now);

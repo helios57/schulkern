@@ -209,7 +209,7 @@ func (s *Service) GetSchedule(ctx context.Context, req *schedulesv1.GetScheduleR
 		if err := tx.QueryRow(ctx, `SELECT coalesce((SELECT name FROM academic_years WHERE period @> $1::date), '')`, iso(today)).Scan(&out.YearName); err != nil {
 			return err
 		}
-		t, hidden, err := timetableFor(ctx, tx, today, p, st.id)
+		t, err := loadTimetable(ctx, tx, st.id)
 		if err != nil {
 			return err
 		}
@@ -230,9 +230,6 @@ func (s *Service) GetSchedule(ctx context.Context, req *schedulesv1.GetScheduleR
 		list, err := loadRequests(ctx, tx, p, `r.student_id = $1::uuid ORDER BY r.requested_at DESC, r.request_id DESC LIMIT 20`, st.id)
 		if err != nil {
 			return err
-		}
-		if hidden {
-			list = known(list, today)
 		}
 		open := false
 		for _, r := range list {

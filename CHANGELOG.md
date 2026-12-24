@@ -2,6 +2,16 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-24: absences, the school bus, the care groups, urgent messages and the pickup restriction (issues 253, 265, 268 and 363)
+
+Guardians report an absence in one form under *Alltag*: half a day, a day or several, with a reason and a note for the teachers. The form names the school days that count and what follows; the lunch follows by itself. The other household learns the days, never the reason; days that are over go to the secretary as a request (migrations 0403 and 0408). Every teacher and the office read who is absent on a day and why, and the day sheet shows them apart from the marks *nicht da*. The office's phone number and *Mittag*, the border between morning and afternoon, are settings of the school (migrations 0404 and 0405).
+
+The school admin keeps the lines of the school bus with their stops and times, the groups of the care with places and prices, and the prepared texts of an urgent message; the office enters which child rides when, and the families and the driver are told (migrations 0400 to 0402, 0406 and 0407). The trips themselves, the bookings of the care and sending an urgent message follow with later slices.
+
+A new guardian starts without rights, or with those the school proposes, and can be invited in the same step; rights can hold from a later day on (migration 0409). A pickup restriction has one form under *Personen*. The care staff, whose view starts on the new list *Abholen*, and the office see it in red at once. The person it names, whatever she is at the school, finds nothing of where the child is, on no page, in no notice, calendar, file or live event, and is never told why; what she had reported waits for a call of the office.
+
+The demo shows all features, with a few invented examples of each. In the year reports, a text suggestion keeps what is typed while it is being saved, and closing an editor no longer asks about words that were saved meanwhile.
+
 ## 2026-12-24: the emergency list to hang up, and the important information of a child (issue 463, wish 448)
 
 *Wichtige Infos* are written down once at the child, by the secretary, the school admin or her coach, sealed like the health profile and with every access in the log. Parents report a change under *Gesundheit und Notfall*; it holds once the office has confirmed it. They also say whether the text may stand on the list on the wall.

@@ -117,7 +117,7 @@ func load(ctx context.Context, db DB, userID string, today time.Time, ids []stri
 		       EXISTS (SELECT 1 FROM student_guardians sg JOIN guardians g USING (guardian_id)
 		               WHERE sg.student_id = st.student_id AND g.user_id = n.user_id AND sg.valid_period @> $2::date AND (sg.custody OR sg.academic_view) AND NOT sg.info_only),
 		       st.student_id IS NOT NULL AND pickup_restricted(st.student_id, n.user_id, daterange($2::date, NULL)),
-		       (SELECT count(*) > 0 FROM pickup_restrictions r WHERE pickup_restricted(r.student_id, $1::uuid, daterange($2::date, NULL)))
+		       coalesce(current_setting('schulkern.named', true), '') = 'yes' OR (SELECT count(*) > 0 FROM pickup_restrictions r WHERE pickup_restricted(r.student_id, $1::uuid, daterange($2::date, NULL)))
 		FROM notifications n
 		LEFT JOIN users a ON a.user_id = n.actor_user_id
 		LEFT JOIN students st ON st.student_id = CASE WHEN n.subject_kind = 'STUDENT' THEN n.subject_id ELSE n.related_id END
@@ -169,6 +169,9 @@ func (rd *Reader) render(l i18n.Locale, reader authz.Subject, r row) (Entry, boo
 		return Entry{}, false
 	}
 	if renderer.Whereabouts && r.named && !r.hasStudent && reader.Roles.Has(authz.RoleGuardian) {
+		return Entry{}, false
+	}
+	if renderer.Children && r.named {
 		return Entry{}, false
 	}
 	params, err := ParseParams(r.payload)

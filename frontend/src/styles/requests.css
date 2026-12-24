@@ -52,6 +52,7 @@
   width: 100%;
   min-height: 44px;
   text-align: start;
+  font: inherit;
   color: inherit;
   cursor: pointer;
 }
