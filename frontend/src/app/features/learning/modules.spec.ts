@@ -1,4 +1,4 @@
-import { signal } from '@angular/core';
+import { Component, input, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
@@ -17,6 +17,7 @@ import {
 } from '../../../gen/schulkern/learning/v1/year_report_template';
 import { I18n } from '../../core/i18n/i18n';
 import { SessionStore } from '../../core/rpc/session.store';
+import { BlockPanel } from './block-panel';
 import { ExtraField } from './extra-field';
 import { Held } from './held';
 import { fieldName } from './labels';
@@ -475,6 +476,50 @@ describe('an editor that is closed while its save runs', () => {
     await page.settle();
     expect(TestBed.inject(Leaving).asking()).toBeUndefined();
     expect(page.at('yr.suggestion.name')!.textContent).toBe('Wald');
+  });
+});
+
+@Component({
+  imports: [BlockPanel],
+  template: `
+    @for (b of held().value()!.sections[0]!.blocks; track b.blockId) {
+      @if (!b.archived) {
+        <sk-yr-block [held]="held()" [template]="held().value()!" [block]="b" [removed]="removed()" />
+      }
+    }
+  `,
+})
+class PanelHost {
+  readonly held = input.required<Held<YearReportTemplate>>();
+  readonly removed = input.required<(blockId: string) => void>();
+}
+
+// UJ-02.S80: whoever removes a block gets the focus on "Wiederherstellen", also when the live change takes the panel away before the answer.
+describe('a block that is taken out', () => {
+  it('is told to the page although its panel has gone', async () => {
+    let archived = false;
+    let answer: () => void = () => undefined;
+    const held = new Held<YearReportTemplate>(() =>
+      Promise.resolve(
+        YearReportTemplate.fromPartial({ templateId: 't1', sections: [{ blocks: [{ blockId: 'b1', archived }] }] }),
+      ),
+    );
+    await held.reload();
+    const gone: string[] = [];
+    const removed = (id: string) => void gone.push(id);
+    const api = { archive: () => new Promise<void>((resolve) => (answer = resolve)) };
+    const page = await render(PanelHost, api, () => ({ held, removed }));
+    page.at('yr.panel.remove')!.click();
+    await page.settle();
+    page.at('yr.remove.yes')!.click();
+    await page.settle();
+    archived = true;
+    await held.reload();
+    await page.settle();
+    expect(page.at('yr.panel')).toBeNull();
+    answer();
+    await page.settle();
+    expect(gone).toEqual(['b1']);
   });
 });
 

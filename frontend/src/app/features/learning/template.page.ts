@@ -399,10 +399,10 @@ export class YearReportTemplatePage {
   }
 
   /** The block was taken out: the way back stands below the structure. */
-  protected removed(blockId: string): void {
+  protected readonly removed = (blockId: string): void => {
     this.chosen.set('');
     this.focusOn(`[data-gone="${blockId}"] button`);
-  }
+  };
 
   protected async restore(b: YearReportBlock): Promise<void> {
     if (

@@ -7,7 +7,6 @@ import {
   computed,
   inject,
   input,
-  output,
   signal,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
@@ -83,7 +82,8 @@ export class BlockPanel {
   readonly held = input.required<Held<YearReportTemplate>>();
   readonly template = input.required<YearReportTemplate>();
   readonly block = input.required<YearReportBlock>();
-  readonly removed = output<void>();
+  /** Told once the block is taken out. No output: the live change may take this panel from the page before the answer, and then an output is lost. */
+  readonly removed = input.required<(blockId: string) => void>();
 
   protected readonly kind = computed(() => {
     const key = KIND_KEYS[this.block().kind];
@@ -196,10 +196,11 @@ export class BlockPanel {
   protected async remove(): Promise<void> {
     this.error.set('');
     const { blockId } = this.block();
+    const removed = this.removed();
     try {
       await this.held().act((t) => this.api.archive(t.templateId, YearReportPart.YEAR_REPORT_PART_BLOCK, blockId));
       this.asking.set(false);
-      this.removed.emit();
+      removed(blockId);
     } catch (error) {
       console.warn('the block was not removed', error);
       this.error.set('save');

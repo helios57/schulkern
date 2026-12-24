@@ -333,7 +333,7 @@
                     <sk-icon name="back" />{{ i18n.t('learning.toStructure') }}
                   </button>
                   @for (x of [b]; track x.blockId) {
-                    <sk-yr-block [held]="held" [template]="t" [block]="x" (removed)="removed(x.blockId)" />
+                    <sk-yr-block [held]="held" [template]="t" [block]="x" [removed]="removed" />
                   }
                 } @else {
                   <div class="sk-card sk-empty sk-yr-hint">
