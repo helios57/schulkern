@@ -1,5 +1,5 @@
-import { Component, input, signal } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
+import { Component, WritableSignal, input, signal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -28,9 +28,12 @@ import { ModuleSettings } from './module-settings';
 import { ReportField } from './report-field';
 import { SentenceList } from './sentence-list';
 import { SuggestionList } from './suggestion-list';
+import { YearReportTemplatePage } from './template.page';
 
 // The fields that come from modules (slice 6B.4; REQ-CUST-ACAD-072; UJ-02.S84-S86, E18, E81) and the running text (slice 6B.5): a draft is confirmed as it stands and never when it is
 // too long, a suggestion is taken with one click, and a choice the server refused goes back.
+
+let last: ComponentFixture<unknown> | undefined;
 
 async function render<T>(component: new () => T, api: object, inputs: () => Record<string, unknown>) {
   TestBed.configureTestingModule({
@@ -45,6 +48,7 @@ async function render<T>(component: new () => T, api: object, inputs: () => Reco
   await i18n.use('de-CH');
   await i18n.register('learning', learningDictionary);
   const fixture = TestBed.createComponent(component);
+  last = fixture;
   const settle = async () => {
     for (let round = 0; round < 6; round++) {
       for (const [k, v] of Object.entries(inputs())) fixture.componentRef.setInput(k, v);
@@ -496,6 +500,21 @@ class PanelHost {
 
 // UJ-02.S80: whoever removes a block gets the focus on "Wiederherstellen", also when the live change takes the panel away before the answer.
 describe('a block that is taken out', () => {
+  it('closes only itself, not the one she opened meanwhile', async () => {
+    const api = { changes: signal(0), template: () => new Promise(() => undefined) };
+    TestBed.overrideComponent(YearReportTemplatePage, { set: { template: '', imports: [] } });
+    await render(YearReportTemplatePage, api, () => ({}));
+    const page = last!.componentInstance as unknown as {
+      chosen: WritableSignal<string>;
+      removed(blockId: string): void;
+    };
+    page.chosen.set('b2');
+    page.removed('b1');
+    expect(page.chosen()).toBe('b2');
+    page.removed('b2');
+    expect(page.chosen()).toBe('');
+  });
+
   it('is told to the page although its panel has gone', async () => {
     let archived = false;
     let answer: () => void = () => undefined;

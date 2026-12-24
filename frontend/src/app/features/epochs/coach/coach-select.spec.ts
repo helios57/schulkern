@@ -47,11 +47,16 @@ async function open(
   const changes = signal(0);
   const current = { list };
   const saved: string[][] = [];
+  /** What the appointments were asked for. */
+  const asked: object[] = [];
   const coaching = {
     changes: signal(0),
     appointments: signal(0),
     windows: () => Promise.resolve([]),
-    list: () => Promise.resolve({ appointments: [], enabled: true, markedWindowIds: [] }),
+    list: (by: object) => {
+      asked.push(by);
+      return Promise.resolve({ appointments: [], enabled: true, markedWindowIds: [] });
+    },
     save: (_key: string, a: { studentIds: string[] }, opts: { checkOnly?: boolean }) => {
       if (!opts.checkOnly) saved.push(a.studentIds);
       return Promise.resolve({ warnings: [] });
@@ -91,6 +96,7 @@ async function open(
   const at = (id: string) => el.querySelector<HTMLElement>(`[data-e2e="${id}"]`);
   return {
     at,
+    asked,
     row: (student: string) => el.querySelector<HTMLElement>(`[data-e2e="coach.row"][data-student="${student}"]`)!,
     saved,
     settle,
@@ -121,6 +127,7 @@ async function open(
 describe('the plan while another one is on its way', () => {
   async function slow() {
     const plans = new Map<string, (plan: GetCoacheePlanResponse) => void>();
+    const fails = new Map<string, (error: Error) => void>();
     const lists: ((list: ListCoacheesResponse) => void)[] = [];
     const of = (n: number) =>
       ListCoacheesResponse.fromPartial({
@@ -132,16 +139,23 @@ describe('the plan while another one is on its way', () => {
       list: (epoch: string) =>
         epoch === 'e4' ? new Promise((resolve) => lists.push(resolve)) : Promise.resolve(of(2)),
       plan: (student: string, epoch: string) =>
-        new Promise<GetCoacheePlanResponse>((resolve) => plans.set(`${student} ${epoch}`, resolve)),
+        new Promise<GetCoacheePlanResponse>((resolve, reject) => {
+          plans.set(`${student} ${epoch}`, resolve);
+          fails.set(`${student} ${epoch}`, reject);
+        }),
     });
-    const land = async (key: string) => {
+    const fail = async (key: string) => {
+      fails.get(key)!(new Error('offline'));
+      await page.settle();
+    };
+    const land = async (key: string, readOnly = true) => {
       const [studentId, epoch] = key.split(' ') as [string, string];
       plans.get(key)?.(
         GetCoacheePlanResponse.fromPartial({
           studentId,
           name: studentId,
           firstName: studentId,
-          readOnly: true,
+          readOnly,
           hasPlan: epoch === 'e4',
           grid: { epoch: { id: epoch } },
           plan: { coachNote: epoch },
@@ -149,7 +163,7 @@ describe('the plan while another one is on its way', () => {
       );
       await page.settle();
     };
-    return { page, plans, land, listed: () => lists.forEach((answer) => answer(of(4))) };
+    return { page, plans, land, fail, listed: () => lists.forEach((answer) => answer(of(4))) };
   }
 
   it('asks for the chosen epoch, also while its list is on the way', async () => {
@@ -162,6 +176,28 @@ describe('the plan while another one is on its way', () => {
     await page.settle();
     await land('Nora e4');
     expect(page.at('coach.detail.name')!.textContent).toContain('Nora');
+  });
+
+  it('leads to the epoch of the plan on the page, not to the one of the list beside it', async () => {
+    const { page, land } = await slow();
+    await page.set('coach.epoch', 'e4', 'change');
+    page.row('Nora').click();
+    await page.settle();
+    await land('Nora e4', false);
+    expect(page.at('coach.enrol')!.getAttribute('href')).toContain('epoch=e4');
+    expect(page.asked.at(-1)).toEqual({ studentId: 'Nora', epochId: 'e4' });
+  });
+
+  it('keeps the error of the newest load when an older one ends after it', async () => {
+    const { page, land, fail } = await slow();
+    page.row('Nora').click();
+    await page.settle();
+    page.row('Tim').click();
+    await page.settle();
+    await fail('Tim e2');
+    expect(page.at('coach.error')).not.toBeNull();
+    await land('Nora e2');
+    expect(page.at('coach.error')).not.toBeNull();
   });
 
   it('drops the answer for a student who was left', async () => {

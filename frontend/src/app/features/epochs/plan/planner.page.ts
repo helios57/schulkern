@@ -396,6 +396,7 @@ export class PlannerPage {
     this.closedNow.set(false);
     this.low.set('');
     this.error.set(false);
+    this.refused.set([]);
   }
 
   /** The epoch the epoch choice asked for; undefined for the one the page opened with. */
@@ -572,42 +573,56 @@ export class PlannerPage {
    * than the one choice of the cell (UJ-15.E14, E20, E63, E64).
    */
   protected pick(cell: Cell, o: Offering): Promise<void> {
-    // A second click on the same offering before the first was saved is a double click, not a removal.
-    if (this.asked.has(o.id)) return Promise.resolve();
-    this.asked.add(o.id);
+    // A second click on the same offering before the first was saved is a double click, not a removal; after another one it counts.
+    if (this.asked.at(-1)?.id === o.id) return Promise.resolve();
+    if (this.asked.length === 0) this.refused.set([]);
+    const mine = { id: o.id };
+    this.asked = [...this.asked, mine];
     const place = this.place;
     this.turn = this.turn
-      .then(() => (place === this.place && !this.sheet() ? this.choose(cell, o) : undefined))
+      .then(() => (place === this.place && !this.sheet() ? this.choose(cell, o) : true))
       .catch((error: unknown) => {
         console.warn('the pick was not saved', error);
-        this.error.set(true);
+        return false;
       })
-      .finally(() => this.asked.delete(o.id));
+      .then((saved) => {
+        this.asked = this.asked.filter((a) => a !== mine);
+        if (!saved && place === this.place) this.refused.update((all) => [...all, offeringTitle(o)]);
+      });
     return this.turn;
   }
 
   /** Picks are saved one after the other: whoever goes through the week quickly loses none. */
   private turn: Promise<void> = Promise.resolve();
-  private readonly asked = new Set<string>();
+  private asked: readonly { readonly id: string }[] = [];
+  /** The picks that were not saved: they stay named while the ones after them are. */
+  protected readonly refused = signal<readonly string[]>([]);
 
-  private async choose(from: Cell, o: Offering): Promise<void> {
+  /** False when it was refused. */
+  private async choose(from: Cell, o: Offering): Promise<boolean> {
     const m = this.model();
-    if (!m || !(this.canPick() || this.lateStaff()) || this.busy()) return;
+    if (!m || !(this.canPick() || this.lateStaff()) || this.busy()) return true;
     // The pick before may have changed the window: it is judged as it is now.
     const { weekday, startsAt } = from.window;
     const cell = m.cells(weekday).find((c) => c.window.startsAt === startsAt) ?? from;
     const own = cell.held.find((h) => h.offering.id === o.id);
     // One epoch of a whole-year series is never removed alone: the way forward is the coach or the offering's teacher (the hint is on the card).
     if (own) {
-      if (own.offering.series?.wholeYear) return this.kept.set(offeringTitle(own.offering));
-      return this.canPick() ? this.drop([own]) : undefined;
+      if (own.offering.series?.wholeYear) {
+        this.kept.set(offeringTitle(own.offering));
+        return true;
+      }
+      return this.canPick() ? this.drop([own]) : true;
     }
     const swap = swapOf(m.cells(o.fields?.weekday ?? 0), cell, o, !this.canPick());
     const lines = swap.held.length + swap.selfs.length > 0 ? [this.clashLine(swap.held, swap.selfs)] : [];
     // Staff see the warnings of the pick before it is saved: with a rule or a closed window the sheet asks
     // for the comment first (UJ-16.S25); the student's own pick is saved at once and waits for a decision.
     if (this.behalfName()) {
+      const place = this.place;
       const info = await this.api.offeringInfo(o.id);
+      // Another child or epoch meanwhile: the pick was not for this one.
+      if (place !== this.place) return true;
       const left = withoutReplaced(
         info.warnings,
         info.clashWith,
@@ -618,16 +633,16 @@ export class PlannerPage {
     }
     if (lines.length > 0 || swap.goes.some((h) => h !== swap.replaces)) {
       this.sheet.set({ offering: o, lines, swap });
-      return;
+      return true;
     }
-    await this.save(o, swap, '');
+    return this.save(o, swap, '');
   }
 
   /** Saves the pick; the toast offers to bring back what the server took out for it. */
-  private async save(o: Offering, swap: Swap, note: string): Promise<void> {
+  private async save(o: Offering, swap: Swap, note: string): Promise<boolean> {
     const student = this.api.child();
     const title = this.titles();
-    await this.change(async () => {
+    return this.change(async () => {
       const got = await this.api.enrol(crypto.randomUUID(), o.id, swap.replaces?.enrolment.id ?? '', note);
       return { plan: got.plan, undo: undoOf(student, got.removalId, got.removedEnrolmentIds.map(title)) };
     });
@@ -729,10 +744,10 @@ export class PlannerPage {
     });
   }
 
-  private async drop(held: Cell['held']): Promise<void> {
+  private async drop(held: Cell['held']): Promise<boolean> {
     const student = this.api.child();
     const title = this.titles();
-    await this.change(async () => {
+    return this.change(async () => {
       const got = await this.api.removeEnrolments(
         crypto.randomUUID(),
         held.map((h) => h.enrolment.id),
@@ -757,30 +772,33 @@ export class PlannerPage {
     });
   }
 
-  /** One change of the plan: the answer counts only while the page still shows the child and the epoch it was made for. */
+  /** One change of the plan: the answer counts only while the page still shows the child and the epoch it was made for. False when it was refused. */
   private async change(
     call: () => Promise<{ plan: Plan | undefined; undo?: Undo; closed?: boolean; low?: string }>,
-  ): Promise<void> {
+  ): Promise<boolean> {
     const m = this.model();
-    if (!m) return;
+    if (!m) return true;
     const place = this.place;
+    if (this.asked.length === 0) this.refused.set([]);
     this.busy.set(true);
     this.closedNow.set(false);
     this.low.set('');
     this.kept.set('');
     try {
       const got = await call();
-      if (place !== this.place) return;
+      if (place !== this.place) return true;
       if (got.plan) this.model.set(new PlanModel(m.grid, got.plan));
       this.removed.set(got.undo);
       this.closedNow.set(got.closed ?? false);
       this.low.set(got.low ?? '');
       this.error.set(false);
+      return true;
     } catch (e) {
-      if (place !== this.place) return;
+      if (place !== this.place) return true;
       // The coach confirmed the plan meanwhile: the reload shows it with the hint, which is the answer.
       this.error.set(!planConfirmed(e));
       await this.load();
+      return planConfirmed(e);
     } finally {
       this.busy.set(false);
     }

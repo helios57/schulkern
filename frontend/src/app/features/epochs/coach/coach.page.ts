@@ -3,7 +3,7 @@ import { PlanTexts } from '../plan/plan-texts';
 import { TextWeek } from '../plan/text-week';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { ActivatedRoute, Params, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import {
   Coachee,
@@ -16,6 +16,7 @@ import { EpochState } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { SelfModule, SelfModuleState } from '../../../../gen/schulkern/epochs/v1/self_modules';
 import { Enrolment, EnrolmentStatus, PlanState } from '../../../../gen/schulkern/epochs/v1/plans';
+import { injectOwnNavigation } from '../../../core/own-navigation';
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
 import { SingleFlight } from '../../../core/rpc/single-flight';
 import { Button } from '../../../ui/button';
@@ -137,7 +138,9 @@ export class CoachPage {
   /** *Wochenübersicht als PDF* of the epoch on the screen and *Wochenplan als PDF* of the coachee on the screen (slice 2E.5). */
   protected readonly makeOverview = () => this.api.weekOverviewPdf(this.list()?.epoch?.id ?? this.epochId());
   protected readonly makeWeekPlan = () =>
-    this.api.weekPlanPdf(this.selected(), this.list()?.epoch?.id ?? this.epochId(), this.texts.weekDate());
+    this.api.weekPlanPdf(this.selected(), this.planEpoch(), this.texts.weekDate());
+  /** The epoch of the plan on the page, or of the one that is on its way: the list beside it may still be the one of the epoch before. */
+  protected readonly planEpoch = computed((): string => this.detail()?.grid?.epoch?.id ?? this.epochId());
   /** What the coachee wrote into her plan, of the week that is shown (issue 426). */
   private readonly texts = inject(PlanTexts);
   private readonly api = inject(CoachApi);
@@ -145,7 +148,7 @@ export class CoachPage {
   private readonly coachingApi = inject(CoachingAppointmentsApi);
   protected readonly coaching = coachingFeed(this.coachingApi, () => {
     const studentId = this.selected();
-    return studentId ? { studentId, epochId: this.list()?.epoch?.id ?? '' } : null;
+    return studentId ? { studentId, epochId: this.planEpoch() } : null;
   });
   /** The offerings of the child's enrolments that an appointment overlaps: their cards carry the mark *Überschneidung*. */
   protected readonly overlapped = computed(() => overlappedOfferings(this.coaching.list()));
@@ -153,7 +156,7 @@ export class CoachPage {
   private readonly requests = inject(RequestsApi);
   /** The open requests to the coach per student (slice 2D.4): *1 Anfrage offen* in the list. */
   private readonly asked = signal<ReadonlyMap<string, number>>(new Map());
-  private readonly router = inject(Router);
+  private readonly go = injectOwnNavigation();
   private readonly route = inject(ActivatedRoute);
   /** The epoch named in the address (`?epoch=`): the epoch choice writes it, so a reload keeps it. */
   protected readonly epochId = signal(this.route.snapshot.queryParamMap.get('epoch') ?? '');
@@ -449,16 +452,6 @@ export class CoachPage {
   });
 
   constructor() {
-    // The router knows one navigation at a time, and the newest wins: an address written when the list arrives would call off the link she clicked
-    // meanwhile. It waits until none is under way, and goes with the page.
-    effect(() => {
-      const queryParams = this.unwritten();
-      if (!queryParams || this.router.currentNavigation()) return;
-      untracked(() => {
-        this.unwritten.set(undefined);
-        void this.router.navigate([], { relativeTo: this.route, queryParams, replaceUrl: true });
-      });
-    });
     this.texts.follow(
       () => {
         const d = this.detail();
@@ -537,9 +530,9 @@ export class CoachPage {
   /**
    * The plan of the selected student: the coach's view for the coach of today and the school admin, else the
    * read-only view every teacher has (slice 2D.9). Decisions wait only on a plan the caller acts on. The epoch is the chosen one, also while
-   * its list is still on the way, and only the newest load counts: an answer for another epoch or student never takes its place.
+   * its list is still on the way, and only the newest load counts: an answer for another epoch or student never takes its place (false).
    */
-  private async loadDetail(): Promise<void> {
+  private async loadDetail(): Promise<boolean> {
     const call = ++this.newest;
     const epoch = this.epochId();
     const student = this.selected();
@@ -553,12 +546,14 @@ export class CoachPage {
         },
       );
       const waiting = detail && !detail.readOnly ? await this.decide.pending(epoch, '', student) : [];
-      if (call !== this.newest) return;
+      if (call !== this.newest) return false;
       this.asCoach.set(coach);
       this.detail.set(detail);
       this.waitingList.merge(waiting);
+      return true;
     } catch (e) {
       if (call === this.newest) throw e;
+      return false;
     }
   }
 
@@ -572,9 +567,15 @@ export class CoachPage {
 
   /** Writes the epoch and the student into the address without a new history entry. */
   private address(): void {
-    this.unwritten.set({ epoch: this.epochId() || null, student: this.selected() || null });
+    void this.go(() => ({
+      commands: [],
+      extras: {
+        relativeTo: this.route,
+        queryParams: { epoch: this.epochId() || null, student: this.selected() || null },
+        replaceUrl: true,
+      },
+    }));
   }
-  private readonly unwritten = signal<Params | undefined>(undefined);
 
   /** "Epoche 1 · 2026/27 · vorbei". */
   protected epochOption(c: EpochChoice): string {
@@ -683,8 +684,7 @@ export class CoachPage {
     this.clearDetail();
     this.address();
     try {
-      await this.loadDetail();
-      this.error.set(false);
+      if (await this.loadDetail()) this.error.set(false);
     } catch {
       this.error.set(true);
     }

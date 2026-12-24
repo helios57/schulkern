@@ -401,6 +401,8 @@ export class YearReportTemplatePage {
 
   /** The block was taken out: the way back stands below the structure. */
   protected readonly removed = (blockId: string): void => {
+    // Another block opened meanwhile stays open, and keeps the focus.
+    if (this.chosen() !== blockId) return;
     this.chosen.set('');
     this.focusOn(`[data-gone="${blockId}"] button`);
   };

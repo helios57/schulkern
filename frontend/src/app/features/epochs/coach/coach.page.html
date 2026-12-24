@@ -749,7 +749,7 @@
               <div class="sk-actions">
                 <a
                   routerLink="/plan"
-                  [queryParams]="{ student: d.studentId, epoch: list()?.epoch?.id || null }"
+                  [queryParams]="{ student: d.studentId, epoch: planEpoch() || null }"
                   class="sk-btn sk-btn--ghost sk-btn--flush"
                   data-e2e="coach.enrol"
                   >{{ i18n.t('epochs.coach.enrol', { name: firstName() }) }}</a

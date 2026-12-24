@@ -8,6 +8,7 @@
   "notStudent": "La planification de la semaine est réservée aux élèves qui ont leur propre accès.",
   "failed": "Le plan n'a pas pu être chargé. Merci de recharger la page.",
   "error": "Cela n'a pas fonctionné. Le plan est rechargé ; merci de réessayer.",
+  "refused": "Pas enregistré : {titles}. Le plan est rechargé ; merci de réessayer.",
   "stand": "Ton état",
   "ws.short": "HS",
   "ws.long": "Heures hebdomadaires",

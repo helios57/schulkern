@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subject } from '../../../../gen/schulkern/core/v1/settings';
 import { Module, ModuleKind, ModuleRule, RuleKind } from '../../../../gen/schulkern/epochs/v1/modules';
+import { injectOwnNavigation } from '../../../core/own-navigation';
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
 import { value } from '../../../core/people/labels';
 import { BackLink } from '../../../core/back-link';
@@ -72,6 +73,7 @@ export class ModuleEditPage {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(ModulesApi);
   private readonly router = inject(Router);
+  private readonly go = injectOwnNavigation();
   private readonly kindsApi = inject(KindsApi);
 
   private readonly route = inject(ActivatedRoute).snapshot;
@@ -473,12 +475,11 @@ export class ModuleEditPage {
       if (!this.id) {
         const m = await this.api.create(this.key, fields);
         if (m && sent.rules.length > 0) await this.api.setRules(crypto.randomUUID(), m.id, [...sent.rules]);
-        const typed = this.entries() === sent ? undefined : this.entries();
         if (m)
-          await this.router.navigate(['/modules', m.id], {
-            queryParams: typed ? {} : { saved: 1 },
-            replaceUrl: true,
-            state: { typed },
+          await this.go(() => {
+            const typed = this.entries() === sent ? undefined : this.entries();
+            const queryParams = typed ? {} : { saved: 1 };
+            return { commands: ['/modules', m.id], extras: { queryParams, replaceUrl: true, state: { typed } } };
           });
         return;
       }

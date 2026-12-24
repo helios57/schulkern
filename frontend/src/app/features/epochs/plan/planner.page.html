@@ -63,7 +63,11 @@
     <sk-icon name="lock" /><span>{{ i18n.t('plan.series.kept', { titles: kept() }) }}</span>
   </p>
 }
-@if (error()) {
+@if (refused().length > 0) {
+  <p class="sk-error" role="alert" data-e2e="plan.refused">
+    <sk-icon name="alert" />{{ i18n.t('plan.refused', { titles: refused().join(', ') }) }}
+  </p>
+} @else if (error()) {
   <p class="sk-error" role="alert" data-e2e="plan.error"><sk-icon name="alert" />{{ i18n.t('plan.error') }}</p>
 }
 

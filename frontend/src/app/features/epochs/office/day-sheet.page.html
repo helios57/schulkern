@@ -9,6 +9,10 @@
   <p class="sk-error" role="alert" data-e2e="ds.error"><sk-icon name="alert" />{{ error() }}</p>
 }
 
+@if (notSaved()) {
+  <p class="sk-error" role="alert" data-e2e="ds.notSaved"><sk-icon name="alert" />{{ notSaved() }}</p>
+}
+
 @if (failed()) {
   <p class="sk-error" role="alert" data-e2e="ds.failed">
     <sk-icon name="alert" />{{ i18n.t('epochs.ds.error.failed') }}
@@ -88,7 +92,9 @@
     <section class="sk-card sk-vstack" aria-labelledby="ds-list" data-e2e="ds.list">
       <div class="sk-ex-head">
         <h2 class="sk-h3 sk-m0" id="ds-list">{{ dateText() }}</h2>
-        <span class="sk-chip sk-num" data-e2e="ds.count">{{ count() }}</span>
+        @if (marksKnown()) {
+          <span class="sk-chip sk-num" data-e2e="ds.count">{{ count() }}</span>
+        }
       </div>
       <div class="sk-field">
         <span class="sk-label" id="ds-windows">{{ i18n.t('epochs.ds.windows') }}</span>
@@ -140,7 +146,7 @@
                 <input
                   type="checkbox"
                   [checked]="isMarked(s.studentId)"
-                  [disabled]="!s.canMark"
+                  [disabled]="!s.canMark || !marksKnown()"
                   (change)="toggle(s.studentId, checked($event))"
                   data-e2e="ds.toggle"
                 /><span></span>{{ i18n.t('epochs.ds.notThere') }}
@@ -153,7 +159,9 @@
 
     <section class="sk-card sk-vstack" aria-labelledby="ds-marks" data-e2e="ds.marks">
       <h2 class="sk-h3 sk-m0" id="ds-marks">{{ i18n.t('epochs.ds.marks.title') }}</h2>
-      @if (marks().length === 0) {
+      @if (!marksKnown()) {
+        <!-- The marks of this day are on their way. -->
+      } @else if (marks().length === 0) {
         <p class="sk-sm sk-muted sk-m0" data-e2e="ds.marks.none">{{ i18n.t('epochs.ds.marks.none') }}</p>
       } @else {
         <ul class="sk-ds-list">

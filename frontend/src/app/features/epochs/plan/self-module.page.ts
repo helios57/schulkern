@@ -1,3 +1,4 @@
+import { injectOwnNavigation } from '../../../core/own-navigation';
 import { SingleFlight } from '../../../core/rpc/single-flight';
 import { EnrolledBy } from '../../../../gen/schulkern/epochs/v1/enrolment_rules';
 import { Role } from '../../../../gen/schulkern/core/v1/session';
@@ -44,6 +45,7 @@ export class SelfModulePage {
   private readonly api = inject(SelfModuleApi);
   private readonly plan = inject(PlanApi);
   private readonly router = inject(Router);
+  private readonly go = injectOwnNavigation();
   private readonly route = inject(ActivatedRoute);
   private readonly session = inject(SessionStore);
 
@@ -308,11 +310,10 @@ export class SelfModulePage {
       this.error.set(false);
       this.sent.set(true);
       if (done && this.isNew())
-        await this.router.navigate(['/plan/self-module', done.id], {
-          replaceUrl: true,
-          queryParams: this.behalfParams(),
-          state: { sent: true },
-        });
+        await this.go(() => ({
+          commands: ['/plan/self-module', done.id],
+          extras: { replaceUrl: true, queryParams: this.behalfParams(), state: { sent: true } },
+        }));
       else await this.load();
     } catch (e) {
       // The coach confirmed the plan meanwhile: the reload shows the hint instead of the form.

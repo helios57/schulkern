@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { Room, TimeGrid, TimeWindow, TimeWindowKind } from '../../../../gen/schulkern/core/v1/settings';
 import { Epoch, EpochState, OfferingEffect } from '../../../../gen/schulkern/epochs/v1/catalog';
@@ -17,6 +17,7 @@ import {
 } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { StudentOption } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { GridPriority } from '../../../../gen/schulkern/epochs/v1/enrolment_rules';
+import { injectOwnNavigation } from '../../../core/own-navigation';
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
 import { value } from '../../../core/people/labels';
 import { officeView } from '../../../core/people/office';
@@ -106,7 +107,7 @@ interface WeekRow {
 export class OfferingEditPage {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(ModulesApi);
-  private readonly router = inject(Router);
+  private readonly go = injectOwnNavigation();
   private readonly activated = inject(ActivatedRoute);
   private readonly route = this.activated.snapshot;
 
@@ -998,11 +999,8 @@ export class OfferingEditPage {
     this.take(saved);
     if (!current) {
       await this.loadWeeks(saved.id);
-      await this.router.navigate([], {
-        queryParams: { offering: saved.id },
-        replaceUrl: true,
-        relativeTo: this.activated,
-      });
+      const queryParams = { offering: saved.id };
+      await this.go(() => ({ commands: [], extras: { queryParams, replaceUrl: true, relativeTo: this.activated } }));
     }
     return saved;
   }
@@ -1146,8 +1144,11 @@ export class OfferingEditPage {
   /** The school admin cancelled the offering with enrolments in the panel: back to where the page came from. */
   protected readonly cancelledWithEnrolments = (): Promise<void> => this.goBack();
 
-  private async goBack(): Promise<void> {
-    await this.router.navigate([this.backLink().path], { queryParams: this.backLink().query, replaceUrl: true });
+  private goBack(): Promise<void> {
+    return this.go(() => ({
+      commands: [this.backLink().path],
+      extras: { queryParams: this.backLink().query, replaceUrl: true },
+    }));
   }
 
   private async run(action: () => Promise<void>): Promise<void> {

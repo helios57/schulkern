@@ -8,6 +8,7 @@
   "notStudent": "Die Wochenplanung ist für Schülerinnen und Schüler mit eigenem Zugang.",
   "failed": "Der Plan konnte nicht geladen werden. Bitte die Seite neu laden.",
   "error": "Das hat nicht geklappt. Der Plan ist neu geladen; bitte nochmals versuchen.",
+  "refused": "Nicht gespeichert: {titles}. Der Plan ist neu geladen; bitte nochmals versuchen.",
   "stand": "Dein Stand",
   "ws.short": "WS",
   "ws.long": "Wochenstunden",

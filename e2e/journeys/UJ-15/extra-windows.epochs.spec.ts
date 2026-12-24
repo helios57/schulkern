@@ -263,6 +263,7 @@ test.describe('UJ-15 extra windows', () => {
     await expect(option('Zirkus').getByTestId('plan.option.chip')).toHaveText('Wartet auf Entscheid');
     await expect(option('Trommeln')).toHaveAttribute('aria-checked', 'true');
     await expect(page.getByTestId('plan.error')).toHaveCount(0);
+    await expect(page.getByTestId('plan.refused')).toHaveCount(0);
   });
 
   test('a pick over two windows names the module of the second one before it goes, keeps the whole-year series, and Rückgängig brings the module back @UJ-15.E64', async ({
@@ -357,5 +358,6 @@ test.describe('UJ-15 extra windows', () => {
     await expect(choice(page, 2, 2, 'Theater')).toHaveAttribute('aria-checked', 'true');
     await expect(orchester).toHaveAttribute('aria-checked', 'false');
     await expect(page.getByTestId('plan.error')).toHaveCount(0);
+    await expect(page.getByTestId('plan.refused')).toHaveCount(0);
   });
 });

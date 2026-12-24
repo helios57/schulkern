@@ -8,6 +8,7 @@
   "notStudent": "La pianificazione della settimana è riservata agli allievi con accesso proprio.",
   "failed": "Impossibile caricare il piano. Ricarica la pagina.",
   "error": "Non ha funzionato. Il piano è stato ricaricato; riprova.",
+  "refused": "Non salvato: {titles}. Il piano è stato ricaricato; riprova.",
   "stand": "Il tuo stato",
   "ws.short": "OS",
   "ws.long": "Ore settimanali",
