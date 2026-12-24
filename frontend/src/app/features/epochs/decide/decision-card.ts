@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, output, signal } from '@angular/core';
 import { EnrolmentStatus, PendingEnrolment } from '../../../../gen/schulkern/epochs/v1/plans';
 import { I18n } from '../../../core/i18n/i18n';
 import { SessionStore } from '../../../core/rpc/session.store';
@@ -23,6 +23,7 @@ import { firstName, isWaiting, whyLines } from './decisions';
 })
 export class DecisionCard {
   protected readonly i18n = inject(I18n);
+  private readonly gone = inject(DestroyRef);
   private readonly api = inject(DecideApi);
   private readonly session = inject(SessionStore);
 
@@ -92,7 +93,8 @@ export class DecisionCard {
     try {
       const done = await this.api.decide(crypto.randomUUID(), this.item().enrolmentId, accept, comment);
       this.error.set(false);
-      if (done) this.decided.emit(done);
+      // A live change may have taken the card meanwhile: then nobody listens any more.
+      if (done && !this.gone.destroyed) this.decided.emit(done);
     } catch {
       this.error.set(true);
     } finally {

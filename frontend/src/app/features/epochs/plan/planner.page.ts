@@ -381,7 +381,8 @@ export class PlannerPage {
 
   /** The epoch choice (slice 2D.21): the plan and the grid of another epoch of the school year. */
   protected async chooseEpoch(id: string): Promise<void> {
-    if (id === this.epoch()?.id) return;
+    // The one asked for last, whose plan may still be on its way: back to the one on the screen is a choice too.
+    if (id === (this.wanted() ?? this.epoch()?.id)) return;
     this.leave();
     this.wanted.set(id);
     await this.load();
@@ -574,13 +575,20 @@ export class PlannerPage {
    */
   protected pick(cell: Cell, o: Offering): Promise<void> {
     // A second click on the same offering before the first was saved is a double click, not a removal; after another one it counts.
-    if (this.asked.at(-1)?.id === o.id) return Promise.resolve();
-    if (this.asked.length === 0) this.refused.set([]);
-    const mine = { id: o.id };
-    this.asked = [...this.asked, mine];
     const place = this.place;
+    const last = this.asked.at(-1);
+    if (last?.id === o.id && last.place === place) return Promise.resolve();
+    if (this.asked.length === 0) this.refused.set([]);
+    const mine = { id: o.id, place };
+    this.asked = [...this.asked, mine];
+    // The grid she picked in: the one of another epoch may come while the pick waits.
+    const epoch = this.epoch()?.id;
     this.turn = this.turn
-      .then(() => (place === this.place && !this.sheet() ? this.choose(cell, o) : true))
+      .then(() => {
+        if (place !== this.place) return true;
+        // The pick before asks something first, or the week is another one by now: this one was not saved, and the page says so.
+        return !this.sheet() && epoch === this.epoch()?.id ? this.choose(cell, o) : false;
+      })
       .catch((error: unknown) => {
         console.warn('the pick was not saved', error);
         return false;
@@ -594,7 +602,7 @@ export class PlannerPage {
 
   /** Picks are saved one after the other: whoever goes through the week quickly loses none. */
   private turn: Promise<void> = Promise.resolve();
-  private asked: readonly { readonly id: string }[] = [];
+  private asked: readonly { readonly id: string; readonly place: number }[] = [];
   /** The picks that were not saved: they stay named while the ones after them are. */
   protected readonly refused = signal<readonly string[]>([]);
 
@@ -781,7 +789,8 @@ export class PlannerPage {
     const place = this.place;
     if (this.asked.length === 0) this.refused.set([]);
     this.busy.set(true);
-    this.closedNow.set(false);
+    // A pick that waited for this one says nothing about what the one before met.
+    if (this.asked.length <= 1) this.closedNow.set(false);
     this.low.set('');
     this.kept.set('');
     try {
@@ -789,7 +798,7 @@ export class PlannerPage {
       if (place !== this.place) return true;
       if (got.plan) this.model.set(new PlanModel(m.grid, got.plan));
       this.removed.set(got.undo);
-      this.closedNow.set(got.closed ?? false);
+      if (got.closed) this.closedNow.set(true);
       this.low.set(got.low ?? '');
       this.error.set(false);
       return true;

@@ -99,7 +99,10 @@ describe('the overview of the week plans', () => {
               const head = PlanOverviewHead.fromPartial({
                 epoch: { id: epochId || 'e2', number: 2 },
                 epochs: [{ epoch: { id: 'e2', number: 2 } }, { epoch: { id: 'e3', number: 3 } }],
-                choice: choice ?? { ...NOTHING, coachUserId: own },
+                // Nobody of the Oberstufe is in Lernwil: that part is all.
+                choice: choice
+                  ? { ...choice, levelId: choice.siteId === 's1' && choice.levelId === 'o' ? '' : choice.levelId }
+                  : { ...NOTHING, coachUserId: own },
                 sites: [
                   { id: 's1', name: 'Lernwil' },
                   { id: 's2', name: 'Spielhausen' },
@@ -222,6 +225,17 @@ describe('the overview of the week plans', () => {
     await p.act(p.all('overview.coach')[0]!, 'ruth');
     expect(p.all('overview.notKept')).toHaveLength(1);
     expect(p.all('overview.failed')).toHaveLength(1);
+  });
+
+  it('keeps what applies when a part of the choice fits nobody, so it does not come back later', async () => {
+    const p = await render();
+    await p.act(p.all('lists.filter.level')[0]!, 'o');
+    await p.act(p.all('lists.filter.site')[0]!, 's1');
+    await p.settle();
+    expect(p.calls.kept.slice(-2)).toMatchObject([
+      { siteId: 's1', levelId: 'o' },
+      { siteId: 's1', levelId: '' },
+    ]);
   });
 
   it('reads only the children whose plan or offering changed, and the whole page when one is gone', async () => {

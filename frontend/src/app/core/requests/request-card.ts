@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, output, signal } from '@angular/core';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { OverrideRequest, OverrideStatus } from '../../../gen/schulkern/core/v1/override';
 import { Chip } from '../../ui/chip';
@@ -34,6 +34,7 @@ import { RequestsApi } from './requests.api';
 })
 export class RequestCard {
   protected readonly i18n = inject(I18n);
+  private readonly gone = inject(DestroyRef);
   private readonly api = inject(RequestsApi);
 
   readonly request = input.required<OverrideRequest>();
@@ -90,7 +91,8 @@ export class RequestCard {
     try {
       const done = await this.api.decide(crypto.randomUUID(), this.request().id, approve, reason);
       this.error.set('');
-      if (done) this.decided.emit(done);
+      // A live change may have taken the card meanwhile: then nobody listens any more.
+      if (done && !this.gone.destroyed) this.decided.emit(done);
     } catch (e) {
       this.error.set(this.i18n.t(errorKey(e)));
     } finally {

@@ -244,7 +244,8 @@ export class DaySheetPage {
 
   /** The switch *nicht da* of a student in the window shown. */
   protected toggle(studentId: string, on: boolean): Promise<void> {
-    const date = localDateOf(this.date());
+    const day = this.date();
+    const date = localDateOf(day);
     const window = this.picked();
     if (!date || !window || window.fixed) return Promise.resolve();
     this.notSaved.set('');
@@ -255,7 +256,9 @@ export class DaySheetPage {
       try {
         await (on ? this.api.mark(studentId, date, window.id) : this.api.unmark(studentId, date, window.id));
       } catch (e) {
-        this.notSaved.set(this.i18n.t(refusalKey(e instanceof GrpcError && e.message ? e.message : 'failed')));
+        // Another day may be on the page by now: the refusal says which one it is about.
+        const why = this.i18n.t(refusalKey(e instanceof GrpcError && e.message ? e.message : 'failed'));
+        this.notSaved.set(day === this.date() ? why : `${numericDate(date)}: ${why}`);
         this.unsaved.update((all) => new Map([...all].filter(([, s]) => s !== mine)));
       }
       mine.answered = true;

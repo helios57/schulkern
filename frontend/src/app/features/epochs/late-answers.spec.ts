@@ -114,7 +114,10 @@ async function open(page: Type<unknown>, api: object): Promise<Page> {
       },
       {
         provide: CoachingAppointmentsApi,
-        useValue: { ...empty, list: () => Promise.resolve({ appointments: [], enabled: false, markedWindowIds: [] }) },
+        useValue: {
+          ...empty,
+          list: () => Promise.resolve({ appointments: [], enabled: false, markedWindowIds: [], ownWindows: [] }),
+        },
       },
       { provide: EvaluationApi, useValue: { ...empty, hasCompletions: () => Promise.resolve(true) } },
       { provide: SchoolGrids, useValue: empty },
@@ -197,6 +200,24 @@ describe('a mark that was refused', () => {
     expect(page.notSaved()).toBe('');
   });
 
+  it('names the day it is about when another one is on the page by then', async () => {
+    let refuse: (e: Error) => void = () => undefined;
+    const page = await open(DaySheetPage, {
+      sheet: () => Promise.resolve(sheet),
+      marks: () => Promise.resolve([]),
+      mark: () => new Promise((_, no) => (refuse = no)),
+    });
+    page.pickDate('2026-11-02');
+    await turns();
+    void page.toggle('lara', true);
+    await turns();
+    page.pickDate('2026-11-03');
+    await turns();
+    refuse(new Error('offline'));
+    await turns();
+    expect(page.notSaved()).toMatch(/^02\.11\.2026: /);
+  });
+
   it('is told apart from one that waits: the switch stays as it was set until the marks are there, and no day shows those of another', async () => {
     const marks = new Late<NotThereMark[]>();
     const page = await open(DaySheetPage, {
@@ -255,6 +276,25 @@ describe('a week', () => {
     plans.answer('e2', { plan: Plan.fromPartial({}) });
     await turns();
     expect(page.model()!.grid.epoch!.id).toBe('e3');
+  });
+
+  it('goes back to the epoch on the screen while another one is on its way', async () => {
+    const plans = new Late<object>();
+    const page = await open(PlannerPage, {
+      grid: (id: string) => Promise.resolve(grid(id || 'e1')),
+      plan: (id: string) => plans.ask(id),
+    });
+    plans.answer('e1', { plan: Plan.fromPartial({}) });
+    await turns();
+    void page.chooseEpoch('e2');
+    await turns();
+    void page.chooseEpoch('e1');
+    await turns();
+    plans.answer('e1', { plan: Plan.fromPartial({}) });
+    await turns();
+    plans.answer('e2', { plan: Plan.fromPartial({}) });
+    await turns();
+    expect(page.model()!.grid.epoch!.id).toBe('e1');
   });
 
   it('takes every pick, also one made while another is saved, and a double click once', async () => {
@@ -323,6 +363,20 @@ describe('a pick for a week', () => {
     expect(page.refused()).toEqual(['art']);
     void page.pick(cells[1], offerings[2]!);
     expect(page.refused()).toEqual([]);
+  });
+
+  it('that waited for one the sheet asks about first is named, not lost', async () => {
+    const saves = new Late<object>();
+    const { page, cells } = await planner({ enrol: (_key: string, id: string) => saves.ask(id) });
+    void page.pick(cells[0], offerings[0]!);
+    void page.pick(cells[1], offerings[2]!);
+    await turns();
+    // The sheet opens for the first one while the second still waits.
+    (page as unknown as { sheet: { set(v: unknown): void } }).sheet.set({});
+    saves.answer('art', { plan, removedEnrolmentIds: [] });
+    await turns();
+    expect(saves.asked).toEqual(['art']);
+    expect(page.refused()).toEqual(['music']);
   });
 
   it('counts again after another one: first art, then dance, then art', async () => {

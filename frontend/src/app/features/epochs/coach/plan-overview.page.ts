@@ -28,6 +28,9 @@ import { yearLabel } from './coach';
 
 const EVERYTHING: PlanOverviewChoice = { siteId: '', levelId: '', coachUserId: '', classId: '' };
 
+const sameChoice = (a: PlanOverviewChoice, b: PlanOverviewChoice): boolean =>
+  a.siteId === b.siteId && a.levelId === b.levelId && a.coachUserId === b.coachUserId && a.classId === b.classId;
+
 const STATES: Partial<Record<EnrolmentStatus, I18nKey>> = {
   [EnrolmentStatus.ENROLMENT_STATUS_PENDING]: 'epochs.planOverview.pending',
   [EnrolmentStatus.ENROLMENT_STATUS_REQUESTED]: 'epochs.planOverview.requested',
@@ -74,6 +77,7 @@ export class PlanOverviewPage {
   protected readonly kept = signal('');
   protected readonly notKept = signal(false);
   private keeping: Promise<void> = Promise.resolve();
+  private last: PlanOverviewChoice | undefined;
 
   protected readonly office = computed(() => officeView(this.session.view()));
   protected readonly head = computed(() => this.overview()?.head);
@@ -130,6 +134,9 @@ export class PlanOverviewPage {
         else this.overview.set({ ...shown, children: shown.children.map((c) => news.get(c.studentId) ?? c) });
       }
       this.answered = picked;
+      // A part that fits nobody (any more) is all: it is not to come back with another choice later.
+      const applies = got.head.choice;
+      if (whole && picked && applies && !sameChoice(picked, applies)) this.keep(applies);
       this.failed.set(false);
     } catch (error) {
       console.warn('the week plans did not load', error);
@@ -187,6 +194,11 @@ export class PlanOverviewPage {
     const picked = this.picked();
     const choice = { ...(picked && picked !== this.answered ? picked : this.choice()), ...part };
     this.picked.set(choice);
+    this.keep(choice);
+  }
+
+  private keep(choice: PlanOverviewChoice): void {
+    this.last = choice;
     this.notKept.set(false);
     this.keeping = this.keeping.then(async () => {
       try {
@@ -194,7 +206,7 @@ export class PlanOverviewPage {
         this.kept.set(Object.values(choice).join(' '));
       } catch (error) {
         console.warn('the choice was not kept', error);
-        if (this.picked() === choice) this.notKept.set(true);
+        if (this.last === choice) this.notKept.set(true);
       }
     });
   }
