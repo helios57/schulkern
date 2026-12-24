@@ -90,8 +90,8 @@ export class CoachReportsPage {
   /** The choice that went back to the figures on the screen, and the changes known then: no reason to load. */
   private settled: ReportChoice | undefined;
   private seen = -1;
-  /** An answer waits for the question about a typed remark. */
-  private waiting = false;
+  /** The request whose answer waits for the question about a typed remark; 0 for none. */
+  private waiting = 0;
   /** Newer figures were not taken, because they would have closed a remark that is being typed. */
   private stale = false;
   protected readonly mayNarrow = (): Promise<boolean> => this.mayLeave();
@@ -133,8 +133,11 @@ export class CoachReportsPage {
     () => !this.planned() && !!this.data()?.coach && this.rows().length + this.feedback().length > 0,
   );
   protected readonly groupPdf = (): Promise<ExportFile> =>
-    this.api.overviewPdf(this.coachId(), this.epochId(), this.year());
-  protected readonly allPdf = (): Promise<ExportFile> => this.api.allPdf(this.coachId(), this.epochId(), this.year());
+    this.api.overviewPdf(this.coachId(), this.epochId(), this.year(), this.shown());
+  protected readonly allPdf = (): Promise<ExportFile> =>
+    this.api.allPdf(this.coachId(), this.epochId(), this.year(), this.shown());
+  /** The choice of the figures on the screen: while a newer one waits for its answer or for the person, the PDFs are of these. */
+  private readonly shown = () => this.data()?.filter?.asked ?? this.asked();
 
   constructor() {
     // Signing out and another view of the person ask too. Who leaves closes the coachee, so the guard of the route does not ask again.
@@ -167,8 +170,9 @@ export class CoachReportsPage {
 
   /** Resolves to true when nothing typed is lost, or the person lets it go; the route asks too, before it is left. */
   mayLeave(): Promise<boolean> {
-    if (!this.opened() || this.unsaved.released || !this.panel()?.dirty()) return Promise.resolve(true);
+    // An open question ends in any case: this one takes its place, or nothing is unsaved any more.
     this.asking()?.(false);
+    if (!this.opened() || this.unsaved.released || !this.panel()?.dirty()) return Promise.resolve(true);
     return new Promise((resolve) => {
       this.asking.set((leave) => {
         this.asking.set(undefined);
@@ -232,12 +236,13 @@ export class CoachReportsPage {
       const asked = this.api.choice();
       const answer = await this.api.coach(this.coach(), year ? '' : this.epoch(), year);
       if (turn !== this.turn) return;
-      if (this.waiting) this.asking()?.(false);
+      this.withdraw();
       if (this.closes(answer)) {
         // A coachee who moved, a changed level, an epoch that began: what is typed is not lost with her row.
-        this.waiting = true;
-        const go = await this.mayLeave();
-        this.waiting = false;
+        const asks = this.mayLeave();
+        this.waiting = turn;
+        const go = await asks;
+        if (this.waiting === turn) this.waiting = 0;
         if (turn !== this.turn) return;
         if (!go) {
           this.stale = true;
@@ -251,9 +256,17 @@ export class CoachReportsPage {
     } catch (e) {
       if (turn !== this.turn) return;
       console.warn('the statistics did not load', e);
+      this.withdraw();
       this.backToScreen();
       this.failed.set(true);
     }
+  }
+
+  /** Takes back the question of an answer that a newer one has overtaken. */
+  private withdraw(): void {
+    if (this.waiting === 0) return;
+    this.waiting = 0;
+    this.asking()?.(false);
   }
 
   /** Whether the figures of an answer would close the panel in which a remark is being typed, or put another period in it. */

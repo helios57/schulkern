@@ -6,6 +6,7 @@ import { of } from 'rxjs';
 import { describe, expect, it } from 'vitest';
 import { Role } from '../../../../gen/schulkern/core/v1/session';
 import {
+  CoachRemark,
   GetCoachStatisticsResponse,
   GetEpochReportResponse,
   ReportChoice,
@@ -85,8 +86,10 @@ async function page(coachees = 2) {
         },
       });
     },
-    overviewPdf: () => {
-      files.push([real.choice()?.siteId, real.choice()?.levelId].join(' '));
+    setRemark: async (_key: string, _student: string, _epoch: string, text: string) =>
+      CoachRemark.fromPartial({ text, version: 1n }),
+    overviewPdf: (_coach: string, _epoch: string, _year: boolean, choice?: ReportChoice) => {
+      files.push([choice?.siteId, choice?.levelId].join(' '));
       return Promise.reject(new Error('no file'));
     },
     school: () =>
@@ -351,6 +354,63 @@ describe('the statistics of a coach', () => {
     await p.click('cr.back');
     await p.click('cr.ask.leave');
     expect(p.all('cr.row')).toHaveLength(1);
+  });
+
+  it('takes back the question of an answer that newer ones have overtaken, also when the last one failed', async () => {
+    const p = await page();
+    await p.click('cr.row.name');
+    await p.type('Ein Satz');
+    p.are('Jonas Flury');
+    for (let quick = 0; quick < 2; quick++) {
+      p.reload();
+      await p.settle();
+      expect(p.at('cr.ask')).toBeDefined();
+    }
+    p.are('Nora Keller', 'Jonas Flury');
+    p.reload();
+    await p.settle();
+    expect(p.at('cr.ask')).toBeUndefined();
+
+    p.are('Jonas Flury');
+    p.reload();
+    await p.settle();
+    expect(p.at('cr.ask')).toBeDefined();
+    p.fail(true);
+    p.reload();
+    await p.settle();
+    expect(p.at('cr.failed')).toBeDefined();
+    expect(p.at('cr.ask')).toBeUndefined();
+    expect((p.at('cr.remark') as HTMLTextAreaElement).value).toBe('Ein Satz');
+  });
+
+  it('closes a question once nothing is unsaved any more', async () => {
+    const p = await page();
+    await p.click('cr.row.name');
+    await p.type('Ein Satz');
+    const first = p.leave();
+    await p.settle();
+    expect(p.at('cr.ask')).toBeDefined();
+    await p.click('cr.remark.save');
+    await expect(p.leave()).resolves.toBe(true);
+    await expect(first).resolves.toBe(false);
+    await p.settle();
+    expect(p.at('cr.ask')).toBeUndefined();
+  });
+
+  it('prints the figures on the screen while a newer choice waits for her answer', async () => {
+    const p = await page();
+    await p.pick('lists.filter.level', 'mittel');
+    await p.click('cr.row.name');
+    let release: () => void = () => undefined;
+    p.hold(new Promise<void>((r) => (release = r)));
+    await p.pick('lists.filter.level', 'ober');
+    await p.type('Ein Satz');
+    p.are('Jonas Flury');
+    release();
+    await p.settle();
+    expect(p.at('cr.ask')).toBeDefined();
+    await p.click('cr.pdf.group');
+    expect(p.files).toEqual(['lern mittel']);
   });
 
   it('asks when a remark is typed while another epoch is on its way', async () => {

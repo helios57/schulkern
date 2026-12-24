@@ -176,28 +176,38 @@ export class ReportsApi {
     ).then((r) => r.remark);
   }
 
-  /** The overview of a coach's group as a PDF, for the same choice as `coach`. */
-  overviewPdf(coachUserId: string, epochId: string, wholeYear: boolean): Promise<ExportFile> {
+  /** The overview of a coach's group as a PDF, for the `choice` of the figures on the screen. */
+  overviewPdf(
+    coachUserId: string,
+    epochId: string,
+    wholeYear: boolean,
+    choice: ReportChoice | undefined,
+  ): Promise<ExportFile> {
     return firstValueFrom(
       this.transport.request(this.service, this.service.methods.getCoachOverviewPdf, {
         coachUserId,
         epochId,
         wholeYear,
         yearId: '',
-        choice: this.choice(),
+        choice,
       }),
     ).then((r) => r.file!);
   }
 
   /** The reports of all coachees in one PDF. */
-  allPdf(coachUserId: string, epochId: string, wholeYear: boolean): Promise<ExportFile> {
+  allPdf(
+    coachUserId: string,
+    epochId: string,
+    wholeYear: boolean,
+    choice: ReportChoice | undefined,
+  ): Promise<ExportFile> {
     return firstValueFrom(
       this.transport.request(this.service, this.service.methods.getCoachReportsPdf, {
         coachUserId,
         epochId,
         wholeYear,
         yearId: '',
-        choice: this.choice(),
+        choice,
       }),
     ).then((r) => r.file!);
   }
