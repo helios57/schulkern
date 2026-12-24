@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  computed,
+  inject,
+  input,
+  output,
+  viewChildren,
+} from '@angular/core';
 import { Field, Input } from '../../ui/field';
 import { I18n, I18nKey } from '../i18n/i18n';
 import { value } from '../people/labels';
@@ -61,7 +70,7 @@ export function placeLine(
   template: `
     @if (sites().length > 1) {
       <sk-field class="sk-place-pick" [label]="i18n.t('lists.filter.site')">
-        <select skInput (change)="pickSite(value($event))" data-e2e="lists.filter.site">
+        <select #field skInput (change)="pickSite(value($event))" data-e2e="lists.filter.site">
           <option value="" [selected]="shown().siteId === ''">{{ i18n.t('lists.filter.allSites') }}</option>
           @for (s of sites(); track s.id) {
             <option [value]="s.id" [selected]="shown().siteId === s.id">{{ s.name }}</option>
@@ -71,7 +80,7 @@ export function placeLine(
     }
     @if (levels().length > 1) {
       <sk-field class="sk-place-pick" [label]="i18n.t('lists.filter.level')">
-        <select skInput (change)="pickLevel(value($event))" data-e2e="lists.filter.level">
+        <select #field skInput (change)="pickLevel(value($event))" data-e2e="lists.filter.level">
           <option value="" [selected]="shown().levelId === ''">{{ i18n.t('lists.filter.allLevels') }}</option>
           @for (l of offered(); track l.id) {
             <option [value]="l.id" [selected]="shown().levelId === l.id">{{ l.name }}</option>
@@ -98,6 +107,14 @@ export class PlaceFilter {
 
   protected readonly shown = computed(() => shownChoice(this.choice(), this.sites(), this.levels(), this.pairs()));
   protected readonly offered = computed(() => levelsAt(this.levels(), this.pairs(), this.shown().siteId));
+
+  private readonly fields = viewChildren<ElementRef<HTMLSelectElement>>('field');
+
+  /** The page did not take what was picked: the fields stand on what is chosen again, as the browser moved them with the click. */
+  restore(): void {
+    for (const { nativeElement: field } of this.fields())
+      field.value = field.dataset['e2e'] === 'lists.filter.site' ? this.shown().siteId : this.shown().levelId;
+  }
 
   /** Another site keeps the level when it exists there too. */
   protected pickSite(siteId: string): void {

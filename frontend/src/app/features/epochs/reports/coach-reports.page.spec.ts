@@ -36,6 +36,8 @@ async function page(coachees = 2) {
   let fails = false;
   const prints: boolean[] = [];
   let printed = true;
+  let names = ['Nora Keller', 'Jonas Flury'].slice(0, coachees);
+  const files: string[] = [];
   /** What the page kept as the choice, and for which one each view was asked. */
   const kept: string[] = [];
   const own: (ReportChoice | undefined)[] = [];
@@ -67,8 +69,8 @@ async function page(coachees = 2) {
         },
         statistics: {
           state: ENDED,
-          rows: ['Nora Keller', 'Jonas Flury'].slice(0, coachees).map((name, i) => ({
-            studentId: `s${i}`,
+          rows: names.map((name) => ({
+            studentId: name === 'Nora Keller' ? 's0' : 's1',
             name,
             figures: { modules: 14, completedModules: 14, enrolledTenths: 205, completedTenths: 190 },
           })),
@@ -82,6 +84,10 @@ async function page(coachees = 2) {
           asked: real.choice() ?? { siteId: 'lern', coachUserId: 'petra' },
         },
       });
+    },
+    overviewPdf: () => {
+      files.push([real.choice()?.siteId, real.choice()?.levelId].join(' '));
+      return Promise.reject(new Error('no file'));
     },
     school: () =>
       Promise.resolve(
@@ -164,6 +170,9 @@ async function page(coachees = 2) {
     leave: () => fixture.componentInstance.mayLeave(),
     hold: (p: Promise<void> | undefined) => (hold = p),
     asked,
+    files,
+    /** Who her coachees are from now on. */
+    are: (...list: string[]) => (names = list),
     prints,
     fail: (now: boolean) => (fails = now),
     text: (id: string) => at(id)?.textContent?.replace(/\s+/g, ' ').trim(),
@@ -286,10 +295,90 @@ describe('the statistics of a coach', () => {
     await p.settle();
     await p.click('cr.ask.leave');
     expect(await leaving).toBe(true);
+    // What she let go is gone, and is not asked for twice.
+    expect(await p.leave()).toBe(true);
+    await p.type('Noch ein Satz');
     await p.click('cr.row.name', 1);
     await p.click('cr.ask.leave');
     expect(p.text('cr.detail.name')).toBe('Jonas Flury');
     expect((p.at('cr.remark') as HTMLTextAreaElement).value).toBe('');
+  });
+
+  it('asks before the site or the level changes under a typed remark, and stands on the level of before when it stays', async () => {
+    const p = await page();
+    await p.click('cr.row.name');
+    await p.type('Ein Satz');
+    const loads = p.own.length;
+    await p.pick('lists.filter.level', 'ober');
+    expect(p.text('cr.ask')).toContain('Die Bemerkung zu Nora Keller ist noch nicht gespeichert.');
+    expect(document.activeElement).toBe(p.at('cr.ask.stay'));
+    await p.click('cr.ask.stay');
+    expect((p.at('cr.remark') as HTMLTextAreaElement).value).toBe('Ein Satz');
+    expect((p.at('lists.filter.level') as HTMLSelectElement).value).toBe('');
+    expect([p.kept, p.own.length]).toEqual([[], loads]);
+    p.are('Jonas Flury');
+    await p.pick('lists.filter.level', 'ober');
+    await p.click('cr.ask.leave');
+    expect(p.kept).toHaveLength(1);
+    expect(p.at('cr.ask')).toBeUndefined();
+    expect(p.at('cr.remark')).toBeUndefined();
+  });
+
+  it('asks when a live change takes the coachee with the typed remark off the list, and takes the new list later', async () => {
+    const p = await page();
+    await p.click('cr.row.name');
+    await p.type('Ein Satz');
+    p.are('Jonas Flury');
+    p.reload();
+    await p.settle();
+    expect(p.text('cr.ask')).toContain('Nora Keller');
+    await p.click('cr.ask.stay');
+    expect((p.at('cr.remark') as HTMLTextAreaElement).value).toBe('Ein Satz');
+    expect(p.all('cr.row')).toHaveLength(2);
+    // She is back before he answers: nothing is asked any more, and nothing typed is lost.
+    p.reload();
+    await p.settle();
+    expect(p.at('cr.ask')).toBeDefined();
+    p.are('Nora Keller', 'Jonas Flury');
+    p.reload();
+    await p.settle();
+    expect(p.at('cr.ask')).toBeUndefined();
+    expect((p.at('cr.remark') as HTMLTextAreaElement).value).toBe('Ein Satz');
+    p.are('Jonas Flury');
+    p.reload();
+    await p.settle();
+    await p.click('cr.ask.stay');
+    await p.click('cr.back');
+    await p.click('cr.ask.leave');
+    expect(p.all('cr.row')).toHaveLength(1);
+  });
+
+  it('asks when a remark is typed while another epoch is on its way', async () => {
+    const p = await page();
+    await p.click('cr.row.name');
+    let release: () => void = () => undefined;
+    p.hold(new Promise<void>((r) => (release = r)));
+    await p.click('cr.epoch.1');
+    await p.type('Ein Satz');
+    release();
+    await p.settle();
+    await p.click('cr.ask.stay');
+    expect((p.at('cr.remark') as HTMLTextAreaElement).value).toBe('Ein Satz');
+    expect(p.text('cr.period')).toContain('Epoche 2');
+  });
+
+  it('prints what stands on the screen when the figures of another level did not load', async () => {
+    const p = await page();
+    await p.pick('lists.filter.level', 'mittel');
+    p.fail(true);
+    const loads = p.own.length;
+    await p.pick('lists.filter.level', 'ober');
+    expect(p.at('cr.failed')).toBeDefined();
+    expect(p.own).toHaveLength(loads + 1);
+    expect((p.at('lists.filter.level') as HTMLSelectElement).value).toBe('mittel');
+    await p.click('cr.pdf.group');
+    expect(p.files).toEqual(['lern mittel']);
+    expect(p.kept.at(-1)).toBe('lern mittel petra');
   });
 
   it('changes the view together with the figures', async () => {

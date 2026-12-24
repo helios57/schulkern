@@ -77,8 +77,8 @@ func caller(ctx context.Context, a authz.Action) (session.Principal, error) {
 
 // readable is the student whose report the caller reads (PROFILES §3, *Epoch and year reports*): her own, for "" or her ID; her child's
 // for a guardian with custody or academic view who is not information only; any student's for the school admin; for a teacher every
-// student enrolled in the school year that began last (ADR-27, *Every teacher reads every student's school data*). guardian tells that she is a
-// guardian of the student, also when she works at the school: she reads no target (wish #472).
+// student enrolled in the school year that began last (ADR-27, *Every teacher reads every student's school data*). guardian tells that the
+// student is an own child of hers (people.OwnChildren), also when she works at the school: she reads no target (wish #472).
 func readable(ctx context.Context, db catalog.DB, now time.Time, p session.Principal, requested string) (student string, guardian bool, err error) {
 	if requested != "" && !isUUID(requested) {
 		return "", false, status.Error(codes.InvalidArgument, "student_id")
@@ -119,7 +119,8 @@ func readable(ctx context.Context, db catalog.DB, now time.Time, p session.Princ
 	case !current && !p.Roles.Has(authz.RoleSchoolAdmin):
 		return "", false, denied
 	}
-	return requested, rel.GuardianOf(requested), nil
+	children, err := people.OwnChildren(ctx, db, catalog.Day(now), p.UserID)
+	return requested, children[requested], err
 }
 
 // head is who a report is about: her name, and her class and coach in the time of the report.

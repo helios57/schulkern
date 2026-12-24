@@ -219,8 +219,8 @@ func targetFrom(ctx context.Context, tx querier, now time.Time, student, epoch s
 }
 
 // lastYearTarget is the individual target a student had at the end of the school year before the epoch's, for the coach to take over: nil when
-// she had none or has one of this year already.
-func lastYearTarget(ctx context.Context, db reader, student, epoch string) (*epochsv1.TargetRange, error) {
+// she had none or has one of this year already, which is also a band of the same from and to: plan is the one shown, made already or not.
+func lastYearTarget(ctx context.Context, db reader, student, epoch string, plan *epochsv1.Plan) (*epochsv1.TargetRange, error) {
 	var out epochsv1.TargetRange
 	err := db.QueryRow(ctx, `
 		WITH n AS (SELECT y.academic_year_id, y.period FROM epochs e JOIN academic_years y ON y.academic_year_id = e.academic_year_id WHERE e.epoch_id = $2::uuid),
@@ -228,8 +228,9 @@ func lastYearTarget(ctx context.Context, db reader, student, epoch string) (*epo
 		     last AS (SELECT pl.* FROM epoch_plans pl JOIN epochs e ON e.epoch_id = pl.epoch_id JOIN before b ON b.academic_year_id = e.academic_year_id
 		              WHERE pl.student_id = $1::uuid ORDER BY lower(e.active_period) DESC LIMIT 1)
 		SELECT (target_min_ws * 10)::integer, (target_max_ws * 10)::integer FROM last
-		WHERE target_individual AND NOT EXISTS (SELECT 1 FROM epoch_plans pl JOIN epochs e ON e.epoch_id = pl.epoch_id JOIN n ON n.academic_year_id = e.academic_year_id
-		                                        WHERE pl.student_id = $1::uuid AND pl.target_individual)`, student, epoch).Scan(&out.FromTenths, &out.ToTenths)
+		WHERE target_individual AND (target_min_ws, target_max_ws) <> ($3::numeric / 10, $4::numeric / 10) AND NOT EXISTS (SELECT 1 FROM epoch_plans pl JOIN epochs e ON e.epoch_id = pl.epoch_id JOIN n ON n.academic_year_id = e.academic_year_id
+		    WHERE pl.student_id = $1::uuid AND (pl.target_individual OR (pl.target_min_ws, pl.target_max_ws) = (last.target_min_ws, last.target_max_ws)))`,
+		student, epoch, plan.TargetMinTenths, plan.TargetMaxTenths).Scan(&out.FromTenths, &out.ToTenths)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}

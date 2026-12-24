@@ -112,9 +112,9 @@ export class CatalogPage {
   });
   protected readonly limit = signal(PAGE);
 
-  /** *Stundenplan* instead of the list. */
   /** The timetable while it is on the screen: its PDF button stands in the head of the page. */
   protected readonly table = viewChild(TimetableView);
+  /** *Stundenplan* instead of the list. */
   protected readonly timetable = signal(this.route.snapshot.queryParamMap.get('view') === 'timetable');
   /** Moves with every live change of an offering or a plan. */
   protected readonly live = this.modules.changes;

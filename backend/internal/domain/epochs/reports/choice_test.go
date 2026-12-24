@@ -228,6 +228,15 @@ func TestTheTargetIsPrintedOrNot(t *testing.T) {
 	if e, y := printed(mirjam); e || y {
 		t.Error("her mother's PDF has the target")
 	}
+	// A teacher whom a restriction names from a later day on: her own child, here as in the statistics.
+	restriction := s.n(`WITH r AS (INSERT INTO pickup_restrictions (student_id, person_name, user_id, reference, valid_period, recorded_at)
+		VALUES ($1::uuid, 'Petra Lang', $2::uuid, 'KESB 2027-1', daterange(($3::timestamptz)::date + 7, NULL), $3) RETURNING 1) SELECT count(*)::integer FROM r`, nora, s.user("Petra Lang"), s.clock.Now())
+	if e, y := read(petra); restriction != 1 || e.Target != nil || y.Target != nil {
+		t.Errorf("kept from her: %v %v", e.Target, y.Target)
+	}
+	if e, y := printed(petra); e || y {
+		t.Error("the PDF for whom she is kept from has the target")
+	}
 	if n := s.n(`SELECT count(*) FROM admin_audit_log WHERE field = 'report_print_target'`); n != 2 {
 		t.Errorf("%d audit rows", n)
 	}

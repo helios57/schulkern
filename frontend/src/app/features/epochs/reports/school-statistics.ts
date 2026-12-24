@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ExportFile } from '../../../../gen/schulkern/epochs/v1/exports';
 import { ReportChoice, ReportState, SchoolStatistics } from '../../../../gen/schulkern/epochs/v1/reports';
@@ -49,6 +58,9 @@ export class SchoolStatisticsView {
   });
   /** Counts the requests, so a slow answer never replaces a newer one. */
   private turn = 0;
+  /** The choice that went back to the figures on the screen, and the changes known then: no reason to load. */
+  private settled: ReportChoice | undefined;
+  private seen = -1;
 
   protected readonly statistics = computed(() => this.data()?.statistics);
   protected readonly epochId = computed(() => this.data()?.period?.epochId ?? '');
@@ -86,10 +98,13 @@ export class SchoolStatisticsView {
     this.api.schoolPdf(this.epochId(), this.year(), [...this.grades()], this.bySubject());
 
   constructor() {
+    // An answer that comes after the view is gone changes no choice.
+    inject(DestroyRef).onDestroy(() => this.turn++);
     effect(() => {
-      this.api.changes();
-      this.api.choice();
-      untracked(() => void this.load());
+      const [changes, choice] = [this.api.changes(), this.api.choice()];
+      const same = !!choice && choice === this.settled && changes === this.seen;
+      [this.settled, this.seen] = [undefined, changes];
+      if (!same) untracked(() => void this.load());
     });
   }
 
@@ -125,7 +140,7 @@ export class SchoolStatisticsView {
       this.asked.set(asked);
       this.grades.set(grades);
       this.failed.set(false);
-      this.api.understood(answer.filter?.choice);
+      this.api.understood(answer.filter);
     } catch (e) {
       if (turn !== this.turn) return;
       console.warn('the statistics of the school did not load', e);
@@ -134,6 +149,8 @@ export class SchoolStatisticsView {
       this.wantGrades.set(this.grades());
       this.wantYear.set(this.year());
       this.epoch.set(this.epochId() || epoch);
+      this.settled = this.api.back(this.data()?.filter?.asked);
+      if (this.settled) this.asked.set(this.settled);
     }
   }
 }

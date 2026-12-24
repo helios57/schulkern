@@ -8,6 +8,7 @@ import {
   ReportChoice,
   GetCoachStatisticsResponse,
   GetEpochReportResponse,
+  ReportFilter,
   ReportServiceDefinition,
   SchoolStatistics,
   TeacherYear,
@@ -47,6 +48,7 @@ export class ReportsApi {
   /** The choice the server has kept last, its IDs; '' before the first. */
   readonly kept = signal('');
   private keeping: Promise<void> = Promise.resolve();
+  private printing: Promise<void> = Promise.resolve();
 
   constructor() {
     const events = inject(EventStream, { optional: true });
@@ -91,11 +93,22 @@ export class ReportsApi {
    * *Ganze Schule* has answered what applies: a part of the choice that fits nobody (any more) is all, and is not to come back later. The view of
    * one's own coachees never says so: what fits none of them may fit others.
    */
-  understood(answered: ReportChoice | undefined): void {
+  understood(answer: ReportFilter | undefined): void {
     const mine = this.choice();
-    if (!mine || !answered || sameChoice(mine, answered)) return;
-    this.choice.set(answered);
-    this.keep(answered);
+    // An answer to an earlier choice says nothing about the one made since.
+    if (!mine || !answer?.choice || !answer.asked || !sameChoice(mine, answer.asked)) return;
+    if (!sameChoice(mine, answer.choice)) this.narrow(answer.choice);
+  }
+
+  /**
+   * The answer to a choice did not come, and the figures of the one before stay on the screen: the choice goes back to `shown`, so that the PDF is
+   * of what is shown. Returns the choice when it went back.
+   */
+  back(shown: ReportChoice | undefined): ReportChoice | undefined {
+    const mine = this.choice();
+    if (!mine || !shown || sameChoice(mine, shown)) return undefined;
+    this.narrow(shown);
+    return shown;
   }
 
   private keep(choice: ReportChoice): void {
@@ -116,15 +129,19 @@ export class ReportsApi {
     });
   }
 
-  /** Whether the target is printed on the PDFs of a student. */
-  async printTarget(studentId: string, print: boolean): Promise<void> {
-    await firstValueFrom(
-      this.transport.request(this.service, this.service.methods.setReportTargetPrint, {
-        idempotencyKey: crypto.randomUUID(),
-        studentId,
-        print,
-      }),
-    );
+  /** Whether the target is printed on the PDFs of a student: each change after the one before, so the last click holds. */
+  printTarget(studentId: string, print: boolean): Promise<void> {
+    const sent = this.printing.then(async () => {
+      await firstValueFrom(
+        this.transport.request(this.service, this.service.methods.setReportTargetPrint, {
+          idempotencyKey: crypto.randomUUID(),
+          studentId,
+          print,
+        }),
+      );
+    });
+    this.printing = sent.catch(() => undefined);
+    return sent;
   }
 
   /** The statistics of a coach ("" for one's own) for an epoch ("" for the last one that started) or the school year. */

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, viewChild } from '@angular/core';
 import { ReportChoice, ReportFilter } from '../../../../gen/schulkern/epochs/v1/reports';
 import { I18n } from '../../../core/i18n/i18n';
 import { PlaceChoice, PlaceFilter, shownChoice } from '../../../core/lists/place-filter';
@@ -53,6 +53,9 @@ export class ReportFilterBar {
   /** The choice the shown answer was asked for: a newer one is still on its way. */
   readonly asked = input.required<ReportChoice | undefined>();
   readonly withCoach = input(false);
+  /** Asked before the site or the level changes: the list may lose the row in which somebody is typing. */
+  readonly mayNarrow = input<() => Promise<boolean>>(() => Promise.resolve(true));
+  private readonly places = viewChild.required(PlaceFilter);
 
   /** What somebody chose, whole: a part that does not apply here stays in it, and a change of another part keeps it. */
   private readonly chosen = computed(() => this.api.choice() ?? this.filter().asked ?? NOTHING);
@@ -67,7 +70,8 @@ export class ReportFilterBar {
   );
 
   /** Another site or level keeps the rest; the server drops a part that nobody has there. */
-  protected pickPlace(place: PlaceChoice): void {
+  protected async pickPlace(place: PlaceChoice): Promise<void> {
+    if (!(await this.mayNarrow()())) return this.places().restore();
     const shown = shownChoice(this.choice(), this.filter().sites, this.filter().levels, this.pairs());
     this.api.narrow(
       place.siteId === shown.siteId

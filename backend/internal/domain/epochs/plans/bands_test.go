@@ -386,6 +386,24 @@ func TestTargets_holdFromTheirEpochOn(t *testing.T) {
 	if v = view(); !v.Plan.TargetIndividual || v.LastYearTarget != nil {
 		t.Errorf("taken over: %v, %v", v.Plan, v.LastYearTarget)
 	}
+	// The school has a band of the same from and to by now: *Wieder übernehmen* saves the band, and the reminder ends all the same.
+	s.exec(`UPDATE epoch_plans SET target_min_ws = 16, target_max_ws = 18, target_individual = false WHERE student_id = $1::uuid AND epoch_id = $2::uuid`, mael, next)
+	s.saveBands(s.id(`SELECT student_level_in_epoch($1::uuid, $2::uuid, '2027-08-17')::text`, mael, next), 120, 140, 160, 180)
+	if v = view(); v.LastYearTarget.GetFromTenths() != 120 {
+		t.Errorf("before the click: %v", v.LastYearTarget)
+	}
+	own.IdempotencyKey = key()
+	if _, err := coach.SetTargetBand(ctx, own); err != nil {
+		t.Fatal(err)
+	}
+	if v = view(); v.Plan.TargetIndividual || v.Plan.TargetMinTenths != 120 || v.LastYearTarget != nil {
+		t.Errorf("taken over as a band: %v, %v", v.Plan, v.LastYearTarget)
+	}
+	// Without a plan yet the band is taken over by itself.
+	s.exec(`DELETE FROM epoch_plans WHERE student_id = $1::uuid AND epoch_id = $2::uuid`, mael, next)
+	if v = view(); v.Plan.TargetMinTenths != 120 || v.LastYearTarget != nil {
+		t.Errorf("without a plan: %v, %v", v.Plan, v.LastYearTarget)
+	}
 }
 
 // UJ-16.S89 (#475): a band belongs to a level, so it does not reach an epoch in which she is on another one; an individual target is hers and does.

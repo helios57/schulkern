@@ -37,7 +37,7 @@
 } @else if (data(); as d) {
   <div class="sk-vstack sk-cr-list">
     @if (d.filter; as f) {
-      <sk-report-filter [filter]="f" [asked]="asked()" />
+      <sk-report-filter [filter]="f" [asked]="asked()" [mayNarrow]="mayNarrow" />
     }
     @if (choosable() && coaches().length > 0) {
       <div class="sk-field sk-cr-coach">

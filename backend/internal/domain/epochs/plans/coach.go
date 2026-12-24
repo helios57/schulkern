@@ -319,7 +319,7 @@ func (c *CoachService) GetCoacheePlan(ctx context.Context, req *epochsv1.GetCoac
 		if out.GridUnlocks, err = gridUnlocksOf(ctx, c.s.pool, now, req.GetStudentId(), e, true); err != nil {
 			return nil, c.s.done("reading the grid unlocks", err)
 		}
-		if out.LastYearTarget, err = lastYearTarget(ctx, c.s.pool, req.GetStudentId(), e.ID); err != nil {
+		if out.LastYearTarget, err = lastYearTarget(ctx, c.s.pool, req.GetStudentId(), e.ID, out.Plan); err != nil {
 			return nil, c.s.done("reading the target of the year before", err)
 		}
 	}

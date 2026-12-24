@@ -158,19 +158,24 @@ export class CoacheeReport {
   protected readonly hasTarget = computed(() => !!(this.year() ? this.yearReport() : this.report())?.target);
   protected readonly printFailed = signal(false);
 
+  private click = 0;
+
   protected async setPrint(event: Event): Promise<void> {
     const print = (event.target as HTMLInputElement).checked;
     const about = this.about();
+    // Of several clicks the last one decides what the box and the message say.
+    const click = ++this.click;
+    const last = () => about === this.about() && click === this.click;
     this.printing.set(print);
     this.printFailed.set(false);
     try {
       await this.api.printTarget(this.row().id, print);
-      if (about === this.about()) await this.load();
+      if (last()) await this.load();
     } catch (e) {
       console.warn('the print setting was not saved', e);
-      if (about === this.about()) this.printFailed.set(true);
+      if (last()) this.printFailed.set(true);
     } finally {
-      if (about === this.about() && this.printing() === print) this.printing.set(undefined);
+      if (last()) this.printing.set(undefined);
     }
   }
 
@@ -198,6 +203,13 @@ export class CoacheeReport {
       this.api.changes();
       untracked(() => void this.load());
     });
+  }
+
+  /** The person lets go what she typed. */
+  discard(): void {
+    this.typed.set(undefined);
+    this.typing.reset();
+    this.other.set(undefined);
   }
 
   /** The panel was opened: the keyboard and the screen reader go on here. */

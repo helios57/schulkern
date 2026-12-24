@@ -87,6 +87,14 @@ export class CoachReportsPage {
   protected readonly asking = signal<((leave: boolean) => void) | undefined>(undefined);
   /** Counts the requests, so a slow answer never replaces a newer one. */
   private turn = 0;
+  /** The choice that went back to the figures on the screen, and the changes known then: no reason to load. */
+  private settled: ReportChoice | undefined;
+  private seen = -1;
+  /** An answer waits for the question about a typed remark. */
+  private waiting = false;
+  /** Newer figures were not taken, because they would have closed a remark that is being typed. */
+  private stale = false;
+  protected readonly mayNarrow = (): Promise<boolean> => this.mayLeave();
 
   protected readonly statistics = computed(() => this.data()?.statistics);
   protected readonly coaches = computed(() =>
@@ -149,20 +157,22 @@ export class CoachReportsPage {
     wayBack.keep('coachReports.school', this.school);
     // *Ganze Schule* has a load of its own; the coachees are read while they are shown, and again on the way back to them.
     effect(() => {
-      this.api.changes();
-      this.api.choice();
-      const school = this.school();
-      untracked(() => (school ? void this.turn++ : void this.load()));
+      const [changes, choice, school] = [this.api.changes(), this.api.choice(), this.school()];
+      const same = !!choice && choice === this.settled && changes === this.seen;
+      [this.settled, this.seen] = [undefined, changes];
+      if (school) this.turn++;
+      else if (!same) untracked(() => void this.load());
     });
   }
 
-  /** Resolves to true when nothing typed is lost, or the person says that it may be; the route asks too, before it is left. */
+  /** Resolves to true when nothing typed is lost, or the person lets it go; the route asks too, before it is left. */
   mayLeave(): Promise<boolean> {
     if (!this.opened() || this.unsaved.released || !this.panel()?.dirty()) return Promise.resolve(true);
     this.asking()?.(false);
     return new Promise((resolve) => {
       this.asking.set((leave) => {
         this.asking.set(undefined);
+        if (leave) this.panel()?.discard();
         resolve(leave);
       });
       this.focusOn('[data-e2e="cr.ask.stay"]');
@@ -212,6 +222,7 @@ export class CoachReportsPage {
     this.opened.set(id);
     if (id) afterNextRender(() => this.panel()?.focus(), { injector: this.injector });
     else this.focusOn(`[data-student="${before}"]`);
+    if (this.stale) void this.load();
   }
 
   private async load(): Promise<void> {
@@ -221,19 +232,47 @@ export class CoachReportsPage {
       const asked = this.api.choice();
       const answer = await this.api.coach(this.coach(), year ? '' : this.epoch(), year);
       if (turn !== this.turn) return;
+      if (this.waiting) this.asking()?.(false);
+      if (this.closes(answer)) {
+        // A coachee who moved, a changed level, an epoch that began: what is typed is not lost with her row.
+        this.waiting = true;
+        const go = await this.mayLeave();
+        this.waiting = false;
+        if (turn !== this.turn) return;
+        if (!go) {
+          this.stale = true;
+          return this.backToScreen();
+        }
+      }
+      this.stale = false;
       this.data.set(answer);
       this.asked.set(asked);
       this.failed.set(false);
     } catch (e) {
       if (turn !== this.turn) return;
       console.warn('the statistics did not load', e);
-      // The choice goes back to what stands on the screen.
-      this.wantYear.set(this.year());
-      // The year has no epoch of its own: the one chosen for the view *Epoche* stays.
-      this.epoch.set(this.epochId() || this.epoch());
-      this.coach.set(this.coachId());
-      this.showCoach();
+      this.backToScreen();
       this.failed.set(true);
     }
+  }
+
+  /** Whether the figures of an answer would close the panel in which a remark is being typed, or put another period in it. */
+  private closes(answer: GetCoachStatisticsResponse): boolean {
+    if (!this.opened() || !this.panel()?.dirty()) return false;
+    return (
+      (answer.period?.epochId ?? '') !== this.epochId() ||
+      !answer.statistics?.rows.some((r) => r.studentId === this.opened())
+    );
+  }
+
+  /** Everything chosen goes back to the figures on the screen: they stay, and the PDFs are of them. */
+  private backToScreen(): void {
+    this.wantYear.set(this.year());
+    // The year has no epoch of its own: the one chosen for the view *Epoche* stays.
+    this.epoch.set(this.epochId() || this.epoch());
+    this.coach.set(this.coachId());
+    this.showCoach();
+    this.settled = this.api.back(this.data()?.filter?.asked);
+    if (this.settled) this.asked.set(this.settled);
   }
 }

@@ -125,4 +125,24 @@ test('Lernwil, Oberstufe, Lukas Meier: the list and the PDF hold the same childr
     await expect(teacher.getByTestId('cr.filter.coach').locator('option:checked')).toHaveText('Lukas Meier');
     expect(await stored(teacher, server)).toEqual(chosen);
   }
+
+  // A remark that is being typed is asked for before the list loses her row.
+  const lukas = await newPage();
+  await useSession(lukas, 'lukas');
+  await lukas.goto('/coachees/reports');
+  const rows = lukas.getByTestId('cr.row');
+  const mine = seed.roster.students.filter((s) => s.coach === 'Lukas Meier').length;
+  await expect(rows).toHaveCount(mine);
+  await rows.filter({ hasText: NORA.name }).getByTestId('cr.row.name').click();
+  await lukas.getByTestId('cr.remark').fill('Noch ein Satz');
+  await filter(lukas, 'site').selectOption({ label: SPIELHAUSEN });
+  await expect(lukas.getByTestId('cr.ask')).toContainText('ist noch nicht gespeichert');
+  await shot('UJ-17.S151', 'CoachReports', lukas);
+  await lukas.getByTestId('cr.ask.stay').click();
+  await expect(lukas.getByTestId('cr.remark')).toHaveValue('Noch ein Satz');
+  await expect(filter(lukas, 'site').locator('option:checked')).toHaveText('Alle Standorte');
+  await expect(rows).toHaveCount(mine);
+  await filter(lukas, 'site').selectOption({ label: SPIELHAUSEN });
+  await lukas.getByTestId('cr.ask.leave').click();
+  await expect(rows).toHaveCount(2);
 });
