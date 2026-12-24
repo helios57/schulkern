@@ -1,0 +1,51 @@
+# Workflow: Bundles, Waiting Time and Rounds
+
+How the work is planned and improved (owner, 2026-12-24: «nutze die Zeit während auf builds gewartet wird um die weitere entwicklung zu optimieren und planen, damit ähnliche themen zusammen angegangen werden und effizienter umgesetzt werden»). It adds to [AGENTS §10](../AGENTS.md), which holds the gates, reviews and the merge recipe; no rule here drops a gate or a review. The bundles stand in [PLAN §1b](PLAN.md), the results of the rounds in [the retro log](making-of/RETRO.md).
+
+## 1. Bundles
+
+1. **Group by what the code shares**, not by milestone: the same package, the same pages, the same tables or the same rule. One bundle is one branch, one full local gate run, one pull request.
+2. **Size:** three to nine related issues that one agent can finish without losing the thread and one reviewer can read whole. A bundle whose hand-written diff grows beyond about 15,000 added lines is cut before its first review, or its first review is split by area.
+3. **Two lanes, two areas:** the bundles built at the same time share no feature package and no page. The shared lists ([PLAN §1a](PLAN.md)) only get new lines, and each lane has its own migration range.
+4. **Feedback of the head of the partner school goes first:** new items join the running plan at once. An item in the area of a bundle that has not started joins that bundle; otherwise the items form the next bundle.
+5. **Leftovers travel with their area:** when a bundle starts, its brief takes the open points of the leftovers issue ([#105](https://github.com/helios57/schulkern/issues/105)) that touch the same files. Points that lose data, leak something or show something wrong come first; there is no separate clean-up project.
+6. **Shared parts first:** what several issues of a bundle need (a filter, a list, a PDF frame) is built once, as the first commit of the bundle.
+
+## 2. While a build, a gate run or a review is running
+
+The main session takes the first item that has work. It starts no agent beyond the two lanes and no heavy run.
+
+1. Red `main`, then new feedback of the head of the partner school: answer in the ticket, place it in a bundle.
+2. The brief of the next bundle of each lane: issues, acceptance criteria, files, decisions already made, points of #105, migration range. It is ready before the lane is free.
+3. A round that is due (§4).
+4. Board and issues: closed issues leave *In Arbeit* and *Pull Request*, the order of *Bereit* matches the bundles.
+
+Documentation that comes out of this joins the next pull request that is still open for changes, before its last review. It gets a pull request of its own only when none is open.
+
+## 3. Checklist before the first review
+
+Reviews kept finding the same kinds of defects. The building agent checks each point against its own diff and says so in its report; reviewers look here first. A finding that comes up in two bundles becomes a point here, or better a gate or a shared part that makes it impossible.
+
+1. **Who must not see it:** staff who are parents of the child, and somebody a pickup restriction names. Check every way out: lists, answers of commands, error texts, tasks, notices, live events, exports, paper. A restriction that begins later counts from today on.
+2. **A reduced view is never stored or printed as the whole.**
+3. **A sealed value that does not open** is neither empty nor overwritable: refuse with `unreadable`, and hide the edit.
+4. **Commands name what the person saw:** a decision, a removal or a second report carries the version or a new ID of the row, so a stale click changes nothing newer.
+5. **Pages with slow answers:** only the newest answer counts, what is typed while saving stays, a changed input gets a new idempotency key, leaving asks when something is unsaved. The new specs run once with random delays of 0–250 ms, and the delay is removed afterwards.
+6. **Rights that change while a page is open:** the page follows or closes.
+7. **Every page opens by its address,** on the phone too, with its styles and texts.
+8. **Tests can fail:** each fix is undone once to see its test turn red. Walks over all calls send requests that are really carried out, nested fields included, and read error texts too.
+9. **Coverage with a margin:** a changed package stays at 90.5 % or more, so timing in CI does not push it below the gate.
+10. **A new feature is complete:** topic of its notices, demo data, retention, rotation of its sealed columns, its place on the demo (`SCHULKERN_FEATURES`).
+
+## 4. Rounds
+
+Each round is short, uses facts (CI runs, review findings, issues) and ends with changed rules, issues or bundles. A round without a result writes nothing.
+
+| Round | When | What happens | Result |
+| :--- | :--- | :--- | :--- |
+| **Retro** | after every merged bundle | Look at red CI runs, review findings, repeated work and waiting. Name at most three causes and one measure for each. | a point in §3, a gate, a shared part or an issue; a row in the retro log |
+| **Planning** | after new feedback of the head of the partner school, and when a lane has less than one prepared bundle | Read the open issues, group them (§1), set the order. | PLAN §1b, the order of *Bereit*, the brief of the next bundle |
+| **Optimization** | after every fifth merged bundle, and at once when the median CI run is 20 % slower than in the last row of the retro log | Measure first (`ci/profile.sh`, slowest specs, Go tests and jobs), then remove the largest causes. Never raise a timeout, never skip a gate. | a `technik` issue in a bundle, before and after numbers |
+| **Enhancement** | when all slices of an area are on the demo | Walk the area on the demo as each role that uses it, on the phone and on the desktop: too many steps, unclear texts, missing ways back, things done twice. | small points join a bundle of the area, larger ones become `wunsch` issues; nothing is built from a round alone |
+
+A rule that has not helped for five bundles is removed in a retro, so this file stays short.

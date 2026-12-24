@@ -1,6 +1,6 @@
 # Making-of
 
-Schulkern is built entirely by Claude Code ([ADR-25](../DECISIONS.md)). The owner writes short prompts, mostly decisions and corrections; users only look at designs and test builds. [PROMPTS.md](PROMPTS.md) is the record: every prompt of the owner, every brief the orchestrator gave a subagent and every commit, day by day. It is the source for the making-of video published with each release.
+Schulkern is built entirely by Claude Code ([ADR-25](../DECISIONS.md)). The owner writes short prompts, mostly decisions and corrections; users only look at designs and test builds. [PROMPTS.md](PROMPTS.md) is the record: every prompt of the owner, every brief the orchestrator gave a subagent and every commit, day by day. It is the source for the making-of video published with each release. [RETRO.md](RETRO.md) is the log of the retro and planning rounds.
 
 ## How it was built
 

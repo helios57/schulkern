@@ -232,6 +232,35 @@ Each design board is built by exactly one slice, the one that first creates the 
 | 11A.5 | `Incident` |
 | 11A.6 | `Maintenance` |
 
+## 1b. Bundles
+
+Related issues are built together ([WORKFLOW §1](WORKFLOW.md)). The rows stand in the planned order of each lane; the [board](https://github.com/users/helios57/projects/2) decides where it differs. A bundle leaves the table when it is on `main`.
+
+| Lane | Bundle | Issues | What they share |
+| :---: | :--- | :--- | :--- |
+| A | Absences, bus, care and pickup restrictions | #363, #265, #268, #253 | the day of a child |
+| A | Who is there | #403, #404, #405, #406 | one answer to who is at school in each part of the day |
+| A | Assembly point | #407, #408, #409, #313, #289 | the list of who is there, ticked off without a network |
+| A | Lunch lists | #410, #411, #322 | subscriptions, days and the kitchen |
+| A | Roll call and pickup | #297, #299, #304, #306, #309, #370, #371, #372 | presence of the day and who may fetch a child |
+| A | Bus and care in daily use | #272, #275, #279, #282, #286, #293, #367, #368, #369 | trips, care groups and urgent alarms |
+| A | Accidents, medication, outings, closure | #312, #315, #317, #318, #373 | an incident, who is told and what is logged |
+| B | Emergency list | #463 | the important information of a child |
+| B | Coaching and evaluations | #465 to #473 | the coach pages, the week plan and its PDF |
+| B | Diagnoses and support plans | #449, #255 | sealed documents about a child |
+| B | Forms of the families | #450, #249 | what parents report and the office confirms |
+| B | Lists | #451, #196, #202, #296 | choosing children and columns, one PDF frame |
+| B | Own roles | #438, #439 | `authz` and the settings of the roles |
+| B | The next school year | #413 to #421, #292 | a school year in preparation |
+| B | Serial letters | #197, #198, #199 | recipients, letter text and dispatch |
+| B | Checks, chores and pass kinds | #203, #204, #205, #206 | rounds over a class |
+| B | Exit and data protection | #259, #263, #266, #270, #276, #280 | what ends, what is handed out and what is deleted |
+| B | Admission | #301, #305, #308, #311, #314, #316 | the application of a child |
+| B | Invoices and payments | #326 to #338 | the invoice run and the bank files |
+| B | Financial reports and year end | #339 to #344 | closed periods |
+| B | Payroll | #252, #257, #262, #264, #269, #273, then #277, #281, #285, #290, #294, #298, #302, #307, #310 | the monthly run |
+| B | Release | #200, #201, #284, #291, #300, #303 | accounts, full import and operations |
+
 ## 2. Prerequisites
 
 | Where | What | State |
