@@ -163,6 +163,9 @@ func writeDemoYear(ctx context.Context, tx pgx.Tx, now time.Time, accounts map[s
 	if err != nil {
 		return err
 	}
+	if err := y.colours(); err != nil {
+		return err
+	}
 	if err := y.types(gridIDs); err != nil {
 		return err
 	}

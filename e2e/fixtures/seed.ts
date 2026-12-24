@@ -211,6 +211,8 @@ export interface Seed {
     demoAlsoGrade: number;
     /** The Arten of every grid of the demo: the kind (name of `ModuleKind`) and its colour. */
     demoTypes: { kind: string; colour: number }[];
+    /** The colour of every subject of the demo (1 to 12), each its own. */
+    demoSubjectColours: { subject: string; colour: number }[];
     /** The demo's coaching appointments: the coach's last name, the grid, the coachees and the time. */
     demoCoaching: {
       coach: string;

@@ -44,6 +44,13 @@ func checkDemoSettings(t *testing.T, pool *pgxpool.Pool) {
 	if n := scalar[int](t, pool, `SELECT count(*) FROM student_enrollments WHERE grade = $1`, seed.UpperAlsoGrade); n == 0 {
 		t.Errorf("nobody is in grade %d", seed.UpperAlsoGrade)
 	}
+	// Every subject has a colour of its own.
+	if n := scalar[int](t, pool, `SELECT count(*) FROM subjects`); n != len(seed.DemoSubjectColours) {
+		t.Errorf("%d subjects, %d with a colour", n, len(seed.DemoSubjectColours))
+	}
+	if n := scalar[int](t, pool, `SELECT count(DISTINCT colour) FROM subjects`); n != len(seed.DemoSubjectColours) {
+		t.Errorf("%d different colours of the subjects, want %d", n, len(seed.DemoSubjectColours))
+	}
 	types := ""
 	for _, x := range seed.DemoTypes {
 		types += fmt.Sprintf(" %s:%d", modules.Kinds[x.Kind], x.Colour)

@@ -13,8 +13,8 @@ import { studentIds } from '../../fixtures/week';
 // released offerings, and coaching settings and appointments. The demo-reset wrote all of it; the test writes nothing. The values
 // come from the seed.
 
-const { demoUpper, demoTypes, demoCoaching, demoAlsoGrade, demoGrids, defaultName } = seed.grids;
-const { karin, lukas } = seed.people;
+const { demoUpper, demoTypes, demoCoaching, demoAlsoGrade, demoGrids, demoSubjectColours, defaultName } = seed.grids;
+const { karin, lukas, nora } = seed.people;
 /** A child of the 6. Klasse at the site of the grid of the Oberstufe. */
 const sixth = seed.roster.students.find((s) => s.name === 'Julia Widmer')!;
 const DAYS = ['', 'Mo', 'Di', 'Mi', 'Do', 'Fr'];
@@ -48,8 +48,9 @@ const row = (page: Page, name: string): Locator =>
 test.describe('UJ-13 the demo school is ready to test', () => {
   test.use({ demo: true });
 
-  test('Oberstufe Lernwil also for the 6. Klasse, coloured Arten in every grid, coaching settings per grid @UJ-13.S18 @phone', async ({
+  test('Oberstufe Lernwil also for the 6. Klasse, coloured Arten in every grid, coloured subjects, coaching settings per grid @UJ-13.S18 @phone', async ({
     page,
+    newPage,
     shot,
   }) => {
     await pick(page, karin.persona, '/overview');
@@ -74,6 +75,30 @@ test.describe('UJ-13 the demo school is ready to test', () => {
     );
     await openGrid(page, defaultName);
     await expectArten(page);
+
+    // Every subject has its own colour, and the bars of a year evaluation are drawn in them.
+    await page.goto('/settings');
+    const subjects = page.getByTestId('settings.subjects.item');
+    await expect(subjects).toHaveCount(demoSubjectColours.length);
+    for (const { subject, colour } of demoSubjectColours) {
+      const one = subjects.filter({ has: page.getByText(subject, { exact: true }) });
+      await expect(one.getByTestId('settings.subjects.item.colour')).toHaveValue(String(colour));
+    }
+    const visitor = await newPage();
+    await pick(visitor, nora.persona, '/');
+    await visitor.goto('/plan/report');
+    await visitor.getByTestId('rp.view.year').click();
+    const bars = visitor.getByTestId('ry.subject');
+    await expect(bars.first()).toBeVisible();
+    const drawn = await bars.evaluateAll((all) =>
+      all.map((bar) => ({
+        subject: bar.querySelector('[data-e2e="ry.subject.name"]')!.textContent!.trim(),
+        colour: Number(bar.querySelector('.sk-bar')!.getAttribute('data-subject')),
+      })),
+    );
+    expect(drawn.filter((d) => demoSubjectColours.some((c) => c.subject === d.subject)).length).toBeGreaterThan(1);
+    for (const { subject, colour } of drawn)
+      expect(colour, subject).toBe(demoSubjectColours.find((c) => c.subject === subject)?.colour ?? 0);
   });
 
   test('the planner of a child of the 6. Klasse holds the offerings of her grid and of the Oberstufe in the colours of the Arten @UJ-13.S19 @phone', async ({

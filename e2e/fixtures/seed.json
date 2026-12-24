@@ -2594,6 +2594,56 @@
         "end": "09:45",
         "note": ""
       }
+    ],
+    "demoSubjectColours": [
+      {
+        "subject": "Deutsch",
+        "colour": 1
+      },
+      {
+        "subject": "Englisch",
+        "colour": 7
+      },
+      {
+        "subject": "Französisch",
+        "colour": 8
+      },
+      {
+        "subject": "Geografie",
+        "colour": 4
+      },
+      {
+        "subject": "Geschichte",
+        "colour": 12
+      },
+      {
+        "subject": "Gestalten",
+        "colour": 11
+      },
+      {
+        "subject": "Mathematik",
+        "colour": 9
+      },
+      {
+        "subject": "Naturlehre",
+        "colour": 5
+      },
+      {
+        "subject": "Sport",
+        "colour": 2
+      },
+      {
+        "subject": "Technik",
+        "colour": 6
+      },
+      {
+        "subject": "Theater",
+        "colour": 10
+      },
+      {
+        "subject": "Werken",
+        "colour": 3
+      }
     ]
   },
   "halfDays": [

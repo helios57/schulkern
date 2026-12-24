@@ -318,6 +318,8 @@ func Export() []byte {
 		DemoAlsoGrade int            `json:"demoAlsoGrade"`
 		DemoTypes     []demoType     `json:"demoTypes"`
 		DemoCoaching  []demoCoaching `json:"demoCoaching"`
+		// The colour of every subject (demo_settings.go).
+		DemoSubjectColours []DemoSubjectColour `json:"demoSubjectColours"`
 	}
 	names := func(list []string) []named {
 		out := make([]named, 0, len(list))
@@ -362,6 +364,7 @@ func Export() []byte {
 	for _, t := range DemoTypes {
 		gx.DemoTypes = append(gx.DemoTypes, demoType{t.Kind.String(), t.Colour})
 	}
+	gx.DemoSubjectColours = DemoSubjectColours
 	for _, a := range DemoAppointments {
 		at := a.at()
 		x := demoCoaching{Coach: a.Coach, Grid: a.Grid, Weekday: a.Day, Start: at.start, End: at.end, Note: a.Note}

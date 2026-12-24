@@ -1,7 +1,7 @@
 package seed
 
 // What the public demo school has set up from the start besides its towns and grids (wish #217, REQ-TECH-QA-012): the *Arten* of every
-// time grid with their colours, *Auch sichtbar für* of the grid of the *Oberstufe*, the coaching settings per grid and some coaching
+// time grid with their colours, a colour for every subject, *Auch sichtbar für* of the grid of the *Oberstufe*, the coaching settings per grid and some coaching
 // appointments. All of it is written through the services of the settings, as a school admin and the coaches would enter it.
 
 import (
@@ -9,6 +9,7 @@ import (
 	"maps"
 	"slices"
 
+	"github.com/helios57/schulkern/backend/internal/core/settings"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/kinds"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/plans"
@@ -25,6 +26,17 @@ type DemoType struct {
 // DemoTypes are the *Arten* of every grid of the demo school, the default grid too: one per *Modulform*; OffersGrid has those of
 // DemoOfferTypes besides.
 var DemoTypes = []DemoType{{guided, 5}, {guidedTasks, 8}, {tasks, 3}, {selfStudy, 10}, {studyTime, 12}, {offer, 1}}
+
+// DemoSubjectColours is a colour of the palette (1 to 12) for every subject, each its own, so the evaluations tell them apart
+// (REQ-CUST-ACAD-036). The journeys' fixture has none, like a new school.
+var DemoSubjectColours = []DemoSubjectColour{{"Deutsch", 1}, {"Englisch", 7}, {"Französisch", 8}, {"Geografie", 4}, {"Geschichte", 12}, {"Gestalten", 11},
+	{"Mathematik", 9}, {"Naturlehre", 5}, {"Sport", 2}, {"Technik", 6}, {"Theater", 10}, {"Werken", 3}}
+
+// DemoSubjectColour is the colour of a subject of the demo school.
+type DemoSubjectColour struct {
+	Subject string `json:"subject"`
+	Colour  int    `json:"colour"`
+}
 
 // UpperCoachingWindow is the window of UpperGrid in which coaching may lie (*Coaching wählbar*), on each of UpperCoachingDays; on the
 // grids of BlockGrids no window is marked, so the coach chooses a time for each child.
@@ -95,6 +107,20 @@ func (y *year) bookCoaches(busy agenda) {
 	for _, a := range DemoAppointments {
 		busy.book(y.teachers[a.Coach], a.at())
 	}
+}
+
+// colours gives every subject its colour.
+func (y *year) colours() error {
+	subjects, err := y.ids(`SELECT name, subject_id::text FROM subjects`)
+	if err != nil {
+		return err
+	}
+	for _, c := range DemoSubjectColours {
+		if _, err := settings.SetSubjectColour(y.ctx, y.tx, subjects[c.Subject], c.Colour); err != nil {
+			return fmt.Errorf("the colour of %s: %w", c.Subject, err)
+		}
+	}
+	return nil
 }
 
 // types writes the *Arten* of every grid of the school.
