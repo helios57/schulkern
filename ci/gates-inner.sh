@@ -25,6 +25,8 @@ privacy_denylist=${SCHULKERN_PRIVACY_DENYLIST:-}
 unset SCHULKERN_PRIVACY_DENYLIST
 OUT="$ROOT/ci/.out"
 mkdir -p "$OUT"
+# The build cache all working copies share must not fill the disk; what cannot be removed judges nothing.
+sh ci/trim-go-cache.sh || echo "go cache: not trimmed"
 # Reports and measurements of an earlier run must not vouch for this one (the step gate reads the
 # reports, the summary prints the sizes).
 rm -rf "$OUT/server-logs" "$OUT/blob"

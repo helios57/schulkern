@@ -2,6 +2,21 @@
 
 One entry per round ([WORKFLOW §4](../WORKFLOW.md)), newest first: facts, causes, measures. This file is history; the rules that follow from it stand in WORKFLOW and [AGENTS](../../AGENTS.md).
 
+## 2026-12-24, after the emergency list (pull request #474)
+
+**Facts**
+
+- The first CI run was green. The bundle had four reviews and two fix rounds.
+- One of the reviews and one CI run were caused by rules added to the documents just before the last review: they contradicted AGENTS §9.
+- The disk of the developer machine filled up and Docker stopped, so every run of both lanes at that time was lost. The shared Go build cache had 340 GB: 680,000 files of one day, and Go itself removes a file only after five days without use.
+
+**Causes and measures**
+
+| Cause | Measure |
+| :--- | :--- |
+| Documentation of the waiting time joined a branch late. | It joins a branch before its first review, otherwise the next bundle (WORKFLOW §2). |
+| Two lanes with race builds fill the build cache faster than Go empties it. | The gates remove once a day what nobody used for 48 hours (`ci/trim-go-cache.sh`, checked in `ci/selftest.sh`). |
+
 ## 2026-12-24, first retro and planning round (pull requests #365 to #474)
 
 **Facts**

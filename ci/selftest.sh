@@ -1825,6 +1825,31 @@ must_fail "image: a user by name" 'the user must be numeric \(is "nobody"\)' sh 
 must_fail "image: no user" 'the user must be numeric and not root \(is ""\)' sh "$T/ci/check-image.sh" "$TMP/image.tar" "" 1000
 must_fail "image: over the budget" 'image: 91 bytes, the budget is 20' sh "$T/ci/check-image.sh" "$TMP/image.tar" 65532:65532 20
 
+# The build cache: what nobody used for 48 hours goes, once a day, and nothing else.
+GC="$TMP/go-cache"
+trim() { GOCACHE="$GC" sh "$T/ci/trim-go-cache.sh"; }
+plant_cache() {
+  rm -rf "$GC" && mkdir -p "$GC/0a/exe-d" "$GC/ff" "$GC/fuzz/0a"
+  : > "$GC/0a/old-a" && : > "$GC/0a/old-d" && : > "$GC/0a/exe-d/tool" && : > "$GC/ff/new-a" && : > "$GC/ff/new-d" && : > "$GC/trim.txt" && : > "$GC/fuzz/0a/old-a"
+  touch -d '3 days ago' "$GC/0a/old-a" "$GC/0a/old-d" "$GC/0a/exe-d/tool" "$GC/0a/exe-d" "$GC/trim.txt" "$GC/fuzz/0a/old-a"
+  touch -d '47 hours ago' "$GC/ff/new-a" "$GC/ff/new-d"
+}
+cache_holds() { [ "$(cd "$GC" && find . -type f ! -name schulkern-trimmed | sort | tr '\n' ' ')" = "$1" ] || { (cd "$GC" && find .); return 1; }; }
+plant_cache
+must_pass "go cache: the old entries go" trim
+must_pass "go cache: the rest stays" cache_holds "./ff/new-a ./ff/new-d ./fuzz/0a/old-a ./trim.txt "
+: > "$GC/0a/late-a" && touch -d '3 days ago' "$GC/0a/late-a"
+must_pass "go cache: a second time on the same day" trim
+must_pass "go cache: once a day" cache_holds "./0a/late-a ./ff/new-a ./ff/new-d ./fuzz/0a/old-a ./trim.txt "
+touch -d '25 hours ago' "$GC/schulkern-trimmed"
+must_pass "go cache: on the next day" trim
+must_pass "go cache: gone on the next day" cache_holds "./ff/new-a ./ff/new-d ./fuzz/0a/old-a ./trim.txt "
+plant_cache
+sed -i 's/-mmin +2880/-mmin +1/' "$T/ci/trim-go-cache.sh"
+trim > /dev/null 2>&1
+must_fail "go cache: entries still in use are removed" './trim.txt' cache_holds "./ff/new-a ./ff/new-d ./fuzz/0a/old-a ./trim.txt "
+restore ci/trim-go-cache.sh
+
 if [ "$bad" -ne 0 ]; then
   echo "selftest: FAILED: a gate does not catch its violation (see above)"
   exit 1

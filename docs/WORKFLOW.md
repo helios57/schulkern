@@ -20,7 +20,7 @@ The main session takes the first item that has work. It starts no agent beyond t
 3. A round that is due (§4).
 4. Board and issues: closed issues leave *In Arbeit* and *Pull Request*, the order of *Bereit* matches the bundles.
 
-Documentation that comes out of this joins the next pull request that is still open for changes, before its last review. It gets a pull request of its own only when none is open.
+Documentation that comes out of this joins a branch before its first review, otherwise the next bundle: a rule added just before the last review costs one more review and one more CI run. It gets a pull request of its own only when no bundle is being built.
 
 ## 3. Checklist before the first review
 
