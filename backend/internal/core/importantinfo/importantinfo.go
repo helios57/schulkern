@@ -35,6 +35,9 @@ const MaxText = 500
 // ErrStale is a change of a text or a report that is another one than the caller saw.
 var ErrStale = errors.New("importantinfo: changed meanwhile")
 
+// ErrUnreadable is a change of a text that does not open now: it would be lost, although its key may come back.
+var ErrUnreadable = errors.New("importantinfo: the text does not open")
+
 // Text is a sealed text after opening it.
 type Text struct {
 	Value string
@@ -43,6 +46,9 @@ type Text struct {
 	// Failure says why it did not open: crypto.ErrOpen, crypto.ErrKeyUnavailable or crypto.ErrGivenUp.
 	Failure error
 }
+
+// Unreadable: there is a text that does not open now and that nobody gave up, so nothing may take its place.
+func (t Text) Unreadable() bool { return t.Failure != nil && !errors.Is(t.Failure, crypto.ErrGivenUp) }
 
 func open(keys *crypto.Keys, sealed []byte, studentID, field string) Text {
 	if sealed == nil {
@@ -143,6 +149,9 @@ func Save(ctx context.Context, tx pgx.Tx, keys *crypto.Keys, now time.Time, stud
 	}
 	if was.Version != version {
 		return 0, false, ErrStale
+	}
+	if was.Unreadable() {
+		return 0, false, ErrUnreadable
 	}
 	if was.Failure == nil && was.Value == text {
 		return version, false, nil

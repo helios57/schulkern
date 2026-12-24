@@ -26,7 +26,7 @@ import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
 import { EmergencyListApi } from './emergency-list.api';
 import { refusedWith } from './health';
-import { ImportantDraft, ImportantField, ImportantShown } from './important-text';
+import { ImportantDraft, ImportantField, ImportantShown, closedKey, locked } from './important-text';
 
 /** What became of a save, and who really was told. */
 function savedKey(a: SaveImportantInfoResponse): I18nKey {
@@ -67,14 +67,14 @@ function savedKey(a: SaveImportantInfoResponse): I18nKey {
             </div>
           </form>
         } @else {
-          <sk-important-shown [text]="d.text?.text ?? ''" [unreadable]="d.text?.unreadable ?? false" />
+          <sk-important-shown [text]="d.text" />
           @if (meta()) {
             <p class="sk-xs sk-muted sk-num sk-m0" data-e2e="important.meta">{{ meta() }}</p>
           }
           <p class="sk-xs sk-muted sk-m0" data-e2e="important.onList">
             {{ i18n.t(d.onList ? 'health.important.onList' : 'health.important.notOnList') }}
           </p>
-          @if (d.canChange) {
+          @if (d.canChange && !locked(d.text)) {
             <button skButton class="sk-self-start" (click)="edit()" data-e2e="important.edit">
               <sk-icon name="edit" />{{ i18n.t('health.edit') }}
             </button>
@@ -87,7 +87,7 @@ function savedKey(a: SaveImportantInfoResponse): I18nKey {
               {{ i18n.t('health.important.reportBy', { name: r.reportedByName, date: day(r.reportedAt) }) }}
             </p>
             @if (r.text?.unreadable) {
-              <p class="sk-error sk-m0">{{ i18n.t('health.important.unreadable') }}</p>
+              <p class="sk-error sk-m0" data-e2e="important.report.unreadable">{{ i18n.t(closedKey(r.text)) }}</p>
             } @else {
               <p class="sk-hp-text sk-wrap-anywhere sk-m0" data-e2e="important.report.text">
                 {{ r.text?.text || i18n.t('health.important.removed') }}
@@ -98,7 +98,7 @@ function savedKey(a: SaveImportantInfoResponse): I18nKey {
                 <button skButton [disabled]="busy()" (click)="decide(false)" data-e2e="important.decline">
                   {{ i18n.t('health.important.decline') }}
                 </button>
-                @if (!r.text?.unreadable) {
+                @if (!r.text?.unreadable && !locked(d.text)) {
                   <button
                     skButton
                     variant="primary"
@@ -138,6 +138,8 @@ export class ImportantCard {
   private readonly injector = inject(Injector);
   private readonly host: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   protected readonly day = zurichDay;
+  protected readonly locked = locked;
+  protected readonly closedKey = closedKey;
   readonly studentId = input.required<string>();
   /** A report waits for the office; the text itself is not open for that. */
   readonly reported = input(false);
@@ -193,35 +195,43 @@ export class ImportantCard {
   }
 
   /** The newest load, also one that a live change started meanwhile. */
-  private loading: Promise<void> = Promise.resolve();
+  private loading: Promise<boolean> = Promise.resolve(false);
 
-  private follow(): Promise<void> {
-    return (this.loading = this.read());
+  private follow(asked = false): Promise<boolean> {
+    return (this.loading = this.read(asked));
   }
 
-  /** Waits until the page shows what the newest load found: an own load may have been overtaken by one of a live change. */
-  private async settled(): Promise<void> {
-    let last: Promise<void>;
+  /** Waits for the newest load, an own one may have been overtaken by one of a live change, and says whether the page shows what applies now. */
+  private async settled(): Promise<boolean> {
+    let last: Promise<boolean>;
+    let there: boolean;
     do {
       last = this.loading;
-      await last;
+      there = await last;
     } while (last !== this.loading);
+    return there;
   }
 
-  /** Reads the text again after a change; when the second factor is too old by now, the card closes instead of asking out of the blue. */
-  private async read(): Promise<void> {
+  /**
+   * Reads the text again after a change. When the second factor is too old by now, it asks for it only at her click; otherwise the card closes instead of
+   * asking out of the blue. What is typed stays either way.
+   */
+  private async read(asked: boolean): Promise<boolean> {
     const [id, call] = [this.studentId(), ++this.latest];
+    const load = () => this.api.important(id);
     try {
-      const data = await this.api.important(id);
+      const data = await (asked ? this.stepUp.run(load, 'health.important.stepup') : load());
       if (call === this.latest) this.data.set(data);
+      return call === this.latest;
     } catch (error) {
-      if (call !== this.latest) return;
+      if (call !== this.latest || error instanceof StepUpCancelled) return false;
       if (needsStepUp(error) || refusedWith(error, GrpcStatus.PERMISSION_DENIED)) {
         if (!this.draft()) this.data.set(null);
-        return;
+        return false;
       }
       console.warn('the important information did not load', error);
       this.problem.set(this.i18n.t('health.failed'));
+      return false;
     }
   }
 
@@ -245,7 +255,7 @@ export class ImportantCard {
 
   protected edit(): void {
     const d = this.data();
-    if (!d) return;
+    if (!d || locked(d.text)) return;
     this.clear();
     this.draft.set({
       studentId: this.studentId(),
@@ -321,10 +331,11 @@ export class ImportantCard {
   /** Somebody else saved meanwhile: an open form opens again on what applies now, at her click only. */
   protected async reload(): Promise<void> {
     const [id, open] = [this.studentId(), !!this.draft()];
-    void this.follow();
-    await this.settled();
-    if (id !== this.studentId() || this.problem() === this.i18n.t('health.failed')) return;
+    void this.follow(true);
+    if (!(await this.settled()) || id !== this.studentId()) return;
     this.clear();
-    if (open) this.edit();
+    if (!open) return;
+    if (locked(this.data()?.text)) this.problem.set(this.i18n.t('health.important.unreadable'));
+    else this.edit();
   }
 }

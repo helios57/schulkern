@@ -243,22 +243,36 @@ func (s *EmergencyList) print(ctx context.Context, tx pgx.Tx, now time.Time, p s
 	if err != nil {
 		return "", nil, err
 	}
-	name, data, err := lists.EmergencyPDF(ctx, tx, now, p.UserID, lists.EmergencySheet{Rows: rows, Places: places, Only: only,
-		SchoolPhone: foot.phone, Numbers: foot.numbers, Sentence: foot.sentence})
+	page := foot.sheet(rows, places)
+	page.Only = only
+	// A teacher whose school shows her only her own sites reads on the paper too which ones it holds.
+	if site == "" && got.seen.OwnSite {
+		head, err := (lists.Reader{Now: now, Duty: s.duty}).Head(ctx, tx, p.UserID, lists.ListEmergency, got.seen)
+		if err != nil {
+			return "", nil, err
+		}
+		var sites []string
+		for _, x := range head.Sites {
+			sites = append(sites, x.Name)
+		}
+		page.Places = append([]string{strings.Join(sites, ", ")}, places...)
+	}
+	name, data, err := lists.EmergencyPDF(ctx, tx, now, p.UserID, page)
 	if err != nil {
 		return "", nil, err
 	}
+	// Every print has an ID of its own: *Hängt nicht mehr* on a hint of the print before must not forget this one.
 	// The office hears when this list is out of date, once it holds every child of its places: a teacher whose school shows her only her own sites may
 	// have printed a part of it, and a print with a name alone is no list to hang up.
 	if whole := narrow(all.rows, site, level, class, only); len(whole) == len(rows) && !partly {
-		content, err := lists.Digest(whole)
+		content, err := lists.Digest(foot.sheet(whole, places))
 		if err != nil {
 			return "", nil, err
 		}
 		if _, err := tx.Exec(ctx, `
 			INSERT INTO emergency_list_prints (site_id, level_id, class_id, only_important, content, printed_by, printed_at)
 			VALUES (NULLIF($1, '')::uuid, NULLIF($2, '')::uuid, NULLIF($3, '')::uuid, $4, $5, $6::uuid, $7)
-			ON CONFLICT (site_id, level_id, class_id, only_important) DO UPDATE SET content = EXCLUDED.content, printed_by = EXCLUDED.printed_by, printed_at = EXCLUDED.printed_at`,
+			ON CONFLICT (site_id, level_id, class_id, only_important) DO UPDATE SET print_id = DEFAULT, content = EXCLUDED.content, printed_by = EXCLUDED.printed_by, printed_at = EXCLUDED.printed_at`,
 			site, level, class, only, content, p.UserID, now); err != nil {
 			return "", nil, err
 		}
@@ -369,18 +383,22 @@ func (s *EmergencyList) outdated(ctx context.Context, tx pgx.Tx, now time.Time) 
 	if err != nil {
 		return nil, err
 	}
+	foot, err := readFoot(ctx, tx, false)
+	if err != nil {
+		return nil, err
+	}
 	var out []*healthv1.OutdatedEmergencyList
 	for _, h := range prints {
 		x := h.list
-		content, err := lists.Digest(narrow(all.rows, x.SiteId, x.LevelId, x.ClassId, x.OnlyImportant))
+		if x.Places, err = placeNames(ctx, tx, x.SiteId, x.LevelId, x.ClassId); err != nil {
+			return nil, err
+		}
+		content, err := lists.Digest(foot.sheet(narrow(all.rows, x.SiteId, x.LevelId, x.ClassId, x.OnlyImportant), x.Places))
 		if err != nil {
 			return nil, err
 		}
 		if bytes.Equal(content, h.content) {
 			continue
-		}
-		if x.Places, err = placeNames(ctx, tx, x.SiteId, x.LevelId, x.ClassId); err != nil {
-			return nil, err
 		}
 		out = append(out, x)
 	}
@@ -413,6 +431,11 @@ func noRights(pgx.Tx, time.Time) error { return nil }
 type foot struct {
 	phone, numbers, sentence string
 	version                  int64
+}
+
+// sheet is a page with the foot below the children.
+func (f foot) sheet(rows []lists.EmergencyRow, places []string) lists.EmergencySheet {
+	return lists.EmergencySheet{Rows: rows, Places: places, SchoolPhone: f.phone, Numbers: f.numbers, Sentence: f.sentence}
 }
 
 func readFoot(ctx context.Context, db people.Querier, lock bool) (foot, error) {
@@ -500,6 +523,10 @@ func (s *EmergencyList) SaveEmergencyListSettings(ctx context.Context, req *heal
 		}
 		if _, err := tx.Exec(ctx, `UPDATE emergency_list_settings SET phone = NULLIF($1, ''), numbers = NULLIF($2, ''), sentence = NULLIF($3, ''), row_version = row_version + 1`,
 			next.phone, next.numbers, next.sentence); err != nil {
+			return err
+		}
+		// Every list on a wall has the old foot now.
+		if err := importantChanged(ctx, tx, now, ""); err != nil {
 			return err
 		}
 		words := func(f foot) string {

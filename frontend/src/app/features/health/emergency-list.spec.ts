@@ -1,7 +1,8 @@
 import { Provider, Type, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { GrpcError, GrpcStatus } from 'nggorpc';
+import { GrpcError, GrpcStatus, NG_GO_RPC_CLIENT } from 'nggorpc';
+import { Subject } from 'rxjs';
 import { vi } from 'vitest';
 import { ListHead, PhoneListChild } from '../../../gen/schulkern/core/v1/lists';
 import { PhoneKind } from '../../../gen/schulkern/core/v1/people';
@@ -18,6 +19,7 @@ import { I18n } from '../../core/i18n/i18n';
 import { listsDictionary } from '../../core/lists/lists.i18n';
 import { OfficeTodos } from '../../core/people/office-todos';
 import { peopleDictionary } from '../../core/people/people.i18n';
+import { EventStream } from '../../core/rpc/events';
 import { SessionStore } from '../../core/rpc/session.store';
 import { settingsDictionary } from '../../core/settings/settings.i18n';
 import { EmergencyListApi } from './emergency-list.api';
@@ -300,6 +302,52 @@ it('says before the print that her own child stands on the paper by name alone, 
   vi.restoreAllMocks();
 });
 
+it('says which sites a teacher finds here and on the paper while the school shows her only her own', async () => {
+  const head = (ownSiteOnly: boolean) =>
+    ListHead.fromPartial({
+      ownSiteOnly,
+      sites: [
+        { id: 's', name: 'Lernwil' },
+        { id: 't', name: 'Spielhausen' },
+      ],
+    });
+  const children = [
+    { child: child('a', 'Zoe', 'Aebi'), classId: 'k1', important: false, text: '' },
+    { child: child('b', 'Leo', 'Keller', { siteId: 't' }), classId: 'k2', important: false, text: '' },
+  ] as EmergencyListChild[];
+  let own = true;
+  const p = await render(
+    EmergencyListPage,
+    { list: () => Promise.resolve({ head: head(own), children }), choose: () => Promise.resolve() },
+    Role.ROLE_TEACHER,
+  );
+  expect(p.text('emergencyList.sites')[0]).toContain('auf dem Ausdruck stehen: Lernwil, Spielhausen.');
+  await p.choose('lists.filter.site', 't');
+  expect(p.text('emergencyList.sites')).toEqual(['Deine Schule zeigt dir die Kinder deiner Standorte.']);
+  own = false;
+  p.changes.update((n) => n + 1);
+  await p.settle();
+  expect(p.all('emergencyList.sites')).toHaveLength(0);
+});
+
+it('hears of every change that a printed list shows, also the name of a class', () => {
+  const heard = new Map<string, Subject<{ payload: Uint8Array }>>();
+  const of = (type: string) => heard.set(type, new Subject()).get(type)!;
+  TestBed.configureTestingModule({
+    providers: [
+      { provide: NG_GO_RPC_CLIENT, useValue: { createTransport: () => ({}) } },
+      { provide: EventStream, useValue: { of, snapshots: new Subject() } },
+      EmergencyListApi,
+    ],
+  });
+  const api = TestBed.inject(EmergencyListApi);
+  heard.get('schulkern.core.v1.SchoolSettingsChanged')!.next({ payload: new Uint8Array() });
+  // The list itself is not read again for it: every look is an entry of the access log.
+  expect([api.prints(), api.changes()]).toEqual([1, 0]);
+  heard.get('schulkern.core.v1.ContactListsChanged')!.next({ payload: new Uint8Array() });
+  expect([api.prints(), api.changes()]).toEqual([1, 1]);
+});
+
 describe('Wichtige Infos', () => {
   const answer = (more: Partial<GetImportantInfoResponse> = {}) =>
     GetImportantInfoResponse.fromPartial({
@@ -489,6 +537,75 @@ describe('Wichtige Infos', () => {
     await p.click('important.show');
     await p.click('important.confirm');
     expect(p.all('important.reported')).toHaveLength(0);
+  });
+
+  it('keeps what is typed when the second factor is too old for the new text', async () => {
+    let read: () => Promise<unknown> = () => Promise.resolve(answer());
+    let confirm = () => Promise.reject(new StepUpCancelled()) as Promise<unknown>;
+    // The question for the second factor comes only when it is needed.
+    const run = (command: () => Promise<unknown>) =>
+      command().catch((error: unknown) =>
+        String(error).includes('STEP_UP') ? confirm().then(command) : Promise.reject(error),
+      );
+    const p = await render(ImportantCard, { important: () => read(), save: STALE }, Role.ROLE_SECRETARY, run);
+    const typed = () => (p.all('important.text')[0] as HTMLTextAreaElement).value;
+    await p.click('important.show');
+    await p.click('important.edit');
+    await p.type('important.text', 'Diabetes, Traubenzucker');
+    await p.click('important.save');
+    read = NO_FACTOR;
+    await p.click('important.failed.reload');
+    expect(typed()).toBe('Diabetes, Traubenzucker');
+    expect(p.text('important.failed')[0]).toContain('Jemand anders');
+    confirm = () => {
+      read = () =>
+        Promise.resolve(answer({ rowVersion: 4n, text: { text: 'Epilepsie', unreadable: false, givenUp: false } }));
+      return Promise.resolve();
+    };
+    await p.click('important.failed.reload');
+    expect(typed()).toBe('Epilepsie');
+  });
+
+  it('writes nothing over a text that does not open, unless it was given up', async () => {
+    const LOCKED = { text: '', unreadable: true, givenUp: false };
+    const LOST = { text: '', unreadable: true, givenUp: true };
+    let held = answer({ text: LOCKED, report });
+    const p = await render(ImportantCard, { important: () => Promise.resolve(held) });
+    const next = async (more: Partial<GetImportantInfoResponse>) => {
+      held = answer(more);
+      p.info.set({ studentId: 'leo' });
+      await p.settle();
+    };
+    await p.click('important.show');
+    expect(p.text('important.unreadable')[0]).toContain('lässt sich zurzeit nicht öffnen');
+    expect(p.all('important.edit')).toHaveLength(0);
+    expect(p.all('important.confirm')).toHaveLength(0);
+    await next({ text: LOST, report });
+    expect(p.text('important.unreadable')[0]).toContain('erfasst ihn neu');
+    expect(p.all('important.edit')).toHaveLength(1);
+    expect(p.all('important.confirm')).toHaveLength(1);
+    await next({ report: { ...report, text: LOCKED } });
+    expect(p.all('important.report.unreadable')).toHaveLength(1);
+  });
+
+  it('says to a guardian that a text or the open report does not open, and takes no change over it', async () => {
+    const LOCKED = { text: '', unreadable: true, givenUp: false };
+    let held = answer({ report: { ...report, text: LOCKED } });
+    const p = await render(ImportantFamily, { important: () => Promise.resolve(held) }, Role.ROLE_GUARDIAN);
+    const next = async (more: Partial<GetImportantInfoResponse>) => {
+      held = answer(more);
+      p.info.set({ studentId: 'leo' });
+      await p.settle();
+    };
+    expect(p.text('important.waiting.unreadable')[0]).toContain('lässt sich zurzeit nicht öffnen');
+    expect(p.all('important.waiting.text')).toHaveLength(0);
+    expect(p.all('important.edit')).toHaveLength(0);
+    await next({ text: LOCKED });
+    expect(p.all('important.edit')).toHaveLength(0);
+    // A report that was given up: she starts from what holds.
+    await next({ report: { ...report, text: { ...LOCKED, givenUp: true } } });
+    await p.click('important.edit');
+    expect((p.all('important.text')[0] as HTMLTextAreaElement).value).toBe('Diabetes');
   });
 
   it('says when it did not load', async () => {

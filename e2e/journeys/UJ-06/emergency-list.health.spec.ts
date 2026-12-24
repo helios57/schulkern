@@ -1,5 +1,6 @@
 import { GrpcStatus } from 'nggorpc';
 import { firstValueFrom } from 'rxjs';
+import { ContactListServiceDefinition } from '../../../frontend/src/gen/schulkern/core/v1/lists';
 import { MasterDataServiceDefinition as master, PhoneKind } from '../../../frontend/src/gen/schulkern/core/v1/people';
 import { expect, test } from '../../fixtures';
 import {
@@ -256,6 +257,22 @@ test('a number changes after the print: the office hears it until the list is pr
   expect(own).toContain(ASK);
   expect(own).not.toContain('+41 44 000 55 66');
   await expect(teacher.getByTestId('emergencyList.printed')).toContainText('zählt nicht als Aushang');
+
+  // The school shows its teachers only their own sites: the page and the title of the paper say which ones they hold.
+  await withRpc(admin, server, async (rpc) => {
+    const lists = ContactListServiceDefinition;
+    const { version } = await firstValueFrom(rpc.transport.request(lists, lists.methods.getContactRoles, {}));
+    await firstValueFrom(
+      rpc.transport.request(lists, lists.methods.saveContactListSettings, {
+        idempotencyKey: crypto.randomUUID(),
+        expectedVersion: version,
+        teachersOwnSite: true,
+      }),
+    );
+  });
+  await teacher.reload();
+  await expect(teacher.getByTestId('emergencyList.sites')).toContainText('auf dem Ausdruck stehen: Lernwil.');
+  expect(pdfText((await download(teacher, 'emergencyList.pdf')).data)).toContain('· Lernwil ·');
 });
 
 test('nobody else reads or changes anything, not even by a call of her own @UJ-06.E80', async ({

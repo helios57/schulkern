@@ -54,6 +54,8 @@ func TestContactRoles(t *testing.T) {
 		return &corev1.ContactRole{Id: was.Roles[i].Id, Name: name}
 	}
 	mother, partner := named(0, "Mutter"), named(2, "Partner:in")
+	heard := `SELECT count(*)::text FROM domain_events WHERE type = 'schulkern.core.v1.ContactListsChanged'`
+	before := s.text(heard)
 	// Two names change places in one save; a new one stands between; one that nobody has goes.
 	if err := save(was.Version, named(1, "Mutter"), named(0, "Vater"), &corev1.ContactRole{Name: "  Gross  mutter "}, partner, named(4, "Beiständin")); err != nil {
 		t.Fatal(err)
@@ -61,6 +63,9 @@ func TestContactRoles(t *testing.T) {
 	now := s.roles()
 	if got := roleNames(now.Roles); got != "Mutter 1, Vater 1, Gross mutter 0, Partner:in 1, Beiständin 0" || now.Version != was.Version+1 {
 		t.Errorf("saved: %s", got)
+	}
+	if s.text(heard) == before {
+		t.Error("no open list hears of the new names")
 	}
 	if got := s.text(`SELECT string_agg(coalesce(before_value, '') || '>' || coalesce(after_value, ''), ', ' ORDER BY entry_id) FROM admin_audit_log
 		WHERE action = 'SETTINGS_CHANGED' AND field = 'contact_role'`); got != "Grosseltern>, Vater>Mutter, Mutter>Vater, >Gross mutter, Beistand>Beiständin" {

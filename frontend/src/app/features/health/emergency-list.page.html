@@ -94,7 +94,9 @@
     <p class="sk-error sk-m0" role="alert" data-e2e="emergencyList.notKept">{{ i18n.t('lists.notKept') }}</p>
   }
   @if (l.head.ownSiteOnly && rows().length > 0) {
-    <p class="sk-sm sk-muted sk-m0">{{ i18n.t('lists.ownSites') }}</p>
+    <p class="sk-sm sk-muted sk-m0" data-e2e="emergencyList.sites">
+      {{ ownSites() ? i18n.t('health.list.sites', { sites: ownSites() }) : i18n.t('lists.ownSites') }}
+    </p>
   }
   @if (rows().length === 0) {
     <div class="sk-empty" data-e2e="emergencyList.none">
@@ -128,7 +130,7 @@
                 <span class="sk-cluster sk-strong sk-el-mark"
                   ><sk-icon name="alert" />{{ i18n.t('health.important.title') }}</span
                 >
-                @if (r.info) {
+                @if (r.info.text) {
                   <sk-important-shown [text]="r.info" />
                 } @else {
                   <p class="sk-hp-important sk-m0" data-e2e="emergencyList.ask">{{ i18n.t('health.list.ask') }}</p>

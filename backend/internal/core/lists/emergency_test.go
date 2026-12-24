@@ -82,7 +82,7 @@ func TestDigest(t *testing.T) {
 	s.exec(`INSERT INTO guardian_phones (guardian_id, kind, number) VALUES ($1::uuid, 'PRIVATE', '+41330004345')`, s.guardian("Sandra Wyss"))
 	digest := func(rows []lists.EmergencyRow) string {
 		t.Helper()
-		b, err := lists.Digest(rows)
+		b, err := lists.Digest(lists.EmergencySheet{Rows: rows})
 		if err != nil || len(b) != 32 {
 			t.Fatalf("%x, %v", b, err)
 		}
@@ -104,6 +104,51 @@ func TestDigest(t *testing.T) {
 	s.exec(`UPDATE guardian_phones SET number = '+41330004399' WHERE number = '+41330004345'`)
 	if digest(s.toCall(lists.Everybody)) == was {
 		t.Error("another number does not count")
+	}
+	// Everything else that is printed counts too.
+	a := lists.EmergencyRow{Child: lists.Child{ListedStudent: people.ListedStudent{ID: "a", LastName: "Wyss", ClassName: "3a"}, Persons: []lists.Person{{Role: "Tante", FirstName: "Eva"}}}}
+	class, role := a, a
+	class.ClassName, role.Persons = "3b", []lists.Person{{Role: "Nachbarin", FirstName: "Eva"}}
+	seen := map[string]string{}
+	for what, x := range map[string]lists.EmergencySheet{
+		"nothing": {Rows: []lists.EmergencyRow{a}}, "the class": {Rows: []lists.EmergencyRow{class}}, "the role": {Rows: []lists.EmergencyRow{role}},
+		"the place": {Rows: []lists.EmergencyRow{a}, Places: []string{"Lernwil"}}, "the phone": {Rows: []lists.EmergencyRow{a}, SchoolPhone: "+41440003300"},
+		"the numbers": {Rows: []lists.EmergencyRow{a}, Numbers: "144"}, "the sentence": {Rows: []lists.EmergencyRow{a}, Sentence: "144"},
+	} {
+		b, err := lists.Digest(x)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if was, ok := seen[string(b)]; ok {
+			t.Errorf("%s does not count: the same as %s", what, was)
+		}
+		seen[string(b)] = what
+	}
+}
+
+// The longest foot that the settings take stands whole on every page, and no child below its line (UJ-06.S83).
+func TestEmergencyPDF_longFoot(t *testing.T) {
+	t.Parallel()
+	s := newSchool(t)
+	rows := s.toCall(lists.Everybody)
+	rows = slices.Concat(rows, rows, rows, rows, rows) // enough for many pages
+	numbers, sentence := strings.Repeat("MMMM ", 58)+"ENDENUMMER", strings.Repeat("MMMM ", 58)+"ENDESATZZZ"
+	_, file := s.sheet("Karin Tobler", lists.EmergencySheet{Rows: rows, SchoolPhone: "+41440003300", Numbers: numbers, Sentence: sentence})
+	if dir := os.Getenv("SCHULKERN_SHEET_DIR"); dir != "" {
+		if err := os.WriteFile(filepath.Join(dir, "long.pdf"), file, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	text := string(pdftest.Plain(file))
+	_, short := s.sheet("Karin Tobler", lists.EmergencySheet{Rows: rows, Numbers: "144", Sentence: "x"})
+	pages := func(f []byte) int {
+		return bytes.Count(f, []byte("/Type /Page ")) + bytes.Count(f, []byte("/Type /Page\n"))
+	}
+	if n := pages(file); strings.Count(text, "ENDENUMMER") != n || strings.Count(text, "ENDESATZZZ") != n || strings.Contains(text, "…") {
+		t.Errorf("the foot is cut on some of %d pages", n)
+	}
+	if pages(file) <= pages(short) {
+		t.Errorf("%d and %d pages: the children do not make room for the foot", pages(file), pages(short))
 	}
 }
 

@@ -396,5 +396,7 @@
   "important.saved.coach": "Enregistré. Le coach a reçu un avis, sans le texte. Les parents n'ont pas encore d'accès.",
   "important.saved.nobody": "Enregistré. Les parents n'ont pas encore d'accès et n'en savent rien.",
   "list.partly": "Sur la liste figure un enfant dont tu ne lis que ce que lisent des parents. Sur ton impression, il n'a que son nom et « se renseigner au secrétariat », et elle ne compte pas comme liste affichée. Demande à une personne de l'équipe d'imprimer la liste à afficher.",
-  "list.printed.partly": "La liste est enregistrée. Elle ne compte pas comme liste affichée : pour un enfant, seul le nom y figure."
+  "list.printed.partly": "La liste est enregistrée. Elle ne compte pas comme liste affichée : pour un enfant, seul le nom y figure.",
+  "important.givenUp": "Le texte est perdu, l'exploitation technique de l'école n'a pas pu le restaurer. Merci de le saisir à nouveau.",
+  "list.sites": "Ton école ne te montre que tes sites. Cette liste et l'impression contiennent : {sites}."
 }

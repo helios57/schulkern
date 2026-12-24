@@ -19,6 +19,7 @@ import { LISTS_EVENT, pdfOf } from '../../core/lists/lists.api';
 import type { PlaceChoice } from '../../core/lists/place-filter';
 import { PEOPLE_EVENT } from '../../core/people/people.api';
 import { EventStream } from '../../core/rpc/events';
+import { SETTINGS_CHANGED } from '../../core/rpc/session.store';
 
 const IMPORTANT_EVENT = 'schulkern.health.v1.ImportantInfoChanged';
 
@@ -30,7 +31,7 @@ export interface EmergencyListData {
 
 /**
  * The important information of a child and the emergency list (EmergencyListService, slice 9B.16). `changes` moves with everything the list shows,
- * `prints` with a list that was printed or taken down (the list itself is not read again for it: every look is an entry of the access log), `info`
+ * `prints` with a list that was printed or taken down, its foot, and the settings that a print shows, like the name of a class (the list itself is not read again for it: every look is an entry of the access log), `info`
  * holds the child whose information changed last ('' for anyone); a new object for each change. No text is kept here.
  */
 @Injectable()
@@ -52,6 +53,7 @@ export class EmergencyListApi {
         moved();
       }),
       events?.of(PEOPLE_EVENT).subscribe(moved),
+      events?.of(SETTINGS_CHANGED).subscribe(() => this.prints.update((n) => n + 1)),
       events?.of(LISTS_EVENT).subscribe(moved),
       events?.snapshots.subscribe(() => {
         this.info.set({ studentId: '' });

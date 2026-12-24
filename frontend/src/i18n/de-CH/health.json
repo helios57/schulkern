@@ -396,5 +396,7 @@
   "important.saved.coach": "Gespeichert. Der Coach hat einen Hinweis erhalten, ohne den Text. Die Eltern haben noch keinen Zugang.",
   "important.saved.nobody": "Gespeichert. Die Eltern haben noch keinen Zugang und wissen nichts davon.",
   "list.partly": "Auf der Liste steht ein Kind, über das du nur liest, was Eltern lesen. Auf deinem Ausdruck steht bei ihm nur der Name und «im Sekretariat nachfragen», und er zählt nicht als Aushang. Bitte eine Person aus dem Team, die Liste zum Aufhängen zu drucken.",
-  "list.printed.partly": "Die Liste ist gespeichert. Sie zählt nicht als Aushang: Bei einem Kind steht nur der Name."
+  "list.printed.partly": "Die Liste ist gespeichert. Sie zählt nicht als Aushang: Bei einem Kind steht nur der Name.",
+  "important.givenUp": "Der Text ist verloren, der Betrieb der Schule konnte ihn nicht wiederherstellen. Bitte erfasst ihn neu.",
+  "list.sites": "Deine Schule zeigt dir nur deine Standorte. Auf dieser Liste und auf dem Ausdruck stehen: {sites}."
 }

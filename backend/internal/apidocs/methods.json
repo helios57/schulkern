@@ -31469,7 +31469,7 @@
    "path": "/api/v1/schulkern.health.v1.EmergencyListService/DecideImportantInfoReport",
    "feature": "health",
    "summary": "The office confirms a report, then its text holds, or does not take it over; whoever reported it is told.",
-   "description": "The office confirms a report, then its text holds, or does not take it over; whoever reported it is told. INVALID_ARGUMENT \"student_id\" or \"idempotency_key\"; PERMISSION_DENIED \"student\"; FAILED_PRECONDITION \"STEP_UP_REQUIRED\"; ABORTED \"stale\" when the report or the text is another one than on the screen.",
+   "description": "The office confirms a report, then its text holds, or does not take it over; whoever reported it is told. INVALID_ARGUMENT \"student_id\" or \"idempotency_key\"; PERMISSION_DENIED \"student\"; FAILED_PRECONDITION \"STEP_UP_REQUIRED\", \"unreadable\" when it confirms and the report or the text it replaces does not open now; ABORTED \"stale\" when the report or the text is another one than on the screen.",
    "command": true,
    "template": true,
    "notes": [],
@@ -31497,6 +31497,7 @@
     "idempotency_key",
     "student",
     "step_up_required",
+    "unreadable",
     "stale"
    ],
    "warningCodes": [],
@@ -31832,7 +31833,7 @@
    "path": "/api/v1/schulkern.health.v1.EmergencyListService/ReportImportantInfo",
    "feature": "health",
    "summary": "A guardian with custody reports how the text should read.",
-   "description": "A guardian with custody reports how the text should read. It holds once the office has confirmed it, and the office is told. A new report takes the place of an open one; a report that says what holds already takes the open one back. INVALID_ARGUMENT \"student_id\", \"text\" or \"idempotency_key\"; PERMISSION_DENIED \"student\"; ABORTED \"stale\" when the text changed since she read it, or when somebody reported another change since: the open report is never replaced unseen.",
+   "description": "A guardian with custody reports how the text should read. It holds once the office has confirmed it, and the office is told. A new report takes the place of an open one; a report that says what holds already takes the open one back. INVALID_ARGUMENT \"student_id\", \"text\" or \"idempotency_key\"; PERMISSION_DENIED \"student\"; ABORTED \"stale\" when the text changed since she read it, or when somebody reported another change since: the open report is never replaced unseen; FAILED_PRECONDITION \"unreadable\" when the text or the open report does not open now, unless the operator gave it up.",
    "command": true,
    "template": true,
    "notes": [],
@@ -31851,14 +31852,16 @@
    "codes": [
     "INVALID_ARGUMENT",
     "PERMISSION_DENIED",
-    "ABORTED"
+    "ABORTED",
+    "FAILED_PRECONDITION"
    ],
    "reasons": [
     "student_id",
     "text",
     "idempotency_key",
     "student",
-    "stale"
+    "stale",
+    "unreadable"
    ],
    "warningCodes": [],
    "request": {
@@ -32015,7 +32018,7 @@
    "path": "/api/v1/schulkern.health.v1.EmergencyListService/SaveImportantInfo",
    "feature": "health",
    "summary": "Changes the text: the coach and the office.",
-   "description": "Changes the text: the coach and the office. An empty text removes it. The guardians with custody and the coach are told that it changed, without the text. INVALID_ARGUMENT \"student_id\", \"text\" (more than 500 characters) or \"idempotency_key\"; PERMISSION_DENIED \"student\"; FAILED_PRECONDITION \"STEP_UP_REQUIRED\"; ABORTED \"stale\" when somebody saved meanwhile.",
+   "description": "Changes the text: the coach and the office. An empty text removes it. The guardians with custody and the coach are told that it changed, without the text. INVALID_ARGUMENT \"student_id\", \"text\" (more than 500 characters) or \"idempotency_key\"; PERMISSION_DENIED \"student\"; FAILED_PRECONDITION \"STEP_UP_REQUIRED\", \"unreadable\" when the stored text does not open now, unless the operator gave it up; ABORTED \"stale\" when somebody saved meanwhile.",
    "command": true,
    "template": true,
    "notes": [],
@@ -32045,6 +32048,7 @@
     "idempotency_key",
     "student",
     "step_up_required",
+    "unreadable",
     "stale"
    ],
    "warningCodes": [],

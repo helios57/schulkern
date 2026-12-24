@@ -64,24 +64,25 @@ type EmergencyRow struct {
 	NameOnly bool
 }
 
-// Digest is what a printed list says, as 32 bytes that name nobody: the children, the names and the numbers of whom to call, whom she is not handed over to
-// and which version of the important information stands there. The order of the children does not count.
-func Digest(rows []EmergencyRow) ([]byte, error) {
+// Digest is what a printed list says, as 32 bytes that name nobody: the places, the foot, the children with their classes, the roles, the names and the
+// numbers of whom to call, whom she is not handed over to and which version of the important information stands there. The order of the children does
+// not count, nor who prints: a foot with the wording the list starts with is "" here.
+func Digest(s EmergencySheet) ([]byte, error) {
 	type person struct {
-		Name   string
-		Phones []string
+		Role, Name string
+		Phones     []string
 	}
 	type child struct {
-		ID, Name, Mobile string
-		Homes            [][]string
-		Persons          []person
-		NotTo            []string
-		Version          int64
-		Shown            bool
+		ID, Name, Class, Mobile string
+		Homes                   [][]string
+		Persons                 []person
+		NotTo                   []string
+		Version                 int64
+		Shown                   bool
 	}
-	out := make([]child, len(rows))
-	for i, r := range rows {
-		c := child{ID: r.ID, Name: r.LastName + " " + r.FirstName, Mobile: r.Mobile, NotTo: r.NotTo}
+	out := make([]child, len(s.Rows))
+	for i, r := range s.Rows {
+		c := child{ID: r.ID, Name: r.LastName + " " + r.FirstName, Class: r.ClassName, Mobile: r.Mobile, NotTo: r.NotTo}
 		if r.Important {
 			c.Version, c.Shown = r.Version, r.Text != ""
 		}
@@ -89,7 +90,7 @@ func Digest(rows []EmergencyRow) ([]byte, error) {
 			c.Homes = append(c.Homes, h.Phones)
 		}
 		for _, p := range r.Persons {
-			x := person{Name: p.Name()}
+			x := person{Role: p.Role, Name: p.Name()}
 			for _, n := range p.Phones {
 				x.Phones = append(x.Phones, n.Kind+n.Number)
 			}
@@ -98,7 +99,11 @@ func Digest(rows []EmergencyRow) ([]byte, error) {
 		out[i] = c
 	}
 	slices.SortFunc(out, func(a, b child) int { return strings.Compare(a.ID, b.ID) })
-	b, err := json.Marshal(out)
+	b, err := json.Marshal(struct {
+		Places                 []string
+		Phone, Numbers, Phrase string
+		Children               []child
+	}{s.Places, s.SchoolPhone, s.Numbers, s.Sentence, out})
 	if err != nil {
 		return nil, err
 	}
@@ -142,8 +147,9 @@ const (
 	wallText = 9.5
 	wallLead = 12.0
 	wallPad  = 4.0
-	// wallFoot is the room for the emergency numbers and the sentence above the line with the print time.
-	wallFoot = 62.0
+	// wallFoot is the line with the print time, wallGap what stays free above the foot.
+	wallFoot = 34.0
+	wallGap  = 6.5
 )
 
 // The columns of whom to call: role, name and the three kinds of numbers.
@@ -229,6 +235,14 @@ func (b wallBlock) height() float64 {
 // emergency renders the sheet: a block per child that is never torn over two pages, and the foot on every page.
 func (l Look) emergency(s EmergencySheet) []byte {
 	lh := l.letterhead()
+	// The foot stands whole on every page: a number that is cut off helps nobody. The children get the room above it.
+	numbers, sentence := EmergencyFoot(l.Locale, s.Numbers, s.Sentence)
+	if s.SchoolPhone != "" {
+		numbers = l.t(i18n.ListEmergencySchool, map[string]string{"phone": FormatPhone(s.SchoolPhone)}) + " · " + numbers
+	}
+	foot, words := pdf.Wrap(numbers, listWidth, wallText, true, 0), pdf.Wrap(sentence, listWidth, listSize, false, 0)
+	top := wallFoot + float64(len(words)-1)*listLead + float64(len(foot))*(wallLead-1)
+	bottom := top + wallText + 1 + wallGap
 	var pages []*pdf.Page
 	var page *pdf.Page
 	y := 0.0
@@ -254,20 +268,14 @@ func (l Look) emergency(s EmergencySheet) []byte {
 	turn()
 	for _, r := range s.Rows {
 		b := l.wall(r)
-		if y-b.height() < wallFoot {
+		if y-b.height() < bottom {
 			turn()
 		}
 		l.drawWall(page, b, y)
 		y -= b.height()
 	}
-	numbers, sentence := EmergencyFoot(l.Locale, s.Numbers, s.Sentence)
-	if s.SchoolPhone != "" {
-		numbers = l.t(i18n.ListEmergencySchool, map[string]string{"phone": FormatPhone(s.SchoolPhone)}) + " · " + numbers
-	}
 	for i, p := range pages {
-		foot := pdf.Wrap(numbers, listWidth, wallText, true, 2)
-		words := pdf.Wrap(sentence, listWidth, listSize, false, 2)
-		at := 34 + float64(len(words)-1)*listLead + float64(len(foot))*(wallLead-1)
+		at := top
 		p.Line(pdf.Margin, at+wallText+1, pdf.Margin+listWidth, at+wallText+1, .8)
 		for _, t := range foot {
 			p.TextIn(true, wallText, pdf.Margin, at, listWidth, t)

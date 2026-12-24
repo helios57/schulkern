@@ -218,6 +218,9 @@ func (s *EmergencyList) keep(ctx context.Context, key, method, student string, o
 	if errors.Is(err, importantinfo.ErrStale) {
 		err = status.Error(codes.Aborted, "stale")
 	}
+	if errors.Is(err, importantinfo.ErrUnreadable) {
+		err = status.Error(codes.FailedPrecondition, "unreadable")
+	}
 	return s.done(method, s.refused(ctx, p, id, importantinfo.Field, err))
 }
 
@@ -327,6 +330,9 @@ func (s *EmergencyList) ReportImportantInfo(ctx context.Context, req *healthv1.R
 			if open.Version != req.GetReportVersion() {
 				return importantinfo.ErrStale
 			}
+			if x.Unreadable() || open.Unreadable() {
+				return importantinfo.ErrUnreadable
+			}
 			e := accesslog.Entry{At: now, Actor: p.UserID, Role: st.role, Action: accesslog.Update, Student: id, Fields: []string{importantinfo.ReportField}, Purpose: purposeReported}
 			if x.Failure == nil && x.Value == text {
 				dropped, err := importantinfo.DropReport(ctx, tx, id)
@@ -367,7 +373,7 @@ func (s *EmergencyList) DecideImportantInfoReport(ctx context.Context, req *heal
 				return importantinfo.ErrStale
 			}
 			if req.GetConfirm() && r.Failure != nil {
-				return status.Error(codes.FailedPrecondition, "unreadable")
+				return importantinfo.ErrUnreadable
 			}
 			if _, err := importantinfo.DropReport(ctx, tx, id); err != nil {
 				return err

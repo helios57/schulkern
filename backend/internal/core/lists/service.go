@@ -592,8 +592,11 @@ func (s *Service) change(ctx context.Context, p session.Principal, id, method st
 				return err
 			}
 		}
-		_, err = tx.Exec(ctx, `UPDATE contact_list_settings SET row_version = row_version + 1`)
-		return err
+		if _, err = tx.Exec(ctx, `UPDATE contact_list_settings SET row_version = row_version + 1`); err != nil {
+			return err
+		}
+		// The open lists show the new names of the roles, and the office hears that a printed one is out of date.
+		return people.AnnounceLists(ctx, tx, now)
 	})
 }
 

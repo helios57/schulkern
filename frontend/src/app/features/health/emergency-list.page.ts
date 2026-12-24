@@ -90,7 +90,7 @@ export class EmergencyListPage {
       className: children[i]!.child!.className,
       classId: children[i]!.classId,
       important: children[i]!.important,
-      info: children[i]!.text,
+      info: { text: children[i]!.text, unreadable: false, givenUp: false },
       reachable: row.private.length > 0 || row.mobile.length > 0 || row.persons.length > 0,
     }));
   });
@@ -139,8 +139,13 @@ export class EmergencyListPage {
       );
   });
   protected readonly partlyShown = computed(() => this.partly()({ ...this.choice(), classId: this.classId() }));
+  /** The sites of a teacher whose school shows her no others, while she chose none of them: the list and the print hold only these. */
+  protected readonly ownSites = computed(() => {
+    const head = this.list()?.head;
+    return head?.ownSiteOnly && !this.choice().siteId ? head.sites.map((s) => s.name).join(', ') : '';
+  });
   protected readonly printLine = computed(() =>
-    [placeLine(this.i18n, this.choice(), this.list()?.head), this.count()].filter(Boolean).join(' · '),
+    [this.ownSites(), placeLine(this.i18n, this.choice(), this.list()?.head), this.count()].filter(Boolean).join(' · '),
   );
 
   private latest = 0;

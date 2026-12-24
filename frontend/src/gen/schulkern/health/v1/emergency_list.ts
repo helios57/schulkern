@@ -3269,7 +3269,8 @@ export const EmergencyListServiceDefinition = {
     /**
      * Changes the text: the coach and the office. An empty text removes it. The guardians with custody and the coach are told that it changed,
      * without the text. INVALID_ARGUMENT "student_id", "text" (more than 500 characters) or "idempotency_key"; PERMISSION_DENIED "student";
-     * FAILED_PRECONDITION "STEP_UP_REQUIRED"; ABORTED "stale" when somebody saved meanwhile.
+     * FAILED_PRECONDITION "STEP_UP_REQUIRED", "unreadable" when the stored text does not open now, unless the operator gave it up; ABORTED "stale" when somebody saved
+     * meanwhile.
      */
     saveImportantInfo: {
       name: "SaveImportantInfo",
@@ -3283,7 +3284,8 @@ export const EmergencyListServiceDefinition = {
      * A guardian with custody reports how the text should read. It holds once the office has confirmed it, and the office is told. A new report
      * takes the place of an open one; a report that says what holds already takes the open one back. INVALID_ARGUMENT "student_id", "text" or
      * "idempotency_key"; PERMISSION_DENIED "student"; ABORTED "stale" when the text changed since she read it, or when somebody reported another
-     * change since: the open report is never replaced unseen.
+     * change since: the open report is never replaced unseen; FAILED_PRECONDITION "unreadable" when the text or the open report does
+     * not open now, unless the operator gave it up.
      */
     reportImportantInfo: {
       name: "ReportImportantInfo",
@@ -3295,7 +3297,8 @@ export const EmergencyListServiceDefinition = {
     },
     /**
      * The office confirms a report, then its text holds, or does not take it over; whoever reported it is told. INVALID_ARGUMENT "student_id" or
-     * "idempotency_key"; PERMISSION_DENIED "student"; FAILED_PRECONDITION "STEP_UP_REQUIRED"; ABORTED "stale" when the report or the text is
+     * "idempotency_key"; PERMISSION_DENIED "student"; FAILED_PRECONDITION "STEP_UP_REQUIRED", "unreadable" when it confirms and the report or
+     * the text it replaces does not open now; ABORTED "stale" when the report or the text is
      * another one than on the screen.
      */
     decideImportantInfoReport: {
@@ -3335,7 +3338,8 @@ export const EmergencyListServiceDefinition = {
      * of the audit trail. INVALID_ARGUMENT "site_id", "level_id" or "class_id"; NOT_FOUND "site", "level" or "class"; FAILED_PRECONDITION
      * "empty" without a child, "STEP_UP_REQUIRED"; PERMISSION_DENIED as above. Of a child whom the caller reads about only as a guardian does, or whom
      * a restriction keeps from her, the paper says the name and to ask in the office, also among the children with important information; such a
-     * print is no list to hang up: the office is not told when it is out of date, and it takes the place of no other print.
+     * print is no list to hang up: the office is not told when it is out of date, and it takes the place of no other print. The title of a print of
+     * all sites names those it holds when the school shows the caller only her own.
      */
     printEmergencyList: {
       name: "PrintEmergencyList",

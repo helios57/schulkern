@@ -20,7 +20,7 @@ import { Button } from '../../ui/button';
 import { Icon } from '../../ui/icon';
 import { EmergencyListApi } from './emergency-list.api';
 import { refusedWith } from './health';
-import { ImportantDraft, ImportantField, ImportantShown } from './important-text';
+import { ImportantDraft, ImportantField, ImportantShown, closedKey, locked } from './important-text';
 
 /**
  * *Wichtige Infos für den Notfall* for a guardian with custody (board HealthProfile; slice 9B.16; UJ-06.S81, S82, E81): what the school has written down,
@@ -35,7 +35,7 @@ import { ImportantDraft, ImportantField, ImportantShown } from './important-text
       <section class="sk-card sk-vstack" aria-labelledby="if-title" data-e2e="important">
         <h2 class="sk-h3 sk-m0" id="if-title">{{ i18n.t('health.important.title') }}</h2>
         <p class="sk-sm sk-muted sk-m0">{{ i18n.t('health.important.family', { name: name() }) }}</p>
-        <sk-important-shown [text]="d.text?.text ?? ''" [unreadable]="d.text?.unreadable ?? false" />
+        <sk-important-shown [text]="d.text" />
         @if (d.report; as r) {
           <div class="sk-row sk-row--info sk-hp-info" data-e2e="important.waiting">
             <sk-icon name="clock" />
@@ -43,9 +43,15 @@ import { ImportantDraft, ImportantField, ImportantShown } from './important-text
               <span class="sk-block">{{
                 i18n.t('health.important.waiting', { name: r.reportedByName, date: day(r.reportedAt) })
               }}</span>
-              <span class="sk-strong sk-block sk-hp-text sk-wrap-anywhere" data-e2e="important.waiting.text">{{
-                r.text?.text || i18n.t('health.important.removed')
-              }}</span>
+              @if (r.text?.unreadable) {
+                <span class="sk-error sk-block" data-e2e="important.waiting.unreadable">{{
+                  i18n.t(closedKey(r.text))
+                }}</span>
+              } @else {
+                <span class="sk-strong sk-block sk-hp-text sk-wrap-anywhere" data-e2e="important.waiting.text">{{
+                  r.text?.text || i18n.t('health.important.removed')
+                }}</span>
+              }
             </span>
           </div>
         }
@@ -61,7 +67,7 @@ import { ImportantDraft, ImportantField, ImportantShown } from './important-text
               </button>
             </div>
           </form>
-        } @else {
+        } @else if (!held()) {
           <button skButton class="sk-self-start" (click)="edit()" data-e2e="important.edit">
             <sk-icon name="edit" />{{ i18n.t('health.important.change') }}
           </button>
@@ -100,10 +106,13 @@ export class ImportantFamily {
   private readonly injector = inject(Injector);
   private readonly host: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   protected readonly day = zurichDay;
+  protected readonly closedKey = closedKey;
   readonly studentId = input.required<string>();
   readonly name = input('');
 
   protected readonly data = signal<GetImportantInfoResponse | null>(null);
+  /** The text or the open report does not open now: a report would take its place, and it would be lost. */
+  protected readonly held = computed(() => locked(this.data()?.text) || locked(this.data()?.report?.text));
   protected readonly failed = signal(false);
   protected readonly draft = signal<ImportantDraft | null>(null);
   private readonly changed = signal(false);
@@ -200,14 +209,14 @@ export class ImportantFamily {
   /** Opens the form on her open report, else on what holds. */
   protected edit(): void {
     const d = this.data();
-    if (!d) return;
+    if (!d || this.held()) return;
     this.clear();
     this.draft.set({
       studentId: this.studentId(),
       rowVersion: d.rowVersion,
       reportVersion: d.report?.rowVersion ?? 0n,
       key: crypto.randomUUID(),
-      text: (d.report ? d.report.text?.text : d.text?.text) ?? '',
+      text: (d.report && !d.report.text?.givenUp ? d.report.text?.text : d.text?.text) ?? '',
     });
     focusAfterRender(this.injector, this.host, 'textarea');
   }
@@ -222,7 +231,8 @@ export class ImportantFamily {
     if (!f || this.busy()) return;
     this.clear();
     this.busy.set(true);
-    const reported = f.text.trim() !== (this.data()?.text?.text ?? '');
+    const now = this.data()?.text;
+    const reported = !!now?.unreadable || f.text.trim() !== (now?.text ?? '');
     try {
       const { key: idempotencyKey, studentId, rowVersion, reportVersion = 0n, text } = f;
       await this.api.report({ idempotencyKey, studentId, rowVersion, reportVersion, text });

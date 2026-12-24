@@ -396,5 +396,7 @@
   "important.saved.coach": "Salvato. Il coach ha ricevuto un avviso, senza il testo. I genitori non hanno ancora un accesso.",
   "important.saved.nobody": "Salvato. I genitori non hanno ancora un accesso e non ne sanno nulla.",
   "list.partly": "Sulla lista c'è un bambino di cui leggi solo ciò che leggono i genitori. Sulla tua stampa c'è solo il nome e «chiedere in segreteria», e non vale come lista da appendere. Chiedi a una persona del team di stampare la lista da appendere.",
-  "list.printed.partly": "La lista è salvata. Non vale come lista da appendere: per un bambino figura solo il nome."
+  "list.printed.partly": "La lista è salvata. Non vale come lista da appendere: per un bambino figura solo il nome.",
+  "important.givenUp": "Il testo è perso, il servizio informatico della scuola non è riuscito a ripristinarlo. Inseritelo di nuovo.",
+  "list.sites": "La tua scuola ti mostra solo le tue sedi. Questa lista e la stampa contengono: {sites}."
 }

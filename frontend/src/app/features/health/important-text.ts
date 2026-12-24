@@ -1,7 +1,15 @@
 import { ChangeDetectionStrategy, Component, inject, input, model } from '@angular/core';
-import { I18n } from '../../core/i18n/i18n';
+import type { SealedText } from '../../../gen/schulkern/health/v1/health';
+import { I18n, I18nKey } from '../../core/i18n/i18n';
 import { value } from '../../core/people/labels';
 import { Field, Input } from '../../ui/field';
+
+/** Whether a text does not open now and may come back: nothing may be written over it. One that the operator gave up is entered anew. */
+export const locked = (text: SealedText | undefined): boolean => !!text?.unreadable && !text.givenUp;
+
+/** What stands in the place of a text that does not open. */
+export const closedKey = (text: SealedText | undefined): I18nKey =>
+  text?.givenUp ? 'health.important.givenUp' : 'health.important.unreadable';
 
 /** The longest text, as the server takes it. */
 export const MAX_IMPORTANT = 500;
@@ -48,10 +56,10 @@ export class ImportantField {
 @Component({
   selector: 'sk-important-shown',
   template: `
-    @if (unreadable()) {
-      <p class="sk-error sk-m0" data-e2e="important.unreadable">{{ i18n.t('health.important.unreadable') }}</p>
-    } @else if (text()) {
-      <p class="sk-hp-important sk-hp-text sk-wrap-anywhere" data-e2e="important.shown">{{ text() }}</p>
+    @if (text()?.unreadable) {
+      <p class="sk-error sk-m0" data-e2e="important.unreadable">{{ i18n.t(closedKey(text())) }}</p>
+    } @else if (text()?.text) {
+      <p class="sk-hp-important sk-hp-text sk-wrap-anywhere" data-e2e="important.shown">{{ text()?.text }}</p>
     } @else {
       <p class="sk-sm sk-muted sk-m0" data-e2e="important.none">{{ i18n.t('health.important.none') }}</p>
     }
@@ -60,6 +68,6 @@ export class ImportantField {
 })
 export class ImportantShown {
   protected readonly i18n = inject(I18n);
-  readonly text = input('');
-  readonly unreadable = input(false);
+  protected readonly closedKey = closedKey;
+  readonly text = input<SealedText>();
 }

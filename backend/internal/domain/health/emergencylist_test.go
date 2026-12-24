@@ -384,6 +384,24 @@ func TestEmergencyListTasks_outdated(t *testing.T) {
 	s.exec(`INSERT INTO pickup_restrictions (student_id, person_name, reference, valid_period, recorded_at) VALUES ($1::uuid, 'Erika Beispiel', 'KESB', daterange('2026-11-01', NULL), $2)`, s.leo, s.clock.Now())
 	old("a restriction", true)
 	print()
+	s.exec(`UPDATE classes SET name = '3./4. Klasse b' WHERE class_id = $1::uuid`, class)
+	if x := s.tasks().Outdated; len(x) != 1 {
+		t.Errorf("the name of the class: %+v", x)
+	}
+	s.exec(`UPDATE classes SET name = '3./4. Klasse' WHERE class_id = $1::uuid`, class)
+	old("the name as it was", false)
+	for i, f := range []struct{ phone, numbers, sentence string }{{"044 000 33 00", "", ""}, {"044 000 33 00", "144", ""}, {"044 000 33 00", "144", "Nur im Teamzimmer."}} {
+		print()
+		before := s.events()
+		_, err = s.svc.EmergencyList().SaveEmergencyListSettings(s.as("Karin Tobler"), &healthv1.SaveEmergencyListSettingsRequest{IdempotencyKey: key(), RowVersion: int64(i + 1),
+			SchoolPhone: f.phone, Numbers: f.numbers, Sentence: f.sentence})
+		s.ok(err)
+		if s.events() == before {
+			t.Error("no open page hears of the foot")
+		}
+		old("the foot "+f.phone+f.numbers+f.sentence, true)
+	}
+	print()
 	s.exec(`UPDATE student_enrollments SET active_period = daterange(lower(active_period), '2026-11-02') WHERE student_id = $1::uuid AND active_period @> '2026-11-18'::date`, s.student("Mael", "Wyss"))
 	old("a child who left", true)
 	print()
@@ -400,6 +418,28 @@ func TestEmergencyListTasks_outdated(t *testing.T) {
 	want(t, "no print", err, codes.InvalidArgument, "print_id")
 }
 
+// *Hängt nicht mehr* on a hint from before somebody printed the list anew forgets the old print, never the one that hangs now (UJ-06.S84).
+func TestTakeDownEmergencyList_printedAnewMeanwhile(t *testing.T) {
+	t.Parallel()
+	s := newSite(t)
+	andrea := s.as("Andrea Brunner")
+	print := func() {
+		t.Helper()
+		_, _, err := s.print(andrea, &healthv1.PrintEmergencyListRequest{})
+		s.ok(err)
+	}
+	print()
+	s.exec(`UPDATE students SET mobile = '+41790004455' WHERE student_id = $1::uuid`, s.leo)
+	seen := s.tasks().Outdated[0].PrintId
+	print()
+	_, err := s.svc.EmergencyList().TakeDownEmergencyList(andrea, &healthv1.TakeDownEmergencyListRequest{IdempotencyKey: key(), PrintId: seen})
+	s.ok(err)
+	s.exec(`UPDATE students SET mobile = '+41790004456' WHERE student_id = $1::uuid`, s.leo)
+	if x := s.tasks().Outdated; len(x) != 1 || x[0].PrintId == seen {
+		t.Errorf("the new print is forgotten: %+v", x)
+	}
+}
+
 // A teacher whose school shows her only the children of her own sites prints a part of the school: that is no list the office hears of (UJ-06.S84).
 func TestEmergencyListTasks_ownSitesOnly(t *testing.T) {
 	t.Parallel()
@@ -410,8 +450,11 @@ func TestEmergencyListTasks_ownSitesOnly(t *testing.T) {
 	s.exec(`UPDATE classes SET site_id = CASE WHEN name = 'Basisstufe' THEN $2::uuid ELSE $1::uuid END`, one, two)
 	s.exec(`UPDATE contact_list_settings SET teachers_own_site = true`)
 	s.exec(`UPDATE student_enrollments SET coach_user_id = NULL WHERE coach_user_id = $1::uuid AND class_id IN (SELECT class_id FROM classes WHERE name = 'Basisstufe')`, s.user("Lukas Meier"))
-	_, _, err := s.print(lukas, &healthv1.PrintEmergencyListRequest{})
+	_, file, err := s.print(lukas, &healthv1.PrintEmergencyListRequest{})
 	s.ok(err)
+	if text := string(pdftest.Plain(file)); !strings.Contains(text, " \xb7 Lernwil \xb7 ") || strings.Contains(text, "Spielhausen") {
+		t.Errorf("the paper does not say which site it holds:\n%.400s", text)
+	}
 	if n := s.text(`SELECT count(*)::text FROM emergency_list_prints`); n != "0" {
 		t.Errorf("a part of the school counts as its list: %s", n)
 	}
@@ -570,8 +613,40 @@ func TestImportantInfo_lostKey(t *testing.T) {
 	if c := s.on(andrea, s.leo); c.Text != "" || !c.Important {
 		t.Errorf("the list: %+v", c)
 	}
+	// Nothing takes the place of what may open again: neither a new text nor a report.
+	_, err = s.enter(andrea, s.leo, 1, "neu")
+	want(t, "a new text over it", err, codes.FailedPrecondition, "unreadable")
+	_, err = s.enter(andrea, s.leo, 1, "")
+	want(t, "removing it", err, codes.FailedPrecondition, "unreadable")
+	want(t, "a new report over both", s.report(mirjam, s.leo, 1, "neu"), codes.FailedPrecondition, "unreadable")
 	if log := s.entries(); !strings.Contains(log, "FAILED Andrea Brunner/SECRETARY Leo important_info EMERGENCY_LIST") {
 		t.Errorf("the log:\n%s", log)
+	}
+	s.with(s.keys)
+	if x := s.important(andrea, s.leo); x.Text.Text != info || x.Report.GetText().GetText() != info+"!" {
+		t.Errorf("with the key again: %+v", x)
+	}
+
+	// Only the text does not open: the report is not confirmed over it, nor another one written.
+	s.exec(`UPDATE student_important_infos SET text_sealed = set_byte(text_sealed, 40, get_byte(text_sealed, 40) # 1)`)
+	version := s.important(andrea, s.leo).Report.RowVersion
+	want(t, "confirming over a text that does not open", s.decide(andrea, s.leo, 1, version, true), codes.FailedPrecondition, "unreadable")
+	want(t, "reporting over it", s.report(mirjam, s.leo, 1, "neu"), codes.FailedPrecondition, "unreadable")
+	if x := s.important(andrea, s.leo); x.Report.GetText().GetText() != info+"!" {
+		t.Errorf("the report is gone: %+v", x)
+	}
+	// Only the report does not.
+	s.exec(`UPDATE student_important_infos SET text_sealed = set_byte(text_sealed, 40, get_byte(text_sealed, 40) # 1)`)
+	s.exec(`UPDATE student_important_info_reports SET text_sealed = set_byte(text_sealed, 40, get_byte(text_sealed, 40) # 1)`)
+	want(t, "a report over one that does not open", s.report(mirjam, s.leo, 1, "neu"), codes.FailedPrecondition, "unreadable")
+	want(t, "taking it back", s.report(mirjam, s.leo, 1, info), codes.FailedPrecondition, "unreadable")
+
+	// What the operator gave up never opens again, so it is entered anew.
+	s.exec(`UPDATE student_important_infos SET text_sealed = '\x0000'::bytea || text_sealed`)
+	s.exec(`UPDATE student_important_info_reports SET text_sealed = '\x0000'::bytea || text_sealed`)
+	s.ok(s.report(mirjam, s.leo, 1, "neu"))
+	if v, err := s.enter(andrea, s.leo, 1, "neu"); err != nil || v != 2 {
+		t.Errorf("over a text that was given up: %d, %v", v, err)
 	}
 }
 
@@ -751,16 +826,16 @@ func TestDigest_doesNotDependOnTheReader(t *testing.T) {
 	a.ID, a.LastName = "a", "Keller"
 	b := lists.EmergencyRow{}
 	b.ID = "b"
-	one, err := lists.Digest([]lists.EmergencyRow{a, b})
+	one, err := lists.Digest(lists.EmergencySheet{Rows: []lists.EmergencyRow{a, b}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	two, _ := lists.Digest([]lists.EmergencyRow{b, a})
+	two, _ := lists.Digest(lists.EmergencySheet{Rows: []lists.EmergencyRow{b, a}})
 	if !bytes.Equal(one, two) {
 		t.Error("the order counts")
 	}
 	a.Version = 2
-	if two, _ = lists.Digest([]lists.EmergencyRow{a, b}); bytes.Equal(one, two) {
+	if two, _ = lists.Digest(lists.EmergencySheet{Rows: []lists.EmergencyRow{a, b}}); bytes.Equal(one, two) {
 		t.Error("another text does not count")
 	}
 }
