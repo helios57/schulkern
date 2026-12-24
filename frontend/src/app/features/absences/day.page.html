@@ -1,0 +1,125 @@
+<header class="sk-pagehead">
+  <div>
+    <div class="sk-over" data-e2e="absences.day.title">{{ dayText() }}</div>
+    <h1 class="sk-h1" tabindex="-1">{{ i18n.t('absences.title') }}</h1>
+    @if (list()) {
+      <div class="sk-cluster">
+        <span skChip class="sk-num" data-e2e="absences.day.count">{{
+          i18n.t(children() === 1 ? 'absences.day.one' : 'absences.day.other', { n: children() })
+        }}</span>
+        @if (live()) {
+          <span skChip><span class="sk-live" aria-hidden="true"></span>{{ i18n.t('absences.live') }}</span>
+        }
+      </div>
+    }
+  </div>
+</header>
+<sk-daily-tabs current="absences" />
+
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="absences.failed">
+    <sk-icon name="alert" />{{ i18n.t('absences.error.load') }}
+  </p>
+  <button skButton class="sk-self-start" (click)="load()" data-e2e="absences.retry">
+    {{ i18n.t('absences.retry') }}
+  </button>
+}
+
+<div class="sk-dl-daybar">
+  <button
+    skButton
+    variant="ghost"
+    class="sk-btn--icon"
+    [attr.aria-label]="i18n.t('absences.day.before')"
+    (click)="step(-1)"
+    data-e2e="absences.day.before"
+  >
+    <sk-icon name="back" />
+  </button>
+  <sk-field [label]="i18n.t('absences.field.day')" [error]="wrongDay() ? i18n.t('absences.error.day') : ''">
+    <input
+      skInput
+      skDate
+      class="sk-num"
+      type="text"
+      inputmode="numeric"
+      autocomplete="off"
+      [value]="dayField()"
+      (input)="type(value($event))"
+      data-e2e="absences.day.date"
+    />
+  </sk-field>
+  <button
+    skButton
+    variant="ghost"
+    class="sk-btn--icon"
+    [attr.aria-label]="i18n.t('absences.day.after')"
+    (click)="step(1)"
+    data-e2e="absences.day.after"
+  >
+    <sk-icon name="chevron" />
+  </button>
+  @if (!isToday()) {
+    <button skButton (click)="show(undefined)" data-e2e="absences.day.today">{{ i18n.t('absences.day.today') }}</button>
+  }
+  @if (classes().length > 0) {
+    <sk-field [label]="i18n.t('absences.field.class')">
+      <select skInput (change)="pickClass(value($event))" data-e2e="absences.day.class">
+        <option value="" [selected]="classId() === ''">{{ i18n.t('absences.allClasses') }}</option>
+        @for (c of classes(); track c.id) {
+          <option [value]="c.id" [selected]="classId() === c.id">{{ c.name }}</option>
+        }
+      </select>
+    </sk-field>
+  }
+</div>
+
+<sk-save-note okId="absences.saved" badId="absences.notSaved" [saved]="saved()" />
+@if (rows().length > 0) {
+  <ul class="sk-list" [attr.aria-label]="i18n.t('absences.title')">
+    @for (a of rows(); track a.id) {
+      <li class="sk-dl-item" data-e2e="absences.item">
+        <span class="sk-list-main">
+          <span class="sk-list-title" data-e2e="absences.item.title">{{ a.studentName }}</span>
+          <span class="sk-list-meta" data-e2e="absences.item.class">{{ a.className }}</span>
+          <span data-e2e="absences.item.when">{{ when(a) }}</span>
+          <span data-e2e="absences.item.why">{{ why(a) }}</span>
+          @if (a.note) {
+            <span data-e2e="absences.item.note">«{{ a.note }}»</span>
+          }
+          <span class="sk-list-meta" data-e2e="absences.item.by">{{ by(a) }}</span>
+        </span>
+        @if (a.changeable && changing()?.absence?.id !== a.id) {
+          <button
+            skButton
+            variant="ghost"
+            [attr.data-change]="a.id"
+            [attr.aria-label]="i18n.t('absences.changeOf', { what: a.studentName })"
+            (click)="change(a, $index)"
+            data-e2e="absences.item.change"
+          >
+            {{ i18n.t('absences.change') }}
+          </button>
+        }
+        @if (changing()?.absence?.id === a.id) {
+          <sk-absence-change
+            class="sk-dl-full"
+            [absence]="a"
+            [office]="true"
+            [fresh]="fresh"
+            [gone]="gone()"
+            (closed)="close()"
+            (done)="done($event)"
+          />
+        }
+      </li>
+    }
+  </ul>
+} @else if (list()?.noSchool) {
+  <p class="sk-empty" data-e2e="absences.day.noSchool">{{ i18n.t('absences.day.noSchool') }}</p>
+} @else if (list()) {
+  <p class="sk-empty" data-e2e="absences.day.none">{{ i18n.t('absences.day.none') }}</p>
+}
+@if (list() && !office()) {
+  <p class="sk-sm sk-muted" data-e2e="absences.day.readOnly">{{ i18n.t('absences.day.readOnly') }}</p>
+}

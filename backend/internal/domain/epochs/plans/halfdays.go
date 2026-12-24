@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/helios57/schulkern/backend/internal/core/halfdays"
+	"github.com/helios57/schulkern/backend/internal/core/settings"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 	"github.com/helios57/schulkern/backend/internal/i18n"
@@ -68,8 +69,8 @@ func blocksOf(ctx context.Context, db halfdays.Querier, student string, from, to
 
 // missed are the half-days of a weekday's block that the periods leave out on some day of [from, to) that is such a weekday and no school
 // holiday (off): nobody misses a module on a day without school.
-func missed(b block, from, to time.Time, periods []halfdays.Period, off []span) halfdays.Mask {
-	touched := halfdays.Touched(b.weekday, b.starts, b.ends)
+func missed(b block, noon string, from, to time.Time, periods []halfdays.Period, off []span) halfdays.Mask {
+	touched := halfdays.Touched(b.weekday, b.starts, b.ends, noon)
 	var out halfdays.Mask
 	for _, p := range periods {
 		first, end := p.From, p.To
@@ -108,6 +109,10 @@ func (s *Service) hintHalfDays(ctx context.Context, db halfdays.Querier, now tim
 	if err != nil {
 		return err
 	}
+	noon, err := settings.ReadNoon(ctx, db)
+	if err != nil {
+		return err
+	}
 	var tag string
 	if err := db.QueryRow(ctx, `SELECT preferred_locale FROM users WHERE user_id = $1::uuid`, userID).Scan(&tag); err != nil {
 		return err
@@ -116,7 +121,7 @@ func (s *Service) hintHalfDays(ctx context.Context, db halfdays.Querier, now tim
 	at := map[halfdays.HalfDay][]string{}
 	var all halfdays.Mask
 	for _, b := range blocks {
-		gone := missed(b, from, to, known[plan.StudentId], off)
+		gone := missed(b, noon, from, to, known[plan.StudentId], off)
 		all |= gone
 		for _, d := range gone.Days() {
 			at[d] = append(at[d], b.text(l))
@@ -155,6 +160,10 @@ func (HalfDays) HalfDayEffects(ctx context.Context, db halfdays.Querier, _ time.
 	if err != nil {
 		return nil, err
 	}
+	noon, err := settings.ReadNoon(ctx, db)
+	if err != nil {
+		return nil, err
+	}
 	var outside []string
 	after := make([]halfdays.Period, len(c.Weeks))
 	for i, w := range c.Weeks {
@@ -165,7 +174,7 @@ func (HalfDays) HalfDayEffects(ctx context.Context, db halfdays.Querier, _ time.
 		if from.Before(c.From()) {
 			from = c.From()
 		}
-		if name := b.text(c.Locale); missed(b, from, b.to, after, off) != 0 && !slices.Contains(outside, name) {
+		if name := b.text(c.Locale); missed(b, noon, from, b.to, after, off) != 0 && !slices.Contains(outside, name) {
 			outside = append(outside, name)
 		}
 	}

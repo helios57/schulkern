@@ -107,6 +107,16 @@ export const featureCatalog: Readonly<Record<string, FeatureEntry>> = {
     offlineReady: true,
     loadChildren: () => import('../../features/meals/meals.routes').then((m) => m.kitchenRoutes),
   },
+  // The absences of the children (slices 6C.1, 6C.2): a guardian reports, the teachers and the office read the day.
+  absences: {
+    feature: 'absences',
+    loadChildren: () => import('../../features/absences/absences.routes').then((m) => m.absencesRoutes),
+  },
+  // Who rides the school bus when (slice 6C.0): the office's view.
+  bus: {
+    feature: 'bus',
+    loadChildren: () => import('../../features/bus/bus.routes').then((m) => m.busRoutes),
+  },
 };
 
 /**

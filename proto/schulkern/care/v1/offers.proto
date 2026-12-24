@@ -1,0 +1,110 @@
+// CareOfferService: the groups of the care before and after school and in the holidays (*Hort*; REQ-CUST-OPS-010, -017; slice 6C.0,
+// UJ-03.S72, E72): name, site, times, places and price. Everything is a setting of the school; the bookings come with slice 6C.5.
+syntax = "proto3";
+
+package schulkern.care.v1;
+
+import "schulkern/common/v1/types.proto";
+
+option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/care/v1;carev1";
+
+// Authorization (PROFILES §3, "Settings of absences, bus, care and roll call"): ✓ school admin; the secretary and the care staff read.
+// Everyone else gets PERMISSION_DENIED.
+service CareOfferService {
+  // The groups in use, the holiday blocks after the groups of the school weeks, and the sites of the school when it has two or more.
+  // PERMISSION_DENIED for everyone but the care staff, the secretary and the school admin.
+  rpc ListCareOffers(ListCareOffersRequest) returns (ListCareOffersResponse);
+  // Creates a group (empty id) or saves it. INVALID_ARGUMENT "name", "name_taken", "kind", "site", "weekdays", "starts_at", "ends_at" (not
+  // after the start), "places", "price" (not between 0 and 1000 francs, or no multiple of 5 Rappen), "first_day", "last_day" (before the
+  // first day, or missing for a holiday block), "idempotency_key"; NOT_FOUND "offer"; ABORTED "stale".
+  rpc SaveCareOffer(SaveCareOfferRequest) returns (SaveCareOfferResponse);
+  // Takes a group out of use; it stays stored. NOT_FOUND "offer"; ABORTED "stale".
+  rpc RemoveCareOffer(RemoveCareOfferRequest) returns (RemoveCareOfferResponse);
+}
+
+// When a group runs.
+enum CareOfferKind {
+  // Not a valid kind.
+  CARE_OFFER_KIND_UNSPECIFIED = 0;
+  // On school days.
+  CARE_OFFER_KIND_TERM = 1;
+  // On the weekdays of a stretch of days, also when the school is closed.
+  CARE_OFFER_KIND_HOLIDAY = 2;
+}
+
+// A group of the care.
+message CareOffer {
+  // The id of the group (UUID); empty for a new one.
+  string id = 1;
+  // The name, at most 60 characters; unique per site.
+  string name = 2;
+  // When it runs.
+  CareOfferKind kind = 3;
+  // The site; empty in a school without sites, or for a group of every site.
+  string site_id = 4;
+  // Its weekdays, 1 (Monday) to 5.
+  repeated int32 weekdays = 5;
+  // From when, "15:30".
+  string starts_at = 6;
+  // Until when, "17:30".
+  string ends_at = 7;
+  // How many children have a place.
+  int32 places = 8;
+  // The price of one booked day in Rappen.
+  int64 price_rappen = 9;
+  // The first day; unset for a group without a beginning.
+  schulkern.common.v1.LocalDate first_day = 10;
+  // The last day; unset for a group without an end.
+  schulkern.common.v1.LocalDate last_day = 11;
+  // The version of the group, which a save sends back.
+  int64 version = 12;
+}
+
+// A site of the school.
+message CareSite {
+  // The id of the site.
+  string id = 1;
+  // Its name.
+  string name = 2;
+}
+
+// Asks for the groups.
+message ListCareOffersRequest {}
+
+// The groups in use.
+message ListCareOffersResponse {
+  // The groups, by kind and name.
+  repeated CareOffer offers = 1;
+  // The sites, by name; empty while the school has fewer than two.
+  repeated CareSite sites = 2;
+}
+
+// Saves a group.
+message SaveCareOfferRequest {
+  // A UUID that makes the command repeatable.
+  string idempotency_key = 1;
+  // The whole group.
+  CareOffer offer = 2;
+}
+
+// The group as saved.
+message SaveCareOfferResponse {
+  // The group.
+  CareOffer offer = 1;
+}
+
+// Takes a group out of use.
+message RemoveCareOfferRequest {
+  // A UUID that makes the command repeatable.
+  string idempotency_key = 1;
+  // The group.
+  string offer_id = 2;
+  // Its version as opened.
+  int64 version = 3;
+}
+
+// The group is out of use.
+message RemoveCareOfferResponse {}
+
+// The live event of a change of the groups, to the office and the care: the pages read again.
+message CareOffersChanged {}

@@ -1,0 +1,38 @@
+import { Role } from '../../../gen/schulkern/core/v1/session';
+import type { I18nKey } from '../i18n/i18n';
+import { officeView } from '../people/office';
+
+/** The live event of a change of a child's absences; the day sheet follows it too (slice 6C.2). */
+export const ABSENCES_EVENT = 'schulkern.absences.v1.AbsencesChanged';
+
+/** A page of the daily area (design/AUTHORING §4): the absences, the lunch of a family, the day sheet, who rides the bus. */
+export interface DailyTab {
+  id: 'absences' | 'meals' | 'daysheet' | 'bus';
+  path: string;
+  label: I18nKey;
+}
+
+/** The pages of the daily area that the view has with these features, in the order of the tabs. */
+export function dailyTabs(view: Role, features: readonly string[]): DailyTab[] {
+  const office = officeView(view);
+  const teacher = view === Role.ROLE_TEACHER;
+  const all: (DailyTab | false)[] = [
+    (office || teacher || view === Role.ROLE_GUARDIAN) &&
+      features.includes('absences') && { id: 'absences', path: '/absences', label: 'shell.daily.absences' },
+    view === Role.ROLE_GUARDIAN &&
+      features.includes('meals') && { id: 'meals', path: '/meals', label: 'shell.nav.meals' },
+    (office || teacher) &&
+      features.includes('epochs') && { id: 'daysheet', path: '/modules/daysheet', label: 'shell.nav.daysheet' },
+    office && features.includes('bus') && { id: 'bus', path: '/bus', label: 'shell.daily.bus' },
+  ];
+  return all.filter((t) => t !== false);
+}
+
+/** The entry of the menu that opens the daily area: none while the day sheet or the lunch is its only page, which keeps its own entry then. */
+export function dailyEntry(view: Role, features: readonly string[]): { path: string; label: I18nKey } | undefined {
+  const tabs = dailyTabs(view, features);
+  const first = tabs[0];
+  if (!first || (tabs.length === 1 && (first.id === 'daysheet' || first.id === 'meals'))) return undefined;
+  if (view === Role.ROLE_TEACHER) return { path: first.path, label: 'shell.nav.presence' };
+  return { path: first.path, label: tabs.length === 1 ? first.label : 'shell.nav.daily' };
+}

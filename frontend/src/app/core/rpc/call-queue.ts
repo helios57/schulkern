@@ -33,6 +33,27 @@ const refused = (error: unknown): boolean =>
 const lost = (error: unknown): boolean =>
   error instanceof GrpcError && (error.code === GrpcStatus.UNAVAILABLE || error.code === GrpcStatus.UNAUTHENTICATED);
 
+/**
+ * Whether a page asked for something and lost the connection before the answer: what it shows may be older than the last event it heard. The event
+ * stream then makes every page read again when it is back (events.ts).
+ */
+export class LostReads {
+  private lost = false;
+
+  get any(): boolean {
+    return this.lost;
+  }
+
+  note(): void {
+    this.lost = true;
+  }
+
+  /** Every page reads again. */
+  clear(): void {
+    this.lost = false;
+  }
+}
+
 interface Waiting {
   readonly out: Subscriber<Uint8Array>;
   readonly send: () => void;
@@ -42,9 +63,10 @@ interface Waiting {
  * Keeps the calls of a tab within the streams of its connection (issue 383): one stream stays free for `EventService.Subscribe`, and a
  * unary call over the rest waits for its turn, first the commands (somebody clicked *Speichern*), then the reads, each in their order.
  * When a call fails because the connection or the session ended, the waiting ones fail with it. A call the server refuses because other
- * tabs fill the connection keeps its place, waits a moment and is sent again. Streams are never held back.
+ * tabs fill the connection keeps its place, waits a moment and is sent again. Streams are never held back. A read that the connection took
+ * with it is noted in lostReads.
  */
-export function callQueue(limit = MAX_STREAMS - 1): RpcInterceptor {
+export function callQueue(limit = MAX_STREAMS - 1, lostReads?: LostReads): RpcInterceptor {
   let open = 0;
   const commands: Waiting[] = [];
   const reads: Waiting[] = [];
@@ -85,8 +107,12 @@ export function callQueue(limit = MAX_STREAMS - 1): RpcInterceptor {
           call = sent.subscribe({
             next: (answer) => out.next(answer),
             error: (error: unknown) => {
-              if (lost(error)) for (const w of [...commands.splice(0), ...reads.splice(0)]) w.out.error(error);
+              if (lost(error)) {
+                if (reads.length > 0) lostReads?.note();
+                for (const w of [...commands.splice(0), ...reads.splice(0)]) w.out.error(error);
+              }
               leave();
+              if (lost(error) && queue === reads) lostReads?.note();
               out.error(error);
             },
             complete: () => {

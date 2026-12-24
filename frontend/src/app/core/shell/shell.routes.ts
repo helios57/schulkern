@@ -87,7 +87,7 @@ export const shellRoutes: Routes = [
         loadChildren: () => import('../people/people.routes').then((m) => m.auditRoutes),
       },
       // The requests to the owners of soft rules (slice 2D.4, board Requests): the school admin decides all, a teacher and the
-      // secretary those to their own rules (slice 8A.1: a registration after the deadline of an event they wrote).
+      // secretary those to their own rules (an event they wrote, slice 8A.1; days that are over in an absence, slice 6C.1).
       {
         path: 'requests',
         canMatch: [officeOrTeacher],

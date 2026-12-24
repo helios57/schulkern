@@ -9,10 +9,13 @@ package settings
 import (
 	"context"
 	"errors"
+	"slices"
 	"strconv"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgconn"
+
+	"github.com/jackc/pgx/v5"
 )
 
 // Uses counts what uses each entry, by its ID: the offerings in a room, the modules of a subject and
@@ -21,6 +24,8 @@ type Uses struct {
 	Rooms, Subjects, Windows map[string]int
 	// Grids counts the offerings and self modules of each time grid (slice 2D.10).
 	Grids map[string]int
+	// Sites counts what a feature keeps for a site (a line of the bus, a group of the care): such a site is not removed.
+	Sites map[string]int
 	// WindowOpen counts the offerings of each time window that a change of its time concerns: not
 	// cancelled, in an epoch that is not over; WindowEnrolments the students enrolled in them (slice 2C.4).
 	// Windows is the integrity count (every offering); the banner and the notices use these two.
@@ -65,11 +70,41 @@ type WindowPast interface {
 	KeepPast(ctx context.Context, tx Querier, old []OldTime, now time.Time) error
 }
 
+// CalendarChange is what a save of the school year and its holidays does to the days from today on.
+type CalendarChange struct {
+	ActorUserID string
+	// Opened are days that become school days, Closed days that are none any more.
+	Opened, Closed []time.Time
+}
+
+// CalendarEffects is what a feature does when school days come or go: it runs in the transaction of the save.
+type CalendarEffects interface {
+	CalendarChanged(ctx context.Context, tx pgx.Tx, c CalendarChange, now time.Time) error
+}
+
+// AddCalendar registers a feature's CalendarEffects (feature.Registrar, while the installation starts).
+func (u *Usages) AddCalendar(x CalendarEffects) { u.calendar = append(u.calendar, x) }
+
+// CalendarChanged lets every registered feature follow the school days that came and went.
+func (u *Usages) CalendarChanged(ctx context.Context, tx pgx.Tx, c CalendarChange, now time.Time) error {
+	if u == nil || len(c.Opened)+len(c.Closed) == 0 {
+		return nil
+	}
+	for _, x := range u.calendar {
+		if err := x.CalendarChanged(ctx, tx, c, now); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // Usages are the Usage of the enabled features, registered once at start and read-only afterwards.
 // The zero value and nil count nothing.
 type Usages struct {
 	list    []Usage
 	effects []WindowEffects
+	// calendar follow the school days.
+	calendar []CalendarEffects
 }
 
 // KeepPast lets every registered feature whose WindowEffects are a WindowPast keep the past of the windows of before that have another start or end in after.
@@ -159,7 +194,7 @@ func (u *Usages) Add(x Usage) { u.list = append(u.list, x) }
 
 // Count sums the uses of every registered Usage.
 func (u *Usages) Count(ctx context.Context, db Querier, now time.Time) (Uses, error) {
-	out := Uses{Rooms: map[string]int{}, Subjects: map[string]int{}, Windows: map[string]int{}, Grids: map[string]int{}, WindowOpen: map[string]int{}, WindowEnrolments: map[string]int{}}
+	out := Uses{Rooms: map[string]int{}, Subjects: map[string]int{}, Windows: map[string]int{}, Grids: map[string]int{}, Sites: map[string]int{}, WindowOpen: map[string]int{}, WindowEnrolments: map[string]int{}}
 	if u == nil {
 		return out, nil
 	}
@@ -179,6 +214,9 @@ func (u *Usages) Count(ctx context.Context, db Querier, now time.Time) (Uses, er
 		}
 		for id, n := range got.Grids {
 			out.Grids[id] += n
+		}
+		for id, n := range got.Sites {
+			out.Sites[id] += n
 		}
 		for id, n := range got.WindowOpen {
 			out.WindowOpen[id] += n
@@ -208,11 +246,33 @@ func (u *Usages) Fill(ctx context.Context, db Querier, a *All, now time.Time) er
 		a.Grids[i].Uses = uses.Grids[a.Grids[i].ID]
 		a.Grids[i].InUse = a.Grids[i].Uses > 0
 	}
+	for i := range a.Sites {
+		a.Sites[i].InUse = a.Sites[i].InUse || uses.Sites[a.Sites[i].ID] > 0
+	}
 	for i := range a.Windows {
 		a.Windows[i].Uses = uses.Windows[a.Windows[i].ID]
 		a.Windows[i].InUse = a.Windows[i].Uses > 0
 		a.Windows[i].OpenUses = uses.WindowOpen[a.Windows[i].ID]
 		a.Windows[i].Enrolments = uses.WindowEnrolments[a.Windows[i].ID]
+	}
+	return nil
+}
+
+// KeepSites refuses a save that removes a site a feature still uses (INVALID_ARGUMENT "site_in_use:<name>"); SaveSites itself looks at the
+// classes, rooms and time grids.
+func (u *Usages) KeepSites(ctx context.Context, tx Querier, sites []Site, now time.Time) error {
+	uses, err := u.Count(ctx, tx, now)
+	if err != nil || len(uses.Sites) == 0 {
+		return err
+	}
+	saved, err := named(ctx, tx, "sites", `SELECT site_id::text, name FROM sites`)
+	if err != nil {
+		return err
+	}
+	for _, id := range sortedKeys(saved) {
+		if uses.Sites[id] > 0 && !slices.ContainsFunc(sites, func(s Site) bool { return s.ID == id }) {
+			return invalid("site_in_use:" + saved[id])
+		}
 	}
 	return nil
 }

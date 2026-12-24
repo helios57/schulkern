@@ -7,3 +7,7 @@ meals
 learning
 health
 logins
+absences
+bus
+care
+safety

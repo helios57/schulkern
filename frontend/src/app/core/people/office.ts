@@ -67,7 +67,7 @@ export const viewFor = (fits: (role: Role) => boolean): ViewGuard => {
 /** The people area: the office's view. */
 export const officeOnly = viewFor(officeView);
 
-/** One's own children (the menus of the lunch, slice 3A.4): a guardian's view. */
+/** One's own children (the menus of the lunch, slice 3A.4; an absence, slice 6C.1): a guardian's view. */
 export const guardianOnly = viewFor(guardianView);
 
 /** The view that signs its person up for a staff meal (slice 3A.4): every staff role but the DPO. */

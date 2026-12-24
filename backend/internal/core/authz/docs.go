@@ -109,6 +109,13 @@ var actionRows = map[Action]string{
 	ActionLoginsWrite:         "Logins of the children for external services",
 	ActionLoginServices:       "Logins: the services of the school",
 	ActionLoginLog:            "Logins: the log",
+	ActionAbsencesFamily:      "Report / cancel absence",
+	ActionAbsencesChange:      "Report / cancel absence",
+	ActionAbsencesRead:        "Report / cancel absence",
+	ActionDailySettings:       "Settings of absences, bus, care and roll call",
+	ActionBusRoutesRead:       "Settings of absences, bus, care and roll call",
+	ActionBusRides:            "Meal / bus / care bookings",
+	ActionCareOffersRead:      "Meal / bus / care bookings",
 }
 
 // rowOf are the RPCs whose row of PROFILES §3 is another than the one of their action.

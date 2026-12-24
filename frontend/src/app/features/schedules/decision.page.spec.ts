@@ -130,6 +130,15 @@ describe('the decision page with two school admins', () => {
     };
   }
 
+  it('names who is told of the decision that she is making', async () => {
+    const page = await render([
+      { ...request('Leo'), declinedFamilyNames: ['Mirjam Keller'], staffNames: ['Lukas Meier'] },
+    ]);
+    expect(page.text('decide.told')).toBe('Werden informiert: Lukas Meier.');
+    await page.click('decide.reject');
+    expect(page.text('decide.told')).toBe('Werden informiert: Mirjam Keller, Lukas Meier.');
+  });
+
   it('keeps a request somebody else rejected on the page, without its form, and never sends its reason for the next child', async () => {
     const [leo, mael] = [request('Leo'), request('Mael')];
     const page = await render([leo, mael]);

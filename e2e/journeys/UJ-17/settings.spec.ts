@@ -69,6 +69,7 @@ test.describe('UJ-17 the school settings', () => {
     await card.getByTestId('settings.school.edit').click();
     await card.getByTestId('settings.school.name').fill('Freie Spiel-Schule');
     await card.getByTestId('settings.school.short').fill('Spielschule');
+    await card.getByTestId('settings.school.phone').fill('044 12');
     await card.getByTestId('settings.school.privacy').fill('http://www.example.ch/datenschutz');
     await card.getByTestId('settings.school.save').click();
     await expect(card.getByTestId('settings.school.privacy')).toHaveAccessibleDescription(
@@ -77,11 +78,16 @@ test.describe('UJ-17 the school settings', () => {
     await expect(card.getByTestId('settings.school.privacy')).toHaveAttribute('aria-invalid', 'true');
     await shot('UJ-17.S19', 'SettingsSchool');
 
+    await expect(card.getByTestId('settings.school.phone')).toHaveAccessibleDescription(
+      /Bitte eine Telefonnummer wie 044 012 34 56 eingeben\./,
+    );
+    await card.getByTestId('settings.school.phone').fill('044 012 34 56');
     await card.getByTestId('settings.school.privacy').fill('https://www.example.ch/datenschutz');
     await card.getByTestId('settings.school.save').click();
     await expect(card.getByTestId('settings.school.saved')).toHaveText('Gespeichert um 08:00');
     await expect(card.getByTestId('settings.school.name.value')).toHaveText('Freie Spiel-Schule');
     await expect(card.getByTestId('settings.school.short.value')).toHaveText('Spielschule');
+    await expect(card.getByTestId('settings.school.phone.value')).toHaveText('+41 44 012 34 56');
     await expect(card.getByTestId('settings.school.privacy.value')).toHaveText('https://www.example.ch/datenschutz');
 
     // The short name in the header of every open client, live.

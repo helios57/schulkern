@@ -28,7 +28,7 @@ func eaters(ctx context.Context, db querier, day time.Time) ([]guest, error) {
 		      WHERE m.first_day <= $1 AND (m.last_day IS NULL OR m.last_day >= $1) AND m.weekdays & $2 <> 0
 		        AND NOT EXISTS (SELECT 1 FROM meal_day_overrides o WHERE o.student_id = m.student_id AND o.meal_date = $1)
 		      UNION ALL
-		      SELECT o.student_id, o.menu, o.site_id FROM meal_day_overrides o WHERE o.meal_date = $1 AND o.extra AND o.cancelled_at IS NULL) x
+		      SELECT o.student_id, o.menu, o.site_id FROM meal_day_overrides o WHERE o.meal_date = $1 AND o.extra AND o.cancelled_at IS NULL AND o.absent_at IS NULL) x
 		JOIN students s USING (student_id)
 		WHERE EXISTS (SELECT 1 FROM student_enrollments e WHERE e.student_id = x.student_id AND e.active_period @> $1::date)
 		UNION ALL
@@ -89,6 +89,9 @@ func (s *Service) GetKitchenDay(ctx context.Context, req *mealsv1.GetKitchenDayR
 		var guests []guest
 		if out.Served {
 			if guests, err = eaters(ctx, tx, day); err != nil {
+				return err
+			}
+			if guests, err = s.absences.atSchool(ctx, tx, day, guests); err != nil {
 				return err
 			}
 		}

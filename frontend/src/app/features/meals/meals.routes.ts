@@ -1,6 +1,7 @@
 import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
 import epochsCss from '../../../styles/epochs.css' with { loader: 'file' };
+import dailyCss from '../../../styles/daily.css' with { loader: 'file' };
 import mealsCss from '../../../styles/meals.css' with { loader: 'file' };
 import { afterLoading } from '../../core/after-loading';
 import { I18n } from '../../core/i18n/i18n';
@@ -29,7 +30,7 @@ export const mealsRoutes: Routes = [
   {
     path: '',
     providers: [MealsApi, MenuApi],
-    resolve: { texts, styles: () => loadStyles(mealsCss) },
+    resolve: { texts, styles: () => loadStyles(mealsCss, dailyCss) },
     children: [
       {
         path: '',
@@ -79,7 +80,7 @@ export const kitchenRoutes: Routes = [
     path: '',
     data: OFFLINE_READY,
     providers: [MealsApi, MenuApi, KeptLists],
-    resolve: { texts, styles: () => loadStyles(mealsCss) },
+    resolve: { texts, styles: () => loadStyles(mealsCss, dailyCss) },
     canMatch: [kitchenOnly],
     children: [
       { path: '', data: OFFLINE_READY, loadComponent: () => import('./kitchen.page').then((m) => m.KitchenPage) },

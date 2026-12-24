@@ -1,0 +1,300 @@
+<header class="sk-pagehead">
+  <div>
+    <div class="sk-over">{{ todayText() }}</div>
+    <h1 class="sk-h1">{{ form.draft() ? i18n.t('absences.report') : i18n.t('absences.title') }}</h1>
+  </div>
+</header>
+<sk-daily-tabs current="absences" />
+
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="absences.failed">
+    <sk-icon name="alert" />{{ i18n.t('absences.error.load') }}
+  </p>
+  <button skButton class="sk-self-start" (click)="load()" data-e2e="absences.retry">
+    {{ i18n.t('absences.retry') }}
+  </button>
+}
+
+@if (form.draft(); as d) {
+  <form
+    class="sk-card sk-form sk-dl-form"
+    novalidate
+    (submit)="$event.preventDefault(); send()"
+    data-e2e="absences.form"
+  >
+    @if (children()!.length > 1) {
+      <fieldset class="sk-dl-set">
+        <legend class="sk-label">{{ i18n.t('absences.field.child') }}</legend>
+        <div class="sk-seg sk-seg--wrap">
+          @for (c of children(); track c.studentId) {
+            <button
+              type="button"
+              [attr.aria-pressed]="d.studentId === c.studentId"
+              (click)="set({ studentId: c.studentId })"
+              data-e2e="absences.child"
+            >
+              {{ c.firstName }}
+            </button>
+          }
+        </div>
+      </fieldset>
+    }
+    <fieldset class="sk-dl-set">
+      <legend class="sk-label">{{ i18n.t('absences.field.span') }}</legend>
+      <div class="sk-seg sk-seg--wrap">
+        @for (s of spans; track s.id) {
+          <button
+            type="button"
+            [attr.aria-pressed]="d.span === s.id"
+            (click)="set({ span: s.id })"
+            [attr.data-e2e]="`absences.span.${s.id}`"
+          >
+            {{ i18n.t(s.key) }}
+          </button>
+        }
+      </div>
+    </fieldset>
+    <div class="sk-fieldrow">
+      <sk-field
+        [label]="i18n.t(d.span === 'range' ? 'absences.field.first' : 'absences.field.day')"
+        [error]="text(errors().first)"
+      >
+        <input
+          skInput
+          skDate
+          class="sk-num"
+          type="text"
+          inputmode="numeric"
+          autocomplete="off"
+          [value]="d.first"
+          (input)="set({ first: value($event) })"
+          data-e2e="absences.first"
+        />
+      </sk-field>
+      @if (d.span === 'range') {
+        <sk-field [label]="i18n.t('absences.field.last')" [error]="text(errors().last)">
+          <input
+            skInput
+            skDate
+            class="sk-num"
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            [value]="d.last"
+            (input)="set({ last: value($event) })"
+            data-e2e="absences.last"
+          />
+        </sk-field>
+      }
+    </div>
+    @if (unchecked()) {
+      <p class="sk-error" role="alert" data-e2e="absences.unchecked">
+        <sk-icon name="alert" />{{ i18n.t('absences.error.preview') }}
+      </p>
+      <button skButton class="sk-self-start" (click)="check()" data-e2e="absences.check">
+        {{ i18n.t('absences.retry') }}
+      </button>
+    }
+    @if (preview(); as p) {
+      @if (p.waitingDays.length > 0) {
+        <p class="sk-help sk-m0" data-e2e="absences.waiting">
+          {{ i18n.t('absences.waiting', { days: dayList(p.waitingDays) }) }}
+        </p>
+      }
+      @if (p.reportedDays.length > 0) {
+        <p class="sk-help sk-m0" data-e2e="absences.reported">
+          {{ i18n.t('absences.reported', { name: child()?.firstName ?? '', days: dayList(p.reportedDays) }) }}
+        </p>
+      }
+      @if (d.span === 'range' && p.days.length > 0) {
+        <p class="sk-notice-line" data-e2e="absences.counts">
+          <sk-icon name="calendar" /><span
+            ><strong>{{
+              i18n.t(p.days.length === 1 ? 'absences.counts.one' : 'absences.counts.other', { n: p.days.length })
+            }}</strong>
+            {{ dayList(p.days) }}. {{ i18n.t('absences.counts.rest') }}</span
+          >
+        </p>
+      }
+    }
+    @if ((preview()?.pastDays?.length || (past() && !preview()?.waitingDays?.length)) && !preview()?.withSchool) {
+      <div class="sk-banner" role="alert" data-e2e="absences.past">
+        <sk-icon name="alert" />
+        <div>
+          <strong>{{ i18n.t('absences.past.title') }}</strong>
+          <p class="sk-sm sk-m0">{{ i18n.t('absences.past.text') }}</p>
+        </div>
+      </div>
+    }
+    <fieldset class="sk-dl-set">
+      <legend class="sk-label">{{ i18n.t('absences.field.why') }}</legend>
+      <div class="sk-seg sk-seg--wrap">
+        @for (c of categories(); track c.id) {
+          <button
+            type="button"
+            [attr.aria-pressed]="d.categoryId === c.id"
+            (click)="set({ categoryId: c.id })"
+            data-e2e="absences.category"
+          >
+            {{ category(c) }}
+          </button>
+        }
+      </div>
+    </fieldset>
+    <sk-field [label]="i18n.t('absences.field.note')" [help]="i18n.t('absences.field.note.help')">
+      <textarea
+        skInput
+        rows="2"
+        maxlength="500"
+        [value]="d.note"
+        (input)="set({ note: value($event) })"
+        data-e2e="absences.note"
+      ></textarea>
+    </sk-field>
+    @if (preview()?.withSchool) {
+      <p class="sk-notice-line" data-e2e="absences.school">
+        <sk-icon name="info" /><span>{{ i18n.t('absences.school') }}</span>
+      </p>
+    } @else if (preview(); as p) {
+      @if (p.effects.length > 0) {
+        <section class="sk-vstack" [attr.aria-label]="i18n.t('absences.effects')" data-e2e="absences.effects">
+          <h2 class="sk-h3 sk-m0">{{ i18n.t(past() ? 'absences.effects.past' : 'absences.effects') }}</h2>
+          <ul class="sk-list">
+            @for (e of p.effects; track $index) {
+              <li class="sk-dl-item" data-e2e="absences.effect">
+                <span class="sk-list-main">
+                  <span class="sk-list-title">{{ e.title }}</span>
+                  <span class="sk-list-meta">{{ e.text }}</span>
+                  @if (e.warning) {
+                    <span class="sk-sm" data-e2e="absences.effect.warning"
+                      ><sk-icon name="alert" /> {{ e.warning }}</span
+                    >
+                  }
+                </span>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+      @if (p.informed.length > 0) {
+        <sk-effect-line data-e2e="absences.informed">{{
+          i18n.t(p.informed.length === 1 ? 'absences.informed' : 'absences.informed.other', {
+            names: p.informed.join(', '),
+          })
+        }}</sk-effect-line>
+      }
+    }
+    <div class="sk-actions">
+      <button skButton (click)="close()" data-e2e="absences.cancel">{{ i18n.t('absences.cancel') }}</button>
+      <button skButton variant="primary" type="submit" [disabled]="form.saving()" data-e2e="absences.send">
+        {{ submitText() }}
+      </button>
+    </div>
+    <sk-save-note
+      okId="absences.formSaved"
+      badId="absences.notSent"
+      [failed]="note()"
+      [jump]="!!errors().first || !!errors().last"
+    />
+  </form>
+} @else if (children(); as list) {
+  @if (list.length === 0) {
+    <p class="sk-empty" data-e2e="absences.noChild">{{ i18n.t('absences.noChild') }}</p>
+  } @else {
+    <button skButton variant="primary" class="sk-self-start" (click)="start()" data-e2e="absences.new">
+      <sk-icon name="plus" />{{ i18n.t('absences.new') }}
+    </button>
+  }
+}
+<sk-save-note okId="absences.saved" badId="absences.notSaved" [saved]="saved()" [failed]="notTaken()" />
+@if (todo().length > 0) {
+  <div class="sk-banner" role="alert" data-e2e="absences.todo">
+    <sk-icon name="alert" />
+    <ul class="sk-list">
+      @for (e of todo(); track $index) {
+        <li>
+          <strong>{{ e.title }}</strong> {{ e.text }} {{ e.warning }}
+        </li>
+      }
+    </ul>
+  </div>
+}
+@if (others().length > 0) {
+  <div class="sk-actions">
+    @for (c of others(); track c.studentId) {
+      <button skButton (click)="also(c)" data-e2e="absences.also">
+        {{ i18n.t('absences.also', { name: c.firstName }) }}
+      </button>
+    }
+  </div>
+}
+
+@if (children()?.length) {
+  <section class="sk-vstack" aria-labelledby="absences-list" data-e2e="absences.list">
+    <h2 class="sk-h3 sk-m0" id="absences-list" tabindex="-1">{{ i18n.t('absences.list') }}</h2>
+    @if (rows().length === 0) {
+      <p class="sk-empty" data-e2e="absences.none">{{ i18n.t('absences.none') }}</p>
+    } @else {
+      <ul class="sk-list">
+        @for (a of rows(); track a.id || a.requestId) {
+          <li class="sk-dl-item" data-e2e="absences.item" [attr.data-state]="look(a).id">
+            <span class="sk-list-main">
+              <span class="sk-list-title" data-e2e="absences.item.title">{{ title(a) }}</span>
+              <span data-e2e="absences.item.facts">{{ facts(a) }}</span>
+              @if (a.note) {
+                <span data-e2e="absences.item.note">«{{ a.note }}»</span>
+              }
+              @if (decision(a)) {
+                <span class="sk-list-meta" data-e2e="absences.item.decision">{{ decision(a) }}</span>
+              }
+              @if (look(a).id === 'with-school' || look(a).id === 'sent') {
+                <span class="sk-list-meta" data-e2e="absences.item.school">{{
+                  i18n.t(look(a).id === 'sent' ? 'absences.withSchool.sent' : 'absences.withSchool')
+                }}</span>
+                @if (phone()) {
+                  <a class="sk-link sk-dl-mail sk-num" [href]="`tel:${phone()}`" data-e2e="absences.item.phone"
+                    ><sk-icon name="phone" />{{ phoneText() }}</a
+                  >
+                }
+              }
+            </span>
+            <span skChip [tone]="look(a).tone" data-e2e="absences.item.state">{{ i18n.t(look(a).key) }}</span>
+            @if (look(a).id === 'requested') {
+              <button
+                skButton
+                variant="ghost"
+                [attr.aria-label]="i18n.t('absences.takeBackOf', { what: title(a) })"
+                (click)="takeBack(a)"
+                data-e2e="absences.item.takeBack"
+              >
+                {{ i18n.t('absences.takeBack') }}
+              </button>
+            }
+            @if (changing()?.absence?.id === a.id && a.id) {
+              <sk-absence-change
+                class="sk-dl-full"
+                [absence]="a"
+                [categories]="categories()"
+                [fresh]="fresh"
+                [gone]="gone()"
+                (closed)="closeChange()"
+                (done)="changed($event)"
+              />
+            } @else if (a.changeable) {
+              <button
+                skButton
+                variant="ghost"
+                [attr.aria-label]="i18n.t('absences.changeOf', { what: title(a) })"
+                [attr.data-change]="a.id"
+                (click)="change(a, $index)"
+                data-e2e="absences.item.change"
+              >
+                {{ i18n.t('absences.change') }}
+              </button>
+            }
+          </li>
+        }
+      </ul>
+    }
+  </section>
+}

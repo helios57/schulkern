@@ -110,12 +110,15 @@ func (st *state) target(a account, span Span, asked time.Time) map[cell][]time.T
 	out := map[cell][]time.Time{}
 	for d := span.From; !d.After(span.To); d = d.AddDate(0, 0, 1) {
 		o := st.overrides[iso(d)]
-		if o.Waived && !d.Equal(asked) {
+		if o.Waived && !o.Waits && !d.Equal(asked) {
 			continue
 		}
 		s, eats := st.on(d)
 		if a.Kind == accountDay {
-			if o.Extra && !eats && st.lunch(o.Site, d) {
+			// One that was cancelled before its cutoff is not billed. After an absence it leaves the bill when the day is over: whoever pays may be
+			// somebody who must not learn before that the child is away.
+			free := (o.HandAt != nil && !o.HandLate) || (o.AbsentAt != nil && !o.AbsentLate && d.Before(st.today))
+			if o.Extra && !eats && !free && st.lunch(o.Site, d) {
 				at := cell{rate{Unit: st.rules.price(d)}, o.Site}
 				out[at] = append(out[at], d)
 			}
@@ -373,6 +376,14 @@ func later(a, b time.Time) time.Time {
 	return b
 }
 
+// settle brings the lunch of a locked student in line with her absences, then the lines to the facts, and reports whether a line changed.
+func (s *Service) settle(ctx context.Context, tx pgx.Tx, now time.Time, studentID string, r rules, actor string, waived time.Time) (bool, error) {
+	if _, err := s.absences.follow(ctx, tx, now, studentID, r, actor); err != nil {
+		return false, err
+	}
+	return settle(ctx, tx, now, studentID, r, actor, waived)
+}
+
 // settle brings the lines of a locked student to the facts as they are now and reports whether a line changed. The caller has written the
 // facts; waived is the day a waiver was just written for. Lines are read with their rows held, in the order in which an export takes them:
 // either the export waits for this transaction, or its lines are fixed here.
@@ -434,7 +445,8 @@ func (st *state) accountOf(d time.Time) (account, bool) {
 // credit is what a waiver of the day would credit; ok is false when the day is not billed yet.
 func (st *state) credit(d time.Time) (int64, bool) {
 	a, ok := st.accountOf(d)
-	if !ok {
+	// A single meal that was cancelled in time leaves the bill by itself: a waiver would credit it a second time.
+	if v := st.dayFor(d); !ok || (a.Kind == accountDay && v.CancelledAt != nil && !v.Late) {
 		return 0, false
 	}
 	b := st.balance(a)

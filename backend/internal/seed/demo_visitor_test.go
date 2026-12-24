@@ -15,7 +15,7 @@ import (
 // visitorSettings are what a visitor of the demo changes in each table of settings, in this order.
 var visitorSettings = [][2]string{
 	{"school_settings", `UPDATE school_settings SET name = 'Schule der Besucher', short_name = 'Besucher', login_grade = 12, sign_in_google = true, sign_in_microsoft = true,
-		privacy_url = 'https://example.ch', co_decide_grade = 11, start_cutoff_month = 4, start_cutoff_day = 30, start_age = 5, device_days = 7, device_person_minutes = 60, workload_bands = '{1,2,3,4,5,6}',
+		privacy_url = 'https://example.ch', phone = '+41440123456', noon = '11:30', co_decide_grade = 11, start_cutoff_month = 4, start_cutoff_day = 30, start_age = 5, device_days = 7, device_person_minutes = 60, workload_bands = '{1,2,3,4,5,6}',
 		theme = '\x0801', logo = '\x89', languages = '{fr-CH}', default_language = 'fr-CH'`},
 	{"academic_years", `UPDATE academic_years SET name = name || ' neu'`},
 	{"school_holidays", `UPDATE school_holidays SET name = 'Freier Tag'`},
@@ -55,6 +55,16 @@ var visitorSettings = [][2]string{
 	{"survey_settings", `INSERT INTO survey_settings (payload, row_version, updated_at) VALUES ('\x00', 1, now())`},
 	{"surveys", `INSERT INTO surveys (kind, epoch_id, opens_on, closes_on, created_at) SELECT 'OFFERING', epoch_id, '2026-12-14', '2026-12-18', now() FROM epochs WHERE number = 2`},
 	{"survey_offerings", `INSERT INTO survey_offerings (survey_id, offering_id) SELECT s.survey_id, o.offering_id FROM surveys s JOIN module_offerings o ON o.epoch_id = s.epoch_id LIMIT 1`},
+	{"absence_categories", `INSERT INTO absence_categories (label, position) VALUES ('Zahnarzt', 9)`},
+	{"care_offers", `INSERT INTO care_offers (name, kind, weekdays, starts_at, ends_at, places, price_rappen) VALUES ('Hort', 'TERM', 31, '15:30', '17:30', 12, 2800)`},
+	{"broadcast_templates", `UPDATE broadcast_templates SET name = 'Von einem Besucher'`},
+	{"broadcast_template_texts", `UPDATE broadcast_template_texts SET title = 'Von einem Besucher'`},
+	{"bus_stops", `WITH r AS (INSERT INTO bus_routes (name) VALUES ('Linie') RETURNING route_id) INSERT INTO bus_stops (route_id, name) SELECT route_id, 'Halt' FROM r`},
+	{"bus_timetables", `INSERT INTO bus_timetables (route_id, direction, valid_period, weekdays, school_time, created_at) SELECT route_id, 'OUT', '[2026-10-05,)', 1, '07:50', '2026-10-05' FROM bus_routes`},
+	{"bus_timetable_stops", `INSERT INTO bus_timetable_stops (timetable_id, stop_id, position, name, stops_at) SELECT timetable_id, stop_id, 0, 'Halt', '07:30' FROM bus_timetables JOIN bus_stops USING (route_id)`},
+	{"bus_routes", `UPDATE bus_routes SET name = 'Besucherlinie'`},
+	{"bus_subscriptions", `INSERT INTO bus_subscriptions (student_id, weekday, direction, stop_id, valid_period, created_at)
+		SELECT (SELECT student_id FROM students ORDER BY student_id LIMIT 1), 1, 'OUT', stop_id, '[2026-10-05,)', '2026-10-05' FROM bus_stops`},
 	{"catalog_scopes", `INSERT INTO catalog_scopes (user_id, updated_at) SELECT user_id, now() FROM demo_personas LIMIT 1`},
 	{"contact_roles", `INSERT INTO contact_roles (name, place) VALUES ('Neue Rolle', 9)`},
 	{"contact_list_settings", `UPDATE contact_list_settings SET teachers_own_site = true`},

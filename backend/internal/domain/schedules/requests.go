@@ -163,7 +163,7 @@ func (s *Service) PreviewScheduleChange(ctx context.Context, req *schedulesv1.Pr
 		if err != nil {
 			return err
 		}
-		t, err := loadTimetable(ctx, tx, st.id)
+		t, _, err := timetableFor(ctx, tx, today, p, st.id)
 		if err != nil {
 			return err
 		}
@@ -214,7 +214,7 @@ func (s *Service) RequestScheduleChange(ctx context.Context, req *schedulesv1.Re
 		if err := lockStudent(ctx, tx, st.id); err != nil {
 			return err
 		}
-		t, err := loadTimetable(ctx, tx, st.id)
+		t, hidden, err := timetableFor(ctx, tx, today, p, st.id)
 		if err != nil {
 			return err
 		}
@@ -224,6 +224,17 @@ func (s *Service) RequestScheduleChange(ctx context.Context, req *schedulesv1.Re
 		}
 		if weeks[0].mask == wished {
 			return status.Error(codes.InvalidArgument, "half_days")
+		}
+		if hidden {
+			// On her page the approved request is still open.
+			var waits bool
+			if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM schedule_change_requests WHERE student_id = $1::uuid AND requested_by = $2::uuid AND state = 'APPROVED' AND effective_from > $3::date)`,
+				st.id, p.UserID, iso(today)).Scan(&waits); err != nil {
+				return err
+			}
+			if waits {
+				return status.Error(codes.FailedPrecondition, "open_request")
+			}
 		}
 		var id string
 		err = tx.QueryRow(ctx, `
@@ -284,11 +295,15 @@ func (s *Service) ListScheduleRequests(ctx context.Context, _ *schedulesv1.ListS
 			if err := s.effects(ctx, tx, now, p.UserID, r.student, pieces, x.Preview); err != nil {
 				return err
 			}
-			told, err := concerned(ctx, tx, dayOf(now), r.student)
+			told, err := concerned(ctx, tx, dayOf(now), r, false)
 			if err != nil {
 				return err
 			}
-			x.FamilyNames, x.StaffNames = told.names(true, p.UserID), told.names(false, p.UserID)
+			declined, err := concerned(ctx, tx, dayOf(now), r, true)
+			if err != nil {
+				return err
+			}
+			x.FamilyNames, x.StaffNames, x.DeclinedFamilyNames = told.names(true, p.UserID), told.names(false, p.UserID), declined.names(true, p.UserID)
 			out.Open = append(out.Open, x)
 		}
 		done, err := loadRequests(ctx, tx, p, `r.state <> 'SUBMITTED' ORDER BY r.decided_at DESC, r.request_id DESC LIMIT 50`)
@@ -410,18 +425,24 @@ type person struct {
 
 type circle []person
 
-// concerned are the guardians with custody today, in every household, and the class teacher and the coach of today.
-func concerned(ctx context.Context, db Querier, today time.Time, student string) (circle, error) {
+// concerned are the guardians with custody today, in every household, and the class teacher and the coach of today. The half-days say where the child
+// is planned to be, so whom a pickup restriction names from the first day on is not told (REQ-CUST-SAFE-012), except that her own request was declined.
+func concerned(ctx context.Context, db Querier, today time.Time, r request, decline bool) (circle, error) {
+	asked := ""
+	if decline {
+		asked = r.requester
+	}
 	rows, err := db.Query(ctx, `
 		WITH who AS (
 			SELECT g.user_id, true AS family FROM student_guardians sg JOIN guardians g USING (guardian_id)
 			WHERE sg.student_id = $1::uuid AND sg.valid_period @> $2::date AND sg.custody AND NOT sg.info_only
+			  AND (NOT pickup_restricted(sg.student_id, g.user_id, daterange($3::date, NULL)) OR g.user_id = NULLIF($4, '')::uuid)
 			UNION ALL
 			SELECT x.user_id, false FROM student_enrollments e JOIN classes c USING (class_id)
 			CROSS JOIN LATERAL (VALUES (c.class_teacher_user_id), (e.coach_user_id)) x (user_id)
 			WHERE e.student_id = $1::uuid AND e.active_period @> $2::date AND x.user_id IS NOT NULL)
 		SELECT u.user_id::text, u.first_name || ' ' || u.last_name, bool_or(who.family) FROM who JOIN users u USING (user_id)
-		GROUP BY u.user_id ORDER BY 3 DESC, 2, 1`, student, iso(today))
+		GROUP BY u.user_id ORDER BY 3 DESC, 2, 1`, r.student, iso(today), iso(r.from), asked)
 	if err != nil {
 		return nil, err
 	}

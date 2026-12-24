@@ -83,6 +83,11 @@ export enum OwnerRole {
   OWNER_ROLE_SCHOOL_ADMIN = 3,
   /** OWNER_ROLE_AUTHOR - The author of the event, a teacher or the office (a registration after the deadline, feature comm). */
   OWNER_ROLE_AUTHOR = 4,
+  /**
+   * OWNER_ROLE_OFFICE - The school office: the secretary, for days that are over in an absence (absences.past), with the school admins for a report that waits
+   * for a call (absences.restricted).
+   */
+  OWNER_ROLE_OFFICE = 5,
   UNRECOGNIZED = -1,
 }
 
@@ -103,6 +108,9 @@ export function ownerRoleFromJSON(object: any): OwnerRole {
     case 4:
     case "OWNER_ROLE_AUTHOR":
       return OwnerRole.OWNER_ROLE_AUTHOR;
+    case 5:
+    case "OWNER_ROLE_OFFICE":
+      return OwnerRole.OWNER_ROLE_OFFICE;
     case -1:
     case "UNRECOGNIZED":
     default:
@@ -122,6 +130,8 @@ export function ownerRoleToJSON(object: OwnerRole): string {
       return "OWNER_ROLE_SCHOOL_ADMIN";
     case OwnerRole.OWNER_ROLE_AUTHOR:
       return "OWNER_ROLE_AUTHOR";
+    case OwnerRole.OWNER_ROLE_OFFICE:
+      return "OWNER_ROLE_OFFICE";
     case OwnerRole.UNRECOGNIZED:
     default:
       return "UNRECOGNIZED";
@@ -191,7 +201,10 @@ export interface ListOverrideRequestsResponse {
 export interface OverrideRequest {
   /** The id of the request (UUID). */
   id: string;
-  /** The registered kind, "epochs.withdraw" or "epochs.enrol_over_maximum". */
+  /**
+   * The registered kind: "epochs.withdraw", "epochs.enrol_over_maximum", "epochs.cancel_offering", "comm.late_registration",
+   * "absences.past", "absences.restricted".
+   */
   kind: string;
   /** Whether the request is open, approved or declined. */
   status: OverrideStatus;
@@ -205,9 +218,15 @@ export interface OverrideRequest {
   className: string;
   /** The record the request is about (the offering's ID); its title is subject. */
   targetId: string;
-  /** The title of the offering the request is about, with its group; empty for a kind whose feature is off. */
+  /**
+   * The title of the offering the request is about, with its group; for an absence its days, "2026-11-16|2026-11-16|PM" (first day, last day,
+   * DAY, AM or PM); empty for a kind whose feature is off.
+   */
   subject: string;
-  /** The soft rules the command ran into: "WINDOW_CLOSED", "CAPACITY". */
+  /**
+   * The soft rules the command ran into: "WINDOW_CLOSED", "CAPACITY", "HAS_ENROLMENTS", "REGISTRATION_CLOSED", "PAST_DATE",
+   * "PICKUP_RESTRICTION".
+   */
   warnings: string[];
   /** Who owns the rule the command ran into; unspecified for a kind whose feature is off. */
   ownerRole: OwnerRole;
@@ -248,6 +267,13 @@ export interface OverrideRequest {
   alsoAsked: AlsoAsked[];
   /** The answers an open request changes, now and after it; empty for a request without questions. */
   answers: AnswerChange[];
+  /**
+   * What the owner has to know to decide, in the order of the kind; empty for most. For "absences.past" and "absences.restricted": the
+   * built-in category ("ILLNESS") or empty, the school's own category or empty, the note or empty, and those of its days on which the student
+   * is absent already, written as in subject and separated by ";", or empty, and in the same way the school days on which the student does
+   * not come at that time anyway.
+   */
+  facts: string[];
 }
 
 /** Another person who asked for the same. */
@@ -503,6 +529,7 @@ function createBaseOverrideRequest(): OverrideRequest {
     self: false,
     alsoAsked: [],
     answers: [],
+    facts: [],
   };
 }
 
@@ -576,6 +603,9 @@ export const OverrideRequest: MessageFns<OverrideRequest> = {
     }
     for (const v of message.answers) {
       AnswerChange.encode(v!, writer.uint32(186).fork()).join();
+    }
+    for (const v of message.facts) {
+      writer.uint32(194).string(v!);
     }
     return writer;
   },
@@ -777,6 +807,14 @@ export const OverrideRequest: MessageFns<OverrideRequest> = {
             message.answers.push(AnswerChange.decode(reader, reader.uint32()));
             continue;
           }
+          case 24: {
+            if (tag !== 194) {
+              break;
+            }
+
+            message.facts.push(reader.string());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -878,6 +916,9 @@ export const OverrideRequest: MessageFns<OverrideRequest> = {
       answers: globalThis.Array.isArray(object?.answers)
         ? object.answers.map((e: any) => AnswerChange.fromJSON(e))
         : [],
+      facts: globalThis.Array.isArray(object?.facts)
+        ? object.facts.map((e: any) => globalThis.String(e))
+        : [],
     };
   },
 
@@ -952,6 +993,9 @@ export const OverrideRequest: MessageFns<OverrideRequest> = {
     if (message.answers?.length) {
       obj.answers = message.answers.map((e) => AnswerChange.toJSON(e));
     }
+    if (message.facts?.length) {
+      obj.facts = message.facts;
+    }
     return obj;
   },
 
@@ -983,6 +1027,7 @@ export const OverrideRequest: MessageFns<OverrideRequest> = {
     message.self = object.self ?? false;
     message.alsoAsked = object.alsoAsked?.map((e) => AlsoAsked.fromPartial(e)) || [];
     message.answers = object.answers?.map((e) => AnswerChange.fromPartial(e)) || [];
+    message.facts = object.facts?.map((e) => e) || [];
     return message;
   },
 };
@@ -1443,8 +1488,8 @@ export const OverrideRequestsChanged: MessageFns<OverrideRequestsChanged> = {
 /**
  * Authorization (PROFILES §3, *Soft Rules and Their Owners*): the RPC rule lets teachers, the secretary and the school
  * admin in (the matrix row); the service decides whose request: the owner of the rule (the coach of the day of the
- * student, the teachers of the offering, the author of the event, who may be the secretary) and always the school
- * admin. Everyone else gets PERMISSION_DENIED.
+ * student, the teachers of the offering, the author of the event, who may be the secretary, and the secretary for days
+ * that are over in an absence) and always the school admin. Everyone else gets PERMISSION_DENIED.
  */
 export type OverrideServiceDefinition = typeof OverrideServiceDefinition;
 export const OverrideServiceDefinition = {

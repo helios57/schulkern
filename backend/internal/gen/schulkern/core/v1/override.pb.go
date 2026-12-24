@@ -100,6 +100,9 @@ const (
 	OwnerRole_OWNER_ROLE_SCHOOL_ADMIN OwnerRole = 3
 	// The author of the event, a teacher or the office (a registration after the deadline, feature comm).
 	OwnerRole_OWNER_ROLE_AUTHOR OwnerRole = 4
+	// The school office: the secretary, for days that are over in an absence (absences.past), with the school admins for a report that waits
+	// for a call (absences.restricted).
+	OwnerRole_OWNER_ROLE_OFFICE OwnerRole = 5
 )
 
 // Enum value maps for OwnerRole.
@@ -110,6 +113,7 @@ var (
 		2: "OWNER_ROLE_TEACHER",
 		3: "OWNER_ROLE_SCHOOL_ADMIN",
 		4: "OWNER_ROLE_AUTHOR",
+		5: "OWNER_ROLE_OFFICE",
 	}
 	OwnerRole_value = map[string]int32{
 		"OWNER_ROLE_UNSPECIFIED":  0,
@@ -117,6 +121,7 @@ var (
 		"OWNER_ROLE_TEACHER":      2,
 		"OWNER_ROLE_SCHOOL_ADMIN": 3,
 		"OWNER_ROLE_AUTHOR":       4,
+		"OWNER_ROLE_OFFICE":       5,
 	}
 )
 
@@ -315,7 +320,8 @@ type OverrideRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The id of the request (UUID).
 	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	// The registered kind, "epochs.withdraw" or "epochs.enrol_over_maximum".
+	// The registered kind: "epochs.withdraw", "epochs.enrol_over_maximum", "epochs.cancel_offering", "comm.late_registration",
+	// "absences.past", "absences.restricted".
 	Kind string `protobuf:"bytes,2,opt,name=kind,proto3" json:"kind,omitempty"`
 	// Whether the request is open, approved or declined.
 	Status OverrideStatus `protobuf:"varint,3,opt,name=status,proto3,enum=schulkern.core.v1.OverrideStatus" json:"status,omitempty"`
@@ -329,9 +335,11 @@ type OverrideRequest struct {
 	ClassName string `protobuf:"bytes,7,opt,name=class_name,json=className,proto3" json:"class_name,omitempty"`
 	// The record the request is about (the offering's ID); its title is subject.
 	TargetId string `protobuf:"bytes,8,opt,name=target_id,json=targetId,proto3" json:"target_id,omitempty"`
-	// The title of the offering the request is about, with its group; empty for a kind whose feature is off.
+	// The title of the offering the request is about, with its group; for an absence its days, "2026-11-16|2026-11-16|PM" (first day, last day,
+	// DAY, AM or PM); empty for a kind whose feature is off.
 	Subject string `protobuf:"bytes,9,opt,name=subject,proto3" json:"subject,omitempty"`
-	// The soft rules the command ran into: "WINDOW_CLOSED", "CAPACITY".
+	// The soft rules the command ran into: "WINDOW_CLOSED", "CAPACITY", "HAS_ENROLMENTS", "REGISTRATION_CLOSED", "PAST_DATE",
+	// "PICKUP_RESTRICTION".
 	Warnings []string `protobuf:"bytes,10,rep,name=warnings,proto3" json:"warnings,omitempty"`
 	// Who owns the rule the command ran into; unspecified for a kind whose feature is off.
 	OwnerRole OwnerRole `protobuf:"varint,11,opt,name=owner_role,json=ownerRole,proto3,enum=schulkern.core.v1.OwnerRole" json:"owner_role,omitempty"`
@@ -361,7 +369,12 @@ type OverrideRequest struct {
 	// The other people who asked for the same, each with her own message; they get the decision too.
 	AlsoAsked []*AlsoAsked `protobuf:"bytes,22,rep,name=also_asked,json=alsoAsked,proto3" json:"also_asked,omitempty"`
 	// The answers an open request changes, now and after it; empty for a request without questions.
-	Answers       []*AnswerChange `protobuf:"bytes,23,rep,name=answers,proto3" json:"answers,omitempty"`
+	Answers []*AnswerChange `protobuf:"bytes,23,rep,name=answers,proto3" json:"answers,omitempty"`
+	// What the owner has to know to decide, in the order of the kind; empty for most. For "absences.past" and "absences.restricted": the
+	// built-in category ("ILLNESS") or empty, the school's own category or empty, the note or empty, and those of its days on which the student
+	// is absent already, written as in subject and separated by ";", or empty, and in the same way the school days on which the student does
+	// not come at that time anyway.
+	Facts         []string `protobuf:"bytes,24,rep,name=facts,proto3" json:"facts,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -553,6 +566,13 @@ func (x *OverrideRequest) GetAlsoAsked() []*AlsoAsked {
 func (x *OverrideRequest) GetAnswers() []*AnswerChange {
 	if x != nil {
 		return x.Answers
+	}
+	return nil
+}
+
+func (x *OverrideRequest) GetFacts() []string {
+	if x != nil {
+		return x.Facts
 	}
 	return nil
 }
@@ -854,7 +874,7 @@ const file_schulkern_core_v1_override_proto_rawDesc = "" +
 	"student_id\x18\x02 \x01(\tR\tstudentId\x12\x1b\n" +
 	"\ttarget_id\x18\x03 \x01(\tR\btargetId\"^\n" +
 	"\x1cListOverrideRequestsResponse\x12>\n" +
-	"\brequests\x18\x01 \x03(\v2\".schulkern.core.v1.OverrideRequestR\brequests\"\x84\a\n" +
+	"\brequests\x18\x01 \x03(\v2\".schulkern.core.v1.OverrideRequestR\brequests\"\x9a\a\n" +
 	"\x0fOverrideRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04kind\x18\x02 \x01(\tR\x04kind\x129\n" +
@@ -886,7 +906,8 @@ const file_schulkern_core_v1_override_proto_rawDesc = "" +
 	"\x04self\x18\x15 \x01(\bR\x04self\x12;\n" +
 	"\n" +
 	"also_asked\x18\x16 \x03(\v2\x1c.schulkern.core.v1.AlsoAskedR\talsoAsked\x129\n" +
-	"\aanswers\x18\x17 \x03(\v2\x1f.schulkern.core.v1.AnswerChangeR\aanswers\"7\n" +
+	"\aanswers\x18\x17 \x03(\v2\x1f.schulkern.core.v1.AnswerChangeR\aanswers\x12\x14\n" +
+	"\x05facts\x18\x18 \x03(\tR\x05facts\"7\n" +
 	"\tAlsoAsked\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x16\n" +
 	"\x06reason\x18\x02 \x01(\tR\x06reason\"\x98\x01\n" +
@@ -909,13 +930,14 @@ const file_schulkern_core_v1_override_proto_rawDesc = "" +
 	"\x1bOVERRIDE_STATUS_UNSPECIFIED\x10\x00\x12\x1b\n" +
 	"\x17OVERRIDE_STATUS_PENDING\x10\x01\x12\x1c\n" +
 	"\x18OVERRIDE_STATUS_APPROVED\x10\x02\x12\x1c\n" +
-	"\x18OVERRIDE_STATUS_DECLINED\x10\x03*\x89\x01\n" +
+	"\x18OVERRIDE_STATUS_DECLINED\x10\x03*\xa0\x01\n" +
 	"\tOwnerRole\x12\x1a\n" +
 	"\x16OWNER_ROLE_UNSPECIFIED\x10\x00\x12\x14\n" +
 	"\x10OWNER_ROLE_COACH\x10\x01\x12\x16\n" +
 	"\x12OWNER_ROLE_TEACHER\x10\x02\x12\x1b\n" +
 	"\x17OWNER_ROLE_SCHOOL_ADMIN\x10\x03\x12\x15\n" +
-	"\x11OWNER_ROLE_AUTHOR\x10\x04*V\n" +
+	"\x11OWNER_ROLE_AUTHOR\x10\x04\x12\x15\n" +
+	"\x11OWNER_ROLE_OFFICE\x10\x05*V\n" +
 	"\vAnswerValue\x12\x1c\n" +
 	"\x18ANSWER_VALUE_UNSPECIFIED\x10\x00\x12\x14\n" +
 	"\x10ANSWER_VALUE_YES\x10\x01\x12\x13\n" +

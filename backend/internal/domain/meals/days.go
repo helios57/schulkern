@@ -11,6 +11,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/core/people"
 	mealsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/meals/v1"
 )
 
@@ -37,19 +38,15 @@ func (s *Service) CancelMeal(ctx context.Context, req *mealsv1.CancelMealRequest
 		if err := lockStudent(ctx, tx, req.GetStudentId()); err != nil {
 			return err
 		}
-		if day.Before(dayOf(now)) {
-			return refused("day_past")
-		}
-		st, err := readState(ctx, tx, req.GetStudentId(), r, dayOf(now))
+		st, err := readFor(ctx, tx, c, req.GetStudentId(), r, dayOf(now))
 		if err != nil {
 			return err
 		}
-		m, ok := st.meal(day)
-		if !ok {
-			return refused("no_meal")
+		if err := st.dayFor(day).mayCancel(st.today); err != nil {
+			return err
 		}
-		o := st.overrides[iso(day)]
-		if o.CancelledAt == nil {
+		m, _ := st.meal(day)
+		if o := st.overrides[iso(day)]; o.HandAt == nil {
 			if m.extra && !r.closed(day, now) {
 				err = forget(ctx, tx, o)
 			} else {
@@ -61,7 +58,7 @@ func (s *Service) CancelMeal(ctx context.Context, req *mealsv1.CancelMealRequest
 					    row_version = meal_day_overrides.row_version + 1`, st.id, day, now, r.closed(day, now), p.UserID)
 			}
 			if err == nil {
-				_, err = settle(ctx, tx, now, st.id, r, p.UserID, time.Time{})
+				_, err = s.settle(ctx, tx, now, st.id, r, p.UserID, time.Time{})
 			}
 			if err != nil {
 				return err
@@ -122,11 +119,11 @@ func (s *Service) AddMeal(ctx context.Context, req *mealsv1.AddMealRequest) (*me
 		if err := lockStudent(ctx, tx, req.GetStudentId()); err != nil {
 			return err
 		}
-		st, err := readState(ctx, tx, req.GetStudentId(), r, dayOf(now))
+		st, err := readFor(ctx, tx, c, req.GetStudentId(), r, dayOf(now))
 		if err != nil {
 			return err
 		}
-		if err := st.add(ctx, tx, now, r, c, day, req.GetMenu()); err != nil {
+		if err := s.add(ctx, tx, now, st, r, c, day, req.GetMenu()); err != nil {
 			return err
 		}
 		out.Student, err = answer(ctx, tx, now, r, c, st.id)
@@ -140,31 +137,38 @@ func (s *Service) AddMeal(ctx context.Context, req *mealsv1.AddMealRequest) (*me
 }
 
 // add signs the student in for the day; a day on which she eats already stays as it is.
-func (st *state) add(ctx context.Context, tx pgx.Tx, now time.Time, r rules, c caller, day time.Time, wanted mealsv1.MealMenu) error {
-	switch {
-	case day.Before(dayOf(now)):
-		return refused("day_past")
-	case !c.staff && r.closed(day, now):
-		return refused("after_cutoff")
-	}
-	m, has := st.meal(day)
-	o := st.overrides[iso(day)]
-	switch {
-	case has && o.CancelledAt == nil:
-		return nil
-	case has && o.Waived && !c.billing:
-		return refused("ask_office") // who does not pay learns nothing of the waiver
-	case has && o.Waived:
-		return refused("already_waived")
-	case has && !m.extra:
-		if err := forget(ctx, tx, o); err != nil {
+func (s *Service) add(ctx context.Context, tx pgx.Tx, now time.Time, st *state, r rules, c caller, day time.Time, wanted mealsv1.MealMenu) error {
+	v, o := st.dayFor(day), st.overrides[iso(day)]
+	why := v.maySignIn(c, r, now)
+	// For whom the absence is hidden she always ate: he hears nothing of her sign-in either.
+	var silent []string
+	if v.Over && o.HandAt == nil {
+		var err error
+		if silent, err = unaware(ctx, tx, now, st.id, day, day); err != nil {
 			return err
 		}
-	case has:
-		// The line of the single meal stands; she eats after all.
+	}
+	switch {
+	case why != nil:
+		return why
+	case v.Has && v.CancelledAt == nil:
+		return nil
+	case v.Over && o.Extra:
+		if _, err := tx.Exec(ctx, `
+			UPDATE meal_day_overrides SET cancelled_at = NULL, cancelled_late = false, absent_at = NULL, absent_late = false, absence_over = false, waived_at = NULL,
+			       waiver_untold = NULL, waiver_message = NULL, changed_by = $2::uuid, row_version = row_version + 1
+			WHERE override_id = $1::uuid`, o.ID, c.UserID); err != nil {
+			return err
+		}
+	case v.Has && !v.Over && (o.Extra || o.AbsentAt != nil):
+		// Only what was cancelled by hand is taken back. The line of a single meal stands; she eats after all.
 		if _, err := tx.Exec(ctx, `
 			UPDATE meal_day_overrides SET cancelled_at = NULL, cancelled_late = false, changed_by = $2::uuid, row_version = row_version + 1
 			WHERE override_id = $1::uuid`, o.ID, c.UserID); err != nil {
+			return err
+		}
+	case v.Has:
+		if err := forget(ctx, tx, o); err != nil {
 			return err
 		}
 	default:
@@ -182,6 +186,19 @@ func (st *state) add(ctx context.Context, tx pgx.Tx, now time.Time, r rules, c c
 		if !r.served(site, day).Has(day) {
 			return refused("weekday_not_served")
 		}
+		away, err := s.absences.Presence.AbsentOn(ctx, tx, st.id, []time.Time{day})
+		if err != nil {
+			return err
+		}
+		if away[day] {
+			named, err := people.RestrictedFor(ctx, tx, people.On(day), c.UserID)
+			if err != nil {
+				return err
+			}
+			if c.staff || !named[st.id] {
+				return refused("absent") // the way forward is the absence
+			}
+		}
 		if o.ID != "" { // a leftover of another subscription
 			if err := forget(ctx, tx, o); err != nil {
 				return err
@@ -193,18 +210,18 @@ func (st *state) add(ctx context.Context, tx pgx.Tx, now time.Time, r rules, c c
 			return err
 		}
 	}
-	if _, err := settle(ctx, tx, now, st.id, r, c.UserID, time.Time{}); err != nil {
+	if _, err := s.settle(ctx, tx, now, st.id, r, c.UserID, time.Time{}); err != nil {
 		return err
 	}
 	if c.staff {
 		if err := auditDay(ctx, tx, now, c, st.id, audit.MealDayAdded, day); err != nil {
 			return err
 		}
-		if err := tell(ctx, tx, now, c.UserID, st.id, KindAdded, notify.Params{After: iso(day)}, false); err != nil {
+		if err := tell(ctx, tx, now, c.UserID, st.id, KindAdded, notify.Params{After: iso(day)}, false, silent...); err != nil {
 			return err
 		}
 	}
-	return announce(ctx, tx, now, st.id, day, day)
+	return announce(ctx, tx, now, st.id, day, day, silent...)
 }
 
 // WaiveMeal credits a cancelled meal (Kulanz).
@@ -248,21 +265,37 @@ func (s *Service) WaiveMeal(ctx context.Context, req *mealsv1.WaiveMealRequest) 
 		if err != nil {
 			return err
 		}
-		o := st.overrides[iso(day)]
+		v, o := st.dayFor(day), st.overrides[iso(day)]
 		switch {
-		case o.CancelledAt == nil:
+		case v.CancelledAt == nil:
 			return refused("not_cancelled")
-		case o.Waived:
+		case v.Waived:
 			return refused("already_waived")
 		}
 		amount, ok := st.credit(day)
 		if !ok {
 			return refused("not_billed")
 		}
-		if _, err := tx.Exec(ctx, `UPDATE meal_day_overrides SET waived_at = $2, row_version = row_version + 1 WHERE override_id = $1::uuid`, o.ID, now); err != nil {
+		// A waiver that rests on the absence alone waits for whoever pays and must not learn of it: until the day is over it is on no bill.
+		var silent []string
+		if o.HandAt == nil {
+			if silent, err = unaware(ctx, tx, now, st.id, day, day); err != nil {
+				return err
+			}
+		}
+		if _, err := tx.Exec(ctx, `
+			UPDATE meal_day_overrides SET waived_at = $2, waiver_untold = $3::uuid[], waiver_message = CASE WHEN $3::uuid[] IS NOT NULL THEN NULLIF($4, '') END, row_version = row_version + 1
+			WHERE override_id = $1::uuid`, o.ID, now, silent, message); err != nil {
 			return err
 		}
-		if _, err := settle(ctx, tx, now, st.id, r, p.UserID, day); err != nil {
+		credited := day
+		if len(silent) > 0 {
+			credited = time.Time{}
+			if err := s.creditLater(ctx, tx, now, o.ID, day); err != nil {
+				return err
+			}
+		}
+		if _, err := s.settle(ctx, tx, now, st.id, r, p.UserID, credited); err != nil {
 			return err
 		}
 		if err := audit.Append(ctx, tx, now, audit.Entry{ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.MealWaived, SubjectKind: audit.KindStudent,
@@ -270,10 +303,10 @@ func (s *Service) WaiveMeal(ctx context.Context, req *mealsv1.WaiveMealRequest) 
 			return err
 		}
 		// The reason stays in the audit trail: it can be why the child was absent.
-		if err := tell(ctx, tx, now, p.UserID, st.id, KindWaived, notify.Params{After: iso(day), Message: message}, true); err != nil {
+		if err := tell(ctx, tx, now, p.UserID, st.id, KindWaived, notify.Params{After: iso(day), Message: message}, true, silent...); err != nil {
 			return err
 		}
-		if err := announce(ctx, tx, now, st.id, day, day); err != nil {
+		if err := announce(ctx, tx, now, st.id, day, day, silent...); err != nil {
 			return err
 		}
 		out.Student, err = answer(ctx, tx, now, r, c, st.id)

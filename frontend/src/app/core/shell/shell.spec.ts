@@ -177,22 +177,22 @@ describe('Shell', () => {
       );
     const features = [...new Set(Object.values(featureCatalog).map((entry) => entry.feature))];
     const views: [Role, string[], string[]][] = [
-      [Role.ROLE_GUARDIAN, ['start', 'meals', 'plan', 'documents'], ['post', 'dates', 'logins']],
+      [Role.ROLE_GUARDIAN, ['start', 'daily', 'plan', 'documents'], ['post', 'dates', 'logins']],
       [Role.ROLE_STUDENT_OS, ['start', 'plan', 'documents', 'post'], ['dates', 'logins']],
       [
         Role.ROLE_TEACHER,
         ['start', 'emergency', 'modules', 'meals'],
-        ['daysheet', 'coachees', 'lists', 'enrolments', 'reports', 'post', 'dates', 'logins'],
+        ['daily', 'coachees', 'lists', 'enrolments', 'reports', 'post', 'dates', 'logins'],
       ],
       [
         Role.ROLE_SECRETARY,
         ['overview', 'people', 'modules', 'meals'],
-        ['exports', 'daysheet', 'weekPlans', 'post', 'dates', 'logins'],
+        ['exports', 'daily', 'weekPlans', 'post', 'dates', 'logins'],
       ],
       [
         Role.ROLE_SCHOOL_ADMIN,
         ['overview', 'people', 'modules', 'meals'],
-        ['exports', 'daysheet', 'weekPlans', 'post', 'dates', 'logins', 'settings'],
+        ['exports', 'daily', 'weekPlans', 'post', 'dates', 'logins', 'settings'],
       ],
       [Role.ROLE_KITCHEN_STAFF, ['kitchen', 'menu', 'dates'], []],
       [Role.ROLE_CARE_STAFF, ['start', 'lists', 'reports', 'dates'], []],
@@ -244,6 +244,17 @@ describe('Shell', () => {
     await router.navigateByUrl('/people');
     await fixture.whenStable();
     expect(at('shell.more')!.getAttribute('aria-current')).toBeNull();
+    // One entry for the daily pages: it is current on each of them.
+    store.me.set({ ...mirjam, roles: [Role.ROLE_SCHOOL_ADMIN], features: ['epochs', 'absences', 'bus'] });
+    for (const [page, current] of [
+      ['/bus', 'page'],
+      ['/modules/daysheet', 'page'],
+      ['/people', null],
+    ] as const) {
+      await router.navigateByUrl(page);
+      await fixture.whenStable();
+      expect(at('shell.nav.daily')!.getAttribute('aria-current'), page).toBe(current);
+    }
   });
 
   it('shows the Feedback button outside production only', async () => {

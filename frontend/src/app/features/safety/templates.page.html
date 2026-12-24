@@ -1,0 +1,160 @@
+<header class="sk-pagehead">
+  <div>
+    <a
+      skButton
+      variant="ghost"
+      class="sk-btn--flush sk-self-start"
+      [type]="null"
+      routerLink="/settings"
+      data-e2e="safety.back"
+    >
+      <sk-icon name="back" />{{ i18n.t('settings.title') }}
+    </a>
+    <h1 class="sk-h1">{{ i18n.t('safety.title') }}</h1>
+    <p class="sk-sm sk-muted sk-m0">{{ i18n.t('safety.intro') }}</p>
+  </div>
+  @if (templates() && !form.draft()) {
+    <button skButton variant="primary" (click)="edit()" data-e2e="safety.template.add">
+      <sk-icon name="plus" />{{ i18n.t('safety.add') }}
+    </button>
+  }
+</header>
+
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="safety.failed">
+    <sk-icon name="alert" />{{ i18n.t('settings.error.load') }}
+  </p>
+}
+
+@if (form.draft(); as d) {
+  <form
+    class="sk-card sk-form sk-dl-form"
+    novalidate
+    (submit)="$event.preventDefault(); save()"
+    data-e2e="safety.template.form"
+  >
+    <h2 class="sk-h2 sk-m0">{{ d.id ? i18n.t('safety.edit') : i18n.t('safety.new') }}</h2>
+    <sk-field [label]="i18n.t('safety.field.name')" [help]="i18n.t('safety.field.name.help')" [error]="nameError()">
+      <input
+        skInput
+        type="text"
+        autocomplete="off"
+        maxlength="80"
+        [value]="d.name"
+        (input)="form.set({ name: value($event) })"
+        data-e2e="safety.template.name"
+      />
+    </sk-field>
+    <div class="sk-row sk-row--info" role="note" data-e2e="safety.push">
+      <sk-icon name="info" /><span>{{ i18n.t('safety.push') }}</span>
+    </div>
+    @for (l of locales(); track l) {
+      <fieldset class="sk-dl-set sk-dl-lang" [attr.data-e2e]="`safety.template.${l}`">
+        <legend class="sk-h3">
+          {{ l === defaultLocale() ? i18n.t('safety.defaultOf', { language: language(l) }) : language(l) }}
+        </legend>
+        <sk-field [label]="i18n.t('safety.field.title')" [error]="text(errors().title[l])">
+          <input
+            skInput
+            type="text"
+            autocomplete="off"
+            maxlength="120"
+            [value]="d.texts[l]?.title ?? ''"
+            (input)="setText(l, { title: value($event) })"
+            [attr.data-e2e]="`safety.template.${l}.title`"
+          />
+        </sk-field>
+        <sk-field [label]="i18n.t('safety.field.body')" [error]="text(errors().body[l])">
+          <textarea
+            skInput
+            rows="3"
+            maxlength="2000"
+            [value]="d.texts[l]?.body ?? ''"
+            (input)="setText(l, { body: value($event) })"
+            [attr.data-e2e]="`safety.template.${l}.body`"
+          ></textarea>
+        </sk-field>
+      </fieldset>
+    }
+    @if (gaps(); as names) {
+      <p class="sk-help sk-m0" data-e2e="safety.template.gaps">
+        {{ i18n.t('safety.gaps', { names, language: language(defaultLocale()) }) }}
+      </p>
+    }
+    @if (removing()) {
+      <div class="sk-banner" role="alert" data-e2e="safety.template.sure">
+        <sk-icon name="alert" />
+        <div class="sk-grow sk-vstack">
+          <span>{{ i18n.t('safety.remove.sure') }}</span>
+          <button
+            skButton
+            variant="danger"
+            class="sk-self-start"
+            [disabled]="form.saving()"
+            (click)="remove()"
+            data-e2e="safety.template.remove.confirm"
+          >
+            {{ i18n.t('safety.remove.confirm') }}
+          </button>
+        </div>
+      </div>
+    }
+    <div class="sk-actions">
+      @if (d.id && !removing()) {
+        <button skButton variant="danger" (click)="removing.set(true)" data-e2e="safety.template.remove">
+          {{ i18n.t('safety.remove') }}
+        </button>
+      }
+      <button skButton (click)="close()" data-e2e="safety.template.cancel">{{ i18n.t('settings.cancel') }}</button>
+      <button skButton variant="primary" type="submit" [disabled]="form.saving()" data-e2e="safety.template.save">
+        {{ i18n.t('settings.save') }}
+      </button>
+    </div>
+    <sk-save-note
+      okId="safety.template.formSaved"
+      badId="safety.template.failed"
+      [failed]="note()"
+      [jump]="!form.stale.is() && form.refusal() !== '?'"
+      [stale]="form.stale.is()"
+      (reload)="reload()"
+    />
+  </form>
+} @else {
+  <sk-save-note okId="safety.saved" badId="safety.notSaved" [saved]="saved()" />
+  @if (templates(); as list) {
+    @if (list.length === 0) {
+      <p class="sk-empty" data-e2e="safety.empty">{{ i18n.t('safety.empty') }}</p>
+    } @else {
+      <ul class="sk-list" [attr.aria-label]="i18n.t('safety.title')">
+        @for (t of list; track t.id) {
+          <li class="sk-dl-item" data-e2e="safety.template">
+            <span class="sk-list-main">
+              <span class="sk-list-title" data-e2e="safety.template.title">{{ t.name }}</span>
+              @if (main(t); as text) {
+                <span data-e2e="safety.template.text"
+                  ><span class="sk-strong">{{ text.title }}</span> {{ text.body }}</span
+                >
+              }
+              @if (gapsOf(t); as names) {
+                <span
+                  ><span skChip tone="warn" data-e2e="safety.template.missing"
+                    ><sk-icon name="alert" />{{ i18n.t('safety.missing', { names }) }}</span
+                  ></span
+                >
+              }
+            </span>
+            <button
+              skButton
+              variant="ghost"
+              [attr.aria-label]="i18n.t('safety.editOf', { name: t.name })"
+              (click)="edit(t)"
+              data-e2e="safety.template.edit"
+            >
+              {{ i18n.t('settings.edit') }}
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  }
+}

@@ -410,7 +410,7 @@ func (s MealImportService) ApplyMealImport(ctx context.Context, req *mealsv1.App
 			if err := start(ctx, tx, now, row.state, &row.sub, p.UserID); err != nil {
 				return err
 			}
-			if _, err := settle(ctx, tx, now, row.state.id, r, p.UserID, time.Time{}); err != nil {
+			if _, err := s.settle(ctx, tx, now, row.state.id, r, p.UserID, time.Time{}); err != nil {
 				return err
 			}
 			if err := announceFrom(ctx, tx, now, row.state.id, row.sub); err != nil {

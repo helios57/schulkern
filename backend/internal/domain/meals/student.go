@@ -2,6 +2,7 @@ package meals
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"time"
 
@@ -19,17 +20,28 @@ const (
 	daysBack  = 31
 )
 
-// override is a row of meal_day_overrides.
+// override is a row of meal_day_overrides: what was decided by hand about a day, and whether the child is absent. The two know nothing of each
+// other; dayFor says what somebody reads of them, and target what is billed.
 type override struct {
-	ID          string
-	Day         time.Time
-	CancelledAt *time.Time
-	Late        bool
-	Waived      bool
+	ID  string
+	Day time.Time
+	// HandAt is when somebody cancelled the meal by hand, HandLate whether that was after the cutoff.
+	HandAt   *time.Time
+	HandLate bool
+	// AbsentAt is since when the child is reported absent for all of the day, AbsentLate whether that was after the cutoff.
+	AbsentAt   *time.Time
+	AbsentLate bool
+	// AbsenceOver: the absence was withdrawn after finance had credited the meal, which therefore does not come back by itself.
+	AbsenceOver bool
+	// Waived: finance credited it. Waits: not yet, because somebody who pays must not learn before the day is over that the child is absent.
+	Waived, Waits bool
 	// An extra day: a single meal with its own menu and site.
 	Extra      bool
 	Menu, Site string
 }
+
+// off reports whether the child does not eat on the day: cancelled by hand, or away.
+func (o override) off() bool { return o.HandAt != nil || o.AbsentAt != nil }
 
 // state is all of one student's lunch, read in one transaction.
 type state struct {
@@ -41,6 +53,8 @@ type state struct {
 	overrides     map[string]override // by day
 	lines         []line
 	site          string // of the student's class
+	// hidden are the days whose absence the reader must not learn of (readFor); nil for whoever may know all of it.
+	hidden map[string]bool
 }
 
 func readChild(ctx context.Context, db querier, studentID string, r rules) (child, error) {
@@ -79,7 +93,7 @@ func readState(ctx context.Context, db querier, studentID string, r rules, today
 		return nil, err
 	}
 	rows, err = db.Query(ctx, `
-		SELECT override_id::text, meal_date, cancelled_at, cancelled_late, waived_at IS NOT NULL,
+		SELECT override_id::text, meal_date, cancelled_at, cancelled_late, absent_at, absent_late, absence_over, waived_at IS NOT NULL, waiver_untold IS NOT NULL,
 		       extra, coalesce(menu, ''), coalesce(site_id::text, '')
 		FROM meal_day_overrides WHERE student_id = $1::uuid`, studentID)
 	if err != nil {
@@ -162,21 +176,22 @@ func (st *state) wire(now time.Time, r rules, c caller) *mealsv1.StudentMeals {
 		out.EndDays = st.endDays(list[len(list)-1], r.openDay(now))
 	}
 	for d := today.AddDate(0, 0, -daysBack); !d.After(today.AddDate(0, 0, daysAhead)); d = d.AddDate(0, 0, 1) {
-		o, touched := st.overrides[iso(d)]
-		m, ok := st.meal(d)
-		if !ok || (d.Before(today) && (!touched || o.CancelledAt == nil)) {
+		v := st.dayFor(d)
+		if !v.Has || (d.Before(today) && v.CancelledAt == nil) {
 			continue
 		}
-		day := &mealsv1.MealDay{Day: wireDay(d), Menu: wireMenu(m.menu), State: mealsv1.MealDayState_MEAL_DAY_STATE_ON, CanCancel: !d.Before(today), Extra: m.extra}
-		if o.CancelledAt != nil {
-			day.State, day.CancelledAt, day.Waived, day.CanCancel = mealsv1.MealDayState_MEAL_DAY_STATE_CANCELLED, timestamppb.New(*o.CancelledAt), o.Waived && c.billing, false
-			if o.Late {
+		day := &mealsv1.MealDay{Day: wireDay(d), Menu: wireMenu(v.menu), State: mealsv1.MealDayState_MEAL_DAY_STATE_ON, CanCancel: v.mayCancel(today) == nil, Extra: v.extra}
+		if v.CancelledAt != nil {
+			day.State, day.CancelledAt, day.Waived, day.CanCancel = mealsv1.MealDayState_MEAL_DAY_STATE_CANCELLED, timestamppb.New(*v.CancelledAt), v.Waived && c.billing, false
+			if v.Late {
 				day.State = mealsv1.MealDayState_MEAL_DAY_STATE_CANCELLED_LATE
 			}
-			if amount, billed := st.credit(d); c.waives && !o.Waived && billed {
+			if amount, billed := st.credit(d); c.waives && !v.Waived && billed {
 				day.CanWaive, day.CreditRappen = true, amount
 			}
-			day.CanSignIn = (!o.Waived || !c.billing) && !d.Before(today) && (c.staff || !r.closed(d, now))
+			// Who does not pay gets the button also for a waived meal: without it she would learn of the waiver.
+			why := v.maySignIn(c, r, now)
+			day.CanSignIn = why == nil || errors.Is(why, errAskOffice)
 		}
 		out.Days = append(out.Days, day)
 	}
@@ -265,7 +280,7 @@ func wireSubscription(s subscription) *mealsv1.MealSubscription {
 
 // answer reads the student's lunch as the caller sees it.
 func answer(ctx context.Context, db querier, now time.Time, r rules, c caller, studentID string) (*mealsv1.StudentMeals, error) {
-	st, err := readState(ctx, db, studentID, r, dayOf(now))
+	st, err := readFor(ctx, db, c, studentID, r, dayOf(now))
 	if err != nil {
 		return nil, err
 	}
@@ -312,11 +327,12 @@ func (s *Service) GetFamilyMeals(ctx context.Context, _ *mealsv1.GetFamilyMealsR
 			kids = nil
 		}
 		for _, k := range kids {
-			st, err := readState(ctx, tx, k.ID, r, dayOf(now))
+			c := caller{Principal: p, billing: k.Billing}
+			st, err := readFor(ctx, tx, c, k.ID, r, dayOf(now))
 			if err != nil {
 				return err
 			}
-			out.Children = append(out.Children, st.wire(now, r, caller{Principal: p, billing: k.Billing}))
+			out.Children = append(out.Children, st.wire(now, r, c))
 		}
 		return nil
 	})

@@ -1,0 +1,380 @@
+// BusRouteService: the master data of the school bus (REQ-CUST-OPS-006; slice 6C.0, UJ-03.S70, S71, E70, E71): the lines with their
+// stops and times, and which child rides on which weekday. Everything is a setting of the school; a school without a bus has none.
+syntax = "proto3";
+
+package schulkern.bus.v1;
+
+import "schulkern/common/v1/types.proto";
+
+option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/bus/v1;busv1";
+
+// Authorization (PROFILES §3): the lines are "Settings of absences, bus, care and roll call" (✓ school admin; the secretary reads them),
+// the rides are "Meal / bus / care bookings" (✓ secretary and school admin). Everyone else gets PERMISSION_DENIED.
+service BusRouteService {
+  // The lines in use with their timetables from today on, and how many children ride on each today or later. For the school admin also the
+  // people who can drive a line. PERMISSION_DENIED for everyone but the secretary and the school admin.
+  rpc ListBusRoutes(ListBusRoutesRequest) returns (ListBusRoutesResponse);
+  // Creates a line (empty id) or saves its name, seats, driver and site at once and its stops and times as the timetable that holds from the
+  // day in `route.timetables[0].from_day` on (unset: today). Days before it keep their timetable, and so does a trip of that day that has
+  // left already. A later timetable stays unless `end_later` is set; `opened_day` names one that is still to come and is changed or moved
+  // to another day. When children who ride get another stop or time, or a trip has more riders than the new seats, nothing is saved at
+  // first: the answer names them in `affected` and `over_seats` with `affected_key`, and the same call with that key saves and tells the
+  // families and the driver. What was agreed for a child stays as it is; on a day on which no trip makes her ride she has none. INVALID_ARGUMENT "name", "name_taken", "seats", "driver", "site", "weekdays",
+  // "arrives_at", "departs_at", "stops" (none, or more than 40), "stop_known:<n>" (the n-th stop is new and has the name of one that the
+  // line has or had in the same direction: send that id, or `fresh`), "stop_name:<n>", "stop_time:<n>" (no time in a direction that runs, no
+  // time of day, on the way out not before the arrival, on the way home not after the departure; n counts from 1), "from_day",
+  // "idempotency_key"; NOT_FOUND "route"; FAILED_PRECONDITION "day_past"; ABORTED "stale" when somebody else saved the line since it was
+  // opened.
+  rpc SaveBusRoute(SaveBusRouteRequest) returns (SaveBusRouteResponse);
+  // Ends a line on a day (unset: today, from the next trip that has not left yet), also earlier or later than it was to end; the past stays.
+  // Children whose rides change and trips that get too full are named first, as in SaveBusRoute. INVALID_ARGUMENT "from_day"; NOT_FOUND "route"; FAILED_PRECONDITION "day_past"; ABORTED "stale".
+  rpc RemoveBusRoute(RemoveBusRouteRequest) returns (RemoveBusRouteResponse);
+  // Every child of the school with her rides from today on, by name, for the office: who rides, and on which line. INVALID_ARGUMENT
+  // "route_id".
+  rpc ListBusRiders(ListBusRidersRequest) returns (ListBusRidersResponse);
+  // Sets the whole week of one child from a day on, until `last_day`, or until the next week that is entered already. What was planned for
+  // later stays and holds again after `last_day`; only `end_later` ends it. Tells the guardians, the child with an account of her own and the
+  // drivers. A trip with more children than seats on a day that is new for her is a warning (`over_seats`): nothing is saved until the call
+  // comes with `override_reason`. INVALID_ARGUMENT "student_id", "from_day", "last_day" (before from_day), "rides" (a weekday, direction or
+  // stop that does not exist, or the same weekday and direction twice), "stop_not_served" (no trip stops there on that weekday and in that
+  // direction, and she has not agreed on it before), "override_reason", "message"; NOT_FOUND "student"; FAILED_PRECONDITION "day_past", "not_enrolled" (she leaves before
+  // from_day); ABORTED "stale".
+  rpc SetStudentRides(SetStudentRidesRequest) returns (SetStudentRidesResponse);
+}
+
+// The direction of a trip.
+enum BusDirection {
+  // Not a valid direction.
+  BUS_DIRECTION_UNSPECIFIED = 0;
+  // To the school.
+  BUS_DIRECTION_OUT = 1;
+  // Home from the school.
+  BUS_DIRECTION_HOME = 2;
+}
+
+// A stop of a line.
+message BusStop {
+  // The id of the stop (UUID); empty for a new one.
+  string id = 1;
+  // The name of the stop, at most 60 characters.
+  string name = 2;
+  // When the bus is there on the way out, "07:28"; empty when it does not stop there then.
+  string out_time = 3;
+  // When the bus is there on the way home, "15:58"; empty when it does not stop there then.
+  string home_time = 4;
+  // The new stop is another one than the stop that the line has or had under this name (see KnownStop); ignored for one with an id.
+  bool fresh = 5;
+}
+
+// A stop that a line has or had, under its last name. A stop that is entered again under the name of one that the timetable does not hold
+// is the old one, so the rides that were agreed there come back: the page offers it, and a save without a choice is refused.
+message KnownStop {
+  // The id of the stop (UUID).
+  string id = 1;
+  // Its last name.
+  string name = 2;
+  // The bus stops or stopped there on the way out.
+  bool out = 3;
+  // The bus stops or stopped there on the way home.
+  bool home = 4;
+  // The last day of its last timetable; unset when that one goes on.
+  schulkern.common.v1.LocalDate last_day = 5;
+}
+
+// The stops and times of a line on a stretch of days.
+message BusTimetable {
+  // The first day; unset in a request for today.
+  schulkern.common.v1.LocalDate from_day = 1;
+  // The last day; unset when it goes on. Ignored in a request.
+  schulkern.common.v1.LocalDate last_day = 2;
+  // The weekdays on which the bus drives to the school, 1 (Monday) to 5; none when it does not.
+  repeated int32 out_weekdays = 3;
+  // When it arrives at the school, "07:50"; empty without a way out.
+  string arrives_at = 4;
+  // The weekdays on which the bus drives home; none when it does not.
+  repeated int32 home_weekdays = 5;
+  // When it leaves the school, "15:50"; empty without a way home.
+  string departs_at = 6;
+  // The stops in the school admin's order.
+  repeated BusStop stops = 7;
+}
+
+// A line of the school bus.
+message BusRoute {
+  // The id of the line (UUID); empty for a new one.
+  string id = 1;
+  // The name of the line, at most 60 characters; two lines in use never have the same one.
+  string name = 2;
+  // The places of the bus, 0 for no limit.
+  int32 seats = 3;
+  // The account of the person who usually drives, empty for none.
+  string driver_user_id = 4;
+  // Her name; ignored in a request.
+  string driver_name = 5;
+  // The site the line serves; empty for every site.
+  string site_id = 6;
+  // The version of the line, which a save sends back.
+  int64 version = 7;
+  // How many children have agreed to ride on the line from today on; ignored in a request.
+  int32 riders = 8;
+  // The timetables from today on, in order; a request holds exactly one.
+  repeated BusTimetable timetables = 9;
+  // Every stop the line has or had, by name; ignored in a request.
+  repeated KnownStop known_stops = 10;
+}
+
+// A person who can drive a line.
+message BusDriver {
+  // Her account.
+  string user_id = 1;
+  // Her name.
+  string name = 2;
+}
+
+// Asks for the lines.
+message ListBusRoutesRequest {}
+
+// The lines in use or still to come, by name.
+message ListBusRoutesResponse {
+  // The lines.
+  repeated BusRoute routes = 1;
+  // The people with the bus role, by name; only for the school admin.
+  repeated BusDriver drivers = 2;
+  // The sites of the school, by name; none when it has fewer than two.
+  repeated BusSite sites = 3;
+}
+
+// A site of the school.
+message BusSite {
+  // Its id.
+  string id = 1;
+  // Its name.
+  string name = 2;
+}
+
+// What a change of a line does to one child.
+message AffectedRider {
+  // The child.
+  string student_id = 1;
+  // Her full name.
+  string student_name = 2;
+  // Her class, empty for none.
+  string class_name = 3;
+  // The rides that change, by weekday.
+  repeated RideChange changes = 4;
+}
+
+// One ride before and after a change of its line.
+message RideChange {
+  // 1 (Monday) to 5.
+  int32 weekday = 1;
+  // The direction.
+  BusDirection direction = 2;
+  // The stop before.
+  string stop_before = 3;
+  // The time before, "07:28".
+  string time_before = 4;
+  // The stop after; empty when the ride is gone.
+  string stop_after = 5;
+  // The time after; empty when the ride is gone.
+  string time_after = 6;
+  // When the trip arrives at or leaves the school before the change, "07:50".
+  string school_before = 7;
+  // The same after it; empty when the ride is gone.
+  string school_after = 8;
+  // The first day of the change.
+  schulkern.common.v1.LocalDate from_day = 9;
+  // The last day; unset when it goes on.
+  schulkern.common.v1.LocalDate last_day = 10;
+}
+
+// Saves a line.
+message SaveBusRouteRequest {
+  // A UUID that makes the command repeatable.
+  string idempotency_key = 1;
+  // The whole line with the one timetable that is saved; a stop that is missing in it is taken away.
+  BusRoute route = 2;
+  // The key of the affected children the caller has read; empty at first.
+  string affected_key = 3;
+  // The first day of the timetable as opened, when it is still to come; unset for the one that holds.
+  schulkern.common.v1.LocalDate opened_day = 4;
+  // The timetables that begin later are dropped.
+  bool end_later = 5;
+}
+
+// The saved line, or whom the change touches.
+message SaveBusRouteResponse {
+  // The line as saved; unset while nothing is saved.
+  BusRoute route = 1;
+  // The children whose rides change; nothing is saved while `route` is unset.
+  repeated AffectedRider affected = 2;
+  // What the repeated call sends as `affected_key`.
+  string affected_key = 3;
+  // The trips that have more children than the new seats.
+  repeated OverSeats over_seats = 4;
+}
+
+// Takes a line out of use.
+message RemoveBusRouteRequest {
+  // A UUID that makes the command repeatable.
+  string idempotency_key = 1;
+  // The line.
+  string route_id = 2;
+  // Its version as opened.
+  int64 version = 3;
+  // The key of the affected children the caller has read; empty at first.
+  string affected_key = 4;
+  // The first day without the line; unset for today.
+  schulkern.common.v1.LocalDate from_day = 5;
+}
+
+// Whether the line is gone.
+message RemoveBusRouteResponse {
+  // The last day of the line is saved.
+  bool removed = 1;
+  // The children whose rides change; nothing is changed while `removed` is false.
+  repeated AffectedRider affected = 2;
+  // What the repeated call sends as `affected_key`.
+  string affected_key = 3;
+  // The trips that get too full because the line runs longer than planned.
+  repeated OverSeats over_seats = 4;
+}
+
+// One ride of a child's week.
+message StudentRide {
+  // 1 (Monday) to 5.
+  int32 weekday = 1;
+  // The direction.
+  BusDirection direction = 2;
+  // The stop where she boards or gets off.
+  string stop_id = 3;
+  // The name of the stop; ignored in a request.
+  string stop_name = 4;
+  // The line of the stop; ignored in a request.
+  string route_id = 5;
+  // The name of the line; ignored in a request.
+  string route_name = 6;
+  // When the bus is at the stop; empty when the line has no trip for the child on these days (the stop, the weekday or the direction is not
+  // in its timetable); ignored in a request.
+  string time = 7;
+  // The reason of whoever put her on a full trip; ignored in a request.
+  string override_reason = 8;
+  // The line serves another site than the one of her class; ignored in a request.
+  bool other_site = 9;
+}
+
+// The rides of a child that hold in a stretch of days.
+message RidePlan {
+  // The first day.
+  schulkern.common.v1.LocalDate from_day = 1;
+  // The last day; unset only when no school year is entered.
+  schulkern.common.v1.LocalDate last_day = 2;
+  // The rides, by weekday and direction.
+  repeated StudentRide rides = 3;
+  // The office entered a week that begins here; false where only a line has another timetable.
+  bool entered = 4;
+  // There is no school day for these rides (holidays): they are named without a time, and nothing is said about a trip.
+  bool no_school = 5;
+  // Nobody gave the week a last day: it goes to the end of the school year.
+  bool open = 6;
+}
+
+// A week as the office entered it, whatever the trips make of it: what a form opens and saves. The weeks follow each other in order; a week
+// that is saved without a last day holds until the next one begins, or to the end of the school year.
+message RideWeek {
+  // The first day, today for one that holds already.
+  schulkern.common.v1.LocalDate from_day = 1;
+  // The last day, its own or the last one of the school year; unset only when no school year is entered.
+  schulkern.common.v1.LocalDate last_day = 2;
+  // Nobody gave it a last day: it goes to the end of the school year.
+  bool open = 3;
+  // The rides, by weekday and direction, without a time.
+  repeated StudentRide rides = 4;
+}
+
+// A school year.
+message SchoolYear {
+  // The first day.
+  schulkern.common.v1.LocalDate first_day = 1;
+  // The last day.
+  schulkern.common.v1.LocalDate last_day = 2;
+}
+
+// A child with her rides.
+message BusRider {
+  // The child.
+  string student_id = 1;
+  // Her full name.
+  string student_name = 2;
+  // Her class, empty for none.
+  string class_name = 3;
+  // Her rides from today on, in order; empty when she does not ride.
+  repeated RidePlan plans = 4;
+  // The version of her rides, which a save sends back.
+  int64 version = 5;
+  // Her weeks as the office entered them, from today on.
+  repeated RideWeek weeks = 6;
+  // What she rode at the end of the last school year, from the first day of this one on: only while nothing is entered for her in this year.
+  RideWeek last_year = 7;
+}
+
+// Asks for the children and their rides.
+message ListBusRidersRequest {
+  // Only children who ride on this line; empty for every child of the school.
+  string route_id = 1;
+}
+
+// The children, by last name.
+message ListBusRidersResponse {
+  // The children.
+  repeated BusRider riders = 1;
+  // The school years from today on: up to the end of the one in which a week begins it holds without a last day.
+  repeated SchoolYear years = 2;
+}
+
+// A trip with more children than seats.
+message OverSeats {
+  // The line.
+  string route_name = 1;
+  // 1 (Monday) to 5.
+  int32 weekday = 2;
+  // The direction.
+  BusDirection direction = 3;
+  // How many children would ride.
+  int32 riders = 4;
+  // The seats of the line.
+  int32 seats = 5;
+}
+
+// Sets the rides of a child.
+message SetStudentRidesRequest {
+  // A UUID that makes the command repeatable.
+  string idempotency_key = 1;
+  // The child.
+  string student_id = 2;
+  // From which day on, today or later.
+  schulkern.common.v1.LocalDate from_day = 3;
+  // The last day; unset when the rides go on.
+  schulkern.common.v1.LocalDate last_day = 4;
+  // The whole week; none for no ride on these days.
+  repeated StudentRide rides = 5;
+  // The version as opened.
+  int64 version = 6;
+  // Why she rides although a trip is full; at most 500 characters.
+  string override_reason = 7;
+  // A message to the family; at most 500 characters.
+  string message = 8;
+  // What was planned for later ends too.
+  bool end_later = 9;
+}
+
+// The child as saved, or the full trips.
+message SetStudentRidesResponse {
+  // The child with her new rides; unset while nothing is saved.
+  BusRider rider = 1;
+  // The trips with more children than seats.
+  repeated OverSeats over_seats = 2;
+}
+
+// The live event of a change of the lines or the rides, to the office: the pages read again.
+message BusPlanChanged {}

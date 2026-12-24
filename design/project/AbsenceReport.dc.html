@@ -99,14 +99,16 @@ a{color:inherit}
 <li><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-ok)"><path d="M5 12l5 5 9-10"/></svg><span class="sk-list-main"><span class="sk-list-title">{{e.what}}</span><span class="sk-list-meta">{{e.then}}</span></span></li>
 </sc-for></ul>
  <sc-if value="{{onAbgemeldet}}" hint-placeholder-val="{{ true }}">
-<div class="sk-actions" style="justify-content: flex-end"><button type="button" class="sk-btn" onClick="{{goKurzen}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Zurückziehen oder kürzen</button></div>
+<div class="sk-banner" role="alert"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><span><span class="sk-strong">Schulbus</span> Der Bus erfährt noch nichts von selbst. Bitte sag ihm ab.</span></div>
+<div class="sk-actions" style="justify-content: flex-end"><button type="button" class="sk-btn">Auch Nora abmelden</button><button type="button" class="sk-btn" onClick="{{goKurzen}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Ändern</button></div>
 </sc-if>
  <sc-if value="{{onGekurzt}}" hint-placeholder-val="{{ true }}">
-<div class="sk-sm sk-strong" role="status">Leo ist für den Nachmittag wieder angemeldet.</div>
+<div class="sk-sm sk-strong" role="status">Leo Keller wird wieder erwartet: Di, 17.11.2026, Nachmittag.</div>
 </sc-if></section>
 </sc-if>
  <sc-if value="{{onEntschieden}}" hint-placeholder-val="{{ true }}">
 <section class="sk-card sk-vstack" aria-labelledby="ab-t-dec"><h2 class="sk-h2" id="ab-t-dec">Nachträglich gemeldet</h2><ul class="sk-list">
+ <li style="align-items: flex-start; flex-wrap: wrap"><span class="sk-list-main"><span class="sk-list-title">Leo · Donnerstag, 12.11.2026, ganzer Tag</span><span class="sk-list-meta">Krankheit</span></span><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Beim Sekretariat</span><button type="button" class="sk-btn sk-btn--ghost">Gesuch zurückziehen</button></li>
  <li style="align-items: flex-start; flex-wrap: wrap"><span class="sk-list-main"><span class="sk-list-title">Leo · Montag, 16.11.2026, Nachmittag</span><span class="sk-list-meta">Termin · bestätigt von Andrea Brunner: «Mit der Klassenlehrperson geklärt»</span></span><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Bestätigt</span></li>
  <li style="align-items: flex-start; flex-wrap: wrap"><span class="sk-list-main"><span class="sk-list-title">Leo · Freitag, 13.11.2026, ganzer Tag</span><span class="sk-list-meta">Familie · abgelehnt von Andrea Brunner: «Leo war an diesem Tag im Unterricht»</span></span><span class="sk-chip sk-chip--danger"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Abgelehnt</span></li></ul></section>
 </sc-if>
@@ -186,7 +188,7 @@ class Component extends DCLogic {
       submitLabel: V === 'Vergangenes Datum' ? 'Trotzdem melden' : chk ? 'Meldung senden' : range ? 'Mael abmelden' : st.kid + ' abmelden',
       submit: go(chk ? 'Bei der Schule' : 'Abgemeldet'),
       when: V === 'Gekürzt' ? 'Vormittag' : 'Ganzer Tag',
-      cuts: [['Nur Vormittag', 'Für den Nachmittag gesund', true], ['Ganz zurückziehen', 'Leo war oder ist da', false]].map((c) => ({ name: c[0], text: c[1], on: c[2], pick: () => this.setState({}) })),
+      cuts: [['Nur Vormittag', 'Di, 17.11.2026: am Nachmittag wieder da', false], ['Ganz zurückziehen', 'Das Kind war oder ist da', false], ['Grund oder Notiz', 'Die Tage bleiben, wie sie sind', false]].map((c) => ({ name: c[0], text: c[1], on: c[2], pick: () => this.setState({}) })),
       effTitle: V === 'Vergangenes Datum' ? 'Das folgt, wenn das Sekretariat bestätigt' : 'Das folgt von selbst',
       effects: is('Kürzen', 'Gekürzt') ? back : report,
       reported: [{ what: 'Leo · Di, 17.11.2026', meta: V === 'Gekürzt' ? 'Vormittag · Krankheit' : 'Ganzer Tag · Krankheit' }, { what: 'Nora · Mi, 11.11.2026', meta: 'Vormittag · Termin' }].concat(is('Entschieden') ? [] : [{ what: 'Leo · Mo, 16.11.2026', meta: 'Nachmittag · Termin · wartet auf Entscheid' }])

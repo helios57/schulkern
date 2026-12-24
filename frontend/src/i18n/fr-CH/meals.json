@@ -143,6 +143,7 @@
   "line.single": "Repas isolé",
   "kitchen.allSites": "Tous",
   "error.day": "Indique la date ainsi : 09.11.2026.",
+  "error.absent": "L’enfant est annoncé absent ce jour-là. Raccourcis ou retire d’abord l’absence.",
   "error.after_cutoff": "Le délai pour ce jour est passé. Contacte le secrétariat.",
   "error.no_lunch_day": "Il n’y a pas d’école ce jour-là.",
   "error.mid_period": "Dans la période de facturation en cours, ce changement passe par le secrétariat.",

@@ -22,10 +22,11 @@ import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { DateDots } from '../../ui/date-input';
 import { Field, Input } from '../../ui/field';
-import { Icon } from '../../ui/icon';
+import { Icon, IconName } from '../../ui/icon';
 import { zurichTime } from '../format/zurich-time';
 import { I18n, I18nKey } from '../i18n/i18n';
 import { WayBack } from '../way-back';
+import { formatPhone, normalizePhone } from '../people/contact';
 import { checked, gradePick, value } from '../people/labels';
 import { CalendarDraft, CalendarErrors, checkCalendar, draftOf, holidayDates, yearDates, yearLabel } from './calendar';
 import {
@@ -66,17 +67,19 @@ export const MAX_NAME = 100;
 export const MAX_SHORT_NAME = 40;
 
 /** A form field a refusal of the server points at. */
-type FormField = 'name' | 'shortName' | 'privacyUrl' | 'from' | 'to' | 'grade';
+type FormField = 'name' | 'shortName' | 'phone' | 'privacyUrl' | 'from' | 'to' | 'grade';
 
 interface SchoolDraft {
   name: string;
   shortName: string;
+  phone: string;
   privacyUrl: string;
 }
 
 interface SchoolErrors {
   name?: I18nKey;
   shortName?: I18nKey;
+  phone?: I18nKey;
   privacyUrl?: I18nKey;
 }
 
@@ -96,6 +99,41 @@ interface ServerError {
   /** At a subject's prefix rather than its name. */
   prefix?: boolean;
 }
+
+/** The pages of the daily features that the settings link to, by feature. */
+const DAILY_LINKS: readonly {
+  feature: string;
+  id: string;
+  path: string;
+  icon: IconName;
+  title: I18nKey;
+  hint: I18nKey;
+}[] = [
+  {
+    feature: 'bus',
+    id: 'settings.bus',
+    path: '/settings/bus',
+    icon: 'clock',
+    title: 'settings.bus.title',
+    hint: 'settings.bus.hint',
+  },
+  {
+    feature: 'care',
+    id: 'settings.care',
+    path: '/settings/care',
+    icon: 'home',
+    title: 'settings.care.title',
+    hint: 'settings.care.hint',
+  },
+  {
+    feature: 'safety',
+    id: 'settings.broadcasts',
+    path: '/settings/broadcasts',
+    icon: 'message',
+    title: 'settings.broadcasts.title',
+    hint: 'settings.broadcasts.hint',
+  },
+];
 
 /**
  * The school settings (board SettingsSchool, slice 1B.1; UJ-17.S19, S20, S22): the school's name,
@@ -217,7 +255,7 @@ export class SettingsPage {
   /** The site of each class (by ID) when the form of the sites opened. */
   private openedClassSites: Readonly<Record<string, string>> = {};
 
-  protected readonly school = signal<SchoolDraft>({ name: '', shortName: '', privacyUrl: '' });
+  protected readonly school = signal<SchoolDraft>({ name: '', shortName: '', phone: '', privacyUrl: '' });
   protected readonly calendar = signal<CalendarDraft>({ yearId: '', from: '', to: '', holidays: [] });
   protected readonly signIn = signal<SignInDraft>({ microsoft: false, google: false, grade: OS_START });
   private nextHoliday = 1;
@@ -229,6 +267,7 @@ export class SettingsPage {
     else if (d.name.trim().length > MAX_NAME) e.name = 'settings.error.nameLong';
     if (!d.shortName.trim()) e.shortName = 'settings.error.short';
     else if (d.shortName.trim().length > MAX_SHORT_NAME) e.shortName = 'settings.error.shortLong';
+    if (d.phone.trim() && !normalizePhone(d.phone)) e.phone = 'settings.error.phone';
     const url = d.privacyUrl.trim();
     if (url && (!url.startsWith('https://') || url.length <= 'https://'.length || /\s/.test(url)))
       e.privacyUrl = 'settings.error.privacy';
@@ -298,6 +337,11 @@ export class SettingsPage {
 
   protected readonly calendarCheck = computed(() => checkCalendar(this.calendar()));
   protected readonly calendarErrors = computed<CalendarErrors>(() => this.calendarCheck().errors);
+
+  /** The master data of the daily features (slice 6C.0), each while its feature is on. */
+  protected readonly dailyLinks = computed(() =>
+    DAILY_LINKS.filter((l) => this.session.features().includes(l.feature)),
+  );
 
   constructor() {
     inject(WayBack).keep('settings.year', this.yearView);
@@ -382,6 +426,7 @@ export class SettingsPage {
   protected readonly shown = computed<Partial<Record<FormField, string>>>(() => ({
     name: this.fieldError('name', this.schoolErrors().name),
     shortName: this.fieldError('shortName', this.schoolErrors().shortName),
+    phone: this.fieldError('phone', this.schoolErrors().phone),
     privacyUrl: this.fieldError('privacyUrl', this.schoolErrors().privacyUrl),
     from: this.fieldError('from', this.calendarErrors().from),
     to: this.fieldError('to', this.calendarErrors().to),
@@ -434,6 +479,7 @@ export class SettingsPage {
       this.school.set({
         name: s.school?.name ?? '',
         shortName: s.school?.shortName ?? '',
+        phone: formatPhone(s.school?.phone ?? ''),
         privacyUrl: s.school?.privacyUrl ?? '',
       });
     } else if (section === 'calendar') {
@@ -655,6 +701,10 @@ export class SettingsPage {
     return this.editing() === section && this.stale() !== section && this.entryWrong();
   }
 
+  protected phoneText(e164: string | undefined): string {
+    return formatPhone(e164 ?? '');
+  }
+
   protected holidayLabel(name: string): string {
     return name.trim() || this.i18n.t('settings.calendar.holiday.new');
   }
@@ -669,7 +719,12 @@ export class SettingsPage {
         idempotencyKey: this.key,
         section: {
           $case: 'school',
-          school: { name: d.name.trim(), shortName: d.shortName.trim(), privacyUrl: d.privacyUrl.trim() },
+          school: {
+            name: d.name.trim(),
+            shortName: d.shortName.trim(),
+            phone: normalizePhone(d.phone) ?? '',
+            privacyUrl: d.privacyUrl.trim(),
+          },
         },
       });
     }
@@ -799,6 +854,7 @@ const FIELD_ERRORS: Readonly<Record<string, ServerError>> = {
   // The form refuses an empty name itself; the server's refusal is then the length or a control character.
   name: { key: 'settings.error.nameLong', field: 'name' },
   short_name: { key: 'settings.error.shortLong', field: 'shortName' },
+  phone: { key: 'settings.error.phone', field: 'phone' },
   privacy_url: { key: 'settings.error.privacy', field: 'privacyUrl' },
   first_day: { key: 'settings.error.yearOverlap', field: 'from' },
   last_overlap: { key: 'settings.error.lastOverlap', field: 'to' },

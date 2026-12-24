@@ -217,7 +217,7 @@ func TestRequests(t *testing.T) {
 	}
 
 	// The dashboard's line: the number and the oldest request with its owner.
-	n, oldest, err := s.reg.Summary(context.Background(), s.pool, now)
+	n, oldest, err := s.reg.Summary(context.Background(), s.pool, now, "")
 	if err != nil || n != 1 || oldest.OwnerRole != corev1.OwnerRole_OWNER_ROLE_COACH || oldest.OwnerName == "" {
 		t.Fatalf("the summary: %d %v %v", n, oldest, err)
 	}
@@ -308,7 +308,7 @@ func TestRequests(t *testing.T) {
 	if len(decided) != 1 || decided[0].Status != corev1.OverrideStatus_OVERRIDE_STATUS_APPROVED || decided[0].DecisionReason != "Hobelbank frei" || decided[0].CountBefore != 0 {
 		t.Fatalf("the decided list: %v", decided)
 	}
-	if n, oldest, err := s.reg.Summary(context.Background(), s.pool, now); err != nil || n != 0 || oldest != nil {
+	if n, oldest, err := s.reg.Summary(context.Background(), s.pool, now, ""); err != nil || n != 0 || oldest != nil {
 		t.Fatalf("the summary after the decision: %d %v %v", n, oldest, err)
 	}
 
@@ -321,7 +321,7 @@ func TestRequests(t *testing.T) {
 
 	// Declined: nothing runs, the requester is told, the audit trail has the row.
 	second := s.create(requester, student, offering, now)
-	if n, _, _ := s.reg.Summary(context.Background(), s.pool, now); n != 1 {
+	if n, _, _ := s.reg.Summary(context.Background(), s.pool, now, ""); n != 1 {
 		t.Fatal("the second request is open")
 	}
 	declined, err := s.decide(karin, second, false, "Werken läuft schon")
@@ -345,7 +345,7 @@ func TestRequests(t *testing.T) {
 	if _, err := s.decide(karin, orphan, true, "ok"); code(err) != codes.FailedPrecondition || message(err) != "unavailable" {
 		t.Fatalf("deciding an unknown kind: %v", err)
 	}
-	if n, oldest, err := s.reg.Summary(context.Background(), s.pool, now); err != nil || n != 1 || oldest.OwnerRole != corev1.OwnerRole_OWNER_ROLE_SCHOOL_ADMIN {
+	if n, oldest, err := s.reg.Summary(context.Background(), s.pool, now, ""); err != nil || n != 1 || oldest.OwnerRole != corev1.OwnerRole_OWNER_ROLE_SCHOOL_ADMIN {
 		t.Fatalf("the summary of an unknown kind: %d %v %v", n, oldest, err)
 	}
 	if _, err := s.reg.Create(context.Background(), nil, now, override.New{Kind: "gone.kind"}); err == nil {
@@ -391,7 +391,7 @@ func TestFailures(t *testing.T) {
 	if _, err := s.decide(gone, got.Requests[0].Id, true, "ok"); code(err) != codes.Internal {
 		t.Fatalf("a failing decision: %v", err)
 	}
-	if _, _, err := s.reg.Summary(gone, s.pool, s.clock.Now()); err == nil {
+	if _, _, err := s.reg.Summary(gone, s.pool, s.clock.Now(), ""); err == nil {
 		t.Fatal("a failing summary")
 	}
 }
@@ -449,7 +449,7 @@ func TestKindsThatFail(t *testing.T) {
 	if _, err := s.svc.ListOverrideRequests(karin, &corev1.ListOverrideRequestsRequest{}); code(err) != codes.Internal {
 		t.Fatalf("owners fail in the list: %v", err)
 	}
-	if _, _, err := s.reg.Summary(context.Background(), s.pool, s.clock.Now()); !errors.Is(err, boom) {
+	if _, _, err := s.reg.Summary(context.Background(), s.pool, s.clock.Now(), ""); !errors.Is(err, boom) {
 		t.Fatalf("owners fail in the summary: %v", err)
 	}
 	failing := s.id(`SELECT request_id::text FROM override_requests WHERE kind = 't.noowners'`)
@@ -537,7 +537,7 @@ func TestRequestWithoutAStudent(t *testing.T) {
 			t.Fatalf("the list: %v %v", l, err)
 		}
 	}
-	if n, oldest, err := s.reg.Summary(context.Background(), s.pool, s.clock.Now()); err != nil || n != 1 || oldest == nil {
+	if n, oldest, err := s.reg.Summary(context.Background(), s.pool, s.clock.Now(), ""); err != nil || n != 1 || oldest == nil {
 		t.Fatalf("the summary: %d %v %v", n, oldest, err)
 	}
 	// Approved: the requester is told about her own account.
@@ -625,7 +625,7 @@ func TestSupersedeLockAndUnreadable(t *testing.T) {
 	if l, err := s.svc.ListOverrideRequests(karin, &corev1.ListOverrideRequestsRequest{}); err != nil || len(l.Requests) != 0 {
 		t.Fatalf("the list with an unreadable request: %v %v", l, err)
 	}
-	if n, oldest, err := s.reg.Summary(context.Background(), s.pool, s.clock.Now()); err != nil || n != 0 || oldest != nil {
+	if n, oldest, err := s.reg.Summary(context.Background(), s.pool, s.clock.Now(), ""); err != nil || n != 0 || oldest != nil {
 		t.Fatalf("the summary leaves it out like the list: %d %v %v", n, oldest, err)
 	}
 	// A request without a decider closes the same way (a teacher cancelled the offering).
@@ -679,7 +679,7 @@ func TestUnreadableOwnersAndFailingLocks(t *testing.T) {
 	if l, err := s.svc.ListOverrideRequests(karin, &corev1.ListOverrideRequestsRequest{}); err != nil || len(l.Requests) != 0 {
 		t.Fatalf("the list with owners that cannot be read: %v %v", l, err)
 	}
-	if n, oldest, err := s.reg.Summary(context.Background(), s.pool, s.clock.Now()); err != nil || n != 0 || oldest != nil {
+	if n, oldest, err := s.reg.Summary(context.Background(), s.pool, s.clock.Now(), ""); err != nil || n != 0 || oldest != nil {
 		t.Fatalf("the summary leaves out what cannot be read: %d %v %v", n, oldest, err)
 	}
 	locked := add("t.lock")

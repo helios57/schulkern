@@ -15,6 +15,7 @@ import { gradeNames, value } from '../people/labels';
 import { CoachingNotes } from './coaching-notes';
 import { GridRuleNotes } from './grid-rule-notes';
 import { SessionStore } from '../rpc/session.store';
+import { NoonCard } from './noon-card';
 import { SaveNote } from './save-note';
 import { SettingsApi } from './settings.api';
 import {
@@ -56,7 +57,7 @@ export const MAX_LABEL = 40;
  */
 @Component({
   selector: 'sk-time-windows-page',
-  imports: [SaveNote, NgComponentOutlet, RouterLink, Button, Chip, Field, Icon, Input, WeekGrid, BackLink],
+  imports: [NoonCard, SaveNote, NgComponentOutlet, RouterLink, Button, Chip, Field, Icon, Input, WeekGrid, BackLink],
   templateUrl: './time-windows.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,

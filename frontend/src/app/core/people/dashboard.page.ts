@@ -132,7 +132,7 @@ export class DashboardPage {
     };
   });
 
-  /** The row about the open requests to the owners of soft rules (slice 2D.4; UJ-17.S45): the school admin's only. */
+  /** The row about the open requests to the owners of soft rules (slice 2D.4; UJ-17.S45): every one for the school admin, the secretary's own (slice 6C.1). */
   protected readonly requests = computed(() => {
     const d = this.data();
     if (!d || d.openRequests === 0) return null;

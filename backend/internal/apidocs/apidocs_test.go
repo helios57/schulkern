@@ -17,7 +17,10 @@ import (
 	"google.golang.org/protobuf/reflect/protoregistry"
 
 	"github.com/helios57/schulkern/backend/internal/core/authz"
+	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/absences/v1"
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/account/v1"
+	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/bus/v1"
+	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/care/v1"
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/comm/v1"
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
@@ -26,6 +29,7 @@ import (
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/learning/v1"
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/logins/v1"
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/meals/v1"
+	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/safety/v1"
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/schedules/v1"
 )
 

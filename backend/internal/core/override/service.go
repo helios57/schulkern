@@ -237,7 +237,7 @@ func (s *Service) message(ctx context.Context, db Querier, now time.Time, x row,
 		}
 		d = &got
 	}
-	m.Subject = d.Subject
+	m.Subject, m.Facts = d.Subject, d.Facts
 	// What a request changes is read while it is open; a decided one has changed it already.
 	if x.Status == Pending {
 		m.CountBefore, m.CountAfter = d.Before, d.After
@@ -313,7 +313,10 @@ func (s *Service) once(ctx context.Context, p session.Principal, req *corev1.Dec
 			if owner != p.UserID || method != "DecideOverrideRequest" {
 				return status.Error(codes.InvalidArgument, "idempotency_key")
 			}
-			return proto.Unmarshal(stored, out)
+			if err := proto.Unmarshal(stored, out); err != nil {
+				return err
+			}
+			return s.again(ctx, tx, out, now)
 		}
 		if !errors.Is(err, pgx.ErrNoRows) {
 			return err
@@ -321,7 +324,8 @@ func (s *Service) once(ctx context.Context, p session.Principal, req *corev1.Dec
 		if err := s.decide(ctx, tx, p, req, reason, out, now); err != nil {
 			return err
 		}
-		response, err := proto.Marshal(out)
+		// Only the ID is stored: the request holds what its owner has to know to decide, and that stands in no other table.
+		response, err := proto.Marshal(&corev1.DecideOverrideRequestResponse{Request: &corev1.OverrideRequest{Id: out.GetRequest().GetId()}})
 		if err != nil {
 			return err
 		}
@@ -330,6 +334,33 @@ func (s *Service) once(ctx context.Context, p session.Principal, req *corev1.Dec
 			VALUES ($1::uuid, $2::uuid, 'DecideOverrideRequest', $3, $4)`, key, p.UserID, response, now)
 		return err
 	})
+}
+
+// again is the answer to a repeated decision: the request as it is now. One that is gone meanwhile is its ID alone.
+func (s *Service) again(ctx context.Context, tx pgx.Tx, out *corev1.DecideOverrideRequestResponse, now time.Time) error {
+	x, err := s.read(ctx, tx, now, out.GetRequest().GetId())
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	k, ids, known, err := s.reg.owners(ctx, tx, now, x.Request)
+	if err != nil {
+		return err
+	}
+	m, err := s.message(ctx, tx, now, x, k, ids, known, nil)
+	var pg *pgconn.PgError
+	if err != nil && (errors.As(err, &pg) && !unreadable(err) || ctx.Err() != nil) {
+		return err
+	}
+	if err != nil {
+		// What it changes cannot be read any more; that it was decided is true all the same.
+		s.skipped(x.ID, x.Kind, "again")
+		return nil
+	}
+	out.Request = m
+	return nil
 }
 
 // decide locks the request, checks that the caller owns the rule, replays the command when approved and settles
@@ -409,9 +440,13 @@ func (s *Service) decide(ctx context.Context, tx pgx.Tx, p session.Principal, re
 	if req.GetApprove() {
 		outcome = "approved"
 	}
-	if k.Decided != "" {
+	told, err := k.listeners(ctx, tx, now, x.Request)
+	if err != nil {
+		return err
+	}
+	if k.Decided != "" && len(told) > 0 {
 		if err := tell(ctx, tx, now, p.UserID, k.Decided, x.StudentID, x.TargetID,
-			notify.Params{Before: outcome, After: d.Subject, Message: who, Subject: reason}, append([]string{x.RequestedBy}, x.Also...)); err != nil {
+			notify.Params{Before: outcome, After: d.Subject, Message: who, Subject: reason}, told); err != nil {
 			return err
 		}
 	}
@@ -430,7 +465,7 @@ func (s *Service) decide(ctx context.Context, tx pgx.Tx, p session.Principal, re
 			return err
 		}
 	}
-	if err := changed(ctx, tx, now, x.ID, append(append(ids, x.RequestedBy, p.UserID), x.Also...)...); err != nil {
+	if err := changed(ctx, tx, now, x.ID, append(append(ids, p.UserID), told...)...); err != nil {
 		return err
 	}
 	x.Status, x.decider, x.decision = next, who, reason
@@ -488,8 +523,9 @@ func (s *Service) replayFailed(x row, err error) error {
 	return status.Error(codes.Internal, "replay_failed")
 }
 
-// Summary is the dashboard's line (slice 2D.4; UJ-17.S45): how many requests are open and who holds the oldest.
-func (r *Registry) Summary(ctx context.Context, db Querier, now time.Time) (int, *corev1.OldestRequest, error) {
+// Summary is the dashboard's line (slice 2D.4; UJ-17.S45): how many requests are open and who holds the oldest; only those that the account
+// `owner` decides, or every one for the school admin ("").
+func (r *Registry) Summary(ctx context.Context, db Querier, now time.Time, owner string) (int, *corev1.OldestRequest, error) {
 	rows, err := db.Query(ctx, `
 		SELECT request_id::text, kind, payload, warnings, status, coalesce(student_id::text, ''), coalesce(target_id::text, ''), requested_by::text, requested_at,
 		       coalesce(request_reason, '')
@@ -519,6 +555,9 @@ func (r *Registry) Summary(ctx context.Context, db Querier, now time.Time) (int,
 			if r != nil && r.log != nil {
 				r.log.Warn("override: a request cannot be read and is left out of the count", "request", x.ID, "kind", x.Kind)
 			}
+			continue
+		}
+		if owner != "" && !containsID(ids, owner) {
 			continue
 		}
 		count++

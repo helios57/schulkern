@@ -43,6 +43,7 @@ import { NotificationStore } from '../notifications/notifications.store';
 import { numericDate } from '../people/labels';
 import { mealExportOn } from './features';
 import { OfflineReady } from './offline-ready';
+import { dailyEntry, dailyTabs } from './daily';
 import { StepUp } from '../auth/step-up';
 import { NavigationNote } from '../navigation-note';
 import { NotOpened } from '../not-opened';
@@ -77,8 +78,8 @@ interface NavEntry {
   readonly short?: I18nKey;
   /** Current only on this very address, not on the pages below it. */
   readonly exact?: boolean;
-  /** A second area whose pages belong to this entry. */
-  readonly also?: string;
+  /** Other areas whose pages belong to this entry. */
+  readonly also?: readonly string[];
 }
 
 /** The places of the bottom bar on the phone; with more entries the fifth is *Mehr* (design/AUTHORING §4). */
@@ -259,11 +260,13 @@ export class Shell {
       this.session.features().includes('comm') &&
       (this.planner() || this.teacher() || this.office() || this.session.view() === Role.ROLE_FINANCE_ADMIN),
   );
-  /** *Mittagstisch* while the meals feature is on (slice 3A.1): a guardian, a teacher, finance and the office. */
+  /** *Mittagstisch* while the meals feature is on (slice 3A.1): a teacher, finance, the office, and a guardian unless it is a tab of *Alltag*. */
   protected readonly meals = computed(
     () =>
       this.session.features().includes('meals') &&
-      (this.session.view() === Role.ROLE_GUARDIAN || this.teacher() || mealStaffView(this.session.view())),
+      ((this.session.view() === Role.ROLE_GUARDIAN && !this.daily()) ||
+        this.teacher() ||
+        mealStaffView(this.session.view())),
   );
   /** *Mein Essen* in the account menu (slice 3A.4): the kitchen, the bus and the care, whose menus have no *Mittagstisch*. */
   protected readonly ownMeal = computed(
@@ -279,6 +282,8 @@ export class Shell {
   protected readonly kitchen = computed(
     () => this.session.features().includes('meals') && this.session.view() === Role.ROLE_KITCHEN_STAFF,
   );
+  /** *Alltag* or *Präsenz*: the pages of the daily features under one entry (design/AUTHORING §4; slice 6C.0). */
+  private readonly daily = computed(() => dailyEntry(this.session.view(), this.session.features()));
   /** The DPO's view has the audit trail in its menu (slice 1B.3); the school admin's reaches it from the settings. */
   protected readonly dpo = computed(() => this.session.view() === Role.ROLE_DPO_AUDITOR);
   /** *Zugangsdaten* while the logins feature is on (issue 398): the families, teachers and the office; the DPO reads the log. */
@@ -288,6 +293,7 @@ export class Shell {
   );
   /** What the view can open, in the order of the menu (design/AUTHORING §4); a feature adds its entry here. */
   private readonly menuEntries = computed<NavEntry[]>(() => {
+    const daily = this.daily();
     const all: (NavEntry | false)[] = [
       this.kitchen() && { id: 'kitchen', link: '/kitchen', icon: 'meal', label: 'shell.nav.kitchen', exact: true },
       this.kitchen() && { id: 'menu', link: '/kitchen/menu', icon: 'calendar', label: 'shell.nav.menu' },
@@ -303,7 +309,7 @@ export class Shell {
           short: 'shell.nav.emergency.short',
         },
       this.office() && { id: 'overview', link: '/overview', icon: 'overview', label: 'shell.nav.overview' },
-      this.office() && { id: 'people', link: '/people', also: '/lists', icon: 'people', label: 'shell.nav.people' },
+      this.office() && { id: 'people', link: '/people', also: ['/lists'], icon: 'people', label: 'shell.nav.people' },
       (this.office() || this.teacher()) &&
         this.modules() && { id: 'modules', link: '/modules', icon: 'calendar', label: 'shell.nav.modules' },
       this.meals() && {
@@ -314,7 +320,15 @@ export class Shell {
         short: 'shell.nav.meals.short',
       },
       this.exports() && { id: 'exports', link: '/exports', icon: 'download', label: 'shell.nav.exports' },
-      (this.office() || this.teacher()) &&
+      daily !== undefined && {
+        id: 'daily',
+        link: daily.path,
+        icon: 'clock',
+        label: daily.label,
+        also: dailyTabs(this.session.view(), this.session.features()).map((t) => t.path),
+      },
+      !daily &&
+        (this.office() || this.teacher()) &&
         this.modules() && {
           id: 'daysheet',
           link: '/modules/daysheet',
@@ -335,7 +349,7 @@ export class Shell {
       this.teacher() && {
         id: 'lists',
         link: '/lists/phones',
-        also: '/lists',
+        also: ['/lists'],
         icon: 'people',
         label: 'shell.nav.people',
       },
@@ -398,7 +412,7 @@ export class Shell {
     const page = this.address();
     let best: { id: string; length: number } | undefined;
     for (const e of this.menuEntries()) {
-      for (const area of [e.link, e.also ?? e.link]) {
+      for (const area of [e.link, ...(e.also ?? [])]) {
         const at = page === area || (!e.exact && page.startsWith(area + '/'));
         if (at && area.length > (best?.length ?? 0)) best = { id: e.id, length: area.length };
       }

@@ -14,7 +14,10 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	// Every generated package registers its services; a new package is added here, and
 	// TestMatrix_seesEveryProtoFile fails until it is.
+	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/absences/v1"
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/account/v1"
+	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/bus/v1"
+	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/care/v1"
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/comm/v1"
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
@@ -23,6 +26,7 @@ import (
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/learning/v1"
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/logins/v1"
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/meals/v1"
+	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/safety/v1"
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/schedules/v1"
 	"github.com/helios57/schulkern/backend/internal/seed"
 )
@@ -630,6 +634,27 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.meals.v1.MealImportService/DryRunMealImport":    schoolAdmin,
 	"/schulkern.meals.v1.MealImportService/ApplyMealImport":     schoolAdmin,
 	"/schulkern.meals.v1.MealService/GetKitchenDay":             kitchenReaders,
+	// Report / cancel absence (slices 6C.1, 6C.2): ◐ guardian; R teacher, ✓ office; a student, the kitchen, the bus and the care are denied.
+	"/schulkern.absences.v1.AbsenceService/GetFamilyAbsences": guardians,
+	"/schulkern.absences.v1.AbsenceService/PreviewAbsence":    guardians,
+	"/schulkern.absences.v1.AbsenceService/ReportAbsence":     guardians,
+	"/schulkern.absences.v1.AbsenceService/TakeBackReport":    guardians,
+	"/schulkern.absences.v1.AbsenceService/ChangeAbsence":     guardiansAndOffice,
+	"/schulkern.absences.v1.AbsenceService/CancelAbsence":     guardiansAndOffice,
+	"/schulkern.absences.v1.AbsenceService/ListAbsences":      personReaders,
+	// The master data of the daily features (slice 6C.0): the school admin keeps it, the secretary reads the lines and keeps the rides,
+	// the care reads its groups.
+	"/schulkern.bus.v1.BusRouteService/ListBusRoutes":                       office,
+	"/schulkern.bus.v1.BusRouteService/SaveBusRoute":                        schoolAdmin,
+	"/schulkern.bus.v1.BusRouteService/RemoveBusRoute":                      schoolAdmin,
+	"/schulkern.bus.v1.BusRouteService/ListBusRiders":                       office,
+	"/schulkern.bus.v1.BusRouteService/SetStudentRides":                     office,
+	"/schulkern.care.v1.CareOfferService/ListCareOffers":                    careReaders,
+	"/schulkern.care.v1.CareOfferService/SaveCareOffer":                     schoolAdmin,
+	"/schulkern.care.v1.CareOfferService/RemoveCareOffer":                   schoolAdmin,
+	"/schulkern.safety.v1.BroadcastTemplateService/ListBroadcastTemplates":  schoolAdmin,
+	"/schulkern.safety.v1.BroadcastTemplateService/SaveBroadcastTemplate":   schoolAdmin,
+	"/schulkern.safety.v1.BroadcastTemplateService/RemoveBroadcastTemplate": schoolAdmin,
 }
 
 // reportReaders is the row "Epoch and year reports": the family, every teacher and the school admin; the secretary has none.
@@ -848,6 +873,18 @@ var office = map[string]bool{
 var schoolAdmin = map[string]bool{
 	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": false, "UP-05": false, "UP-06": false,
 	"UP-07": false, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": false,
+}
+
+// guardiansAndOffice adds UP-12 (secretary) and UP-09 (school admin).
+var guardiansAndOffice = map[string]bool{
+	"nobody": false, "UP-01": true, "UP-03": false, "UP-04": false, "UP-05": false, "UP-06": false,
+	"UP-07": false, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": true,
+}
+
+// careReaders is who reads the groups of the care: UP-07 (care), UP-12 (secretary) and UP-09 (school admin).
+var careReaders = map[string]bool{
+	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": false, "UP-05": false, "UP-06": false,
+	"UP-07": true, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": true,
 }
 
 // auditReaders is the row "Administrative audit trail": UP-09 (school admin) and UP-10 (DPO) read it.

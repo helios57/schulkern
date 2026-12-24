@@ -21,6 +21,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/presence"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/kinds"
@@ -43,11 +44,21 @@ type Service struct {
 	db    catalog.DB
 	clock clock.Clock
 	log   *slog.Logger
+	// presence knows who is reported absent (Presence, ADR-24); nobody is while no feature keeps the absences.
+	presence *presence.Hooks
 }
 
 // NewService returns the service.
 func NewService(pool *pgxpool.Pool, c clock.Clock, log *slog.Logger) *Service {
-	return &Service{pool: pool, db: pool, clock: c, log: log}
+	return &Service{pool: pool, db: pool, clock: c, log: log, presence: &presence.Hooks{}}
+}
+
+// WithPresence sets who knows the absences.
+func (s *Service) WithPresence(h *presence.Hooks) *Service {
+	if h != nil {
+		s.presence = h
+	}
+	return s
 }
 
 func principal(ctx context.Context) (session.Principal, error) {

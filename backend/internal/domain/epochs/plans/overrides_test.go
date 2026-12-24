@@ -526,7 +526,7 @@ func TestRequestsThatCannotBeRead(t *testing.T) {
 	if l, err := requests.ListOverrideRequests(admin, &corev1.ListOverrideRequestsRequest{}); err != nil || len(l.Requests) != 0 {
 		t.Fatalf("an offering that is gone: %v %v", l, err)
 	}
-	if n, oldest, err := w.svc.Overrides().Summary(context.Background(), w.pool, w.clock.Now()); err != nil || n != 0 || oldest != nil {
+	if n, oldest, err := w.svc.Overrides().Summary(context.Background(), w.pool, w.clock.Now(), ""); err != nil || n != 0 || oldest != nil {
 		t.Fatalf("the dashboard line with a request that cannot be read: %v %v", oldest, err)
 	}
 	// Asking for a request that does not exist: the school admin hears NOT_FOUND, anyone else the same as for a request she does

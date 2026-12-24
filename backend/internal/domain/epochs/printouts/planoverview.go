@@ -10,9 +10,9 @@ import (
 )
 
 // PlanOverview is the week of a student as the overview of many children shows it (wish #457; REQ-CUST-ACAD-091): the same blocks in the same windows as
-// her printed week plan, a line for each day, and beside them the self modules that wait. attends are the half-days she is at school, free tells whether she
+// her printed week plan, a line for each day, and beside them the self modules that wait. attends are the half-days she is at school, noon is the school's *Mittag*, free tells whether she
 // is free at the time of a window (the one definition is the caller's: plans.takenBy).
-func (c Context) PlanOverview(v *epochsv1.GetCoacheePlanResponse, attends halfdays.Mask, free func(*epochsv1.GridWindow) bool) *epochsv1.PlanOverviewWeek {
+func (c Context) PlanOverview(v *epochsv1.GetCoacheePlanResponse, attends halfdays.Mask, noon string, free func(*epochsv1.GridWindow) bool) *epochsv1.PlanOverviewWeek {
 	pl := c.layoutPlan(v, true)
 	out := &epochsv1.PlanOverviewWeek{Unplaced: pl.untimed}
 	at := map[[2]int]*epochsv1.GridWindow{}
@@ -32,7 +32,7 @@ func (c Context) PlanOverview(v *epochsv1.GetCoacheePlanResponse, attends halfda
 			}
 		}
 		out.Columns = append(out.Columns, column)
-		if morning = morning && halfdays.BeforeNoon(first); morning {
+		if morning = morning && halfdays.BeforeNoon(first, noon); morning {
 			out.Morning++
 		}
 	}
@@ -52,7 +52,7 @@ func (c Context) PlanOverview(v *epochsv1.GetCoacheePlanResponse, attends halfda
 			if w.Fixed {
 				cell.FixedLabel = w.Label
 			}
-			touched := halfdays.Touched(wd, w.StartsAt, w.EndsAt)
+			touched := halfdays.Touched(wd, w.StartsAt, w.EndsAt, noon)
 			cell.Absent = touched != 0 && touched&attends == 0
 			cell.Free = w.Position > 0 && !w.Fixed && !cell.Absent && free(w)
 			for _, b := range pl.blocks {

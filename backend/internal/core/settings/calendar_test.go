@@ -107,6 +107,11 @@ func TestCleanSchool(t *testing.T) {
 			t.Errorf("%q passed", bad)
 		}
 	}
+	for phone, ok := range map[string]bool{"": true, "+41440123456": true, "044 012 34 56": false, "+41": false, "+0440123456": false} {
+		if _, err := settings.CleanSchool(settings.School{Name: "S", ShortName: "S", Phone: phone}); (err == nil) != ok {
+			t.Errorf("the phone %q: %v", phone, err)
+		}
+	}
 }
 
 func TestWrites_refusalsAndDatabaseErrors(t *testing.T) {

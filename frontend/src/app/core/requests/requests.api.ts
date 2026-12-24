@@ -3,6 +3,7 @@ import { NG_GO_RPC_CLIENT } from 'nggorpc';
 import { firstValueFrom } from 'rxjs';
 import { OverrideRequest, OverrideServiceDefinition } from '../../../gen/schulkern/core/v1/override';
 import { EventStream } from '../rpc/events';
+import { ABSENCES_EVENT } from '../shell/daily';
 
 /** The live event of a request that was made or decided (scopes: the owners, the office, the requester). */
 export const REQUESTS_EVENT = 'schulkern.core.v1.OverrideRequestsChanged';
@@ -17,7 +18,8 @@ export interface RequestFilter {
 /**
  * The requests to the owners of soft rules (OverrideService, slice 2D.4): the lists of the school admin, the coach
  * and the offering's teachers load them. `changes` moves with every request event and every reload the stream asks
- * for, so the lists follow live.
+ * for, so the lists follow live; it also moves with the absences, because a request about one says on which days the
+ * child is absent already.
  */
 @Injectable()
 export class RequestsApi {
@@ -28,7 +30,11 @@ export class RequestsApi {
   constructor() {
     const events = inject(EventStream, { optional: true });
     const bump = () => this.changes.update((n) => n + 1);
-    const subs = [events?.of(REQUESTS_EVENT).subscribe(bump), events?.snapshots.subscribe(bump)];
+    const subs = [
+      events?.of(REQUESTS_EVENT).subscribe(bump),
+      events?.of(ABSENCES_EVENT).subscribe(bump),
+      events?.snapshots.subscribe(bump),
+    ];
     inject(DestroyRef).onDestroy(() => subs.forEach((s) => s?.unsubscribe()));
   }
 

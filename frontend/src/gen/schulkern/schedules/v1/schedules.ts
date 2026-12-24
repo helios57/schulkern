@@ -294,10 +294,15 @@ export interface ScheduleRequest {
   preview:
     | SchedulePreview
     | undefined;
-  /** The guardians who are told of the decision, by name; only in the school admin's list of open requests. */
+  /**
+   * The guardians who are told when the request is approved, by name; only in the school admin's list of open requests. A guardian whom a pickup
+   * restriction names is not told where the child will be.
+   */
   familyNames: string[];
   /** The class teacher and the coach who are told of the decision, by name; only in the school admin's list of open requests. */
   staffNames: string[];
+  /** The guardians who are told when it is declined, by name; only in the school admin's list of open requests. */
+  declinedFamilyNames: string[];
 }
 
 /** Asks for the timetable of a student. */
@@ -1171,6 +1176,7 @@ function createBaseScheduleRequest(): ScheduleRequest {
     preview: undefined,
     familyNames: [],
     staffNames: [],
+    declinedFamilyNames: [],
   };
 }
 
@@ -1235,6 +1241,9 @@ export const ScheduleRequest: MessageFns<ScheduleRequest> = {
     }
     for (const v of message.staffNames) {
       writer.uint32(162).string(v!);
+    }
+    for (const v of message.declinedFamilyNames) {
+      writer.uint32(170).string(v!);
     }
     return writer;
   },
@@ -1412,6 +1421,14 @@ export const ScheduleRequest: MessageFns<ScheduleRequest> = {
             message.staffNames.push(reader.string());
             continue;
           }
+          case 21: {
+            if (tag !== 170) {
+              break;
+            }
+
+            message.declinedFamilyNames.push(reader.string());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1498,6 +1515,11 @@ export const ScheduleRequest: MessageFns<ScheduleRequest> = {
         : globalThis.Array.isArray(object?.staff_names)
         ? object.staff_names.map((e: any) => globalThis.String(e))
         : [],
+      declinedFamilyNames: globalThis.Array.isArray(object?.declinedFamilyNames)
+        ? object.declinedFamilyNames.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.declined_family_names)
+        ? object.declined_family_names.map((e: any) => globalThis.String(e))
+        : [],
     };
   },
 
@@ -1563,6 +1585,9 @@ export const ScheduleRequest: MessageFns<ScheduleRequest> = {
     if (message.staffNames?.length) {
       obj.staffNames = message.staffNames;
     }
+    if (message.declinedFamilyNames?.length) {
+      obj.declinedFamilyNames = message.declinedFamilyNames;
+    }
     return obj;
   },
 
@@ -1595,6 +1620,7 @@ export const ScheduleRequest: MessageFns<ScheduleRequest> = {
       : undefined;
     message.familyNames = object.familyNames?.map((e) => e) || [];
     message.staffNames = object.staffNames?.map((e) => e) || [];
+    message.declinedFamilyNames = object.declinedFamilyNames?.map((e) => e) || [];
     return message;
   },
 };

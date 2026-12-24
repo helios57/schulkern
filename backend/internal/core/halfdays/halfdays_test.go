@@ -10,6 +10,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/core/halfdays"
 	"github.com/helios57/schulkern/backend/internal/i18n"
+	"github.com/helios57/schulkern/backend/internal/testfx"
 )
 
 const leo = "1111001010" // Monday to Thursday morning, Tuesday and Thursday afternoon
@@ -38,15 +39,15 @@ func TestMask(t *testing.T) {
 	}
 }
 
-// The half-days of a block: before noon the morning, after one o'clock the afternoon, the lunch break neither.
+// The half-days of a block: before the school's noon the morning, after it the afternoon; one that goes over it lies in both.
 func TestTouched(t *testing.T) {
 	for _, c := range []struct {
 		day                int
 		from, to           string
 		morning, afternoon bool
 	}{
-		{1, "11:00", "12:00", true, false}, {1, "11:59", "12:30", true, false}, {1, "12:00", "13:00", false, false},
-		{1, "12:15", "13:01", false, true}, {5, "13:30", "15:45", false, true}, {3, "09:00", "15:00", true, true},
+		{1, "11:00", "12:15", true, false}, {1, "11:59", "12:30", true, true}, {1, "12:15", "13:00", false, true},
+		{1, "12:14", "12:15", true, false}, {5, "13:30", "15:45", false, true}, {3, "09:00", "15:00", true, true},
 		{0, "09:00", "15:00", false, false}, {2, "", "", false, false},
 	} {
 		want := halfdays.Mask(0)
@@ -56,7 +57,7 @@ func TestTouched(t *testing.T) {
 		if c.afternoon {
 			want |= halfdays.HalfDay{Weekday: c.day, Afternoon: true}.Mask()
 		}
-		if got := halfdays.Touched(c.day, c.from, c.to); got != want {
+		if got := halfdays.Touched(c.day, c.from, c.to, "12:15"); got != want {
 			t.Errorf("%d %s–%s: %s, want %s", c.day, c.from, c.to, got, want)
 		}
 	}
@@ -114,8 +115,32 @@ func TestHooks_registered(t *testing.T) {
 	if got, err := h.Attended(ctx, nil, nil, day, day); err != nil || got != nil {
 		t.Errorf("nobody asked for: %v, %v", got, err)
 	}
-	if got, err := h.HalfDayEffects(ctx, nil, day, halfdays.Change{Weeks: []halfdays.Week{{After: halfdays.All}}}); err != nil || len(got) != 2 || got[1].Text != "1111111111" {
+	pool := testfx.NewPool(t)
+	var mael, reto, sandra string
+	if err := pool.QueryRow(ctx, `SELECT (SELECT student_id::text FROM students WHERE first_name = 'Mael'), (SELECT user_id::text FROM users WHERE email = 'reto@example.ch'),
+		(SELECT user_id::text FROM users WHERE email = 'sandra@example.ch')`).Scan(&mael, &reto, &sandra); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO pickup_restrictions (student_id, guardian_id, reference, valid_period, recorded_at)
+		SELECT $1::uuid, g.guardian_id, 'Entscheid', '[2027-02-10,)', '2027-02-01' FROM guardians g JOIN users u USING (user_id) WHERE u.email = 'reto@example.ch'`, mael); err != nil {
+		t.Fatal(err)
+	}
+	c := halfdays.Change{StudentID: mael, Reader: sandra, Weeks: []halfdays.Week{{From: day, To: day.AddDate(0, 0, 9), After: halfdays.All}}}
+	if got, err := h.HalfDayEffects(ctx, pool, day, c); err != nil || len(got) != 2 || got[1].Text != "1111111111" {
 		t.Errorf("effects: %v, %v", got, err)
+	}
+	// Whom a pickup restriction names on one of the days reads no line of any feature; for the days before it she does.
+	c.Reader = reto
+	if got, err := h.HalfDayEffects(ctx, pool, day, c); err != nil || len(got) != 2 {
+		t.Errorf("before the restriction: %v, %v", got, err)
+	}
+	c.Weeks = append(c.Weeks, halfdays.Week{From: day.AddDate(0, 0, 9), To: day.AddDate(0, 1, 0), After: halfdays.All})
+	if got, err := h.HalfDayEffects(ctx, pool, day, c); err != nil || len(got) != 0 {
+		t.Errorf("a restricted guardian reads %v, %v", got, err)
+	}
+	c.Reader = ""
+	if _, err := h.HalfDayEffects(ctx, pool, day, c); err == nil {
+		t.Error("a preview for nobody")
 	}
 	if got, ok, err := h.NextEpochStart(ctx, nil, day); err != nil || !ok || !got.Equal(day) || !h.HasTerms() {
 		t.Errorf("the epoch: %v %v %v", got, ok, err)
@@ -129,7 +154,8 @@ func TestHooks_registered(t *testing.T) {
 		t.Error("the error of a follower is swallowed")
 	}
 	h.AddEffects(owner{err: errors.New("broken")})
-	if _, err := h.HalfDayEffects(ctx, nil, day, halfdays.Change{Weeks: make([]halfdays.Week, 1)}); err == nil {
+	c.Reader = sandra
+	if _, err := h.HalfDayEffects(ctx, pool, day, c); err == nil {
 		t.Error("an effect's error is swallowed")
 	}
 }

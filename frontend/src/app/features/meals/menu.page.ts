@@ -18,11 +18,12 @@ import { numericDate, value } from '../../core/people/labels';
 import { SessionStore } from '../../core/rpc/session.store';
 import { SaveNote } from '../../core/settings/save-note';
 import { Unsaved } from '../../core/unsaved';
+import { DailyTabs } from '../../core/shell/daily-tabs';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
 import { addDays, dayText, menuName, shortNames, weekdayOf } from './labels';
-import { MealsTabs } from './meals-tabs';
+import { MealsTabs, inDaily } from './meals-tabs';
 import {
   ALLERGENS,
   allergenName,
@@ -43,7 +44,7 @@ import { MenuApi } from './menu.api';
  */
 @Component({
   selector: 'sk-menu-page',
-  imports: [Button, Chip, Icon, MealsTabs, SaveNote],
+  imports: [Button, Chip, DailyTabs, Icon, MealsTabs, SaveNote],
   templateUrl: './menu.page.html',
   host: { class: 'sk-page', '(window:beforeunload)': 'unload($event)' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -54,6 +55,7 @@ export class MenuPage {
   private readonly session = inject(SessionStore);
   protected readonly value = value;
   protected readonly groups = ALLERGENS;
+  protected readonly daily = inDaily(this.session);
   protected readonly edits = computed(() => this.session.view() === Role.ROLE_KITCHEN_STAFF);
 
   protected readonly week = signal<MenuWeek | undefined>(undefined);

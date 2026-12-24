@@ -109,12 +109,11 @@ describe('the Blockzeiten page', () => {
   });
   const calls: string[] = [];
 
-  async function render(role: Role, refuse?: string) {
+  async function render(role: Role, refuse?: string, sheet = () => Promise.resolve(answer)) {
     calls.length = 0;
     const api = {
       changes: () => 0,
-      sheet: () =>
-        refuse ? Promise.reject(new GrpcError(GrpcStatus.FAILED_PRECONDITION, refuse)) : Promise.resolve(answer),
+      sheet: () => (refuse ? Promise.reject(new GrpcError(GrpcStatus.FAILED_PRECONDITION, refuse)) : sheet()),
       marks: () =>
         Promise.resolve([
           NotThereMark.fromPartial({
@@ -155,14 +154,18 @@ describe('the Blockzeiten page', () => {
     });
     const fixture = TestBed.createComponent(DaySheetPage);
     // The sheet and then the marks arrive one after the other.
-    for (let i = 0; i < 4; i++) {
-      await Promise.resolve();
-      fixture.detectChanges();
-      await fixture.whenStable();
-    }
+    const settle = async () => {
+      for (let i = 0; i < 6; i++) {
+        await Promise.resolve();
+        fixture.detectChanges();
+        await fixture.whenStable();
+      }
+    };
+    await settle();
     const el: HTMLElement = fixture.nativeElement;
     return {
       el,
+      settle,
       at: (id: string) => el.querySelector<HTMLElement>(`[data-e2e="${id}"]`),
       all: (id: string) => [...el.querySelectorAll<HTMLInputElement>(`[data-e2e="${id}"]`)],
     };
@@ -188,6 +191,32 @@ describe('the Blockzeiten page', () => {
     toggle.dispatchEvent(new Event('change'));
     await Promise.resolve();
     expect(calls).toEqual(['unmark a']);
+  });
+
+  it('shows no mark and no absence of another date, whatever order the answers come in', async () => {
+    const waiting: ((d: GetDaySheetResponse) => void)[] = [];
+    let late = false;
+    const page = await render(Role.ROLE_SECRETARY, undefined, () =>
+      late ? new Promise((resolve) => waiting.push(resolve)) : Promise.resolve(answer),
+    );
+    late = true;
+    const pick = async (date: string) => {
+      const field = page.at('ds.date') as HTMLInputElement;
+      field.value = date;
+      field.dispatchEvent(new Event('change'));
+      await page.settle();
+    };
+    await pick('2026-11-03');
+    expect(page.at('ds.list')).toBeNull();
+    await pick('2026-11-04');
+    const lara = (className: string) =>
+      GetDaySheetResponse.fromPartial({ ...answer, students: [student('a', 'Lara Wenger', className, true)] });
+    waiting[1]!(lara('zweite'));
+    await page.settle();
+    waiting[0]!(lara('erste'));
+    await page.settle();
+    expect(page.at('ds.row.class')?.textContent).toBe('zweite');
+    expect(page.at('ds.marks')).not.toBeNull();
   });
 
   it('says in words that a date outside an epoch is refused, and shows no list', async () => {

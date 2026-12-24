@@ -1,7 +1,13 @@
 <div class="sk-pagehead">
   <h1 class="sk-h1">{{ i18n.t('meals.title') }}</h1>
-  <sk-meals-tabs />
+  @if (!daily()) {
+    <sk-meals-tabs />
+  }
 </div>
+@if (daily()) {
+  <sk-daily-tabs current="meals" />
+  <sk-meals-tabs />
+}
 @if (failed()) {
   <p class="sk-error" role="alert" data-e2e="meals.failed">{{ i18n.t('meals.error.load') }}</p>
 }

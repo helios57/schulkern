@@ -1,0 +1,104 @@
+@if (form.draft(); as d) {
+  <form class="sk-form sk-card" novalidate (submit)="$event.preventDefault(); save()" data-e2e="absences.change.form">
+    <div class="sk-dl-choices" role="group" [attr.aria-label]="i18n.t('absences.change')">
+      @for (k of kinds(); track k.id) {
+        <button
+          type="button"
+          class="sk-dl-choice"
+          [attr.aria-pressed]="d.kind === k.id"
+          (click)="set({ kind: k.id })"
+          [attr.data-e2e]="`absences.change.${k.id}`"
+        >
+          <span class="sk-strong">{{ i18n.t(k.title) }}</span>
+          <span class="sk-sm sk-muted">{{ i18n.t(k.text, { day: day() }) }}</span>
+        </button>
+      }
+    </div>
+    @if (kindError()) {
+      <p class="sk-error" data-e2e="absences.change.kindError"><sk-icon name="alert" />{{ kindError() }}</p>
+    }
+    @if (d.kind === 'back' && several()) {
+      <sk-field [label]="i18n.t('absences.field.back')" [error]="dayError()">
+        <input
+          skInput
+          skDate
+          class="sk-num"
+          type="text"
+          inputmode="numeric"
+          autocomplete="off"
+          [value]="d.day"
+          (input)="set({ day: value($event) })"
+          data-e2e="absences.change.day"
+        />
+      </sk-field>
+      <label class="sk-check">
+        <input
+          type="checkbox"
+          [checked]="d.afternoon"
+          (change)="set({ afternoon: checked($event) })"
+          data-e2e="absences.change.afternoon"
+        />
+        <span>{{ i18n.t('absences.field.afternoon') }}</span>
+      </label>
+    }
+    @if (d.kind === 'why') {
+      <sk-field [label]="i18n.t('absences.field.why')">
+        <select skInput (change)="set({ categoryId: value($event) })" data-e2e="absences.change.category">
+          @for (c of categories(); track c.id) {
+            <option [value]="c.id" [selected]="d.categoryId === c.id">{{ category(c) }}</option>
+          }
+        </select>
+      </sk-field>
+      <sk-field [label]="i18n.t('absences.field.note')" [help]="i18n.t('absences.field.note.help')">
+        <textarea
+          skInput
+          rows="2"
+          maxlength="500"
+          [value]="d.note"
+          (input)="set({ note: value($event) })"
+          data-e2e="absences.change.note"
+        ></textarea>
+      </sk-field>
+    }
+    @if (past()) {
+      <div class="sk-banner" role="alert" data-e2e="absences.change.past">
+        <sk-icon name="alert" />
+        <div class="sk-grow sk-vstack">
+          <span>{{ i18n.t('absences.past.office') }}</span>
+          <sk-field [label]="i18n.t('absences.field.reason')" [error]="reasonError()">
+            <textarea
+              skInput
+              rows="2"
+              maxlength="500"
+              [value]="d.reason"
+              (input)="set({ reason: value($event) })"
+              data-e2e="absences.change.reason"
+            ></textarea>
+          </sk-field>
+        </div>
+      </div>
+    }
+    <div class="sk-actions">
+      <button skButton (click)="closed.emit()" data-e2e="absences.change.cancel">
+        {{ i18n.t('absences.cancel') }}
+      </button>
+      <button
+        skButton
+        variant="primary"
+        type="submit"
+        [disabled]="form.saving() || gone()"
+        data-e2e="absences.change.save"
+      >
+        {{ i18n.t('absences.save') }}
+      </button>
+    </div>
+    <sk-save-note
+      okId="absences.change.saved"
+      badId="absences.change.failed"
+      [failed]="note()"
+      [jump]="!!kindError() || !!dayError() || !!reasonError()"
+      [stale]="form.stale.is() && !gone()"
+      (reload)="reload()"
+    />
+  </form>
+}

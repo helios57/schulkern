@@ -6970,8 +6970,9 @@ export const MealServiceDefinition = {
     /**
      * Adds a single meal on a day without one, billed as one meal, or signs the child in again for a cancelled day. INVALID_ARGUMENT
      * "student_id", "day" or "menu"; PERMISSION_DENIED "student"; FAILED_PRECONDITION "day_past", "after_cutoff" (a guardian after the
-     * cutoff of the day), "no_lunch_day" for a day without lessons, "weekday_not_served" and "already_waived". By staff the guardians
-     * are told.
+     * cutoff of the day), "no_lunch_day" for a day without lessons, "absent" (she is reported absent for all of the day), "weekday_not_served"
+     * and "already_waived" (a credited meal; staff sign her in again when the absence it was credited for was withdrawn, and it is billed
+     * again). By staff the guardians are told.
      */
     addMeal: {
       name: "AddMeal",

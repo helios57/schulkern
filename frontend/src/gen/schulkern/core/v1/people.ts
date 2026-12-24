@@ -526,7 +526,7 @@ export interface GetDashboardResponse {
     | undefined;
   /**
    * The open requests to the owners of soft rules (slice 2D.4; UJ-17.S45): their number and the oldest one; for
-   * the school admin only, zero for everyone else.
+   * the school admin every one, for the secretary those she decides (slice 6C.1).
    */
   openRequests: number;
   /** The request that has waited longest; unset when there is none. */

@@ -80,7 +80,7 @@ const ScopeTeachers = "teachers"
 // ScopeKitchen reaches the kitchen staff and the school admin (slice 3A.1): the days whose meal count changed, never a reason.
 const ScopeKitchen = "kitchen"
 
-// ScopeCare reaches the care staff (slice 9B.7): that a list of the children changed, never whose entry.
+// ScopeCare reaches the care staff (slices 9B.7, 6C.0): that a list of the children or a group changed, never whose entry.
 const ScopeCare = "care"
 
 // ScopeFinance reaches the finance role (slice 3A.1): a change of what it keeps, the payload carries IDs only.

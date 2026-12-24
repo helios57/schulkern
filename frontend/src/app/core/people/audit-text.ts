@@ -3,6 +3,7 @@ import { roleFromJSON } from '../../../gen/schulkern/core/v1/session';
 import { I18n, I18nKey } from '../i18n/i18n';
 import { ROLE_KEYS } from '../shell/shell';
 import { CURRICULA, PHONE_KINDS, SEXES, countryName, formatPhone, languageName } from './contact';
+import { daysText } from '../requests/request';
 import { PALETTE_NAMES } from '../settings/palette';
 import { FIELD_KEYS, STATUS, flagKeys, gradeLabel, gradeNames, numericDate, zurichDateTime } from './labels';
 import { deputyDays } from './deputy-days';
@@ -30,6 +31,11 @@ const SETTINGS_SECTIONS: Readonly<Record<string, I18nKey>> = {
   theme: 'people.audit.settings.theme',
   // Slice 5A.3: the offered languages.
   languages: 'people.audit.settings.languages',
+  noon: 'people.audit.settings.noon',
+  // Slice 6C.0: the lines of the bus, the groups of the care, the prepared broadcasts.
+  bus_route: 'people.audit.settings.bus_route',
+  care_offer: 'people.audit.settings.care_offer',
+  broadcast_template: 'people.audit.settings.broadcast_template',
   time_windows: 'people.audit.settings.time_windows',
   // Slice 2A.1: the workload bands, and an epoch of the year (feature epochs).
   workload_bands: 'people.audit.settings.workload_bands',
@@ -129,6 +135,9 @@ const ACTIONS: Readonly<Record<string, I18nKey>> = {
   STUDENT_GRID_UNLOCKED: 'people.trail.action.STUDENT_GRID_UNLOCKED',
   STUDENT_GRID_UNLOCK_REMOVED: 'people.trail.action.STUDENT_GRID_UNLOCK_REMOVED',
   COACH_DEPUTY_SET: 'people.trail.action.COACH_DEPUTY_SET',
+  BUS_RIDES_SET: 'people.trail.action.BUS_RIDES_SET',
+  ABSENCE_CONFIRMED: 'people.trail.action.ABSENCE_CONFIRMED',
+  ABSENCE_CHANGED: 'people.trail.action.ABSENCE_CHANGED',
   SETTINGS_CHANGED: 'people.trail.action.SETTINGS_CHANGED',
   // Slice 1D.20: a command made with a personal API key whose service wrote no row of its own.
   API_CALL: 'people.trail.action.API_CALL',
@@ -249,6 +258,12 @@ export const ACTION_GROUPS: readonly ActionGroup[] = [
       'STUDENT_GRID_UNLOCK_REMOVED',
       'COACH_DEPUTY_SET',
     ],
+    overrides: false,
+  },
+  {
+    id: 'daily',
+    key: 'people.trail.group.daily',
+    actions: ['BUS_RIDES_SET', 'ABSENCE_CONFIRMED', 'ABSENCE_CHANGED'],
     overrides: false,
   },
   {
@@ -654,6 +669,15 @@ export class AuditText {
   enrolmentsExport(value: string): { epoch: string; rows: string; missing: string } {
     const field = (name: string): string => new RegExp(name + '=(\\d+)').exec(value)?.[1] ?? '0';
     return { epoch: field('epoch'), rows: field('rows'), missing: field('missing') };
+  }
+
+  /** The days of an absence, "2026-11-16|2026-11-18|DAY", or the stretches that were left of one, joined by ";". */
+  private absence(value: string): string {
+    return value
+      .split(';')
+      .filter(Boolean)
+      .map((span) => daysText(this.i18n, span))
+      .join('; ');
   }
 
   /** A coach's deputy as the trail stores it, "Petra Lang · 2026-11-02|2026-11-13", as "Petra Lang · 02.11.–13.11.2026" (slice 2D.19). */
@@ -1138,6 +1162,18 @@ export class AuditText {
         return this.i18n.t('people.trail.change.deputy', {
           before: this.deputy(entry.before),
           after: this.deputy(entry.after),
+        });
+      case 'BUS_RIDES_SET':
+        return this.i18n.t('people.trail.change.busRides', {
+          before: entry.before || this.i18n.t('people.none'),
+          after: entry.after || this.i18n.t('people.none'),
+        });
+      case 'ABSENCE_CONFIRMED':
+        return this.absence(entry.after);
+      case 'ABSENCE_CHANGED':
+        return this.i18n.t('people.trail.change.absence', {
+          before: this.absence(entry.before),
+          after: this.absence(entry.after) || this.i18n.t('people.none'),
         });
       case 'PERSON_CREATED':
         return entry.after

@@ -99,8 +99,9 @@ func moveLunch(ctx context.Context, tx pgx.Tx, m people.YearMove, on bool) error
 	if err != nil {
 		return err
 	}
+	// Who is absent on a day that came or went follows with the fact of the absences (settings.CalendarEffects).
 	for _, id := range students {
-		if err := settleStudent(ctx, tx, m.At, id, r, m.ActorID); err != nil {
+		if err := new(Service).settleStudent(ctx, tx, m.At, id, r, m.ActorID); err != nil {
 			return err
 		}
 		// The page and the kitchen draw the days that came or went again, also when nothing was billed for them.
@@ -211,7 +212,7 @@ func (y yearMove) singles(ctx context.Context, db querier, studentID string, r r
 	for _, o := range st.overrides {
 		_, off := st.calendar.holiday(o.Day)
 		switch {
-		case !o.Extra || o.CancelledAt != nil || o.Day.Before(today) || off || !r.served(o.Site, o.Day).Has(o.Day),
+		case !o.Extra || o.off() || o.Day.Before(today) || off || !r.served(o.Site, o.Day).Has(o.Day),
 			slices.ContainsFunc(list, func(s subscription) bool { return s.span(o.Day).Holds(o.Day) && s.Weekdays.Has(o.Day) }):
 		case y.Was.Holds(o.Day) && !y.Is.Holds(o.Day):
 			out = append(out, news{KindCancelled, o.Day})

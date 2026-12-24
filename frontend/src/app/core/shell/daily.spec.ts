@@ -1,0 +1,36 @@
+import { Role } from '../../../gen/schulkern/core/v1/session';
+import { dailyEntry, dailyTabs } from './daily';
+
+const ids = (view: Role, ...features: string[]) => dailyTabs(view, features).map((t) => t.id);
+
+describe('the daily area of the menu', () => {
+  it('shows each view the pages of the enabled features only', () => {
+    const all = ['epochs', 'bus', 'absences', 'care'];
+    expect(ids(Role.ROLE_SECRETARY, ...all)).toEqual(['absences', 'daysheet', 'bus']);
+    expect(ids(Role.ROLE_TEACHER, ...all)).toEqual(['absences', 'daysheet']);
+    expect(ids(Role.ROLE_GUARDIAN, ...all)).toEqual(['absences']);
+    expect(ids(Role.ROLE_KITCHEN_STAFF, ...all)).toEqual([]);
+    // The lunch is a page of the daily area for a family; everyone else keeps it as an entry of its own.
+    expect(ids(Role.ROLE_GUARDIAN, ...all, 'meals')).toEqual(['absences', 'meals']);
+    expect(ids(Role.ROLE_TEACHER, 'meals')).toEqual([]);
+    expect(ids(Role.ROLE_SECRETARY, 'meals')).toEqual([]);
+    expect(ids(Role.ROLE_SCHOOL_ADMIN)).toEqual([]);
+  });
+
+  it('has one entry, and the day sheet or the lunch alone keeps its own', () => {
+    expect(dailyEntry(Role.ROLE_SECRETARY, ['epochs'])).toBeUndefined();
+    expect(dailyEntry(Role.ROLE_SECRETARY, ['epochs', 'bus'])).toEqual({
+      path: '/modules/daysheet',
+      label: 'shell.nav.daily',
+    });
+    expect(dailyEntry(Role.ROLE_SCHOOL_ADMIN, ['bus'])?.label).toBe('shell.daily.bus');
+    expect(dailyEntry(Role.ROLE_TEACHER, ['absences'])?.label).toBe('shell.nav.presence');
+    expect(dailyEntry(Role.ROLE_GUARDIAN, ['absences', 'epochs'])?.label).toBe('shell.daily.absences');
+    expect(dailyEntry(Role.ROLE_GUARDIAN, ['bus'])).toBeUndefined();
+    expect(dailyEntry(Role.ROLE_GUARDIAN, ['meals'])).toBeUndefined();
+    expect(dailyEntry(Role.ROLE_GUARDIAN, ['meals', 'absences'])).toEqual({
+      path: '/absences',
+      label: 'shell.nav.daily',
+    });
+  });
+});

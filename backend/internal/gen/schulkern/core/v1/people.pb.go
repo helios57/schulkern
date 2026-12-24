@@ -1380,7 +1380,7 @@ type GetDashboardResponse struct {
 	// (the feature fills it through a core interface).
 	Enrolment *EnrolmentStanding `protobuf:"bytes,6,opt,name=enrolment,proto3" json:"enrolment,omitempty"`
 	// The open requests to the owners of soft rules (slice 2D.4; UJ-17.S45): their number and the oldest one; for
-	// the school admin only, zero for everyone else.
+	// the school admin every one, for the secretary those she decides (slice 6C.1).
 	OpenRequests int32 `protobuf:"varint,7,opt,name=open_requests,json=openRequests,proto3" json:"open_requests,omitempty"`
 	// The request that has waited longest; unset when there is none.
 	OldestRequest *OldestRequest `protobuf:"bytes,8,opt,name=oldest_request,json=oldestRequest,proto3" json:"oldest_request,omitempty"`

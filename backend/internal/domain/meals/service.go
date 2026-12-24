@@ -21,6 +21,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/people"
+	"github.com/helios57/schulkern/backend/internal/core/presence"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	mealsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/meals/v1"
 )
@@ -40,6 +41,8 @@ type Service struct {
 	pool  *pgxpool.Pool
 	clock clock.Clock
 	log   *slog.Logger
+	// absences knows who is reported absent; without the feature nobody is.
+	absences Absences
 	// commands is where the commands run: the pool, or the transaction of a caller (NewServiceOn).
 	commands beginner
 }
@@ -57,6 +60,12 @@ func NewService(pool *pgxpool.Pool, c clock.Clock, log *slog.Logger) *Service {
 // transaction): each runs as a savepoint of it.
 func NewServiceOn(tx pgx.Tx, c clock.Clock, log *slog.Logger) *Service {
 	return &Service{commands: tx, clock: c, log: log}
+}
+
+// WithPresence sets who is expected at the school (feature.Deps.Presence).
+func (s *Service) WithPresence(p *presence.Hooks) *Service {
+	s.absences = Absences{Presence: p}
+	return s
 }
 
 type querier interface {
@@ -381,7 +390,8 @@ func siteOf(ctx context.Context, db querier, studentID string, day time.Time) (i
 	return
 }
 
-// lockStudent makes the commands on one student's lunch wait for each other; the caller holds no other student.
+// lockStudent makes the commands on one student's lunch wait for each other. Whoever needs several students in one transaction (the import, a change
+// of the calendar) takes them in the order of their IDs.
 func lockStudent(ctx context.Context, tx pgx.Tx, studentID string) error {
 	_, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('meals:' || $1))`, studentID)
 	return err
@@ -487,15 +497,15 @@ func names(list []guardian) []string {
 }
 
 // announce writes the live events of a change of a student's lunch: her guardians and the staff read the student again, the kitchen
-// the days from first to last (last zero: every later day). The kitchen's event names no student.
-func announce(ctx context.Context, tx pgx.Tx, now time.Time, studentID string, first, last time.Time) error {
+// the days from first to last (last zero: every later day). The kitchen's event names no student. silent are guardians who hear nothing.
+func announce(ctx context.Context, tx pgx.Tx, now time.Time, studentID string, first, last time.Time, silent ...string) error {
 	booking, billing, err := guardians(ctx, tx, studentID, dayOf(now))
 	if err != nil {
 		return err
 	}
 	scopes := []string{events.ScopeOffice, events.ScopeFinance}
 	for _, g := range append(booking, billing...) {
-		if scope := events.UserScope(g.UserID); !slices.Contains(scopes, scope) {
+		if scope := events.UserScope(g.UserID); !slices.Contains(scopes, scope) && !slices.Contains(silent, g.UserID) {
 			scopes = append(scopes, scope)
 		}
 	}

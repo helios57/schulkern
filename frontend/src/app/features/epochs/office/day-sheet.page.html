@@ -4,6 +4,7 @@
     <p class="sk-sm sk-muted sk-m0">{{ i18n.t('epochs.ds.lead') }}</p>
   </div>
 </header>
+<sk-daily-tabs current="daysheet" />
 
 @if (error()) {
   <p class="sk-error" role="alert" data-e2e="ds.error"><sk-icon name="alert" />{{ error() }}</p>
@@ -88,7 +89,7 @@
 
   @if (!date()) {
     <p class="sk-sm sk-muted" data-e2e="ds.pickDate">{{ i18n.t('epochs.ds.pickDate') }}</p>
-  } @else if (data()) {
+  } @else if (current()) {
     <section class="sk-card sk-vstack" aria-labelledby="ds-list" data-e2e="ds.list">
       <div class="sk-ex-head">
         <h2 class="sk-h3 sk-m0" id="ds-list">{{ dateText() }}</h2>
@@ -171,5 +172,35 @@
         </ul>
       }
     </section>
+    @if (hasAbsences()) {
+      <section class="sk-card sk-vstack" aria-labelledby="ds-abs" data-e2e="ds.absent">
+        <div class="sk-cluster">
+          <h2 class="sk-h3 sk-grow sk-m0" id="ds-abs">{{ i18n.t('epochs.ds.abs.title') }}</h2>
+          <span class="sk-chip sk-num" data-e2e="ds.absent.count">{{ absent().length }}</span>
+        </div>
+        @if (absent().length === 0) {
+          <p class="sk-sm sk-muted sk-m0" data-e2e="ds.absent.none">{{ i18n.t('epochs.ds.abs.none') }}</p>
+        } @else {
+          <ul class="sk-list">
+            @for (a of absent(); track a.studentId) {
+              <li data-e2e="ds.absent.item">
+                <span class="sk-list-main">
+                  <span class="sk-list-title">{{ a.name }}</span>
+                  <span class="sk-list-meta">{{ absentLine(a) }}</span>
+                </span>
+              </li>
+            }
+          </ul>
+        }
+        <p class="sk-xs sk-muted sk-m0">{{ i18n.t('epochs.ds.abs.help') }}</p>
+        <a
+          class="sk-btn sk-self-start"
+          routerLink="/absences"
+          [queryParams]="{ day: date() }"
+          data-e2e="ds.absent.all"
+          >{{ i18n.t('epochs.ds.abs.all') }}</a
+        >
+      </section>
+    }
   }
 }

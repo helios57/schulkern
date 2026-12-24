@@ -1,0 +1,144 @@
+/* The daily features (milestone 6C; boards BusRoutes, BusRiders, CareOffers, BroadcastTemplates, AbsenceReport, Absences): what the
+   boards express with inline styles. Semantic tokens only, no colour literals. */
+
+/* The tabs of the daily area scroll in one row where they do not fit. */
+.sk-dl-tabs {
+  flex-wrap: wrap;
+}
+
+.sk-dl-form {
+  max-width: 760px;
+}
+
+.sk-dl-set {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* The weekdays: wide enough to touch, as many in a row as fit. */
+.sk-dl-week {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+}
+
+.sk-dl-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 14px;
+  align-items: start;
+}
+
+.sk-dl-plain {
+  margin: 0;
+  padding-left: 20px;
+  overflow-wrap: anywhere;
+}
+
+/* The stops of a line: a numbered list whose entries hold their fields and buttons. */
+.sk-dl-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sk-dl-stop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--sk-border);
+}
+
+.sk-dl-stop > .sk-field {
+  flex: 2 1 220px;
+}
+
+.sk-dl-times {
+  display: flex;
+  flex: 1 1 200px;
+  gap: 12px;
+}
+
+.sk-dl-times > .sk-field {
+  flex: 1 1 88px;
+  min-width: 0;
+}
+
+.sk-dl-item {
+  flex-wrap: wrap;
+}
+
+.sk-dl-item > .sk-list-main {
+  flex: 1 1 200px;
+}
+
+/* A message in one language. */
+.sk-dl-lang {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sk-dl-lang > legend {
+  padding: 0 0 8px;
+}
+
+/* What becomes of an absence: one button for each, with what it means below its name. */
+.sk-dl-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 8px;
+}
+
+.sk-dl-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid var(--sk-border);
+  border-radius: var(--sk-r);
+  background: var(--sk-surface);
+  color: var(--sk-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sk-dl-choice[aria-pressed='true'] {
+  border-color: var(--sk-primary);
+  background: var(--sk-primary-soft);
+}
+
+.sk-dl-full {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
+.sk-dl-mail {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  overflow-wrap: anywhere;
+}
+
+/* The day of the absence list: the arrows beside the date, the class beside or below. */
+.sk-dl-daybar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 12px;
+}
+
+.sk-dl-daybar > .sk-field {
+  flex: 0 1 180px;
+  min-width: 130px;
+}

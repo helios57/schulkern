@@ -2,6 +2,7 @@ import { DestroyRef, Injectable, inject } from '@angular/core';
 import { GrpcStatus, NG_GO_RPC_CLIENT } from 'nggorpc';
 import { Observable, Subject, Subscription, filter } from 'rxjs';
 import { Event, SubscribeResponse, EventServiceDefinition } from '../../../gen/schulkern/events/v1/events';
+import { LostReads } from './call-queue';
 
 /**
  * The live event of a changed half-day timetable (scopes: the student's family, the office, every teacher): the pages that show
@@ -23,6 +24,7 @@ export class EventStream {
   private readonly snapshot = new Subject<void>();
   private subscription: Subscription | null = null;
   private readonly cursor = new EventCursor();
+  private readonly lostReads = inject(LostReads, { optional: true });
 
   /** Emits when the stores must reload. */
   readonly snapshots: Observable<void> = this.snapshot.asObservable();
@@ -64,8 +66,12 @@ export class EventStream {
 
   private apply(batch: SubscribeResponse): void {
     const fresh = this.cursor.take(batch);
-    if (fresh === null) this.snapshot.next();
-    else for (const event of fresh) this.events.next(event);
+    // The connection took a read with it: the event that asked for it was heard and its answer never came, so the pages read everything again. Now is
+    // the time to ask: the stream resumes the moment the connection breaks, before the read has failed.
+    if (fresh === null || this.lostReads?.any) {
+      this.lostReads?.clear();
+      this.snapshot.next();
+    } else for (const event of fresh) this.events.next(event);
   }
 }
 

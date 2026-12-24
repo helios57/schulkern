@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -31,6 +32,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/core/presence"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
@@ -57,6 +59,8 @@ const (
 	SectionSchoolStart = "school_start"
 	// SectionLanguages is the languages the school offers (slice 5A.3).
 	SectionLanguages = "languages"
+	// SectionNoon is when the morning ends and the afternoon begins.
+	SectionNoon = "noon"
 )
 
 // Service implements SettingsService.
@@ -143,7 +147,7 @@ func (s *Service) SaveSchoolSettings(ctx context.Context, req *corev1.SaveSchool
 		}
 	}
 	out := &corev1.SaveSchoolSettingsResponse{}
-	w, err := s.section(req, out)
+	w, err := s.section(p, req, out)
 	if err != nil {
 		return nil, err
 	}
@@ -349,7 +353,7 @@ func (s *Service) ChangeCalendar(ctx context.Context, tx pgx.Tx, p session.Princ
 		return err
 	}
 	today := s.today()
-	changes, err := compared(SectionCalendar, func(context.Context, pgx.Tx, time.Time, time.Time) error { return apply() })(ctx, tx, now, today)
+	changes, err := compared(SectionCalendar, s.withSchoolDays(p.UserID, func(context.Context, pgx.Tx, time.Time, time.Time) error { return apply() }))(ctx, tx, now, today)
 	if err != nil {
 		return err
 	}
@@ -568,11 +572,37 @@ func invalidArgument(err error) error {
 
 var errKeyReused = errors.New("settingsrpc: the idempotency key belongs to another command")
 
+// schoolDays are the school days from today on, as far as a school plans ahead.
+func schoolDays(ctx context.Context, tx pgx.Tx, today time.Time) ([]time.Time, error) {
+	return presence.SchoolDays(ctx, tx, today, today.AddDate(3, 0, 0))
+}
+
+// withSchoolDays tells the features which school days a change of the calendar opens and closes, in its transaction.
+func (s *Service) withSchoolDays(actor string, change func(ctx context.Context, tx pgx.Tx, now, today time.Time) error) func(ctx context.Context, tx pgx.Tx, now, today time.Time) error {
+	return func(ctx context.Context, tx pgx.Tx, now, today time.Time) error {
+		before, err := schoolDays(ctx, tx, today)
+		if err != nil {
+			return err
+		}
+		if err := change(ctx, tx, now, today); err != nil {
+			return err
+		}
+		after, err := schoolDays(ctx, tx, today)
+		if err != nil {
+			return err
+		}
+		without := func(a, b []time.Time) []time.Time {
+			return slices.DeleteFunc(slices.Clone(a), func(d time.Time) bool { return slices.ContainsFunc(b, d.Equal) })
+		}
+		return s.usages.CalendarChanged(ctx, tx, settings.CalendarChange{ActorUserID: actor, Opened: without(after, before), Closed: without(before, after)}, now)
+	}
+}
+
 // section checks the request before any transaction and returns its write.
-func (s *Service) section(req *corev1.SaveSchoolSettingsRequest, out *corev1.SaveSchoolSettingsResponse) (write, error) {
+func (s *Service) section(p session.Principal, req *corev1.SaveSchoolSettingsRequest, out *corev1.SaveSchoolSettingsResponse) (write, error) {
 	switch sec := req.GetSection().(type) {
 	case *corev1.SaveSchoolSettingsRequest_School:
-		school := settings.School{Name: sec.School.GetName(), ShortName: sec.School.GetShortName(), PrivacyURL: sec.School.GetPrivacyUrl()}
+		school := settings.School{Name: sec.School.GetName(), ShortName: sec.School.GetShortName(), PrivacyURL: sec.School.GetPrivacyUrl(), Phone: sec.School.GetPhone()}
 		clean, err := settings.CleanSchool(school)
 		if err != nil {
 			return nil, invalidArgument(err)
@@ -606,7 +636,7 @@ func (s *Service) section(req *corev1.SaveSchoolSettingsRequest, out *corev1.Sav
 		if _, err := settings.CleanCalendar(c); err != nil {
 			return nil, invalidArgument(err)
 		}
-		return compared(SectionCalendar, func(ctx context.Context, tx pgx.Tx, now, today time.Time) error {
+		return compared(SectionCalendar, s.withSchoolDays(p.UserID, func(ctx context.Context, tx pgx.Tx, now, today time.Time) error {
 			was, err := settings.YearDays(ctx, tx, c.YearID)
 			if err != nil {
 				return err
@@ -618,7 +648,6 @@ func (s *Service) section(req *corev1.SaveSchoolSettingsRequest, out *corev1.Sav
 			if err := settings.SaveCalendar(ctx, tx, today, c); err != nil {
 				return err
 			}
-			p, _ := session.PrincipalFrom(ctx) // SaveSchoolSettings asked for it
 			if s.yearMoved != nil && c.YearID != "" && !(was.First.Equal(c.First) && was.Last.Equal(c.Last)) {
 				if err := s.yearMoved(ctx, tx, now, p.UserID, c.YearID, was, c); err != nil {
 					return err
@@ -633,7 +662,7 @@ func (s *Service) section(req *corev1.SaveSchoolSettingsRequest, out *corev1.Sav
 				return err
 			}
 			return s.daysOffChanged(ctx, tx, now, p, c.YearID, before, after)
-		}), nil
+		})), nil
 	case *corev1.SaveSchoolSettingsRequest_SignIn:
 		in := settings.SignIn{Microsoft: sec.SignIn.GetMicrosoft(), Google: sec.SignIn.GetGoogle(), LoginGrade: int(sec.SignIn.GetLoginGrade())}
 		if in.LoginGrade < 1 || in.LoginGrade > 12 {
@@ -649,6 +678,14 @@ func (s *Service) section(req *corev1.SaveSchoolSettingsRequest, out *corev1.Sav
 		}
 		return compared(SectionLanguages, func(ctx context.Context, tx pgx.Tx, now, _ time.Time) error {
 			return saveLanguages(ctx, tx, now, languages)
+		}), nil
+	case *corev1.SaveSchoolSettingsRequest_Noon:
+		noon, err := settings.CleanNoon(sec.Noon)
+		if err != nil {
+			return nil, invalidArgument(err)
+		}
+		return compared(SectionNoon, func(ctx context.Context, tx pgx.Tx, now, _ time.Time) error {
+			return settings.SaveNoon(ctx, tx, now, noon)
 		}), nil
 	case *corev1.SaveSchoolSettingsRequest_ApiAccess:
 		access := apiAccessOf(sec.ApiAccess)
@@ -787,7 +824,10 @@ func (s *Service) section(req *corev1.SaveSchoolSettingsRequest, out *corev1.Sav
 		if _, err := settings.CleanTravel(travel); err != nil {
 			return nil, invalidArgument(err)
 		}
-		return func(ctx context.Context, tx pgx.Tx, _, today time.Time) ([]settings.Change, error) {
+		return func(ctx context.Context, tx pgx.Tx, now, today time.Time) ([]settings.Change, error) {
+			if err := s.usages.KeepSites(ctx, tx, sites, now); err != nil {
+				return nil, err
+			}
 			changes, err := settings.SaveSites(ctx, tx, today, sites, classes, rooms)
 			if err != nil {
 				return nil, err
@@ -950,10 +990,11 @@ func RoleNamesProto(names i18n.RoleNames) []*corev1.RoleName {
 // Proto is the wire form of the settings.
 func Proto(a settings.All) *corev1.SchoolSettings {
 	out := &corev1.SchoolSettings{
-		School:   &corev1.SchoolIdentity{Name: a.School.Name, ShortName: a.School.ShortName, PrivacyUrl: a.School.PrivacyURL},
+		School:   &corev1.SchoolIdentity{Name: a.School.Name, ShortName: a.School.ShortName, PrivacyUrl: a.School.PrivacyURL, Phone: a.School.Phone},
 		Calendar: &corev1.SchoolCalendar{FirstDay: dateProto(a.Calendar.First), LastDay: dateProto(a.Calendar.Last), YearId: a.Calendar.YearID},
 		SignIn:   &corev1.SignInSettings{Microsoft: a.SignIn.Microsoft, Google: a.SignIn.Google, LoginGrade: int32(a.SignIn.LoginGrade)},
 		Version:  a.Version,
+		Noon:     a.Noon,
 
 		Languages: &corev1.LanguageSettings{DefaultLanguage: string(a.Languages.Default)},
 		Reach:     reachProto(a.Reach),
@@ -1024,7 +1065,10 @@ func sectionJSON(a settings.All, section string) string {
 			Name       string `json:"name"`
 			ShortName  string `json:"short_name"`
 			PrivacyURL string `json:"privacy_url"`
-		}{a.School.Name, a.School.ShortName, a.School.PrivacyURL}
+			Phone      string `json:"phone,omitempty"`
+		}{a.School.Name, a.School.ShortName, a.School.PrivacyURL, a.School.Phone}
+	case SectionNoon:
+		v = a.Noon
 	case SectionLanguages:
 		v = struct {
 			Offered []i18n.Locale `json:"offered"`

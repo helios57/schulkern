@@ -15,6 +15,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/people"
+	"github.com/helios57/schulkern/backend/internal/core/presence"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/printouts"
@@ -117,6 +118,33 @@ func (s *Service) GetDaySheet(ctx context.Context, req *epochsv1.GetDaySheetRequ
 			}
 		}
 		out.Students = append(out.Students, st)
+	}
+	if out.Absent, err = s.absent(ctx, v.date, out.Students); err != nil {
+		return nil, s.done("reading the absences", err)
+	}
+	return out, nil
+}
+
+// absent are the students of the sheet who are reported absent on the date.
+func (s *Service) absent(ctx context.Context, date time.Time, students []*epochsv1.DaySheetStudent) ([]*epochsv1.DaySheetAbsent, error) {
+	if date.IsZero() {
+		return nil, nil
+	}
+	ids := make([]string, 0, len(students))
+	for _, st := range students {
+		ids = append(ids, st.StudentId)
+	}
+	days, err := s.presence.On(ctx, s.db, date, ids)
+	if err != nil {
+		return nil, err
+	}
+	var out []*epochsv1.DaySheetAbsent
+	for _, st := range students {
+		d := days[st.StudentId]
+		morning, afternoon := d.Morning.Why == presence.Absent, d.Afternoon.Why == presence.Absent
+		if morning || afternoon {
+			out = append(out, &epochsv1.DaySheetAbsent{StudentId: st.StudentId, Name: st.Name, ClassName: st.ClassName, Morning: morning, Afternoon: afternoon})
+		}
 	}
 	return out, nil
 }

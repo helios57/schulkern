@@ -103,6 +103,7 @@ a{color:inherit}
             <dl class="sk-kv">
               <dt>Name</dt><dd>{{schoolName}}</dd>
               <dt>Kurzname</dt><dd>{{shortName}}</dd>
+              <dt>Telefon des Sekretariats</dt><dd class="sk-num">044 000 33 55</dd>
               <dt>Datenschutzerklärung</dt><dd style="overflow-wrap: anywhere">https://spiel-schule.example.ch/datenschutz</dd>
             </dl>
             <p class="sk-help" style="margin: 0">Der Kurzname steht in der Kopfzeile, in E-Mails und auf Ausdrucken. Das Logo wird unter <a href="ThemeStudio.dc.html">Erscheinungsbild</a> gewählt.</p>
@@ -117,6 +118,11 @@ a{color:inherit}
                 <label class="sk-label" for="ss-short">Kurzname</label>
                 <input class="sk-input" id="ss-short" type="text" autocomplete="off" value="{{dShort}}" onChange="{{setShort}}">
                 <div class="sk-help">Steht in der Kopfzeile, in E-Mails und auf Ausdrucken.</div>
+              </div>
+              <div class="sk-field">
+                <label class="sk-label" for="ss-phone">Telefon des Sekretariats</label>
+                <input class="sk-input sk-num" id="ss-phone" type="tel" autocomplete="off" value="044 000 33 55">
+                <div class="sk-help">Familien sehen die Nummer, wenn sie die Schule anrufen sollen.</div>
               </div>
               <div class="sk-actions">
                 <button type="button" class="sk-btn" onClick="{{cancel}}">Abbrechen</button>

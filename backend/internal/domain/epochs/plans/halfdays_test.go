@@ -140,6 +140,14 @@ func TestHalfDays_hint(t *testing.T) {
 			t.Errorf("outside to %s with a holiday: %q", to.Format(time.DateOnly), got)
 		}
 	}
+	// The border of the half-days is the school's *Mittag*: with a noon after the module it lies in the morning, which Leo attends.
+	if _, err := s.pool.Exec(context.Background(), `UPDATE school_settings SET noon = '15:45'`); err != nil {
+		t.Fatal(err)
+	}
+	hooks.SetPresence(attends{periods: []halfdays.Period{{From: epochStart, To: epochEnd, Attends: half(t, mornings)}}})
+	if got := read(lukas); got != "" {
+		t.Errorf("a module that ends at noon: %q", got)
+	}
 	hooks.SetPresence(attends{err: errors.New("broken")})
 	_, err = s.svc.GetPlan(lukas, &epochsv1.GetPlanRequest{StudentId: leo})
 	if code(err) != codes.Internal {

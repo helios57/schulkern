@@ -22,6 +22,12 @@ const (
 	NoticeMealHalfDays Key = "notice.meals.halfdays"
 	HalfDaysMealsStay  Key = "halfdays.meals.stay"
 	HalfDaysMealsHit   Key = "halfdays.meals.hit"
+	// MealsAbsent: a reported absence takes the lunch of the {days} away; MealsAbsentStays: on {days} that she misses in part it stays;
+	// MealsAbsentLate: the cutoff of today, {time}, has passed. MealsMoreDays shortens a long list to {days} and {n} more.
+	MealsAbsent      Key = "meals.absent"
+	MealsAbsentStays Key = "meals.absent_stays"
+	MealsAbsentLate  Key = "meals.absent_late"
+	MealsMoreDays    Key = "meals.more_days"
 	// NoticeMealWithReduction ({percent}) and NoticeMealWithoutReduction follow NoticeMealSubscribed or NoticeMealChanged for who pays.
 	NoticeMealWithReduction    Key = "notice.meals.with_reduction"
 	NoticeMealWithoutReduction Key = "notice.meals.without_reduction"
@@ -134,6 +140,10 @@ var mealCatalogs = map[Locale]map[Key]string{
 		NoticeMealHalfDays:         "Die Halbtage von {student} ändern ab {subject}. An diesen Tagen fällt ein Halbtag weg, und das Mittagessen ist angemeldet: {after}. Bitte entscheiden, ob das Abo so bleibt; es ändert sich nicht von selbst.",
 		HalfDaysMealsStay:          "Das Abo bleibt, wie es ist: {days}.",
 		HalfDaysMealsHit:           "An diesen Tagen fällt ein Halbtag weg, und das Mittagessen ist angemeldet: {days}. Das Abo ändert sich nicht von selbst.",
+		MealsAbsent:                "Abgemeldet: {days}.",
+		MealsAbsentStays:           "Bleibt angemeldet, weil nur ein Teil des Tages fehlt: {days}. Wer dann nicht isst, meldet das Essen unter Mittagstisch ab.",
+		MealsAbsentLate:            "Der Annahmeschluss des Mittagstischs ({time}) ist vorbei.",
+		MealsMoreDays:              "{days} und {n} weitere Tage",
 		NoticeMealWithReduction:    "Ermässigung: {percent} %.",
 		NoticeMealWithoutReduction: "Es gilt keine Ermässigung mehr.",
 		MealBillStaff:              "Mittagstisch, Personal",
@@ -170,6 +180,10 @@ var mealCatalogs = map[Locale]map[Key]string{
 		NoticeMealHalfDays:         "Les demi-journées de {student} changent dès le {subject}. Ces jours-là, une demi-journée tombe et le repas de midi est inscrit: {after}. Merci de décider si l’abonnement reste ainsi; il ne change pas tout seul.",
 		HalfDaysMealsStay:          "L’abonnement reste tel quel: {days}.",
 		HalfDaysMealsHit:           "Ces jours-là, une demi-journée tombe et le repas de midi est inscrit: {days}. L’abonnement ne change pas tout seul.",
+		MealsAbsent:                "Désinscription: {days}.",
+		MealsAbsentStays:           "Reste inscrit, car seule une partie de la journée manque: {days}. Si l’enfant ne mange pas, annule le repas sous Repas de midi.",
+		MealsAbsentLate:            "L’heure limite des repas de midi ({time}) est passée.",
+		MealsMoreDays:              "{days} et {n} autres jours",
 		NoticeMealWithReduction:    "Réduction: {percent} %.",
 		NoticeMealWithoutReduction: "La réduction ne s’applique plus.",
 		MealBillStaff:              "Repas de midi, personnel",
@@ -206,6 +220,10 @@ var mealCatalogs = map[Locale]map[Key]string{
 		NoticeMealHalfDays:         "Le mezze giornate di {student} cambiano dal {subject}. In questi giorni una mezza giornata cade e il pranzo è iscritto: {after}. Decidere se l’abbonamento resta così; non cambia da solo.",
 		HalfDaysMealsStay:          "L’abbonamento resta com’è: {days}.",
 		HalfDaysMealsHit:           "In questi giorni una mezza giornata cade e il pranzo è iscritto: {days}. L’abbonamento non cambia da solo.",
+		MealsAbsent:                "Disiscrizione: {days}.",
+		MealsAbsentStays:           "Resta iscritto perché manca solo una parte della giornata: {days}. Se il bambino non mangia, annulla il pasto alla voce Pranzo.",
+		MealsAbsentLate:            "Il termine per il pranzo ({time}) è passato.",
+		MealsMoreDays:              "{days} e altri {n} giorni",
 		NoticeMealWithReduction:    "Riduzione: {percent} %.",
 		NoticeMealWithoutReduction: "La riduzione non vale più.",
 		MealBillStaff:              "Mensa, personale",
@@ -242,6 +260,10 @@ var mealCatalogs = map[Locale]map[Key]string{
 		NoticeMealHalfDays:         "The half-days of {student} change from {subject}. On these days a half-day falls away and lunch is booked: {after}. Please decide whether the subscription stays like this; it does not change by itself.",
 		HalfDaysMealsStay:          "The subscription stays as it is: {days}.",
 		HalfDaysMealsHit:           "On these days a half-day falls away and lunch is booked: {days}. The subscription does not change by itself.",
+		MealsAbsent:                "Cancelled: {days}.",
+		MealsAbsentStays:           "Stays booked because only part of the day is missed: {days}. If the child does not eat then, cancel the meal under Lunch.",
+		MealsAbsentLate:            "The cutoff of the lunch ({time}) has passed.",
+		MealsMoreDays:              "{days} and {n} more days",
 		NoticeMealWithReduction:    "Reduction: {percent} %.",
 		NoticeMealWithoutReduction: "There is no reduction any more.",
 		MealBillStaff:              "Lunch, staff",

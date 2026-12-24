@@ -36,7 +36,7 @@ class FallbackPage {}
 
 /** Routes with their paths and guards, but an empty page for every page: nothing is asked of a server. */
 const bare = (routes: Routes): Routes =>
-  routes.map(({ path, pathMatch, canMatch, canActivate, redirectTo, loadComponent, children }) => ({
+  routes.map(({ path, pathMatch, canMatch, canActivate, redirectTo, loadComponent, children, loadChildren }) => ({
     path,
     pathMatch,
     canMatch,
@@ -44,6 +44,7 @@ const bare = (routes: Routes): Routes =>
     ...(redirectTo === undefined ? {} : { redirectTo }),
     ...(loadComponent ? { component: FixturePage } : {}),
     ...(children ? { children: bare(children) } : {}),
+    ...(loadChildren ? { loadChildren: async () => bare((await loadChildren()) as Routes) } : {}),
   }));
 
 describe('feature routes', () => {
@@ -101,6 +102,8 @@ describe('feature routes', () => {
       'meals',
       'mealExports',
       'kitchen',
+      'absences',
+      'bus',
     ]);
     expect(featureCatalog['half-days']?.feature).toBe('schedules');
     expect(featureCatalog['year-reports']?.feature).toBe('learning');
@@ -125,6 +128,8 @@ describe('feature routes', () => {
       'meals',
       'exports',
       'kitchen',
+      'absences',
+      'bus',
     ]);
   });
 

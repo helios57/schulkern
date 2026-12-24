@@ -14,8 +14,8 @@ option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulker
 
 // Authorization (PROFILES §3, *Soft Rules and Their Owners*): the RPC rule lets teachers, the secretary and the school
 // admin in (the matrix row); the service decides whose request: the owner of the rule (the coach of the day of the
-// student, the teachers of the offering, the author of the event, who may be the secretary) and always the school
-// admin. Everyone else gets PERMISSION_DENIED.
+// student, the teachers of the offering, the author of the event, who may be the secretary, and the secretary for days
+// that are over in an absence) and always the school admin. Everyone else gets PERMISSION_DENIED.
 service OverrideService {
   // The open requests the caller owns (the school admin: all), oldest first; with decided = true the decided
   // ones of the last 30 days, newest first. student_id and target_id narrow the list to one student's plan or
@@ -60,6 +60,9 @@ enum OwnerRole {
   OWNER_ROLE_SCHOOL_ADMIN = 3;
   // The author of the event, a teacher or the office (a registration after the deadline, feature comm).
   OWNER_ROLE_AUTHOR = 4;
+  // The school office: the secretary, for days that are over in an absence (absences.past), with the school admins for a report that waits
+  // for a call (absences.restricted).
+  OWNER_ROLE_OFFICE = 5;
 }
 
 // Asks for the override requests the caller may decide or has decided.
@@ -82,7 +85,8 @@ message ListOverrideRequestsResponse {
 message OverrideRequest {
   // The id of the request (UUID).
   string id = 1;
-  // The registered kind, "epochs.withdraw" or "epochs.enrol_over_maximum".
+  // The registered kind: "epochs.withdraw", "epochs.enrol_over_maximum", "epochs.cancel_offering", "comm.late_registration",
+  // "absences.past", "absences.restricted".
   string kind = 2;
   // Whether the request is open, approved or declined.
   OverrideStatus status = 3;
@@ -96,9 +100,11 @@ message OverrideRequest {
   string class_name = 7;
   // The record the request is about (the offering's ID); its title is subject.
   string target_id = 8;
-  // The title of the offering the request is about, with its group; empty for a kind whose feature is off.
+  // The title of the offering the request is about, with its group; for an absence its days, "2026-11-16|2026-11-16|PM" (first day, last day,
+  // DAY, AM or PM); empty for a kind whose feature is off.
   string subject = 9;
-  // The soft rules the command ran into: "WINDOW_CLOSED", "CAPACITY".
+  // The soft rules the command ran into: "WINDOW_CLOSED", "CAPACITY", "HAS_ENROLMENTS", "REGISTRATION_CLOSED", "PAST_DATE",
+  // "PICKUP_RESTRICTION".
   repeated string warnings = 10;
   // Who owns the rule the command ran into; unspecified for a kind whose feature is off.
   OwnerRole owner_role = 11;
@@ -129,6 +135,11 @@ message OverrideRequest {
   repeated AlsoAsked also_asked = 22;
   // The answers an open request changes, now and after it; empty for a request without questions.
   repeated AnswerChange answers = 23;
+  // What the owner has to know to decide, in the order of the kind; empty for most. For "absences.past" and "absences.restricted": the
+  // built-in category ("ILLNESS") or empty, the school's own category or empty, the note or empty, and those of its days on which the student
+  // is absent already, written as in subject and separated by ";", or empty, and in the same way the school days on which the student does
+  // not come at that time anyway.
+  repeated string facts = 24;
 }
 
 // Another person who asked for the same.

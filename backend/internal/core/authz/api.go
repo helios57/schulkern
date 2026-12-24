@@ -237,6 +237,13 @@ var reads = map[string]bool{
 	"/schulkern.learning.v1.YearReportService/ListMyYearReports":                true,
 	"/schulkern.learning.v1.YearReportService/GetFinishedYearReport":            true,
 	"/schulkern.learning.v1.YearReportService/GetYearReportPrintFile":           true,
+	"/schulkern.absences.v1.AbsenceService/GetFamilyAbsences":                   true,
+	"/schulkern.absences.v1.AbsenceService/PreviewAbsence":                      true,
+	"/schulkern.absences.v1.AbsenceService/ListAbsences":                        true,
+	"/schulkern.bus.v1.BusRouteService/ListBusRoutes":                           true,
+	"/schulkern.bus.v1.BusRouteService/ListBusRiders":                           true,
+	"/schulkern.care.v1.CareOfferService/ListCareOffers":                        true,
+	"/schulkern.safety.v1.BroadcastTemplateService/ListBroadcastTemplates":      true,
 }
 
 // ReadOnlyRPC reports whether the RPC only reads.

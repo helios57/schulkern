@@ -61,8 +61,8 @@ type Service struct {
 	keys *crypto.Keys
 	// hooks are what the enabled features add to the dashboard and the person page (WithHooks).
 	hooks *Hooks
-	// requests reads the open requests to the owners of soft rules for the school admin's dashboard (WithRequests).
-	requests func(ctx context.Context, db Querier, now time.Time) (int, *corev1.OldestRequest, error)
+	// requests reads the open requests to the owners of soft rules for the dashboard: all for the school admin, those she decides for the secretary (WithRequests).
+	requests func(ctx context.Context, db Querier, now time.Time, owner string) (int, *corev1.OldestRequest, error)
 	// recoveries reads the open recoveries of staff members the school admin can approve (WithRecoveries).
 	recoveries func(ctx context.Context, db Querier, adminID string) ([]*corev1.StaffRecovery, error)
 	// handovers reads the handovers of staff members who left that are still open (WithHandovers).
@@ -84,7 +84,7 @@ func (s *Service) WithRecoveries(f func(ctx context.Context, db Querier, adminID
 }
 
 // WithRequests sets the reader of the open requests the dashboard names (slice 2D.4, UJ-17.S45).
-func (s *Service) WithRequests(f func(ctx context.Context, db Querier, now time.Time) (int, *corev1.OldestRequest, error)) *Service {
+func (s *Service) WithRequests(f func(ctx context.Context, db Querier, now time.Time, owner string) (int, *corev1.OldestRequest, error)) *Service {
 	s.requests = f
 	return s
 }
@@ -175,8 +175,12 @@ func (s *Service) GetDashboard(ctx context.Context, _ *corev1.GetDashboardReques
 	if out.Enrolment, err = s.hooks.enrolment(ctx, s.pool, s.clock.Now()); err != nil {
 		return nil, s.internal("the enrolment card")
 	}
-	if s.requests != nil && p.Roles.Has(authz.RoleSchoolAdmin) {
-		if n, oldest, err := s.requests(ctx, s.pool, s.clock.Now()); err != nil {
+	if s.requests != nil {
+		owner := p.UserID
+		if p.Roles.Has(authz.RoleSchoolAdmin) {
+			owner = ""
+		}
+		if n, oldest, err := s.requests(ctx, s.pool, s.clock.Now(), owner); err != nil {
 			return nil, s.internal("the open requests")
 		} else {
 			out.OpenRequests, out.OldestRequest = int32(n), oldest

@@ -77,6 +77,14 @@ func TestHalfDays(t *testing.T) {
 	if got := l.told(meals.KindHalfDays); !strings.Contains(got, "Mirjam") || !strings.Contains(got, "Andrea") || strings.Contains(got, "Karin") {
 		t.Errorf("told: %q, want the family and the office without who decided", got)
 	}
+	// Whom a pickup restriction names is not told where the child will be.
+	l.exec(`DELETE FROM notifications`)
+	l.exec(`INSERT INTO pickup_restrictions (student_id, guardian_id, reference, valid_period, recorded_at)
+		SELECT $1::uuid, g.guardian_id, 'Entscheid', '[2027-01-11,)', '2026-11-02' FROM guardians g JOIN users u USING (user_id) WHERE u.email = $2`, l.leo, mirjam)
+	approve(change(date(11, 9), summer, thursdayPM))
+	if got := l.told(meals.KindHalfDays); strings.Contains(got, "Mirjam") || !strings.Contains(got, "Andrea") {
+		t.Errorf("told with a pickup restriction: %q", got)
+	}
 	if after := l.one(`SELECT string_agg(subscription_id || ' ' || weekdays || ' ' || last_day, ',') FROM meal_subscriptions`); after != before {
 		t.Errorf("the subscription changed: %s", after)
 	}

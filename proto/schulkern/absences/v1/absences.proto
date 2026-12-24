@@ -1,0 +1,344 @@
+// AbsenceService: absences reported by the family, seen by the school (REQ-CUST-OPS-001, -002; slices 6C.1 and 6C.2, UJ-03.S73, E8, E15,
+// E73). An absence counts for school days; what else it changes (the lunch, the bus, the care) is done by the features that own it, in the
+// same transaction. The category and the note are read by whoever reported it, by every teacher and by the office, never by anybody else.
+syntax = "proto3";
+
+package schulkern.absences.v1;
+
+import "google/protobuf/timestamp.proto";
+import "schulkern/common/v1/types.proto";
+import "schulkern/core/v1/session.proto";
+
+option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/absences/v1;absencesv1";
+
+// Authorization (PROFILES §3, "Report / cancel absence"): ◐ own children for a guardian with custody who is not linked for information
+// only; R every student for a teacher; ✓ for the secretary and the school admin. A guardian whom a pickup restriction names for the child
+// (REQ-CUST-SAFE-012) reports, and it waits for the office; she reads only her own reports and never what became of them.
+service AbsenceService {
+  // The caller's children, the categories of the school and the children's absences of the running school year with the reports that wait
+  // or were declined, newest first. A guardian whom a pickup restriction names finds only what she sent herself, as she sent it. PERMISSION_DENIED for everyone but a guardian.
+  rpc GetFamilyAbsences(GetFamilyAbsencesRequest) returns (GetFamilyAbsencesResponse);
+  // What a report would mean, without saving it: the school days it counts for, what follows by itself, who is told. INVALID_ARGUMENT
+  // "student_id", "first_day", "last_day" (before the first, or more than a year later), "half"; PERMISSION_DENIED "student".
+  rpc PreviewAbsence(PreviewAbsenceRequest) returns (PreviewAbsenceResponse);
+  // Reports a child absent. The days from today on are saved at once; days that are over are a warning ("PAST_DATE"): nothing is saved until
+  // the call comes with `send_request`, which stores them as a request to the secretary. Days on which the child is reported absent already
+  // are saved no second time (`already` when that is all of them). The other guardians with custody are told, without the category and the
+  // note. A report about past days that wait already joins the request that is
+  // there. INVALID_ARGUMENT as PreviewAbsence, and "category", "note", "idempotency_key"; PERMISSION_DENIED "student";
+  // FAILED_PRECONDITION "no_school_day" (for a guardian whom a pickup restriction names only when the school is closed on all of the days).
+  rpc ReportAbsence(ReportAbsenceRequest) returns (ReportAbsenceResponse);
+  // Shortens an absence (the child is back from a half-day on) or corrects its category and note. Days that are over change only for the
+  // office with an `override_reason` ("PAST_DATE" is a warning without one). INVALID_ARGUMENT "absence_id", "back_day" (not one of its
+  // days), "category", "note", "override_reason", "idempotency_key"; PERMISSION_DENIED "student" for everyone who neither has custody of the
+  // child nor works in the office, "report" for the category and note of a report the caller did not make; NOT_FOUND "absence", also for one
+  // that is withdrawn; FAILED_PRECONDITION "day_past", "with_school"; ABORTED "stale".
+  rpc ChangeAbsence(ChangeAbsenceRequest) returns (ChangeAbsenceResponse);
+  // Withdraws an absence: the days from today on; the office, with an `override_reason`, all of it.
+  // INVALID_ARGUMENT "absence_id", "override_reason", "idempotency_key"; PERMISSION_DENIED "student"; NOT_FOUND "absence";
+  // FAILED_PRECONDITION "day_past", "with_school"; ABORTED "stale".
+  rpc CancelAbsence(CancelAbsenceRequest) returns (CancelAbsenceResponse);
+  // Takes back the caller's own report about days that are over while it waits for the secretary. INVALID_ARGUMENT "request_id",
+  // "idempotency_key"; NOT_FOUND "request" when the caller has none that waits; FAILED_PRECONDITION "with_school"; PERMISSION_DENIED for
+  // everyone but a guardian.
+  rpc TakeBackReport(TakeBackReportRequest) returns (TakeBackReportResponse);
+  // The children who are reported absent on a day, by class and name, with category and note, for the teachers and the office. Reading tells
+  // nobody. INVALID_ARGUMENT "day", "class_id"; PERMISSION_DENIED for everyone else.
+  rpc ListAbsences(ListAbsencesRequest) returns (ListAbsencesResponse);
+}
+
+// The part of the day an absence takes.
+enum AbsenceHalf {
+  // Not a valid part.
+  ABSENCE_HALF_UNSPECIFIED = 0;
+  // The whole day.
+  ABSENCE_HALF_DAY = 1;
+  // The morning.
+  ABSENCE_HALF_MORNING = 2;
+  // The afternoon.
+  ABSENCE_HALF_AFTERNOON = 3;
+}
+
+// Where a report stands.
+enum AbsenceState {
+  // Not a valid state.
+  ABSENCE_STATE_UNSPECIFIED = 0;
+  // It counts.
+  ABSENCE_STATE_ACTIVE = 1;
+  // It waits for the secretary, because its days are over.
+  ABSENCE_STATE_REQUESTED = 2;
+  // The secretary confirmed it; it counts.
+  ABSENCE_STATE_CONFIRMED = 3;
+  // The secretary declined it; it never counted.
+  ABSENCE_STATE_DECLINED = 4;
+  // The school has it and calls; the reporter reads nothing more about it.
+  ABSENCE_STATE_WITH_SCHOOL = 5;
+  // Sent before a pickup restriction named the reporter: she reads what she sent, not what became of it.
+  ABSENCE_STATE_SENT = 6;
+}
+
+// A reason for an absence that the school offers.
+message AbsenceCategory {
+  // The id of the category (UUID).
+  string id = 1;
+  // "ILLNESS", "APPOINTMENT" or "FAMILY" for one the page translates; empty for the school's own.
+  string builtin = 2;
+  // The school's own name; empty for a built-in one.
+  string label = 3;
+}
+
+// An absence, or a report that waits or was declined.
+message Absence {
+  // The id of the absence (UUID); empty while it only is a request.
+  string id = 1;
+  // The id of the request it came from or still is; empty for none.
+  string request_id = 2;
+  // The child.
+  string student_id = 3;
+  // Her full name.
+  string student_name = 4;
+  // Her class on the day of the list; empty in a family's list.
+  string class_name = 5;
+  // The first day.
+  schulkern.common.v1.LocalDate first_day = 6;
+  // The last day.
+  schulkern.common.v1.LocalDate last_day = 7;
+  // The part of each day.
+  AbsenceHalf half = 8;
+  // Why; unset for a reader who may not know it.
+  AbsenceCategory category = 9;
+  // The note for the teachers; empty for none and for a reader who may not know it.
+  string note = 10;
+  // Who reported it.
+  string reported_by = 11;
+  // When.
+  google.protobuf.Timestamp reported_at = 12;
+  // Where it stands.
+  AbsenceState state = 13;
+  // Who confirmed or declined it; empty for nobody.
+  string decided_by = 14;
+  // Her reason, for whoever made the report and for the office; empty for everybody else and for none.
+  string decision_reason = 15;
+  // The version, which a change sends back.
+  int64 version = 16;
+  // The caller may shorten or withdraw it today.
+  bool changeable = 17;
+}
+
+// A child of the caller.
+message AbsenceChild {
+  // The child.
+  string student_id = 1;
+  // Her first name.
+  string first_name = 2;
+  // The first day that a report can be about: today until the last lesson is over, else her next school day; for a
+  // guardian whom a pickup restriction names the next day on which the school is open. Unset when none is known.
+  schulkern.common.v1.LocalDate next_day = 3;
+}
+
+// Asks for the family's absences.
+message GetFamilyAbsencesRequest {}
+
+// The family's absences.
+message GetFamilyAbsencesResponse {
+  // The children the caller reports for, by first name.
+  repeated AbsenceChild children = 1;
+  // The categories, in the school's order.
+  repeated AbsenceCategory categories = 2;
+  // The absences and reports, newest first.
+  repeated Absence absences = 3;
+  // The phone number of the school office (E.164), a setting of the school; empty for none.
+  string school_phone = 4;
+}
+
+// The days of a report.
+message AbsenceDays {
+  // The first day.
+  schulkern.common.v1.LocalDate first_day = 1;
+  // The last day.
+  schulkern.common.v1.LocalDate last_day = 2;
+  // The part of each day.
+  AbsenceHalf half = 3;
+}
+
+// Asks what a report would mean.
+message PreviewAbsenceRequest {
+  // The child.
+  string student_id = 1;
+  // The days.
+  AbsenceDays days = 2;
+}
+
+// One line of what follows by itself.
+message AbsenceEffect {
+  // What it is about, in the reader's language.
+  string title = 1;
+  // What happens.
+  string text = 2;
+  // What to know before reporting; empty for none.
+  string warning = 3;
+}
+
+// What a report would mean.
+message PreviewAbsenceResponse {
+  // The school days from today on for which it would count.
+  repeated schulkern.common.v1.LocalDate days = 1;
+  // The school days that are over: they go to the secretary.
+  repeated schulkern.common.v1.LocalDate past_days = 2;
+  // The school days of the report on which the child is reported absent already, for all of it.
+  repeated schulkern.common.v1.LocalDate reported_days = 3;
+  // What follows, by feature; empty when the school has to call first.
+  repeated AbsenceEffect effects = 4;
+  // The names of the other guardians who are told.
+  repeated string informed = 5;
+  // The report waits until the school has called; nothing follows by itself, and the lists of days are empty: she reads nothing about when
+  // the child comes (REQ-CUST-SAFE-012).
+  bool with_school = 6;
+  // The school days that are over and about which a report waits for the secretary already.
+  repeated schulkern.common.v1.LocalDate waiting_days = 7;
+}
+
+// Reports a child absent.
+message ReportAbsenceRequest {
+  // A UUID that makes the command repeatable.
+  string idempotency_key = 1;
+  // The child.
+  string student_id = 2;
+  // The days.
+  AbsenceDays days = 3;
+  // Why.
+  string category_id = 4;
+  // For the teachers; at most 500 characters.
+  string note = 5;
+  // Days that are over go to the secretary as a request.
+  bool send_request = 6;
+}
+
+// What was saved.
+message ReportAbsenceResponse {
+  // The absence from today on; unset when nothing was saved, or only a request.
+  Absence absence = 1;
+  // The request about the days that are over, or the report that waits for the school's call; unset for none.
+  Absence request = 2;
+  // "PAST_DATE": nothing was saved, some days are over.
+  repeated string warnings = 3;
+  // The child was reported absent for all of it already; nothing was saved.
+  bool already = 4;
+  // The days and half-days on which she is absent now and was not before.
+  repeated AbsenceDays reported = 5;
+  // What follows by itself from it and, as a warning, what the caller still has to do herself (the bus has to be told).
+  repeated AbsenceEffect effects = 6;
+}
+
+// Shortens or corrects an absence.
+message ChangeAbsenceRequest {
+  // A UUID that makes the command repeatable.
+  string idempotency_key = 1;
+  // The absence.
+  string absence_id = 2;
+  // Its version as opened.
+  int64 version = 3;
+  // From which day on the child is back; unset to leave the days.
+  schulkern.common.v1.LocalDate back_day = 4;
+  // On that day she is back only for the afternoon.
+  bool back_afternoon = 5;
+  // Another category; empty to leave it.
+  string category_id = 6;
+  // Another note; unset to leave it.
+  optional string note = 7;
+  // The office's reason for changing days that are over; at most 500 characters.
+  string override_reason = 8;
+  // The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+  optional schulkern.core.v1.Role view = 9;
+}
+
+// The changed absence.
+message ChangeAbsenceResponse {
+  // What is left of it; none when nothing is, two when a day in the middle is left for its morning.
+  repeated Absence absences = 1;
+  // "PAST_DATE": nothing was saved without a reason.
+  repeated string warnings = 2;
+  // The days and half-days on which she is expected again.
+  repeated AbsenceDays freed = 3;
+  // Those of the change that another report still covers: she stays absent.
+  repeated AbsenceDays still_absent = 4;
+}
+
+// Withdraws an absence.
+message CancelAbsenceRequest {
+  // A UUID that makes the command repeatable.
+  string idempotency_key = 1;
+  // The absence.
+  string absence_id = 2;
+  // Its version as opened.
+  int64 version = 3;
+  // The office's reason for withdrawing days that are over too; at most 500 characters.
+  string override_reason = 4;
+  // The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+  optional schulkern.core.v1.Role view = 5;
+}
+
+// What is left of the absence.
+message CancelAbsenceResponse {
+  // The days that are over; none when nothing is left.
+  repeated Absence absences = 1;
+  // The days and half-days on which she is expected again.
+  repeated AbsenceDays freed = 2;
+  // Those of the withdrawal that another report still covers: she stays absent.
+  repeated AbsenceDays still_absent = 3;
+}
+
+// Takes a report back that waits for the secretary.
+message TakeBackReportRequest {
+  // A UUID that makes the command repeatable.
+  string idempotency_key = 1;
+  // The request, as the family's list names it.
+  string request_id = 2;
+}
+
+// The report is taken back.
+message TakeBackReportResponse {}
+
+// Asks for the absences of a day.
+message ListAbsencesRequest {
+  // The day; today when it is unset.
+  schulkern.common.v1.LocalDate day = 1;
+  // Only this class; empty for all.
+  string class_id = 2;
+}
+
+// A class of the school.
+message AbsenceClass {
+  // Its id.
+  string id = 1;
+  // Its name.
+  string name = 2;
+}
+
+// The absences of a day.
+message ListAbsencesResponse {
+  // The day.
+  schulkern.common.v1.LocalDate day = 1;
+  // The absences.
+  repeated Absence absences = 2;
+  // The classes of the day, by name.
+  repeated AbsenceClass classes = 3;
+  // The day is no school day.
+  bool no_school = 4;
+}
+
+// A report as a request keeps it (override_requests.payload; core never reads it).
+message StoredReport {
+  // The days.
+  AbsenceDays days = 1;
+  // The category.
+  string category_id = 2;
+  // The note.
+  string note = 3;
+}
+
+// The live event of a change of a child's absences, to the teachers, the office and her guardians: the pages read again.
+message AbsencesChanged {
+  // The child.
+  string student_id = 1;
+}

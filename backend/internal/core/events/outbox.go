@@ -56,3 +56,4 @@ const ScopeCare = outbox.ScopeCare
 
 // ScopeFinance reaches the finance role (slice 3A.1).
 const ScopeFinance = outbox.ScopeFinance
+

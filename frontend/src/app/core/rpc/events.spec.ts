@@ -1,5 +1,9 @@
+import { TestBed } from '@angular/core/testing';
+import { NG_GO_RPC_CLIENT } from 'nggorpc';
+import { Subject } from 'rxjs';
 import { Event, SubscribeResponse } from '../../../gen/schulkern/events/v1/events';
-import { EventCursor } from './events';
+import { LostReads } from './call-queue';
+import { EventCursor, EventStream } from './events';
 
 const event = (seq: bigint, entityId = `e${seq}`): Event => ({
   publishedSeq: seq,
@@ -45,5 +49,30 @@ describe('EventCursor', () => {
     expect(cursor.resumeFrom()).toBe(-1n);
     cursor.take(batch(4n));
     expect(cursor.resumeFrom()).toBe(4n);
+  });
+});
+
+describe('EventStream', () => {
+  it('makes the pages read again when the connection took a read with it, once, and else only passes on what is new', () => {
+    const batches = new Subject<SubscribeResponse>();
+    const lostReads = new LostReads();
+    TestBed.configureTestingModule({
+      providers: [
+        EventStream,
+        { provide: LostReads, useValue: lostReads },
+        { provide: NG_GO_RPC_CLIENT, useValue: { createTransport: () => ({ resilientStream: () => batches }) } },
+      ],
+    });
+    const stream = TestBed.inject(EventStream);
+    const heard: string[] = [];
+    stream.of('schulkern.core.v1.FeedbackItem').subscribe((e) => heard.push(e.entityId));
+    stream.snapshots.subscribe(() => heard.push('read again'));
+    stream.start();
+    batches.next(batch(7n));
+    batches.next(batch(8n, [event(8n)]));
+    lostReads.note();
+    batches.next(batch(8n));
+    batches.next(batch(9n, [event(9n)]));
+    expect(heard).toEqual(['e8', 'read again', 'e9']);
   });
 });

@@ -10,6 +10,7 @@ import { devicesDictionary } from '../devices/devices.i18n';
 import { I18n } from '../i18n/i18n';
 import { peopleDictionary } from '../people/people.i18n';
 import { loadStyles } from '../styles';
+import { featureOn } from '../shell/features';
 import { SettingsApi } from './settings.api';
 import { settingsDictionary } from './settings.i18n';
 
@@ -37,6 +38,22 @@ export const settingsRoutes: Routes = [
         path: 'devices',
         resolve: { texts: () => inject(I18n).register('devices', devicesDictionary) },
         loadComponent: () => import('../devices/devices.page').then((m) => m.DevicesPage),
+      },
+      // The master data of the daily features (slice 6C.0), each only while its feature is on.
+      {
+        path: 'bus',
+        canMatch: [featureOn('bus')],
+        loadChildren: () => import('../../features/bus/bus.routes').then((m) => m.busSettingsRoutes),
+      },
+      {
+        path: 'care',
+        canMatch: [featureOn('care')],
+        loadChildren: () => import('../../features/care/care.routes').then((m) => m.careSettingsRoutes),
+      },
+      {
+        path: 'broadcasts',
+        canMatch: [featureOn('safety')],
+        loadChildren: () => import('../../features/safety/safety.routes').then((m) => m.safetySettingsRoutes),
       },
       { path: 'time-windows', loadComponent: () => import('./time-windows.page').then((m) => m.TimeWindowsPage) },
     ],

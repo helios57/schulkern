@@ -148,7 +148,10 @@ type SchoolIdentity struct {
 	ShortName string `protobuf:"bytes,2,opt,name=short_name,json=shortName,proto3" json:"short_name,omitempty"`
 	// The address of the privacy notice, linked from the login page; empty for none. Starts with https://;
 	// at most 500 characters.
-	PrivacyUrl    string `protobuf:"bytes,3,opt,name=privacy_url,json=privacyUrl,proto3" json:"privacy_url,omitempty"`
+	PrivacyUrl string `protobuf:"bytes,3,opt,name=privacy_url,json=privacyUrl,proto3" json:"privacy_url,omitempty"`
+	// The phone number of the school office, "+41440003355" (E.164); a family that has to talk to the school finds it on her pages. Empty
+	// for none.
+	Phone         string `protobuf:"bytes,4,opt,name=phone,proto3" json:"phone,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -200,6 +203,13 @@ func (x *SchoolIdentity) GetShortName() string {
 func (x *SchoolIdentity) GetPrivacyUrl() string {
 	if x != nil {
 		return x.PrivacyUrl
+	}
+	return ""
+}
+
+func (x *SchoolIdentity) GetPhone() string {
+	if x != nil {
+		return x.Phone
 	}
 	return ""
 }
@@ -1366,6 +1376,8 @@ type SchoolSettings struct {
 	Reach *SettingsReach `protobuf:"bytes,21,opt,name=reach,proto3" json:"reach,omitempty"`
 	// The grade from which a student decides about her health data herself (HarmoS, 1 to 12; slice 6A.1; REQ-CUST-GOV-004).
 	CoDecideGrade int32 `protobuf:"varint,40,opt,name=co_decide_grade,json=coDecideGrade,proto3" json:"co_decide_grade,omitempty"`
+	// When the morning of the school ends and its afternoon begins, "12:00": where a half-day of absence begins or ends, on every weekday.
+	Noon string `protobuf:"bytes,22,opt,name=noon,proto3" json:"noon,omitempty"`
 	// The school's own names of the roles of the staff (slice 9B.9); a role without an entry has its built-in name.
 	RoleNames []*RoleName `protobuf:"bytes,41,rep,name=role_names,json=roleNames,proto3" json:"role_names,omitempty"`
 	// The rule by which a child enters the first school year of the canton (REQ-CUST-GOV-068).
@@ -1536,6 +1548,13 @@ func (x *SchoolSettings) GetCoDecideGrade() int32 {
 		return x.CoDecideGrade
 	}
 	return 0
+}
+
+func (x *SchoolSettings) GetNoon() string {
+	if x != nil {
+		return x.Noon
+	}
+	return ""
 }
 
 func (x *SchoolSettings) GetRoleNames() []*RoleName {
@@ -2227,6 +2246,7 @@ type SaveSchoolSettingsRequest struct {
 	//	*SaveSchoolSettingsRequest_CoDecideGrade
 	//	*SaveSchoolSettingsRequest_RoleNames
 	//	*SaveSchoolSettingsRequest_SchoolStart
+	//	*SaveSchoolSettingsRequest_Noon
 	Section       isSaveSchoolSettingsRequest_Section `protobuf_oneof:"section"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -2400,6 +2420,15 @@ func (x *SaveSchoolSettingsRequest) GetSchoolStart() *SchoolStart {
 	return nil
 }
 
+func (x *SaveSchoolSettingsRequest) GetNoon() string {
+	if x != nil {
+		if x, ok := x.Section.(*SaveSchoolSettingsRequest_Noon); ok {
+			return x.Noon
+		}
+	}
+	return ""
+}
+
 type isSaveSchoolSettingsRequest_Section interface {
 	isSaveSchoolSettingsRequest_Section()
 }
@@ -2486,6 +2515,11 @@ type SaveSchoolSettingsRequest_SchoolStart struct {
 	SchoolStart *SchoolStart `protobuf:"bytes,42,opt,name=school_start,json=schoolStart,proto3,oneof"`
 }
 
+type SaveSchoolSettingsRequest_Noon struct {
+	// When the morning ends and the afternoon begins, "HH:MM" from 09:00 to 16:00: one audit row, nobody is told. INVALID_ARGUMENT "noon".
+	Noon string `protobuf:"bytes,21,opt,name=noon,proto3,oneof"`
+}
+
 func (*SaveSchoolSettingsRequest_School) isSaveSchoolSettingsRequest_Section() {}
 
 func (*SaveSchoolSettingsRequest_Calendar) isSaveSchoolSettingsRequest_Section() {}
@@ -2511,6 +2545,8 @@ func (*SaveSchoolSettingsRequest_CoDecideGrade) isSaveSchoolSettingsRequest_Sect
 func (*SaveSchoolSettingsRequest_RoleNames) isSaveSchoolSettingsRequest_Section() {}
 
 func (*SaveSchoolSettingsRequest_SchoolStart) isSaveSchoolSettingsRequest_Section() {}
+
+func (*SaveSchoolSettingsRequest_Noon) isSaveSchoolSettingsRequest_Section() {}
 
 // The answer to a save of one section of the school settings.
 type SaveSchoolSettingsResponse struct {
@@ -3300,13 +3336,14 @@ var File_schulkern_core_v1_settings_proto protoreflect.FileDescriptor
 
 const file_schulkern_core_v1_settings_proto_rawDesc = "" +
 	"\n" +
-	" schulkern/core/v1/settings.proto\x12\x11schulkern.core.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1fschulkern/common/v1/types.proto\x1a\x1dschulkern/core/v1/theme.proto\"d\n" +
+	" schulkern/core/v1/settings.proto\x12\x11schulkern.core.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1fschulkern/common/v1/types.proto\x1a\x1dschulkern/core/v1/theme.proto\"z\n" +
 	"\x0eSchoolIdentity\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1d\n" +
 	"\n" +
 	"short_name\x18\x02 \x01(\tR\tshortName\x12\x1f\n" +
 	"\vprivacy_url\x18\x03 \x01(\tR\n" +
-	"privacyUrl\"\x95\x01\n" +
+	"privacyUrl\x12\x14\n" +
+	"\x05phone\x18\x04 \x01(\tR\x05phone\"\x95\x01\n" +
 	"\aHoliday\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12;\n" +
 	"\tfirst_day\x18\x02 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\bfirstDay\x129\n" +
@@ -3391,7 +3428,7 @@ const file_schulkern_core_v1_settings_proto_rawDesc = "" +
 	"\n" +
 	"GradeCount\x12\x14\n" +
 	"\x05grade\x18\x01 \x01(\x05R\x05grade\x12\x1a\n" +
-	"\bstudents\x18\x02 \x01(\x05R\bstudents\"\xcc\t\n" +
+	"\bstudents\x18\x02 \x01(\x05R\bstudents\"\xe0\t\n" +
 	"\x0eSchoolSettings\x129\n" +
 	"\x06school\x18\x01 \x01(\v2!.schulkern.core.v1.SchoolIdentityR\x06school\x12=\n" +
 	"\bcalendar\x18\x02 \x01(\v2!.schulkern.core.v1.SchoolCalendarR\bcalendar\x12:\n" +
@@ -3415,7 +3452,8 @@ const file_schulkern_core_v1_settings_proto_rawDesc = "" +
 	"siteTravel\x12A\n" +
 	"\tlanguages\x18\x14 \x01(\v2#.schulkern.core.v1.LanguageSettingsR\tlanguages\x126\n" +
 	"\x05reach\x18\x15 \x01(\v2 .schulkern.core.v1.SettingsReachR\x05reach\x12&\n" +
-	"\x0fco_decide_grade\x18( \x01(\x05R\rcoDecideGrade\x12:\n" +
+	"\x0fco_decide_grade\x18( \x01(\x05R\rcoDecideGrade\x12\x12\n" +
+	"\x04noon\x18\x16 \x01(\tR\x04noon\x12:\n" +
 	"\n" +
 	"role_names\x18) \x03(\v2\x1b.schulkern.core.v1.RoleNameR\troleNames\x12A\n" +
 	"\fschool_start\x18* \x01(\v2\x1e.schulkern.core.v1.SchoolStartR\vschoolStart\"G\n" +
@@ -3455,7 +3493,7 @@ const file_schulkern_core_v1_settings_proto_rawDesc = "" +
 	"\x06travel\x18\x04 \x03(\v2\x1d.schulkern.core.v1.SiteTravelR\x06travel\"\x1a\n" +
 	"\x18GetSchoolSettingsRequest\"Z\n" +
 	"\x19GetSchoolSettingsResponse\x12=\n" +
-	"\bsettings\x18\x01 \x01(\v2!.schulkern.core.v1.SchoolSettingsR\bsettings\"\x99\a\n" +
+	"\bsettings\x18\x01 \x01(\v2!.schulkern.core.v1.SchoolSettingsR\bsettings\"\xaf\a\n" +
 	"\x19SaveSchoolSettingsRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12)\n" +
 	"\x10expected_version\x18\x05 \x01(\x03R\x0fexpectedVersion\x12;\n" +
@@ -3474,7 +3512,8 @@ const file_schulkern_core_v1_settings_proto_rawDesc = "" +
 	"\x0fco_decide_grade\x18( \x01(\x05H\x00R\rcoDecideGrade\x12@\n" +
 	"\n" +
 	"role_names\x18) \x01(\v2\x1f.schulkern.core.v1.RoleNameListH\x00R\troleNames\x12C\n" +
-	"\fschool_start\x18* \x01(\v2\x1e.schulkern.core.v1.SchoolStartH\x00R\vschoolStartB\t\n" +
+	"\fschool_start\x18* \x01(\v2\x1e.schulkern.core.v1.SchoolStartH\x00R\vschoolStart\x12\x14\n" +
+	"\x04noon\x18\x15 \x01(\tH\x00R\x04noonB\t\n" +
 	"\asection\"\xd6\x01\n" +
 	"\x1aSaveSchoolSettingsResponse\x12=\n" +
 	"\bsettings\x18\x01 \x01(\v2!.schulkern.core.v1.SchoolSettingsR\bsettings\x125\n" +
@@ -3721,6 +3760,7 @@ func file_schulkern_core_v1_settings_proto_init() {
 		(*SaveSchoolSettingsRequest_CoDecideGrade)(nil),
 		(*SaveSchoolSettingsRequest_RoleNames)(nil),
 		(*SaveSchoolSettingsRequest_SchoolStart)(nil),
+		(*SaveSchoolSettingsRequest_Noon)(nil),
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{

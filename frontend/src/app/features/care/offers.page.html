@@ -1,0 +1,247 @@
+<header class="sk-pagehead">
+  <div>
+    <a
+      skButton
+      variant="ghost"
+      class="sk-btn--flush sk-self-start"
+      [type]="null"
+      routerLink="/settings"
+      data-e2e="care.back"
+    >
+      <sk-icon name="back" />{{ i18n.t('settings.title') }}
+    </a>
+    <h1 class="sk-h1">{{ i18n.t('care.title') }}</h1>
+    <p class="sk-sm sk-muted sk-m0">{{ i18n.t('care.intro') }}</p>
+  </div>
+  @if (offers() && !form.draft()) {
+    <button skButton variant="primary" (click)="edit()" data-e2e="care.offer.add">
+      <sk-icon name="plus" />{{ i18n.t('care.add') }}
+    </button>
+  }
+</header>
+
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="care.failed">
+    <sk-icon name="alert" />{{ i18n.t('settings.error.load') }}
+  </p>
+}
+
+@if (form.draft(); as d) {
+  <form
+    class="sk-card sk-form sk-dl-form"
+    novalidate
+    (submit)="$event.preventDefault(); save()"
+    data-e2e="care.offer.form"
+  >
+    <h2 class="sk-h2 sk-m0">{{ d.id ? i18n.t('care.edit') : i18n.t('care.new') }}</h2>
+    <div class="sk-seg sk-seg--wrap" role="group" [attr.aria-label]="i18n.t('care.kind')">
+      <button
+        type="button"
+        [attr.aria-pressed]="!d.holiday"
+        (click)="set({ holiday: false })"
+        data-e2e="care.offer.term"
+      >
+        {{ i18n.t('care.kind.term') }}
+      </button>
+      <button
+        type="button"
+        [attr.aria-pressed]="d.holiday"
+        (click)="set({ holiday: true })"
+        data-e2e="care.offer.holiday"
+      >
+        {{ i18n.t('care.kind.holiday') }}
+      </button>
+    </div>
+    <sk-field [label]="i18n.t('care.field.name')" [error]="nameError()">
+      <input
+        skInput
+        type="text"
+        autocomplete="off"
+        maxlength="60"
+        [value]="d.name"
+        (input)="set({ name: value($event) })"
+        data-e2e="care.offer.name"
+      />
+    </sk-field>
+    @if (sites().length > 0) {
+      <sk-field [label]="i18n.t('care.field.site')">
+        <select skInput (change)="set({ siteId: value($event) })" data-e2e="care.offer.site">
+          <option value="" [selected]="d.siteId === ''">{{ i18n.t('care.allSites') }}</option>
+          @for (s of sites(); track s.id) {
+            <option [value]="s.id" [selected]="d.siteId === s.id">{{ s.name }}</option>
+          }
+        </select>
+      </sk-field>
+    }
+    <sk-weekday-pick
+      [legend]="i18n.t('care.field.days')"
+      [days]="d.days"
+      [error]="text(errors().days)"
+      testId="care.offer"
+      (picked)="set({ days: $event })"
+    />
+    <div class="sk-fieldrow">
+      <sk-field [label]="i18n.t('care.field.starts')" [error]="text(errors().starts)">
+        <input
+          skInput
+          class="sk-num"
+          type="text"
+          inputmode="numeric"
+          autocomplete="off"
+          [value]="d.starts"
+          (input)="set({ starts: value($event) })"
+          data-e2e="care.offer.starts"
+        />
+      </sk-field>
+      <sk-field [label]="i18n.t('care.field.ends')" [error]="text(errors().ends)">
+        <input
+          skInput
+          class="sk-num"
+          type="text"
+          inputmode="numeric"
+          autocomplete="off"
+          [value]="d.ends"
+          (input)="set({ ends: value($event) })"
+          data-e2e="care.offer.ends"
+        />
+      </sk-field>
+    </div>
+    <div class="sk-fieldrow">
+      <sk-field [label]="i18n.t('care.field.places')" [error]="text(errors().places)">
+        <input
+          skInput
+          class="sk-num"
+          type="text"
+          inputmode="numeric"
+          autocomplete="off"
+          [value]="d.places"
+          (input)="set({ places: value($event) })"
+          data-e2e="care.offer.places"
+        />
+      </sk-field>
+      <sk-field
+        [label]="i18n.t('care.field.price')"
+        [help]="i18n.t('care.field.price.help')"
+        [error]="text(errors().price)"
+      >
+        <input
+          skInput
+          class="sk-num"
+          type="text"
+          inputmode="decimal"
+          autocomplete="off"
+          [value]="d.price"
+          (input)="set({ price: value($event) })"
+          data-e2e="care.offer.price"
+        />
+      </sk-field>
+    </div>
+    <div class="sk-fieldrow">
+      <sk-field
+        [label]="d.holiday ? i18n.t('care.field.first') : i18n.t('care.field.first.optional')"
+        [error]="text(errors().first)"
+      >
+        <input
+          skInput
+          skDate
+          class="sk-num"
+          type="text"
+          inputmode="numeric"
+          autocomplete="off"
+          [value]="d.first"
+          (input)="set({ first: value($event) })"
+          data-e2e="care.offer.first"
+        />
+      </sk-field>
+      <sk-field
+        [label]="d.holiday ? i18n.t('care.field.last') : i18n.t('care.field.last.optional')"
+        [error]="text(errors().last)"
+      >
+        <input
+          skInput
+          skDate
+          class="sk-num"
+          type="text"
+          inputmode="numeric"
+          autocomplete="off"
+          [value]="d.last"
+          (input)="set({ last: value($event) })"
+          data-e2e="care.offer.last"
+        />
+      </sk-field>
+    </div>
+    @if (removing()) {
+      <div class="sk-banner" role="alert" data-e2e="care.offer.sure">
+        <sk-icon name="alert" />
+        <div class="sk-grow sk-vstack">
+          <span>{{ i18n.t('care.remove.sure') }}</span>
+          <button
+            skButton
+            variant="danger"
+            class="sk-self-start"
+            [disabled]="form.saving()"
+            (click)="remove()"
+            data-e2e="care.offer.remove.confirm"
+          >
+            {{ i18n.t('care.remove.confirm') }}
+          </button>
+        </div>
+      </div>
+    }
+    <div class="sk-actions">
+      @if (d.id && !removing()) {
+        <button skButton variant="danger" (click)="removing.set(true)" data-e2e="care.offer.remove">
+          {{ i18n.t('care.remove') }}
+        </button>
+      }
+      <button skButton (click)="close()" data-e2e="care.offer.cancel">{{ i18n.t('settings.cancel') }}</button>
+      <button skButton variant="primary" type="submit" [disabled]="form.saving()" data-e2e="care.offer.save">
+        {{ i18n.t('settings.save') }}
+      </button>
+    </div>
+    <sk-save-note
+      okId="care.offer.formSaved"
+      badId="care.offer.failed"
+      [failed]="note()"
+      [jump]="!form.stale.is() && form.refusal() !== '?'"
+      [stale]="form.stale.is()"
+      (reload)="reload()"
+    />
+  </form>
+} @else {
+  <sk-save-note okId="care.saved" badId="care.notSaved" [saved]="saved()" />
+  @if (offers(); as list) {
+    @if (list.length === 0) {
+      <p class="sk-empty" data-e2e="care.empty">{{ i18n.t('care.empty') }}</p>
+    } @else {
+      <ul class="sk-list" [attr.aria-label]="i18n.t('care.title')">
+        @for (o of list; track o.id) {
+          <li class="sk-dl-item" data-e2e="care.offer">
+            <span class="sk-list-main">
+              <span class="sk-list-title" data-e2e="care.offer.title">{{ o.name }}</span>
+              <span data-e2e="care.offer.when">
+                @if (isHoliday(o)) {
+                  <span class="sk-strong">{{ i18n.t('care.kind.holiday') }}:</span>
+                }
+                {{ when(o) }}
+              </span>
+              @if (period(o); as days) {
+                <span data-e2e="care.offer.period">{{ days }}</span>
+              }
+              <span class="sk-list-meta" data-e2e="care.offer.facts">{{ facts(o) }}</span>
+            </span>
+            <button
+              skButton
+              variant="ghost"
+              [attr.aria-label]="i18n.t('care.editOf', { name: o.name })"
+              (click)="edit(o)"
+              data-e2e="care.offer.edit"
+            >
+              {{ i18n.t('settings.edit') }}
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  }
+}

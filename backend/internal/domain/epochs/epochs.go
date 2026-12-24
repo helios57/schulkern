@@ -96,7 +96,7 @@ func Feature() feature.Feature {
 			// The one-time import of the existing modules and offerings (slice 2E.4).
 			r.Service(&epochsv1.CatalogImportService_ServiceDesc, importer.NewService(r.Pool, r.Clock, r.Log))
 			// The day sheet *Blockzeiten* and the marks *nicht da* (slice 2E.6).
-			r.Service(&epochsv1.DaySheetService_ServiceDesc, daysheet.NewService(r.Pool, r.Clock, r.Log))
+			r.Service(&epochsv1.DaySheetService_ServiceDesc, daysheet.NewService(r.Pool, r.Clock, r.Log).WithPresence(r.Presence))
 			// The completions of an offering (slice 2F.1).
 			completed := completions.NewService(r.Pool, r.Clock, r.Log)
 			r.Service(&epochsv1.CompletionService_ServiceDesc, completed)

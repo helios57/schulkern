@@ -9,6 +9,7 @@ import {
 } from '../../../../gen/schulkern/epochs/v1/daysheet';
 import { ExportFile } from '../../../../gen/schulkern/epochs/v1/exports';
 import { EventStream } from '../../../core/rpc/events';
+import { ABSENCES_EVENT } from '../../../core/shell/daily';
 
 /** The live event of a mark set or removed (scopes: the office and every teacher). */
 const EVENT = 'schulkern.epochs.v1.NotThereChanged';
@@ -22,7 +23,7 @@ export interface SheetQuery {
 }
 
 /**
- * The day sheet and the marks *nicht da* (DaySheetService, slice 2E.6; board DaySheet). `changes` moves with every mark of
+ * The day sheet and the marks *nicht da* (DaySheetService, slice 2E.6; board DaySheet). `changes` moves with every mark and absence of
  * anyone and every reload the stream asks for, so the page loads again ("live").
  */
 @Injectable()
@@ -34,7 +35,11 @@ export class DaySheetApi {
   constructor() {
     const events = inject(EventStream, { optional: true });
     const bump = () => this.changes.update((n) => n + 1);
-    const subs = [events?.of(EVENT).subscribe(bump), events?.snapshots.subscribe(bump)];
+    const subs = [
+      events?.of(EVENT).subscribe(bump),
+      events?.of(ABSENCES_EVENT).subscribe(bump),
+      events?.snapshots.subscribe(bump),
+    ];
     inject(DestroyRef).onDestroy(() => subs.forEach((s) => s?.unsubscribe()));
   }
 

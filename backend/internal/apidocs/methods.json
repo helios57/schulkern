@@ -1,6 +1,798 @@
 {
  "methods": [
   {
+   "service": "AbsenceService",
+   "package": "schulkern.absences.v1",
+   "name": "CancelAbsence",
+   "path": "/api/v1/schulkern.absences.v1.AbsenceService/CancelAbsence",
+   "feature": "absences",
+   "summary": "Withdraws an absence: the days from today on; the office, with an `override_reason`, all of it.",
+   "description": "Withdraws an absence: the days from today on; the office, with an `override_reason`, all of it. INVALID_ARGUMENT \"absence_id\", \"override_reason\", \"idempotency_key\"; PERMISSION_DENIED \"student\"; NOT_FOUND \"absence\"; FAILED_PRECONDITION \"day_past\", \"with_school\"; ABORTED \"stale\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": true,
+   "warnings": false,
+   "rights": {
+    "action": "absences.change",
+    "row": "Report / cancel absence",
+    "roles": [
+     "GUARDIAN",
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "PERMISSION_DENIED",
+    "NOT_FOUND",
+    "FAILED_PRECONDITION",
+    "ABORTED"
+   ],
+   "reasons": [
+    "absence_id",
+    "override_reason",
+    "idempotency_key",
+    "student",
+    "absence",
+    "day_past",
+    "with_school",
+    "stale"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "CancelAbsenceRequest",
+    "fullName": "schulkern.absences.v1.CancelAbsenceRequest",
+    "description": "Withdraws an absence.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable."
+     },
+     {
+      "name": "absence_id",
+      "json": "absenceId",
+      "type": "string",
+      "description": "The absence."
+     },
+     {
+      "name": "version",
+      "json": "version",
+      "type": "int64 (as a string)",
+      "description": "Its version as opened."
+     },
+     {
+      "name": "override_reason",
+      "json": "overrideReason",
+      "type": "string",
+      "description": "The office's reason for withdrawing days that are over too; at most 500 characters."
+     },
+     {
+      "name": "view",
+      "json": "view",
+      "type": "Role",
+      "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+      "values": [
+       "ROLE_UNSPECIFIED",
+       "ROLE_GUARDIAN",
+       "ROLE_STUDENT_OS",
+       "ROLE_TEACHER",
+       "ROLE_SECRETARY",
+       "ROLE_KITCHEN_STAFF",
+       "ROLE_CARE_STAFF",
+       "ROLE_BUS_DRIVER",
+       "ROLE_FINANCE_ADMIN",
+       "ROLE_SCHOOL_ADMIN",
+       "ROLE_DPO_AUDITOR"
+      ]
+     }
+    ]
+   },
+   "response": {
+    "name": "CancelAbsenceResponse",
+    "fullName": "schulkern.absences.v1.CancelAbsenceResponse",
+    "description": "What is left of the absence.",
+    "fields": [
+     {
+      "name": "absences",
+      "json": "absences",
+      "type": "Absence[]",
+      "description": "The days that are over; none when nothing is left."
+     },
+     {
+      "name": "freed",
+      "json": "freed",
+      "type": "AbsenceDays[]",
+      "description": "The days and half-days on which she is expected again."
+     },
+     {
+      "name": "still_absent",
+      "json": "stillAbsent",
+      "type": "AbsenceDays[]",
+      "description": "Those of the withdrawal that another report still covers: she stays absent."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "absenceId": "\u003cid from a List... answer\u003e",
+    "version": "\u003cnumber\u003e",
+    "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"absenceId\":\"\u003cid from a List... answer\u003e\",\"version\":\"\u003cnumber\u003e\",\"view\":\"\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.absences.v1.AbsenceService/CancelAbsence"
+  },
+  {
+   "service": "AbsenceService",
+   "package": "schulkern.absences.v1",
+   "name": "ChangeAbsence",
+   "path": "/api/v1/schulkern.absences.v1.AbsenceService/ChangeAbsence",
+   "feature": "absences",
+   "summary": "Shortens an absence (the child is back from a half-day on) or corrects its category and note.",
+   "description": "Shortens an absence (the child is back from a half-day on) or corrects its category and note. Days that are over change only for the office with an `override_reason` (\"PAST_DATE\" is a warning without one). INVALID_ARGUMENT \"absence_id\", \"back_day\" (not one of its days), \"category\", \"note\", \"override_reason\", \"idempotency_key\"; PERMISSION_DENIED \"student\" for everyone who neither has custody of the child nor works in the office, \"report\" for the category and note of a report the caller did not make; NOT_FOUND \"absence\", also for one that is withdrawn; FAILED_PRECONDITION \"day_past\", \"with_school\"; ABORTED \"stale\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": true,
+   "warnings": true,
+   "rights": {
+    "action": "absences.change",
+    "row": "Report / cancel absence",
+    "roles": [
+     "GUARDIAN",
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "PERMISSION_DENIED",
+    "NOT_FOUND",
+    "FAILED_PRECONDITION",
+    "ABORTED"
+   ],
+   "reasons": [
+    "absence_id",
+    "back_day",
+    "category",
+    "note",
+    "override_reason",
+    "idempotency_key",
+    "student",
+    "report",
+    "absence",
+    "day_past",
+    "with_school",
+    "stale"
+   ],
+   "warningCodes": [
+    "PAST_DATE"
+   ],
+   "request": {
+    "name": "ChangeAbsenceRequest",
+    "fullName": "schulkern.absences.v1.ChangeAbsenceRequest",
+    "description": "Shortens or corrects an absence.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable."
+     },
+     {
+      "name": "absence_id",
+      "json": "absenceId",
+      "type": "string",
+      "description": "The absence."
+     },
+     {
+      "name": "version",
+      "json": "version",
+      "type": "int64 (as a string)",
+      "description": "Its version as opened."
+     },
+     {
+      "name": "back_day",
+      "json": "backDay",
+      "type": "LocalDate",
+      "description": "From which day on the child is back; unset to leave the days."
+     },
+     {
+      "name": "back_afternoon",
+      "json": "backAfternoon",
+      "type": "bool",
+      "description": "On that day she is back only for the afternoon."
+     },
+     {
+      "name": "category_id",
+      "json": "categoryId",
+      "type": "string",
+      "description": "Another category; empty to leave it."
+     },
+     {
+      "name": "note",
+      "json": "note",
+      "type": "string",
+      "description": "Another note; unset to leave it."
+     },
+     {
+      "name": "override_reason",
+      "json": "overrideReason",
+      "type": "string",
+      "description": "The office's reason for changing days that are over; at most 500 characters."
+     },
+     {
+      "name": "view",
+      "json": "view",
+      "type": "Role",
+      "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+      "values": [
+       "ROLE_UNSPECIFIED",
+       "ROLE_GUARDIAN",
+       "ROLE_STUDENT_OS",
+       "ROLE_TEACHER",
+       "ROLE_SECRETARY",
+       "ROLE_KITCHEN_STAFF",
+       "ROLE_CARE_STAFF",
+       "ROLE_BUS_DRIVER",
+       "ROLE_FINANCE_ADMIN",
+       "ROLE_SCHOOL_ADMIN",
+       "ROLE_DPO_AUDITOR"
+      ]
+     }
+    ]
+   },
+   "response": {
+    "name": "ChangeAbsenceResponse",
+    "fullName": "schulkern.absences.v1.ChangeAbsenceResponse",
+    "description": "The changed absence.",
+    "fields": [
+     {
+      "name": "absences",
+      "json": "absences",
+      "type": "Absence[]",
+      "description": "What is left of it; none when nothing is, two when a day in the middle is left for its morning."
+     },
+     {
+      "name": "warnings",
+      "json": "warnings",
+      "type": "string[]",
+      "description": "\"PAST_DATE\": nothing was saved without a reason."
+     },
+     {
+      "name": "freed",
+      "json": "freed",
+      "type": "AbsenceDays[]",
+      "description": "The days and half-days on which she is expected again."
+     },
+     {
+      "name": "still_absent",
+      "json": "stillAbsent",
+      "type": "AbsenceDays[]",
+      "description": "Those of the change that another report still covers: she stays absent."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "absenceId": "\u003cid from a List... answer\u003e",
+    "version": "\u003cnumber\u003e",
+    "backDay": {
+     "year": "\u003cnumber\u003e",
+     "month": "\u003cnumber\u003e",
+     "day": "\u003cnumber\u003e"
+    },
+    "backAfternoon": "\u003ctrue or false: ask the person\u003e",
+    "categoryId": "\u003cid from a List... answer\u003e",
+    "note": "\u003cfree text from the person\u003e",
+    "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"absenceId\":\"\u003cid from a List... answer\u003e\",\"version\":\"\u003cnumber\u003e\",\"backDay\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"backAfternoon\":\"\u003ctrue or false: ask the person\u003e\",\"categoryId\":\"\u003cid from a List... answer\u003e\",\"note\":\"\u003cfree text from the person\u003e\",\"view\":\"\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.absences.v1.AbsenceService/ChangeAbsence"
+  },
+  {
+   "service": "AbsenceService",
+   "package": "schulkern.absences.v1",
+   "name": "GetFamilyAbsences",
+   "path": "/api/v1/schulkern.absences.v1.AbsenceService/GetFamilyAbsences",
+   "feature": "absences",
+   "summary": "The caller's children, the categories of the school and the children's absences of the running school year with the reports that wait or were declined, newest first.",
+   "description": "The caller's children, the categories of the school and the children's absences of the running school year with the reports that wait or were declined, newest first. A guardian whom a pickup restriction names finds only what she sent herself, as she sent it. PERMISSION_DENIED for everyone but a guardian.",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "absences.family",
+    "row": "Report / cancel absence",
+    "roles": [
+     "GUARDIAN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [],
+   "warningCodes": [],
+   "request": {
+    "name": "GetFamilyAbsencesRequest",
+    "fullName": "schulkern.absences.v1.GetFamilyAbsencesRequest",
+    "description": "Asks for the family's absences.",
+    "fields": []
+   },
+   "response": {
+    "name": "GetFamilyAbsencesResponse",
+    "fullName": "schulkern.absences.v1.GetFamilyAbsencesResponse",
+    "description": "The family's absences.",
+    "fields": [
+     {
+      "name": "children",
+      "json": "children",
+      "type": "AbsenceChild[]",
+      "description": "The children the caller reports for, by first name."
+     },
+     {
+      "name": "categories",
+      "json": "categories",
+      "type": "AbsenceCategory[]",
+      "description": "The categories, in the school's order."
+     },
+     {
+      "name": "absences",
+      "json": "absences",
+      "type": "Absence[]",
+      "description": "The absences and reports, newest first."
+     },
+     {
+      "name": "school_phone",
+      "json": "schoolPhone",
+      "type": "string",
+      "description": "The phone number of the school office (E.164), a setting of the school; empty for none."
+     }
+    ]
+   },
+   "example": {},
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}' \\\n  $SCHULKERN_URL/api/v1/schulkern.absences.v1.AbsenceService/GetFamilyAbsences"
+  },
+  {
+   "service": "AbsenceService",
+   "package": "schulkern.absences.v1",
+   "name": "ListAbsences",
+   "path": "/api/v1/schulkern.absences.v1.AbsenceService/ListAbsences",
+   "feature": "absences",
+   "summary": "The children who are reported absent on a day, by class and name, with category and note, for the teachers and the office.",
+   "description": "The children who are reported absent on a day, by class and name, with category and note, for the teachers and the office. Reading tells nobody. INVALID_ARGUMENT \"day\", \"class_id\"; PERMISSION_DENIED for everyone else.",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "absences.read",
+    "row": "Report / cancel absence",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [
+    "day",
+    "class_id"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "ListAbsencesRequest",
+    "fullName": "schulkern.absences.v1.ListAbsencesRequest",
+    "description": "Asks for the absences of a day.",
+    "fields": [
+     {
+      "name": "day",
+      "json": "day",
+      "type": "LocalDate",
+      "description": "The day; today when it is unset."
+     },
+     {
+      "name": "class_id",
+      "json": "classId",
+      "type": "string",
+      "description": "Only this class; empty for all."
+     }
+    ]
+   },
+   "response": {
+    "name": "ListAbsencesResponse",
+    "fullName": "schulkern.absences.v1.ListAbsencesResponse",
+    "description": "The absences of a day.",
+    "fields": [
+     {
+      "name": "day",
+      "json": "day",
+      "type": "LocalDate",
+      "description": "The day."
+     },
+     {
+      "name": "absences",
+      "json": "absences",
+      "type": "Absence[]",
+      "description": "The absences."
+     },
+     {
+      "name": "classes",
+      "json": "classes",
+      "type": "AbsenceClass[]",
+      "description": "The classes of the day, by name."
+     },
+     {
+      "name": "no_school",
+      "json": "noSchool",
+      "type": "bool",
+      "description": "The day is no school day."
+     }
+    ]
+   },
+   "example": {
+    "day": {
+     "year": 2027,
+     "month": 1,
+     "day": 11
+    },
+    "classId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"day\":{\"year\":2027,\"month\":1,\"day\":11},\"classId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.absences.v1.AbsenceService/ListAbsences"
+  },
+  {
+   "service": "AbsenceService",
+   "package": "schulkern.absences.v1",
+   "name": "PreviewAbsence",
+   "path": "/api/v1/schulkern.absences.v1.AbsenceService/PreviewAbsence",
+   "feature": "absences",
+   "summary": "What a report would mean, without saving it: the school days it counts for, what follows by itself, who is told.",
+   "description": "What a report would mean, without saving it: the school days it counts for, what follows by itself, who is told. INVALID_ARGUMENT \"student_id\", \"first_day\", \"last_day\" (before the first, or more than a year later), \"half\"; PERMISSION_DENIED \"student\".",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "absences.family",
+    "row": "Report / cancel absence",
+    "roles": [
+     "GUARDIAN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [
+    "student_id",
+    "first_day",
+    "last_day",
+    "half",
+    "student"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "PreviewAbsenceRequest",
+    "fullName": "schulkern.absences.v1.PreviewAbsenceRequest",
+    "description": "Asks what a report would mean.",
+    "fields": [
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "The child."
+     },
+     {
+      "name": "days",
+      "json": "days",
+      "type": "AbsenceDays",
+      "description": "The days."
+     }
+    ]
+   },
+   "response": {
+    "name": "PreviewAbsenceResponse",
+    "fullName": "schulkern.absences.v1.PreviewAbsenceResponse",
+    "description": "What a report would mean.",
+    "fields": [
+     {
+      "name": "days",
+      "json": "days",
+      "type": "LocalDate[]",
+      "description": "The school days from today on for which it would count."
+     },
+     {
+      "name": "past_days",
+      "json": "pastDays",
+      "type": "LocalDate[]",
+      "description": "The school days that are over: they go to the secretary."
+     },
+     {
+      "name": "reported_days",
+      "json": "reportedDays",
+      "type": "LocalDate[]",
+      "description": "The school days of the report on which the child is reported absent already, for all of it."
+     },
+     {
+      "name": "effects",
+      "json": "effects",
+      "type": "AbsenceEffect[]",
+      "description": "What follows, by feature; empty when the school has to call first."
+     },
+     {
+      "name": "informed",
+      "json": "informed",
+      "type": "string[]",
+      "description": "The names of the other guardians who are told."
+     },
+     {
+      "name": "with_school",
+      "json": "withSchool",
+      "type": "bool",
+      "description": "The report waits until the school has called; nothing follows by itself, and the lists of days are empty: she reads nothing about when the child comes."
+     },
+     {
+      "name": "waiting_days",
+      "json": "waitingDays",
+      "type": "LocalDate[]",
+      "description": "The school days that are over and about which a report waits for the secretary already."
+     }
+    ]
+   },
+   "example": {
+    "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+    "days": {
+     "firstDay": {
+      "year": 2027,
+      "month": 1,
+      "day": 11
+     },
+     "lastDay": {
+      "year": 2027,
+      "month": 1,
+      "day": 11
+     },
+     "half": "ABSENCE_HALF_DAY"
+    }
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"days\":{\"firstDay\":{\"year\":2027,\"month\":1,\"day\":11},\"lastDay\":{\"year\":2027,\"month\":1,\"day\":11},\"half\":\"ABSENCE_HALF_DAY\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.absences.v1.AbsenceService/PreviewAbsence"
+  },
+  {
+   "service": "AbsenceService",
+   "package": "schulkern.absences.v1",
+   "name": "ReportAbsence",
+   "path": "/api/v1/schulkern.absences.v1.AbsenceService/ReportAbsence",
+   "feature": "absences",
+   "summary": "Reports a child absent.",
+   "description": "Reports a child absent. The days from today on are saved at once; days that are over are a warning (\"PAST_DATE\"): nothing is saved until the call comes with `send_request`, which stores them as a request to the secretary. Days on which the child is reported absent already are saved no second time (`already` when that is all of them). The other guardians with custody are told, without the category and the note. A report about past days that wait already joins the request that is there. INVALID_ARGUMENT as PreviewAbsence, and \"category\", \"note\", \"idempotency_key\"; PERMISSION_DENIED \"student\"; FAILED_PRECONDITION \"no_school_day\" (for a guardian whom a pickup restriction names only when the school is closed on all of the days).",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": true,
+   "rights": {
+    "action": "absences.family",
+    "row": "Report / cancel absence",
+    "roles": [
+     "GUARDIAN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "PERMISSION_DENIED",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "category",
+    "note",
+    "idempotency_key",
+    "student",
+    "no_school_day"
+   ],
+   "warningCodes": [
+    "PAST_DATE"
+   ],
+   "request": {
+    "name": "ReportAbsenceRequest",
+    "fullName": "schulkern.absences.v1.ReportAbsenceRequest",
+    "description": "Reports a child absent.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable."
+     },
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "The child."
+     },
+     {
+      "name": "days",
+      "json": "days",
+      "type": "AbsenceDays",
+      "description": "The days."
+     },
+     {
+      "name": "category_id",
+      "json": "categoryId",
+      "type": "string",
+      "description": "Why."
+     },
+     {
+      "name": "note",
+      "json": "note",
+      "type": "string",
+      "description": "For the teachers; at most 500 characters."
+     },
+     {
+      "name": "send_request",
+      "json": "sendRequest",
+      "type": "bool",
+      "description": "Days that are over go to the secretary as a request."
+     }
+    ]
+   },
+   "response": {
+    "name": "ReportAbsenceResponse",
+    "fullName": "schulkern.absences.v1.ReportAbsenceResponse",
+    "description": "What was saved.",
+    "fields": [
+     {
+      "name": "absence",
+      "json": "absence",
+      "type": "Absence",
+      "description": "The absence from today on; unset when nothing was saved, or only a request."
+     },
+     {
+      "name": "request",
+      "json": "request",
+      "type": "Absence",
+      "description": "The request about the days that are over, or the report that waits for the school's call; unset for none."
+     },
+     {
+      "name": "warnings",
+      "json": "warnings",
+      "type": "string[]",
+      "description": "\"PAST_DATE\": nothing was saved, some days are over."
+     },
+     {
+      "name": "already",
+      "json": "already",
+      "type": "bool",
+      "description": "The child was reported absent for all of it already; nothing was saved."
+     },
+     {
+      "name": "reported",
+      "json": "reported",
+      "type": "AbsenceDays[]",
+      "description": "The days and half-days on which she is absent now and was not before."
+     },
+     {
+      "name": "effects",
+      "json": "effects",
+      "type": "AbsenceEffect[]",
+      "description": "What follows by itself from it and, as a warning, what the caller still has to do herself (the bus has to be told)."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "studentId": "\u003cid from a List... answer\u003e",
+    "days": {
+     "firstDay": {
+      "year": "\u003cnumber\u003e",
+      "month": "\u003cnumber\u003e",
+      "day": "\u003cnumber\u003e"
+     },
+     "lastDay": {
+      "year": "\u003cnumber\u003e",
+      "month": "\u003cnumber\u003e",
+      "day": "\u003cnumber\u003e"
+     },
+     "half": "\u003cone of: ABSENCE_HALF_DAY, ABSENCE_HALF_MORNING, ABSENCE_HALF_AFTERNOON\u003e"
+    },
+    "categoryId": "\u003cid from a List... answer\u003e",
+    "note": "\u003cfree text from the person\u003e",
+    "sendRequest": "\u003ctrue or false: ask the person\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"days\":{\"firstDay\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"lastDay\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"half\":\"\u003cone of: ABSENCE_HALF_DAY, ABSENCE_HALF_MORNING, ABSENCE_HALF_AFTERNOON\u003e\"},\"categoryId\":\"\u003cid from a List... answer\u003e\",\"note\":\"\u003cfree text from the person\u003e\",\"sendRequest\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.absences.v1.AbsenceService/ReportAbsence"
+  },
+  {
+   "service": "AbsenceService",
+   "package": "schulkern.absences.v1",
+   "name": "TakeBackReport",
+   "path": "/api/v1/schulkern.absences.v1.AbsenceService/TakeBackReport",
+   "feature": "absences",
+   "summary": "Takes back the caller's own report about days that are over while it waits for the secretary.",
+   "description": "Takes back the caller's own report about days that are over while it waits for the secretary. INVALID_ARGUMENT \"request_id\", \"idempotency_key\"; NOT_FOUND \"request\" when the caller has none that waits; FAILED_PRECONDITION \"with_school\"; PERMISSION_DENIED for everyone but a guardian.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "absences.family",
+    "row": "Report / cancel absence",
+    "roles": [
+     "GUARDIAN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "NOT_FOUND",
+    "FAILED_PRECONDITION",
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [
+    "request_id",
+    "idempotency_key",
+    "request",
+    "with_school"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "TakeBackReportRequest",
+    "fullName": "schulkern.absences.v1.TakeBackReportRequest",
+    "description": "Takes a report back that waits for the secretary.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable."
+     },
+     {
+      "name": "request_id",
+      "json": "requestId",
+      "type": "string",
+      "description": "The request, as the family's list names it."
+     }
+    ]
+   },
+   "response": {
+    "name": "TakeBackReportResponse",
+    "fullName": "schulkern.absences.v1.TakeBackReportResponse",
+    "description": "The report is taken back.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "requestId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"requestId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.absences.v1.AbsenceService/TakeBackReport"
+  },
+  {
    "service": "AccountService",
    "package": "schulkern.account.v1",
    "name": "CreateApiKey",
@@ -1925,6 +2717,802 @@
     "personMinutes": "\u003cnumber\u003e"
    },
    "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"days\":\"\u003cnumber\u003e\",\"personMinutes\":\"\u003cnumber\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.account.v1.DeviceService/SetDeviceDays"
+  },
+  {
+   "service": "BusRouteService",
+   "package": "schulkern.bus.v1",
+   "name": "ListBusRiders",
+   "path": "/api/v1/schulkern.bus.v1.BusRouteService/ListBusRiders",
+   "feature": "bus",
+   "summary": "Every child of the school with her rides from today on, by name, for the office: who rides, and on which line.",
+   "description": "Every child of the school with her rides from today on, by name, for the office: who rides, and on which line. INVALID_ARGUMENT \"route_id\".",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "bus.rides",
+    "row": "Meal / bus / care bookings",
+    "roles": [
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT"
+   ],
+   "reasons": [
+    "route_id"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "ListBusRidersRequest",
+    "fullName": "schulkern.bus.v1.ListBusRidersRequest",
+    "description": "Asks for the children and their rides.",
+    "fields": [
+     {
+      "name": "route_id",
+      "json": "routeId",
+      "type": "string",
+      "description": "Only children who ride on this line; empty for every child of the school."
+     }
+    ]
+   },
+   "response": {
+    "name": "ListBusRidersResponse",
+    "fullName": "schulkern.bus.v1.ListBusRidersResponse",
+    "description": "The children, by last name.",
+    "fields": [
+     {
+      "name": "riders",
+      "json": "riders",
+      "type": "BusRider[]",
+      "description": "The children."
+     },
+     {
+      "name": "years",
+      "json": "years",
+      "type": "SchoolYear[]",
+      "description": "The school years from today on: up to the end of the one in which a week begins it holds without a last day."
+     }
+    ]
+   },
+   "example": {
+    "routeId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"routeId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.bus.v1.BusRouteService/ListBusRiders"
+  },
+  {
+   "service": "BusRouteService",
+   "package": "schulkern.bus.v1",
+   "name": "ListBusRoutes",
+   "path": "/api/v1/schulkern.bus.v1.BusRouteService/ListBusRoutes",
+   "feature": "bus",
+   "summary": "The lines in use with their timetables from today on, and how many children ride on each today or later.",
+   "description": "The lines in use with their timetables from today on, and how many children ride on each today or later. For the school admin also the people who can drive a line. PERMISSION_DENIED for everyone but the secretary and the school admin.",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "bus.routes.read",
+    "row": "Settings of absences, bus, care and roll call",
+    "roles": [
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [],
+   "warningCodes": [],
+   "request": {
+    "name": "ListBusRoutesRequest",
+    "fullName": "schulkern.bus.v1.ListBusRoutesRequest",
+    "description": "Asks for the lines.",
+    "fields": []
+   },
+   "response": {
+    "name": "ListBusRoutesResponse",
+    "fullName": "schulkern.bus.v1.ListBusRoutesResponse",
+    "description": "The lines in use or still to come, by name.",
+    "fields": [
+     {
+      "name": "routes",
+      "json": "routes",
+      "type": "BusRoute[]",
+      "description": "The lines."
+     },
+     {
+      "name": "drivers",
+      "json": "drivers",
+      "type": "BusDriver[]",
+      "description": "The people with the bus role, by name; only for the school admin."
+     },
+     {
+      "name": "sites",
+      "json": "sites",
+      "type": "BusSite[]",
+      "description": "The sites of the school, by name; none when it has fewer than two."
+     }
+    ]
+   },
+   "example": {},
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}' \\\n  $SCHULKERN_URL/api/v1/schulkern.bus.v1.BusRouteService/ListBusRoutes"
+  },
+  {
+   "service": "BusRouteService",
+   "package": "schulkern.bus.v1",
+   "name": "RemoveBusRoute",
+   "path": "/api/v1/schulkern.bus.v1.BusRouteService/RemoveBusRoute",
+   "feature": "bus",
+   "summary": "Ends a line on a day (unset: today, from the next trip that has not left yet), also earlier or later than it was to end; the past stays.",
+   "description": "Ends a line on a day (unset: today, from the next trip that has not left yet), also earlier or later than it was to end; the past stays. Children whose rides change and trips that get too full are named first, as in SaveBusRoute. INVALID_ARGUMENT \"from_day\"; NOT_FOUND \"route\"; FAILED_PRECONDITION \"day_past\"; ABORTED \"stale\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "daily.settings",
+    "row": "Settings of absences, bus, care and roll call",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "NOT_FOUND",
+    "FAILED_PRECONDITION",
+    "ABORTED"
+   ],
+   "reasons": [
+    "from_day",
+    "route",
+    "day_past",
+    "stale"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "RemoveBusRouteRequest",
+    "fullName": "schulkern.bus.v1.RemoveBusRouteRequest",
+    "description": "Takes a line out of use.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable."
+     },
+     {
+      "name": "route_id",
+      "json": "routeId",
+      "type": "string",
+      "description": "The line."
+     },
+     {
+      "name": "version",
+      "json": "version",
+      "type": "int64 (as a string)",
+      "description": "Its version as opened."
+     },
+     {
+      "name": "affected_key",
+      "json": "affectedKey",
+      "type": "string",
+      "description": "The key of the affected children the caller has read; empty at first."
+     },
+     {
+      "name": "from_day",
+      "json": "fromDay",
+      "type": "LocalDate",
+      "description": "The first day without the line; unset for today."
+     }
+    ]
+   },
+   "response": {
+    "name": "RemoveBusRouteResponse",
+    "fullName": "schulkern.bus.v1.RemoveBusRouteResponse",
+    "description": "Whether the line is gone.",
+    "fields": [
+     {
+      "name": "removed",
+      "json": "removed",
+      "type": "bool",
+      "description": "The last day of the line is saved."
+     },
+     {
+      "name": "affected",
+      "json": "affected",
+      "type": "AffectedRider[]",
+      "description": "The children whose rides change; nothing is changed while `removed` is false."
+     },
+     {
+      "name": "affected_key",
+      "json": "affectedKey",
+      "type": "string",
+      "description": "What the repeated call sends as `affected_key`."
+     },
+     {
+      "name": "over_seats",
+      "json": "overSeats",
+      "type": "OverSeats[]",
+      "description": "The trips that get too full because the line runs longer than planned."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "routeId": "\u003cid from a List... answer\u003e",
+    "version": "\u003cnumber\u003e",
+    "affectedKey": "\u003caffected key\u003e",
+    "fromDay": {
+     "year": "\u003cnumber\u003e",
+     "month": "\u003cnumber\u003e",
+     "day": "\u003cnumber\u003e"
+    }
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"routeId\":\"\u003cid from a List... answer\u003e\",\"version\":\"\u003cnumber\u003e\",\"affectedKey\":\"\u003caffected key\u003e\",\"fromDay\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.bus.v1.BusRouteService/RemoveBusRoute"
+  },
+  {
+   "service": "BusRouteService",
+   "package": "schulkern.bus.v1",
+   "name": "SaveBusRoute",
+   "path": "/api/v1/schulkern.bus.v1.BusRouteService/SaveBusRoute",
+   "feature": "bus",
+   "summary": "Creates a line (empty id) or saves its name, seats, driver and site at once and its stops and times as the timetable that holds from the day in `route.timetables[0].from_day` on (unset: today).",
+   "description": "Creates a line (empty id) or saves its name, seats, driver and site at once and its stops and times as the timetable that holds from the day in `route.timetables[0].from_day` on (unset: today). Days before it keep their timetable, and so does a trip of that day that has left already. A later timetable stays unless `end_later` is set; `opened_day` names one that is still to come and is changed or moved to another day. When children who ride get another stop or time, or a trip has more riders than the new seats, nothing is saved at first: the answer names them in `affected` and `over_seats` with `affected_key`, and the same call with that key saves and tells the families and the driver. What was agreed for a child stays as it is; on a day on which no trip makes her ride she has none. INVALID_ARGUMENT \"name\", \"name_taken\", \"seats\", \"driver\", \"site\", \"weekdays\", \"arrives_at\", \"departs_at\", \"stops\" (none, or more than 40), \"stop_known:\u003cn\u003e\" (the n-th stop is new and has the name of one that the line has or had in the same direction: send that id, or `fresh`), \"stop_name:\u003cn\u003e\", \"stop_time:\u003cn\u003e\" (no time in a direction that runs, no time of day, on the way out not before the arrival, on the way home not after the departure; n counts from 1), \"from_day\", \"idempotency_key\"; NOT_FOUND \"route\"; FAILED_PRECONDITION \"day_past\"; ABORTED \"stale\" when somebody else saved the line since it was opened.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "daily.settings",
+    "row": "Settings of absences, bus, care and roll call",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "NOT_FOUND",
+    "FAILED_PRECONDITION",
+    "ABORTED"
+   ],
+   "reasons": [
+    "name",
+    "name_taken",
+    "seats",
+    "driver",
+    "site",
+    "weekdays",
+    "arrives_at",
+    "departs_at",
+    "stops",
+    "stop_known:\u003cn\u003e",
+    "stop_name:\u003cn\u003e",
+    "stop_time:\u003cn\u003e",
+    "from_day",
+    "idempotency_key",
+    "route",
+    "day_past",
+    "stale"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SaveBusRouteRequest",
+    "fullName": "schulkern.bus.v1.SaveBusRouteRequest",
+    "description": "Saves a line.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable."
+     },
+     {
+      "name": "route",
+      "json": "route",
+      "type": "BusRoute",
+      "description": "The whole line with the one timetable that is saved; a stop that is missing in it is taken away."
+     },
+     {
+      "name": "affected_key",
+      "json": "affectedKey",
+      "type": "string",
+      "description": "The key of the affected children the caller has read; empty at first."
+     },
+     {
+      "name": "opened_day",
+      "json": "openedDay",
+      "type": "LocalDate",
+      "description": "The first day of the timetable as opened, when it is still to come; unset for the one that holds."
+     },
+     {
+      "name": "end_later",
+      "json": "endLater",
+      "type": "bool",
+      "description": "The timetables that begin later are dropped."
+     }
+    ]
+   },
+   "response": {
+    "name": "SaveBusRouteResponse",
+    "fullName": "schulkern.bus.v1.SaveBusRouteResponse",
+    "description": "The saved line, or whom the change touches.",
+    "fields": [
+     {
+      "name": "route",
+      "json": "route",
+      "type": "BusRoute",
+      "description": "The line as saved; unset while nothing is saved."
+     },
+     {
+      "name": "affected",
+      "json": "affected",
+      "type": "AffectedRider[]",
+      "description": "The children whose rides change; nothing is saved while `route` is unset."
+     },
+     {
+      "name": "affected_key",
+      "json": "affectedKey",
+      "type": "string",
+      "description": "What the repeated call sends as `affected_key`."
+     },
+     {
+      "name": "over_seats",
+      "json": "overSeats",
+      "type": "OverSeats[]",
+      "description": "The trips that have more children than the new seats."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "route": {
+     "id": "\u003cid from a List... answer\u003e",
+     "name": "\u003cname\u003e",
+     "seats": "\u003cnumber\u003e",
+     "driverUserId": "\u003cid from a List... answer\u003e",
+     "driverName": "\u003cdriver name\u003e",
+     "siteId": "\u003cid from a List... answer\u003e",
+     "version": "\u003cnumber\u003e",
+     "riders": "\u003cnumber\u003e",
+     "timetables": [
+      {
+       "outWeekdays": [
+        "\u003cnumber\u003e"
+       ],
+       "arrivesAt": "\u003carrives at\u003e",
+       "homeWeekdays": [
+        "\u003cnumber\u003e"
+       ],
+       "departsAt": "\u003cdeparts at\u003e"
+      }
+     ],
+     "knownStops": [
+      {
+       "id": "\u003cid from a List... answer\u003e",
+       "name": "\u003cname\u003e",
+       "out": "\u003ctrue or false: ask the person\u003e",
+       "home": "\u003ctrue or false: ask the person\u003e"
+      }
+     ]
+    },
+    "affectedKey": "\u003caffected key\u003e",
+    "openedDay": {
+     "year": "\u003cnumber\u003e",
+     "month": "\u003cnumber\u003e",
+     "day": "\u003cnumber\u003e"
+    },
+    "endLater": "\u003ctrue or false: ask the person\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"route\":{\"id\":\"\u003cid from a List... answer\u003e\",\"name\":\"\u003cname\u003e\",\"seats\":\"\u003cnumber\u003e\",\"driverUserId\":\"\u003cid from a List... answer\u003e\",\"driverName\":\"\u003cdriver name\u003e\",\"siteId\":\"\u003cid from a List... answer\u003e\",\"version\":\"\u003cnumber\u003e\",\"riders\":\"\u003cnumber\u003e\",\"timetables\":[{\"outWeekdays\":[\"\u003cnumber\u003e\"],\"arrivesAt\":\"\u003carrives at\u003e\",\"homeWeekdays\":[\"\u003cnumber\u003e\"],\"departsAt\":\"\u003cdeparts at\u003e\"}],\"knownStops\":[{\"id\":\"\u003cid from a List... answer\u003e\",\"name\":\"\u003cname\u003e\",\"out\":\"\u003ctrue or false: ask the person\u003e\",\"home\":\"\u003ctrue or false: ask the person\u003e\"}]},\"affectedKey\":\"\u003caffected key\u003e\",\"openedDay\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"endLater\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.bus.v1.BusRouteService/SaveBusRoute"
+  },
+  {
+   "service": "BusRouteService",
+   "package": "schulkern.bus.v1",
+   "name": "SetStudentRides",
+   "path": "/api/v1/schulkern.bus.v1.BusRouteService/SetStudentRides",
+   "feature": "bus",
+   "summary": "Sets the whole week of one child from a day on, until `last_day`, or until the next week that is entered already.",
+   "description": "Sets the whole week of one child from a day on, until `last_day`, or until the next week that is entered already. What was planned for later stays and holds again after `last_day`; only `end_later` ends it. Tells the guardians, the child with an account of her own and the drivers. A trip with more children than seats on a day that is new for her is a warning (`over_seats`): nothing is saved until the call comes with `override_reason`. INVALID_ARGUMENT \"student_id\", \"from_day\", \"last_day\" (before from_day), \"rides\" (a weekday, direction or stop that does not exist, or the same weekday and direction twice), \"stop_not_served\" (no trip stops there on that weekday and in that direction, and she has not agreed on it before), \"override_reason\", \"message\"; NOT_FOUND \"student\"; FAILED_PRECONDITION \"day_past\", \"not_enrolled\" (she leaves before from_day); ABORTED \"stale\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": true,
+   "warnings": true,
+   "rights": {
+    "action": "bus.rides",
+    "row": "Meal / bus / care bookings",
+    "roles": [
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "NOT_FOUND",
+    "FAILED_PRECONDITION",
+    "ABORTED"
+   ],
+   "reasons": [
+    "student_id",
+    "from_day",
+    "last_day",
+    "rides",
+    "stop_not_served",
+    "override_reason",
+    "message",
+    "student",
+    "day_past",
+    "not_enrolled",
+    "stale"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SetStudentRidesRequest",
+    "fullName": "schulkern.bus.v1.SetStudentRidesRequest",
+    "description": "Sets the rides of a child.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable."
+     },
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "The child."
+     },
+     {
+      "name": "from_day",
+      "json": "fromDay",
+      "type": "LocalDate",
+      "description": "From which day on, today or later."
+     },
+     {
+      "name": "last_day",
+      "json": "lastDay",
+      "type": "LocalDate",
+      "description": "The last day; unset when the rides go on."
+     },
+     {
+      "name": "rides",
+      "json": "rides",
+      "type": "StudentRide[]",
+      "description": "The whole week; none for no ride on these days."
+     },
+     {
+      "name": "version",
+      "json": "version",
+      "type": "int64 (as a string)",
+      "description": "The version as opened."
+     },
+     {
+      "name": "override_reason",
+      "json": "overrideReason",
+      "type": "string",
+      "description": "Why she rides although a trip is full; at most 500 characters."
+     },
+     {
+      "name": "message",
+      "json": "message",
+      "type": "string",
+      "description": "A message to the family; at most 500 characters."
+     },
+     {
+      "name": "end_later",
+      "json": "endLater",
+      "type": "bool",
+      "description": "What was planned for later ends too."
+     }
+    ]
+   },
+   "response": {
+    "name": "SetStudentRidesResponse",
+    "fullName": "schulkern.bus.v1.SetStudentRidesResponse",
+    "description": "The child as saved, or the full trips.",
+    "fields": [
+     {
+      "name": "rider",
+      "json": "rider",
+      "type": "BusRider",
+      "description": "The child with her new rides; unset while nothing is saved."
+     },
+     {
+      "name": "over_seats",
+      "json": "overSeats",
+      "type": "OverSeats[]",
+      "description": "The trips with more children than seats."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "studentId": "\u003cid from a List... answer\u003e",
+    "fromDay": {
+     "year": "\u003cnumber\u003e",
+     "month": "\u003cnumber\u003e",
+     "day": "\u003cnumber\u003e"
+    },
+    "lastDay": {
+     "year": "\u003cnumber\u003e",
+     "month": "\u003cnumber\u003e",
+     "day": "\u003cnumber\u003e"
+    },
+    "rides": [
+     {
+      "weekday": "\u003cnumber\u003e",
+      "direction": "\u003cone of: BUS_DIRECTION_OUT, BUS_DIRECTION_HOME\u003e",
+      "stopId": "\u003cid from a List... answer\u003e",
+      "stopName": "\u003cstop name\u003e",
+      "routeId": "\u003cid from a List... answer\u003e",
+      "routeName": "\u003croute name\u003e",
+      "time": "\u003ctime\u003e",
+      "otherSite": "\u003ctrue or false: ask the person\u003e"
+     }
+    ],
+    "version": "\u003cnumber\u003e",
+    "message": "\u003cfree text from the person\u003e",
+    "endLater": "\u003ctrue or false: ask the person\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"fromDay\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"lastDay\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"rides\":[{\"weekday\":\"\u003cnumber\u003e\",\"direction\":\"\u003cone of: BUS_DIRECTION_OUT, BUS_DIRECTION_HOME\u003e\",\"stopId\":\"\u003cid from a List... answer\u003e\",\"stopName\":\"\u003cstop name\u003e\",\"routeId\":\"\u003cid from a List... answer\u003e\",\"routeName\":\"\u003croute name\u003e\",\"time\":\"\u003ctime\u003e\",\"otherSite\":\"\u003ctrue or false: ask the person\u003e\"}],\"version\":\"\u003cnumber\u003e\",\"message\":\"\u003cfree text from the person\u003e\",\"endLater\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.bus.v1.BusRouteService/SetStudentRides"
+  },
+  {
+   "service": "CareOfferService",
+   "package": "schulkern.care.v1",
+   "name": "ListCareOffers",
+   "path": "/api/v1/schulkern.care.v1.CareOfferService/ListCareOffers",
+   "feature": "care",
+   "summary": "The groups in use, the holiday blocks after the groups of the school weeks, and the sites of the school when it has two or more.",
+   "description": "The groups in use, the holiday blocks after the groups of the school weeks, and the sites of the school when it has two or more. PERMISSION_DENIED for everyone but the care staff, the secretary and the school admin.",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "care.offers.read",
+    "row": "Meal / bus / care bookings",
+    "roles": [
+     "SECRETARY",
+     "CARE_STAFF",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [],
+   "warningCodes": [],
+   "request": {
+    "name": "ListCareOffersRequest",
+    "fullName": "schulkern.care.v1.ListCareOffersRequest",
+    "description": "Asks for the groups.",
+    "fields": []
+   },
+   "response": {
+    "name": "ListCareOffersResponse",
+    "fullName": "schulkern.care.v1.ListCareOffersResponse",
+    "description": "The groups in use.",
+    "fields": [
+     {
+      "name": "offers",
+      "json": "offers",
+      "type": "CareOffer[]",
+      "description": "The groups, by kind and name."
+     },
+     {
+      "name": "sites",
+      "json": "sites",
+      "type": "CareSite[]",
+      "description": "The sites, by name; empty while the school has fewer than two."
+     }
+    ]
+   },
+   "example": {},
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}' \\\n  $SCHULKERN_URL/api/v1/schulkern.care.v1.CareOfferService/ListCareOffers"
+  },
+  {
+   "service": "CareOfferService",
+   "package": "schulkern.care.v1",
+   "name": "RemoveCareOffer",
+   "path": "/api/v1/schulkern.care.v1.CareOfferService/RemoveCareOffer",
+   "feature": "care",
+   "summary": "Takes a group out of use; it stays stored.",
+   "description": "Takes a group out of use; it stays stored. NOT_FOUND \"offer\"; ABORTED \"stale\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "daily.settings",
+    "row": "Settings of absences, bus, care and roll call",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "NOT_FOUND",
+    "ABORTED"
+   ],
+   "reasons": [
+    "offer",
+    "stale"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "RemoveCareOfferRequest",
+    "fullName": "schulkern.care.v1.RemoveCareOfferRequest",
+    "description": "Takes a group out of use.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable."
+     },
+     {
+      "name": "offer_id",
+      "json": "offerId",
+      "type": "string",
+      "description": "The group."
+     },
+     {
+      "name": "version",
+      "json": "version",
+      "type": "int64 (as a string)",
+      "description": "Its version as opened."
+     }
+    ]
+   },
+   "response": {
+    "name": "RemoveCareOfferResponse",
+    "fullName": "schulkern.care.v1.RemoveCareOfferResponse",
+    "description": "The group is out of use.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "offerId": "\u003cid from a List... answer\u003e",
+    "version": "\u003cnumber\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"offerId\":\"\u003cid from a List... answer\u003e\",\"version\":\"\u003cnumber\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.care.v1.CareOfferService/RemoveCareOffer"
+  },
+  {
+   "service": "CareOfferService",
+   "package": "schulkern.care.v1",
+   "name": "SaveCareOffer",
+   "path": "/api/v1/schulkern.care.v1.CareOfferService/SaveCareOffer",
+   "feature": "care",
+   "summary": "Creates a group (empty id) or saves it.",
+   "description": "Creates a group (empty id) or saves it. INVALID_ARGUMENT \"name\", \"name_taken\", \"kind\", \"site\", \"weekdays\", \"starts_at\", \"ends_at\" (not after the start), \"places\", \"price\" (not between 0 and 1000 francs, or no multiple of 5 Rappen), \"first_day\", \"last_day\" (before the first day, or missing for a holiday block), \"idempotency_key\"; NOT_FOUND \"offer\"; ABORTED \"stale\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "daily.settings",
+    "row": "Settings of absences, bus, care and roll call",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "NOT_FOUND",
+    "ABORTED"
+   ],
+   "reasons": [
+    "name",
+    "name_taken",
+    "kind",
+    "site",
+    "weekdays",
+    "starts_at",
+    "ends_at",
+    "places",
+    "price",
+    "first_day",
+    "last_day",
+    "idempotency_key",
+    "offer",
+    "stale"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SaveCareOfferRequest",
+    "fullName": "schulkern.care.v1.SaveCareOfferRequest",
+    "description": "Saves a group.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable."
+     },
+     {
+      "name": "offer",
+      "json": "offer",
+      "type": "CareOffer",
+      "description": "The whole group."
+     }
+    ]
+   },
+   "response": {
+    "name": "SaveCareOfferResponse",
+    "fullName": "schulkern.care.v1.SaveCareOfferResponse",
+    "description": "The group as saved.",
+    "fields": [
+     {
+      "name": "offer",
+      "json": "offer",
+      "type": "CareOffer",
+      "description": "The group."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "offer": {
+     "id": "\u003cid from a List... answer\u003e",
+     "name": "\u003cname\u003e",
+     "kind": "\u003cone of: CARE_OFFER_KIND_TERM, CARE_OFFER_KIND_HOLIDAY\u003e",
+     "siteId": "\u003cid from a List... answer\u003e",
+     "weekdays": [
+      "\u003cnumber\u003e"
+     ],
+     "startsAt": "\u003cstarts at\u003e",
+     "endsAt": "\u003cends at\u003e",
+     "places": "\u003cnumber\u003e",
+     "priceRappen": "\u003cnumber\u003e",
+     "firstDay": {
+      "year": "\u003cnumber\u003e",
+      "month": "\u003cnumber\u003e",
+      "day": "\u003cnumber\u003e"
+     },
+     "lastDay": {
+      "year": "\u003cnumber\u003e",
+      "month": "\u003cnumber\u003e",
+      "day": "\u003cnumber\u003e"
+     },
+     "version": "\u003cnumber\u003e"
+    }
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"offer\":{\"id\":\"\u003cid from a List... answer\u003e\",\"name\":\"\u003cname\u003e\",\"kind\":\"\u003cone of: CARE_OFFER_KIND_TERM, CARE_OFFER_KIND_HOLIDAY\u003e\",\"siteId\":\"\u003cid from a List... answer\u003e\",\"weekdays\":[\"\u003cnumber\u003e\"],\"startsAt\":\"\u003cstarts at\u003e\",\"endsAt\":\"\u003cends at\u003e\",\"places\":\"\u003cnumber\u003e\",\"priceRappen\":\"\u003cnumber\u003e\",\"firstDay\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"lastDay\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"version\":\"\u003cnumber\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.care.v1.CareOfferService/SaveCareOffer"
   },
   {
    "service": "AnnouncementService",
@@ -9975,7 +11563,7 @@
       "name": "open_requests",
       "json": "openRequests",
       "type": "int32",
-      "description": "The open requests to the owners of soft rules: their number and the oldest one; for the school admin only, zero for everyone else."
+      "description": "The open requests to the owners of soft rules: their number and the oldest one; for the school admin every one, for the secretary those she decides."
      },
      {
       "name": "oldest_request",
@@ -14052,7 +15640,7 @@
    "name": "SaveSchoolSettings",
    "path": "/api/v1/schulkern.core.v1.SettingsService/SaveSchoolSettings",
    "summary": "Saves one section.",
-   "description": "Saves one section. Each change is audited (one row) and reaches every open client live (SchoolSettingsChanged, scope school); nobody gets a notice: PROFILES §3, \"Changes and who is informed\", the row of the school name, short name, privacy notice, school year and holidays, sign-in methods and login grade (\"live only\"; students the login grade reaches are invited by a wave). ABORTED \"stale\" when the settings are not at the version the form opened with (expected_version), the school year being edited has ended, or a saved entry the request names (a subject, class or room) is gone: the form reloads. INVALID_ARGUMENT names the field: name (empty or over 100 characters), short_name (empty or over 40), privacy_url (not an https address, or over 500 characters), first_day, last_day (not after first_day, or before today), year_id (not a UUID), holiday (a name over 100 characters, or over 100 holidays), next_year_exists (a new year while one already lies ahead), last_overlap (the last day reaches the next year), login_grade (outside 1-12), api_access, id (an entry ID that is not a UUID), section (none set), idempotency_key (not a UUID, or used for another command). FAILED_PRECONDITION \"link_domain:\u003cdomain\u003e\" on the public demo for a privacy notice outside the demo's domain, \"year_in_use:\u003cnames\u003e\" when something children have of their own in the school year stands against its new days (an entry, an exit or a change of class that would be cut off, a lunch for the year that begins after its end; at most five names, joined by \"|\"), and \"not initialised\" while the installation has no school yet. PERMISSION_DENIED \"browser_only\" for the sections sign_in and api_access in a call with an API key. Switching Google or Microsoft off (section sign_in) tells everyone who connected such an account, with a notice and an email that the sign-in link works; the sign-in link itself has no switch, so nobody is locked out. The workload bands are one audit row; nobody gets a notice (PROFILES §3, the row of the workload bands, \"live only\"). The lists (rooms, subjects, sites) are saved whole: one audit row per added, renamed, removed or moved entry; nobody gets a notice (PROFILES §3, the row of rooms and subjects). INVALID_ARGUMENT \"\u003cwhat\u003e:\u003cname\u003e\" names the entry: room_duplicate, subject_duplicate, subject_prefix (not three letters), subject_prefix_duplicate, subject_prefix_fixed (a saved prefix never changes), site_duplicate, site_in_use, room_in_use and subject_in_use (an entry in use is kept); room_name, subject_name and site_name (empty or over 60 characters); site_unknown (a class or room assignment names a site that is not in the list); rooms, subjects and sites (over 200 entries).",
+   "description": "Saves one section. Each change is audited (one row) and reaches every open client live (SchoolSettingsChanged, scope school); nobody gets a notice: PROFILES §3, \"Changes and who is informed\", the row of the school name, short name, privacy notice, phone number, school year and holidays, sign-in methods and login grade (\"live only\"; students the login grade reaches are invited by a wave). ABORTED \"stale\" when the settings are not at the version the form opened with (expected_version), the school year being edited has ended, or a saved entry the request names (a subject, class or room) is gone: the form reloads. INVALID_ARGUMENT names the field: name (empty or over 100 characters), short_name (empty or over 40), privacy_url (not an https address, or over 500 characters), phone (not E.164), first_day, last_day (not after first_day, or before today), year_id (not a UUID), holiday (a name over 100 characters, or over 100 holidays), next_year_exists (a new year while one already lies ahead), last_overlap (the last day reaches the next year), login_grade (outside 1-12), api_access, id (an entry ID that is not a UUID), section (none set), idempotency_key (not a UUID, or used for another command). FAILED_PRECONDITION \"link_domain:\u003cdomain\u003e\" on the public demo for a privacy notice outside the demo's domain, \"year_in_use:\u003cnames\u003e\" when something children have of their own in the school year stands against its new days (an entry, an exit or a change of class that would be cut off, a lunch for the year that begins after its end; at most five names, joined by \"|\"), and \"not initialised\" while the installation has no school yet. PERMISSION_DENIED \"browser_only\" for the sections sign_in and api_access in a call with an API key. Switching Google or Microsoft off (section sign_in) tells everyone who connected such an account, with a notice and an email that the sign-in link works; the sign-in link itself has no switch, so nobody is locked out. The workload bands are one audit row; nobody gets a notice (PROFILES §3, the row of the workload bands, \"live only\"). The lists (rooms, subjects, sites) are saved whole: one audit row per added, renamed, removed or moved entry; nobody gets a notice (PROFILES §3, the row of rooms and subjects). INVALID_ARGUMENT \"\u003cwhat\u003e:\u003cname\u003e\" names the entry: room_duplicate, subject_duplicate, subject_prefix (not three letters), subject_prefix_duplicate, subject_prefix_fixed (a saved prefix never changes), site_duplicate, site_in_use, room_in_use and subject_in_use (an entry in use is kept); room_name, subject_name and site_name (empty or over 60 characters); site_unknown (a class or room assignment names a site that is not in the list); rooms, subjects and sites (over 200 entries).",
    "command": true,
    "template": true,
    "notes": [
@@ -14196,6 +15784,13 @@
       "type": "SchoolStart",
       "description": "The rule by which a child enters 1H of the canton: one audit row; live; nobody gets a notice, and no class changes. INVALID_ARGUMENT \"school_start\" for a day that not every year has or an age outside 3 to 7.",
       "oneof": "section"
+     },
+     {
+      "name": "noon",
+      "json": "noon",
+      "type": "string",
+      "description": "When the morning ends and the afternoon begins, \"HH:MM\" from 09:00 to 16:00: one audit row, nobody is told. INVALID_ARGUMENT \"noon\".",
+      "oneof": "section"
      }
     ]
    },
@@ -14230,10 +15825,11 @@
     "school": {
      "name": "\u003cname\u003e",
      "shortName": "\u003cshort name\u003e",
-     "privacyUrl": "\u003cprivacy url\u003e"
+     "privacyUrl": "\u003cprivacy url\u003e",
+     "phone": "\u003cphone\u003e"
     }
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"expectedVersion\":\"\u003cnumber\u003e\",\"school\":{\"name\":\"\u003cname\u003e\",\"shortName\":\"\u003cshort name\u003e\",\"privacyUrl\":\"\u003cprivacy url\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.SettingsService/SaveSchoolSettings"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"expectedVersion\":\"\u003cnumber\u003e\",\"school\":{\"name\":\"\u003cname\u003e\",\"shortName\":\"\u003cshort name\u003e\",\"privacyUrl\":\"\u003cprivacy url\u003e\",\"phone\":\"\u003cphone\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.SettingsService/SaveSchoolSettings"
   },
   {
    "service": "SettingsService",
@@ -21203,6 +22799,12 @@
       "json": "students",
       "type": "DaySheetStudent[]",
       "description": "The active students of the grid, ordered by class and name."
+     },
+     {
+      "name": "absent",
+      "json": "absent",
+      "type": "DaySheetAbsent[]",
+      "description": "The students of the sheet who are reported absent on the date, in the same order; empty without a date and while the feature that keeps the absences is off. An absence never is a mark, and the reason stands only in the list of the absences."
      }
     ]
    },
@@ -39015,7 +40617,7 @@
    "path": "/api/v1/schulkern.meals.v1.MealService/AddMeal",
    "feature": "meals",
    "summary": "Adds a single meal on a day without one, billed as one meal, or signs the child in again for a cancelled day.",
-   "description": "Adds a single meal on a day without one, billed as one meal, or signs the child in again for a cancelled day. INVALID_ARGUMENT \"student_id\", \"day\" or \"menu\"; PERMISSION_DENIED \"student\"; FAILED_PRECONDITION \"day_past\", \"after_cutoff\" (a guardian after the cutoff of the day), \"no_lunch_day\" for a day without lessons, \"weekday_not_served\" and \"already_waived\". By staff the guardians are told.",
+   "description": "Adds a single meal on a day without one, billed as one meal, or signs the child in again for a cancelled day. INVALID_ARGUMENT \"student_id\", \"day\" or \"menu\"; PERMISSION_DENIED \"student\"; FAILED_PRECONDITION \"day_past\", \"after_cutoff\" (a guardian after the cutoff of the day), \"no_lunch_day\" for a day without lessons, \"absent\" (she is reported absent for all of the day), \"weekday_not_served\" and \"already_waived\" (a credited meal; staff sign her in again when the absence it was credited for was withdrawn, and it is billed again). By staff the guardians are told.",
    "command": true,
    "template": true,
    "notes": [],
@@ -39047,6 +40649,7 @@
     "day_past",
     "after_cutoff",
     "no_lunch_day",
+    "absent",
     "weekday_not_served",
     "already_waived"
    ],
@@ -41107,6 +42710,225 @@
     "siteId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
    },
    "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"month\":{\"year\":2027,\"month\":1,\"day\":11},\"siteId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.meals.v1.StaffMealService/GetStaffMealOverview"
+  },
+  {
+   "service": "BroadcastTemplateService",
+   "package": "schulkern.safety.v1",
+   "name": "ListBroadcastTemplates",
+   "path": "/api/v1/schulkern.safety.v1.BroadcastTemplateService/ListBroadcastTemplates",
+   "feature": "safety",
+   "summary": "The templates, by name, with the languages the school offers.",
+   "description": "The templates, by name, with the languages the school offers. PERMISSION_DENIED for everyone but the school admin.",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "daily.settings",
+    "row": "Settings of absences, bus, care and roll call",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [],
+   "warningCodes": [],
+   "request": {
+    "name": "ListBroadcastTemplatesRequest",
+    "fullName": "schulkern.safety.v1.ListBroadcastTemplatesRequest",
+    "description": "Asks for the templates.",
+    "fields": []
+   },
+   "response": {
+    "name": "ListBroadcastTemplatesResponse",
+    "fullName": "schulkern.safety.v1.ListBroadcastTemplatesResponse",
+    "description": "The templates.",
+    "fields": [
+     {
+      "name": "templates",
+      "json": "templates",
+      "type": "BroadcastTemplate[]",
+      "description": "The templates, by name."
+     },
+     {
+      "name": "locales",
+      "json": "locales",
+      "type": "string[]",
+      "description": "The languages the school offers, in the order of the page."
+     },
+     {
+      "name": "default_locale",
+      "json": "defaultLocale",
+      "type": "string",
+      "description": "The default language, one of them."
+     }
+    ]
+   },
+   "example": {},
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}' \\\n  $SCHULKERN_URL/api/v1/schulkern.safety.v1.BroadcastTemplateService/ListBroadcastTemplates"
+  },
+  {
+   "service": "BroadcastTemplateService",
+   "package": "schulkern.safety.v1",
+   "name": "RemoveBroadcastTemplate",
+   "path": "/api/v1/schulkern.safety.v1.BroadcastTemplateService/RemoveBroadcastTemplate",
+   "feature": "safety",
+   "summary": "Removes a template.",
+   "description": "Removes a template. NOT_FOUND \"template\"; ABORTED \"stale\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "daily.settings",
+    "row": "Settings of absences, bus, care and roll call",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "NOT_FOUND",
+    "ABORTED"
+   ],
+   "reasons": [
+    "template",
+    "stale"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "RemoveBroadcastTemplateRequest",
+    "fullName": "schulkern.safety.v1.RemoveBroadcastTemplateRequest",
+    "description": "Removes a template.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable."
+     },
+     {
+      "name": "template_id",
+      "json": "templateId",
+      "type": "string",
+      "description": "The template."
+     },
+     {
+      "name": "version",
+      "json": "version",
+      "type": "int64 (as a string)",
+      "description": "Its version as opened."
+     }
+    ]
+   },
+   "response": {
+    "name": "RemoveBroadcastTemplateResponse",
+    "fullName": "schulkern.safety.v1.RemoveBroadcastTemplateResponse",
+    "description": "The template is gone.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "templateId": "\u003cid from a List... answer\u003e",
+    "version": "\u003cnumber\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"templateId\":\"\u003cid from a List... answer\u003e\",\"version\":\"\u003cnumber\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.safety.v1.BroadcastTemplateService/RemoveBroadcastTemplate"
+  },
+  {
+   "service": "BroadcastTemplateService",
+   "package": "schulkern.safety.v1",
+   "name": "SaveBroadcastTemplate",
+   "path": "/api/v1/schulkern.safety.v1.BroadcastTemplateService/SaveBroadcastTemplate",
+   "feature": "safety",
+   "summary": "Creates a template (empty id) or saves it.",
+   "description": "Creates a template (empty id) or saves it. The text in the school's default language is required; another offered language without a text is a warning on the page, its readers get the default language. INVALID_ARGUMENT \"name\", \"name_taken\", \"text:\u003clocale\u003e\" (a title or a text alone, too long, or none in the default language), \"locale\", \"idempotency_key\"; NOT_FOUND \"template\"; ABORTED \"stale\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": true,
+   "rights": {
+    "action": "daily.settings",
+    "row": "Settings of absences, bus, care and roll call",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "NOT_FOUND",
+    "ABORTED"
+   ],
+   "reasons": [
+    "name",
+    "name_taken",
+    "text:\u003clocale\u003e",
+    "locale",
+    "idempotency_key",
+    "template",
+    "stale"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SaveBroadcastTemplateRequest",
+    "fullName": "schulkern.safety.v1.SaveBroadcastTemplateRequest",
+    "description": "Saves a template.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable."
+     },
+     {
+      "name": "template",
+      "json": "template",
+      "type": "BroadcastTemplate",
+      "description": "The whole template; a language without title and text has none."
+     }
+    ]
+   },
+   "response": {
+    "name": "SaveBroadcastTemplateResponse",
+    "fullName": "schulkern.safety.v1.SaveBroadcastTemplateResponse",
+    "description": "The template as saved.",
+    "fields": [
+     {
+      "name": "template",
+      "json": "template",
+      "type": "BroadcastTemplate",
+      "description": "The template."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "template": {
+     "id": "\u003cid from a List... answer\u003e",
+     "name": "\u003cname\u003e",
+     "texts": [
+      {
+       "locale": "\u003clanguage: de-CH, fr-CH, it-CH or en\u003e",
+       "title": "\u003ctitle\u003e",
+       "body": "\u003cbody\u003e"
+      }
+     ],
+     "version": "\u003cnumber\u003e"
+    }
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"template\":{\"id\":\"\u003cid from a List... answer\u003e\",\"name\":\"\u003cname\u003e\",\"texts\":[{\"locale\":\"\u003clanguage: de-CH, fr-CH, it-CH or en\u003e\",\"title\":\"\u003ctitle\u003e\",\"body\":\"\u003cbody\u003e\"}],\"version\":\"\u003cnumber\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.safety.v1.BroadcastTemplateService/SaveBroadcastTemplate"
   },
   {
    "service": "ScheduleService",

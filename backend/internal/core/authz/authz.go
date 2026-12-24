@@ -631,6 +631,34 @@ const (
 // the care staff and the office.
 const ActionEmergencyList Action = "health.list"
 
+// ActionDailySettings is keeping the lines of the bus, the groups of the care and the prepared broadcasts (slice 6C.0): the PROFILES §3
+// row "Settings of absences, bus, care and roll call", the school admin alone.
+const ActionDailySettings Action = "daily.settings"
+
+// ActionBusRoutesRead is reading the lines of the bus (BusRouteService.ListBusRoutes, slice 6C.0): the secretary, who keeps the rides, and
+// the school admin.
+const ActionBusRoutesRead Action = "bus.routes.read"
+
+// ActionBusRides is keeping which child rides when (slice 6C.0): the PROFILES §3 row "Meal / bus / care bookings", ✓ secretary and school
+// admin. A guardian's ride exceptions are actions of their own (slice 6C.4).
+const ActionBusRides Action = "bus.rides"
+
+// ActionCareOffersRead is reading the groups of the care (slice 6C.0): the same row, ✓ secretary and school admin, ◐ care.
+const ActionCareOffersRead Action = "care.offers.read"
+
+// ActionAbsencesFamily is a guardian's reports for her children (AbsenceService GetFamilyAbsences, PreviewAbsence, ReportAbsence, TakeBackReport; slice
+// 6C.1): the PROFILES §3 row "Report / cancel absence", ◐ own children with custody (the service decides). Students, info-only guardians
+// and staff are denied; the office records a call with an RPC of its own (slice 7A.4).
+const ActionAbsencesFamily Action = "absences.family"
+
+// ActionAbsencesChange is shortening and withdrawing an absence (ChangeAbsence, CancelAbsence): the same row, ◐ own children, ✓ secretary
+// and school admin; a teacher reads and never changes.
+const ActionAbsencesChange Action = "absences.change"
+
+// ActionAbsencesRead is the list of the absences of a day with category and note (ListAbsences, slice 6C.2): the same row, R every teacher,
+// ✓ secretary and school admin. Guardians, students, kitchen, bus and care are denied.
+const ActionAbsencesRead Action = "absences.read"
+
 // NotThereFacts are the relationship facts that decide whether a teacher marks one student: she teaches an offering the student
 // is confirmed in during the epoch of the date, or she is the student's coach (also as her deputy) on the date.
 type NotThereFacts struct {
@@ -673,7 +701,7 @@ func Allow(s Subject, action Action) bool {
 		return true // every signed-in person, whatever the role; the data is the caller's own
 	case ActionPeople, ActionContactRoles, ActionRosterSync, ActionOthersCalendars, ActionStaffRecovery, ActionStaffRoles, ActionDateLetters:
 		return s.Roles&Office != 0
-	case ActionStaffAndLinks, ActionSettings, ActionCatalogImport, ActionSurveys, ActionMealsSettings, ActionDevices, ActionYearReportTemplates, ActionLoginServices, ActionDatesWrite:
+	case ActionStaffAndLinks, ActionSettings, ActionCatalogImport, ActionSurveys, ActionMealsSettings, ActionDevices, ActionYearReportTemplates, ActionLoginServices, ActionDatesWrite, ActionDailySettings:
 		return s.Roles.Has(RoleSchoolAdmin)
 	case ActionChoresRead:
 		return s.Roles&(RoleGuardian|RoleStudentOS|RoleTeacher|RoleCareStaff|Office) != 0
@@ -697,7 +725,7 @@ func Allow(s Subject, action Action) bool {
 		return s.Roles&(RoleGuardian|RoleStudentOS) != 0
 	case ActionSurveyResults:
 		return s.Roles&(RoleTeacher|RoleSchoolAdmin) != 0
-	case ActionGridUnlock, ActionRuleOwner:
+	case ActionGridUnlock, ActionRuleOwner, ActionAbsencesRead:
 		return s.Roles&(RoleTeacher|Office) != 0
 	case ActionDaySheet, ActionNotThere:
 		return s.Roles&(RoleTeacher|Office) != 0
@@ -791,6 +819,14 @@ func Allow(s Subject, action Action) bool {
 		return s.Roles&(RoleTeacher|Office) != 0
 	case ActionLoginLog:
 		return s.Roles&(RoleSchoolAdmin|RoleDPOAuditor) != 0
+	case ActionBusRoutesRead, ActionBusRides:
+		return s.Roles&Office != 0
+	case ActionAbsencesFamily:
+		return s.Roles.Has(RoleGuardian)
+	case ActionAbsencesChange:
+		return s.Roles&(RoleGuardian|Office) != 0
+	case ActionCareOffersRead:
+		return s.Roles&(RoleCareStaff|Office) != 0
 	}
 	return false
 }

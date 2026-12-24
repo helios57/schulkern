@@ -5,7 +5,7 @@ import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
 import { I18n } from '../i18n/i18n';
 import { SessionStore } from '../rpc/session.store';
-import { kindText, ownerText, warningText, whatText } from './request';
+import { grouped, kindText, ownerText, sameDays, siblings, warningText, whatText } from './request';
 import { RequestCard } from './request-card';
 import { RequestsApi } from './requests.api';
 
@@ -13,7 +13,7 @@ import { RequestsApi } from './requests.api';
  * The school admin's requests (board Requests, RequestsPhone; slice 2D.4; UJ-17.S45, S46, E21): every open request of
  * the school with who asks, for whom, what, the warnings and the owner of the rule, and *Entschieden* with the result.
  * A request opens in the detail, where the school admin decides it; on a phone the detail takes the place of the list.
- * Live.
+ * The open reports of one child's absences stand side by side, and after the decision of one the page names the others. Live.
  */
 @Component({
   selector: 'sk-requests-page',
@@ -31,6 +31,8 @@ export class RequestsPage {
 
   protected readonly decided = signal(false);
   protected readonly items = signal<OverrideRequest[]>([]);
+  /** The open reports of the same child that are left after the decision of one. */
+  protected readonly left = signal<OverrideRequest[]>([]);
   protected readonly loaded = signal(false);
   protected readonly failed = signal(false);
   protected readonly selectedId = signal('');
@@ -55,7 +57,8 @@ export class RequestsPage {
         this.api.list({ decided }).then(
           (list) => {
             if (call !== latest) return;
-            this.items.set(list);
+            this.items.set(grouped(list));
+            this.left.update((left) => left.filter((l) => list.some((r) => r.id === l.id)));
             this.loaded.set(true);
             this.failed.set(false);
           },
@@ -81,12 +84,18 @@ export class RequestsPage {
     return r.warnings.map((w) => warningText(this.i18n, w));
   }
 
+  protected same(r: OverrideRequest): OverrideRequest[] {
+    return sameDays(this.items(), r);
+  }
+
   protected show(decided: boolean): void {
     this.selectedId.set('');
+    this.left.set([]);
     this.decided.set(decided);
   }
 
   protected open(id: string): void {
+    this.left.set([]);
     this.selectedId.set(id);
   }
 
@@ -94,9 +103,9 @@ export class RequestsPage {
     this.selectedId.set('');
   }
 
-  /** The request was decided: the list reloads with the event, the detail leaves with the request. */
+  /** The request was decided: the list reloads with the event, the detail leaves with the request; what else waits for the child is named. */
   protected done(r: OverrideRequest): void {
     this.selectedId.set('');
-    void r;
+    this.left.set(siblings(this.items(), r));
   }
 }

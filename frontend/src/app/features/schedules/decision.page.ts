@@ -89,10 +89,11 @@ export class ScheduleDecisionPage {
   );
   /** The first day is over: an approval changes weeks that have passed. */
   protected readonly past = computed(() => !this.settled() && !!this.current()?.preview?.inPast);
-  /** The guardians with custody, the class teacher and the coach, who are told. */
+  /** The guardians with custody, the class teacher and the coach, who are told of the decision that she is making. */
   private readonly toldNames = computed(() => {
     const r = this.current();
-    return [...(r?.familyNames ?? []), ...(r?.staffNames ?? [])].join(', ');
+    const family = this.form().rejecting ? r?.declinedFamilyNames : r?.familyNames;
+    return [...(family ?? []), ...(r?.staffNames ?? [])].join(', ');
   });
   protected readonly told = computed(() =>
     this.toldNames() ? this.i18n.t('schedules.decide.told', { names: this.toldNames() }) : '',

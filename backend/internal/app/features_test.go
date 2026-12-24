@@ -94,7 +94,7 @@ func TestStart_refusesAnUnknownOrBrokenFeature(t *testing.T) {
 		catalog []feature.Feature
 		want    string
 	}{
-		{"unknown in the release catalog", nil, `app: SCHULKERN_FEATURES names the unknown feature "fixture" (known: epochs, schedules, comm, meals, learning, health, logins)`},
+		{"unknown in the release catalog", nil, `app: SCHULKERN_FEATURES names the unknown feature "fixture" (known: epochs, schedules, comm, meals, learning, health, logins, absences, bus, care, safety)`},
 		{"fails to register", []feature.Feature{fixtureFeature(func(*feature.Registrar) error { return errors.New("no settings") })},
 			"app: feature: fixture: no settings"},
 	} {

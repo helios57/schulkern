@@ -7,6 +7,7 @@ import (
 	"google.golang.org/grpc"
 
 	"github.com/helios57/schulkern/backend/internal/core/feature"
+	"github.com/helios57/schulkern/backend/internal/core/presence"
 	mealsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/meals/v1"
 	"github.com/helios57/schulkern/backend/internal/i18n"
 )
@@ -22,7 +23,7 @@ func Feature() feature.Feature {
 			&mealsv1.MealBillingService_ServiceDesc, &mealsv1.MealImportService_ServiceDesc},
 		YearMoved: followYear,
 		Register: func(r *feature.Registrar) error {
-			s := NewService(r.Pool, r.Clock, r.Log)
+			s := NewService(r.Pool, r.Clock, r.Log).WithPresence(r.Presence)
 			r.Service(&mealsv1.MealService_ServiceDesc, s)
 			// The weekly menu, and the meals of the staff and their guests (slice 3A.4).
 			r.Service(&mealsv1.MenuService_ServiceDesc, MenuService{Service: s})
@@ -32,6 +33,7 @@ func Feature() feature.Feature {
 			// The one-time import of the subscriptions (slice 3A.7).
 			r.Service(&mealsv1.MealImportService_ServiceDesc, MealImportService{Service: s})
 			r.Job(JobSettle, s.settleJob)
+			r.Job(JobWaived, s.waivedJob)
 			// A change of the half-days names the weekdays with lunch it touches, and an approved one tells who decides (REQ-CUST-ACAD-005).
 			if r.HalfDays != nil {
 				r.HalfDays.AddEffects(HalfDays{})
@@ -40,6 +42,11 @@ func Feature() feature.Feature {
 			if r.Calendar != nil {
 				r.Calendar.Add(CalendarSource{})
 			}
+			// The lunch of a child who is reported absent (REQ-CUST-OPS-002).
+			if r.Presence != nil {
+				r.Presence.AddEffects(s.absences)
+			}
+			r.OnFact(presence.FactAbsenceChanged, s.AbsenceChanged)
 			RegisterTopics()
 			if r.Topics != nil {
 				r.Topics.Register(Name, i18n.NoticeTopicMeals)

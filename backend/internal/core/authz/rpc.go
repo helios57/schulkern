@@ -601,6 +601,28 @@ var rpcRules = map[string]Action{
 	"/schulkern.logins.v1.LoginServicesService/SaveLoginService":   ActionLoginServices,
 	"/schulkern.logins.v1.LoginServicesService/DeleteLoginService": ActionLoginServices,
 	"/schulkern.logins.v1.LoginServicesService/ListLoginLog":       ActionLoginLog,
+	// The absences (slices 6C.1, 6C.2): a guardian reports for her own children, every teacher and the office read, the family and the office
+	// change; the service decides on the child.
+	"/schulkern.absences.v1.AbsenceService/GetFamilyAbsences": ActionAbsencesFamily,
+	"/schulkern.absences.v1.AbsenceService/PreviewAbsence":    ActionAbsencesFamily,
+	"/schulkern.absences.v1.AbsenceService/ReportAbsence":     ActionAbsencesFamily,
+	"/schulkern.absences.v1.AbsenceService/TakeBackReport":    ActionAbsencesFamily,
+	"/schulkern.absences.v1.AbsenceService/ChangeAbsence":     ActionAbsencesChange,
+	"/schulkern.absences.v1.AbsenceService/CancelAbsence":     ActionAbsencesChange,
+	"/schulkern.absences.v1.AbsenceService/ListAbsences":      ActionAbsencesRead,
+	// The master data of the daily features (slice 6C.0): the school admin keeps the lines, the groups and the prepared broadcasts, the
+	// office the rides of the children.
+	"/schulkern.bus.v1.BusRouteService/ListBusRoutes":                       ActionBusRoutesRead,
+	"/schulkern.bus.v1.BusRouteService/SaveBusRoute":                        ActionDailySettings,
+	"/schulkern.bus.v1.BusRouteService/RemoveBusRoute":                      ActionDailySettings,
+	"/schulkern.bus.v1.BusRouteService/ListBusRiders":                       ActionBusRides,
+	"/schulkern.bus.v1.BusRouteService/SetStudentRides":                     ActionBusRides,
+	"/schulkern.care.v1.CareOfferService/ListCareOffers":                    ActionCareOffersRead,
+	"/schulkern.care.v1.CareOfferService/SaveCareOffer":                     ActionDailySettings,
+	"/schulkern.care.v1.CareOfferService/RemoveCareOffer":                   ActionDailySettings,
+	"/schulkern.safety.v1.BroadcastTemplateService/ListBroadcastTemplates":  ActionDailySettings,
+	"/schulkern.safety.v1.BroadcastTemplateService/SaveBroadcastTemplate":   ActionDailySettings,
+	"/schulkern.safety.v1.BroadcastTemplateService/RemoveBroadcastTemplate": ActionDailySettings,
 }
 
 // RPCAction returns the action of an RPC; ok is false for an RPC without a rule.

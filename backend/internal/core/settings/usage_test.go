@@ -295,3 +295,29 @@ func TestNamedElsewhere(t *testing.T) {
 		t.Errorf("the site: %v", err)
 	}
 }
+
+type calendarBy func(c settings.CalendarChange) error
+
+func (f calendarBy) CalendarChanged(_ context.Context, _ pgx.Tx, c settings.CalendarChange, _ time.Time) error {
+	return f(c)
+}
+
+// Every feature follows the days that open or close; the first that fails stops the save, and a save that moves no day asks nobody.
+func TestUsages_calendarChanged(t *testing.T) {
+	ctx, day := context.Background(), []time.Time{time.Date(2027, 5, 17, 0, 0, 0, 0, time.UTC)}
+	var none *settings.Usages
+	if err := none.CalendarChanged(ctx, nil, settings.CalendarChange{Opened: day}, time.Time{}); err != nil {
+		t.Errorf("without features: %v", err)
+	}
+	asked, fail := 0, errors.New("no answer")
+	u := &settings.Usages{}
+	u.AddCalendar(calendarBy(func(settings.CalendarChange) error { asked++; return nil }))
+	u.AddCalendar(calendarBy(func(settings.CalendarChange) error { asked++; return fail }))
+	u.AddCalendar(calendarBy(func(settings.CalendarChange) error { asked++; return nil }))
+	if err := u.CalendarChanged(ctx, nil, settings.CalendarChange{}, time.Time{}); err != nil || asked != 0 {
+		t.Errorf("no day moves: %v, %d asked", err, asked)
+	}
+	if err := u.CalendarChanged(ctx, nil, settings.CalendarChange{Closed: day}, time.Time{}); !errors.Is(err, fail) || asked != 2 {
+		t.Errorf("one fails: %v, %d asked", err, asked)
+	}
+}

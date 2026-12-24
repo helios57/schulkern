@@ -39,6 +39,16 @@
       </span>
       <sk-icon name="chevron" />
     </a>
+    @for (l of dailyLinks(); track l.path) {
+      <a class="sk-row sk-st-link" [routerLink]="l.path" [attr.data-e2e]="l.id">
+        <sk-icon [name]="l.icon" />
+        <span class="sk-grow">
+          <span class="sk-strong sk-block">{{ i18n.t(l.title) }}</span>
+          <span class="sk-xs sk-muted sk-block">{{ i18n.t(l.hint) }}</span>
+        </span>
+        <sk-icon name="chevron" />
+      </a>
+    }
     <a class="sk-row sk-st-link" routerLink="/audit" data-e2e="settings.audit">
       <sk-icon name="file" />
       <span class="sk-grow">
@@ -98,6 +108,21 @@
               />
             </sk-field>
             <sk-field
+              [label]="i18n.t('settings.school.phone')"
+              [help]="i18n.t('settings.school.phone.help')"
+              [error]="shown().phone"
+            >
+              <input
+                skInput
+                class="sk-num"
+                type="tel"
+                autocomplete="off"
+                [value]="school().phone"
+                (input)="setSchool({ phone: value($event) })"
+                data-e2e="settings.school.phone"
+              />
+            </sk-field>
+            <sk-field
               [label]="i18n.t('settings.school.privacy')"
               [help]="i18n.t('settings.school.privacy.help')"
               [error]="shown().privacyUrl"
@@ -128,6 +153,10 @@
             <dd data-e2e="settings.school.name.value">{{ s.school?.name }}</dd>
             <dt>{{ i18n.t('settings.school.short') }}</dt>
             <dd data-e2e="settings.school.short.value">{{ s.school?.shortName }}</dd>
+            <dt>{{ i18n.t('settings.school.phone') }}</dt>
+            <dd class="sk-num" data-e2e="settings.school.phone.value">
+              {{ phoneText(s.school?.phone) || i18n.t('settings.school.phone.none') }}
+            </dd>
             <dt>{{ i18n.t('settings.school.privacy') }}</dt>
             <dd class="sk-wrap-anywhere" data-e2e="settings.school.privacy.value">
               {{ s.school?.privacyUrl || i18n.t('settings.school.privacy.none') }}

@@ -63,6 +63,8 @@ type Detail struct {
 	Subject string
 	// Before and After count what the request changes (the confirmed participants of an offering).
 	Before, After int32
+	// Facts are what the owner has to know to decide, in the kind's own order; the list alone shows them, never a notice.
+	Facts []string
 	// Answers are the answers the request changes, as they hold now and as they would be; none for a request without questions.
 	Answers []Answer
 }
@@ -104,6 +106,28 @@ type Kind struct {
 	// student's name, After the title, Message the requester), the requester of the decision (Params.Before "approved"
 	// or "declined", After the title, Message the decider, Subject the reason). The feature registers their renderers.
 	Requested, Decided string
+	// Silent reports whether an account that asked is not told that it is decided, not even live (a guardian whom a pickup restriction names
+	// for the child). Optional.
+	Silent func(ctx context.Context, db Querier, now time.Time, r Request, account string) (bool, error)
+}
+
+// listeners are the accounts that asked and are told of the decision.
+func (k Kind) listeners(ctx context.Context, db Querier, now time.Time, r Request) ([]string, error) {
+	asked := append([]string{r.RequestedBy}, r.Also...)
+	if k.Silent == nil {
+		return asked, nil
+	}
+	var out []string
+	for _, id := range asked {
+		silent, err := k.Silent(ctx, db, now, r, id)
+		if err != nil {
+			return nil, err
+		}
+		if !silent {
+			out = append(out, id)
+		}
+	}
+	return out, nil
 }
 
 // Registry holds the kinds the enabled features registered, once at start, read-only afterwards. A nil Registry
@@ -244,6 +268,32 @@ func (r *Registry) Ask(ctx context.Context, tx pgx.Tx, now time.Time, n New) (id
 	}
 	id, err = r.Create(ctx, tx, now, n)
 	return id, err == nil, err
+}
+
+// TakeBack takes the account's own open request back: it is gone from the owners' lists. ok is false when the account has no open request with
+// the ID, or when somebody else has asked for the same with it (Ask): then it is not hers alone to take away.
+func (r *Registry) TakeBack(ctx context.Context, tx pgx.Tx, now time.Time, id, account string) (ok bool, err error) {
+	var x Request
+	err = tx.QueryRow(ctx, `
+		SELECT request_id::text, kind, payload, coalesce(student_id::text, ''), coalesce(target_id::text, ''), requested_by::text, requested_at
+		FROM override_requests WHERE request_id = $1::uuid AND status = 'PENDING' AND requested_by = $2::uuid AND also_requested_by = '{}' FOR UPDATE`, id, account).
+		Scan(&x.ID, &x.Kind, &x.Payload, &x.StudentID, &x.TargetID, &x.RequestedBy, &x.RequestedAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	var owners []string
+	if k, known := r.kind(x.Kind); known {
+		if owners, err = k.Owners(ctx, tx, now, x); err != nil {
+			return false, err
+		}
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM override_requests WHERE request_id = $1::uuid`, id); err != nil {
+		return false, err
+	}
+	return true, changed(ctx, tx, now, id, append(owners, account)...)
 }
 
 // Create stores a request in the command's transaction, tells its owners (a notice each, the to-do lists and the

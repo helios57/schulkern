@@ -59,7 +59,10 @@ type Renderer struct {
 	// MessageInText: the text says what Params.Message holds (a name), so the list does not show it a second time as the message of
 	// the person who made the change.
 	MessageInText bool
-	Render        func(l i18n.Locale, v View) Text
+	// Whereabouts: the entry tells where the student is or will be (a ride, an absence). It disappears for a reader whom a pickup restriction
+	// names from today on, also one that begins later (REQ-CUST-SAFE-012).
+	Whereabouts bool
+	Render      func(l i18n.Locale, v View) Text
 	// View is the role the notice is for, when it is for one alone (the coach's notice of a submitted plan), or the roles of the office: a
 	// reader with several roles opens it in that view, the first of them she has. Without it an entry about a child of hers opens in her view as a guardian.
 	View authz.Role

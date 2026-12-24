@@ -2875,6 +2875,74 @@
       "h": 1123,
       "title": "PDF: statement and dunning letter (A4)",
       "paper": "a4"
+    },
+    "BusRoutes.dc.html": {
+      "x": 3900,
+      "y": 93494,
+      "w": 1280,
+      "h": 1420,
+      "title": "Bus lines",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "BusRoutesPhone.dc.html": {
+      "x": 5260,
+      "y": 93494,
+      "w": 390,
+      "h": 844,
+      "title": "Bus lines (phone)",
+      "is_interactive": true
+    },
+    "BusRiders.dc.html": {
+      "x": 5850,
+      "y": 93494,
+      "w": 1280,
+      "h": 1560,
+      "title": "Bus riders",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "BusRidersPhone.dc.html": {
+      "x": 7210,
+      "y": 93494,
+      "w": 390,
+      "h": 844,
+      "title": "Bus riders (phone)",
+      "is_interactive": true
+    },
+    "CareOffers.dc.html": {
+      "x": 0,
+      "y": 95494,
+      "w": 1280,
+      "h": 1120,
+      "title": "Care groups",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "CareOffersPhone.dc.html": {
+      "x": 1360,
+      "y": 95494,
+      "w": 390,
+      "h": 844,
+      "title": "Care groups (phone)",
+      "is_interactive": true
+    },
+    "BroadcastTemplates.dc.html": {
+      "x": 1950,
+      "y": 95494,
+      "w": 1280,
+      "h": 1440,
+      "title": "Broadcast templates",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "BroadcastTemplatesPhone.dc.html": {
+      "x": 3310,
+      "y": 95494,
+      "w": 390,
+      "h": 844,
+      "title": "Broadcast templates (phone)",
+      "is_interactive": true
     }
   },
   "order": [

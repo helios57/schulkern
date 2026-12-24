@@ -46,6 +46,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/override"
 	"github.com/helios57/schulkern/backend/internal/core/people"
+	"github.com/helios57/schulkern/backend/internal/core/presence"
 	"github.com/helios57/schulkern/backend/internal/core/push"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
@@ -343,8 +344,8 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	}
 	peopleService = people.NewService(a.pool, a.clock, a.log, cfg.DemoMailDomain).Attach(mailer, a.jobs, endSessions).OnFactsChanged(func(userIDs []string) {
 		eventService.FactsChanged(context.WithoutCancel(ctx), userIDs)
-	}).WithFieldKeys(cfg.FieldKeys).WithHooks(peopleHooks).WithRequests(func(ctx context.Context, db people.Querier, now time.Time) (int, *corev1.OldestRequest, error) {
-		return overrides.Summary(ctx, db, now)
+	}).WithFieldKeys(cfg.FieldKeys).WithHooks(peopleHooks).WithRequests(func(ctx context.Context, db people.Querier, now time.Time, owner string) (int, *corev1.OldestRequest, error) {
+		return overrides.Summary(ctx, db, now, owner)
 	}).WithRecoveries(staff.OpenRecoveries)
 	// A staff member's recovery with two people (slice 5C.2): its approval ends her sessions with 1008.
 	staffService := staff.NewService(a.pool, a.clock, a.log, cfg.DemoMailDomain, a.jobs.Wake, endSessions).WithPeople(peopleService).Register(a.jobs)
@@ -430,7 +431,9 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	corev1.RegisterOfficeCalendarServiceServer(rpc, ical.NewOffice(calendars, a.jobs.Wake))
 
 	// The enabled features (slice K7): services, jobs, routes, fact handlers, notices, import kinds.
-	if err := a.features.Start(feature.Deps{Pool: a.pool, Clock: a.clock, Log: a.log, Notices: notices, Usages: usages, People: peopleHooks, Events: eventService, Overrides: overrides, Calendar: calendar, Topics: topics, HalfDays: &halfdays.Hooks{}, Billing: new(billing.Sink),
+	halfDays, who := &halfdays.Hooks{}, &presence.Hooks{}
+	who.SetAttends(presence.ByWeek(halfDays))
+	if err := a.features.Start(feature.Deps{Pool: a.pool, Clock: a.clock, Log: a.log, Notices: notices, Usages: usages, People: peopleHooks, Events: eventService, Overrides: overrides, Calendar: calendar, Topics: topics, HalfDays: halfDays, Presence: who, Billing: new(billing.Sink),
 		FieldKeys: cfg.FieldKeys, Duty: dutyHooks, Blobs: a.blobs, Person: httpapi.PersonOf(sessions, a.log), Wake: a.jobs.Wake}, rpc, a.jobs); err != nil {
 		return nil, fmt.Errorf("app: %w", err)
 	}

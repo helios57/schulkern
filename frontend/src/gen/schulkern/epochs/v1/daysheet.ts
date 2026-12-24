@@ -102,6 +102,25 @@ export interface GetDaySheetResponse {
   windows: DaySheetWindow[];
   /** The active students of the grid, ordered by class and name. */
   students: DaySheetStudent[];
+  /**
+   * The students of the sheet who are reported absent on the date, in the same order; empty without a date and while the feature that
+   * keeps the absences is off. An absence never is a mark, and the reason stands only in the list of the absences.
+   */
+  absent: DaySheetAbsent[];
+}
+
+/** A student who is reported absent on the date. */
+export interface DaySheetAbsent {
+  /** The ID of the student (UUID). */
+  studentId: string;
+  /** First and last name. */
+  name: string;
+  /** The name of her class. */
+  className: string;
+  /** Absent in the morning. */
+  morning: boolean;
+  /** Absent in the afternoon. */
+  afternoon: boolean;
 }
 
 /** Marks one student in one window of one date. */
@@ -777,6 +796,7 @@ function createBaseGetDaySheetResponse(): GetDaySheetResponse {
     gridId: "",
     windows: [],
     students: [],
+    absent: [],
   };
 }
 
@@ -805,6 +825,9 @@ export const GetDaySheetResponse: MessageFns<GetDaySheetResponse> = {
     }
     for (const v of message.students) {
       DaySheetStudent.encode(v!, writer.uint32(66).fork()).join();
+    }
+    for (const v of message.absent) {
+      DaySheetAbsent.encode(v!, writer.uint32(74).fork()).join();
     }
     return writer;
   },
@@ -886,6 +909,14 @@ export const GetDaySheetResponse: MessageFns<GetDaySheetResponse> = {
             message.students.push(DaySheetStudent.decode(reader, reader.uint32()));
             continue;
           }
+          case 9: {
+            if (tag !== 74) {
+              break;
+            }
+
+            message.absent.push(DaySheetAbsent.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -916,6 +947,7 @@ export const GetDaySheetResponse: MessageFns<GetDaySheetResponse> = {
       students: globalThis.Array.isArray(object?.students)
         ? object.students.map((e: any) => DaySheetStudent.fromJSON(e))
         : [],
+      absent: globalThis.Array.isArray(object?.absent) ? object.absent.map((e: any) => DaySheetAbsent.fromJSON(e)) : [],
     };
   },
 
@@ -945,6 +977,9 @@ export const GetDaySheetResponse: MessageFns<GetDaySheetResponse> = {
     if (message.students?.length) {
       obj.students = message.students.map((e) => DaySheetStudent.toJSON(e));
     }
+    if (message.absent?.length) {
+      obj.absent = message.absent.map((e) => DaySheetAbsent.toJSON(e));
+    }
     return obj;
   },
 
@@ -961,6 +996,148 @@ export const GetDaySheetResponse: MessageFns<GetDaySheetResponse> = {
     message.gridId = object.gridId ?? "";
     message.windows = object.windows?.map((e) => DaySheetWindow.fromPartial(e)) || [];
     message.students = object.students?.map((e) => DaySheetStudent.fromPartial(e)) || [];
+    message.absent = object.absent?.map((e) => DaySheetAbsent.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseDaySheetAbsent(): DaySheetAbsent {
+  return { studentId: "", name: "", className: "", morning: false, afternoon: false };
+}
+
+export const DaySheetAbsent: MessageFns<DaySheetAbsent> = {
+  encode(message: DaySheetAbsent, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.studentId !== "") {
+      writer.uint32(10).string(message.studentId);
+    }
+    if (message.name !== "") {
+      writer.uint32(18).string(message.name);
+    }
+    if (message.className !== "") {
+      writer.uint32(26).string(message.className);
+    }
+    if (message.morning !== false) {
+      writer.uint32(32).bool(message.morning);
+    }
+    if (message.afternoon !== false) {
+      writer.uint32(40).bool(message.afternoon);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DaySheetAbsent {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseDaySheetAbsent();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.className = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.morning = reader.bool();
+            continue;
+          }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.afternoon = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): DaySheetAbsent {
+    return {
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+      className: isSet(object.className)
+        ? globalThis.String(object.className)
+        : isSet(object.class_name)
+        ? globalThis.String(object.class_name)
+        : "",
+      morning: isSet(object.morning) ? globalThis.Boolean(object.morning) : false,
+      afternoon: isSet(object.afternoon) ? globalThis.Boolean(object.afternoon) : false,
+    };
+  },
+
+  toJSON(message: DaySheetAbsent): unknown {
+    const obj: any = {};
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    if (message.className !== "") {
+      obj.className = message.className;
+    }
+    if (message.morning !== false) {
+      obj.morning = message.morning;
+    }
+    if (message.afternoon !== false) {
+      obj.afternoon = message.afternoon;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<DaySheetAbsent>): DaySheetAbsent {
+    return DaySheetAbsent.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<DaySheetAbsent>): DaySheetAbsent {
+    const message = createBaseDaySheetAbsent();
+    message.studentId = object.studentId ?? "";
+    message.name = object.name ?? "";
+    message.className = object.className ?? "";
+    message.morning = object.morning ?? false;
+    message.afternoon = object.afternoon ?? false;
     return message;
   },
 };

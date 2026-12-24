@@ -11,7 +11,9 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/feature"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/core/override"
 	"github.com/helios57/schulkern/backend/internal/core/people"
+	"github.com/helios57/schulkern/backend/internal/core/presence"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 	"github.com/helios57/schulkern/backend/internal/crypto"
 	"github.com/helios57/schulkern/backend/internal/i18n"
@@ -45,7 +47,7 @@ func TestNotices_noStaffLinkOpensTheOwnChild(t *testing.T) {
 		t.Fatal(err)
 	}
 	notices := notify.NewRegistry()
-	if err := reg.Start(feature.Deps{Pool: testfx.NewPool(t), Clock: clocktest.NewFakeClock(testfx.FixtureStart()), Log: quiet(), Notices: notices, Usages: &settings.Usages{}, People: &people.Hooks{}, FieldKeys: fieldKeys(t, crypto.NewKeySpec())}, anyService{}, jobs.NewRunner(nil, nil, nil)); err != nil {
+	if err := reg.Start(feature.Deps{Pool: testfx.NewPool(t), Clock: clocktest.NewFakeClock(testfx.FixtureStart()), Log: quiet(), Notices: notices, Usages: &settings.Usages{}, People: &people.Hooks{}, Presence: &presence.Hooks{}, Overrides: override.NewRegistry(), FieldKeys: fieldKeys(t, crypto.NewKeySpec())}, anyService{}, jobs.NewRunner(nil, nil, nil)); err != nil {
 		t.Fatal(err)
 	}
 	family := func(link string) bool {

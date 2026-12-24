@@ -12,7 +12,7 @@ import (
 // each day without a time, never the menu, which may say something about her health or faith, and never what it costs.
 type CalendarSource struct{}
 
-// StudentEvents are the meals from a day to the end of the last school year there is, without the cancelled ones.
+// StudentEvents are the meals from a day to the end of the last school year there is, without the cancelled ones and those of a day of absence.
 func (CalendarSource) StudentEvents(ctx context.Context, db ical.DB, q ical.Asked, studentID string) ([]ical.Event, error) {
 	r, err := readRules(ctx, db, false)
 	if err != nil {
@@ -33,7 +33,7 @@ func (CalendarSource) StudentEvents(ctx context.Context, db ical.DB, q ical.Aske
 	}
 	var out []ical.Event
 	for d := q.From; !d.After(last); d = d.AddDate(0, 0, 1) {
-		if _, eats := st.meal(d); !eats || st.overrides[iso(d)].CancelledAt != nil {
+		if _, eats := st.meal(d); !eats || st.overrides[iso(d)].off() {
 			continue
 		}
 		out = append(out, ical.Event{UID: ical.UID("meal", studentID, iso(d)), Title: i18n.CalendarMeal, Kind: ical.KindMeal, AllDay: true, Start: d, End: d})

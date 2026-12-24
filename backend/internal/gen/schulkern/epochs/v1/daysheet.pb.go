@@ -373,7 +373,10 @@ type GetDaySheetResponse struct {
 	// The windows and fixed blocks of the weekday in the grid, by position.
 	Windows []*DaySheetWindow `protobuf:"bytes,7,rep,name=windows,proto3" json:"windows,omitempty"`
 	// The active students of the grid, ordered by class and name.
-	Students      []*DaySheetStudent `protobuf:"bytes,8,rep,name=students,proto3" json:"students,omitempty"`
+	Students []*DaySheetStudent `protobuf:"bytes,8,rep,name=students,proto3" json:"students,omitempty"`
+	// The students of the sheet who are reported absent on the date, in the same order; empty without a date and while the feature that
+	// keeps the absences is off. An absence never is a mark, and the reason stands only in the list of the absences.
+	Absent        []*DaySheetAbsent `protobuf:"bytes,9,rep,name=absent,proto3" json:"absent,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -464,6 +467,95 @@ func (x *GetDaySheetResponse) GetStudents() []*DaySheetStudent {
 	return nil
 }
 
+func (x *GetDaySheetResponse) GetAbsent() []*DaySheetAbsent {
+	if x != nil {
+		return x.Absent
+	}
+	return nil
+}
+
+// A student who is reported absent on the date.
+type DaySheetAbsent struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The ID of the student (UUID).
+	StudentId string `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	// First and last name.
+	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	// The name of her class.
+	ClassName string `protobuf:"bytes,3,opt,name=class_name,json=className,proto3" json:"class_name,omitempty"`
+	// Absent in the morning.
+	Morning bool `protobuf:"varint,4,opt,name=morning,proto3" json:"morning,omitempty"`
+	// Absent in the afternoon.
+	Afternoon     bool `protobuf:"varint,5,opt,name=afternoon,proto3" json:"afternoon,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DaySheetAbsent) Reset() {
+	*x = DaySheetAbsent{}
+	mi := &file_schulkern_epochs_v1_daysheet_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DaySheetAbsent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DaySheetAbsent) ProtoMessage() {}
+
+func (x *DaySheetAbsent) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_daysheet_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DaySheetAbsent.ProtoReflect.Descriptor instead.
+func (*DaySheetAbsent) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_daysheet_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *DaySheetAbsent) GetStudentId() string {
+	if x != nil {
+		return x.StudentId
+	}
+	return ""
+}
+
+func (x *DaySheetAbsent) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *DaySheetAbsent) GetClassName() string {
+	if x != nil {
+		return x.ClassName
+	}
+	return ""
+}
+
+func (x *DaySheetAbsent) GetMorning() bool {
+	if x != nil {
+		return x.Morning
+	}
+	return false
+}
+
+func (x *DaySheetAbsent) GetAfternoon() bool {
+	if x != nil {
+		return x.Afternoon
+	}
+	return false
+}
+
 // Marks one student in one window of one date.
 type SetNotThereRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -481,7 +573,7 @@ type SetNotThereRequest struct {
 
 func (x *SetNotThereRequest) Reset() {
 	*x = SetNotThereRequest{}
-	mi := &file_schulkern_epochs_v1_daysheet_proto_msgTypes[5]
+	mi := &file_schulkern_epochs_v1_daysheet_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -493,7 +585,7 @@ func (x *SetNotThereRequest) String() string {
 func (*SetNotThereRequest) ProtoMessage() {}
 
 func (x *SetNotThereRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_daysheet_proto_msgTypes[5]
+	mi := &file_schulkern_epochs_v1_daysheet_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -506,7 +598,7 @@ func (x *SetNotThereRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetNotThereRequest.ProtoReflect.Descriptor instead.
 func (*SetNotThereRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_daysheet_proto_rawDescGZIP(), []int{5}
+	return file_schulkern_epochs_v1_daysheet_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *SetNotThereRequest) GetStudentId() string {
@@ -548,7 +640,7 @@ type SetNotThereResponse struct {
 
 func (x *SetNotThereResponse) Reset() {
 	*x = SetNotThereResponse{}
-	mi := &file_schulkern_epochs_v1_daysheet_proto_msgTypes[6]
+	mi := &file_schulkern_epochs_v1_daysheet_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -560,7 +652,7 @@ func (x *SetNotThereResponse) String() string {
 func (*SetNotThereResponse) ProtoMessage() {}
 
 func (x *SetNotThereResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_daysheet_proto_msgTypes[6]
+	mi := &file_schulkern_epochs_v1_daysheet_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -573,7 +665,7 @@ func (x *SetNotThereResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetNotThereResponse.ProtoReflect.Descriptor instead.
 func (*SetNotThereResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_daysheet_proto_rawDescGZIP(), []int{6}
+	return file_schulkern_epochs_v1_daysheet_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *SetNotThereResponse) GetMark() *NotThereMark {
@@ -600,7 +692,7 @@ type ClearNotThereRequest struct {
 
 func (x *ClearNotThereRequest) Reset() {
 	*x = ClearNotThereRequest{}
-	mi := &file_schulkern_epochs_v1_daysheet_proto_msgTypes[7]
+	mi := &file_schulkern_epochs_v1_daysheet_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -612,7 +704,7 @@ func (x *ClearNotThereRequest) String() string {
 func (*ClearNotThereRequest) ProtoMessage() {}
 
 func (x *ClearNotThereRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_daysheet_proto_msgTypes[7]
+	mi := &file_schulkern_epochs_v1_daysheet_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -625,7 +717,7 @@ func (x *ClearNotThereRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClearNotThereRequest.ProtoReflect.Descriptor instead.
 func (*ClearNotThereRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_daysheet_proto_rawDescGZIP(), []int{7}
+	return file_schulkern_epochs_v1_daysheet_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *ClearNotThereRequest) GetStudentId() string {
@@ -665,7 +757,7 @@ type ClearNotThereResponse struct {
 
 func (x *ClearNotThereResponse) Reset() {
 	*x = ClearNotThereResponse{}
-	mi := &file_schulkern_epochs_v1_daysheet_proto_msgTypes[8]
+	mi := &file_schulkern_epochs_v1_daysheet_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -677,7 +769,7 @@ func (x *ClearNotThereResponse) String() string {
 func (*ClearNotThereResponse) ProtoMessage() {}
 
 func (x *ClearNotThereResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_daysheet_proto_msgTypes[8]
+	mi := &file_schulkern_epochs_v1_daysheet_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -690,7 +782,7 @@ func (x *ClearNotThereResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClearNotThereResponse.ProtoReflect.Descriptor instead.
 func (*ClearNotThereResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_daysheet_proto_rawDescGZIP(), []int{8}
+	return file_schulkern_epochs_v1_daysheet_proto_rawDescGZIP(), []int{9}
 }
 
 // One mark *nicht da*.
@@ -716,7 +808,7 @@ type NotThereMark struct {
 
 func (x *NotThereMark) Reset() {
 	*x = NotThereMark{}
-	mi := &file_schulkern_epochs_v1_daysheet_proto_msgTypes[9]
+	mi := &file_schulkern_epochs_v1_daysheet_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -728,7 +820,7 @@ func (x *NotThereMark) String() string {
 func (*NotThereMark) ProtoMessage() {}
 
 func (x *NotThereMark) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_daysheet_proto_msgTypes[9]
+	mi := &file_schulkern_epochs_v1_daysheet_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -741,7 +833,7 @@ func (x *NotThereMark) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NotThereMark.ProtoReflect.Descriptor instead.
 func (*NotThereMark) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_daysheet_proto_rawDescGZIP(), []int{9}
+	return file_schulkern_epochs_v1_daysheet_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *NotThereMark) GetStudentId() string {
@@ -804,7 +896,7 @@ type ListNotThereRequest struct {
 
 func (x *ListNotThereRequest) Reset() {
 	*x = ListNotThereRequest{}
-	mi := &file_schulkern_epochs_v1_daysheet_proto_msgTypes[10]
+	mi := &file_schulkern_epochs_v1_daysheet_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -816,7 +908,7 @@ func (x *ListNotThereRequest) String() string {
 func (*ListNotThereRequest) ProtoMessage() {}
 
 func (x *ListNotThereRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_daysheet_proto_msgTypes[10]
+	mi := &file_schulkern_epochs_v1_daysheet_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -829,7 +921,7 @@ func (x *ListNotThereRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListNotThereRequest.ProtoReflect.Descriptor instead.
 func (*ListNotThereRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_daysheet_proto_rawDescGZIP(), []int{10}
+	return file_schulkern_epochs_v1_daysheet_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *ListNotThereRequest) GetDate() *v1.LocalDate {
@@ -850,7 +942,7 @@ type ListNotThereResponse struct {
 
 func (x *ListNotThereResponse) Reset() {
 	*x = ListNotThereResponse{}
-	mi := &file_schulkern_epochs_v1_daysheet_proto_msgTypes[11]
+	mi := &file_schulkern_epochs_v1_daysheet_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -862,7 +954,7 @@ func (x *ListNotThereResponse) String() string {
 func (*ListNotThereResponse) ProtoMessage() {}
 
 func (x *ListNotThereResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_daysheet_proto_msgTypes[11]
+	mi := &file_schulkern_epochs_v1_daysheet_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -875,7 +967,7 @@ func (x *ListNotThereResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListNotThereResponse.ProtoReflect.Descriptor instead.
 func (*ListNotThereResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_daysheet_proto_rawDescGZIP(), []int{11}
+	return file_schulkern_epochs_v1_daysheet_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *ListNotThereResponse) GetMarks() []*NotThereMark {
@@ -902,7 +994,7 @@ type GetDaySheetPdfRequest struct {
 
 func (x *GetDaySheetPdfRequest) Reset() {
 	*x = GetDaySheetPdfRequest{}
-	mi := &file_schulkern_epochs_v1_daysheet_proto_msgTypes[12]
+	mi := &file_schulkern_epochs_v1_daysheet_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -914,7 +1006,7 @@ func (x *GetDaySheetPdfRequest) String() string {
 func (*GetDaySheetPdfRequest) ProtoMessage() {}
 
 func (x *GetDaySheetPdfRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_daysheet_proto_msgTypes[12]
+	mi := &file_schulkern_epochs_v1_daysheet_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -927,7 +1019,7 @@ func (x *GetDaySheetPdfRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDaySheetPdfRequest.ProtoReflect.Descriptor instead.
 func (*GetDaySheetPdfRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_daysheet_proto_rawDescGZIP(), []int{12}
+	return file_schulkern_epochs_v1_daysheet_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *GetDaySheetPdfRequest) GetEpochId() string {
@@ -969,7 +1061,7 @@ type GetDaySheetPdfResponse struct {
 
 func (x *GetDaySheetPdfResponse) Reset() {
 	*x = GetDaySheetPdfResponse{}
-	mi := &file_schulkern_epochs_v1_daysheet_proto_msgTypes[13]
+	mi := &file_schulkern_epochs_v1_daysheet_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -981,7 +1073,7 @@ func (x *GetDaySheetPdfResponse) String() string {
 func (*GetDaySheetPdfResponse) ProtoMessage() {}
 
 func (x *GetDaySheetPdfResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_daysheet_proto_msgTypes[13]
+	mi := &file_schulkern_epochs_v1_daysheet_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -994,7 +1086,7 @@ func (x *GetDaySheetPdfResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDaySheetPdfResponse.ProtoReflect.Descriptor instead.
 func (*GetDaySheetPdfResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_daysheet_proto_rawDescGZIP(), []int{13}
+	return file_schulkern_epochs_v1_daysheet_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *GetDaySheetPdfResponse) GetFile() *ExportFile {
@@ -1016,7 +1108,7 @@ type NotThereChanged struct {
 
 func (x *NotThereChanged) Reset() {
 	*x = NotThereChanged{}
-	mi := &file_schulkern_epochs_v1_daysheet_proto_msgTypes[14]
+	mi := &file_schulkern_epochs_v1_daysheet_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1028,7 +1120,7 @@ func (x *NotThereChanged) String() string {
 func (*NotThereChanged) ProtoMessage() {}
 
 func (x *NotThereChanged) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_daysheet_proto_msgTypes[14]
+	mi := &file_schulkern_epochs_v1_daysheet_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1041,7 +1133,7 @@ func (x *NotThereChanged) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NotThereChanged.ProtoReflect.Descriptor instead.
 func (*NotThereChanged) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_daysheet_proto_rawDescGZIP(), []int{14}
+	return file_schulkern_epochs_v1_daysheet_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *NotThereChanged) GetDate() string {
@@ -1081,7 +1173,7 @@ const file_schulkern_epochs_v1_daysheet_proto_rawDesc = "" +
 	"\n" +
 	"class_name\x18\x03 \x01(\tR\tclassName\x12\x19\n" +
 	"\bcan_mark\x18\x04 \x01(\bR\acanMark\x127\n" +
-	"\x05cells\x18\x05 \x03(\v2!.schulkern.epochs.v1.DaySheetCellR\x05cells\"\x9a\x03\n" +
+	"\x05cells\x18\x05 \x03(\v2!.schulkern.epochs.v1.DaySheetCellR\x05cells\"\xd7\x03\n" +
 	"\x13GetDaySheetResponse\x122\n" +
 	"\x06epochs\x18\x01 \x03(\v2\x1a.schulkern.epochs.v1.EpochR\x06epochs\x120\n" +
 	"\x05epoch\x18\x02 \x01(\v2\x1a.schulkern.epochs.v1.EpochR\x05epoch\x122\n" +
@@ -1090,7 +1182,16 @@ const file_schulkern_epochs_v1_daysheet_proto_rawDesc = "" +
 	"\x05grids\x18\x05 \x03(\v2\x1f.schulkern.epochs.v1.GridOptionR\x05grids\x12\x17\n" +
 	"\agrid_id\x18\x06 \x01(\tR\x06gridId\x12=\n" +
 	"\awindows\x18\a \x03(\v2#.schulkern.epochs.v1.DaySheetWindowR\awindows\x12@\n" +
-	"\bstudents\x18\b \x03(\v2$.schulkern.epochs.v1.DaySheetStudentR\bstudents\"\xad\x01\n" +
+	"\bstudents\x18\b \x03(\v2$.schulkern.epochs.v1.DaySheetStudentR\bstudents\x12;\n" +
+	"\x06absent\x18\t \x03(\v2#.schulkern.epochs.v1.DaySheetAbsentR\x06absent\"\x9a\x01\n" +
+	"\x0eDaySheetAbsent\x12\x1d\n" +
+	"\n" +
+	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1d\n" +
+	"\n" +
+	"class_name\x18\x03 \x01(\tR\tclassName\x12\x18\n" +
+	"\amorning\x18\x04 \x01(\bR\amorning\x12\x1c\n" +
+	"\tafternoon\x18\x05 \x01(\bR\tafternoon\"\xad\x01\n" +
 	"\x12SetNotThereRequest\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x122\n" +
@@ -1148,61 +1249,63 @@ func file_schulkern_epochs_v1_daysheet_proto_rawDescGZIP() []byte {
 	return file_schulkern_epochs_v1_daysheet_proto_rawDescData
 }
 
-var file_schulkern_epochs_v1_daysheet_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
+var file_schulkern_epochs_v1_daysheet_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
 var file_schulkern_epochs_v1_daysheet_proto_goTypes = []any{
 	(*GetDaySheetRequest)(nil),     // 0: schulkern.epochs.v1.GetDaySheetRequest
 	(*DaySheetWindow)(nil),         // 1: schulkern.epochs.v1.DaySheetWindow
 	(*DaySheetCell)(nil),           // 2: schulkern.epochs.v1.DaySheetCell
 	(*DaySheetStudent)(nil),        // 3: schulkern.epochs.v1.DaySheetStudent
 	(*GetDaySheetResponse)(nil),    // 4: schulkern.epochs.v1.GetDaySheetResponse
-	(*SetNotThereRequest)(nil),     // 5: schulkern.epochs.v1.SetNotThereRequest
-	(*SetNotThereResponse)(nil),    // 6: schulkern.epochs.v1.SetNotThereResponse
-	(*ClearNotThereRequest)(nil),   // 7: schulkern.epochs.v1.ClearNotThereRequest
-	(*ClearNotThereResponse)(nil),  // 8: schulkern.epochs.v1.ClearNotThereResponse
-	(*NotThereMark)(nil),           // 9: schulkern.epochs.v1.NotThereMark
-	(*ListNotThereRequest)(nil),    // 10: schulkern.epochs.v1.ListNotThereRequest
-	(*ListNotThereResponse)(nil),   // 11: schulkern.epochs.v1.ListNotThereResponse
-	(*GetDaySheetPdfRequest)(nil),  // 12: schulkern.epochs.v1.GetDaySheetPdfRequest
-	(*GetDaySheetPdfResponse)(nil), // 13: schulkern.epochs.v1.GetDaySheetPdfResponse
-	(*NotThereChanged)(nil),        // 14: schulkern.epochs.v1.NotThereChanged
-	(*v1.LocalDate)(nil),           // 15: schulkern.common.v1.LocalDate
-	(*Epoch)(nil),                  // 16: schulkern.epochs.v1.Epoch
-	(*GridOption)(nil),             // 17: schulkern.epochs.v1.GridOption
-	(*timestamppb.Timestamp)(nil),  // 18: google.protobuf.Timestamp
-	(*ExportFile)(nil),             // 19: schulkern.epochs.v1.ExportFile
+	(*DaySheetAbsent)(nil),         // 5: schulkern.epochs.v1.DaySheetAbsent
+	(*SetNotThereRequest)(nil),     // 6: schulkern.epochs.v1.SetNotThereRequest
+	(*SetNotThereResponse)(nil),    // 7: schulkern.epochs.v1.SetNotThereResponse
+	(*ClearNotThereRequest)(nil),   // 8: schulkern.epochs.v1.ClearNotThereRequest
+	(*ClearNotThereResponse)(nil),  // 9: schulkern.epochs.v1.ClearNotThereResponse
+	(*NotThereMark)(nil),           // 10: schulkern.epochs.v1.NotThereMark
+	(*ListNotThereRequest)(nil),    // 11: schulkern.epochs.v1.ListNotThereRequest
+	(*ListNotThereResponse)(nil),   // 12: schulkern.epochs.v1.ListNotThereResponse
+	(*GetDaySheetPdfRequest)(nil),  // 13: schulkern.epochs.v1.GetDaySheetPdfRequest
+	(*GetDaySheetPdfResponse)(nil), // 14: schulkern.epochs.v1.GetDaySheetPdfResponse
+	(*NotThereChanged)(nil),        // 15: schulkern.epochs.v1.NotThereChanged
+	(*v1.LocalDate)(nil),           // 16: schulkern.common.v1.LocalDate
+	(*Epoch)(nil),                  // 17: schulkern.epochs.v1.Epoch
+	(*GridOption)(nil),             // 18: schulkern.epochs.v1.GridOption
+	(*timestamppb.Timestamp)(nil),  // 19: google.protobuf.Timestamp
+	(*ExportFile)(nil),             // 20: schulkern.epochs.v1.ExportFile
 }
 var file_schulkern_epochs_v1_daysheet_proto_depIdxs = []int32{
-	15, // 0: schulkern.epochs.v1.GetDaySheetRequest.date:type_name -> schulkern.common.v1.LocalDate
+	16, // 0: schulkern.epochs.v1.GetDaySheetRequest.date:type_name -> schulkern.common.v1.LocalDate
 	2,  // 1: schulkern.epochs.v1.DaySheetStudent.cells:type_name -> schulkern.epochs.v1.DaySheetCell
-	16, // 2: schulkern.epochs.v1.GetDaySheetResponse.epochs:type_name -> schulkern.epochs.v1.Epoch
-	16, // 3: schulkern.epochs.v1.GetDaySheetResponse.epoch:type_name -> schulkern.epochs.v1.Epoch
-	15, // 4: schulkern.epochs.v1.GetDaySheetResponse.date:type_name -> schulkern.common.v1.LocalDate
-	17, // 5: schulkern.epochs.v1.GetDaySheetResponse.grids:type_name -> schulkern.epochs.v1.GridOption
+	17, // 2: schulkern.epochs.v1.GetDaySheetResponse.epochs:type_name -> schulkern.epochs.v1.Epoch
+	17, // 3: schulkern.epochs.v1.GetDaySheetResponse.epoch:type_name -> schulkern.epochs.v1.Epoch
+	16, // 4: schulkern.epochs.v1.GetDaySheetResponse.date:type_name -> schulkern.common.v1.LocalDate
+	18, // 5: schulkern.epochs.v1.GetDaySheetResponse.grids:type_name -> schulkern.epochs.v1.GridOption
 	1,  // 6: schulkern.epochs.v1.GetDaySheetResponse.windows:type_name -> schulkern.epochs.v1.DaySheetWindow
 	3,  // 7: schulkern.epochs.v1.GetDaySheetResponse.students:type_name -> schulkern.epochs.v1.DaySheetStudent
-	15, // 8: schulkern.epochs.v1.SetNotThereRequest.date:type_name -> schulkern.common.v1.LocalDate
-	9,  // 9: schulkern.epochs.v1.SetNotThereResponse.mark:type_name -> schulkern.epochs.v1.NotThereMark
-	15, // 10: schulkern.epochs.v1.ClearNotThereRequest.date:type_name -> schulkern.common.v1.LocalDate
-	18, // 11: schulkern.epochs.v1.NotThereMark.marked_at:type_name -> google.protobuf.Timestamp
-	15, // 12: schulkern.epochs.v1.ListNotThereRequest.date:type_name -> schulkern.common.v1.LocalDate
-	9,  // 13: schulkern.epochs.v1.ListNotThereResponse.marks:type_name -> schulkern.epochs.v1.NotThereMark
-	15, // 14: schulkern.epochs.v1.GetDaySheetPdfRequest.date:type_name -> schulkern.common.v1.LocalDate
-	19, // 15: schulkern.epochs.v1.GetDaySheetPdfResponse.file:type_name -> schulkern.epochs.v1.ExportFile
-	0,  // 16: schulkern.epochs.v1.DaySheetService.GetDaySheet:input_type -> schulkern.epochs.v1.GetDaySheetRequest
-	5,  // 17: schulkern.epochs.v1.DaySheetService.SetNotThere:input_type -> schulkern.epochs.v1.SetNotThereRequest
-	7,  // 18: schulkern.epochs.v1.DaySheetService.ClearNotThere:input_type -> schulkern.epochs.v1.ClearNotThereRequest
-	10, // 19: schulkern.epochs.v1.DaySheetService.ListNotThere:input_type -> schulkern.epochs.v1.ListNotThereRequest
-	12, // 20: schulkern.epochs.v1.DaySheetService.GetDaySheetPdf:input_type -> schulkern.epochs.v1.GetDaySheetPdfRequest
-	4,  // 21: schulkern.epochs.v1.DaySheetService.GetDaySheet:output_type -> schulkern.epochs.v1.GetDaySheetResponse
-	6,  // 22: schulkern.epochs.v1.DaySheetService.SetNotThere:output_type -> schulkern.epochs.v1.SetNotThereResponse
-	8,  // 23: schulkern.epochs.v1.DaySheetService.ClearNotThere:output_type -> schulkern.epochs.v1.ClearNotThereResponse
-	11, // 24: schulkern.epochs.v1.DaySheetService.ListNotThere:output_type -> schulkern.epochs.v1.ListNotThereResponse
-	13, // 25: schulkern.epochs.v1.DaySheetService.GetDaySheetPdf:output_type -> schulkern.epochs.v1.GetDaySheetPdfResponse
-	21, // [21:26] is the sub-list for method output_type
-	16, // [16:21] is the sub-list for method input_type
-	16, // [16:16] is the sub-list for extension type_name
-	16, // [16:16] is the sub-list for extension extendee
-	0,  // [0:16] is the sub-list for field type_name
+	5,  // 8: schulkern.epochs.v1.GetDaySheetResponse.absent:type_name -> schulkern.epochs.v1.DaySheetAbsent
+	16, // 9: schulkern.epochs.v1.SetNotThereRequest.date:type_name -> schulkern.common.v1.LocalDate
+	10, // 10: schulkern.epochs.v1.SetNotThereResponse.mark:type_name -> schulkern.epochs.v1.NotThereMark
+	16, // 11: schulkern.epochs.v1.ClearNotThereRequest.date:type_name -> schulkern.common.v1.LocalDate
+	19, // 12: schulkern.epochs.v1.NotThereMark.marked_at:type_name -> google.protobuf.Timestamp
+	16, // 13: schulkern.epochs.v1.ListNotThereRequest.date:type_name -> schulkern.common.v1.LocalDate
+	10, // 14: schulkern.epochs.v1.ListNotThereResponse.marks:type_name -> schulkern.epochs.v1.NotThereMark
+	16, // 15: schulkern.epochs.v1.GetDaySheetPdfRequest.date:type_name -> schulkern.common.v1.LocalDate
+	20, // 16: schulkern.epochs.v1.GetDaySheetPdfResponse.file:type_name -> schulkern.epochs.v1.ExportFile
+	0,  // 17: schulkern.epochs.v1.DaySheetService.GetDaySheet:input_type -> schulkern.epochs.v1.GetDaySheetRequest
+	6,  // 18: schulkern.epochs.v1.DaySheetService.SetNotThere:input_type -> schulkern.epochs.v1.SetNotThereRequest
+	8,  // 19: schulkern.epochs.v1.DaySheetService.ClearNotThere:input_type -> schulkern.epochs.v1.ClearNotThereRequest
+	11, // 20: schulkern.epochs.v1.DaySheetService.ListNotThere:input_type -> schulkern.epochs.v1.ListNotThereRequest
+	13, // 21: schulkern.epochs.v1.DaySheetService.GetDaySheetPdf:input_type -> schulkern.epochs.v1.GetDaySheetPdfRequest
+	4,  // 22: schulkern.epochs.v1.DaySheetService.GetDaySheet:output_type -> schulkern.epochs.v1.GetDaySheetResponse
+	7,  // 23: schulkern.epochs.v1.DaySheetService.SetNotThere:output_type -> schulkern.epochs.v1.SetNotThereResponse
+	9,  // 24: schulkern.epochs.v1.DaySheetService.ClearNotThere:output_type -> schulkern.epochs.v1.ClearNotThereResponse
+	12, // 25: schulkern.epochs.v1.DaySheetService.ListNotThere:output_type -> schulkern.epochs.v1.ListNotThereResponse
+	14, // 26: schulkern.epochs.v1.DaySheetService.GetDaySheetPdf:output_type -> schulkern.epochs.v1.GetDaySheetPdfResponse
+	22, // [22:27] is the sub-list for method output_type
+	17, // [17:22] is the sub-list for method input_type
+	17, // [17:17] is the sub-list for extension type_name
+	17, // [17:17] is the sub-list for extension extendee
+	0,  // [0:17] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_epochs_v1_daysheet_proto_init() }
@@ -1219,7 +1322,7 @@ func file_schulkern_epochs_v1_daysheet_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_schulkern_epochs_v1_daysheet_proto_rawDesc), len(file_schulkern_epochs_v1_daysheet_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   15,
+			NumMessages:   16,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

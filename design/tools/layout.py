@@ -55,7 +55,7 @@ SECTIONS = [
     ('Daily life: absences, bus, care, substitutes', [
         ('AbsenceReport', 'Report an absence'), ('Absences', 'Absences of a day'), ('BusTrip', 'Bus trip (tablet)'), ('BusRides', 'Rides of a child'),
         ('CareBooking', 'Book care'), ('CareRoster', 'Care group and check-out (tablet)'), ('PickupList', 'Pickup list'), ('PickupRelease', 'Authorize a pickup'),
-        ('Substitutions', 'Substitutions'), ('SettingsDaily', 'Daily settings'), ('Printouts', 'Outage printouts'), ('RosterPdf', 'PDF: class list (A4)'),
+        ('Substitutions', 'Substitutions'), ('SettingsDaily', 'Daily settings'), ('BusRoutes', 'Bus lines'), ('BusRiders', 'Bus riders'), ('CareOffers', 'Care groups'), ('BroadcastTemplates', 'Broadcast templates'), ('Printouts', 'Outage printouts'), ('RosterPdf', 'PDF: class list (A4)'),
         ('KitchenListPdf', 'PDF: kitchen list (A4)'), ('BusManifestPdf', 'PDF: bus manifest (A4)'), ('EmergencyCardsPdf', 'PDF: emergency cards (A4)')]),
     ('Safety: roll call, missing child, emergencies', [
         ('RollCall', 'Roll call'), ('MissingCase', 'Missing child'), ('AttendanceOverview', 'Attendance overview'), ('PickupAnnounce', 'Early pickup'),

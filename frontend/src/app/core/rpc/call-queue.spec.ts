@@ -1,13 +1,14 @@
 import { GrpcError, GrpcStatus, RpcCallInfo, RpcCallKind } from 'nggorpc';
 import { NEVER, Subject, Subscription, defer } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { MAX_STREAMS, callQueue } from './call-queue';
+import { LostReads, MAX_STREAMS, callQueue } from './call-queue';
 
 // Issue 383: the server refuses the ninth stream of a connection, so the calls of a page wait for their turn.
 describe('the queue of the calls', () => {
   /** A server that holds every answer back until the test gives it. */
   function server() {
-    const queue = callQueue();
+    const lostReads = new LostReads();
+    const queue = callQueue(MAX_STREAMS - 1, lostReads);
     const open = new Map<string, Subject<Uint8Array>>();
     const sent: string[] = [];
     const done: string[] = [];
@@ -39,13 +40,33 @@ describe('the queue of the calls', () => {
       open.delete(method);
       subject.error(new GrpcError(code, message));
     };
-    return { call, answer, fail, open, sent, done, failed, most: () => most };
+    return { call, answer, fail, open, sent, done, failed, lostReads, most: () => most };
   }
   /** As the server refuses the ninth stream of a connection that several tabs share. */
   const refuse = (s: ReturnType<typeof server>, method: string) =>
     s.fail(method, GrpcStatus.RESOURCE_EXHAUSTED, 'Resource exhausted');
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
+
+  it('notes a read that the connection took with it, sent or still waiting, and nothing else', () => {
+    const s = server();
+    s.call('SaveThing');
+    s.fail('SaveThing', GrpcStatus.UNAVAILABLE);
+    s.call('GetThing');
+    s.fail('GetThing', GrpcStatus.INTERNAL);
+    expect(s.lostReads.any).toBe(false);
+    s.call('GetThing');
+    s.fail('GetThing', GrpcStatus.UNAVAILABLE);
+    expect(s.lostReads.any).toBe(true);
+    s.lostReads.clear();
+    expect(s.lostReads.any).toBe(false);
+    // All places are taken by commands, one of which ends with the connection: the read that waits never leaves.
+    for (let i = 0; i < MAX_STREAMS - 1; i++) s.call(`Save${i}`);
+    s.call('GetThing');
+    s.fail('Save0', GrpcStatus.UNAVAILABLE);
+    expect(s.lostReads.any).toBe(true);
+  });
+
   const reads = Array.from({ length: 12 }, (_, i) => `List${i}`);
 
   it('never has more than eight streams open with the live one, and answers all twelve in their order', () => {

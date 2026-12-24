@@ -20,6 +20,7 @@ import {
 import { I18n } from '../../core/i18n/i18n';
 import { numericDate } from '../../core/people/labels';
 import { SessionStore } from '../../core/rpc/session.store';
+import { injectLive } from '../../core/rpc/connects';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
@@ -43,6 +44,7 @@ export class KitchenPage {
 
   protected readonly data = signal<GetKitchenDayResponse | undefined>(undefined);
   protected readonly failed = signal(false);
+  protected readonly live = injectLive(this.failed);
   /** The day asked for; undefined for today, which the server knows. */
   private readonly day = signal<LocalDate | undefined>(undefined);
   /** The site the list is limited to; empty for all. */

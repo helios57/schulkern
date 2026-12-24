@@ -2,6 +2,7 @@ package meals
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -36,7 +37,7 @@ func touched(ctx context.Context, db querier, now time.Time, c halfdays.Change) 
 		}
 		for _, y := range st.calendar.Years {
 			for d := later(later(w.From, open), y.From); d.Before(w.To) && !d.After(y.To); d = d.AddDate(0, 0, 1) {
-				if _, ok := st.meal(d); !ok || st.overrides[iso(d)].CancelledAt != nil {
+				if v := st.dayFor(d); !v.Has || v.CancelledAt != nil {
 					continue
 				}
 				on := Weekdays(1 << (isoWeekday(d) - 1))
@@ -72,6 +73,12 @@ func (HalfDays) HalfDaysChanged(ctx context.Context, tx pgx.Tx, now time.Time, a
 	if err != nil {
 		return err
 	}
+	// The new half-days say where the child is planned to be: whom a pickup restriction names is not told.
+	silent, err := unaware(ctx, tx, now, c.StudentID, c.From(), c.To().AddDate(0, 0, -1))
+	if err != nil {
+		return err
+	}
+	booking = slices.DeleteFunc(booking, func(g guardian) bool { return slices.Contains(silent, g.UserID) })
 	staff, err := office(ctx, tx, now)
 	if err != nil {
 		return err

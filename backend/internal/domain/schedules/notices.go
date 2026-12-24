@@ -63,7 +63,7 @@ func tellRequested(ctx context.Context, tx pgx.Tx, now time.Time, p session.Prin
 // tellDecided tells the guardians with custody, the class teacher and the coach about a decision; the reason of a rejection is for
 // the family.
 func tellDecided(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, r request) error {
-	told, err := concerned(ctx, tx, dayOf(now), r.student)
+	told, err := concerned(ctx, tx, dayOf(now), r, r.state == rejected)
 	if err != nil {
 		return err
 	}
@@ -82,13 +82,17 @@ func tellDecided(ctx context.Context, tx pgx.Tx, now time.Time, p session.Princi
 }
 
 // changed writes the live event of a request: to the student's guardians and herself, the one who sent it and the office; every
-// teacher too when the timetable itself changed (each reads it).
+// teacher too when the timetable itself changed (each reads it). A guardian whom a pickup restriction names hears of her own request, and of a
+// changed timetable only when its first day has come (known.go).
 func changed(ctx context.Context, tx pgx.Tx, now time.Time, r request, timetable bool) error {
 	rows, err := tx.Query(ctx, `
-		SELECT user_id::text FROM students WHERE student_id = $1::uuid AND user_id IS NOT NULL
-		UNION SELECT g.user_id::text FROM student_guardians sg JOIN guardians g USING (guardian_id)
+		SELECT user_id::text FROM (
+		SELECT user_id FROM students WHERE student_id = $1::uuid AND user_id IS NOT NULL
+		UNION SELECT g.user_id FROM student_guardians sg JOIN guardians g USING (guardian_id)
 		      WHERE sg.student_id = $1::uuid AND sg.valid_period @> $2::date AND (sg.custody OR sg.academic_view OR sg.info_only)
-		UNION SELECT $3`, r.student, iso(dayOf(now)), r.requester)
+		UNION SELECT $3::uuid) w
+		WHERE NOT pickup_restricted($1::uuid, w.user_id, daterange($2::date, NULL)) OR CASE WHEN $4 THEN $5::date <= $2::date ELSE w.user_id = $3::uuid END`,
+		r.student, iso(dayOf(now)), r.requester, timetable, iso(r.from))
 	if err != nil {
 		return err
 	}

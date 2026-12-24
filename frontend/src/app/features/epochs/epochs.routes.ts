@@ -1,5 +1,6 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router, Routes } from '@angular/router';
+import dailyCss from '../../../styles/daily.css' with { loader: 'file' };
 import epochsCss from '../../../styles/epochs.css' with { loader: 'file' };
 import modulesCss from '../../../styles/modules.css' with { loader: 'file' };
 import planCss from '../../../styles/plan.css' with { loader: 'file' };
@@ -100,6 +101,7 @@ export const epochsRoutes: Routes = [
       {
         path: 'daysheet',
         canMatch: [officeOrTeacher],
+        resolve: { styles: () => loadStyles(dailyCss) },
         loadComponent: () => import('./office/day-sheet.page').then((m) => m.DaySheetPage),
       },
       // Without an ID there is no offering: the list of them.

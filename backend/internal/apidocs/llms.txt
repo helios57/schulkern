@@ -35,6 +35,16 @@
 ## Methods
 
 
+### AbsenceService
+
+- /api/v1/schulkern.absences.v1.AbsenceService/CancelAbsence  [roles GUARDIAN,SECRETARY,SCHOOL_ADMIN]: Withdraws an absence: the days from today on; the office, with an `override_reason`, all of it.
+- /api/v1/schulkern.absences.v1.AbsenceService/ChangeAbsence  [roles GUARDIAN,SECRETARY,SCHOOL_ADMIN]: Shortens an absence (the child is back from a half-day on) or corrects its category and note.
+- /api/v1/schulkern.absences.v1.AbsenceService/GetFamilyAbsences  [read only; roles GUARDIAN]: The caller's children, the categories of the school and the children's absences of the running school year with the reports that wait or were declined, newest first.
+- /api/v1/schulkern.absences.v1.AbsenceService/ListAbsences  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The children who are reported absent on a day, by class and name, with category and note, for the teachers and the office.
+- /api/v1/schulkern.absences.v1.AbsenceService/PreviewAbsence  [read only; roles GUARDIAN]: What a report would mean, without saving it: the school days it counts for, what follows by itself, who is told.
+- /api/v1/schulkern.absences.v1.AbsenceService/ReportAbsence  [roles GUARDIAN]: Reports a child absent.
+- /api/v1/schulkern.absences.v1.AbsenceService/TakeBackReport  [roles GUARDIAN]: Takes back the caller's own report about days that are over while it waits for the secretary.
+
 ### AccountService
 
 - /api/v1/schulkern.account.v1.AccountService/CreateApiKey  [browser only]: Creates a personal API key while the school's API access allows the caller's roles, else PERMISSION_DENIED "api_disabled".
@@ -67,6 +77,20 @@
 - /api/v1/schulkern.account.v1.DeviceService/PairDevice  [browser only]: Pairs the tablet that shows the code.
 - /api/v1/schulkern.account.v1.DeviceService/RevokeDevice  [browser only]: Ends a pairing; the tablet's sockets close at once (1008).
 - /api/v1/schulkern.account.v1.DeviceService/SetDeviceDays  [browser only]: Sets after how many days without use a pairing ends.
+
+### BusRouteService
+
+- /api/v1/schulkern.bus.v1.BusRouteService/ListBusRiders  [read only; roles SECRETARY,SCHOOL_ADMIN]: Every child of the school with her rides from today on, by name, for the office: who rides, and on which line.
+- /api/v1/schulkern.bus.v1.BusRouteService/ListBusRoutes  [read only; roles SECRETARY,SCHOOL_ADMIN]: The lines in use with their timetables from today on, and how many children ride on each today or later.
+- /api/v1/schulkern.bus.v1.BusRouteService/RemoveBusRoute  [roles SCHOOL_ADMIN]: Ends a line on a day (unset: today, from the next trip that has not left yet), also earlier or later than it was to end; the past stays.
+- /api/v1/schulkern.bus.v1.BusRouteService/SaveBusRoute  [roles SCHOOL_ADMIN]: Creates a line (empty id) or saves its name, seats, driver and site at once and its stops and times as the timetable that holds from the day in `route.timetables[0].from_day` on (unset: today).
+- /api/v1/schulkern.bus.v1.BusRouteService/SetStudentRides  [roles SECRETARY,SCHOOL_ADMIN]: Sets the whole week of one child from a day on, until `last_day`, or until the next week that is entered already.
+
+### CareOfferService
+
+- /api/v1/schulkern.care.v1.CareOfferService/ListCareOffers  [read only; roles SECRETARY,CARE_STAFF,SCHOOL_ADMIN]: The groups in use, the holiday blocks after the groups of the school weeks, and the sites of the school when it has two or more.
+- /api/v1/schulkern.care.v1.CareOfferService/RemoveCareOffer  [roles SCHOOL_ADMIN]: Takes a group out of use; it stays stored.
+- /api/v1/schulkern.care.v1.CareOfferService/SaveCareOffer  [roles SCHOOL_ADMIN]: Creates a group (empty id) or saves it.
 
 ### AnnouncementService
 
@@ -639,6 +663,12 @@
 - /api/v1/schulkern.meals.v1.StaffMealService/CancelStaffMeal  [roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,BUS_DRIVER,FINANCE_ADMIN,SCHOOL_ADMIN]: Cancels one of the caller's bookings: before the cutoff its line goes, after it the line stays.
 - /api/v1/schulkern.meals.v1.StaffMealService/GetMyStaffMeals  [read only; roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,BUS_DRIVER,FINANCE_ADMIN,SCHOOL_ADMIN]: The caller's own coming bookings, hers and her guests', with what the form needs.
 - /api/v1/schulkern.meals.v1.StaffMealService/GetStaffMealOverview  [read only; roles SECRETARY,FINANCE_ADMIN,SCHOOL_ADMIN]: The staff and guest meals of a month that are billed, by date, limited to a site or not.
+
+### BroadcastTemplateService
+
+- /api/v1/schulkern.safety.v1.BroadcastTemplateService/ListBroadcastTemplates  [read only; roles SCHOOL_ADMIN]: The templates, by name, with the languages the school offers.
+- /api/v1/schulkern.safety.v1.BroadcastTemplateService/RemoveBroadcastTemplate  [roles SCHOOL_ADMIN]: Removes a template.
+- /api/v1/schulkern.safety.v1.BroadcastTemplateService/SaveBroadcastTemplate  [roles SCHOOL_ADMIN]: Creates a template (empty id) or saves it.
 
 ### ScheduleService
 

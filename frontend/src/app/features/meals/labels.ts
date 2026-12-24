@@ -248,6 +248,7 @@ const ERRORS: Readonly<Record<string, I18nKey>> = {
   no_meal: 'meals.error.no_meal',
   already_waived: 'meals.error.already_waived',
   after_cutoff: 'meals.error.after_cutoff',
+  absent: 'meals.error.absent',
   discount: 'meals.error.discount',
   discount_reason_required: 'meals.reason.missing',
   no_subscription: 'meals.error.no_subscription',

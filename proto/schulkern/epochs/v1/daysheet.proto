@@ -124,6 +124,23 @@ message GetDaySheetResponse {
   repeated DaySheetWindow windows = 7;
   // The active students of the grid, ordered by class and name.
   repeated DaySheetStudent students = 8;
+  // The students of the sheet who are reported absent on the date, in the same order; empty without a date and while the feature that
+  // keeps the absences is off. An absence never is a mark, and the reason stands only in the list of the absences.
+  repeated DaySheetAbsent absent = 9;
+}
+
+// A student who is reported absent on the date.
+message DaySheetAbsent {
+  // The ID of the student (UUID).
+  string student_id = 1;
+  // First and last name.
+  string name = 2;
+  // The name of her class.
+  string class_name = 3;
+  // Absent in the morning.
+  bool morning = 4;
+  // Absent in the afternoon.
+  bool afternoon = 5;
 }
 
 // Marks one student in one window of one date.

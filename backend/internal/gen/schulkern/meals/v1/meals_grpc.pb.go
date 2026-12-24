@@ -94,8 +94,9 @@ type MealServiceClient interface {
 	ConfirmWeekdays(ctx context.Context, in *ConfirmWeekdaysRequest, opts ...grpc.CallOption) (*ConfirmWeekdaysResponse, error)
 	// Adds a single meal on a day without one, billed as one meal, or signs the child in again for a cancelled day. INVALID_ARGUMENT
 	// "student_id", "day" or "menu"; PERMISSION_DENIED "student"; FAILED_PRECONDITION "day_past", "after_cutoff" (a guardian after the
-	// cutoff of the day), "no_lunch_day" for a day without lessons, "weekday_not_served" and "already_waived". By staff the guardians
-	// are told.
+	// cutoff of the day), "no_lunch_day" for a day without lessons, "absent" (she is reported absent for all of the day), "weekday_not_served"
+	// and "already_waived" (a credited meal; staff sign her in again when the absence it was credited for was withdrawn, and it is billed
+	// again). By staff the guardians are told.
 	AddMeal(ctx context.Context, in *AddMealRequest, opts ...grpc.CallOption) (*AddMealResponse, error)
 	// Takes a child out of the kitchen count of one day, before the cutoff or later the same day. A meal of a subscription stays billed;
 	// a single meal is billed only when it is taken back after the cutoff.
@@ -329,8 +330,9 @@ type MealServiceServer interface {
 	ConfirmWeekdays(context.Context, *ConfirmWeekdaysRequest) (*ConfirmWeekdaysResponse, error)
 	// Adds a single meal on a day without one, billed as one meal, or signs the child in again for a cancelled day. INVALID_ARGUMENT
 	// "student_id", "day" or "menu"; PERMISSION_DENIED "student"; FAILED_PRECONDITION "day_past", "after_cutoff" (a guardian after the
-	// cutoff of the day), "no_lunch_day" for a day without lessons, "weekday_not_served" and "already_waived". By staff the guardians
-	// are told.
+	// cutoff of the day), "no_lunch_day" for a day without lessons, "absent" (she is reported absent for all of the day), "weekday_not_served"
+	// and "already_waived" (a credited meal; staff sign her in again when the absence it was credited for was withdrawn, and it is billed
+	// again). By staff the guardians are told.
 	AddMeal(context.Context, *AddMealRequest) (*AddMealResponse, error)
 	// Takes a child out of the kitchen count of one day, before the cutoff or later the same day. A meal of a subscription stays billed;
 	// a single meal is billed only when it is taken back after the cutoff.

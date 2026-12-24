@@ -56,6 +56,17 @@ test.describe('UJ-17 the time windows', () => {
     }
     await expect(preview).toHaveCount(grid.length);
     await expect(preview.filter({ hasText: 'Coaching' })).toHaveCount(2);
+    // When the afternoon begins is a time of its own; lessons that go over it are named before and after saving.
+    const noon = page.getByTestId('tw.noon');
+    await expect(noon.getByTestId('tw.noon.value')).toHaveText('12:00');
+    await noon.getByTestId('tw.noon.edit').click();
+    await noon.getByTestId('tw.noon.at').fill('11:30');
+    await expect(noon.getByTestId('tw.noon.over')).toContainText('Diese Lektionen gehen über den Mittag:');
+    await shot('UJ-17.S24', 'TimeWindows');
+    await noon.getByTestId('tw.noon.at').fill('12:15');
+    await noon.getByTestId('tw.noon.save').click();
+    await expect(noon.getByTestId('tw.noon.saved')).toHaveText('Gespeichert um 08:00');
+    await expect(noon.getByTestId('tw.noon.value')).toHaveText('12:15');
     await shot('UJ-17.S24', 'TimeWindows');
 
     // Änderungen verwerfen restores the saved grid.

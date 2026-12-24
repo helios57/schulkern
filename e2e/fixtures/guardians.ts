@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { firstValueFrom } from 'rxjs';
-import { MasterDataServiceDefinition } from '../../frontend/src/gen/schulkern/core/v1/people';
+import { MasterDataServiceDefinition, PersonKind } from '../../frontend/src/gen/schulkern/core/v1/people';
 import { offerAll } from './behalf';
 import { withRpc } from './catalog';
 import type { Server } from './harness';
@@ -81,3 +81,46 @@ export async function makeInformedOnly(
   await guardianAccepts(office, danielPage, server, mail, { name: daniel.name, email: daniel.email! }, NEW);
   return { office, anna: annaPage, daniel: danielPage, ...made };
 }
+
+/** The office makes a guardian the mother of more children, by their names; answers the ID of each. Used where a journey needs many reports and not many people. */
+export async function linkChildren(
+  office: Page,
+  server: Server,
+  guardian: { name: string; email: string },
+  names: readonly string[],
+): Promise<Map<string, string>> {
+  const people = MasterDataServiceDefinition;
+  return withRpc(office, server, async ({ transport }) => {
+    const { rows } = await firstValueFrom(
+      transport.request(people, people.methods.listPeople, { ...EVERYONE, kind: PersonKind.PERSON_KIND_STUDENT }),
+    );
+    const [firstName, lastName] = guardian.name.split(' ') as [string, string];
+    const hers = seed.roster.guardians.find((g) => g.email === guardian.email)!.children;
+    const out = new Map<string, string>();
+    for (const name of names) {
+      const { id } = rows.find((r) => `${r.firstName} ${r.lastName}` === name)!;
+      out.set(name, id);
+      if (hers.includes(name)) continue;
+      await firstValueFrom(
+        transport.request(people, people.methods.linkGuardian, {
+          idempotencyKey: crypto.randomUUID(),
+          studentId: id,
+          firstName,
+          lastName,
+          email: guardian.email,
+          flags: {
+            custody: true,
+            academicView: true,
+            billing: false,
+            pickup: true,
+            consentAuthority: true,
+            infoOnly: false,
+          },
+        }),
+      );
+    }
+    return out;
+  });
+}
+
+const EVERYONE = { query: '', classId: '', status: 0, siteId: '', limit: 500 };

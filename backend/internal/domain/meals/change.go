@@ -223,7 +223,7 @@ func (s *Service) ChangeMeals(ctx context.Context, req *mealsv1.ChangeMealsReque
 		if err := lockStudent(ctx, tx, req.GetStudentId()); err != nil {
 			return err
 		}
-		st, err := readState(ctx, tx, req.GetStudentId(), r, today)
+		st, err := readFor(ctx, tx, c, req.GetStudentId(), r, today)
 		if err != nil {
 			return err
 		}
@@ -273,7 +273,7 @@ func (s *Service) ChangeMeals(ctx context.Context, req *mealsv1.ChangeMealsReque
 		if err := follow(ctx, tx, now, st.id, r); err != nil {
 			return err
 		}
-		if _, err := settle(ctx, tx, now, st.id, r, p.UserID, time.Time{}); err != nil {
+		if _, err := s.settle(ctx, tx, now, st.id, r, p.UserID, time.Time{}); err != nil {
 			return err
 		}
 		if err := s.enqueue(ctx, tx, now); err != nil {
@@ -400,7 +400,7 @@ func (s *Service) EndMeals(ctx context.Context, req *mealsv1.EndMealsRequest) (*
 		if err := lockStudent(ctx, tx, req.GetStudentId()); err != nil {
 			return err
 		}
-		st, err := readState(ctx, tx, req.GetStudentId(), r, today)
+		st, err := readFor(ctx, tx, c, req.GetStudentId(), r, today)
 		if err != nil {
 			return err
 		}
@@ -473,7 +473,7 @@ func (s *Service) EndMeals(ctx context.Context, req *mealsv1.EndMealsRequest) (*
 				return err
 			}
 		}
-		if _, err := settle(ctx, tx, now, st.id, r, p.UserID, time.Time{}); err != nil {
+		if _, err := s.settle(ctx, tx, now, st.id, r, p.UserID, time.Time{}); err != nil {
 			return err
 		}
 		if c.staff {

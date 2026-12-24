@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"regexp"
 	"strings"
 	"time"
 	"unicode"
@@ -40,6 +41,8 @@ type School struct {
 	ShortName string
 	// PrivacyURL is the address of the privacy notice; "" for none.
 	PrivacyURL string
+	// Phone is the number of the school office in E.164 ("+41440003355"), which a family is asked to call; "" for none.
+	Phone string
 }
 
 // Uninitialised is shown until the installation has its row (before `schulkern init`).
@@ -170,6 +173,8 @@ type All struct {
 	CoDecideGrade int
 	// Languages are the offered languages and the default one (slice 5A.3).
 	Languages Languages
+	// Noon is when the morning ends and the afternoon begins, "12:00".
+	Noon string
 	// Reach is whom a switch-off reaches; nil but for the school admin (ReadReach).
 	Reach *Reach
 	// Start is the rule by which a child enters the first school year of the canton (REQ-CUST-GOV-068).
@@ -185,9 +190,9 @@ var ErrNotInitialised = errors.New("settings: the installation is not initialise
 func Read(ctx context.Context, db Querier, today time.Time) (All, error) {
 	var a All
 	err := db.QueryRow(ctx, `
-		SELECT name, short_name, coalesce(privacy_url, ''), sign_in_microsoft, sign_in_google, login_grade, version, api_access, co_decide_grade,
+		SELECT name, short_name, coalesce(privacy_url, ''), coalesce(phone, ''), sign_in_microsoft, sign_in_google, login_grade, version, api_access, co_decide_grade,
 		       start_cutoff_month, start_cutoff_day, start_age
-		FROM school_settings`).Scan(&a.School.Name, &a.School.ShortName, &a.School.PrivacyURL,
+		FROM school_settings`).Scan(&a.School.Name, &a.School.ShortName, &a.School.PrivacyURL, &a.School.Phone,
 		&a.SignIn.Microsoft, &a.SignIn.Google, &a.SignIn.LoginGrade, &a.Version, &a.APIAccess, &a.CoDecideGrade,
 		&a.Start.Month, &a.Start.Day, &a.Start.Age)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -195,6 +200,9 @@ func Read(ctx context.Context, db Querier, today time.Time) (All, error) {
 	}
 	if err != nil {
 		return All{}, fmt.Errorf("settings: reading: %w", err)
+	}
+	if a.Noon, err = ReadNoon(ctx, db); err != nil {
+		return All{}, err
 	}
 	if a.Languages, err = ReadLanguages(ctx, db); err != nil {
 		return All{}, err
@@ -325,9 +333,14 @@ func CleanSchool(s School) (School, error) {
 		return School{}, invalid("short_name")
 	case s.PrivacyURL != "" && !secureURL(s.PrivacyURL):
 		return School{}, invalid("privacy_url")
+	case s.Phone != "" && !e164.MatchString(s.Phone):
+		return School{}, invalid("phone")
 	}
 	return s, nil
 }
+
+// e164 is a phone number as it is stored; the page writes it so from what is typed.
+var e164 = regexp.MustCompile(`^\+[1-9][0-9]{6,14}$`)
 
 // secureURL accepts an absolute https address with a host, no credentials and no white space.
 func secureURL(raw string) bool {
@@ -347,8 +360,8 @@ func SaveSchool(ctx context.Context, tx DB, now time.Time, s School) error {
 		return err
 	}
 	_, err = tx.Exec(ctx, `
-		UPDATE school_settings SET name = $1, short_name = $2, privacy_url = NULLIF($3, ''), updated_at = $4`,
-		s.Name, s.ShortName, s.PrivacyURL, now)
+		UPDATE school_settings SET name = $1, short_name = $2, privacy_url = NULLIF($3, ''), phone = NULLIF($5, ''), updated_at = $4`,
+		s.Name, s.ShortName, s.PrivacyURL, now, s.Phone)
 	if err != nil {
 		return fmt.Errorf("settings: writing the school: %w", err)
 	}

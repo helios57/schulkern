@@ -1,0 +1,85 @@
+// BroadcastTemplateService: the prepared texts of an urgent message to the whole school (REQ-CUST-SAFE-007; slice 6C.0, UJ-09.S70, E70).
+// Sending one is slice 7A.6. A text goes to many families at once, so it names no child; the push of a broadcast never carries it.
+syntax = "proto3";
+
+package schulkern.safety.v1;
+
+option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/safety/v1;safetyv1";
+
+// Authorization (PROFILES §3, "Settings of absences, bus, care and roll call"): the school admin alone. Everyone else gets
+// PERMISSION_DENIED.
+service BroadcastTemplateService {
+  // The templates, by name, with the languages the school offers. PERMISSION_DENIED for everyone but the school admin.
+  rpc ListBroadcastTemplates(ListBroadcastTemplatesRequest) returns (ListBroadcastTemplatesResponse);
+  // Creates a template (empty id) or saves it. The text in the school's default language is required; another offered language without a
+  // text is a warning on the page, its readers get the default language. INVALID_ARGUMENT "name", "name_taken", "text:<locale>" (a title or
+  // a text alone, too long, or none in the default language), "locale", "idempotency_key"; NOT_FOUND "template"; ABORTED "stale".
+  rpc SaveBroadcastTemplate(SaveBroadcastTemplateRequest) returns (SaveBroadcastTemplateResponse);
+  // Removes a template. NOT_FOUND "template"; ABORTED "stale".
+  rpc RemoveBroadcastTemplate(RemoveBroadcastTemplateRequest) returns (RemoveBroadcastTemplateResponse);
+}
+
+// A template in one language.
+message BroadcastText {
+  // The language: de-CH, fr-CH, it-CH or en.
+  string locale = 1;
+  // The title, at most 120 characters.
+  string title = 2;
+  // The text, at most 2000 characters.
+  string body = 3;
+}
+
+// A prepared message.
+message BroadcastTemplate {
+  // The id of the template (UUID); empty for a new one.
+  string id = 1;
+  // What the school admin picks it by, at most 80 characters; unique.
+  string name = 2;
+  // Its texts, one per language that has one.
+  repeated BroadcastText texts = 3;
+  // The version of the template, which a save sends back.
+  int64 version = 4;
+}
+
+// Asks for the templates.
+message ListBroadcastTemplatesRequest {}
+
+// The templates.
+message ListBroadcastTemplatesResponse {
+  // The templates, by name.
+  repeated BroadcastTemplate templates = 1;
+  // The languages the school offers, in the order of the page.
+  repeated string locales = 2;
+  // The default language, one of them.
+  string default_locale = 3;
+}
+
+// Saves a template.
+message SaveBroadcastTemplateRequest {
+  // A UUID that makes the command repeatable.
+  string idempotency_key = 1;
+  // The whole template; a language without title and text has none.
+  BroadcastTemplate template = 2;
+}
+
+// The template as saved.
+message SaveBroadcastTemplateResponse {
+  // The template.
+  BroadcastTemplate template = 1;
+}
+
+// Removes a template.
+message RemoveBroadcastTemplateRequest {
+  // A UUID that makes the command repeatable.
+  string idempotency_key = 1;
+  // The template.
+  string template_id = 2;
+  // Its version as opened.
+  int64 version = 3;
+}
+
+// The template is gone.
+message RemoveBroadcastTemplateResponse {}
+
+// The live event of a change of the templates, to the office: the page reads again.
+message BroadcastTemplatesChanged {}

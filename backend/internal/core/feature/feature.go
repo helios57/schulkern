@@ -34,6 +34,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/override"
 	"github.com/helios57/schulkern/backend/internal/core/people"
+	"github.com/helios57/schulkern/backend/internal/core/presence"
 	"github.com/helios57/schulkern/backend/internal/core/sealed"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
@@ -105,6 +106,9 @@ type Deps struct {
 	// Duty answers who is on duty and who is at school today (slice 6A.1; REQ-CUST-GOV-004): the feature that knows the absences, the
 	// substitutions or the lessons sets its source there; nil where nothing asks.
 	Duty *duty.Hooks
+	// Presence is who is expected at the school when (slice 6C.1; Presence, ADR-24): the feature that keeps the absences adds its Source, a
+	// feature that an absence touches its Effects, and whoever needs to know asks it; never nil where a feature starts.
+	Presence *presence.Hooks
 }
 
 // WakeJobs calls Wake when there is one.
@@ -451,6 +455,11 @@ func (r *Registrar) OnDenied(h DeniedHandler) {
 		return
 	}
 	r.reg.denied[r.feature.Name] = append(r.reg.denied[r.feature.Name], h)
+}
+
+// Publish runs the handlers of a fact inside tx, as Registry.Publish: the feature that owns the fact calls it while serving.
+func (r *Registrar) Publish(ctx context.Context, tx pgx.Tx, fact Fact) error {
+	return r.reg.Publish(ctx, tx, fact)
 }
 
 // Notice registers the renderer of a notification kind.

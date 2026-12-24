@@ -1,10 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
-import { GetDaySheetResponse, NotThereMark } from '../../../../gen/schulkern/epochs/v1/daysheet';
+import { DaySheetAbsent, GetDaySheetResponse, NotThereMark } from '../../../../gen/schulkern/epochs/v1/daysheet';
 import { ExportFile } from '../../../../gen/schulkern/epochs/v1/exports';
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
 import { checked, numericDate, value, zurichDateTime } from '../../../core/people/labels';
 import { SessionStore } from '../../../core/rpc/session.store';
+import { DailyTabs } from '../../../core/shell/daily-tabs';
 import { Icon } from '../../../ui/icon';
 import { PrintButton } from '../exports/print-button';
 import { DaySheetApi, SheetQuery } from './day-sheet.api';
@@ -35,7 +37,7 @@ const WEEKDAYS: readonly { n: number; key: I18nKey }[] = [
  */
 @Component({
   selector: 'sk-day-sheet-page',
-  imports: [Icon, PrintButton],
+  imports: [DailyTabs, Icon, PrintButton, RouterLink],
   templateUrl: './day-sheet.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -49,6 +51,9 @@ export class DaySheetPage {
   protected readonly days = WEEKDAYS;
 
   protected readonly data = signal<GetDaySheetResponse | undefined>(undefined);
+  /** The date that the sheet, the marks and the absences belong to; while another one loads, none of them stands under it. */
+  private readonly dataDate = signal('');
+  protected readonly current = computed(() => !!this.data() && this.dataDate() === this.date());
   /** The epochs of the school year and the grids, kept while a date is refused. */
   protected readonly epochs = signal<GetDaySheetResponse['epochs']>([]);
   protected readonly grids = signal<GetDaySheetResponse['grids']>([]);
@@ -67,6 +72,11 @@ export class DaySheetPage {
   protected readonly className = signal('');
   protected readonly printDate = signal(true);
   private seeded = false;
+  /** The number of the last call: an answer that a later one has overtaken is dropped. */
+  private latest = 0;
+  /** The list of the absences exists: the feature that keeps them is on. */
+  protected readonly hasAbsences = computed(() => this.session.features().includes('absences'));
+  protected readonly absent = computed(() => this.data()?.absent ?? []);
 
   private readonly query = computed<SheetQuery>(() => ({
     epochId: this.epochId(),
@@ -105,6 +115,11 @@ export class DaySheetPage {
   /** Counts the loads: only the answer of the last one is shown, so never the sheet or the marks of another day. */
   private loads = 0;
 
+  protected absentLine(a: DaySheetAbsent): string {
+    const part = a.morning && a.afternoon ? 'epochs.ds.abs.day' : a.morning ? 'epochs.ds.abs.am' : 'epochs.ds.abs.pm';
+    return `${a.className} · ${this.i18n.t(part)}`;
+  }
+
   private async load(q: SheetQuery): Promise<void> {
     const mine = ++this.loads;
     const day = this.date();
@@ -114,6 +129,8 @@ export class DaySheetPage {
       const d = await this.api.sheet(q);
       if (left()) return;
       this.data.set(d);
+      this.dataDate.set(isoOf(q.date));
+      this.marks.set(marks);
       this.epochs.set(d.epochs);
       this.grids.set(d.grids);
       this.error.set('');

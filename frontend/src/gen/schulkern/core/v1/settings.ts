@@ -128,6 +128,11 @@ export interface SchoolIdentity {
    * at most 500 characters.
    */
   privacyUrl: string;
+  /**
+   * The phone number of the school office, "+41440003355" (E.164); a family that has to talk to the school finds it on her pages. Empty
+   * for none.
+   */
+  phone: string;
 }
 
 /** A holiday or a day off; a single day has last_day = first_day. */
@@ -413,6 +418,8 @@ export interface SchoolSettings {
     | undefined;
   /** The grade from which a student decides about her health data herself (HarmoS, 1 to 12; slice 6A.1; REQ-CUST-GOV-004). */
   coDecideGrade: number;
+  /** When the morning of the school ends and its afternoon begins, "12:00": where a half-day of absence begins or ends, on every weekday. */
+  noon: string;
   /** The school's own names of the roles of the staff (slice 9B.9); a role without an entry has its built-in name. */
   roleNames: RoleName[];
   /** The rule by which a child enters the first school year of the canton (REQ-CUST-GOV-068). */
@@ -614,6 +621,9 @@ export interface SaveSchoolSettingsRequest {
      * changes. INVALID_ARGUMENT "school_start" for a day that not every year has or an age outside 3 to 7.
      */
     { $case: "schoolStart"; schoolStart: SchoolStart }
+    | //
+    /** When the morning ends and the afternoon begins, "HH:MM" from 09:00 to 16:00: one audit row, nobody is told. INVALID_ARGUMENT "noon". */
+    { $case: "noon"; noon: string }
     | undefined;
 }
 
@@ -778,7 +788,7 @@ export interface SchoolSettingsChanged {
 }
 
 function createBaseSchoolIdentity(): SchoolIdentity {
-  return { name: "", shortName: "", privacyUrl: "" };
+  return { name: "", shortName: "", privacyUrl: "", phone: "" };
 }
 
 export const SchoolIdentity: MessageFns<SchoolIdentity> = {
@@ -791,6 +801,9 @@ export const SchoolIdentity: MessageFns<SchoolIdentity> = {
     }
     if (message.privacyUrl !== "") {
       writer.uint32(26).string(message.privacyUrl);
+    }
+    if (message.phone !== "") {
+      writer.uint32(34).string(message.phone);
     }
     return writer;
   },
@@ -832,6 +845,14 @@ export const SchoolIdentity: MessageFns<SchoolIdentity> = {
             message.privacyUrl = reader.string();
             continue;
           }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.phone = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -857,6 +878,7 @@ export const SchoolIdentity: MessageFns<SchoolIdentity> = {
         : isSet(object.privacy_url)
         ? globalThis.String(object.privacy_url)
         : "",
+      phone: isSet(object.phone) ? globalThis.String(object.phone) : "",
     };
   },
 
@@ -871,6 +893,9 @@ export const SchoolIdentity: MessageFns<SchoolIdentity> = {
     if (message.privacyUrl !== "") {
       obj.privacyUrl = message.privacyUrl;
     }
+    if (message.phone !== "") {
+      obj.phone = message.phone;
+    }
     return obj;
   },
 
@@ -882,6 +907,7 @@ export const SchoolIdentity: MessageFns<SchoolIdentity> = {
     message.name = object.name ?? "";
     message.shortName = object.shortName ?? "";
     message.privacyUrl = object.privacyUrl ?? "";
+    message.phone = object.phone ?? "";
     return message;
   },
 };
@@ -2795,6 +2821,7 @@ function createBaseSchoolSettings(): SchoolSettings {
     languages: undefined,
     reach: undefined,
     coDecideGrade: 0,
+    noon: "",
     roleNames: [],
     schoolStart: undefined,
   };
@@ -2861,6 +2888,9 @@ export const SchoolSettings: MessageFns<SchoolSettings> = {
     }
     if (message.coDecideGrade !== 0) {
       writer.uint32(320).int32(message.coDecideGrade);
+    }
+    if (message.noon !== "") {
+      writer.uint32(178).string(message.noon);
     }
     for (const v of message.roleNames) {
       RoleName.encode(v!, writer.uint32(330).fork()).join();
@@ -3036,6 +3066,14 @@ export const SchoolSettings: MessageFns<SchoolSettings> = {
             message.coDecideGrade = reader.int32();
             continue;
           }
+          case 22: {
+            if (tag !== 178) {
+              break;
+            }
+
+            message.noon = reader.string();
+            continue;
+          }
           case 41: {
             if (tag !== 330) {
               break;
@@ -3125,6 +3163,7 @@ export const SchoolSettings: MessageFns<SchoolSettings> = {
         : isSet(object.co_decide_grade)
         ? globalThis.Number(object.co_decide_grade)
         : 0,
+      noon: isSet(object.noon) ? globalThis.String(object.noon) : "",
       roleNames: globalThis.Array.isArray(object?.roleNames)
         ? object.roleNames.map((e: any) => RoleName.fromJSON(e))
         : globalThis.Array.isArray(object?.role_names)
@@ -3197,6 +3236,9 @@ export const SchoolSettings: MessageFns<SchoolSettings> = {
     if (message.coDecideGrade !== 0) {
       obj.coDecideGrade = Math.round(message.coDecideGrade);
     }
+    if (message.noon !== "") {
+      obj.noon = message.noon;
+    }
     if (message.roleNames?.length) {
       obj.roleNames = message.roleNames.map((e) => RoleName.toJSON(e));
     }
@@ -3242,6 +3284,7 @@ export const SchoolSettings: MessageFns<SchoolSettings> = {
       ? SettingsReach.fromPartial(object.reach)
       : undefined;
     message.coDecideGrade = object.coDecideGrade ?? 0;
+    message.noon = object.noon ?? "";
     message.roleNames = object.roleNames?.map((e) => RoleName.fromPartial(e)) || [];
     message.schoolStart = (object.schoolStart !== undefined && object.schoolStart !== null)
       ? SchoolStart.fromPartial(object.schoolStart)
@@ -4314,6 +4357,9 @@ export const SaveSchoolSettingsRequest: MessageFns<SaveSchoolSettingsRequest> = 
       case "schoolStart":
         SchoolStart.encode(message.section.schoolStart, writer.uint32(338).fork()).join();
         break;
+      case "noon":
+        writer.uint32(170).string(message.section.noon);
+        break;
     }
     return writer;
   },
@@ -4454,6 +4500,14 @@ export const SaveSchoolSettingsRequest: MessageFns<SaveSchoolSettingsRequest> = 
             message.section = { $case: "schoolStart", schoolStart: SchoolStart.decode(reader, reader.uint32()) };
             continue;
           }
+          case 21: {
+            if (tag !== 170) {
+              break;
+            }
+
+            message.section = { $case: "noon", noon: reader.string() };
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4516,6 +4570,8 @@ export const SaveSchoolSettingsRequest: MessageFns<SaveSchoolSettingsRequest> = 
         ? { $case: "schoolStart", schoolStart: SchoolStart.fromJSON(object.schoolStart) }
         : isSet(object.school_start)
         ? { $case: "schoolStart", schoolStart: SchoolStart.fromJSON(object.school_start) }
+        : isSet(object.noon)
+        ? { $case: "noon", noon: globalThis.String(object.noon) }
         : undefined,
     };
   },
@@ -4554,6 +4610,8 @@ export const SaveSchoolSettingsRequest: MessageFns<SaveSchoolSettingsRequest> = 
       obj.roleNames = RoleNameList.toJSON(message.section.roleNames);
     } else if (message.section?.$case === "schoolStart") {
       obj.schoolStart = SchoolStart.toJSON(message.section.schoolStart);
+    } else if (message.section?.$case === "noon") {
+      obj.noon = message.section.noon;
     }
     return obj;
   },
@@ -4646,6 +4704,12 @@ export const SaveSchoolSettingsRequest: MessageFns<SaveSchoolSettingsRequest> = 
       case "schoolStart": {
         if (object.section?.schoolStart !== undefined && object.section?.schoolStart !== null) {
           message.section = { $case: "schoolStart", schoolStart: SchoolStart.fromPartial(object.section.schoolStart) };
+        }
+        break;
+      }
+      case "noon": {
+        if (object.section?.noon !== undefined && object.section?.noon !== null) {
+          message.section = { $case: "noon", noon: object.section.noon };
         }
         break;
       }
@@ -6070,13 +6134,13 @@ export const SettingsServiceDefinition = {
     /**
      * Saves one section. Each change is audited (one row) and reaches every open client live
      * (SchoolSettingsChanged, scope school); nobody gets a notice: PROFILES §3, "Changes and who is
-     * informed", the row of the school name, short name, privacy notice, school year and holidays,
+     * informed", the row of the school name, short name, privacy notice, phone number, school year and holidays,
      * sign-in methods and login grade ("live only"; students the login grade reaches are invited by a
      * wave, slice 1A.7). ABORTED "stale" when the settings are not at the version the form opened with
      * (expected_version), the school year being edited has ended, or a saved entry the request names (a
      * subject, class or room) is gone: the form reloads.
      * INVALID_ARGUMENT names the field: name (empty or over 100 characters), short_name (empty or over 40),
-     * privacy_url (not an https address, or over 500 characters), first_day, last_day (not after first_day,
+     * privacy_url (not an https address, or over 500 characters), phone (not E.164), first_day, last_day (not after first_day,
      * or before today), year_id (not a UUID), holiday (a name over 100 characters, or over 100 holidays),
      * next_year_exists (a new year while one already lies ahead), last_overlap (the last day reaches the
      * next year), login_grade (outside 1-12), api_access, id (an entry ID that is not a UUID), section (none

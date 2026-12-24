@@ -323,6 +323,10 @@ func (o *PlanOverviewService) weeks(ctx context.Context, p session.Principal, no
 	if err != nil {
 		return nil, err
 	}
+	noon, err := settings.ReadNoon(ctx, s.pool)
+	if err != nil {
+		return nil, err
+	}
 	pc := printouts.Context{Locale: i18n.Parse(tag), Coaching: coaching}
 	out := map[string]*epochsv1.PlanOverviewWeek{}
 	for _, v := range views {
@@ -330,7 +334,7 @@ func (o *PlanOverviewService) weeks(ctx context.Context, p session.Principal, no
 		if periods := known[v.StudentId]; len(periods) > 0 {
 			attends = periods[0].Attends
 		}
-		out[v.StudentId] = pc.PlanOverview(v, attends, func(w *epochsv1.GridWindow) bool {
+		out[v.StudentId] = pc.PlanOverview(v, attends, noon, func(w *epochsv1.GridWindow) bool {
 			_, free := freeIn(w, taken[v.StudentId])
 			return free
 		})

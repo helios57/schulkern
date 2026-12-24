@@ -111,7 +111,7 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 			return err
 		}
 		if _, err := tx.Exec(ctx, `
-			UPDATE school_settings SET theme = NULL, logo = NULL, theme_version = theme_version + 1, privacy_url = NULL, languages = DEFAULT, default_language = DEFAULT, sign_in_microsoft = false, sign_in_google = false,
+			UPDATE school_settings SET theme = NULL, logo = NULL, theme_version = theme_version + 1, privacy_url = NULL, phone = NULL, noon = '12:00', languages = DEFAULT, default_language = DEFAULT, sign_in_microsoft = false, sign_in_google = false,
 			       login_grade = $1, workload_bands = DEFAULT, co_decide_grade = DEFAULT, start_cutoff_month = DEFAULT, start_cutoff_day = DEFAULT, start_age = DEFAULT, device_days = DEFAULT, device_person_minutes = DEFAULT, version = version + 1`, settings.DefaultLoginGrade); err != nil {
 			return err
 		}
@@ -230,6 +230,16 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 		// The towns' time grids (demo_towns.go) go with their windows, after everything that names a grid (the offerings, and the self
 		// modules with the students and school years that hold them); the default grid stays. Only then the sites can go.
 		// A visitor's saved level and site (the personas keep their accounts, so the rows would outlive the reset).
+		// The lines of the bus with their riders, the groups of the care and the prepared messages of the visitors (features bus, care and
+		// safety: the tables exist whether they are on or not); a new school has one message.
+		for _, sql := range []string{`DELETE FROM absences`, `DELETE FROM absence_categories WHERE builtin IS NULL`,
+			`UPDATE absence_categories SET label = NULL, archived_at = NULL, position = array_position(ARRAY['ILLNESS', 'APPOINTMENT', 'FAMILY'], builtin)`,
+			`DELETE FROM bus_subscriptions`, `DELETE FROM bus_riders`, `DELETE FROM bus_routes`, `DELETE FROM care_offers`,
+			`DELETE FROM broadcast_templates`, `SELECT broadcast_first_template()`} {
+			if _, err := tx.Exec(ctx, sql); err != nil {
+				return err
+			}
+		}
 		if _, err := tx.Exec(ctx, `DELETE FROM catalog_scopes`); err != nil {
 			return err
 		}

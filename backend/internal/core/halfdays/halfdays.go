@@ -13,6 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/i18n"
 )
 
@@ -92,18 +93,12 @@ func (m Mask) Days() []HalfDay {
 	return out
 }
 
-// The lunch break belongs to neither half-day: what starts before noon touches the morning, what ends after
-// afternoonFrom the afternoon. Times are "HH:MM" and compare as text.
-const (
-	noon          = "12:00"
-	afternoonFrom = "13:00"
-)
-
 // BeforeNoon tells whether a window that starts then belongs to the morning, for a line between the two halves of a day.
-func BeforeNoon(starts string) bool { return starts < noon }
+func BeforeNoon(starts, noon string) bool { return starts < noon }
 
-// Touched are the half-days a block of a weekday lies in; empty without a weekday or a time.
-func Touched(weekday int, starts, ends string) Mask {
+// Touched are the half-days a block of a weekday lies in, with the school's *Mittag* (settings.ReadNoon) as the one border: what starts before
+// it touches the morning, what ends after it the afternoon; empty without a weekday or a time. Times are "HH:MM" and compare as text.
+func Touched(weekday int, starts, ends, noon string) Mask {
 	if starts == "" || ends == "" {
 		return 0
 	}
@@ -111,7 +106,7 @@ func Touched(weekday int, starts, ends string) Mask {
 	if starts < noon {
 		m |= HalfDay{Weekday: weekday}.Mask()
 	}
-	if ends > afternoonFrom {
+	if ends > noon {
 		m |= HalfDay{Weekday: weekday, Afternoon: true}.Mask()
 	}
 	return m
@@ -163,6 +158,8 @@ type Change struct {
 	// a timetable that is approved for later days is a stretch of its own, so what a feature says holds for all of them.
 	Weeks  []Week
 	Locale i18n.Locale
+	// Reader is the account that reads the preview (HalfDayEffects).
+	Reader string
 }
 
 // From is the first day of the change.
@@ -175,6 +172,7 @@ func (c Change) To() time.Time { return c.Weeks[len(c.Weeks)-1].To }
 const (
 	EffectModules = "modules"
 	EffectMeals   = "meals"
+	EffectBus     = "bus"
 )
 
 // Effect is one line of the preview, already in the reader's language (as a notice is): the feature that owns it writes it,
@@ -230,10 +228,18 @@ func (h *Hooks) Attended(ctx context.Context, db Querier, students []string, fro
 	return h.presence.Attended(ctx, db, students, from, to)
 }
 
-// HalfDayEffects are the lines of every registered feature, in the order of the features.
+// HalfDayEffects are the lines of every registered feature, in the order of the features. They say where and when the child is somewhere, so a
+// guardian whom a pickup restriction names on one of the days reads none of them (REQ-CUST-SAFE-012), whatever feature writes them.
 func (h *Hooks) HalfDayEffects(ctx context.Context, db Querier, now time.Time, c Change) ([]Effect, error) {
-	if h == nil {
+	if h == nil || len(h.effects) == 0 {
 		return nil, nil
+	}
+	if c.Reader == "" {
+		return nil, errors.New("halfdays: a preview without its reader")
+	}
+	named, err := people.RestrictedFor(ctx, db, people.Days{From: c.From(), To: c.To()}, c.Reader)
+	if err != nil || named[c.StudentID] {
+		return nil, err
 	}
 	var out []Effect
 	for _, e := range h.effects {

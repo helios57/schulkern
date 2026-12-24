@@ -143,6 +143,7 @@
   "line.single": "Singolo pasto",
   "kitchen.allSites": "Tutte",
   "error.day": "Indica la data così: 09.11.2026.",
+  "error.absent": "Il bambino è segnalato assente per questo giorno. Prima accorcia o ritira l’assenza.",
   "error.after_cutoff": "Il termine per questo giorno è passato. Rivolgiti alla segreteria.",
   "error.no_lunch_day": "Quel giorno non c’è scuola.",
   "error.mid_period": "Nel periodo di fatturazione in corso questa modifica passa dalla segreteria.",

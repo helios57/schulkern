@@ -143,6 +143,7 @@
   "line.single": "Einzelne Mahlzeit",
   "kitchen.allSites": "Alle",
   "error.day": "Bitte das Datum so angeben: 09.11.2026.",
+  "error.absent": "Das Kind ist für diesen Tag abgemeldet. Bitte zuerst die Absenz kürzen oder zurückziehen.",
   "error.after_cutoff": "Der Annahmeschluss für diesen Tag ist vorbei. Bitte im Büro melden.",
   "error.no_lunch_day": "An diesem Tag ist keine Schule.",
   "error.mid_period": "In der laufenden Rechnungsperiode geht diese Änderung nur über das Sekretariat.",

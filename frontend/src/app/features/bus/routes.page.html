@@ -1,0 +1,464 @@
+<header class="sk-pagehead">
+  <div>
+    <a
+      skButton
+      variant="ghost"
+      class="sk-btn--flush sk-self-start"
+      [type]="null"
+      routerLink="/settings"
+      data-e2e="bus.back"
+    >
+      <sk-icon name="back" />{{ i18n.t('settings.title') }}
+    </a>
+    <h1 class="sk-h1">{{ i18n.t('bus.title') }}</h1>
+    <p class="sk-sm sk-muted sk-m0">{{ i18n.t('bus.routes.intro') }}</p>
+  </div>
+  @if (routes() && !form.draft()) {
+    <button skButton variant="primary" (click)="edit()" data-e2e="bus.route.add">
+      <sk-icon name="plus" />{{ i18n.t('bus.routes.add') }}
+    </button>
+  }
+</header>
+
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="bus.failed"><sk-icon name="alert" />{{ i18n.t('settings.error.load') }}</p>
+}
+
+@if (form.draft(); as d) {
+  <form
+    class="sk-card sk-form sk-dl-form"
+    novalidate
+    (submit)="$event.preventDefault(); save()"
+    data-e2e="bus.route.form"
+  >
+    <h2 class="sk-h2 sk-m0">{{ d.id ? i18n.t('bus.routes.edit') : i18n.t('bus.routes.new') }}</h2>
+    <div class="sk-fieldrow">
+      <sk-field [label]="i18n.t('bus.field.name')" [error]="nameError()">
+        <input
+          skInput
+          type="text"
+          autocomplete="off"
+          maxlength="60"
+          [value]="d.name"
+          (input)="set({ name: value($event) })"
+          data-e2e="bus.route.name"
+        />
+      </sk-field>
+      <sk-field
+        [label]="i18n.t('bus.field.seats')"
+        [help]="i18n.t('bus.field.seats.help')"
+        [error]="text(errors().seats)"
+      >
+        <input
+          skInput
+          class="sk-num"
+          type="text"
+          inputmode="numeric"
+          autocomplete="off"
+          [value]="d.seats"
+          (input)="set({ seats: value($event) })"
+          data-e2e="bus.route.seats"
+        />
+      </sk-field>
+    </div>
+    <sk-field [label]="i18n.t('bus.field.driver')" [help]="i18n.t('bus.field.driver.help')">
+      <select skInput (change)="set({ driver: value($event) })" data-e2e="bus.route.driver">
+        <option value="" [selected]="d.driver === ''">{{ i18n.t('bus.field.driver.none') }}</option>
+        @for (p of drivers(); track p.userId) {
+          <option [value]="p.userId" [selected]="d.driver === p.userId">{{ p.name }}</option>
+        }
+      </select>
+    </sk-field>
+
+    @if (sites().length > 0) {
+      <sk-field [label]="i18n.t('bus.field.site')" [help]="i18n.t('bus.field.site.help')">
+        <select skInput (change)="set({ siteId: value($event) })" data-e2e="bus.route.site">
+          <option value="" [selected]="d.siteId === ''">{{ i18n.t('bus.allSites') }}</option>
+          @for (s of sites(); track s.id) {
+            <option [value]="s.id" [selected]="d.siteId === s.id">{{ s.name }}</option>
+          }
+        </select>
+      </sk-field>
+    }
+
+    <section class="sk-vstack" aria-labelledby="bus-timetable">
+      <h3 class="sk-h3 sk-m0" id="bus-timetable">{{ i18n.t('bus.timetable.title') }}</h3>
+      <sk-field [label]="i18n.t('bus.field.from')" [help]="i18n.t('bus.timetable.help')" [error]="text(errors().from)">
+        <input
+          skInput
+          skDate
+          class="sk-num"
+          type="text"
+          inputmode="numeric"
+          autocomplete="off"
+          [value]="d.from"
+          (input)="set({ from: value($event) })"
+          data-e2e="bus.route.from"
+        />
+      </sk-field>
+      @if (replaced(); as text) {
+        <p class="sk-notice-line" data-e2e="bus.route.replaced">
+          <sk-icon name="alert" /><span>{{ text }}</span>
+        </p>
+      }
+      @if (later().length > 0) {
+        <div class="sk-notice-line" data-e2e="bus.route.later">
+          <sk-icon name="calendar" />
+          <div class="sk-grow">
+            @for (x of later(); track x) {
+              <p class="sk-m0">{{ x }}</p>
+            }
+            <label class="sk-check">
+              <input
+                type="checkbox"
+                [checked]="d.endLater"
+                (change)="set({ endLater: checked($event) })"
+                data-e2e="bus.route.endLater"
+              />
+              <span>{{ i18n.t('bus.later.replace') }}</span>
+            </label>
+          </div>
+        </div>
+      }
+    </section>
+
+    <div class="sk-fieldrow">
+      <div class="sk-vstack">
+        <sk-weekday-pick
+          [legend]="i18n.t('bus.field.outDays')"
+          [days]="d.outDays"
+          [error]="text(errors().days)"
+          testId="bus.route.out"
+          (picked)="set({ outDays: $event })"
+        />
+        @if (d.outDays.length > 0) {
+          <sk-field [label]="i18n.t('bus.field.arrives')" [error]="text(errors().arrives)">
+            <input
+              skInput
+              class="sk-num"
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              [value]="d.arrives"
+              (input)="set({ arrives: value($event) })"
+              data-e2e="bus.route.arrives"
+            />
+          </sk-field>
+        }
+      </div>
+      <div class="sk-vstack">
+        <sk-weekday-pick
+          [legend]="i18n.t('bus.field.homeDays')"
+          [days]="d.homeDays"
+          testId="bus.route.home"
+          (picked)="set({ homeDays: $event })"
+        />
+        @if (d.homeDays.length > 0) {
+          <sk-field [label]="i18n.t('bus.field.departs')" [error]="text(errors().departs)">
+            <input
+              skInput
+              class="sk-num"
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              [value]="d.departs"
+              (input)="set({ departs: value($event) })"
+              data-e2e="bus.route.departs"
+            />
+          </sk-field>
+        }
+      </div>
+    </div>
+
+    <section class="sk-vstack" aria-labelledby="bus-stops">
+      <h3 class="sk-h3 sk-m0" id="bus-stops">{{ i18n.t('bus.stops.title') }}</h3>
+      <p class="sk-help sk-m0">{{ i18n.t('bus.stops.help') }}</p>
+      <ol class="sk-dl-rows">
+        @for (s of d.stops; track s.row) {
+          <li class="sk-dl-stop" data-e2e="bus.stop">
+            <sk-field [label]="i18n.t('bus.stop.name', { n: $index + 1 })" [error]="text(errors().stopName[$index])">
+              <input
+                skInput
+                type="text"
+                autocomplete="off"
+                maxlength="60"
+                [value]="s.name"
+                (input)="setStop($index, { name: value($event) })"
+                data-e2e="bus.stop.name"
+              />
+            </sk-field>
+            @if (knownAs(s); as k) {
+              <div class="sk-notice-line sk-dl-full" data-e2e="bus.stop.known">
+                <sk-icon name="info" />
+                <div class="sk-grow">
+                  <p class="sk-m0">{{ knownText(k) }}</p>
+                  <div class="sk-cluster">
+                    <button
+                      skButton
+                      (click)="setStop($index, { id: k.id, name: k.name })"
+                      data-e2e="bus.stop.known.take"
+                    >
+                      {{ i18n.t('bus.stop.known.take') }}
+                    </button>
+                    <button
+                      skButton
+                      variant="ghost"
+                      (click)="setStop($index, { fresh: true })"
+                      data-e2e="bus.stop.known.other"
+                    >
+                      {{ i18n.t('bus.stop.known.other') }}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            }
+            <div class="sk-dl-times">
+              @if (d.outDays.length > 0) {
+                <sk-field [label]="i18n.t('bus.stop.out')" [error]="text(errors().stopTime[$index])">
+                  <input
+                    skInput
+                    class="sk-num"
+                    type="text"
+                    inputmode="numeric"
+                    autocomplete="off"
+                    [value]="s.out"
+                    (input)="setStop($index, { out: value($event) })"
+                    data-e2e="bus.stop.out"
+                  />
+                </sk-field>
+              }
+              @if (d.homeDays.length > 0) {
+                <sk-field
+                  [label]="i18n.t('bus.stop.home')"
+                  [error]="d.outDays.length > 0 ? '' : text(errors().stopTime[$index])"
+                >
+                  <input
+                    skInput
+                    class="sk-num"
+                    type="text"
+                    inputmode="numeric"
+                    autocomplete="off"
+                    [value]="s.home"
+                    (input)="setStop($index, { home: value($event) })"
+                    data-e2e="bus.stop.home"
+                  />
+                </sk-field>
+              }
+            </div>
+            <div class="sk-cluster">
+              <button
+                skButton
+                variant="ghost"
+                class="sk-btn--icon"
+                [attr.aria-label]="i18n.t('bus.stop.up', { n: $index + 1 })"
+                [disabled]="$first"
+                (click)="move($index, -1)"
+                data-e2e="bus.stop.up"
+              >
+                <sk-icon name="up" />
+              </button>
+              <button
+                skButton
+                variant="ghost"
+                class="sk-btn--icon"
+                [attr.aria-label]="i18n.t('bus.stop.down', { n: $index + 1 })"
+                [disabled]="$last"
+                (click)="move($index, 1)"
+                data-e2e="bus.stop.down"
+              >
+                <sk-icon name="down" />
+              </button>
+              <button
+                skButton
+                variant="ghost"
+                class="sk-btn--icon"
+                [attr.aria-label]="i18n.t('bus.stop.remove', { n: $index + 1 })"
+                (click)="removeStop($index)"
+                data-e2e="bus.stop.remove"
+              >
+                <sk-icon name="trash" />
+              </button>
+            </div>
+          </li>
+        }
+      </ol>
+      @if (errors().stops; as key) {
+        <p class="sk-error sk-m0" role="alert">{{ i18n.t(key) }}</p>
+      }
+      <button skButton class="sk-self-start" (click)="addStop()" data-e2e="bus.stop.add">
+        <sk-icon name="plus" />{{ i18n.t('bus.stop.add') }}
+      </button>
+    </section>
+
+    @if (affected(); as a) {
+      <div class="sk-banner" role="alert" data-e2e="bus.affected">
+        <sk-icon name="alert" />
+        <div class="sk-grow sk-vstack">
+          @if (a.riders.length > 0) {
+            <strong>{{ i18n.t(a.remove && losing(a.riders) ? 'bus.affected.remove' : 'bus.affected.title') }}</strong>
+            <ul class="sk-dl-plain">
+              @for (r of a.riders; track r.studentId) {
+                <li data-e2e="bus.affected.rider">
+                  <strong>{{ r.studentName }}</strong>, {{ r.className }}: {{ changes(r) }}
+                </li>
+              }
+            </ul>
+          }
+          @if (a.over.length > 0) {
+            <strong>{{ i18n.t('bus.affected.seats') }}</strong>
+            <ul class="sk-dl-plain">
+              @for (o of a.over; track $index) {
+                <li data-e2e="bus.affected.seats">{{ over(o) }}</li>
+              }
+            </ul>
+          }
+          <button
+            skButton
+            variant="primary"
+            class="sk-self-start"
+            [disabled]="form.saving()"
+            (click)="a.remove ? remove() : save()"
+            data-e2e="bus.affected.confirm"
+          >
+            {{
+              i18n.t(
+                a.remove ? 'bus.affected.confirmRemove' : a.riders.length > 0 ? 'bus.affected.confirm' : 'bus.over.save'
+              )
+            }}
+          </button>
+        </div>
+      </div>
+    }
+    @if (ending() !== null && !affected()) {
+      <div class="sk-banner" role="alert" data-e2e="bus.route.sure">
+        <sk-icon name="alert" />
+        <div class="sk-grow sk-vstack">
+          <span>{{ i18n.t('bus.remove.sure') }}</span>
+          <sk-field [label]="i18n.t('bus.remove.from')" [error]="endDay() ? '' : i18n.t('bus.error.dayPast')">
+            <input
+              skInput
+              skDate
+              class="sk-num"
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              [value]="ending()"
+              (input)="setEnd(value($event))"
+              data-e2e="bus.route.remove.from"
+            />
+          </sk-field>
+          <button
+            skButton
+            variant="danger"
+            class="sk-self-start"
+            [disabled]="form.saving()"
+            (click)="remove()"
+            data-e2e="bus.route.remove.confirm"
+          >
+            {{ i18n.t('bus.remove.confirm') }}
+          </button>
+        </div>
+      </div>
+    }
+    <sk-effect-line data-e2e="bus.route.effect">{{ i18n.t('bus.routes.effect') }}</sk-effect-line>
+    <div class="sk-actions">
+      @if (d.id && ending() === null) {
+        <button skButton variant="danger" [disabled]="form.saving()" (click)="askEnd()" data-e2e="bus.route.remove">
+          {{ i18n.t('bus.routes.remove') }}
+        </button>
+      }
+      <button skButton (click)="close()" data-e2e="bus.route.cancel">{{ i18n.t('settings.cancel') }}</button>
+      @if (!affected()) {
+        <button skButton variant="primary" type="submit" [disabled]="form.saving()" data-e2e="bus.route.save">
+          {{ i18n.t('settings.save') }}
+        </button>
+      }
+    </div>
+    <sk-save-note
+      okId="bus.route.formSaved"
+      badId="bus.route.failed"
+      [failed]="note()"
+      [jump]="!form.stale.is() && form.refusal() !== '?'"
+      [stale]="form.stale.is()"
+      (reload)="reload()"
+    />
+  </form>
+} @else {
+  <sk-save-note okId="bus.saved" badId="bus.notSaved" [saved]="saved()" />
+  @if (routes(); as list) {
+    @if (list.length === 0) {
+      <p class="sk-empty" data-e2e="bus.routes.empty">{{ i18n.t('bus.routes.empty') }}</p>
+    }
+    <div class="sk-dl-cards">
+      @for (r of list; track r.id) {
+        <section class="sk-card sk-vstack" [attr.aria-labelledby]="`bus-${r.id}`" data-e2e="bus.route">
+          <div class="sk-st-head">
+            <h2 class="sk-h3" [id]="`bus-${r.id}`" data-e2e="bus.route.title">{{ r.name }}</h2>
+            <button
+              skButton
+              variant="ghost"
+              class="sk-st-edit"
+              [attr.aria-label]="i18n.t('bus.routes.editOf', { name: r.name })"
+              (click)="edit(r)"
+              data-e2e="bus.route.edit"
+            >
+              {{ i18n.t('settings.edit') }}
+            </button>
+          </div>
+          <p class="sk-sm sk-muted sk-m0" data-e2e="bus.route.facts">{{ facts(r) }}</p>
+          @for (t of r.timetables; track $index) {
+            <div class="sk-vstack" data-e2e="bus.timetable">
+              @if (when(t); as days) {
+                <div class="sk-st-head">
+                  <h3 class="sk-h4 sk-m0" data-e2e="bus.timetable.when">{{ days }}</h3>
+                  @if (!isNow(t)) {
+                    <button
+                      skButton
+                      variant="ghost"
+                      class="sk-st-edit"
+                      [attr.aria-label]="i18n.t('bus.timetable.editOf', { name: r.name, days })"
+                      (click)="edit(r, t)"
+                      data-e2e="bus.timetable.edit"
+                    >
+                      {{ i18n.t('settings.edit') }}
+                    </button>
+                  }
+                </div>
+              }
+              @for (w of ways(t); track w) {
+                <p class="sk-sm sk-m0" data-e2e="bus.route.way">{{ w }}</p>
+              }
+              <table class="sk-table" [attr.aria-label]="i18n.t('bus.stops.title')">
+                <thead>
+                  <tr>
+                    <th scope="col">{{ i18n.t('bus.stop') }}</th>
+                    @if (t.outWeekdays.length > 0) {
+                      <th scope="col">{{ i18n.t('bus.way.Out') }}</th>
+                    }
+                    @if (t.homeWeekdays.length > 0) {
+                      <th scope="col">{{ i18n.t('bus.way.Home') }}</th>
+                    }
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (s of t.stops; track s.id) {
+                    <tr data-e2e="bus.route.stop">
+                      <th scope="row">{{ s.name }}</th>
+                      @if (t.outWeekdays.length > 0) {
+                        <td class="sk-num">{{ s.outTime || '–' }}</td>
+                      }
+                      @if (t.homeWeekdays.length > 0) {
+                        <td class="sk-num">{{ s.homeTime || '–' }}</td>
+                      }
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </section>
+      }
+    </div>
+    <a class="sk-btn sk-self-start" routerLink="/bus" data-e2e="bus.toRiders">{{ i18n.t('bus.riders.link') }}</a>
+  }
+}

@@ -143,6 +143,7 @@
   "line.single": "Single meal",
   "kitchen.allSites": "All",
   "error.day": "Please give the date like this: 09.11.2026.",
+  "error.absent": "The child is reported absent for this day. Please shorten or withdraw the absence first.",
   "error.after_cutoff": "The cutoff for this day has passed. Please contact the office.",
   "error.no_lunch_day": "There is no school on this day.",
   "error.mid_period": "In the billing period that is running, this change goes through the office.",

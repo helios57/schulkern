@@ -97,6 +97,7 @@
     }
     <sk-save-note okId="tw.grid.saved" badId="tw.grid.failed" [saved]="gridNote()" [failed]="gridProblem()" />
   </section>
+  <sk-noon-card />
   @if (rulesPanel(); as panel) {
     <ng-container [ngComponentOutlet]="panel" [ngComponentOutletInputs]="rulesInputs()" />
   }

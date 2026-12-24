@@ -36,6 +36,20 @@
   </button>
 </div>
 
+@if (left().length > 0) {
+  <div class="sk-banner" role="status" data-e2e="requests.left">
+    <sk-icon name="info" />
+    <div class="sk-vstack">
+      <p class="sk-m0">{{ i18n.t('requests.left') }}</p>
+      @for (r of left(); track r.id) {
+        <button type="button" class="sk-card sk-rq-row" (click)="open(r.id)" data-e2e="requests.left.open">
+          {{ what(r) }}
+        </button>
+      }
+    </div>
+  </div>
+}
+
 <div class="sk-rq-split">
   <section
     class="sk-vstack"
@@ -68,6 +82,13 @@
               @for (w of warnings(r); track w) {
                 <span skChip tone="warn" data-e2e="requests.row.warning">{{ w }}</span>
               }
+              @if (same(r); as same) {
+                @if (same.length > 0) {
+                  <span skChip tone="warn" data-e2e="requests.row.same">{{
+                    i18n.t('requests.same', { n: same.length + 1 })
+                  }}</span>
+                }
+              }
               <span skChip data-e2e="requests.row.owner">{{ owner(r) }}</span>
               @if (decided()) {
                 <span skChip [tone]="r.status === approvedStatus ? 'ok' : 'danger'" data-e2e="requests.row.result">{{
@@ -90,6 +111,19 @@
         </button>
       </div>
       <h2 class="sk-h3 sk-m0" id="rq-detail">{{ kind(r) }}</h2>
+      @if (same(r); as same) {
+        @if (same.length > 0) {
+          <div class="sk-notice-line" role="note" data-e2e="requests.same">
+            <sk-icon name="info" />
+            <div>
+              <p class="sk-m0">{{ i18n.t('requests.same.how', { n: same.length + 1 }) }}</p>
+              @for (o of same; track o.id) {
+                <p class="sk-m0">{{ what(o) }}</p>
+              }
+            </div>
+          </div>
+        }
+      }
       <sk-request [request]="r" [detail]="true" (decided)="done($event)" />
     </section>
   }

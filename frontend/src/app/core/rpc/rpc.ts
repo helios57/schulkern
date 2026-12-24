@@ -10,7 +10,7 @@ import { AuthenticationError, GrpcStatus, NG_GO_RPC_CLIENT } from 'nggorpc';
 import { MultiTabRpcClient } from 'nggorpc/multi-tab';
 import { AuthService } from '../auth/auth.service';
 import { PageOwner } from '../page-owner';
-import { callQueue } from './call-queue';
+import { LostReads, MAX_STREAMS, callQueue } from './call-queue';
 import { sendView } from './view';
 
 /** The constant subprotocol the server echoes (REALTIME-AND-TRANSPORT §1). */
@@ -63,7 +63,9 @@ export function socketUrl(location: Pick<Location, 'protocol' | 'host'>): string
  * paired device.
  */
 export function provideRpc(tablet = false): EnvironmentProviders {
+  const lostReads = new LostReads();
   return makeEnvironmentProviders([
+    { provide: LostReads, useValue: lostReads },
     {
       provide: MultiTabRpcClient,
       useFactory: () => {
@@ -75,7 +77,7 @@ export function provideRpc(tablet = false): EnvironmentProviders {
           {
             pingInterval: 20000,
             subprotocols: () => ticketSubprotocols(owner, tablet),
-            interceptors: [callQueue()],
+            interceptors: [callQueue(MAX_STREAMS - 1, lostReads)],
           },
           { channelName: `${RPC_CHANNEL}-${tablet ? 'tablet' : account}` },
         );

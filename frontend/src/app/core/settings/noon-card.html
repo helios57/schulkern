@@ -1,0 +1,61 @@
+<section class="sk-card sk-st-card" aria-labelledby="tw-t-noon" data-e2e="tw.noon">
+  <div class="sk-st-head">
+    <h2 class="sk-h3" id="tw-t-noon">{{ i18n.t('settings.noon.title') }}</h2>
+    @if (!form.draft()) {
+      <button
+        skButton
+        variant="ghost"
+        class="sk-st-edit"
+        [attr.aria-label]="i18n.t('settings.noon.edit')"
+        (click)="open()"
+        data-e2e="tw.noon.edit"
+      >
+        {{ i18n.t('settings.edit') }}
+      </button>
+    }
+  </div>
+  @if (form.draft(); as d) {
+    <form class="sk-form" novalidate (submit)="$event.preventDefault(); save()">
+      <sk-field
+        [label]="i18n.t('settings.noon.at')"
+        [help]="i18n.t('settings.noon.help')"
+        [error]="wrong() ? i18n.t('settings.noon.error') : ''"
+      >
+        <input
+          skInput
+          class="sk-num"
+          type="time"
+          [value]="d.at"
+          (input)="form.set({ at: value($event) })"
+          data-e2e="tw.noon.at"
+        />
+      </sk-field>
+      <div class="sk-actions">
+        <button skButton (click)="form.close()" data-e2e="tw.noon.cancel">{{ i18n.t('settings.cancel') }}</button>
+        <button skButton variant="primary" type="submit" [disabled]="form.saving()" data-e2e="tw.noon.save">
+          {{ i18n.t('settings.save') }}
+        </button>
+      </div>
+    </form>
+  } @else {
+    <p class="sk-m0">
+      <strong class="sk-num" data-e2e="tw.noon.value">{{ settings()?.noon }}</strong>
+    </p>
+    <p class="sk-help sk-m0">{{ i18n.t('settings.noon.help') }}</p>
+  }
+  @if (over().length > 0) {
+    <div class="sk-notice-line" data-e2e="tw.noon.over">
+      <sk-icon name="alert" />
+      <span>{{ i18n.t('settings.noon.over', { lessons: over().join('; ') }) }}</span>
+    </div>
+  }
+  <sk-save-note
+    okId="tw.noon.saved"
+    badId="tw.noon.failed"
+    [saved]="saved()"
+    [failed]="note()"
+    [jump]="wrong()"
+    [stale]="form.stale.is()"
+    (reload)="reload()"
+  />
+</section>
