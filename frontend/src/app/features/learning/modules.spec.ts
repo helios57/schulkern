@@ -2,7 +2,7 @@ import { Component, WritableSignal, input, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   SaveYearReportFieldRequest,
   YearReport,
@@ -367,7 +367,14 @@ describe('a running text', () => {
 describe('an editor that is closed while its save runs', () => {
   /** A template whose saves are answered by hand. */
   async function slow() {
-    const s = { otherLevel: false, title: 'Garten', version: 1n, answers: [] as ((ok: boolean) => void)[] };
+    const s = {
+      otherLevel: false,
+      title: 'Garten',
+      version: 1n,
+      answers: [] as ((ok: boolean) => void)[],
+      sent: [] as { title: string; rowVersion: bigint }[],
+      sentences: [] as string[],
+    };
     const read = () =>
       YearReportTemplate.fromPartial({
         templateId: 't1',
@@ -398,9 +405,14 @@ describe('an editor that is closed while its save runs', () => {
     const held = new Held<YearReportTemplate>(() => Promise.resolve(read()));
     await held.reload();
     const api = {
-      saveSentence: (_id: string, _text: string, _version: bigint, when: { otherLevel: boolean }) =>
-        answer(() => (s.otherLevel = when.otherLevel)),
-      saveSuggestion: (r: { title: string }) => answer(() => (s.title = r.title)),
+      saveSentence: (id: string, text: string, _version: bigint, when: { otherLevel: boolean }) => {
+        s.sentences.push(`${id} ${text}`);
+        return answer(() => (s.otherLevel = when.otherLevel));
+      },
+      saveSuggestion: (r: { title: string; rowVersion: bigint }) => {
+        s.sent.push(r);
+        return answer(() => (s.title = r.title));
+      },
     };
     return { s, held, api };
   }
@@ -464,6 +476,34 @@ describe('an editor that is closed while its save runs', () => {
     expect(page.leaving.asking()).toBeDefined();
   });
 
+  it('saves what is typed while the editor closes under its own sentence', async () => {
+    const page = await sentence();
+    const box = page.at<HTMLTextAreaElement>('yr.sentence.edit')!;
+    const type = (words: string) => {
+      box.value = words;
+      box.dispatchEvent(new Event('input'));
+    };
+    type('plante gut.');
+    page.at('yr.sentence.save')!.click();
+    page.at('yr.sentence.close')!.click();
+    await page.settle();
+    type('plante sehr gut.');
+    page.s.answers[0]!(true);
+    await page.settle();
+    page.leaving.asking()?.(false);
+    await page.settle();
+    page.s.answers[1]?.(true);
+    await page.settle();
+    if (page.at('yr.sentence.save')) {
+      page.at('yr.sentence.save')!.click();
+      await page.settle();
+      page.s.answers[1]?.(true);
+      await page.settle();
+    }
+    expect(page.s.sentences).toEqual(['s1 plante gut.', 's1 plante sehr gut.']);
+    expect(page.at('yr.sentences.error')).toBeNull();
+  });
+
   it('closes a suggestion and leaves no question behind', async () => {
     const { s, held, api } = await slow();
     const page = await render(SuggestionList, api, () => ({ held, template: held.value() }));
@@ -480,6 +520,74 @@ describe('an editor that is closed while its save runs', () => {
     await page.settle();
     expect(TestBed.inject(Leaving).asking()).toBeUndefined();
     expect(page.at('yr.suggestion.name')!.textContent).toBe('Wald');
+  });
+
+  it('keeps what is typed into a suggestion while it is being saved, and saves it on the new version', async () => {
+    const { s, held, api } = await slow();
+    const page = await render(SuggestionList, api, () => ({ held, template: held.value() }));
+    page.at('yr.suggestion.open')!.click();
+    await page.settle();
+    const type = (words: string) => {
+      const title = page.at<HTMLInputElement>('yr.suggestion.title')!;
+      title.value = words;
+      title.dispatchEvent(new Event('input'));
+    };
+    type('Wald');
+    page.at('yr.suggestion.save')!.click();
+    await page.settle();
+    type('Wald und Wiese');
+    s.answers[0]!(true);
+    await page.settle();
+    expect(page.at<HTMLInputElement>('yr.suggestion.title')!.value).toBe('Wald und Wiese');
+    page.at('yr.suggestion.save')!.click();
+    await page.settle();
+    s.answers[1]!(true);
+    await page.settle();
+    expect(s.sent.map((r) => [r.title, r.rowVersion])).toEqual([
+      ['Wald', 1n],
+      ['Wald und Wiese', 2n],
+    ]);
+    expect(page.at('yr.suggestion.name')!.textContent).toBe('Wald und Wiese');
+  });
+
+  it('asks for what is typed while the page waits, and not for what was saved while it waited', async () => {
+    await slow();
+    TestBed.configureTestingModule({
+      providers: [
+        Leaving,
+        { provide: LearningApi, useValue: { connects: signal(0), connected: signal(true) } },
+        { provide: SessionStore, useValue: { me: signal({ userId: 'lukas' }) } },
+      ],
+    });
+    const leaving = TestBed.inject(Leaving);
+    const text = (dirty: boolean) => {
+      const x = { dirty, answer: undefined as unknown as (saved: boolean) => void };
+      leaving.add({
+        settle: () => new Promise<boolean>((resolve) => (x.answer = resolve)),
+        dirty: () => x.dirty,
+        discard: () => undefined,
+        enter: () => undefined,
+      });
+      return x;
+    };
+    const [late, first] = [text(true), text(true)];
+    // The first answer was a refusal, and another save of hers went through before the last one answered.
+    let left = leaving.mayLeave();
+    first.answer(false);
+    first.dirty = false;
+    late.dirty = false;
+    late.answer(true);
+    expect(await left).toBe(true);
+    // Saved, and typed again while the other one was still waiting.
+    late.dirty = true;
+    left = leaving.mayLeave();
+    first.answer(true);
+    first.dirty = true;
+    late.dirty = false;
+    late.answer(true);
+    await vi.waitFor(() => expect(leaving.asking()).toBeDefined());
+    leaving.asking()!(false);
+    expect(await left).toBe(false);
   });
 });
 

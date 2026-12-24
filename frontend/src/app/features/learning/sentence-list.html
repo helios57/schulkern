@@ -93,8 +93,8 @@
               [manual]="true"
               [held]="true"
               [saved]="textOf(s)"
-              [save]="saveSentence"
-              [latest]="latestSentence"
+              [save]="opened().save"
+              [latest]="opened().latest"
               e2e="yr.sentence.edit"
             />
             <sk-yr-placeholders [template]="template()" (put)="put($event)" />

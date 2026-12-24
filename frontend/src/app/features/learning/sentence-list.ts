@@ -9,6 +9,7 @@ import {
   inject,
   input,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { GrpcStatus } from 'nggorpc';
@@ -145,16 +146,24 @@ export class SentenceList {
     return { text: s.text, version: s.rowVersion, by: s.updatedByName };
   }
 
-  protected readonly saveSentence = (text: string, version: bigint, stop: AbortSignal) => {
+  /**
+   * How the open editor saves and reads its sentence. It belongs to the sentence with which the editor was opened: a last save that runs while the
+   * editor closes, or while another one opens, still goes to its own sentence with its own conditions.
+   */
+  protected readonly opened = computed(() => {
     const id = this.editing();
-    return this.held().save(() => this.api.saveSentence(id, text, version, this.when(), stop), stop);
-  };
-
-  protected readonly latestSentence = async (): Promise<SavedText> => {
-    const id = this.editing();
-    const all = (await this.held().reload()).sections.flatMap((x) => x.blocks).flatMap((b) => b.sentences);
-    return this.textOf(all.find((x) => x.sentenceId === id)!);
-  };
+    let when = untracked(this.when);
+    return {
+      save: (text: string, version: bigint, stop: AbortSignal) => {
+        if (this.editing() === id) when = this.when();
+        return this.held().save(() => this.api.saveSentence(id, text, version, when, stop), stop);
+      },
+      latest: async (): Promise<SavedText> => {
+        const all = (await this.held().reload()).sections.flatMap((x) => x.blocks).flatMap((b) => b.sentences);
+        return this.textOf(all.find((x) => x.sentenceId === id)!);
+      },
+    };
+  });
 
   protected async edit(s: YearReportSentence): Promise<void> {
     if (!(await this.leaving.mayLeave())) return;

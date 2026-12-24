@@ -139,8 +139,9 @@ export class Leaving {
 
   async mayLeave(): Promise<boolean> {
     const texts = [...this.open];
-    const saved = await Promise.all(texts.map((t) => this.settle(t)));
-    const left = texts.filter((t, i) => !saved[i] && this.open.has(t));
+    await Promise.all(texts.map((t) => this.settle(t)));
+    // Asked once all have answered: what was saved meanwhile needs no question, and what was typed meanwhile does.
+    const left = texts.filter((t) => this.open.has(t) && t.dirty());
     // A second attempt takes the place of the first question, also when there is nothing to ask any more; each question clears only itself.
     this.close();
     if (left.length === 0) return true;

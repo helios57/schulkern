@@ -269,11 +269,19 @@ export class SuggestionList {
     this.busy.set(true);
     this.error.set('');
     const { version } = this.from;
+    const sent = this.draft();
+    const before = new Set(this.live().map((s) => s.suggestionId));
     try {
       await this.held().act((t) =>
-        this.api.saveSuggestion({ templateId: t.templateId, suggestionId, rowVersion: version, ...this.draft() }),
+        this.api.saveSuggestion({ templateId: t.templateId, suggestionId, rowVersion: version, ...sent }),
       );
-      this.close(suggestionId);
+      const saved = this.held()
+        .value()
+        ?.suggestions.find((s) => (suggestionId ? s.suggestionId === suggestionId : !before.has(s.suggestionId)));
+      if (saved) this.from = { draft: sent, version: saved.rowVersion };
+      // What she typed while it was being saved stays in the form, on the version that holds now.
+      if (saved && this.dirty()) this.editing.set(saved.suggestionId);
+      else this.close(suggestionId);
     } catch (error) {
       console.warn('the suggestion was not saved', error);
       const refusal = refusalOf(error);
